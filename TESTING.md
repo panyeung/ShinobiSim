@@ -1,0 +1,24 @@
+# QA and milestone acceptance
+Independent reviewer must not be the implementing agent. If independent review cannot run, report blocked; do not substitute a self-review verdict. Record exact commit, environment, commands, seed, results, artifacts and known limitations.
+
+| Test | Required evidence |
+|---|---|
+| Unit | RNG, clock, costs, permissions, inheritance, effects |
+| Integration | Activity completion, resource reservations, death cleanup, succession |
+| Determinism | Same version/seed/commands canonical hash; save/resume equals uninterrupted run |
+| Property tests | Unique IDs, acyclic ancestry, ownership, resource conservation, valid references |
+| NPC | Different beliefs/goals produce meaningful choices; rejected actions explained |
+| Combat | Bounded rounds, counters, retreat, no duplicate rewards |
+| Persistence | Interrupted writes, corrupt import, migration, missing mods, branch isolation |
+| Browser | Desktop/mobile, keyboard, offline after caching, time advance cancellation |
+| Performance | Tick latency percentiles, generation time, memory, storage and device details |
+| Playability | Manual campaign evidence and director feedback, not just passing tests |
+
+## Long-run harness
+Proposed tiers: 10 years smoke, 150 years generational, 500 years civilization, 1000 years endurance when relevant systems exist. Run multiple fixed seeds and report distributions, not only averages. Record births/deaths, clan survival, wealth, skill, activity diversity, power, history growth and errors. Distinguish valid collapse from invariant violation. Investigate outliers with reproducible seed and trace. Do not claim stability from one seed.
+
+## Release gate
+All scoped acceptance criteria met; independent review passed; critical/high defects resolved or explicitly accepted by director; regression tests pass; save recovery verified; docs updated; runnable build and test instructions supplied. Performance targets are provisional until baseline measurements. Report skipped tests and reasons. Director approves milestone before next begins.
+
+## Defect workflow
+Record reproduction, expected/actual, severity, seed/revision, owner and regression test. Implement fix in isolated branch, rerun relevant and full regression suites, obtain independent review, integrate verified commit. Never suppress tests to obtain green status.
