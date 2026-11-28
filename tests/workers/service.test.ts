@@ -1,0 +1,389 @@
+import { describe, expect, it } from 'vitest';
+
+import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
+import { assertWorldInvariants } from '../../src/simulation/core/invariants';
+import { createWorld } from '../../src/simulation/core/state';
+import type { WorldState } from '../../src/simulation/core/types';
+import { EngineService } from '../../src/workers/engineService';
+import type { ClientMessage, ServerMessage } from '../../src/workers/protocol';
+
+type Progress = Extract<ServerMessage, { type: 'progress' }>;
+
+function createHarness(
+  options: {
+    cancelAt?: number;
+    onProgress?: (message: Progress, service: EngineService) => void;
+  } = {},
+) {
+  const messages: ServerMessage[] = [];
+  let service: EngineService | null = null;
+  service = new EngineService((message) => {
+    messages.push(message);
+    if (
+      options.cancelAt !== undefined &&
+      message.type === 'progress' &&
+      message.completedMonths === options.cancelAt
+    ) {
+      void service?.handle({ type: 'cancel', commandId: message.commandId });
+    }
+    if (message.type === 'progress' && options.onProgress && service) {
+      options.onProgress(message, service);
+    }
+  });
+  return { messages, service };
+}
+
+function nearCalendarEnd(seed: string): WorldState {
+  const state = createWorld({ seed });
+  const month = MAX_MONTH_INDEX - 2;
+  state.clock.monthIndex = month;
+  state.tickCount = month;
+  state.eventSequence = month;
+  state.diagnostics.eventsDropped = month;
+  assertWorldInvariants(state);
+  return state;
+}
+
+async function init(service: EngineService, seed: string): Promise<void> {
+  await service.handle({ type: 'init', payload: { mode: 'new', seed } });
+}
+
+function command(
+  state: { controllerId: string; revision: number },
+  commandId: string,
+  months: number,
+): ClientMessage {
+  return {
+    type: 'command',
+    command: {
+      commandId,
+      actorId: state.controllerId,
+      expectedRevision: state.revision,
+      kind: 'advance',
+      payload: { months, interruptionPolicy: 'none' },
+    },
+  };
+}
+
+function lastResult(messages: ServerMessage[]) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.type === 'commandResult') return message.result;
+  }
+  return undefined;
+}
+
+function lastSummary(messages: ServerMessage[]) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.type === 'queryResult' && message.result.kind === 'world_summary') {
+      return message.result.value;
+    }
+  }
+  return undefined;
+}
+
+async function querySummary(service: EngineService, requestId: string) {
+  await service.handle({ type: 'query', requestId, query: { kind: 'world_summary' } });
+}
+
+describe('worker engine service', () => {
+  it('announces readiness after creating a world', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'service-seed');
+    expect(messages[0]).toMatchObject({ type: 'ready', revision: 0 });
+  });
+
+  it('streams monthly progress and commits one revision per month', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'progress-seed');
+    await querySummary(service, 'q1');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+
+    await service.handle(command(summary, 'cmd-progress', 5));
+
+    const progress = messages.filter((message) => message.type === 'progress');
+    expect(progress).toHaveLength(5);
+    expect(progress.at(-1)).toMatchObject({ completedMonths: 5, totalMonths: 5, revision: 5 });
+
+    const result = lastResult(messages);
+    expect(result?.status).toBe('applied');
+    if (result?.status === 'applied') {
+      expect(result.monthsCompleted).toBe(5);
+      expect(result.revision).toBe(5);
+      expect(result.events).toHaveLength(5);
+    }
+  });
+
+  it('cancels at a month boundary and leaves a committed revision', async () => {
+    const { messages, service } = createHarness({ cancelAt: 3 });
+    await init(service, 'cancel-seed');
+    await querySummary(service, 'q1');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+
+    await service.handle(command(summary, 'cmd-cancel', 20));
+
+    const result = lastResult(messages);
+    expect(result?.status).toBe('cancelled');
+    if (result?.status === 'cancelled') {
+      expect(result.monthsCompleted).toBe(3);
+      expect(result.monthsRequested).toBe(20);
+      expect(result.revision).toBe(3);
+    }
+    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(3);
+  });
+
+  it('rejects invalid commands at the worker boundary', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'invalid-seed');
+    await service.handle({
+      type: 'command',
+      command: {
+        commandId: 'bad',
+        actorId: 'player_x',
+        expectedRevision: 0,
+        kind: 'advance',
+        payload: { months: 0 },
+      },
+    });
+    const result = lastResult(messages);
+    expect(result?.status).toBe('rejected');
+    if (result?.status === 'rejected') expect(result.code).toBe('INVALID_COMMAND');
+  });
+
+  it('[WRK-02] rejects malformed message payloads instead of throwing', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'malformed-seed');
+
+    await service.handle({ type: 'command' } as unknown as ClientMessage);
+    expect(messages.at(-1)).toMatchObject({
+      type: 'commandResult',
+      result: { status: 'rejected', commandId: 'invalid', code: 'INVALID_COMMAND' },
+    });
+
+    await service.handle({ type: 'query', requestId: 'q-malformed' } as unknown as ClientMessage);
+    expect(messages.at(-1)).toMatchObject({
+      type: 'fault',
+      code: 'INVALID_QUERY',
+      requestId: 'q-malformed',
+    });
+
+    await service.handle({ type: 'init' } as unknown as ClientMessage);
+    expect(messages.at(-1)).toMatchObject({ type: 'fault', code: 'INIT_FAILED' });
+
+    await service.handle({ type: 'query', requestId: 'q-still', query: { kind: 'world_summary' } });
+    expect(messages.at(-1)).toMatchObject({
+      type: 'queryResult',
+      requestId: 'q-still',
+    });
+  });
+
+  it('[WRK-02] rejects an invalid loaded world state without adopting it', async () => {
+    const { messages, service } = createHarness();
+    const broken = createWorld({ seed: 'broken-loaded' });
+    broken.tickCount = 99;
+
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state: broken } });
+
+    expect(messages.at(-1)).toMatchObject({ type: 'fault', code: 'INTERNAL_ERROR' });
+    await service.handle({ type: 'query', requestId: 'q-none', query: { kind: 'world_summary' } });
+    expect(messages.at(-1)).toMatchObject({ type: 'fault', code: 'NO_WORLD', requestId: 'q-none' });
+  });
+
+  it('[WRK-03] rejects a second concurrent command as busy', async () => {
+    let secondSent = false;
+    let active: { controllerId: string; revision: number } | null = null;
+    const { messages, service } = createHarness({
+      onProgress: (message, current) => {
+        if (message.completedMonths === 1 && active && !secondSent) {
+          secondSent = true;
+          void current.handle(
+            command({ controllerId: active.controllerId, revision: message.revision }, 'cmd-second', 2),
+          );
+        }
+      },
+    });
+    await init(service, 'busy-seed');
+    await querySummary(service, 'q0');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+    active = { controllerId: summary.controllerId, revision: summary.revision };
+
+    await service.handle(command(summary, 'cmd-first', 5));
+
+    const busy = messages.find(
+      (message) => message.type === 'commandResult' && message.result.commandId === 'cmd-second',
+    );
+    expect(busy).toMatchObject({ result: { status: 'rejected', code: 'BUSY' } });
+    expect(lastResult(messages)).toMatchObject({
+      status: 'applied',
+      commandId: 'cmd-first',
+      revision: 5,
+    });
+    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(5);
+  });
+
+  it('[WRK-07] cancel before the first boundary commits no month', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'cancel-first');
+    await querySummary(service, 'q0');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+
+    await service.handle({ type: 'cancel', commandId: 'cmd-early' });
+    await service.handle(command(summary, 'cmd-early', 5));
+
+    expect(lastResult(messages)).toMatchObject({
+      status: 'cancelled',
+      commandId: 'cmd-early',
+      monthsCompleted: 0,
+      monthsRequested: 5,
+      revision: 0,
+    });
+    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(0);
+    await querySummary(service, 'q1');
+    expect(lastSummary(messages)?.revision).toBe(0);
+  });
+
+  it('is idempotent for a repeated outer command id', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'duplicate-seed');
+    await querySummary(service, 'q1');
+    const initialState = lastSummary(messages);
+    if (!initialState) throw new Error('missing summary');
+
+    await service.handle(command(initialState, 'cmd-dup', 2));
+    const progressAfterFirst = messages.filter((message) => message.type === 'progress').length;
+
+    await service.handle({
+      type: 'command',
+      command: {
+        commandId: 'cmd-dup',
+        actorId: initialState.controllerId,
+        expectedRevision: 0,
+        kind: 'advance',
+        payload: { months: 2, interruptionPolicy: 'none' },
+      },
+    });
+
+    const result = lastResult(messages);
+    expect(result?.status).toBe('duplicate');
+    if (result?.status === 'duplicate') expect(result.revision).toBe(2);
+    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(progressAfterFirst);
+
+    await querySummary(service, 'q2');
+    const finalSummary = lastSummary(messages);
+    expect(finalSummary?.revision).toBe(2);
+    expect(finalSummary?.tickCount).toBe(2);
+  });
+
+  it('reports an init fault instead of throwing for an invalid seed', async () => {
+    const { messages, service } = createHarness();
+    await service.handle({ type: 'init', payload: { mode: 'new', seed: '   ' } });
+    expect(messages[0]).toMatchObject({ type: 'fault', code: 'INIT_FAILED' });
+  });
+
+  it('rejects an invalid query at the worker boundary with its request id', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'query-seed');
+    await service.handle({
+      type: 'query',
+      requestId: 'q-bad',
+      query: { kind: 'world_summary', extra: true } as never,
+    });
+    expect(messages.at(-1)).toMatchObject({
+      type: 'fault',
+      code: 'INVALID_QUERY',
+      requestId: 'q-bad',
+    });
+  });
+
+  it('remaps a mid-advance rejection to the outer id and reports committed months', async () => {
+    const { messages, service } = createHarness();
+    const nearEnd = nearCalendarEnd('overflow-service');
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state: nearEnd } });
+    await querySummary(service, 'q0');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+
+    await service.handle(command(summary, 'cmd-overflow-ui', 5));
+
+    const result = lastResult(messages);
+    expect(result).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-overflow-ui',
+      code: 'CALENDAR_OVERFLOW',
+      monthsCompleted: 2,
+      monthsRequested: 5,
+      revision: 2,
+    });
+    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(2);
+
+    await querySummary(service, 'q1');
+    expect(lastSummary(messages)?.revision).toBe(2);
+  });
+
+  it('rejects init while an advance is running and keeps the original world', async () => {
+    let attempted = false;
+    const { messages, service } = createHarness({
+      onProgress: (message, current) => {
+        if (message.completedMonths === 2 && !attempted) {
+          attempted = true;
+          void current.handle({ type: 'init', payload: { mode: 'new', seed: 'intruder' } });
+        }
+      },
+    });
+    await init(service, 'interleave-seed');
+    await querySummary(service, 'q0');
+    const summary = lastSummary(messages);
+    if (!summary) throw new Error('missing summary');
+
+    await service.handle(command(summary, 'cmd-long', 5));
+
+    expect(messages.filter((message) => message.type === 'ready')).toHaveLength(1);
+    expect(messages.find((message) => message.type === 'fault')).toMatchObject({
+      code: 'BUSY',
+    });
+    await querySummary(service, 'q1');
+    const final = lastSummary(messages);
+    expect(final?.worldId).toBe(summary.worldId);
+    expect(final?.revision).toBe(5);
+  });
+
+  it('clears command dedupe and cancellation state when another world is loaded', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'world-a');
+    await querySummary(service, 'qa');
+    const worldA = lastSummary(messages);
+    if (!worldA) throw new Error('missing world A');
+    await service.handle(command(worldA, 'cmd-dup', 2));
+    expect(lastResult(messages)?.status).toBe('applied');
+    await service.handle({ type: 'cancel', commandId: 'cmd-reuse' });
+
+    const worldB = createWorld({ seed: 'world-b' });
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state: worldB } });
+    await querySummary(service, 'qb');
+    const loadedB = lastSummary(messages);
+    expect(loadedB?.worldId).toBe(worldB.worldId);
+
+    await service.handle(command(loadedB!, 'cmd-dup', 1));
+    expect(lastResult(messages)?.status).toBe('applied');
+    await querySummary(service, 'qb2');
+    await service.handle(command(lastSummary(messages)!, 'cmd-reuse', 1));
+    expect(lastResult(messages)?.status).toBe('applied');
+  });
+
+  it('returns frozen query projections', async () => {
+    const { messages, service } = createHarness();
+    await init(service, 'frozen-seed');
+    await service.handle({ type: 'query', requestId: 'q', query: { kind: 'snapshot' } });
+    const message = messages.find((entry) => entry.type === 'queryResult');
+    if (!message || message.type !== 'queryResult' || message.result.kind !== 'snapshot') {
+      throw new Error('missing snapshot');
+    }
+    expect(Object.isFrozen(message.result.value)).toBe(true);
+    expect(Object.isFrozen(message.result.value.state)).toBe(true);
+  });
+});

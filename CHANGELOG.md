@@ -1,4 +1,37 @@
 # Changelog
 
+## Unreleased — M0 foundation
+
+- Added strict TypeScript/Vite project, Vitest suite and ESLint gate.
+- Added seeded RNG streams, integer clock, stable IDs, canonical state hashing,
+  typed commands/queries and atomic ticks.
+- Added Web Worker service/client with progress and safe cancellation.
+- Added IndexedDB saves with checkpoints, quarantine recovery and portable
+  checksum-bound export/import.
+- Added diagnostic browser UI, headless smoke, browser smoke and CI.
+- Added `docs/M0.md` task ledger and `docs/DEPENDENCIES.md` baseline.
+
+### M0 correction pass
+
+- UI command IDs are deterministic per world, revision, requested months and
+  month index, so the same seed and actions produce the same state hash in a
+  fresh session with a different wall clock.
+- Recovery reinstalls a validated checkpoint as the head in the same transaction
+  as quarantine, so the recovered world stays listed and loadable.
+- Saves accept an expected previous revision and reject a stale write with
+  `SAVE_CONFLICT`, preventing silent cross-tab overwrites.
+- Each committed month is autosaved before its progress is published; the
+  diagnostic page requests `navigator.storage.persist()` and logs the outcome.
+- The command log is bounded at 1000 entries while recent IDs remain idempotent.
+- Imports also verify that `worldId` and `controllerId` derive from the engine
+  version, content hash and seed.
+- Browser smoke now serves the production `dist/` bundle through `vite preview`.
+- A second same-origin tab opens a timeline read-only using exclusive Web Locks
+  ownership; ownership is released on world switch and app disposal. The
+  persistent-storage grant notice now says eviction remains possible.
+- Documented deferred PERSISTENCE.md items (replayable command journal) and the
+  keyboard/offline coverage gap.
+
 ## v1.0 — design baseline
+
 Consolidated 31 approved interview decisions, proposed technical contracts, M0–M9 roadmap, QA gates and agent prompts. No code implementation or measured test results.
