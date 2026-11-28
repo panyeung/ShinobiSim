@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — M0 foundation
+## M0 foundation (accepted 2026-11-28; unreleased)
 
 - Added strict TypeScript/Vite project, Vitest suite and ESLint gate.
 - Added seeded RNG streams, integer clock, stable IDs, canonical state hashing,
@@ -31,6 +31,8 @@
   persistent-storage grant notice now says eviction remains possible.
 - Documented deferred PERSISTENCE.md items (replayable command journal) and the
   keyboard/offline coverage gap.
+- Director accepted M0 on 2026-11-28. The accepted foundation was merged into
+  `main` at `cb68838`.
 
 ## v1.0 — design baseline
 

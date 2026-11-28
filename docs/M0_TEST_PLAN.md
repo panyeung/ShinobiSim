@@ -134,6 +134,12 @@ If any item above is considered an M0 release blocker by `PERSISTENCE.md` or the
 6. Codex independently reviews the resulting diff and reruns all acceptance commands.
 7. Report residual gaps and obtain director M0 acceptance before beginning M1.
 
+## Final disposition
+
+The director accepted M0 on 2026-11-28. The accepted implementation is merged
+into `main` at `cb68838`; the evidence and remaining limitations are recorded in
+`docs/M0.md`.
+
 ## Coverage inventory
 
 The plan contains **63 cases**: 13 deterministic core, 9 command/query/tick, 11 worker, 14 persistence/archive, 12 UI/browser, and 4 headless/CI. The plan is designed from cited requirements; numeric performance limits and offline guarantees remain unresolved/deferred rather than invented.

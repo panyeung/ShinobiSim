@@ -61,4 +61,5 @@ baseline: `docs/DEPENDENCIES.md`. Released changes: `CHANGELOG.md`.
 
 `DECISIONS.md` records approved directions. Design documents propose details;
 where they conflict, approved decisions win and material changes are escalated.
-M0 has not yet passed independent QA or director acceptance.
+M0 passed Codex independent QA and was accepted by the director on 2026-11-28.
+The accepted foundation is merged into `main` at `cb68838`.
