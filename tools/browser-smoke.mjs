@@ -259,6 +259,56 @@ async function main() {
     );
     console.log('PASS missing Web Locks support stays read-only');
 
+    // [M1-UI-01/02, M1-PER-02/04] Restored M0 archives remain visible and can
+    // be backed up and migrated without replacing the original source record.
+    const m0ArchivePath = path.join(root, 'tests', 'fixtures', 'm0-v1-save.json');
+    const m0Archive = JSON.parse(readFileSync(m0ArchivePath, 'utf8'));
+    const m0WorldId = m0Archive.state.worldId;
+    await page.setInputFiles('[data-testid="import"]', m0ArchivePath);
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('incompatible'));
+    const legacyRow = page.locator(`[data-testid="saved-world-${m0WorldId}"]`);
+    await legacyRow.waitFor({ state: 'visible' });
+    assert(
+      (await text(legacyRow, '[data-testid="compatibility"]')).includes('incompatible'),
+      'M0 save was not labeled incompatible',
+    );
+
+    const legacyDownloadPromise = page.waitForEvent('download');
+    await legacyRow.locator('[data-action="export-legacy"]').click();
+    const legacyDownload = await legacyDownloadPromise;
+    const legacyExportPath = path.join(tmpdir(), `shinobi-legacy-export-${Date.now()}.json`);
+    await legacyDownload.saveAs(legacyExportPath);
+    assert(
+      JSON.stringify(JSON.parse(readFileSync(legacyExportPath, 'utf8'))) ===
+        JSON.stringify(m0Archive),
+      'legacy backup export changed the original M0 archive',
+    );
+
+    await legacyRow.locator('[data-action="migrate-legacy"]').click();
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Migrated'));
+    const migratedWorldId = await waitForText(
+      page,
+      '[data-testid="summary-world"]',
+      (value) => value.startsWith('world_') && value !== m0WorldId,
+    );
+    assert(migratedWorldId !== m0WorldId, 'migration reused the M0 world identity');
+
+    const roster = page.locator('[data-testid="character-roster"]');
+    await roster.waitFor({ state: 'visible' });
+    const firstCharacter = roster.locator('[data-character-id]').first();
+    await firstCharacter.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-testid="character-inspector"]').waitFor({ state: 'visible' });
+    assert(
+      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('debug'),
+      'objective inspector did not show its debug/omniscient label',
+    );
+    assert(
+      (await page.locator('[data-testid="character-inspector"]').getAttribute('tabindex')) !== null,
+      'inspector is not reachable as a keyboard focus target',
+    );
+    console.log('PASS M0 backup, migration and keyboard inspector');
+
     assert(pageErrors.length === 0, `browser reported errors: ${pageErrors.join(' | ')}`);
     console.log('M0 browser smoke PASS');
   } finally {

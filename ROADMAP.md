@@ -4,7 +4,7 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 | Stage | Deliverables | Acceptance gate |
 |---|---|---|
 | M0 | Repository, engine command contract, seeded RNG, calendar, registry, worker, save/import/export, CI | Same seed hash; atomic save recovery; headless and browser smoke tests |
-| M1 | Character attributes, goals, utility/FSM, training, travel, aging, inspector | NPCs independently choose and finish activities; explain decisions; no dead actors |
+| M1 | Character attributes, goals, utility/FSM, training, aging, inspector, small explicit route graph, and proposed explicit M0-to-M1 migration | NPCs independently choose and finish activities; explain decisions; no dead actors; preserve/export M0 saves through migration. Design and migration contract pending director approval. |
 | M2 | Relationships, parentage, genetics, education, mortality, succession, archive | Three-generation headless run; no ancestry cycles; heir retains own skills and state |
 | M3 | Eight-province map, settlements, clans, offices, economy, contracts, diplomacy | Travel and contract loop; resource conservation; role-gated orders; leadership changes |
 | M4 | Foundational techniques, duels/squads, conditional orders, injuries, recovery | Reproducible combat; counterplay; persistent injuries; retreat/capture/death outcomes |
