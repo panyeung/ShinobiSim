@@ -1,6 +1,6 @@
 # M1 test plan — contract, implementation and evidence
 
-Status: **M1 implementation and independent QA are complete on the feature branch; performance baseline is recorded; director acceptance remains pending**.
+Status: **M1 implementation is complete on the feature branch; initial independent QA found no product-behavior defect and requested evidence updates; final review and director acceptance remain pending**.
 The initial red-test baseline is historical: at starting commit
 `0080be64e32f40871c269200f90c598080d70d2b`, the M1-only filter reported 30
 failed, 4 passed and 106 skipped; after contract amendments it reported 43
@@ -24,11 +24,12 @@ below; the reviewer is separate from the implementation agent.
 | M1-CORE-05 | Numeric scoring | Assert exact factors, weights, floors, term order, deadband boundary (500 retains prior; 501 switches), starvation precedence, lexicographic candidate sorting, `nextInt('character.ai', tied.length)`, persisted stream state, and that a unique maximum consumes no draw. Include maximum-safe XP mastery arithmetic. |
 | M1-CORE-06 | Query purity | Roster/inspector results are immutable objective debug projections; query calls do not mutate state, alter hashes or consume RNG; unknown character ID returns `CHARACTER_NOT_FOUND`. |
 | M1-CORE-07 | Event accounting/order | New world creation emits ordered character initialization events at month 0 without advancing revision/clock. Validate legacy M0 `month_advanced` with no `eventFormatVersion` and M1 `month_advanced` with `eventFormatVersion: 1`. Assert exact subphase order for skill/travel progress, activity completion, goal-cycle completion and next-month decisions; migration emits `world_migrated` then initialization sorted by ID at the source month. IDs/sequences are unique/monotonic, months non-decreasing, `events.length + eventsDropped === eventSequence`, and `tickCount === clock.monthIndex`. Migration below cap preserves M0 objects; migration from 1000 events drops the expected oldest entries and reconciles `eventsDropped`, while source archive remains unchanged. Multi-character runs assert the structural maximum of 97 emitted events per monthly tick; a `>128` event failure is unreachable for valid state. |
+| M1-CORE-08 | Failure context | A rejected or thrown simulation command leaves authoritative state unchanged; simulation and monthly persistence failures log seed, requested revision, command ID and subsystem alongside the error. |
 | M1-ENG-01 | Hierarchical choice | A character with at least two valid goals scores and selects a goal, then selects a valid activity for that goal; `lastDecision` persists candidates, scores, selected IDs and reason codes. |
 | M1-ENG-02 | Meaningful choices | Across the fixed multi-character fixture, at least two distinct goal IDs and both training and travel actions are selected; each selected action produces positive declared goal progress within the bounded scenario horizon. |
 | M1-ENG-03 | Goal/action rejection | Missing/invalid targets and unreachable content are rejected by content validation before world creation; a pure path finder on a disconnected graph returns `NO_ROUTE`; a travel goal already at its target is excluded with `ALREADY_AT_TARGET`. Duplicate activity links fail state invariants. Do not expect an `action_rejected` event from a valid world or invent a player command that M1 does not expose. |
 | M1-ENG-04 | Hysteresis | A valid multimonth activity is not rescored/replaced before completion. Pure selector boundary tests prove 500-point difference retains prior and 501 switches; an infeasible prior releases immediately. A worked month proves completion cannot trigger another decision until month N+1. |
-| M1-ENG-05 | Starvation | With 8 continuously feasible goals and every activity at most 12 months, use a deterministic seed where a goal crosses the 120-month threshold while its character has an active activity. Associate threshold, activity, later override selection and progress with that same actor/goal ID. Track every continuously-feasible interval; maximum no-progress wait is 229 months (threshold + remaining activity + decision boundary + at most seven older goals serviced first + this goal's action). |
+| M1-ENG-05 | Starvation | With 8 continuously feasible goals and every activity at most 12 months, use a deterministic seed where a goal crosses the 120-month threshold while its character has an active activity. Associate threshold, activity, later override selection and progress with that same actor/goal ID. Track every continuously-feasible interval; maximum no-progress wait is 229 months (threshold + remaining activity + decision boundary + at most seven older goals serviced first + this goal's action). A travel goal at the actor's current location is infeasible; its wait counter resets and does not advance until it becomes feasible again. |
 | M1-ENG-06 | Month order | A worked month asserts calendar/age update, pre-existing activity progress/completion, then decisions only for characters idle before activity progression at month start, event order and final revision. Completed activities wait until next month; newly started activities do not progress in the start month. |
 | M1-ENG-07 | Rejection atomicity | Invalid content and broken activity references fail before advancing; invalid month invariants reject with unchanged input hash. No runtime rejection event is expected from a validated M1 world. |
 | M1-ENG-08 | Goal lifecycle/no dead actors | Over a bounded 30-year fixture run, each actor completes at least two training cycles using `skillXP - cycleStartXp`; the next cycle baseline equals XP at prior cycle completion. Retain bounded goal history. Prove each completed travel cycle's next target differs from its last reached location. At 10 years inspect the actual end state: each character has 2..8 open goals including a feasible training goal and has selected/started actions. Do not require a temporarily infeasible travel goal to progress before it becomes feasible. |
@@ -84,7 +85,7 @@ npm run report:m1:npc -- --seeds m1-npc-seed-01,m1-npc-seed-02,m1-npc-seed-03,m1
 npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json
 ```
 
-The latest whole-suite run reported **20 test files / 160 tests passed**;
+The latest whole-suite run reported **20 test files / 164 tests passed**;
 `npm run check` also completed typecheck, lint, production build and the M0
 headless determinism/archive/save-recovery smoke. The production Chromium
 browser smoke passed create, 12-month advance, save/export/import/load,
@@ -105,21 +106,26 @@ across the five bounded queues. Per-seed counts, hashes, runtime metadata and
 failure traces are in [`artifacts/m1/npc-distribution.json`](../artifacts/m1/npc-distribution.json).
 No target is inferred from this run.
 
-Performance/storage baseline command:
-`npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json`
-ran on commit `93e0db9230275662351a6318d4d1cfda062b6816` at
-`2026-11-29T05:21:30.348Z`, using Node v24.22.3 on Linux 6.18.57, AMD EPYC
-9V74, 3 logical CPUs, and 32 characters / 16 locations / 64 directed edges.
-After 20 warm-up and 200 measured ticks, latency was **p50 99.47 ms / p95
-108.09 ms**; process heap peak was **207,234,960 bytes**, RSS peak was
-**360,083,456 bytes**, serialized M1 archive was **910,338 bytes**, M0 backup
-was **1,467 bytes**, and the three-checkpoint-plus-backup estimate was
-**2,732,481 bytes**. Final state hash was
-`sha256:7ca4524ac8609113f0cc44a8d6554b5120a16d763be1ff2b812001136fac9df4`;
-artifact SHA-256 is
-`517dcb66db52f19e872fe671fb41468aeb09eac28a2b07c075719e91a0b24fb6`.
-This is a baseline for the recorded host and fixture, not a performance target.
-The raw results are in [`artifacts/m1/performance-baseline.json`](../artifacts/m1/performance-baseline.json).
+The original Linux run is retained as [`artifacts/m1/performance-baseline-93e0db9.json`](../artifacts/m1/performance-baseline-93e0db9.json). Its simulation hash and archive size predate the feasible-goal wait-counter correction, so it is historical evidence rather than the current state baseline.
+
+The corrected source was measured on the Windows development host at
+`2026-11-29T21:18:53.577Z`, using Node v22.23.2, Windows 10.0.22631,
+Intel Core i9-14900HX, 32 logical CPUs, and the same 32-character,
+16-location, 64-edge fixture. After 20 warm-up and 200 measured ticks,
+latency was **p50 101.84 ms / p95 108.66 ms**; process heap peak was
+**105,804,600 bytes**, RSS peak was **177,709,056 bytes**, serialized M1
+archive was **909,348 bytes**, M0 backup was **1,467 bytes**, and the
+three-checkpoint-plus-backup estimate was **2,729,511 bytes**. Final state
+hash was
+`sha256:76b6eea2250c4ac9b0b5956ff629418d1ebf6c1dad9118a59b12f999df099993`.
+The run used the uncommitted worktree based on
+`9e19b6230fdec013780fda13f33f69066c1348a0`; the artifact records this in its
+`workingTree` metadata. The LF-normalized artifact SHA-256 is
+`1de30f86cbad3923b6d0d0746d0fc8166a3c1f212bc26805687555c94178b6eb`.
+These timings describe their recorded hosts and fixture only. Do not compare
+the Windows timing directly with the historical Linux timing or treat either
+as a performance target. The current raw results are in
+[`artifacts/m1/performance-baseline.json`](../artifacts/m1/performance-baseline.json).
 The NPC distribution artifact SHA-256 is
 `633750114fdbd5c960e0e1bb4888ae2d7b6f9f22f740f209f946d12bf5f52feb`.
 

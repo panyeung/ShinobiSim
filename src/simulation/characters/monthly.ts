@@ -28,18 +28,30 @@ export function progressM1Month(
 ): void {
   const actors = [...state.characters].sort((a, b) => compareStableIds(a.characterId, b.characterId));
   const routeById = new Map(content.routeEdges.map((edge) => [edge.edgeId, edge]));
+  const existingGoalIds = new Set(state.goals.map((goal) => goal.goalId));
+  const progressedGoalIds = new Set<string>();
   for (const character of actors) {
     const activity = state.activities.find((item) => item.actorId === character.characterId);
-    for (const goal of state.goals) {
-      if (goal.actorId !== character.characterId || goal.status !== 'open') continue;
-      goal.waitMonths = Math.min(1_000_000, goal.waitMonths + 1);
-    }
     if (!activity) continue;
 
-    if (activity.kind === 'train') {
-      progressTraining(state, content, character, activity, emit);
-    } else {
-      progressTravel(state, content, character, activity, routeById, emit);
+    const progressed = activity.kind === 'train'
+      ? progressTraining(state, content, character, activity, emit)
+      : progressTravel(state, content, character, activity, routeById, emit);
+    if (progressed) progressedGoalIds.add(activity.goalId);
+  }
+
+  // Wait time counts consecutive months an open goal stays feasible without
+  // progress. Goals created by this month's cycle reset have not waited yet, and
+  // infeasible goals (such as travel already at its target) do not accumulate.
+  for (const character of actors) {
+    for (const goal of state.goals) {
+      if (goal.actorId !== character.characterId || goal.status !== 'open') continue;
+      if (!existingGoalIds.has(goal.goalId) || progressedGoalIds.has(goal.goalId)) continue;
+      if (!isGoalFeasible(goal, character, content)) {
+        goal.waitMonths = 0;
+        continue;
+      }
+      goal.waitMonths = Math.min(1_000_000, goal.waitMonths + 1);
     }
   }
 
@@ -50,7 +62,7 @@ export function progressM1Month(
   }
 }
 
-function progressTraining(state: WorldState, content: M1Content, character: Character, activity: Activity & { kind: 'train' }, emit: Emit): void {
+function progressTraining(state: WorldState, content: M1Content, character: Character, activity: Activity & { kind: 'train' }, emit: Emit): boolean {
   const goal = state.goals.find((item) => item.goalId === activity.goalId);
   if (!goal || goal.kind !== 'improve_skill' || goal.status !== 'open') throw new Error('INVALID_TRAINING_ACTIVITY');
   const currentXp = character.skills[goal.targetId]?.xp;
@@ -70,6 +82,7 @@ function progressTraining(state: WorldState, content: M1Content, character: Char
     xpTotal,
   }));
   completeIfReady(state, content, character, activity, goal, emit);
+  return true;
 }
 
 function progressTravel(
@@ -79,7 +92,7 @@ function progressTravel(
   activity: Activity & { kind: 'travel' },
   routeById: ReadonlyMap<string, M1RouteEdge>,
   emit: Emit,
-): void {
+): boolean {
   const goal = state.goals.find((item) => item.goalId === activity.goalId);
   const edgeId = activity.edgeIds[activity.currentLegIndex];
   const edge = edgeId ? routeById.get(edgeId) : undefined;
@@ -89,7 +102,7 @@ function progressTravel(
   activity.progress += 1;
   activity.remainingMonths -= 1;
   activity.currentLegRemaining -= 1;
-  if (activity.currentLegRemaining > 0) return;
+  if (activity.currentLegRemaining > 0) return false;
 
   const fromLocationId = character.locationId;
   character.locationId = edge.toLocationId;
@@ -108,9 +121,15 @@ function progressTravel(
     activity.currentLegRemaining = nextEdge.durationMonths;
   } else {
     goal.progress = 1;
-    goal.waitMonths = 0;
     completeIfReady(state, content, character, activity, goal, emit);
   }
+  return true;
+}
+
+function isGoalFeasible(goal: Goal, character: Character, content: M1Content): boolean {
+  if (goal.kind === 'improve_skill') return character.skills[goal.targetId] !== undefined;
+  if (goal.targetId === character.locationId) return false;
+  return findRoute(content.routeEdges, character.locationId, goal.targetId).status === 'found';
 }
 
 function completeIfReady(state: WorldState, content: M1Content, character: Character, activity: Activity, goal: Goal, emit: Emit): void {

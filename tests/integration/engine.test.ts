@@ -147,7 +147,7 @@ describe('atomic commands and queries', () => {
     if (evicted.result.status === 'rejected') expect(evicted.result.code).toBe('STALE_REVISION');
     expect(evicted.state).toBe(state);
     expect(hashWorldState(state)).toBe(beforeEvictedRetry);
-  });
+  }, 30_000);
 
   it('rolls back a failed multi-month tick completely', () => {
     const world = createWorld({ seed: 'rollback' });

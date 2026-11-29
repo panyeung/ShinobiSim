@@ -917,6 +917,26 @@ describe('M1 character simulation contract', () => {
     expect(laterCycleActionScoreSeen).toBe(true);
   }, 30_000);
 
+  it('[M1-ENG-05] does not count months when a travel goal is already at its target', () => {
+    const state = m1View(createM1TestWorld('m1-infeasible-wait'));
+    const character = state.characters[0];
+    expect(character).toBeDefined();
+    if (!character) return;
+    const goal = state.goals.find((item) => item.actorId === character.characterId && item.kind === 'reach_location');
+    expect(goal).toBeDefined();
+    if (!goal) return;
+
+    character.locationId = goal.targetId!;
+    goal.waitMonths = 119;
+    expect(() => assertWorldInvariants(state as unknown as WorldState)).not.toThrow();
+
+    const next = m1View(advance(state, 'm1-infeasible-wait-month', 1));
+    expect(next.goals.find((item) => item.goalId === goal.goalId)).toMatchObject({
+      status: 'open',
+      waitMonths: 0,
+    });
+  });
+
   it('[M1-CORE-06] returns an immutable inspector projection without changing simulation state', () => {
     const state = createM1TestWorld('m1-inspector');
     const characterId = m1View(state).characters?.[0]?.characterId;

@@ -100,6 +100,20 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
+/**
+ * M1-CORE-08 context for a failed command: the seed, the revision involved, the
+ * command that failed and the subsystem that produced it. Nothing else belongs
+ * in a diagnostic log line.
+ */
+function failureContext(
+  subsystem: 'simulation' | 'persistence',
+  seed: string,
+  revision: number,
+  commandId: string,
+): string {
+  return `seed=${seed} revision=${revision} command=${commandId} subsystem=${subsystem}`;
+}
+
 function isWorldSummary(result: QueryResult): result is Extract<QueryResult, { kind: 'world_summary' }> {
   return result.kind === 'world_summary';
 }
@@ -261,16 +275,27 @@ export class DiagnosticApp {
         }
         const commandId = `${baseCommandId}#${completed}`;
         this.update({ activeCommandId: commandId });
-        const result = await this.client.advance({
-          commandId,
-          actorId: summary.controllerId,
-          expectedRevision: revision,
-          months: 1,
-        });
+        let result: CommandResult;
+        try {
+          result = await this.client.advance({
+            commandId,
+            actorId: summary.controllerId,
+            expectedRevision: revision,
+            months: 1,
+          });
+        } catch (error) {
+          throw new Error(
+            `${describeError(error)} (${failureContext('simulation', summary.seed, revision, commandId)})`,
+            { cause: error },
+          );
+        }
 
         if (result.status === 'rejected') {
           await this.refreshWorld();
-          this.reportCommandResult(result);
+          this.reportCommandResult(
+            result,
+            failureContext('simulation', summary.seed, revision, result.commandId),
+          );
           return;
         }
         if (result.status === 'cancelled') {
@@ -287,15 +312,18 @@ export class DiagnosticApp {
         try {
           await this.saveSnapshot('auto');
         } catch (error) {
+          // Report the month this save attempted, not the durable head that
+          // recovery will restore afterwards.
+          const context = failureContext('persistence', summary.seed, revision, commandId);
           await this.restoreDurableHead(summary);
           if (error instanceof SaveConflictError) {
             this.setStatus(
               'warn',
-              `Autosave conflict: ${error.message}. Load the newer save before continuing.`,
+              `Autosave conflict: ${error.message}. Load the newer save before continuing. (${context})`,
             );
             return;
           }
-          throw error;
+          throw new Error(`${describeError(error)} (${context})`, { cause: error });
         }
         this.update({ progress: { completedMonths: completed, totalMonths } });
       }
@@ -641,7 +669,7 @@ export class DiagnosticApp {
     );
   }
 
-  private reportCommandResult(result: CommandResult): void {
+  private reportCommandResult(result: CommandResult, context: string): void {
     switch (result.status) {
       case 'applied':
         this.setStatus('ok', `Advanced ${result.monthsCompleted} months.`);
@@ -656,7 +684,7 @@ export class DiagnosticApp {
         );
         return;
       case 'rejected':
-        this.setStatus('bad', `${result.code}: ${result.message}`);
+        this.setStatus('bad', `${result.code}: ${result.message} (${context})`);
         return;
     }
   }

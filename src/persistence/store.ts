@@ -6,7 +6,7 @@ import {
   type SaveArchive,
 } from './archive';
 import { hashWorldState } from '../simulation/core/state';
-import { worldStateSchema, type WorldState } from '../simulation/core/types';
+import { ENGINE_VERSION, SCHEMA_VERSION, worldStateSchema, type WorldState } from '../simulation/core/types';
 import { validateM0Archive, type M0Archive, M0_ENGINE_VERSION, M0_SCHEMA_VERSION } from './legacyM0';
 import { migrateM0Archive } from './migration';
 import { HASH_VERSION } from '../simulation/core/hash';
@@ -177,7 +177,7 @@ function classifyArchive(value: unknown): ArchiveCompatibility {
   }
   const schemaVersion = value.state.schemaVersion;
   if (!Number.isInteger(schemaVersion)) return { compatibility: 'corrupt', reason: 'state schemaVersion is missing or malformed' };
-  if (value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION && value.engineVersion === '0.2.0' && schemaVersion === 2) return { compatibility: 'current' };
+  if (value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION && value.engineVersion === ENGINE_VERSION && schemaVersion === SCHEMA_VERSION) return { compatibility: 'current' };
   if (value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION && value.engineVersion === M0_ENGINE_VERSION && schemaVersion === M0_SCHEMA_VERSION) {
     try {
       return { compatibility: 'incompatible', engineVersion: value.engineVersion, schemaVersion: schemaVersion as number, validM0: validateM0Archive(value) };

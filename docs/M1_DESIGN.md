@@ -86,9 +86,11 @@ revision, then evaluates one month in this fixed order:
 1. Advance the integer calendar/tick and derive age from the stored birth month.
 2. Visit characters in stable character-ID order. Progress activities that
    existed at the start of this month by one month; resolve training gains,
-   route-edge arrivals and activity completion. Increment each open goal's
-   `waitMonths` if it received no progress this month; reset it to zero when
-   it does receive progress.
+   route-edge arrivals and activity completion. Then update every open goal's
+   wait counter: progress resets it; otherwise, a currently infeasible goal
+   resets it and a feasible goal increments it. Feasibility is evaluated after
+   arrivals and ignores the actor's active-activity lock, so a feasible goal
+   continues waiting while another activity is underway.
 3. Visit characters that were idle at the start of this month, before activity
    progression, in the same stable order. Select a goal and action, persist decision evidence, and
    start the selected activity. Activities completed in phase 2 wait until
@@ -259,8 +261,12 @@ For training, `progressDelta` is the XP gain for this month and `remainingGoal`
 is `targetXP - min(skillXP - cycleStartXp, targetXP)` (equivalently,
 `targetXP - goal.progress`); absolute lifetime XP is never used for a recurring
 cycle. For travel, `progressDelta` is one arrival and `remainingGoal` is
-one until the destination is reached. `waitMonths` increments once per month
-for each open goal that received no progress, and resets to zero on progress.
+one until the destination is reached. `waitMonths` counts consecutive months
+in which an open goal remains feasible without progress. It increments once
+per month after activity progress and arrival resolution; progress or loss of
+feasibility resets it to zero. A travel goal whose target is the character's
+current location is infeasible and does not accumulate starvation time.
+Feasibility ignores the active-activity lock.
 Duration cost is `10000 - min(10000, floor(10000 * durationMonths / 12))`.
 Feasibility is 10000 for a valid action; invalid actions are excluded and
 expose a reason code. For each factor, the weighted term is

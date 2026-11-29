@@ -5,7 +5,7 @@ import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
 import { executeCommand } from '../../src/simulation/core/engine';
 import { assertWorldInvariants } from '../../src/simulation/core/invariants';
 import { createWorld, hashWorldState } from '../../src/simulation/core/state';
-import type { WorldState } from '../../src/simulation/core/types';
+import { MAX_COMMAND_LOG, type WorldState } from '../../src/simulation/core/types';
 import { createM1TestWorld } from '../fixtures/m1Content';
 import { openSaveStore } from '../../src/persistence/store';
 import { EngineService } from '../../src/workers/engineService';
@@ -123,6 +123,22 @@ describe('worker engine service', () => {
       );
     }
   });
+
+  it('bounds outer-command deduplication to the world command-log window', async () => {
+    const { messages, service } = createHarness();
+    const state = createWorld({ seed: 'outer-dedupe-bounds' });
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state } });
+    let revision = state.revision;
+
+    for (let index = 0; index <= MAX_COMMAND_LOG; index += 1) {
+      await service.handle(command({ controllerId: state.controllerId, revision }, `outer-bounded-${index}`, 1));
+      expect(lastResult(messages)?.status).toBe('applied');
+      revision += 1;
+    }
+
+    await service.handle(command({ controllerId: state.controllerId, revision: 0 }, 'outer-bounded-0', 1));
+    expect(lastResult(messages)).toMatchObject({ status: 'rejected', code: 'STALE_REVISION' });
+  }, 30_000);
 
   it('cancels at a month boundary and leaves a committed revision', async () => {
     const { messages, service } = createHarness({ cancelAt: 3 });

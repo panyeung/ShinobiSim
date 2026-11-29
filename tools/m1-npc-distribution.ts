@@ -9,6 +9,7 @@ import { calculateTrainingXp } from '../src/simulation/characters/training';
 import { findRoute } from '../src/simulation/travel/pathfinding';
 import type { M1Content } from '../src/simulation/core/registry';
 import type { WorldEvent, WorldState } from '../src/simulation/core/types';
+import { ENGINE_VERSION, SCHEMA_VERSION } from '../src/simulation/core/types';
 
 type Options = { seeds: string[]; months: number; output: string; help: boolean };
 
@@ -145,8 +146,8 @@ function main(): void {
   const report = {
     id: 'M1-NPC-02',
     command: `npm run report:m1:npc -- --seeds ${options.seeds.join(',')} --months ${options.months} --output ${options.output}`,
-    engineVersion: '0.2.0',
-    schemaVersion: 2,
+    engineVersion: ENGINE_VERSION,
+    schemaVersion: SCHEMA_VERSION,
     contentManifestHash: registry.manifest().hash,
     runtime: { node: process.version, platform: process.platform, architecture: process.arch },
     fixedSeedSet: options.seeds,
