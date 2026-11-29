@@ -3,8 +3,8 @@
 Original single-player browser ninja life simulator. This branch contains the
 M0 deterministic foundation and an **M1 autonomous-character prototype**. M1
 adds seeded shinobi, autonomous training/travel goals, a debug inspector and
-explicit M0-save migration. M1 is not yet director-accepted; the full campaign
-game and later milestones are not implemented.
+explicit M0-save migration. The director accepted M1 on 2026-11-29. The full
+campaign game and later milestones are not implemented.
 
 ## Quick start
 
@@ -75,5 +75,7 @@ M1 design contract: `docs/M1_DESIGN.md`. Dependency and license baseline:
 `DECISIONS.md` records approved directions. Design documents propose details;
 where they conflict, approved decisions win and material changes are escalated.
 M0 passed independent QA and was accepted by the director on 2026-11-28. M1
-has not been accepted; this feature branch must not be merged to `main` and M2
-must not begin before the director's explicit M1 acceptance.
+passed independent QA and was accepted by the director on 2026-11-29 after an
+observer-mode play review. The director accepted the documented mobile,
+non-Chromium, offline-after-caching and screen-reader coverage gaps. M2 has not
+started and requires separate director authorization.

@@ -9,11 +9,13 @@ These stage choices do not amend the 31 binding decisions in `DECISIONS.md`:
 |---|---|---|
 | Travel foundation | Small explicit route graph in M1 | Selected; exact graph and durations remain provisional fixtures |
 | M1 psychology | Defer full temperament and belief systems | Selected; goal/action utility and bounded decision memory remain in M1 |
-| M0 saves | Build explicit M0-to-M1 migration in M1; retain and export the M0 source | Selected; technical contract remains under design review |
+| M0 saves | Build explicit M0-to-M1 migration in M1; retain and export the M0 source | Implemented and accepted in M1 on 2026-11-29 |
 
-The M1 design and test plan are not yet approved. Their proposed formulas,
-record bounds, observer-only scope, event model and detailed migration rules
-remain subject to director review.
+The director accepted the M1 design and test contract on 2026-11-29 after an
+observer-mode play review. Formula and balance values remain provisional
+prototype values and do not amend the 31 binding decisions. The director also
+accepted the documented mobile, non-Chromium, offline-after-caching and
+screen-reader coverage gaps. M2 requires separate authorization.
 
 | Topic | Current proposal or uncertainty | Resolve |
 |---|---|---|

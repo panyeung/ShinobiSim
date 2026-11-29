@@ -1,8 +1,10 @@
 # M1 Character Simulation Implementation Plan
 
+Status: **Completed; the director accepted M1 on 2026-11-29. See `docs/M1_TEST_PLAN.md` for QA evidence and accepted gaps.**
+
 > **For agentic workers:** Use the approved M1 contract and keep the test-first gate. Each task ends with its named tests and a reviewable commit.
 
-**Goal:** Deliver the authorized M1 autonomous character simulation, explicit M0 migration, debug UI, and reproducible evidence without merging or accepting M1.
+**Goal:** Deliver the authorized M1 autonomous character simulation, explicit M0 migration, debug UI, and reproducible evidence before director acceptance and integration.
 
 **Architecture:** Extend the deterministic headless engine and closed world schema, keeping UI, worker, persistence, and content boundaries intact. Codex-authored tests define behavior before implementation; the cloud Codex implements in this environment, and a separate Codex reviewer performs independent review and QA.
 
@@ -13,11 +15,11 @@
 ## Global Constraints
 
 - Preserve all 31 decisions in `DECISIONS.md`; numerical values remain versioned proposals.
-- Do not touch unrelated projects, agent configuration, or `main`.
+- Do not touch unrelated projects or agent configuration. Integrate to `main` only after explicit M1 acceptance.
 - Keep M0 archives frozen and exportable; migration is explicit, atomic, and preserves the source.
 - Preserve deterministic seeded streams, stable ordering, immutable queries, and month-boundary cancellation.
 - Keep every M1 test written by Codex and committed before production implementation.
-- Do not weaken tests to make implementation pass; do not begin M2 or claim M1 acceptance.
+- Do not weaken tests to make implementation pass. M2 requires separate director authorization.
 - Record exact commands, environment, seeds, artifacts, independent QA verdict, and remaining gaps.
 
 ## Review Focus

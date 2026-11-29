@@ -1,6 +1,6 @@
 # M1 test plan — contract, implementation and evidence
 
-Status: **M1 implementation is complete on the feature branch; initial independent QA found no product-behavior defect and requested evidence updates; final review and director acceptance remain pending**.
+Status: **M1 passed Codex and OpenCode2 QA and was accepted by the director on 2026-11-29 after observer-mode play review**.
 The initial red-test baseline is historical: at starting commit
 `0080be64e32f40871c269200f90c598080d70d2b`, the M1-only filter reported 30
 failed, 4 passed and 106 skipped; after contract amendments it reported 43
@@ -92,7 +92,8 @@ browser smoke passed create, 12-month advance, save/export/import/load,
 month-boundary cancellation, second-tab read-only ownership, unsupported-lock
 read-only behavior, corrupt/incompatible M0 controls, backup export, source
 lock/target conflict reasons, migration, inspector keyboard focus and reduced
-motion. These checks do not constitute a director playability acceptance.
+motion. These automated checks supported but did not replace the director's
+observer-mode playability review, completed on 2026-11-29.
 The 180-month ENG-02 distribution test uses a 30-second timeout; its assertions
 are unchanged. The new path tie-break regression passed independently under the
 Luna reviewer, who also independently confirmed there are no `localeCompare`
@@ -162,9 +163,17 @@ unchanged on failure. Browser smoke must serve production `dist/` through
 downloaded browser is permitted.
 
 Mobile layout, non-Chromium compatibility, offline reload after caching and
-manual screen-reader review are not claimed by the current M0 environment.
-Carry these as **unverified gaps**, not passed coverage. The director must
-explicitly accept any remaining gap at M1 acceptance or require evidence from
-another verified environment. M1 acceptance still requires no critical/high defect, green scoped
-regression, independent QA verdict, playable director review and explicit
-director acceptance; only then may M2 begin.
+manual screen-reader review remain **unverified gaps**, not passed coverage.
+The director explicitly accepted these gaps with M1 on 2026-11-29. M1 also
+passed the green scoped regression, independent QA and observer-mode play
+review gates. M2 remains unstarted pending separate director authorization.
+
+## Director acceptance record
+
+On 2026-11-29, the director confirmed completion of the observer-mode play
+review, accepted the M1 scope, and accepted the unverified mobile,
+non-Chromium, offline-after-caching and screen-reader gaps. The accepted scope
+includes the all-AI observer prototype, M0-to-M1 migration with source
+preservation, and the provisional M1 contracts recorded in `M1_DESIGN.md`.
+Those numeric and balance values remain prototype proposals, not permanent
+changes to the 31 approved decisions.

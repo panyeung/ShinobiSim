@@ -4,7 +4,7 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 | Stage | Deliverables | Acceptance gate |
 |---|---|---|
 | M0 | Repository, engine command contract, seeded RNG, calendar, registry, worker, save/import/export, CI | Same seed hash; atomic save recovery; headless and browser smoke tests |
-| M1 | Implemented prototype: seeded character roster, goal/action utility, training, aging, travel, inspector, M0 migration and migration-preserving IndexedDB upgrade | Await full independent QA, environment evidence, director playability review and explicit M1 acceptance. M2 remains blocked. |
+| M1 | Seeded character roster, goal/action utility, training, aging, travel, inspector, M0 migration and migration-preserving IndexedDB upgrade | Accepted 2026-11-29 after independent QA and observer-mode play review. Director accepted the documented mobile, non-Chromium, offline-after-caching and screen-reader gaps. M2 requires separate authorization. |
 | M2 | Relationships, parentage, genetics, education, mortality, succession, archive | Three-generation headless run; no ancestry cycles; heir retains own skills and state |
 | M3 | Eight-province map, settlements, clans, offices, economy, contracts, diplomacy | Travel and contract loop; resource conservation; role-gated orders; leadership changes |
 | M4 | Foundational techniques, duels/squads, conditional orders, injuries, recovery | Reproducible combat; counterplay; persistent injuries; retreat/capture/death outcomes |

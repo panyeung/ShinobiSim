@@ -1,10 +1,10 @@
-# M1 design proposal: Character Simulation
+# M1 design: Character Simulation
 
-Status: **authorized M1 implementation is present on `feature/m1-character-simulation`; independent implementation QA and performance baseline are recorded; director acceptance remains pending**.
+Status: **M1 was accepted by the director on 2026-11-29 after independent QA and observer-mode play review**.
 The design and Codex-authored tests were independently reviewed before
 implementation. Current test, browser, performance and multi-seed evidence is
-recorded in [`M1_TEST_PLAN.md`](M1_TEST_PLAN.md). No M1 acceptance or main-branch
-merge is implied by this implementation status.
+recorded in [`M1_TEST_PLAN.md`](M1_TEST_PLAN.md). The director accepted the
+documented mobile, non-Chromium, offline-after-caching and screen-reader gaps.
 
 This design translates the authorized M1 stage into an implementation contract.
 The director selected a small explicit route graph and has chosen to defer full
@@ -527,15 +527,15 @@ mobile and non-Chromium browser coverage, offline reload after caching (no
 service worker exists), and manual accessibility acceptance. Performance
 measurements establish a baseline at the M1 roster/graph load; no target is
 claimed until measured. Multiple fixed seeds report distributions, not just
-one successful run. M2 work does not start until M1 passes and receives
-director approval.
+one successful run. M1 passed; M2 has not started and requires separate
+director authorization.
 
 ## M1 acceptance points
 
 The director's requested scope choices are recorded: full temperament/belief
 models are deferred; M0→M1 migration is included. The following numerical and
 boundary choices are provisional contract decisions for the authorized M1
-implementation; final milestone acceptance remains with the director:
+implementation; the director accepted this M1 prototype scope on 2026-11-29:
 
 1. Confirm this all-AI observer foundation, with observer `controllerId` but no
    player-controlled Character.
@@ -550,3 +550,7 @@ implementation; final milestone acceptance remains with the director:
    gaps must be accepted explicitly if unavailable for M1.
 7. Exact roster/fixture values and numeric balance remain provisional, not
    approved mechanics.
+
+The director completed the observer-mode play review, accepted M1, and accepted
+the documented browser/accessibility gaps on 2026-11-29. This acceptance does
+not turn provisional balance values into permanent game mechanics.
