@@ -1,8 +1,23 @@
 # Autonomous NPC architecture
-Each NPC has temperament, learned values, needs, goals, beliefs, relationships, current plan and activity. Hierarchical utility selection chooses goals and actions; FSM executes multi-month activities. Faction policy supplies incentives and orders, not direct mind control.
+The current M1 prototype uses AI-controlled characters with versioned goals,
+one active training/travel activity, fixed-point hierarchical utility
+selection and a bounded decision history. Temperament, learned values, needs,
+beliefs, relationships, faction policy and multi-step plans remain deferred.
+The observer inspector is explicitly debug/omniscient and does not represent
+character knowledge.
 
 ## Decision cycle
-Gather perceived facts → enumerate actions available to role/location/health/knowledge → reject invalid actions → score remaining candidates → select deterministically with seeded tie-break → reserve resources → execute activity → evaluate outcomes and memory. Proposed score = weighted goal progress + need relief + value alignment + social benefit - risk - cost - switching penalty. Normalize factors, expose weights and cap extremes. Do not score unavailable actions. Re-evaluate on completion, scheduled tick or significant interruption; hysteresis prevents oscillation.
+M1 order is calendar/age update, existing activity and open-goal progress,
+then decisions only for characters idle at month start. Training offers one
+one-month action per feasible skill goal; travel offers the deterministic
+shortest route per feasible location goal. Infeasible goals are omitted and
+persist reason codes. Goal utility factors are progress, urgency, feasibility
+and continuity with versioned integer weights `4500, 1500, 2500, 1500`.
+Action utility factors are goal fit, expected progress, duration cost and
+feasibility with weights `5000, 2500, 1000, 1500`. Apply the 500-point
+previous-goal deadband before seeded tie-breaking; a continuously feasible
+goal at 120 wait months receives starvation priority. Exact formulas and event
+order are specified in `docs/M1_DESIGN.md`.
 
 ## Activities and plans
 Activity fields: actor, kind, target, start, remaining duration, reserved resources, interruption policy, progress and outcome. Plans contain bounded steps with prerequisites; failure releases reservations and triggers replan. Examples: train to qualify, travel to teacher, seek employment, recover from injury, protect family, research technique. NPC may abandon an order if infeasible or conflicting with survival or values; record reason and consequences.
@@ -14,4 +29,9 @@ Temperament changes slowly; values evolve through education and experiences; emo
 Critical NPCs monthly/event-driven; active NPCs scheduled; distant minor characters quarterly/annual aggregate where valid; deceased never act. Promote relevant NPCs on proximity, kinship, leadership or major events. Tier changes preserve health, commitments, resources and history. Player automation invokes same engine with explicit preferences.
 
 ## Inspector
-Show goals, plan, activity, next evaluation, candidate scores, rejected actions and reasons, beliefs used, interruption and last decision. Debug-only access to objective state. Tests: unavailable actions never chosen; injury interrupts travel; two NPCs with different beliefs make different choices; no starvation of valid goals; stable replay; NPCs independently marry, learn, migrate and seek office.
+M1 inspector shows age, location, open goals, activity, stored decision-time
+factors/scores, selected IDs, tie evidence and recent decisions. It is marked
+DEBUG / OMNISCIENT and exposes objective state. Injury interruption and
+belief-driven choices remain future tests; M1 covers feasibility, starvation,
+goal cycles, travel/training progression, replay and seeded multi-run
+distributions. Evidence and limits are listed in `docs/M1_TEST_PLAN.md`.

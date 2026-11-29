@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
 import { checkWorldInvariants } from '../simulation/core/invariants';
 import { hashWorldState } from '../simulation/core/state';
+import { createM1Registry, findContentRegistry } from '../simulation/core/registry';
 import {
   ENGINE_VERSION,
   worldStateSchema,
@@ -63,6 +64,10 @@ export function createArchive(state: WorldState, exportedAtEpochMs: number): Sav
   if (!Number.isInteger(exportedAtEpochMs) || exportedAtEpochMs < 0) {
     throw new RangeError(`Invalid export timestamp: ${String(exportedAtEpochMs)}`);
   }
+  // Browser UI and simulation worker are separate JavaScript realms. The
+  // worker-created manifest may reach the UI before that realm has registered
+  // its built-in M1 definitions, so archive validation must install them here.
+  if (state.engineVersion === ENGINE_VERSION && !findContentRegistry(state.content.hash)) createM1Registry();
   const parsed = worldStateSchema.parse(state);
   const problems = checkWorldInvariants(parsed);
   if (problems.length > 0) {
@@ -129,6 +134,8 @@ export function validateArchive(value: unknown): WorldState {
     throw new ArchiveError('IMPORT_INVALID_STATE', `Save state is invalid: ${detail}`);
   }
   const state = stateResult.data;
+
+  if (state.engineVersion === ENGINE_VERSION && !findContentRegistry(state.content.hash)) createM1Registry();
 
   if (state.content.hash !== envelope.contentManifestHash) {
     throw new ArchiveError(

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
 
 import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
+import { executeCommand } from '../../src/simulation/core/engine';
 import { assertWorldInvariants } from '../../src/simulation/core/invariants';
-import { createWorld } from '../../src/simulation/core/state';
-import type { WorldState } from '../../src/simulation/core/types';
+import { createWorld, hashWorldState } from '../../src/simulation/core/state';
+import { MAX_COMMAND_LOG, type WorldState } from '../../src/simulation/core/types';
+import { createM1TestWorld } from '../fixtures/m1Content';
+import { openSaveStore } from '../../src/persistence/store';
 import { EngineService } from '../../src/workers/engineService';
 import type { ClientMessage, ServerMessage } from '../../src/workers/protocol';
 
@@ -112,9 +116,29 @@ describe('worker engine service', () => {
     if (result?.status === 'applied') {
       expect(result.monthsCompleted).toBe(5);
       expect(result.revision).toBe(5);
-      expect(result.events).toHaveLength(5);
+      expect(result.events.filter((event) => event.type === 'month_advanced')).toHaveLength(5);
+      expect(result.events.some((event) => event.type === 'goal_selected' || event.type === 'activity_started')).toBe(true);
+      expect(result.events.map((event) => event.sequence)).toEqual(
+        [...result.events].map((event) => event.sequence).sort((left, right) => left - right),
+      );
     }
   });
+
+  it('bounds outer-command deduplication to the world command-log window', async () => {
+    const { messages, service } = createHarness();
+    const state = createWorld({ seed: 'outer-dedupe-bounds' });
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state } });
+    let revision = state.revision;
+
+    for (let index = 0; index <= MAX_COMMAND_LOG; index += 1) {
+      await service.handle(command({ controllerId: state.controllerId, revision }, `outer-bounded-${index}`, 1));
+      expect(lastResult(messages)?.status).toBe('applied');
+      revision += 1;
+    }
+
+    await service.handle(command({ controllerId: state.controllerId, revision: 0 }, 'outer-bounded-0', 1));
+    expect(lastResult(messages)).toMatchObject({ status: 'rejected', code: 'STALE_REVISION' });
+  }, 30_000);
 
   it('cancels at a month boundary and leaves a committed revision', async () => {
     const { messages, service } = createHarness({ cancelAt: 3 });
@@ -133,6 +157,147 @@ describe('worker engine service', () => {
       expect(result.revision).toBe(3);
     }
     expect(messages.filter((message) => message.type === 'progress')).toHaveLength(3);
+  });
+
+  it('[M1-PER-08] cancels during travel, persists the active leg, and resumes after reload', async () => {
+    let start: WorldState | undefined;
+    let expectedTravelId: string | undefined;
+    for (let index = 0; index < 80 && !start; index += 1) {
+      const candidate = createM1TestWorld(`m1-cancel-travel-${index}`);
+      const firstMonth = executeCommand(candidate, {
+        commandId: `m1-cancel-travel-probe-${index}`,
+        actorId: candidate.controllerId,
+        expectedRevision: candidate.revision,
+        kind: 'advance',
+        payload: { months: 1, interruptionPolicy: 'none' },
+      });
+      if (firstMonth.result.status !== 'applied') continue;
+      const travel = (firstMonth.state as unknown as {
+        activities?: Array<{ activityId: string; kind: string; durationMonths: number }>;
+      }).activities?.find((activity) => activity.kind === 'travel' && activity.durationMonths > 2);
+      if (travel) {
+        start = candidate;
+        expectedTravelId = travel.activityId;
+      }
+    }
+    expect(start).toBeDefined();
+    expect(expectedTravelId).toBeDefined();
+    if (!start || !expectedTravelId) return;
+
+    const { messages, service } = createHarness({ cancelAt: 2 });
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state: start } });
+    await service.handle(command(start, 'm1-cancel-travel-outer', 20));
+    expect(lastResult(messages)?.status).toBe('cancelled');
+
+    await service.handle({ type: 'query', requestId: 'm1-cancel-snapshot', query: { kind: 'snapshot' } });
+    const snapshotMessage = messages.at(-1);
+    expect(snapshotMessage?.type).toBe('queryResult');
+    if (snapshotMessage?.type !== 'queryResult' || snapshotMessage.result.kind !== 'snapshot') return;
+    const cancelledState = snapshotMessage.result.value.state as unknown as {
+      activities: Array<{ activityId: string; kind: string; currentLegIndex: number }>;
+    };
+    expect(cancelledState.activities.some((activity) => activity.activityId === expectedTravelId)).toBe(true);
+
+    const factory = new IDBFactory();
+    const dbName = 'm1-cancel-travel-indexeddb';
+    const firstStore = openSaveStore({ indexedDB: factory, dbName });
+    await firstStore.save(snapshotMessage.result.value.state);
+    firstStore.close();
+    const reopenedStore = openSaveStore({ indexedDB: factory, dbName });
+    const loaded = await reopenedStore.load(snapshotMessage.result.value.state.worldId);
+    reopenedStore.close();
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status !== 'loaded') return;
+    const reloaded = loaded.state;
+    const resumedHarness = createHarness();
+    await resumedHarness.service.handle({ type: 'init', payload: { mode: 'loaded', state: reloaded } });
+    await resumedHarness.service.handle(command(reloaded, 'm1-cancel-travel-resume', 1));
+    await resumedHarness.service.handle({ type: 'query', requestId: 'm1-resume-snapshot', query: { kind: 'snapshot' } });
+    const resumedMessage = resumedHarness.messages.at(-1);
+    expect(resumedMessage?.type).toBe('queryResult');
+    if (resumedMessage?.type !== 'queryResult' || resumedMessage.result.kind !== 'snapshot') return;
+
+    const direct = executeCommand(reloaded, {
+      commandId: 'm1-cancel-travel-resume#0',
+      actorId: reloaded.controllerId,
+      expectedRevision: reloaded.revision,
+      kind: 'advance',
+      payload: { months: 1, interruptionPolicy: 'none' },
+    });
+    expect(direct.result.status).toBe('applied');
+    if (direct.result.status === 'applied') {
+      expect(hashWorldState(resumedMessage.result.value.state)).toBe(hashWorldState(direct.state));
+    }
+  });
+
+  it('[M1-PER-08] cancels after a training activity is committed and resumes after IndexedDB reopen', async () => {
+    let start: WorldState | undefined;
+    let expectedTrainingId: string | undefined;
+    for (let index = 0; index < 80 && !start; index += 1) {
+      const candidate = createM1TestWorld(`m1-cancel-training-${index}`);
+      const firstMonth = executeCommand(candidate, {
+        commandId: `m1-cancel-training-probe-${index}`,
+        actorId: candidate.controllerId,
+        expectedRevision: candidate.revision,
+        kind: 'advance',
+        payload: { months: 1, interruptionPolicy: 'none' },
+      });
+      if (firstMonth.result.status !== 'applied') continue;
+      const training = (firstMonth.state as unknown as {
+        activities?: Array<{ activityId: string; kind: string }>;
+      }).activities?.find((activity) => activity.kind === 'train');
+      if (training) {
+        start = candidate;
+        expectedTrainingId = training.activityId;
+      }
+    }
+    expect(start).toBeDefined();
+    expect(expectedTrainingId).toBeDefined();
+    if (!start || !expectedTrainingId) return;
+
+    const { messages, service } = createHarness({ cancelAt: 1 });
+    await service.handle({ type: 'init', payload: { mode: 'loaded', state: start } });
+    await service.handle(command(start, 'm1-cancel-training-outer', 20));
+    expect(lastResult(messages)?.status).toBe('cancelled');
+    expect(lastResult(messages)).toMatchObject({ monthsCompleted: 1, revision: start.revision + 1 });
+
+    await service.handle({ type: 'query', requestId: 'm1-cancel-training-snapshot', query: { kind: 'snapshot' } });
+    const snapshotMessage = messages.at(-1);
+    expect(snapshotMessage?.type).toBe('queryResult');
+    if (snapshotMessage?.type !== 'queryResult' || snapshotMessage.result.kind !== 'snapshot') return;
+    const cancelledState = snapshotMessage.result.value.state;
+    expect(cancelledState.activities.some((activity) => activity.activityId === expectedTrainingId)).toBe(true);
+
+    const factory = new IDBFactory();
+    const dbName = 'm1-cancel-training-indexeddb';
+    const firstStore = openSaveStore({ indexedDB: factory, dbName });
+    await firstStore.save(cancelledState);
+    firstStore.close();
+    const reopenedStore = openSaveStore({ indexedDB: factory, dbName });
+    const loaded = await reopenedStore.load(cancelledState.worldId);
+    reopenedStore.close();
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status !== 'loaded') return;
+
+    const resumedHarness = createHarness();
+    await resumedHarness.service.handle({ type: 'init', payload: { mode: 'loaded', state: loaded.state } });
+    await resumedHarness.service.handle(command(loaded.state, 'm1-cancel-training-resume', 1));
+    await resumedHarness.service.handle({ type: 'query', requestId: 'm1-training-resume-snapshot', query: { kind: 'snapshot' } });
+    const resumedMessage = resumedHarness.messages.at(-1);
+    expect(resumedMessage?.type).toBe('queryResult');
+    if (resumedMessage?.type !== 'queryResult' || resumedMessage.result.kind !== 'snapshot') return;
+
+    const direct = executeCommand(loaded.state, {
+      commandId: 'm1-cancel-training-resume#0',
+      actorId: loaded.state.controllerId,
+      expectedRevision: loaded.state.revision,
+      kind: 'advance',
+      payload: { months: 1, interruptionPolicy: 'none' },
+    });
+    expect(direct.result.status).toBe('applied');
+    if (direct.result.status === 'applied') {
+      expect(hashWorldState(resumedMessage.result.value.state)).toBe(hashWorldState(direct.state));
+    }
   });
 
   it('rejects invalid commands at the worker boundary', async () => {

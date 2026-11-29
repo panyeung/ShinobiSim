@@ -267,7 +267,7 @@ Proposed compressed archive with manifest, versioned records, checksums, seed, R
 Periodic snapshots (proposed every ten years) plus major generational/era checkpoints. Snapshot retention configurable. Branch from recoverable revision, share immutable ancestor records and copy-on-write subsequent state. Original branch never changes. Replay between snapshots only with compatible rules and complete command journal. Historical encyclopedia alone is insufficient for playable reconstruction. Store lineage and fork revision. Export full world, single branch or scenario with required dependencies.
 
 ## Staging
-M0 saves/export/import; M2 history; M5 migration/recovery validation; M8 checkpoints/branches and historical selection. Optional cloud later with explicit conflict resolution, not silent last-writer wins. Tests include interrupted transaction, corrupted archive, duplicate import, missing mod, old schema, branch isolation and replay hashes.
+M0 saves/export/import; M1 explicit M0-to-M1 migration; M2 history; M5 later migration/recovery validation; M8 checkpoints/branches and historical selection. Optional cloud later with explicit conflict resolution, not silent last-writer wins. Tests include interrupted transaction, corrupted archive, duplicate import, missing mod, old schema, branch isolation and replay hashes.
 
 
 ---

@@ -145,6 +145,22 @@ class FailingSaveStore implements SaveStore {
     return await this.inner.listWorlds();
   }
 
+  async exportLegacyArchive(worldId: string) {
+    return await this.inner.exportLegacyArchive(worldId);
+  }
+
+  async migrateLegacyWorld(worldId: string) {
+    return await this.inner.migrateLegacyWorld(worldId);
+  }
+
+  async migrateLegacyArchive(text: string) {
+    return await this.inner.migrateLegacyArchive(text);
+  }
+
+  async exportRawBackup(worldId: string) {
+    return await this.inner.exportRawBackup(worldId);
+  }
+
   close(): void {
     this.inner.close();
   }
@@ -211,6 +227,45 @@ describe('diagnostic app controller', () => {
     expect(state.summary?.revision).toBe(0);
     expect(state.status.tone).toBe('ok');
     expect(state.busy).toBe(false);
+  });
+
+  it('[M1-CORE-08] logs seed, revision, command and subsystem when simulation fails', async () => {
+    const { app, engine } = createApp();
+    await app.createWorld('failure-context-seed');
+    const summary = app.getState().summary;
+    if (!summary) throw new Error('missing world summary');
+    engine.advance = async () => { throw new Error('injected simulation failure'); };
+
+    await app.advance(1);
+
+    const text = [app.getState().status, ...app.getState().log].map((entry) => entry.text).join('\n');
+    expect(text).toContain('injected simulation failure');
+    expect(text).toContain('seed=failure-context-seed');
+    expect(text).toContain(`revision=${summary.revision}`);
+    expect(text).toContain(`command=ui-${summary.worldId}-${summary.revision}-1#0`);
+    expect(text).toContain('subsystem=simulation');
+  });
+
+  it('[M1-CORE-08] logs context for a rejected simulation command', async () => {
+    const { app, engine } = createApp();
+    await app.createWorld('rejected-context-seed');
+    const summary = app.getState().summary;
+    if (!summary) throw new Error('missing world summary');
+    engine.advance = async (request) => ({
+      status: 'rejected',
+      commandId: request.commandId,
+      revision: summary.revision + 1,
+      code: 'STALE_REVISION',
+      message: 'simulated stale revision',
+    });
+
+    await app.advance(1);
+
+    const text = [app.getState().status, ...app.getState().log].map((entry) => entry.text).join('\n');
+    expect(text).toContain('seed=rejected-context-seed');
+    expect(text).toContain(`revision=${summary.revision}`);
+    expect(text).toContain(`command=ui-${summary.worldId}-${summary.revision}-1#0`);
+    expect(text).toContain('subsystem=simulation');
   });
 
   it('rejects an empty seed without calling the engine', async () => {
@@ -418,6 +473,11 @@ describe('diagnostic app controller', () => {
     expect([state.status, ...state.log].map((entry) => entry.text).join('\n')).toContain(
       'simulated persistence failure',
     );
+    const failureLog = [state.status, ...state.log].map((entry) => entry.text).join('\n');
+    expect(failureLog).toContain('seed=failed-durable-save');
+    expect(failureLog).toContain('revision=3');
+    expect(failureLog).toContain('command=ui-');
+    expect(failureLog).toContain('subsystem=persistence');
 
     // Month 3 could not be persisted, so it and every later month are never
     // reported as progress.

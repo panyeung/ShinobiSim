@@ -1,10 +1,12 @@
 import { commandFingerprint, commandSchema, type CommandResult } from '../simulation/core/commands';
 import { executeCommand, runQuery } from '../simulation/core/engine';
 import { checkWorldInvariants } from '../simulation/core/invariants';
+import { createM1Registry } from '../simulation/core/registry';
 import { hashCanonical } from '../simulation/core/hash';
 import { querySchema } from '../simulation/core/queries';
 import { hashWorldState, createWorld } from '../simulation/core/state';
 import {
+  MAX_COMMAND_LOG,
   worldStateSchema,
   type WorldState,
   type WorldEvent,
@@ -57,6 +59,7 @@ export class EngineService {
 
   constructor(send: Send) {
     this.send = send;
+    createM1Registry();
   }
 
   async handle(message: ClientMessage): Promise<void> {
@@ -98,7 +101,7 @@ export class EngineService {
 
   private initializeUnsafe(payload: InitPayload): void {
     if (payload.mode === 'new') {
-      const state = createWorld({ seed: payload.seed });
+      const state = createWorld({ seed: payload.seed, registry: createM1Registry() });
       this.adoptWorld(state);
       this.announceReady(state);
       return;
@@ -273,6 +276,13 @@ export class EngineService {
     }
   }
 
+  private rememberApplied(commandId: string, entry: AppliedOuterCommand): void {
+    this.appliedOuter.set(commandId, entry);
+    if (this.appliedOuter.size <= MAX_COMMAND_LOG) return;
+    const oldest = this.appliedOuter.keys().next().value;
+    if (oldest !== undefined) this.appliedOuter.delete(oldest);
+  }
+
   private async runAdvance(
     commandId: string,
     actorId: string,
@@ -334,7 +344,7 @@ export class EngineService {
 
     const revision = this.state?.revision ?? 0;
     if (completed < months) {
-      this.appliedOuter.set(commandId, { fingerprint, months: completed, revisionAfter: revision });
+      this.rememberApplied(commandId, { fingerprint, months: completed, revisionAfter: revision });
       const result: CommandResult = {
         status: 'cancelled',
         commandId,
@@ -346,7 +356,7 @@ export class EngineService {
       return;
     }
 
-    this.appliedOuter.set(commandId, { fingerprint, months, revisionAfter: revision });
+    this.rememberApplied(commandId, { fingerprint, months, revisionAfter: revision });
     const result: CommandResult = {
       status: 'applied',
       commandId,

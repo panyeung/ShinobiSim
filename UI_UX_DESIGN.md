@@ -1,5 +1,9 @@
 # Interface specification
-Responsive desktop/mobile browser. Proposed visual direction: restrained ink-wash historical fantasy, readable typography, muted palette, original assets. No 3D or animated battles required.
+M1 currently ships a responsive diagnostic/observer page, not the full
+campaign UI. It uses readable typography, a muted palette, original styling,
+keyboard-visible focus, reduced-motion behavior and textual status messages.
+The inspector is marked DEBUG / OMNISCIENT. Mobile and non-Chromium validation
+remain unverified.
 
 | View | Essential behavior |
 |---|---|
@@ -14,6 +18,13 @@ Responsive desktop/mobile browser. Proposed visual direction: restrained ink-was
 | Chronicles | Searchable events, biographies, artifacts, objective versus perceived history |
 | Campaign manager | Saves, import/export, later checkpoints and branches |
 | Debug | NPC inspector, world inspector, simulation metrics; clearly marked sandbox |
+
+M1's current diagnostic page implements world controls, revision/calendar/hash
+summary, saved-world compatibility and migration actions, an autonomous
+character roster, the objective inspector, event/activity logs, save/export/
+import and migration. Disabled migration controls expose a text reason. It
+does not yet implement the personal dashboard, map, family, combat, settlement
+or campaign loop listed above.
 
 ## Interaction rules
 Every action displays cost, duration, prerequisites and known risks; unknown facts remain unknown. Disabled actions explain why. Important events interrupt with clear choices; routine events summarize. Mobile uses stacked panels and touch targets; desktop uses map/detail layout. Keyboard navigation, visible focus, contrast, reduced motion and non-color status cues. Loading and failure states never imply committed actions before worker acknowledgement.

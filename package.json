@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shinobi Chronicles M0 deterministic browser-engine foundation",
+  "description": "Shinobi Chronicles deterministic M1 character-simulation prototype",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
@@ -18,6 +18,8 @@
     "test:watch": "vitest",
     "smoke:headless": "tsx tools/headless-smoke.ts",
     "smoke:browser": "npm run build && node tools/browser-smoke.mjs",
+    "baseline:m1": "tsx tools/m1-performance-baseline.ts",
+    "report:m1:npc": "tsx tools/m1-npc-distribution.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless"
   },
   "dependencies": {

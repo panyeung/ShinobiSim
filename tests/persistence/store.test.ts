@@ -106,7 +106,7 @@ describe('IndexedDB save store', () => {
     expect(outcome.checksum).toBe(hashWorldState(state));
 
     expect(await store.listWorlds()).toEqual([
-      { worldId: state.worldId, revision: 0, savedAtEpochMs: 1000 },
+      { worldId: state.worldId, revision: 0, savedAtEpochMs: 1000, compatibility: 'current' },
     ]);
 
     const loaded = await store.load(state.worldId);
@@ -188,7 +188,7 @@ describe('IndexedDB save store', () => {
     expect(recovered.quarantined).toBe(true);
 
     expect(await store.listWorlds()).toEqual([
-      { worldId: first.worldId, revision: 0, savedAtEpochMs: 500 },
+      { worldId: first.worldId, revision: 0, savedAtEpochMs: 500, compatibility: 'current' },
     ]);
 
     const reloaded = await store.load(first.worldId);
@@ -244,6 +244,7 @@ describe('IndexedDB save store', () => {
     const dbName = nextDbName();
     const store = openSaveStore({ indexedDB: factory, dbName, now: () => 100 });
     const state = createWorld({ seed: 'no-checkpoint' });
+    await store.save(state);
     const raw = await openRaw(factory, dbName);
     await new Promise<void>((resolve, reject) => {
       const tx = raw.transaction('worlds', 'readwrite');
@@ -348,7 +349,7 @@ describe('IndexedDB save store', () => {
 
     const reopened = openSaveStore({ indexedDB: factory, dbName, now: () => 62 });
     expect(await reopened.listWorlds()).toEqual([
-      { worldId: base.worldId, revision: 0, savedAtEpochMs: 60 },
+      { worldId: base.worldId, revision: 0, savedAtEpochMs: 60, compatibility: 'current' },
     ]);
     const loaded = await reopened.load(base.worldId);
     expect(loaded.status).toBe('loaded');
