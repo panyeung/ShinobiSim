@@ -1,6 +1,6 @@
 # M1 design proposal: Character Simulation
 
-Status: **authorized M1 implementation is present on `feature/m1-character-simulation`; independent implementation QA passed; director acceptance remains pending**.
+Status: **authorized M1 implementation is present on `feature/m1-character-simulation`; independent implementation QA and performance baseline are recorded; director acceptance remains pending**.
 The design and Codex-authored tests were independently reviewed before
 implementation. Current test, browser, performance and multi-seed evidence is
 recorded in [`M1_TEST_PLAN.md`](M1_TEST_PLAN.md). No M1 acceptance or main-branch

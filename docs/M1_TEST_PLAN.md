@@ -1,6 +1,6 @@
 # M1 test plan — contract, implementation and evidence
 
-Status: **M1 implementation is present on the feature branch; independent implementation QA passed; performance evidence and director acceptance remain pending**.
+Status: **M1 implementation and independent QA are complete on the feature branch; performance baseline is recorded; director acceptance remains pending**.
 The initial red-test baseline is historical: at starting commit
 `0080be64e32f40871c269200f90c598080d70d2b`, the M1-only filter reported 30
 failed, 4 passed and 106 skipped; after contract amendments it reported 43
@@ -105,10 +105,28 @@ across the five bounded queues. Per-seed counts, hashes, runtime metadata and
 failure traces are in [`artifacts/m1/npc-distribution.json`](../artifacts/m1/npc-distribution.json).
 No target is inferred from this run.
 
-The M1 performance/storage baseline is still pending. Manual director observer-play review, mobile,
-non-Chromium, offline-after-caching and screen-reader testing remain acceptance
-gaps. M1 is not accepted, must not merge to `main`, and M2 must not start until
-the director explicitly accepts M1.
+Performance/storage baseline command:
+`npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json`
+ran on commit `93e0db9230275662351a6318d4d1cfda062b6816` at
+`2026-11-29T05:21:30.348Z`, using Node v24.22.3 on Linux 6.18.57, AMD EPYC
+9V74, 3 logical CPUs, and 32 characters / 16 locations / 64 directed edges.
+After 20 warm-up and 200 measured ticks, latency was **p50 99.47 ms / p95
+108.09 ms**; process heap peak was **207,234,960 bytes**, RSS peak was
+**360,083,456 bytes**, serialized M1 archive was **910,338 bytes**, M0 backup
+was **1,467 bytes**, and the three-checkpoint-plus-backup estimate was
+**2,732,481 bytes**. Final state hash was
+`sha256:7ca4524ac8609113f0cc44a8d6554b5120a16d763be1ff2b812001136fac9df4`;
+artifact SHA-256 is
+`517dcb66db52f19e872fe671fb41468aeb09eac28a2b07c075719e91a0b24fb6`.
+This is a baseline for the recorded host and fixture, not a performance target.
+The raw results are in [`artifacts/m1/performance-baseline.json`](../artifacts/m1/performance-baseline.json).
+The NPC distribution artifact SHA-256 is
+`633750114fdbd5c960e0e1bb4888ae2d7b6f9f22f740f209f946d12bf5f52feb`.
+
+Manual director observer-play review, mobile, non-Chromium,
+offline-after-caching and screen-reader testing remain acceptance gaps. M1 is
+not accepted, must not merge to `main`, and M2 must not start until the director
+explicitly accepts M1.
 
 ## Proposed fixture and evidence protocol
 
