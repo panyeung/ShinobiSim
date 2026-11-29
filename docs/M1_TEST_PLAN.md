@@ -108,21 +108,21 @@ No target is inferred from this run.
 
 The original Linux run is retained as [`artifacts/m1/performance-baseline-93e0db9.json`](../artifacts/m1/performance-baseline-93e0db9.json). Its simulation hash and archive size predate the feasible-goal wait-counter correction, so it is historical evidence rather than the current state baseline.
 
-The corrected source was measured on the Windows development host at
-`2026-11-29T21:18:53.577Z`, using Node v22.23.2, Windows 10.0.22631,
-Intel Core i9-14900HX, 32 logical CPUs, and the same 32-character,
-16-location, 64-edge fixture. After 20 warm-up and 200 measured ticks,
-latency was **p50 101.84 ms / p95 108.66 ms**; process heap peak was
-**105,804,600 bytes**, RSS peak was **177,709,056 bytes**, serialized M1
+The corrected source was measured by the documented command on code commit
+`9d8eb5bdaea760f86005a17dda67420ae5651b5c` at `2026-11-29T21:25:33.467Z`,
+using Node v22.23.2, Windows 10.0.22631, Intel Core i9-14900HX, 32 logical
+CPUs, and the same 32-character, 16-location, 64-edge fixture. After 20
+warm-up and 200 measured ticks,
+latency was **p50 105.21 ms / p95 133.73 ms**; process heap peak was
+**106,261,968 bytes**, RSS peak was **176,459,776 bytes**, serialized M1
 archive was **909,348 bytes**, M0 backup was **1,467 bytes**, and the
 three-checkpoint-plus-backup estimate was **2,729,511 bytes**. Final state
 hash was
 `sha256:76b6eea2250c4ac9b0b5956ff629418d1ebf6c1dad9118a59b12f999df099993`.
-The run used the uncommitted worktree based on
-`9e19b6230fdec013780fda13f33f69066c1348a0`; the artifact records this in its
-`workingTree` metadata. The LF-normalized artifact SHA-256 is
-`1de30f86cbad3923b6d0d0746d0fc8166a3c1f212bc26805687555c94178b6eb`.
-These timings describe their recorded hosts and fixture only. Do not compare
+The artifact records the exact repository command and code commit. Its
+LF-normalized SHA-256 is
+`af79936a20096e42154c13f990543b486936e25d4de9e700b6243e79558bb1c6`.
+These timings describe this host and fixture only. Do not compare
 the Windows timing directly with the historical Linux timing or treat either
 as a performance target. The current raw results are in
 [`artifacts/m1/performance-baseline.json`](../artifacts/m1/performance-baseline.json).
