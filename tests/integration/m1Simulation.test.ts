@@ -7,7 +7,15 @@ import { hashWorldState } from '../../src/simulation/core/state';
 import { createArchive, parseArchive, serializeArchive } from '../../src/persistence/archive';
 import { ContentRegistry } from '../../src/simulation/core/registry';
 import { createWorld } from '../../src/simulation/core/state';
-import { createM1TestWorld, M1_TEST_PACK, M1_TEST_ROUTE_EDGES } from '../fixtures/m1Content';
+import { worldStateSchema } from '../../src/simulation/core/types';
+import { monthIndexToCalendar } from '../../src/simulation/core/clock';
+import { RngStreams } from '../../src/simulation/core/rng';
+import {
+  createM1StarvationWorld,
+  createM1TestWorld,
+  M1_TEST_PACK,
+  M1_TEST_ROUTE_EDGES,
+} from '../fixtures/m1Content';
 import {
   ENGINE_VERSION,
   SCHEMA_VERSION,
@@ -17,8 +25,19 @@ import {
 type Decision = {
   selectedGoalId: string;
   selectedActionId: string | null;
+  weightsVersion: string;
+  tieIndex?: number;
   goalCandidates: Array<{ goalId: string; score: number; factors: Record<string, number> }>;
-  actionCandidates: Array<{ actionId: string; score: number; factors: Record<string, number> }>;
+  actionCandidates: Array<{
+    actionId: string;
+    kind: 'train' | 'travel';
+    targetId: string;
+    durationMonths: number;
+    progressDelta: number;
+    remainingGoal: number;
+    score: number;
+    factors: Record<string, number>;
+  }>;
   reasonCodes: string[];
 };
 
@@ -43,7 +62,10 @@ type GoalView = {
   status: 'open' | 'completed';
   cycleIndex: number;
   progress: number;
-  target: number;
+  targetXP?: number;
+  targetId?: string;
+  cycleStartXp?: number;
+  cycleOffset?: number;
   waitMonths: number;
 };
 
@@ -56,6 +78,7 @@ type EventView = {
   participants?: string[];
   causalRefs?: string[];
   visibility?: 'objective';
+  eventFormatVersion?: 1;
 };
 
 type ActivityView = {
@@ -80,6 +103,77 @@ type M1WorldView = Omit<WorldState, 'events'> & {
 
 function m1View(state: WorldState): M1WorldView {
   return state as unknown as M1WorldView;
+}
+
+function rejectsM1State(state: M1WorldView): boolean {
+  const parsed = worldStateSchema.safeParse(state);
+  if (!parsed.success) return true;
+  try {
+    assertWorldInvariants(parsed.data);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function hysteresisState(seed: string, alternativeProgress: number): {
+  state: M1WorldView;
+  characterId: string;
+  previousGoalId: string;
+  alternativeGoalId: string;
+} {
+  const started = m1View(advance(createM1TestWorld(seed), `${seed}-start`, 1));
+  const candidateCharacter = started.characters.find((character) => {
+    const selected = started.goals.find((goal) => goal.goalId === character.lastDecision?.selectedGoalId);
+    return selected?.kind === 'improve_skill' && character.goalIds.some((goalId) => {
+      const goal = started.goals.find((item) => item.goalId === goalId);
+      return goal?.kind === 'improve_skill' && goal.goalId !== selected.goalId;
+    });
+  });
+  if (!candidateCharacter?.lastDecision) throw new Error('test seed did not select a training goal');
+  const previousGoalId = candidateCharacter.lastDecision.selectedGoalId;
+  const previous = started.goals.find((goal) => goal.goalId === previousGoalId);
+  const alternative = started.goals.find((goal) =>
+    candidateCharacter.goalIds.includes(goal.goalId) &&
+    goal.kind === 'improve_skill' && goal.goalId !== previousGoalId,
+  );
+  if (!previous || !alternative || !previous.targetId || !alternative.targetId) {
+    throw new Error('test fixture does not contain two training goals with skill targets');
+  }
+
+  const state = structuredClone(started);
+  state.activities = [];
+  for (const character of state.characters) character.activeActivityId = null;
+  const actor = state.characters.find((character) => character.characterId === candidateCharacter.characterId);
+  if (!actor) throw new Error('test character disappeared');
+  for (const goalId of actor.goalIds) {
+    const goal = state.goals.find((item) => item.goalId === goalId);
+    if (!goal || goal.kind !== 'improve_skill' || !goal.targetId) continue;
+    goal.cycleStartXp = 0;
+    goal.targetXP = 10000;
+    goal.progress = goal.goalId === alternative.goalId ? alternativeProgress : 0;
+    goal.waitMonths = 0;
+    actor.skills[goal.targetId] = { xp: goal.progress };
+  }
+  return { state, characterId: actor.characterId, previousGoalId, alternativeGoalId: alternative.goalId };
+}
+
+function infeasibleTravelPriorState(seed: string): { state: M1WorldView; characterId: string; priorGoalId: string } {
+  const started = m1View(advance(createM1TestWorld(seed), `${seed}-start`, 1));
+  const actor = started.characters.find((character) => {
+    const goal = started.goals.find((item) => item.goalId === character.lastDecision?.selectedGoalId);
+    return goal?.kind === 'reach_location';
+  });
+  if (!actor?.lastDecision) throw new Error('test seed did not select a travel goal');
+  const prior = started.goals.find((goal) => goal.goalId === actor.lastDecision?.selectedGoalId);
+  if (!prior?.targetId) throw new Error('selected travel goal has no target');
+  const state = structuredClone(started);
+  state.activities = [];
+  for (const character of state.characters) character.activeActivityId = null;
+  const targetActor = state.characters.find((character) => character.characterId === actor.characterId);
+  if (!targetActor) throw new Error('test character disappeared');
+  targetActor.locationId = prior.targetId;
+  return { state, characterId: actor.characterId, priorGoalId: prior.goalId };
 }
 
 function advance(
@@ -150,6 +244,12 @@ describe('M1 character simulation contract', () => {
         `${left.engineVersion}|${left.schemaVersion}|${left.content.hash}|${left.seed}`,
       ),
     );
+    expect(
+      deriveStableId('world', `0.2.1|${left.schemaVersion}|${left.content.hash}|${left.seed}`),
+    ).not.toBe(left.worldId);
+    expect(
+      deriveStableId('world', `${left.engineVersion}|3|${left.content.hash}|${left.seed}`),
+    ).not.toBe(left.worldId);
   });
 
   it('[M1-CORE-02] derives distinct stable AI rosters from different seeds', () => {
@@ -165,28 +265,58 @@ describe('M1 character simulation contract', () => {
     expect((first.characters ?? []).every((character) => character.controller === 'ai')).toBe(true);
   });
 
-  it('[M1-CORE-03] rejects broken character ownership and age invariants', () => {
-    const state = m1View(createM1TestWorld('m1-invariants'));
+  it('[M1-CORE-03] rejects malformed M1 schema, ownership, score, event, and bound cases', () => {
+    const state = m1View(advance(createM1TestWorld('m1-invariants'), 'm1-invariants-start', 1));
     expect(state.characters).toBeDefined();
     expect(state.characters?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(state.goals).toBeDefined();
-    if (!state.characters?.[0] || state.characters.length < 2 || !state.goals?.[0]) return;
+    expect(state.goals.length).toBeGreaterThan(0);
+    expect(state.activities.length).toBeGreaterThan(0);
+    const first = state.characters?.[0];
+    const second = state.characters?.[1];
+    const active = state.activities.find((activity) => activity.actorId === first?.characterId);
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(active).toBeDefined();
+    if (!first || !second || !active) return;
 
-    const cases: Array<{ mutate: (broken: M1WorldView) => void }> = [
-      { mutate: (broken) => { broken.characters[0]!.ageMonths = -1; } },
-      { mutate: (broken) => { broken.characters[1]!.characterId = broken.characters[0]!.characterId; } },
-      {
-        mutate: (broken) => {
-          (broken.characters[0] as unknown as { controller: string }).controller = 'player';
-        },
-      },
-      { mutate: (broken) => { broken.characters[0]!.locationId = 'm1test:location-missing'; } },
-      { mutate: (broken) => { broken.goals[0]!.actorId = 'character_missing'; } },
+    const cases: Array<{ label: string; mutate: (broken: M1WorldView) => void }> = [
+      { label: 'duplicate character ID', mutate: (broken) => { broken.characters[1]!.characterId = broken.characters[0]!.characterId; } },
+      { label: 'non-AI controller', mutate: (broken) => { (broken.characters[0] as unknown as { controller: string }).controller = 'player'; } },
+      { label: 'invalid observer controller identity', mutate: (broken) => { broken.controllerId = 'player_invalid123' as WorldState['controllerId']; } },
+      { label: 'unknown character location', mutate: (broken) => { broken.characters[0]!.locationId = 'm1test:location-missing'; } },
+      { label: 'negative age', mutate: (broken) => { broken.characters[0]!.ageMonths = -1; } },
+      { label: 'birth before minimum', mutate: (broken) => { broken.characters[0]!.birthMonthIndex = -1201; } },
+      { label: 'birth after current month', mutate: (broken) => { broken.characters[0]!.birthMonthIndex = broken.clock.monthIndex + 1; } },
+      { label: 'unknown goal owner', mutate: (broken) => { broken.goals[0]!.actorId = 'character_missing'; } },
+      { label: 'incorrect open-goal count', mutate: (broken) => { broken.characters[0]!.goalIds = []; } },
+      { label: 'unknown goal target', mutate: (broken) => { broken.goals[0]!.targetId = 'm1test:missing-target'; } },
+      { label: 'duplicate goal ID', mutate: (broken) => { broken.goals[1]!.goalId = broken.goals[0]!.goalId; } },
+      { label: 'broken reciprocal activity link', mutate: (broken) => { broken.characters[0]!.activeActivityId = null; } },
+      { label: 'duplicate activity ID', mutate: (broken) => { broken.activities[1]!.activityId = broken.activities[0]!.activityId; } },
+      { label: 'zero activity duration', mutate: (broken) => { broken.activities[0]!.durationMonths = 0; } },
+      { label: 'oversized completed-goal history', mutate: (broken) => {
+        const goal = structuredClone(broken.goals[0]!);
+        goal.status = 'completed';
+        goal.goalId = `${goal.goalId}-extra`;
+        for (let index = 0; index < 33; index += 1) {
+          broken.goals.push({ ...goal, goalId: `${goal.goalId}-${index}` });
+        }
+      } },
+      { label: 'malformed decision factor', mutate: (broken) => {
+        const decision = broken.characters[0]!.lastDecision;
+        if (decision?.goalCandidates[0]) decision.goalCandidates[0].factors.progress = 10001;
+      } },
+      { label: 'invalid RNG stream name', mutate: (broken) => { delete broken.rng.streams['character.ai']; } },
+      { label: 'malformed content hash', mutate: (broken) => { broken.content.hash = 'invalid'; } },
+      { label: 'event beyond current month', mutate: (broken) => { broken.events[0]!.monthIndex = broken.clock.monthIndex + 1; } },
+      { label: 'duplicate event sequence', mutate: (broken) => { broken.events[1]!.sequence = broken.events[0]!.sequence; } },
+      { label: 'duplicate event ID', mutate: (broken) => { broken.events[1]!.id = broken.events[0]!.id; } },
+      { label: 'malformed event payload', mutate: (broken) => { broken.events[0]!.payload = {}; } },
     ];
     for (const item of cases) {
       const broken = structuredClone(state);
       item.mutate(broken);
-      expect(() => assertWorldInvariants(broken as unknown as WorldState)).toThrow();
+      expect(rejectsM1State(broken), item.label).toBe(true);
     }
   });
 
@@ -204,12 +334,40 @@ describe('M1 character simulation contract', () => {
     expect(m1View(left).events).toEqual(m1View(right).events);
   });
 
-  it('[M1-CORE-05] persists integer factor evidence and scores candidates in the specified order', () => {
-    const state = m1View(advance(createM1TestWorld('m1-fixed-point'), 'm1-fixed-point-run', 1));
+  it('[M1-CORE-03] derives adult age at month zero and keeps age aligned across the year boundary', () => {
+    let state = m1View(createM1TestWorld('m1-age-boundary'));
+    const character = state.characters[0];
+    expect(character).toBeDefined();
+    if (!character) return;
+    expect(character.ageMonths).toBe(-character.birthMonthIndex);
+    expect(character.ageMonths).toBeGreaterThanOrEqual(240);
+
+    state = m1View(advance(state, 'm1-age-boundary-to-month-11', 11));
+    const month11 = state.characters.find((item) => item.characterId === character.characterId);
+    expect(monthIndexToCalendar(state.clock.monthIndex)).toEqual({ year: 1, month: 12 });
+    expect(month11?.ageMonths).toBe(state.clock.monthIndex - character.birthMonthIndex);
+
+    state = m1View(advance(state, 'm1-age-boundary-to-month-12', 1));
+    const month12 = state.characters.find((item) => item.characterId === character.characterId);
+    expect(monthIndexToCalendar(state.clock.monthIndex)).toEqual({ year: 2, month: 1 });
+    expect(month12?.ageMonths).toBe(state.clock.monthIndex - character.birthMonthIndex);
+  });
+
+  it('[M1-CORE-05] persists exact factor, weight, tie, and RNG evidence', () => {
+    const initial = createM1TestWorld('m1-fixed-point');
+    const start = m1View(structuredClone(initial));
+    const uniqueActor = start.characters[0];
+    const uniqueGoal = start.goals.find(
+      (goal) => goal.actorId === uniqueActor?.characterId && goal.kind === 'improve_skill',
+    );
+    if (uniqueActor && uniqueGoal?.targetId) {
+      uniqueGoal.targetXP = 10000;
+      uniqueGoal.cycleStartXp = 0;
+      uniqueGoal.progress = 9999;
+      uniqueActor.skills[uniqueGoal.targetId] = { xp: 9999 };
+    }
+    const state = m1View(advance(start, 'm1-fixed-point-run', 1));
     expect(state.characters?.length ?? 0).toBeGreaterThan(0);
-    const decision = state.characters?.[0]?.lastDecision;
-    expect(decision).toBeDefined();
-    if (!decision) return;
 
     const goalWeights = [4500, 1500, 2500, 1500] as const;
     const actionWeights = [5000, 2500, 1000, 1500] as const;
@@ -224,18 +382,68 @@ describe('M1 character simulation contract', () => {
         return total + Math.floor((factor * weights[index]!) / 10000);
       }, 0);
 
-    for (const candidate of decision.goalCandidates) {
-      expect(candidate.score).toBe(score(candidate.factors, goalFactorOrder, goalWeights));
+    const expectedRng = RngStreams.fromSnapshot(initial.rng);
+    let uniqueActorWasUnique = false;
+    let tieCount = 0;
+    for (const character of state.characters ?? []) {
+      const decision = character.lastDecision;
+      expect(decision).toBeDefined();
+      if (!decision) continue;
+      expect(decision.weightsVersion).toBe('m1-selector-v1');
+      for (const candidate of decision.goalCandidates) {
+        expect(candidate.score).toBe(score(candidate.factors, goalFactorOrder, goalWeights));
+        const goal = state.goals.find((item) => item.goalId === candidate.goalId);
+        expect(goal).toBeDefined();
+        if (!goal) continue;
+        expect(candidate.factors.progress).toBe(
+          Math.min(10000, Math.floor((10000 * goal.progress) / (goal.targetXP ?? 1))),
+        );
+        expect(candidate.factors.urgency).toBe(
+          Math.min(10000, Math.floor((10000 * goal.waitMonths) / 24)),
+        );
+        expect(candidate.factors.feasibility).toBe(10000);
+        expect(candidate.factors.continuity).toBe(0);
+      }
+      for (const candidate of decision.actionCandidates) {
+        expect(candidate.score).toBe(score(candidate.factors, actionFactorOrder, actionWeights));
+        expect(candidate.factors.goalFit).toBe(10000);
+        const selectedGoal = state.goals.find(
+          (goal) => goal.goalId === decision.selectedGoalId,
+        );
+        expect(selectedGoal).toBeDefined();
+        if (selectedGoal?.kind === 'improve_skill') {
+          expect(candidate.remainingGoal).toBe(selectedGoal.targetXP! - selectedGoal.progress);
+        }
+        expect(candidate.factors.expectedProgress).toBe(
+          Math.min(10000, Math.floor((10000 * candidate.progressDelta) / candidate.remainingGoal)),
+        );
+        expect(candidate.factors.durationCost).toBe(
+          10000 - Math.min(10000, Math.floor((10000 * candidate.durationMonths) / 12)),
+        );
+        expect(candidate.factors.feasibility).toBe(10000);
+      }
+      expect(decision.goalCandidates.map((candidate) => candidate.goalId)).toEqual(
+        [...decision.goalCandidates.map((candidate) => candidate.goalId)].sort(),
+      );
+      expect(decision.actionCandidates.map((candidate) => candidate.actionId)).toEqual(
+        [...decision.actionCandidates.map((candidate) => candidate.actionId)].sort(),
+      );
+
+      const maximum = Math.max(...decision.goalCandidates.map((candidate) => candidate.score));
+      const tied = decision.goalCandidates.filter((candidate) => candidate.score === maximum);
+      if (tied.length > 1) {
+        expect(decision.tieIndex).toBeGreaterThanOrEqual(0);
+        expect(decision.tieIndex).toBeLessThan(tied.length);
+        expectedRng.nextInt('character.ai', tied.length);
+        tieCount += 1;
+      } else {
+        expect(decision.tieIndex).toBeUndefined();
+        if (character.characterId === uniqueActor?.characterId) uniqueActorWasUnique = true;
+      }
     }
-    for (const candidate of decision.actionCandidates) {
-      expect(candidate.score).toBe(score(candidate.factors, actionFactorOrder, actionWeights));
-    }
-    expect(decision.goalCandidates.map((candidate) => candidate.goalId)).toEqual(
-      [...decision.goalCandidates.map((candidate) => candidate.goalId)].sort(),
-    );
-    expect(decision.actionCandidates.map((candidate) => candidate.actionId)).toEqual(
-      [...decision.actionCandidates.map((candidate) => candidate.actionId)].sort(),
-    );
+    expect(uniqueActorWasUnique).toBe(true);
+    expect(tieCount).toBeGreaterThan(0);
+    expect(state.rng.streams['character.ai']).toBe(expectedRng.snapshot().streams['character.ai']);
   });
 
   it('[M1-CORE-07] emits sequenced character initialization events at month zero', () => {
@@ -268,24 +476,54 @@ describe('M1 character simulation contract', () => {
     expect(currentMonthEvents[0]?.visibility).toBe('objective');
     expect(currentMonthEvents[0]?.participants).toEqual([]);
     expect(currentMonthEvents[0]?.causalRefs).toEqual([]);
+    expect(currentMonthEvents.length).toBeLessThanOrEqual(97);
   });
 
   it('[M1-ENG-02] selects both training and travel and makes declared goal progress', () => {
     const selectedKinds = new Set<string>();
-    const eventTypes = new Set<string>();
-    for (const seed of ['m1-choice-a', 'm1-choice-b', 'm1-choice-c']) {
-      const result = m1View(advance(createM1TestWorld(seed), `m1-choice-${seed}`, 60));
-      for (const event of result.events) {
-        eventTypes.add(event.type);
-        if (String(event.type) === 'activity_started') {
-          selectedKinds.add(String(event.payload.kind));
-        }
+    const allEvents: EventView[] = [];
+    let state = m1View(createM1TestWorld('m1-choice-positive-progress'));
+    for (let month = 1; month <= 180; month += 1) {
+      const previousSequence = state.eventSequence;
+      state = m1View(advance(state, `m1-choice-positive-progress-${month}`, 1));
+      allEvents.push(...state.events.filter((event) => event.sequence > previousSequence));
+    }
+
+    const actionStarts = allEvents.filter((event) =>
+      event.type === 'activity_started' && event.monthIndex <= 160,
+    );
+    for (const started of actionStarts) {
+      const kind = String(started.payload.kind);
+      selectedKinds.add(kind);
+      const activityId = String(started.payload.activityId);
+      const goalId = String(started.payload.goalId);
+      const targetId = String(started.payload.targetId);
+      if (kind === 'train') {
+        const progress = allEvents.find((event) =>
+          event.type === 'skill_progressed' &&
+          event.payload.activityId === activityId &&
+          event.payload.skillId === targetId &&
+          Number(event.payload.xpDelta) > 0,
+        );
+        expect(progress, `training action ${activityId} advanced its target skill`).toBeDefined();
+        expect(allEvents.some((event) =>
+          event.type === 'goal_cycle_completed' && event.payload.completedGoalId === goalId,
+        )).toBe(true);
+      } else {
+        const arrival = allEvents.find((event) =>
+          event.type === 'travel_edge_arrived' &&
+          event.payload.activityId === activityId &&
+          event.payload.toLocationId === targetId,
+        );
+        expect(arrival, `travel action ${activityId} reached its target`).toBeDefined();
+        expect(allEvents.some((event) =>
+          event.type === 'goal_cycle_completed' && event.payload.completedGoalId === goalId,
+        )).toBe(true);
       }
     }
 
     expect(selectedKinds).toEqual(new Set(['train', 'travel']));
-    expect(eventTypes.has('skill_progressed')).toBe(true);
-    expect(eventTypes.has('travel_edge_arrived')).toBe(true);
+    expect(actionStarts.length).toBeGreaterThan(0);
   });
 
   it('[M1-ENG-01] records the goal and action evidence for autonomous choices', () => {
@@ -304,9 +542,31 @@ describe('M1 character simulation contract', () => {
   });
 
   it('[M1-ENG-06] defers new decisions until the month after activity completion', () => {
-    const start = m1View(createM1TestWorld('m1-month-order'));
-    const monthOne = m1View(advance(start, 'm1-month-order-1', 1));
-    const monthTwo = m1View(advance(monthOne, 'm1-month-order-2', 1));
+    const prepared = m1View(createM1TestWorld('m1-month-order'));
+    const trainingOnly = structuredClone(prepared);
+    const retainedGoalIds = new Set<string>();
+    for (const character of trainingOnly.characters) {
+      character.goalIds = character.goalIds.filter((goalId) => {
+        const goal = trainingOnly.goals.find((item) => item.goalId === goalId);
+        return goal?.kind === 'improve_skill';
+      }).slice(0, 2);
+      character.goalIds.forEach((goalId) => retainedGoalIds.add(goalId));
+    }
+    trainingOnly.goals = trainingOnly.goals.filter((goal) => retainedGoalIds.has(goal.goalId));
+    const monthOne = m1View(advance(trainingOnly as unknown as WorldState, 'm1-month-order-1', 1));
+    const activeActors = monthOne.characters.filter((character) => character.activeActivityId !== null);
+    expect(activeActors.length).toBeGreaterThanOrEqual(2);
+    const idleCharacter = monthOne.characters.find(
+      (character) => character.characterId !== activeActors[0]?.characterId,
+    );
+    expect(idleCharacter).toBeDefined();
+    if (!idleCharacter) return;
+    const mixed = structuredClone(monthOne);
+    mixed.activities = mixed.activities.filter((activity) => activity.actorId !== idleCharacter.characterId);
+    const idleActor = mixed.characters.find((character) => character.characterId === idleCharacter.characterId);
+    if (!idleActor) return;
+    idleActor.activeActivityId = null;
+    const monthTwo = m1View(advance(mixed as unknown as WorldState, 'm1-month-order-2', 1));
     const events = monthTwo.events.filter((event) => event.monthIndex === 2);
     const completedActors = new Set(
       events
@@ -320,6 +580,25 @@ describe('M1 character simulation contract', () => {
     );
 
     expect(events[0]?.type).toBe('month_advanced');
+    const typeOrder = events.map((event) => event.type);
+    const progressIndex = typeOrder.indexOf('skill_progressed');
+    const completionIndex = typeOrder.indexOf('activity_completed');
+    const cycleIndex = typeOrder.indexOf('goal_cycle_completed');
+    const decisionIndex = typeOrder.indexOf('goal_selected');
+    const startIndex = typeOrder.indexOf('activity_started');
+    expect(progressIndex).toBeGreaterThan(0);
+    expect(completionIndex).toBeGreaterThan(progressIndex);
+    expect(cycleIndex).toBeGreaterThan(completionIndex);
+    expect(decisionIndex).toBeGreaterThan(cycleIndex);
+    expect(startIndex).toBeGreaterThan(decisionIndex);
+    const newlyStartedIds = new Set(
+      events.filter((event) => event.type === 'activity_started')
+        .map((event) => event.payload.activityId),
+    );
+    expect(events.some((event) =>
+      (event.type === 'skill_progressed' || event.type === 'travel_edge_arrived') &&
+      newlyStartedIds.has(event.payload.activityId),
+    )).toBe(false);
     expect(monthTwo.characters?.length ?? 0).toBeGreaterThanOrEqual(3);
     for (const actorId of completedActors) expect(decisionActors.has(actorId)).toBe(false);
     for (const character of monthTwo.characters ?? []) {
@@ -393,6 +672,28 @@ describe('M1 character simulation contract', () => {
     for (const [actorId, activityId] of active) {
       expect(next.activities.some((activity) => activity.actorId === actorId && activity.activityId === activityId)).toBe(true);
     }
+  });
+
+  it('[M1-CORE-05] retains the prior feasible goal at 500 points and switches at 501', () => {
+    for (const item of [
+      { seed: 'm1-deadband-500', progress: 4446, expectedPrevious: true },
+      { seed: 'm1-deadband-501', progress: 4448, expectedPrevious: false },
+    ]) {
+      const fixture = hysteresisState(item.seed, item.progress);
+      const result = m1View(advance(fixture.state, `${item.seed}-decision`, 1));
+      const actor = result.characters.find((character) => character.characterId === fixture.characterId);
+      expect(actor?.lastDecision?.selectedGoalId).toBe(
+        item.expectedPrevious ? fixture.previousGoalId : fixture.alternativeGoalId,
+      );
+    }
+  });
+
+  it('[M1-ENG-04] releases a previously selected travel goal when it is already satisfied by location', () => {
+    const fixture = infeasibleTravelPriorState('m1-deadband-infeasible');
+    const result = m1View(advance(fixture.state, 'm1-deadband-infeasible-decision', 1));
+    const actor = result.characters.find((character) => character.characterId === fixture.characterId);
+    expect(actor?.lastDecision?.selectedGoalId).not.toBe(fixture.priorGoalId);
+    expect(actor?.lastDecision?.reasonCodes).toContain('ALREADY_AT_TARGET');
   });
 
   it('[M1-TRAVEL-01] chooses the minimum-duration path and stable edge-ID tie break', () => {
@@ -502,28 +803,92 @@ describe('M1 character simulation contract', () => {
     expect(() => createArchive(broken as unknown as WorldState, 0)).toThrow();
   });
 
-  it('[M1-ENG-05] applies the starvation override within the bounded wait horizon', () => {
-    const start = m1View(createM1TestWorld('m1-starvation'));
-    expect((start.characters ?? []).every((character) => character.goalIds.length === 8)).toBe(true);
-    const end = m1View(advance(start, 'm1-starvation-run', 145));
-    const decisions = (end.characters ?? [])
-      .map((character) => character.lastDecision)
-      .filter(Boolean);
+  it('[M1-ENG-05] services the same continuously feasible starved goal within the bound', () => {
+    const seed = 'm1-starvation-deterministic';
+    let state = m1View(createM1StarvationWorld(seed));
+    expect(state.characters.every((character) => character.goalIds.length === 8)).toBe(true);
+    const observed = new Map<string, { actorId: string; goalId: string; activityId: string }>();
+    const progressMonths = new Map<string, number>();
+    const allEvents: EventView[] = [];
+    let laterCycleActionScoreSeen = false;
 
-    expect(
-      (end.goals ?? [])
-        .filter((goal) => goal.status === 'open')
-        .every((goal) => goal.waitMonths <= 145),
-    ).toBe(true);
-    expect(
-      decisions.some((decision) => decision?.reasonCodes.includes('GOAL_STARVATION_OVERRIDE')) ||
-        end.events.some(
-          (event) =>
-            event.monthIndex >= 120 &&
-            Array.isArray(event.payload.reasonCodes) &&
-            event.payload.reasonCodes.includes('GOAL_STARVATION_OVERRIDE'),
-        ),
-    ).toBe(true);
+    for (let month = 1; month <= 360; month += 1) {
+      const priorSequence = state.eventSequence;
+      state = m1View(advance(state, `m1-starvation-${month}`, 1));
+      allEvents.push(...state.events.filter((event) => event.sequence > priorSequence));
+      for (const character of state.characters) {
+        const selectedGoal = state.goals.find(
+          (goal) => goal.goalId === character.lastDecision?.selectedGoalId,
+        );
+        if (selectedGoal?.kind === 'improve_skill' && selectedGoal.cycleIndex > 0) {
+          const skillXp = character.skills[selectedGoal.targetId!]?.xp;
+          expect(skillXp).toBeGreaterThan(selectedGoal.targetXP!);
+          expect(character.lastDecision?.actionCandidates.length).toBeGreaterThan(0);
+          for (const action of character.lastDecision?.actionCandidates ?? []) {
+            expect(action.remainingGoal).toBe(selectedGoal.targetXP! - selectedGoal.progress);
+          }
+          laterCycleActionScoreSeen = true;
+        }
+        for (const goalId of character.goalIds) {
+          const goal = state.goals.find((item) => item.goalId === goalId);
+          expect(goal).toBeDefined();
+          if (!goal) continue;
+          if (goal.kind === 'reach_location') {
+            expect(goal.targetId).not.toBe(character.locationId);
+          }
+          expect(goal.waitMonths, `${character.characterId}/${goalId}`).toBeLessThanOrEqual(229);
+          const previousProgressMonth = progressMonths.get(goalId);
+          if (previousProgressMonth !== undefined && goal.progress === 0) {
+            expect(state.clock.monthIndex - previousProgressMonth).toBeLessThanOrEqual(229);
+          }
+          if (goal.progress > 0 || goal.status === 'completed') {
+            progressMonths.set(goalId, state.clock.monthIndex);
+          }
+          if (goal.waitMonths >= 120 && character.activeActivityId) {
+            const previous = observed.get(goalId);
+            if (!previous) {
+              observed.set(goalId, {
+                actorId: character.characterId,
+                goalId,
+                activityId: character.activeActivityId,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    const matchedOverride = [...observed.values()].some(({ actorId, goalId, activityId }) => {
+      const previousActivityCompletion = allEvents.find((event) =>
+        event.type === 'activity_completed' &&
+        event.payload.characterId === actorId &&
+        event.payload.activityId === activityId,
+      );
+      const selection = allEvents.find((event) =>
+        event.type === 'goal_selected' &&
+        event.payload.characterId === actorId &&
+        event.payload.goalId === goalId &&
+        Array.isArray(event.payload.reasonCodes) &&
+        event.payload.reasonCodes.includes('GOAL_STARVATION_OVERRIDE'),
+      );
+      if (!selection || !previousActivityCompletion || selection.sequence <= previousActivityCompletion.sequence) return false;
+      const start = allEvents.find((event) =>
+        event.type === 'activity_started' &&
+        event.payload.characterId === actorId &&
+        event.payload.goalId === goalId &&
+        event.sequence > selection.sequence,
+      );
+      if (!start) return false;
+      return allEvents.some((event) =>
+        ((event.type === 'skill_progressed' || event.type === 'travel_edge_arrived') &&
+          event.payload.characterId === actorId &&
+          event.payload.activityId === start.payload.activityId &&
+          event.sequence > start.sequence),
+      );
+    });
+    expect(observed.size).toBeGreaterThan(0);
+    expect(matchedOverride).toBe(true);
+    expect(laterCycleActionScoreSeen).toBe(true);
   });
 
   it('[M1-CORE-06] returns an immutable inspector projection without changing simulation state', () => {
@@ -563,34 +928,85 @@ describe('M1 character simulation contract', () => {
     expect(m1View(resumed).events).toEqual(m1View(uninterrupted).events);
   });
 
-  it('[M1-ENG-08] cycles completed goals and keeps actors active over ten years', () => {
+  it('[M1-ENG-08] cycles goals over thirty years and keeps actors active at year ten', () => {
     const start = m1View(createM1TestWorld('m1-long-run'));
-    const initialGoalIds = new Set((start.goals ?? []).map((goal) => goal.goalId));
-    const end = m1View(advance(start, 'm1-long-run-120', 120));
+    let state = start;
+    let tenYearState: M1WorldView | null = null;
+    const runEvents: EventView[] = [];
+    const trainingCycles = new Map<string, number>();
+    let travelCycles = 0;
 
-    expect(end.characters?.length ?? 0).toBeGreaterThanOrEqual(3);
-    for (const character of end.characters ?? []) {
-      const openGoals = (end.goals ?? []).filter(
-        (goal) => character.goalIds.includes(goal.goalId) && goal.status === 'open',
-      );
-      expect(openGoals.length).toBeGreaterThanOrEqual(2);
-      expect(openGoals.length).toBeLessThanOrEqual(8);
-      expect(character.activeActivityId).toBeTruthy();
-      expect(character.lastDecision?.selectedGoalId).toBeTruthy();
+    for (let month = 1; month <= 360; month += 1) {
+      const priorSequence = state.eventSequence;
+      state = m1View(advance(state, `m1-long-run-${month}`, 1));
+      const emitted = state.events.filter((event) => event.sequence > priorSequence);
+      expect(emitted.length, `month ${month} emitted event count`).toBeLessThanOrEqual(97);
+      runEvents.push(...emitted);
+      for (const cycleEvent of emitted.filter((event) => event.type === 'goal_cycle_completed')) {
+        const completed = state.goals.find(
+          (goal) => goal.goalId === cycleEvent.payload.completedGoalId,
+        );
+        expect(completed).toBeDefined();
+        if (!completed) continue;
+        const next = state.goals.find(
+          (goal) => goal.templateGoalId === completed.templateGoalId &&
+            goal.cycleIndex === completed.cycleIndex + 1 && goal.status === 'open',
+        );
+        expect(next).toBeDefined();
+        if (!next) continue;
+
+        if (completed.kind === 'improve_skill') {
+          const progress = emitted.filter((event) =>
+            event.type === 'skill_progressed' &&
+            event.payload.characterId === completed.actorId &&
+            event.payload.skillId === completed.targetId,
+          ).at(-1);
+          expect(progress).toBeDefined();
+          expect(next.cycleStartXp).toBe(progress?.payload.xpTotal);
+          expect(next.progress).toBe(0);
+          expect(next.targetXP).toBe(completed.targetXP);
+          trainingCycles.set(
+            completed.actorId,
+            (trainingCycles.get(completed.actorId) ?? 0) + 1,
+          );
+        } else {
+          const arrival = emitted.filter((event) =>
+            event.type === 'travel_edge_arrived' &&
+            event.payload.characterId === completed.actorId,
+          ).at(-1);
+          expect(arrival).toBeDefined();
+          expect(next.targetId).not.toBe(arrival?.payload.toLocationId);
+          travelCycles += 1;
+        }
+      }
+      if (month === 120) tenYearState = state;
     }
-    const completedInitialGoals = (end.goals ?? []).filter(
-      (goal) => initialGoalIds.has(goal.goalId) && goal.status === 'completed',
-    );
-    expect(completedInitialGoals.length).toBeGreaterThan(0);
-    expect(
-      completedInitialGoals.every((completed) =>
-        (end.goals ?? []).some(
-          (goal) =>
-            goal.templateGoalId === completed.templateGoalId &&
-            goal.cycleIndex > completed.cycleIndex,
-        ),
-      ),
-    ).toBe(true);
+
+    expect(tenYearState).not.toBeNull();
+    if (tenYearState) {
+      for (const character of tenYearState.characters) {
+        const openGoals = tenYearState.goals.filter(
+          (goal) => character.goalIds.includes(goal.goalId) && goal.status === 'open',
+        );
+        expect(openGoals.length).toBeGreaterThanOrEqual(2);
+        expect(openGoals.length).toBeLessThanOrEqual(8);
+        expect(openGoals.some((goal) => goal.kind === 'improve_skill')).toBe(true);
+        expect(runEvents.some((event) =>
+          event.type === 'activity_started' &&
+          event.payload.characterId === character.characterId &&
+          event.monthIndex <= 120,
+        )).toBe(true);
+        expect(character.lastDecision?.selectedGoalId).toBeTruthy();
+      }
+    }
+    for (const character of state.characters) {
+      expect(trainingCycles.get(character.characterId) ?? 0).toBeGreaterThanOrEqual(2);
+      const retainedCompleted = state.goals.filter(
+        (goal) => goal.actorId === character.characterId && goal.status === 'completed',
+      );
+      expect(retainedCompleted.length).toBeLessThanOrEqual(32);
+    }
+    expect(travelCycles).toBeGreaterThan(0);
   });
 
   it('[M1-PER-07] saves midway through autonomous activity and replays like an uninterrupted run', () => {

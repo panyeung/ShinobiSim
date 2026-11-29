@@ -63,18 +63,30 @@ export async function readRawRecord(factory: IDBFactory, dbName: string, worldId
 }
 
 export function failWorldHeadWrites(factory: IDBFactory): IDBFactory {
+  return failObjectStoreWrites(
+    factory,
+    'worlds',
+    new Error('simulated M1 migration head write failure'),
+  );
+}
+
+export function failObjectStoreWrites(
+  factory: IDBFactory,
+  targetStoreName: string,
+  error: Error,
+): IDBFactory {
   const wrapTransaction = (transaction: IDBTransaction): IDBTransaction =>
     new Proxy(transaction, {
       get(target, property) {
         if (property === 'objectStore') {
           return (name: string) => {
             const store = target.objectStore(name);
-            if (name !== 'worlds') return store;
+            if (name !== targetStoreName) return store;
             return new Proxy(store, {
               get(storeTarget, storeProperty) {
                 if (storeProperty === 'put') {
                   return () => {
-                    throw new Error('simulated M1 migration head write failure');
+                    throw error;
                   };
                 }
                 const value = Reflect.get(storeTarget, storeProperty, storeTarget) as unknown;

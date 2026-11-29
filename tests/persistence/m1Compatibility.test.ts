@@ -77,6 +77,16 @@ async function readRawRecord(factory: IDBFactory, dbName: string, worldId: strin
 }
 
 describe('M1 legacy save compatibility', () => {
+  it('[M1-PER-02] accepts the frozen fixture through the independent M0 validator', async () => {
+    const modulePath = '../../src/persistence/legacyM0.ts';
+    const legacyModule = await import(modulePath).catch(() => null) as
+      | { validateM0Archive?: (value: unknown) => unknown }
+      | null;
+    expect(legacyModule).not.toBeNull();
+    if (!legacyModule?.validateM0Archive) return;
+    expect(legacyModule.validateM0Archive(legacyArchive())).toBeDefined();
+  });
+
   it('[M1-PER-01] classifies a frozen M0 archive as incompatible before current-state validation', () => {
     const archive = legacyArchive();
     let caught: unknown;

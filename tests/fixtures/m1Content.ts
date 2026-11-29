@@ -143,3 +143,67 @@ export function createM1PerformanceWorld(seed: string) {
   const registry = new ContentRegistry([{ id: 'm1perf', version: '1.0.0', definitions }]);
   return createWorld({ seed, registry });
 }
+
+export function createM1StarvationWorld(seed: string) {
+  const skills = Array.from({ length: 7 }, (_, index) => `skill-${index.toString().padStart(2, '0')}`);
+  const locations = ['home', 'east'] as const;
+  const skillGoals = skills.map((skill) => ({
+    id: `m1starvation:goal-${skill}`,
+    kind: 'goal_template',
+    version: '1.0.0',
+    data: { kind: 'improve_skill', skillId: skill, targetXP: 24 },
+  }));
+  const travelGoal = {
+    id: 'm1starvation:goal-travel',
+    kind: 'goal_template',
+    version: '1.0.0',
+    data: {
+      kind: 'reach_location',
+      targetLocationIds: ['m1starvation:location-home', 'm1starvation:location-east'],
+    },
+  };
+  const definitions = [
+    ...locations.map((location) => ({
+      id: `m1starvation:location-${location}`,
+      kind: 'location',
+      version: '1.0.0',
+      data: { displayKey: `location.${location}` },
+    })),
+    {
+      id: 'm1starvation:route-home-east',
+      kind: 'route_edge',
+      version: '1.0.0',
+      data: {
+        fromLocationId: 'm1starvation:location-home',
+        toLocationId: 'm1starvation:location-east',
+        durationMonths: 12,
+      },
+    },
+    {
+      id: 'm1starvation:route-east-home',
+      kind: 'route_edge',
+      version: '1.0.0',
+      data: {
+        fromLocationId: 'm1starvation:location-east',
+        toLocationId: 'm1starvation:location-home',
+        durationMonths: 12,
+      },
+    },
+    ...skillGoals,
+    travelGoal,
+    ...['alpha', 'beta', 'gamma'].map((name, index) => ({
+      id: `m1starvation:character-${name}`,
+      kind: 'character_template',
+      version: '1.0.0',
+      data: {
+        initialLocationIds: ['m1starvation:location-home'],
+        birthMonthOffset: -240 - index * 12,
+        aptitudeRangeBP: [10000, 10000],
+        attributeRanges: { strength: [5000, 5000], agility: [5000, 5000] },
+        goalTemplateIds: [...skillGoals.map((goal) => goal.id), travelGoal.id],
+      },
+    })),
+  ];
+  const registry = new ContentRegistry([{ id: 'm1starvation', version: '1.0.0', definitions }]);
+  return createWorld({ seed, registry });
+}

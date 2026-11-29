@@ -1,6 +1,9 @@
 # M1 design proposal: Character Simulation
 
-Status: **proposed for director approval; implementation has not started**.
+Status: **proposed M1 contract; production implementation has not started**.
+Codex-authored tests and fixtures are already present and currently run red
+against the M0 production engine. This contract is being corrected and
+independently reviewed before implementation.
 
 This design translates the authorized M1 stage into an implementation contract.
 The director selected a small explicit route graph and has chosen to defer full
@@ -90,8 +93,10 @@ revision, then evaluates one month in this fixed order:
    next month's decision phase; a character with no valid action is considered
    again at the next monthly decision phase. Newly started activities do not
    progress until the next month either.
-4. Assign event IDs/sequences to pending event records accumulated in phases
-   1-3, validate all state invariants, and commit the month atomically. Only
+4. The `month_advanced` event is inserted first in the pending event list at
+   the start of phase 1. Assign event IDs/sequences to all pending records in
+   their accumulated order after phases 1-3, validate all state invariants, and
+   commit the month atomically. Only
    after commit may the worker report progress or persistence save the
    boundary.
 
@@ -114,10 +119,18 @@ goal completion use integer XP, not displayed mastery. A training month grants
 `max(1, floor(floor(practiceXPPerMonth * aptitudeBP / 10000) * ageFactorBP / 10000))` XP, where `practiceXPPerMonth = 100`.
 `aptitudeBP` is 5000..15000. The provisional age factor is 5000 for ages
 0..143 months, 7500 for 144..239, 10000 for 240..719, 7500 for 720..1199,
-and 5000 for 1200 months or older. Displayed mastery is
-`floor(10000 * xp / (xp + 1000))`: it
-increases with diminishing marginal gain and approaches but never reaches
-10000; there is no hard skill cap. A goal completes when `skillXP >= targetXP`.
+and 5000 for 1200 months or older. Displayed mastery is the exact integer
+result `Number((10000n * BigInt(xp)) / (BigInt(xp) + 1000n))`: it increases
+with diminishing marginal gain and approaches but never reaches 10000; there
+is no gameplay skill cap. XP storage is limited to safe integers. If a training
+step would make XP exceed `Number.MAX_SAFE_INTEGER`, the month aborts atomically
+with `UNSAFE_SKILL_XP`; it never stores a rounded XP value. The bounded M1
+calendar and practice rates cannot naturally reach this representation limit.
+The pure arithmetic module exposes `calculateTrainingXp(aptitudeBP, ageMonths)`,
+`calculateMasteryBP(xp)`, and `addSkillXp(currentXp, deltaXp)` so nested-floor
+order, age bands including age zero, exact mastery and overflow can be tested
+without manufacturing an impossible age-zero runtime activity.
+A training goal completes when `skillXP - cycleStartXp >= targetXP`.
 The 100 XP base, 1000 denominator, age bands, action weights and activity
 durations are provisional versioned constants. Age changes training gain only;
 it does not introduce health or mortality.
@@ -144,7 +157,9 @@ the next leg begins the following month. Travel to the current location is
 ineligible with `ALREADY_AT_TARGET`; an unreachable destination is ineligible
 with `NO_ROUTE`. The graph cannot change during M1; a broken route is invalid
 state rejected by invariants, not a runtime failure. No fractional months or
-hidden movement are used.
+hidden movement are used. The pure `findRoute(edges, fromLocationId,
+toLocationId)` helper returns `{ status: 'unreachable', reason: 'NO_ROUTE' }`
+when no path exists and never mutates the edge collection.
 
 ## State, events, queries and bounds
 
@@ -162,12 +177,12 @@ shapes are:
 | `Character` | `characterId` = stable ID from world ID + template ID; `controller: 'ai'`; `birthMonthIndex` in `[-1200, MAX_MONTH_INDEX]`; derived `ageMonths = clock.monthIndex - birthMonthIndex`; `locationId`; attributes integer 0..10000; skill XP safe integer 0..`Number.MAX_SAFE_INTEGER`; `goalIds` lists 2..8 currently open goals; `activeActivityId` nullable (initially null); `recentDecisionIds` initially empty, max 32; `lastDecision` initially null. M1 has 3..32 characters and at most 16 skills each. |
 | `Goal` | `goalId` stable from actor + template goal ID + monotonic cycle index; `templateGoalId`; `actorId`; kind (`improve_skill` or `reach_location`); target skill/location ID; status `open` or `completed`; cycle index initially 0; travel `cycleOffset` in `[0, targetLocationIds.length)`; training `cycleStartXp`; integer progress initially 0 and positive target XP (max 1,000,000,000) or arrival count 1; training progress is `min(skillXP - cycleStartXp, targetXP)`, travel progress is 0/1; `createdMonthIndex`; `waitMonths` initially 0, max 1,000,000. Each character has 2..8 open goals and at most 32 retained completed goal records. |
 | `Activity` | `activityId` stable from actor + command month + action ID; `actorId`; kind (`train` or `travel`); `targetId`; `startMonthIndex`; positive total `durationMonths` <=1200; `remainingMonths`; progress initially 0; status `active` initially; outcome null until completion; interruption policy `none`; travel adds 1..64 `edgeIds`, `currentLegIndex` initially 0 and `currentLegRemaining` initialized from first edge. Resource reservations are `[]`. At most one active activity per character. |
-| `CharacterTemplate` | Stable `templateId`, allowed `initialLocationIds` (1..16), `birthMonthOffset` (-1200..0), aptitude range 5000..15000, attribute ranges 0..10000, and 2..8 `goalTemplateIds`. Up to 32 templates. Seeded `character.roster` selection chooses values within those declared ranges. |
+| `CharacterTemplate` | Stable `templateId`, allowed `initialLocationIds` (1..16), `birthMonthOffset` (-1200..0), aptitude range 5000..15000, attribute ranges 0..10000, and 2..8 `goalTemplateIds`, including at least one `improve_skill` template. Up to 32 templates. Seeded `character.roster` selection chooses values within those declared ranges. |
 | `GoalTemplate` | Stable `templateGoalId`; kind `improve_skill` with `skillId` and fixed per-cycle `targetXP` 1..1,000,000,000, or `reach_location` with 2..16 ordered unique `targetLocationIds`. Every travel target list is strongly connected in the directed route graph. |
 | `Location` | Stable content ID, display key and fixture version; at most 16 locations. |
 | `RouteEdge` | Stable content ID, source/destination location IDs, positive integer duration <=1200 months and fixture version; at most 64 directed edges. |
-| `DecisionEvidence` | `monthIndex`, selector/weights version, up to 8 goal and 8 action candidates, each with stable ID, bounded integer factors and score; selected goal/action IDs and their cycle indices, optional tie index, RNG state-after-tie when used, and reason codes. Candidate IDs are at most 64 characters. |
-| `WorldEvent` | Discriminated union. The legacy M0 `month_advanced` object keeps its exact old envelope and payload. Every M1 event has `id = formatSequenceId('evt', sequence)`, month index, sequence, typed name and payload, plus envelope fields `participants` (0..32 character IDs), `causalRefs` (0..64 earlier event IDs), and `visibility: 'objective'`. |
+| `DecisionEvidence` | `monthIndex`, `weightsVersion: 'm1-selector-v1'`, up to 8 goal and 8 action candidates, each with stable ID, bounded integer factors and score; action candidates also store kind, target ID, duration, `progressDelta`, and `remainingGoal` so their score can be independently reconstructed. It stores selected goal/action IDs and cycle indices, optional tie index, RNG state-after-tie when used, and reason codes. Candidate IDs are at most 64 characters. |
+| `WorldEvent` | Discriminated union. The legacy M0 `month_advanced` object keeps its exact old envelope and payload and has no `eventFormatVersion`. Every M1 event has `eventFormatVersion: 1`, `id = formatSequenceId('evt', sequence)`, month index, sequence, typed name and payload, plus envelope fields `participants` (0..32 character IDs), `causalRefs` (0..64 earlier event IDs), and `visibility: 'objective'`. The format field distinguishes legacy and current variants even when both have type `month_advanced`. |
 
 The world-level `controllerId` remains the observer/command authority required
 by M0 commands; it is not a `Character` and does not imply player control.
@@ -176,13 +191,20 @@ M1 characters all carry `controller: 'ai'`.
 M1 has no multistep plan record. The FSM is one active activity per character;
 goal selection occurs at idle decision points only.
 
-Each character's 2..8 goal templates are recurring. When progress reaches a
+Each character's 2..8 goal templates are recurring and every character
+template must include at least one `improve_skill` goal. Training is always a
+valid local activity, so this content constraint guarantees a character can
+act even when its current travel goals are temporarily infeasible. A travel
+goal whose target is already the current location is excluded with
+`ALREADY_AT_TARGET`; it is not a runtime failure. When progress reaches a
 goal's target, mark the current goal `completed`, emit
 `goal_cycle_completed`, and create a new `open` goal from the same template
 with `cycleIndex + 1` and a new stable ID. For training, the next goal's
 `cycleStartXp` is current skill XP and its target XP is the template's fixed
-per-cycle target, so each cycle requires additional practice while mastery
-continues toward its soft ceiling. For travel, each template supplies at least
+per-cycle target. Training progress is `min(skillXP - cycleStartXp, targetXP)`;
+the cycle completes only when `skillXP - cycleStartXp >= targetXP`, so each
+cycle requires additional practice while mastery continues toward its soft
+ceiling. For travel, each template supplies at least
 two unique, strongly connected destination IDs. Seed `cycleOffset` for the
 initial goal from the roster stream among destinations other than the
 character's current location; retain it in later cycles. Cycle N targets
@@ -194,10 +216,16 @@ only; the bounded event queue carries recent cycle events. This guarantees
 goal records stay bounded while every character continues to have open goals.
 
 The route content validator requires every M1 travel-goal destination to be
-reachable from every location in its cycle list. A valid M1 character therefore
-always has at least one feasible action for each of its open goals. Test-only
-disconnected graphs may exercise `NO_ROUTE`, but are not valid playable M1
-content.
+reachable from every location in its cycle list. An individual travel goal can
+be temporarily infeasible when its target equals the actor's current location;
+the selector excludes that goal and records `ALREADY_AT_TARGET` in decision
+evidence. Every valid character still has at least one feasible action because
+its template contains a training goal. A starvation bound applies only while a
+goal is continuously feasible; when a goal becomes feasible after waiting at
+least 120 months, the override selects it at the next idle decision. Test-only
+disconnected graphs may exercise `NO_ROUTE` in the pure path finder, but are
+not valid playable M1 content. Broken saved route activities are rejected by
+archive validation before a persistence write.
 
 The M1 world state adds optional `migrationSource: { worldId, archiveChecksum,
 engineVersion, schemaVersion, contentManifestHash }`. It is present only on a
@@ -224,8 +252,10 @@ Action weights, in schema order `goalFit, expectedProgress, durationCost,
 feasibility`, are `5000, 2500, 1000, 1500`. Goal fit is 10000 for an action
 advancing the selected goal and 0 otherwise; unrelated actions are excluded.
 Expected progress is `min(10000, floor(10000 * progressDelta / remainingGoal))`.
-For training, `progressDelta` is XP gain and `remainingGoal` is target XP minus
-current XP. For travel, `progressDelta` is one arrival and `remainingGoal` is
+For training, `progressDelta` is the XP gain for this month and `remainingGoal`
+is `targetXP - min(skillXP - cycleStartXp, targetXP)` (equivalently,
+`targetXP - goal.progress`); absolute lifetime XP is never used for a recurring
+cycle. For travel, `progressDelta` is one arrival and `remainingGoal` is
 one until the destination is reached. `waitMonths` increments once per month
 for each open goal that received no progress, and resets to zero on progress.
 Duration cost is `10000 - min(10000, floor(10000 * durationMonths / 12))`.
@@ -250,16 +280,27 @@ Migration preserves the existing `world.pulse` state instead of resetting its
 history. Only `character.ai` is used for score ties.
 
 Decision memory stores the latest full `lastDecision` plus the last 32 selected
-goal/action ID pairs; older entries are discarded. A feasible goal waiting 120
-months triggers the starvation override at the next idle decision, so it is
-not indefinitely displaced by a recently progressing goal. In the starvation
-fixture, where activity duration is at most 12 months, progress is guaranteed
-within 145 months after the previous progress: up to 120 months to the
-threshold, 12 remaining months in the activity already running when it is
-reached, one month boundary to the next eligible decision, and 12 months for
-the selected activity to complete. The event queue retains at most 1000 events,
-and no month may emit more than 128. A month exceeding that
-event budget fails atomically. New M1 event payloads are limited to 4096
+goal/action ID pairs; older entries are discarded. A continuously feasible
+goal waiting 120 months triggers the starvation override at the next idle
+decision, so it is not indefinitely displaced by a recently progressing goal.
+At an override, select the eligible goal with the largest `waitMonths`; among
+equal waits, select the highest ordinary goal score, then use the seeded tie
+rule. After a goal receives progress its wait resets, so other continuously
+feasible goals with larger waits are serviced first. With at most eight goals
+and every activity duration at most 12 months, the conservative progress bound
+is 229 months: 120 to the threshold, at most 12 remaining in the active
+activity, one month boundary to the next decision, at most seven other goals
+serviced first at 12 months each, and 12 months for the goal's own action.
+Tests track the same character/goal's continuous-feasibility interval and its
+progress month; they must not combine a threshold observation from one goal
+with an override from another. A goal that becomes feasible only later is
+measured from the first month it remains continuously feasible. The event queue retains at most 1000 events.
+At most 97 events can occur in one monthly tick: one `month_advanced` event
+plus at most three progress/completion/cycle events for each of 32 active-at-
+month-start characters. An idle-at-month-start character instead emits at
+most a goal-selection and activity-start pair; it cannot emit both groups in
+the same tick. This structural bound is checked in multi-character runs; a
+`>128` event failure case is unreachable for valid M1 content. New M1 event payloads are limited to 4096
 serialized UTF-8 bytes each; candidate arrays and IDs are bounded above. The
 estimated serialized M1 state for 32 characters, 8 open + 32 retained completed
 goals each and maximum candidate evidence is under 1 MiB; this is a planning estimate, not a measured
@@ -270,22 +311,24 @@ performance/storage run, and each portable archive remains subject to M0's
 The event union retains the exact legacy M0 `month_advanced` variant and adds
 `character_initialized`, `goal_selected`, `activity_started`,
 `skill_progressed`, `travel_edge_arrived`, `activity_completed`,
-`action_rejected`, `goal_cycle_completed`, and `world_migrated`. New worlds
+`goal_cycle_completed`, and `world_migrated`. New worlds
 emit one M1 `character_initialized` event per character at month 0. M1
+events include `eventFormatVersion: 1`; legacy M0 events do not. M1
 `month_advanced` events include the M1 envelope metadata fields and are emitted first
 for the new month; preserved M0 `month_advanced` records keep their old shape.
 Within a month, order is: `month_advanced`; then for each character ID in
 order, activity progress (`skill_progressed` or `travel_edge_arrived`),
 `activity_completed`, then `goal_cycle_completed`; then decisions for eligible
-characters in character-ID order (`goal_selected`, followed by
-`activity_started`, or `action_rejected` if no action exists). New-world
+characters in character-ID order (`goal_selected` followed by
+`activity_started`). New-world
 initialization order is `character_initialized` by character ID. Migration
 order is one `world_migrated` followed by `character_initialized` by character
-ID, all at the source month. A no-valid-action decision emits one `action_rejected`
-summary with its reason code and optional candidate/goal IDs; excluded
-candidate reasons are also kept in `lastDecision`. Rejections never create an
-activity. Because M1 content is immutable, a valid started activity has no runtime
-failure path. New M1 event payloads include typed fields for their
+ID, all at the source month. Valid M1 content always provides a feasible
+training action, so a no-valid-action event is unreachable and is not part of
+the event union. Excluded travel-candidate reasons are kept in `lastDecision`.
+Malformed targets and duplicate active activities fail content or state
+validation before a month runs. Because M1 content is immutable, a valid
+started activity has no runtime failure path. New M1 event payloads include typed fields for their
 event: character/goal/activity IDs, skill ID and XP delta, route edge and
 from/to location IDs, outcome/reason code, and for migration source world ID,
 checksum and old/new version tuple. New events also include `participants`,
@@ -295,8 +338,8 @@ after migration use M1 variants. Migration does not rewrite objective history.
 
 | Event type | Required typed payload |
 |---|---|
-| legacy M0 `month_advanced` | `{ year, month, pulse }`, with no M1 metadata fields |
-| M1 `month_advanced` | payload `{ year, month, pulse }`, plus the M1 envelope metadata fields |
+| legacy M0 `month_advanced` | Exact M0 object; no `eventFormatVersion`; payload `{ year, month, pulse }` |
+| M1 `month_advanced` | `eventFormatVersion: 1`; payload `{ year, month, pulse }`, plus the M1 envelope metadata fields |
 | `character_initialized` | `{ characterId, templateId }` |
 | `goal_selected` | `{ characterId, goalId, score, reasonCodes }` |
 | `activity_started` | `{ characterId, goalId, activityId, kind, targetId }` |
@@ -304,7 +347,6 @@ after migration use M1 variants. Migration does not rewrite objective history.
 | `travel_edge_arrived` | `{ characterId, activityId, edgeId, fromLocationId, toLocationId }` |
 | `activity_completed` | `{ characterId, activityId, goalId, outcome: 'completed' }` |
 | `goal_cycle_completed` | `{ characterId, templateGoalId, completedGoalId, nextGoalId, cycleIndex }` |
-| `action_rejected` | `{ characterId, goalId, candidateId, reasonCode }` |
 | `world_migrated` | `{ sourceWorldId, sourceChecksum, sourceEngineVersion, sourceSchemaVersion, targetEngineVersion, targetSchemaVersion }` |
 
 Each emitted event increments `eventSequence`; `eventId` is
@@ -354,7 +396,9 @@ different target world with the derived M1 ID disables migration with
 `A different M1 world already uses this identity; the M0 source is preserved.`
 An identical target whose `migrationSource` matches offers `Open migrated
 world` instead of another migration. Export remains available when only the
-source lock is held elsewhere.
+source lock is held elsewhere. Every disabled action has a visible reason
+element with a stable test ID and is associated with its control through
+`aria-describedby`; its disabled state is never communicated by color alone.
 
 M1 invariants include unique character/goal/activity/event IDs; all actor,
 goal, target, location and route references resolve; one active activity at
@@ -382,16 +426,20 @@ payload in the existing portable format. An imported M0 file can be validated,
 backed up and migrated directly without first loading it as a current world.
 
 Keep a frozen M0 validator (envelope, state schema, invariant rules and
-checksum) in a legacy persistence module; do not make it depend on M1 schemas.
+checksum) in a legacy persistence module; expose `validateM0Archive(value)` and
+do not make it depend on M1 schemas. It returns a validated legacy object
+without rewriting it.
 The IndexedDB upgrade from version 1 to 2 adds a `legacyBackups` object store
 without rewriting or deleting existing `worlds`, `checkpoints` or `quarantine`
 records. The `SaveStore` port adds legacy archive read/export and migration
 operations, plus import-and-migrate for a validated M0 archive. Stored envelope
-inspection reads only format, engine version and the unparsed state's schema
-version first. If those versions are supported, full validation runs; if they
-are valid but unsupported, return `incompatible`; if the envelope itself is
-malformed, return `corrupt`. Current-version corruption recovery is attempted
-only after compatibility is confirmed.
+inspection reads only archive format, engine version, and the unparsed state's
+own `schemaVersion` first; the archive envelope has no separate schema-version
+field. If the tuple identifies a supported M0 format, the frozen M0 validator
+runs in full. A structurally valid but unsupported tuple returns
+`incompatible` without parsing current state; a malformed envelope or
+missing/non-integer schema version returns `corrupt`. Current-version
+corruption recovery is attempted only after compatibility is confirmed.
 
 After frozen-M0 validation, migration derives the M1 world ID from M1 engine,
 schema, M1 manifest hash and source seed. `controllerId` is re-derived from
@@ -458,10 +506,10 @@ No subscription or paid service is needed.
 
 The authoritative test inventory and manual evidence steps are in
 [`M1_TEST_PLAN.md`](M1_TEST_PLAN.md). M1 cannot pass until the matrix is
-implemented and green, Codex-authored tests are committed before OpenCode2
-production implementation, the OpenCode2 implementation review and separate
-Codex review both pass, full regression passes, and the director completes the
-playable acceptance and accepts M1. Test evidence records commit, environment,
+implemented and green, Codex-authored tests are committed before cloud Codex
+production implementation, a separate Codex implementation review and QA
+pass, full regression passes, and the director completes the playable
+acceptance and accepts M1. Test evidence records commit, environment,
 commands, seeds, results, artifacts, independent QA verdict, limitations and
 next-stage proposal as required by `TESTING.md`.
 
@@ -473,11 +521,12 @@ claimed until measured. Multiple fixed seeds report distributions, not just
 one successful run. M2 work does not start until M1 passes and receives
 director approval.
 
-## Outstanding design confirmations
+## M1 acceptance points
 
-The director's two requested choices are recorded: full temperament/belief
-models are deferred; M0→M1 migration is included. Before design approval,
-please review the remaining explicit proposals in this document, especially:
+The director's requested scope choices are recorded: full temperament/belief
+models are deferred; M0→M1 migration is included. The following numerical and
+boundary choices are provisional contract decisions for the authorized M1
+implementation; final milestone acceptance remains with the director:
 
 1. Confirm this all-AI observer foundation, with observer `controllerId` but no
    player-controlled Character.

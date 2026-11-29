@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,21 @@ function findBrowser() {
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+function canonicalJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+}
+
+function checksum(value) {
+  return `sha256:${createHash('sha256').update(canonicalJson(value)).digest('hex')}`;
+}
+
+function stableId(prefix, material) {
+  return `${prefix}_${createHash('sha256').update(material).digest('hex').slice(0, 12)}`;
 }
 
 async function waitForServer(target, timeoutMs = 30_000) {
@@ -264,6 +280,30 @@ async function main() {
     const m0ArchivePath = path.join(root, 'tests', 'fixtures', 'm0-v1-save.json');
     const m0Archive = JSON.parse(readFileSync(m0ArchivePath, 'utf8'));
     const m0WorldId = m0Archive.state.worldId;
+
+    const corruptArchive = globalThis.structuredClone(m0Archive);
+    const lastIdCharacter = corruptArchive.state.worldId.at(-1);
+    corruptArchive.state.worldId = `${corruptArchive.state.worldId.slice(0, -1)}${lastIdCharacter === '0' ? '1' : '0'}`;
+    const corruptArchivePath = path.join(tmpdir(), `shinobi-corrupt-m0-${Date.now()}.json`);
+    writeFileSync(corruptArchivePath, `${JSON.stringify(corruptArchive)}\n`);
+    await page.setInputFiles('[data-testid="import"]', corruptArchivePath);
+    await waitForText(page, '[data-testid="status"]', (value) => value.toLowerCase().includes('corrupt'));
+    const corruptRow = page.locator(`[data-testid="saved-world-${corruptArchive.state.worldId}"]`);
+    await corruptRow.waitFor({ state: 'visible' });
+    const corruptMigration = corruptRow.locator('[data-action="migrate-legacy"]');
+    assert(await corruptMigration.isDisabled(), 'corrupt M0 archive allowed migration');
+    const corruptReasonId = await corruptMigration.getAttribute('aria-describedby');
+    assert(corruptReasonId, 'disabled corrupt migration has no accessible reason');
+    assert(
+      (await text(page, `#${corruptReasonId}`)) ===
+        'M0 archive failed integrity validation; raw export is unverified and migration is unavailable.',
+      'corrupt archive did not expose the exact migration-disabled reason',
+    );
+    assert(
+      await corruptRow.locator('[data-action="export-raw-unverified"]').isVisible(),
+      'corrupt archive did not offer an explicitly unverified raw export',
+    );
+
     await page.setInputFiles('[data-testid="import"]', m0ArchivePath);
     await waitForText(page, '[data-testid="status"]', (value) => value.includes('incompatible'));
     const legacyRow = page.locator(`[data-testid="saved-world-${m0WorldId}"]`);
@@ -273,8 +313,10 @@ async function main() {
       'M0 save was not labeled incompatible',
     );
 
+    const legacyExportButton = legacyRow.locator('[data-action="export-legacy"]');
+    await legacyExportButton.focus();
     const legacyDownloadPromise = page.waitForEvent('download');
-    await legacyRow.locator('[data-action="export-legacy"]').click();
+    await page.keyboard.press('Enter');
     const legacyDownload = await legacyDownloadPromise;
     const legacyExportPath = path.join(tmpdir(), `shinobi-legacy-export-${Date.now()}.json`);
     await legacyDownload.saveAs(legacyExportPath);
@@ -284,7 +326,33 @@ async function main() {
       'legacy backup export changed the original M0 archive',
     );
 
-    await legacyRow.locator('[data-action="migrate-legacy"]').click();
+    await secondPage.evaluate((sourceWorldId) => {
+      const harness = globalThis;
+      void globalThis.navigator.locks.request(`shinobi-chronicles:world:${sourceWorldId}`, () => {
+        harness.__m1SourceLockHeld = true;
+        return new Promise((resolve) => {
+          harness.__releaseM1SourceLock = resolve;
+        });
+      });
+    }, m0WorldId);
+    await secondPage.waitForFunction(() => globalThis.__m1SourceLockHeld === true);
+    const lockedMigration = legacyRow.locator('[data-action="migrate-legacy"]');
+    assert(await lockedMigration.isDisabled(), 'migration stayed enabled while another tab owns M0 source');
+    const lockedReasonId = await lockedMigration.getAttribute('aria-describedby');
+    assert(lockedReasonId, 'disabled locked migration has no accessible reason');
+    assert(
+      (await text(page, `#${lockedReasonId}`)) ===
+        'Another tab owns this timeline; close or switch it before migration.',
+      'source-lock migration reason differs from the contract',
+    );
+    assert(await legacyRow.locator('[data-action="export-legacy"]').isEnabled(), 'source lock disabled legacy export');
+    await secondPage.evaluate(() => globalThis.__releaseM1SourceLock?.());
+
+    const migrateButton = legacyRow.locator('[data-action="migrate-legacy"]');
+    await migrateButton.focus();
+    const migrateFocusStyle = await migrateButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
+    assert(migrateFocusStyle !== 'none', 'migration control has no visible keyboard focus');
+    await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Migrated'));
     const migratedWorldId = await waitForText(
       page,
@@ -292,6 +360,52 @@ async function main() {
       (value) => value.startsWith('world_') && value !== m0WorldId,
     );
     assert(migratedWorldId !== m0WorldId, 'migration reused the M0 world identity');
+    assert(
+      await legacyRow.locator('[data-action="open-migrated"]').isVisible(),
+      'matching migration lineage did not offer Open migrated world',
+    );
+    assert(
+      await legacyRow.locator('[data-action="export-legacy"]').isVisible(),
+      'legacy export disappeared after migration',
+    );
+
+    const conflictingArchive = globalThis.structuredClone(m0Archive);
+    const pack = conflictingArchive.state.content.packs[0];
+    pack.version = '0.1.1';
+    pack.hash = checksum({ id: pack.id, version: pack.version, definitions: [] });
+    conflictingArchive.state.content.hash = checksum({
+      definitionFormat: 1,
+      packs: conflictingArchive.state.content.packs,
+    });
+    conflictingArchive.state.worldId = stableId(
+      'world',
+      `${conflictingArchive.state.engineVersion}|${conflictingArchive.state.content.hash}|${conflictingArchive.state.seed}`,
+    );
+    conflictingArchive.state.controllerId = stableId(
+      'player',
+      `${conflictingArchive.state.engineVersion}|${conflictingArchive.state.worldId}|controller|${conflictingArchive.state.seed}`,
+    );
+    conflictingArchive.contentManifestHash = conflictingArchive.state.content.hash;
+    conflictingArchive.checksum = checksum(conflictingArchive.state);
+    const conflictingArchivePath = path.join(tmpdir(), `shinobi-conflicting-m0-${Date.now()}.json`);
+    writeFileSync(conflictingArchivePath, `${JSON.stringify(conflictingArchive)}\n`);
+    await page.setInputFiles('[data-testid="import"]', conflictingArchivePath);
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Imported'));
+    const conflictingRow = page.locator(`[data-testid="saved-world-${conflictingArchive.state.worldId}"]`);
+    await conflictingRow.waitFor({ state: 'visible' });
+    const conflictingMigration = conflictingRow.locator('[data-action="migrate-legacy"]');
+    assert(await conflictingMigration.isDisabled(), 'conflicting migration target remained enabled');
+    const conflictReasonId = await conflictingMigration.getAttribute('aria-describedby');
+    assert(conflictReasonId, 'disabled conflicting migration has no accessible reason');
+    assert(
+      (await text(page, `#${conflictReasonId}`)) ===
+        'A different M1 world already uses this identity; the M0 source is preserved.',
+      'target-conflict migration reason differs from the contract',
+    );
+    assert(
+      await conflictingRow.locator('[data-action="export-legacy"]').isEnabled(),
+      'target conflict disabled legacy export',
+    );
 
     const roster = page.locator('[data-testid="character-roster"]');
     await roster.waitFor({ state: 'visible' });
@@ -299,6 +413,9 @@ async function main() {
     await firstCharacter.focus();
     await page.keyboard.press('Enter');
     await page.locator('[data-testid="character-inspector"]').waitFor({ state: 'visible' });
+    const statusControl = page.locator('[data-testid="status"]');
+    assert((await statusControl.getAttribute('role')) === 'status', 'status is not exposed semantically');
+    assert((await text(page, '[data-testid="status"]')).length > 0, 'status has no text independent of color');
     assert(
       (await text(page, '[data-testid="debug-omniscient-label"]')).includes('debug'),
       'objective inspector did not show its debug/omniscient label',
@@ -307,6 +424,42 @@ async function main() {
       (await page.locator('[data-testid="character-inspector"]').getAttribute('tabindex')) !== null,
       'inspector is not reachable as a keyboard focus target',
     );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert(
+      await page.evaluate(() => globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches),
+      'reduced-motion media preference was not applied in the smoke context',
+    );
+    const reducedMotionRule = await page.evaluate(() => {
+      const findRule = (rules, insideReducedMotion = false) => {
+        for (const rule of rules) {
+          const isReducedMotion = insideReducedMotion ||
+            (rule.conditionText ?? '').includes('prefers-reduced-motion: reduce');
+          if (rule.cssRules) {
+            const nested = findRule(rule.cssRules, isReducedMotion);
+            if (nested) return nested;
+          }
+          if (isReducedMotion && rule.selectorText === 'button:active' && rule.style?.transform === 'none') {
+            return true;
+          }
+        }
+        return false;
+      };
+      return [...globalThis.document.styleSheets].some((sheet) => {
+        try {
+          return findRule(sheet.cssRules);
+        } catch {
+          return false;
+        }
+      });
+    });
+    assert(reducedMotionRule, 'reduced-motion CSS behavior is missing');
+    const focusStyle = await page.evaluate(() => {
+      const control = globalThis.document.querySelector('[data-testid="character-inspector"]');
+      if (!control) return '';
+      control.focus();
+      return globalThis.getComputedStyle(control).outlineStyle;
+    });
+    assert(focusStyle !== 'none', 'keyboard focus is not visibly outlined on the inspector');
     console.log('PASS M0 backup, migration and keyboard inspector');
 
     assert(pageErrors.length === 0, `browser reported errors: ${pageErrors.join(' | ')}`);
