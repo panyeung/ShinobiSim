@@ -1,6 +1,7 @@
 import { commandFingerprint, commandSchema, type CommandResult } from '../simulation/core/commands';
 import { executeCommand, runQuery } from '../simulation/core/engine';
 import { checkWorldInvariants } from '../simulation/core/invariants';
+import { createM1Registry } from '../simulation/core/registry';
 import { hashCanonical } from '../simulation/core/hash';
 import { querySchema } from '../simulation/core/queries';
 import { hashWorldState, createWorld } from '../simulation/core/state';
@@ -57,6 +58,7 @@ export class EngineService {
 
   constructor(send: Send) {
     this.send = send;
+    createM1Registry();
   }
 
   async handle(message: ClientMessage): Promise<void> {
@@ -98,7 +100,7 @@ export class EngineService {
 
   private initializeUnsafe(payload: InitPayload): void {
     if (payload.mode === 'new') {
-      const state = createWorld({ seed: payload.seed });
+      const state = createWorld({ seed: payload.seed, registry: createM1Registry() });
       this.adoptWorld(state);
       this.announceReady(state);
       return;

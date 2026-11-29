@@ -7,8 +7,10 @@ import {
 } from './commands';
 import { deepFreeze } from './freeze';
 import { hashCanonical } from './hash';
-import { formatSequenceId } from './ids';
+import { compareStableIds, formatSequenceId } from './ids';
 import { InvariantError, assertWorldInvariants } from './invariants';
+import { findContentRegistry } from './registry';
+import { progressM1Month } from '../characters/monthly';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
 import {
@@ -60,6 +62,27 @@ function formatIssues(issues: readonly { path: readonly PropertyKey[]; message: 
     .join('; ');
 }
 
+type EventInput = WorldEvent extends infer Event
+  ? Event extends { id: string; sequence: number }
+    ? Omit<Event, 'id' | 'sequence'>
+    : never
+  : never;
+
+function appendEvent(draft: WorldState, input: EventInput): WorldEvent {
+  draft.eventSequence += 1;
+  const event = {
+    ...input,
+    id: eventIdSchema.parse(formatSequenceId('evt', draft.eventSequence)),
+    sequence: draft.eventSequence,
+  } as WorldEvent;
+  draft.events.push(event);
+  if (draft.events.length > MAX_EVENTS) {
+    draft.events.shift();
+    draft.diagnostics.eventsDropped += 1;
+  }
+  return event;
+}
+
 function tickOneMonth(draft: WorldState, rng: RngStreams): WorldEvent {
   const nextMonthIndex = draft.clock.monthIndex + 1;
   if (nextMonthIndex > MAX_MONTH_INDEX) {
@@ -68,26 +91,28 @@ function tickOneMonth(draft: WorldState, rng: RngStreams): WorldEvent {
 
   draft.clock.monthIndex = nextMonthIndex;
   draft.tickCount += 1;
-  draft.eventSequence += 1;
+  for (const character of draft.characters ?? []) character.ageMonths = nextMonthIndex - character.birthMonthIndex;
 
   const pulse = rng.nextInt(PULSE_STREAM, 10_000);
   draft.diagnostics.lastPulse = pulse;
 
   const calendar = monthIndexToCalendar(nextMonthIndex);
-  const event: WorldEvent = {
-    id: eventIdSchema.parse(formatSequenceId('evt', draft.eventSequence)),
+  if ((draft.characters?.length ?? 0) > 0) {
+    return appendEvent(draft, {
+      eventFormatVersion: 1,
+      monthIndex: nextMonthIndex,
+      type: 'month_advanced',
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      payload: { year: calendar.year, month: calendar.month, pulse },
+    });
+  }
+  return appendEvent(draft, {
     monthIndex: nextMonthIndex,
-    sequence: draft.eventSequence,
     type: 'month_advanced',
     payload: { year: calendar.year, month: calendar.month, pulse },
-  };
-
-  draft.events.push(event);
-  if (draft.events.length > MAX_EVENTS) {
-    draft.events.shift();
-    draft.diagnostics.eventsDropped += 1;
-  }
-  return event;
+  });
 }
 
 /**
@@ -148,13 +173,35 @@ export function executeCommand(state: WorldState, input: unknown): CommandOutcom
     );
   }
 
+  try {
+    assertWorldInvariants(state);
+  } catch (error) {
+    if (error instanceof InvariantError) {
+      return rejected(state, command.commandId, 'INVARIANT_VIOLATION', error.message);
+    }
+    return rejected(state, command.commandId, 'INTERNAL_ERROR', error instanceof Error ? error.message : 'Unknown engine failure');
+  }
+
   const draft = structuredClone(state) as WorldState;
   const rng = RngStreams.fromSnapshot(draft.rng);
   const produced: WorldEvent[] = [];
 
   try {
     for (let month = 0; month < command.payload.months; month += 1) {
+      const characters = draft.characters ?? [];
+      const idleAtStart = new Set(characters
+        .filter((character) => character.activeActivityId === null)
+        .map((character) => character.characterId));
       produced.push(structuredClone(tickOneMonth(draft, rng)));
+      if (characters.length > 0) {
+        const content = findContentRegistry(draft.content.hash)?.m1Content();
+        if (!content) throw new Error('M1_CONTENT_UNAVAILABLE');
+        progressM1Month(draft, content, rng, idleAtStart, (event) => {
+          const appended = appendEvent(draft, event);
+          produced.push(structuredClone(appended));
+          return appended;
+        });
+      }
     }
 
     draft.rng = rng.snapshot();
@@ -246,6 +293,39 @@ export function runQuery(state: WorldState, query: Query): QueryResult {
           state: structuredClone(state),
           hash: hashCanonical(state),
         }),
+      };
+    }
+    case 'character_roster': {
+      return {
+        kind: 'character_roster',
+        value: deepFreeze({
+          revision: state.revision,
+          characters: [...state.characters].sort((a, b) => compareStableIds(a.characterId, b.characterId)).map((character) => ({
+            characterId: character.characterId,
+            ageMonths: character.ageMonths,
+            locationId: character.locationId,
+            openGoalCount: state.goals.filter((goal) => goal.actorId === character.characterId && goal.status === 'open').length,
+            activeActivityKind: state.activities.find((activity) => activity.activityId === character.activeActivityId)?.kind ?? null,
+            lastDecisionMonth: character.lastDecision?.monthIndex ?? null,
+          })),
+        }),
+      };
+    }
+    case 'character_inspector': {
+      const character = state.characters.find((item) => item.characterId === query.payload.characterId);
+      if (!character) {
+        return { kind: 'character_inspector', value: deepFreeze({ error: 'CHARACTER_NOT_FOUND', characterId: query.payload.characterId }) };
+      }
+      return {
+        kind: 'character_inspector',
+        value: deepFreeze(structuredClone({
+          revision: state.revision,
+          character,
+          goals: state.goals.filter((goal) => goal.actorId === character.characterId),
+          activity: state.activities.find((item) => item.activityId === character.activeActivityId) ?? null,
+          lastDecision: character.lastDecision,
+          recentDecisions: character.recentDecisionIds,
+        })),
       };
     }
   }

@@ -32,6 +32,20 @@ describe('per-world browser ownership', () => {
     second.release();
   });
 
+  it('inspects locks held by another lock client without retaining a probe lock', async () => {
+    const manager = lockManager();
+    const first = createWorldLock(manager);
+    const second = createWorldLock(manager);
+
+    expect(await first.acquire('world_a')).toBe('owned');
+    expect(await second.inspect?.('world_a')).toBe('locked');
+    first.release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(await second.inspect?.('world_a')).toBe('available');
+    expect(await second.acquire('world_a')).toBe('owned');
+    second.release();
+  });
+
   it('releases the old world when switching ownership', async () => {
     const manager = lockManager();
     const first = createWorldLock(manager);

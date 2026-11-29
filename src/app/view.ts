@@ -3,7 +3,7 @@ import type { DiagnosticApp, DiagnosticState } from './diagnosticApp';
 const TEMPLATE = `
   <header>
     <h1>Shinobi Chronicles</h1>
-    <p class="subtitle">M0 deterministic engine diagnostic</p>
+    <p class="subtitle">M1 autonomous character simulation · debug/omniscient inspector</p>
   </header>
   <section class="controls" aria-label="World controls">
     <label class="seed-field">Seed
@@ -21,6 +21,7 @@ const TEMPLATE = `
       <label class="seed-field">Import
         <input id="import" data-testid="import" type="file" accept="application/json,.json" />
       </label>
+      <button data-action="migrate-import" data-testid="migrate-import" hidden>Migrate imported archive</button>
     </div>
     <p class="status" data-testid="status" data-tone="idle" role="status" aria-live="polite"></p>
     <p class="lock-state" data-testid="lock-state" data-lock="none">No timeline selected.</p>
@@ -47,6 +48,16 @@ const TEMPLATE = `
       <button data-action="load-latest" data-testid="load-latest">Load newest save</button>
     </section>
   </div>
+  <div class="grid">
+    <section class="card" aria-labelledby="roster-heading">
+      <h2 id="roster-heading">Character roster <span class="debug-label">DEBUG / OMNISCIENT</span></h2>
+      <ul class="roster" data-testid="character-roster"></ul>
+    </section>
+    <section class="card" aria-labelledby="inspector-heading">
+      <h2 id="inspector-heading">Character inspector <span class="debug-label" data-testid="debug-omniscient-label">DEBUG / OMNISCIENT</span></h2>
+      <div data-testid="character-inspector" tabindex="0"><p class="empty">Create or load an M1 world.</p></div>
+    </section>
+  </div>
   <section class="card log-card">
     <h2>Recent events</h2>
     <ol class="events" data-testid="events"></ol>
@@ -57,8 +68,8 @@ const TEMPLATE = `
   </section>
   <footer>
     Advance is cancellable at committed month boundaries. Saves use validated
-    indexedDB archives with a previous-head checkpoint. <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
-    advances from the seed field. M0 diagnostic only; no gameplay yet.
+    IndexedDB archives with previous-head checkpoints. <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
+    advances from the seed field. The character inspector exposes objective debug evidence.
   </footer>
 `;
 
@@ -91,6 +102,7 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
   const seed = element<HTMLInputElement>(root, 'seed');
   const months = element<HTMLInputElement>(root, 'months');
   const fileInput = element<HTMLInputElement>(root, 'import');
+  const migrateImportButton = element<HTMLButtonElement>(root, 'migrate-import');
   const status = element<HTMLElement>(root, 'status');
   const progressBar = element<HTMLProgressElement>(root, 'progress-bar');
   const button = (action: string): HTMLButtonElement => {
@@ -133,6 +145,7 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
     fileInput.value = '';
     void app.importFile(file);
   };
+  const onMigrateImport = (): void => { void app.migrateImportedLegacyArchive(); };
   const onKeydown = (event: KeyboardEvent): void => {
     if (event.ctrlKey && event.key === 'Enter') onAdvance();
   };
@@ -144,6 +157,7 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
   button('load-latest').addEventListener('click', onLoadLatest);
   button('export').addEventListener('click', () => void onExport());
   fileInput.addEventListener('change', () => void onImport());
+  migrateImportButton.addEventListener('click', onMigrateImport);
   seed.addEventListener('keydown', onKeydown);
 
   const render = (state: DiagnosticState): void => {
@@ -183,6 +197,8 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
     button('export').disabled = busy || !summary;
     button('load-latest').disabled = busy || state.savedWorlds.length === 0;
     fileInput.disabled = busy;
+    migrateImportButton.hidden = !state.pendingLegacyArchiveText;
+    migrateImportButton.disabled = busy || readOnly;
     seed.disabled = busy;
     months.disabled = busy;
 
@@ -196,15 +212,114 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
     }
     for (const world of state.savedWorlds) {
       const item = document.createElement('li');
+      item.dataset.testid = `saved-world-${world.worldId}`;
       const label = document.createElement('span');
-      label.textContent = `${world.worldId} · revision ${world.revision}`;
-      const load = document.createElement('button');
-      load.textContent = 'Load';
-      load.disabled = busy;
-      load.dataset.worldId = world.worldId;
-      load.addEventListener('click', () => void app.loadWorld(world.worldId));
-      item.append(label, load);
+      label.dataset.testid = 'compatibility';
+      label.textContent = `${world.worldId} · revision ${world.revision} · ${world.compatibility}`;
+      item.append(label);
+      const migratedTarget = state.savedWorlds.find((candidate) => candidate.migrationSourceWorldId === world.worldId);
+      if (migratedTarget) {
+        const open = document.createElement('button');
+        open.dataset.action = 'open-migrated';
+        open.textContent = 'Open migrated world';
+        open.disabled = busy;
+        open.addEventListener('click', () => void app.loadWorld(migratedTarget.worldId));
+        item.append(open);
+      }
+      if (world.compatibility === 'current') {
+        const load = document.createElement('button');
+        load.textContent = 'Load';
+        load.disabled = busy;
+        load.dataset.worldId = world.worldId;
+        load.addEventListener('click', () => void app.loadWorld(world.worldId));
+        item.append(load);
+      } else if (world.compatibility === 'incompatible' && world.legacyM0 !== false) {
+        const exportLegacy = document.createElement('button');
+        exportLegacy.dataset.action = 'export-legacy';
+        exportLegacy.textContent = 'Export legacy backup';
+        exportLegacy.disabled = busy;
+        exportLegacy.addEventListener('click', () => void downloadBackup(app.exportLegacyWorld(world.worldId), world.worldId, 'legacy'));
+        const migrate = document.createElement('button');
+        migrate.dataset.action = 'migrate-legacy';
+        migrate.textContent = 'Migrate to M1';
+        const availability = state.migrationAvailability[world.worldId] ?? 'available';
+        const locked = availability !== 'available';
+        migrate.disabled = busy || locked;
+        if (locked) migrate.setAttribute('aria-describedby', `migration-reason-${world.worldId}`);
+        migrate.addEventListener('click', () => void app.migrateLegacyWorld(world.worldId));
+        item.append(exportLegacy, migrate);
+        if (locked) {
+          const reason = document.createElement('span');
+          reason.id = `migration-reason-${world.worldId}`;
+          reason.className = 'action-reason';
+          reason.textContent = availability === 'target_conflict'
+            ? 'A different M1 world already uses this identity; the M0 source is preserved.'
+            : availability === 'locked'
+              ? 'Another tab owns this timeline; close or switch it before migration.'
+              : 'Timeline locking is unavailable in this browser; migration is disabled.';
+          item.append(reason);
+        }
+      } else {
+        const exportRaw = document.createElement('button');
+        exportRaw.dataset.action = 'export-raw-unverified';
+        exportRaw.textContent = 'Export raw backup (unverified)';
+        exportRaw.disabled = busy;
+        exportRaw.addEventListener('click', () => void downloadBackup(app.exportRawBackup(world.worldId), world.worldId, 'raw-unverified'));
+        item.append(exportRaw);
+        const reason = document.createElement('span');
+        reason.className = 'action-reason';
+        reason.textContent = world.compatibility === 'incompatible'
+          ? 'This save uses an unsupported engine or schema; raw export is unverified and migration is unavailable.'
+          : 'M0 archive failed integrity validation; raw export is unverified and migration is unavailable.';
+        item.append(reason);
+      }
       savedList.append(item);
+    }
+
+    const rosterList = element<HTMLUListElement>(root, 'character-roster');
+    rosterList.replaceChildren();
+    if (!state.characterRoster?.characters.length) {
+      const empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = 'No autonomous characters in this world.';
+      rosterList.append(empty);
+    }
+    for (const character of state.characterRoster?.characters ?? []) {
+      const item = document.createElement('li');
+      const summary = document.createElement('span');
+      summary.textContent = `${character.characterId} · age ${character.ageMonths} months · ${character.locationId} · ${character.openGoalCount} open goals`;
+      const inspect = document.createElement('button');
+      inspect.dataset.characterId = character.characterId;
+      inspect.textContent = 'Inspect';
+      inspect.setAttribute('aria-pressed', String(state.selectedCharacterId === character.characterId));
+      inspect.disabled = busy;
+      inspect.addEventListener('click', () => void app.inspectCharacter(character.characterId));
+      item.append(summary, inspect);
+      rosterList.append(item);
+    }
+    const inspector = element<HTMLElement>(root, 'character-inspector');
+    inspector.replaceChildren();
+    if (state.characterInspector) {
+      const character = state.characterInspector.character;
+      const facts = document.createElement('dl');
+      const fields: Array<[string, string]> = [
+        ['Character', character.characterId], ['Age', `${character.ageMonths} months`],
+        ['Location', character.locationId], ['Controller', character.controller],
+        ['Activity', state.characterInspector.activity?.kind ?? 'Idle'],
+        ['Goals', state.characterInspector.goals.filter((goal) => goal.status === 'open').map((goal) => `${goal.kind}: ${goal.targetId} (${goal.progress})`).join('; ') || 'None'],
+        ['Last decision evidence', character.lastDecision ? JSON.stringify(character.lastDecision) : 'No decision yet'],
+        ['Recent decisions', JSON.stringify(state.characterInspector.recentDecisions)],
+      ];
+      for (const [term, value] of fields) {
+        const dt = document.createElement('dt'); dt.textContent = term;
+        const dd = document.createElement('dd'); dd.textContent = value;
+        facts.append(dt, dd);
+      }
+      inspector.append(facts);
+    } else {
+      const empty = document.createElement('p'); empty.className = 'empty';
+      empty.textContent = 'Select a character to inspect objective debug data.';
+      inspector.append(empty);
     }
 
     const eventList = element<HTMLOListElement>(root, 'events');
@@ -217,7 +332,11 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
     }
     for (const event of [...state.events].reverse()) {
       const item = document.createElement('li');
-      item.textContent = `#${event.sequence} · Year ${event.payload.year}, Month ${event.payload.month} · ${event.type} · pulse ${event.payload.pulse}`;
+      const calendar = 'year' in event.payload && 'month' in event.payload
+        ? `Year ${event.payload.year}, Month ${event.payload.month}`
+        : `Month ${event.monthIndex}`;
+      const pulse = 'pulse' in event.payload ? ` · pulse ${event.payload.pulse}` : '';
+      item.textContent = `#${event.sequence} · ${calendar} · ${event.type}${pulse}`;
       eventList.append(item);
     }
 
@@ -239,4 +358,15 @@ export function mountDiagnosticApp(root: HTMLElement, app: DiagnosticApp): () =>
     unsubscribe();
     app.dispose();
   };
+}
+
+async function downloadBackup(textPromise: Promise<string | undefined>, worldId: string, suffix: string): Promise<void> {
+  const text = await textPromise;
+  if (!text) return;
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `shinobi-${worldId}-${suffix}.json`;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

@@ -18,8 +18,7 @@ function legacyArchive(): LegacyArchiveFixture {
   ) as LegacyArchiveFixture;
 }
 
-async function openM0Database(factory: IDBFactory, dbName: string): Promise<void> {
-  const archive = legacyArchive();
+async function openM0Database(factory: IDBFactory, dbName: string, archive = legacyArchive()): Promise<void> {
   const request = factory.open(dbName, 1);
   await new Promise<void>((resolve, reject) => {
     request.onupgradeneeded = () => {
@@ -106,7 +105,7 @@ describe('M1 legacy save compatibility', () => {
     const factory = new IDBFactory();
     const dbName = 'm1-legacy-read-only';
     const archive = legacyArchive();
-    await openM0Database(factory, dbName);
+    await openM0Database(factory, dbName, archive);
     const before = await readRawRecord(factory, dbName, archive.state.worldId);
 
     const store = openSaveStore({ indexedDB: factory, dbName });
@@ -128,5 +127,21 @@ describe('M1 legacy save compatibility', () => {
       storedSchemaVersion: 1,
     });
     expect(after).toEqual(before);
+  });
+
+  it('[M1-PER-01] does not expose M0 migration controls for a well-formed unsupported version tuple', async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm1-unsupported-tuple';
+    const archive = legacyArchive();
+    (archive as unknown as { engineVersion: string }).engineVersion = '0.3.0';
+    (archive.state as unknown as { schemaVersion: number }).schemaVersion = 3;
+    await openM0Database(factory, dbName, archive);
+    const store = openSaveStore({ indexedDB: factory, dbName });
+    const listed = await store.listWorlds();
+    const item = listed.find((entry) => entry.worldId === archive.state.worldId);
+
+    expect(item).toMatchObject({ compatibility: 'incompatible', legacyM0: false });
+    await expect(store.migrateLegacyWorld(archive.state.worldId)).rejects.toThrow();
+    store.close();
   });
 });

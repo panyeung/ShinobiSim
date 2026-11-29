@@ -3,6 +3,11 @@ import { sha256Hex } from './hash';
 const PREFIX_PATTERN = /^[a-z][a-z0-9]*$/;
 const BASE36_PATTERN = /^[0-9a-z]+$/;
 
+/** Compares identifiers by UTF-16 code units, independent of runtime locale. */
+export function compareStableIds(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function assertPrefix(prefix: string): void {
   if (!PREFIX_PATTERN.test(prefix)) {
     throw new Error(`Invalid id prefix: ${prefix}`);

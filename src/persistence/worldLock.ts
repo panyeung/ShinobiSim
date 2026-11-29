@@ -8,6 +8,7 @@ export type WorldLockState = 'owned' | 'locked' | 'unavailable';
 export interface WorldLockPort {
   acquire(worldId: string): Promise<WorldLockState>;
   release(): void;
+  inspect?(worldId: string): Promise<'available' | 'locked' | 'unavailable'>;
 }
 
 const LOCK_PREFIX = 'shinobi-chronicles:world:';
@@ -36,6 +37,22 @@ export function createWorldLock(manager?: LockManager | null): WorldLockPort {
   };
 
   return {
+    async inspect(worldId: string): Promise<'available' | 'locked' | 'unavailable'> {
+      if (!manager) return 'unavailable';
+      if (heldName === `${LOCK_PREFIX}${worldId}` && releaseHeld) return 'available';
+      const name = `${LOCK_PREFIX}${worldId}`;
+      return await new Promise((resolve) => {
+        let outcome: 'available' | 'locked' = 'locked';
+        try {
+          const request = manager.request(name, { ifAvailable: true }, (lock) => {
+            outcome = lock ? 'available' : 'locked';
+          });
+          void request.then(() => resolve(outcome), () => resolve('unavailable'));
+        } catch {
+          resolve('unavailable');
+        }
+      });
+    },
     async acquire(worldId: string): Promise<WorldLockState> {
       if (!manager) return 'unavailable';
       const name = `${LOCK_PREFIX}${worldId}`;

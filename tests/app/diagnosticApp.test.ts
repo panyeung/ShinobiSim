@@ -145,6 +145,22 @@ class FailingSaveStore implements SaveStore {
     return await this.inner.listWorlds();
   }
 
+  async exportLegacyArchive(worldId: string) {
+    return await this.inner.exportLegacyArchive(worldId);
+  }
+
+  async migrateLegacyWorld(worldId: string) {
+    return await this.inner.migrateLegacyWorld(worldId);
+  }
+
+  async migrateLegacyArchive(text: string) {
+    return await this.inner.migrateLegacyArchive(text);
+  }
+
+  async exportRawBackup(worldId: string) {
+    return await this.inner.exportRawBackup(worldId);
+  }
+
   close(): void {
     this.inner.close();
   }

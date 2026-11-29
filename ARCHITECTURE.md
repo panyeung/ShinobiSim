@@ -1,6 +1,11 @@
 # Technical architecture
-## Proposed stack
-TypeScript, React, Vite, Zustand for presentation state, Web Workers, IndexedDB/Dexie, Zod, Vitest, Playwright, SVG map initially, PWA after offline testing. Confirm versions, licenses and browser support in M0; no dependency is yet installed. Static hosting candidates are Cloudflare Pages or GitHub Pages.
+## Current stack (M1)
+TypeScript, Vite, a small DOM presentation layer, Web Workers, native IndexedDB,
+Zod, Vitest, ESLint and Playwright Core driving an already-installed Chromium.
+The simulation package has no DOM, wall-clock, network or LLM dependency.
+React, Zustand, Dexie, map rendering and PWA caching are not in the current
+runtime. M1 remains a browser diagnostic/observer prototype; this is not a
+director-accepted game release.
 
 ## Boundaries
 UI → typed commands/queries → worker adapter → headless engine → transactional persistence. UI never directly mutates authoritative entities. Engine has no DOM, network, wall-clock or LLM dependency. Content registry validates immutable definitions; runtime entities reference stable IDs. Narrative consumes events, never mutates state. Debug tools use explicit sandbox commands. Optional cloud adapter exchanges validated archives, not authoritative simulation decisions.
@@ -15,7 +20,11 @@ Command envelope: commandId, actorId, expectedRevision, kind, payload. Validate 
 Seeded PRNG with serialized state and stable subsystem streams; stable entity ordering and explicit tie-breakers; integer/fixed-point arithmetic for sensitive calculations where practical. No Math.random, Date.now or locale-dependent ordering in engine. Version engine, content and RNG algorithm. Compare canonical state hashes for identical inputs. Cross-browser equivalence must be tested, not assumed. Historical replay requires compatible engine and content versions.
 
 ## Performance
-Use indexed relationships, spatial adjacency, sparse memories, scheduled decisions and bounded event queues. Avoid all-pairs NPC evaluation. Worker batches progress and supports safe cancellation. Archive inactive entities outside hot state. Proposed desktop target 400 active NPCs, monthly tick <=200 ms; 100-year prehistory <=30 s requires a faster historical mode. Benchmark mobile separately. These targets are unmeasured; do not sacrifice core causal rules for speed without documenting approximation.
+M1 uses bounded rosters, goal lists, candidate arrays and event queues; the
+current multi-seed fixed run and the `M1-PERF-01` 32-character baseline are
+recorded in `docs/M1_TEST_PLAN.md` and `artifacts/m1/`. These measurements are a
+baseline, not a target. The earlier 400-active-NPC / 200 ms proposal remains
+unvalidated and is not an M1 acceptance claim. Benchmark mobile separately.
 
 ## Failure handling
 Atomic commits, previous checkpoint, validation and explicit errors. A failed tick rolls back; no partial mutation. Log seed, revision, command and subsystem on failure. No silent repair of authoritative history. Dependency failures or unavailable independent QA block acceptance, not just reporting.

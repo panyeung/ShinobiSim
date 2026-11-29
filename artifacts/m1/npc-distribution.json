@@ -1,0 +1,187 @@
+{
+  "id": "M1-NPC-02",
+  "command": "npm run report:m1:npc -- --seeds m1-npc-seed-01,m1-npc-seed-02,m1-npc-seed-03,m1-npc-seed-04,m1-npc-seed-05 --months 360 --output artifacts/m1/npc-distribution.json",
+  "engineVersion": "0.2.0",
+  "schemaVersion": 2,
+  "contentManifestHash": "sha256:bcae09c98380b9e0a5442b8ebfc3560cef347c8896ba25f2ee30266df39b7cb8",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "fixedSeedSet": [
+    "m1-npc-seed-01",
+    "m1-npc-seed-02",
+    "m1-npc-seed-03",
+    "m1-npc-seed-04",
+    "m1-npc-seed-05"
+  ],
+  "monthsPerSeed": 360,
+  "results": [
+    {
+      "seed": "m1-npc-seed-01",
+      "monthsRequested": 360,
+      "monthsCompleted": 360,
+      "finalStateHash": "sha256:41d937fd277725ca073fc749d3560bcba45ec9c51c9518390ee61c10a8ea36f3",
+      "goalSelections": {
+        "shinobi-m1:goal-train-ninjutsu": 216,
+        "shinobi-m1:goal-train-taijutsu": 216,
+        "shinobi-m1:goal-travel-village": 72
+      },
+      "actionSelections": {
+        "train": 432,
+        "travel": 72
+      },
+      "goalCompletions": {
+        "shinobi-m1:goal-train-ninjutsu": 72,
+        "shinobi-m1:goal-train-taijutsu": 72,
+        "shinobi-m1:goal-travel-village": 71
+      },
+      "travelArrivals": 71,
+      "skillGrowthXp": {
+        "character_048a86d5f136|ninjutsu": 6120,
+        "character_048a86d5f136|taijutsu": 6120,
+        "character_3d04e72e7797|ninjutsu": 6984,
+        "character_3d04e72e7797|taijutsu": 6984,
+        "character_ebf90da3c81a|ninjutsu": 6264,
+        "character_ebf90da3c81a|taijutsu": 6264
+      },
+      "maxContinuousFeasibleWaitMonths": 15,
+      "eventDrops": 1592,
+      "invariantFailureCount": 0,
+      "invariantFailures": []
+    },
+    {
+      "seed": "m1-npc-seed-02",
+      "monthsRequested": 360,
+      "monthsCompleted": 360,
+      "finalStateHash": "sha256:04d557c1f242c9baeb38db54a62ff7f918aa40fe580513ebe11e1126d1198518",
+      "goalSelections": {
+        "shinobi-m1:goal-travel-village": 72,
+        "shinobi-m1:goal-train-taijutsu": 217,
+        "shinobi-m1:goal-train-ninjutsu": 216
+      },
+      "actionSelections": {
+        "train": 433,
+        "travel": 72
+      },
+      "goalCompletions": {
+        "shinobi-m1:goal-travel-village": 72,
+        "shinobi-m1:goal-train-taijutsu": 72,
+        "shinobi-m1:goal-train-ninjutsu": 72
+      },
+      "travelArrivals": 72,
+      "skillGrowthXp": {
+        "character_d1315e0b2e31|ninjutsu": 7920,
+        "character_d1315e0b2e31|taijutsu": 7920,
+        "character_e3c0ba1a3592|ninjutsu": 7128,
+        "character_e3c0ba1a3592|taijutsu": 7128,
+        "character_fa4788a45165|ninjutsu": 7920,
+        "character_fa4788a45165|taijutsu": 7920
+      },
+      "maxContinuousFeasibleWaitMonths": 15,
+      "eventDrops": 1597,
+      "invariantFailureCount": 0,
+      "invariantFailures": []
+    },
+    {
+      "seed": "m1-npc-seed-03",
+      "monthsRequested": 360,
+      "monthsCompleted": 360,
+      "finalStateHash": "sha256:e1c60d95ae3faf7441b1a00f915de643ceb899fb2b1714afa2e86ee8a206e575",
+      "goalSelections": {
+        "shinobi-m1:goal-train-taijutsu": 217,
+        "shinobi-m1:goal-train-ninjutsu": 216,
+        "shinobi-m1:goal-travel-village": 72
+      },
+      "actionSelections": {
+        "train": 433,
+        "travel": 72
+      },
+      "goalCompletions": {
+        "shinobi-m1:goal-train-taijutsu": 72,
+        "shinobi-m1:goal-train-ninjutsu": 72,
+        "shinobi-m1:goal-travel-village": 72
+      },
+      "travelArrivals": 72,
+      "skillGrowthXp": {
+        "character_734b0848261a|ninjutsu": 6408,
+        "character_734b0848261a|taijutsu": 6408,
+        "character_bb530bd1545b|ninjutsu": 6624,
+        "character_bb530bd1545b|taijutsu": 6624,
+        "character_bfb2baa53bb0|ninjutsu": 7128,
+        "character_bfb2baa53bb0|taijutsu": 7128
+      },
+      "maxContinuousFeasibleWaitMonths": 15,
+      "eventDrops": 1597,
+      "invariantFailureCount": 0,
+      "invariantFailures": []
+    },
+    {
+      "seed": "m1-npc-seed-04",
+      "monthsRequested": 360,
+      "monthsCompleted": 360,
+      "finalStateHash": "sha256:9b62f7e99035f4bd94eed08fed7654db46b68537db9ecaa691def05070f58a3d",
+      "goalSelections": {
+        "shinobi-m1:goal-train-ninjutsu": 215,
+        "shinobi-m1:goal-travel-village": 72,
+        "shinobi-m1:goal-train-taijutsu": 216
+      },
+      "actionSelections": {
+        "train": 431,
+        "travel": 72
+      },
+      "goalCompletions": {
+        "shinobi-m1:goal-travel-village": 72,
+        "shinobi-m1:goal-train-ninjutsu": 71,
+        "shinobi-m1:goal-train-taijutsu": 72
+      },
+      "travelArrivals": 72,
+      "skillGrowthXp": {
+        "character_55462fa53350|ninjutsu": 6336,
+        "character_55462fa53350|taijutsu": 6336,
+        "character_73b9e7becc71|ninjutsu": 6674,
+        "character_73b9e7becc71|taijutsu": 6768,
+        "character_bb0f73528527|ninjutsu": 7920,
+        "character_bb0f73528527|taijutsu": 7920
+      },
+      "maxContinuousFeasibleWaitMonths": 15,
+      "eventDrops": 1590,
+      "invariantFailureCount": 0,
+      "invariantFailures": []
+    },
+    {
+      "seed": "m1-npc-seed-05",
+      "monthsRequested": 360,
+      "monthsCompleted": 360,
+      "finalStateHash": "sha256:de7d833cfc93d83a73cfe74856b9c929b5904ee0138c5bfe604d125d288ec611",
+      "goalSelections": {
+        "shinobi-m1:goal-travel-village": 73,
+        "shinobi-m1:goal-train-taijutsu": 216,
+        "shinobi-m1:goal-train-ninjutsu": 216
+      },
+      "actionSelections": {
+        "train": 432,
+        "travel": 73
+      },
+      "goalCompletions": {
+        "shinobi-m1:goal-travel-village": 72,
+        "shinobi-m1:goal-train-taijutsu": 72,
+        "shinobi-m1:goal-train-ninjutsu": 72
+      },
+      "travelArrivals": 72,
+      "skillGrowthXp": {
+        "character_67045f36d681|ninjutsu": 6120,
+        "character_67045f36d681|taijutsu": 6120,
+        "character_b21c2a7cebb9|ninjutsu": 7848,
+        "character_b21c2a7cebb9|taijutsu": 7848,
+        "character_fd4f6811d71c|ninjutsu": 7632,
+        "character_fd4f6811d71c|taijutsu": 7632
+      },
+      "maxContinuousFeasibleWaitMonths": 15,
+      "eventDrops": 1597,
+      "invariantFailureCount": 0,
+      "invariantFailures": []
+    }
+  ]
+}

@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { openSaveStore, type SaveStore } from '../../src/persistence/store';
 import { executeCommand } from '../../src/simulation/core/engine';
 import { hashWorldState } from '../../src/simulation/core/state';
+import { hashCanonical } from '../../src/simulation/core/hash';
+import { deriveStableId } from '../../src/simulation/core/ids';
 import type { WorldState } from '../../src/simulation/core/types';
 import {
   failObjectStoreWrites,
@@ -17,18 +19,21 @@ import {
 type LegacyArchive = {
   checksum: string;
   state: {
+    engineVersion: string;
+    seed: string;
     worldId: string;
     revision: number;
     tickCount: number;
     controllerId: string;
     clock: { monthIndex: number };
-    content: { hash: string };
+    content: { hash: string; packs: Array<{ id: string; version: string; hash: string }> };
     rng: { streams: Record<string, string> };
     eventSequence: number;
     events: Array<{ id: string; monthIndex: number; sequence: number; type: string; payload: unknown }>;
     commandLog: unknown[];
     diagnostics: { eventsDropped: number; lastPulse: number };
   };
+  contentManifestHash: string;
   [key: string]: unknown;
 };
 
@@ -54,6 +59,47 @@ function migrationStore(factory: IDBFactory, dbName: string): M1MigrationStore {
   return openSaveStore({ indexedDB: factory, dbName }) as M1MigrationStore;
 }
 
+function conflictingLegacyArchive(source: LegacyArchive): LegacyArchive {
+  const archive = structuredClone(source);
+  const pack = archive.state.content.packs[0]!;
+  pack.version = '0.1.1';
+  pack.hash = hashCanonical({ id: pack.id, version: pack.version, definitions: [] });
+  archive.state.content.hash = hashCanonical({ definitionFormat: 1, packs: archive.state.content.packs });
+  archive.state.worldId = deriveStableId(
+    'world', `${archive.state.engineVersion}|${archive.state.content.hash}|${archive.state.seed}`,
+  );
+  archive.state.controllerId = deriveStableId(
+    'player', `${archive.state.engineVersion}|${archive.state.worldId}|controller|${archive.state.seed}`,
+  );
+  archive.contentManifestHash = archive.state.content.hash;
+  archive.checksum = hashCanonical(archive.state);
+  return archive;
+}
+
+async function putArchiveHead(factory: IDBFactory, dbName: string, archive: LegacyArchive): Promise<void> {
+  const database = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open(dbName);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('worlds', 'readwrite');
+      transaction.objectStore('worlds').put({
+        worldId: archive.state.worldId,
+        revision: archive.state.revision,
+        savedAtEpochMs: 10,
+        archive,
+      });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
 async function hasLegacyBackupStore(factory: IDBFactory, dbName: string): Promise<boolean> {
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open(dbName);
@@ -77,6 +123,48 @@ async function readBackupCount(factory: IDBFactory, dbName: string): Promise<num
     return await new Promise<number>((resolve, reject) => {
       const transaction = database.transaction('legacyBackups', 'readonly');
       const request = transaction.objectStore('legacyBackups').count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function corruptBackupAndDeleteTarget(factory: IDBFactory, dbName: string, sourceWorldId: string, targetWorldId: string): Promise<unknown> {
+  const database = await holdDatabaseConnection(factory, dbName);
+  try {
+    return await new Promise<unknown>((resolve, reject) => {
+      const transaction = database.transaction(['worlds', 'legacyBackups'], 'readwrite');
+      const backups = transaction.objectStore('legacyBackups');
+      const request = backups.get(sourceWorldId);
+      request.onsuccess = () => {
+        const record = request.result as { worldId: string; archive: { checksum: string } } | undefined;
+        if (!record) {
+          transaction.abort();
+          reject(new Error('legacy backup is missing'));
+          return;
+        }
+        record.archive.checksum = `sha256:${'0'.repeat(64)}`;
+        backups.put(record);
+        transaction.objectStore('worlds').delete(targetWorldId);
+      };
+      request.onerror = () => reject(request.error);
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function readLegacyBackup(factory: IDBFactory, dbName: string, sourceWorldId: string): Promise<unknown> {
+  const database = await holdDatabaseConnection(factory, dbName);
+  try {
+    return await new Promise<unknown>((resolve, reject) => {
+      const transaction = database.transaction('legacyBackups', 'readonly');
+      const request = transaction.objectStore('legacyBackups').get(sourceWorldId);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -131,6 +219,12 @@ describe('M0 to M1 save migration', () => {
       expect(await readBackupCount(factory, dbName)).toBe(0);
       store.close();
     }
+
+    const limitedStore = migrationStore(new IDBFactory(), 'm1-oversized-import');
+    await expect(limitedStore.migrateLegacyArchive(' '.repeat(8 * 1024 * 1024 + 1)))
+      .rejects.toThrow(/import limit/i);
+    expect(await limitedStore.listWorlds()).toEqual([]);
+    limitedStore.close();
   });
 
   it('[M1-PER-03] maps M0 fields and appends deterministic migration evidence at the source month', async () => {
@@ -140,6 +234,7 @@ describe('M0 to M1 save migration', () => {
     await openM0Database(factory, dbName, archive);
     const store = migrationStore(factory, dbName);
     const migrated = await store.migrateLegacyWorld(archive.state.worldId);
+    expect(await store.inspectLegacyMigration?.(archive.state.worldId)).toBe('already_migrated');
     const state = migrated.state as unknown as Omit<WorldState, 'events'> & {
       migrationSource: { worldId: string; archiveChecksum: string };
       events: Array<{ monthIndex: number; sequence: number; type: string; payload: Record<string, unknown> }>;
@@ -252,10 +347,10 @@ describe('M0 to M1 save migration', () => {
     await expect(store.migrateLegacyWorld(archive.state.worldId)).rejects.toThrow(
       /blocked.*close.*tab/i,
     );
-    expect(await readRawRecord(factory, dbName, archive.state.worldId)).toEqual(before);
-    expect(await readBackupCount(factory, dbName)).toBe(0);
     blockingConnection.close();
     store.close();
+    expect(await readRawRecord(factory, dbName, archive.state.worldId)).toEqual(before);
+    expect(await readBackupCount(factory, dbName)).toBe(0);
     const retry = migrationStore(factory, dbName);
     const migrated = await retry.migrateLegacyWorld(archive.state.worldId);
     expect(migrated.state.worldId).not.toBe(archive.state.worldId);
@@ -296,8 +391,14 @@ describe('M0 to M1 save migration', () => {
     }
     otherSource.checksum = hashWorldState(otherSource.state as unknown as WorldState);
 
-    await expect(store.migrateLegacyArchive(JSON.stringify(otherSource))).rejects.toThrow(/conflict/i);
-    const targetAfter = await store.load(migrated.worldId);
+    const conflictingSource = conflictingLegacyArchive(archive);
+    store.close();
+    await putArchiveHead(factory, dbName, conflictingSource);
+    const reopenedStore = migrationStore(factory, dbName);
+    expect(await reopenedStore.inspectLegacyMigration?.(conflictingSource.state.worldId)).toBe('target_conflict');
+    await expect(reopenedStore.migrateLegacyArchive(JSON.stringify(otherSource))).rejects.toThrow(/conflict/i);
+    await expect(reopenedStore.migrateLegacyWorld(conflictingSource.state.worldId)).rejects.toThrow(/conflict/i);
+    const targetAfter = await reopenedStore.load(migrated.worldId);
     expect(targetAfter.status).toBe('loaded');
     if (targetAfter.status === 'loaded') {
       expect(hashWorldState(targetAfter.state)).toBe(hashWorldState(targetBefore.state));
@@ -376,6 +477,25 @@ describe('M0 to M1 save migration', () => {
       worldId: expect.not.stringMatching(archive.state.worldId),
     });
     expect(await readBackupCount(factory, dbName)).toBe(1);
+  });
+
+  it('[M1-PER-04] preserves a corrupt prior backup and refuses to recreate a missing target', async () => {
+    const archive = legacyArchive();
+    const factory = new IDBFactory();
+    const dbName = 'm1-corrupt-prior-backup';
+    await openM0Database(factory, dbName, archive);
+    const initial = migrationStore(factory, dbName);
+    const migrated = await initial.migrateLegacyWorld(archive.state.worldId);
+    initial.close();
+
+    const corruptedBackup = await corruptBackupAndDeleteTarget(
+      factory, dbName, archive.state.worldId, migrated.worldId,
+    );
+    const retry = migrationStore(factory, dbName);
+    await expect(retry.migrateLegacyWorld(archive.state.worldId)).rejects.toThrow(/backup is corrupt or unsupported/i);
+    expect(await readLegacyBackup(factory, dbName, archive.state.worldId)).toEqual(corruptedBackup);
+    expect((await retry.load(migrated.worldId)).status).toBe('empty');
+    retry.close();
   });
 
   it('[M1-PER-09] preserves the M1 head and checkpoints after a normal save failure, then retries', async () => {

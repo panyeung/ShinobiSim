@@ -1,12 +1,17 @@
 import { MAX_MONTH_INDEX, monthIndexToCalendar } from './clock';
 import { hashCanonical } from './hash';
 import { deriveStableId, formatSequenceId } from './ids';
-import { contentManifestSchema } from './registry';
+import { contentManifestSchema, findContentRegistry } from './registry';
 import { rngSnapshotSchema } from './rng';
 import {
   MAX_COMMAND_LOG,
   MAX_EVENTS,
   MAX_MONTHS_PER_COMMAND,
+  MAX_CHARACTERS,
+  MAX_COMPLETED_GOALS_PER_CHARACTER,
+  MAX_EVENTS_PER_MONTH,
+  MAX_GOALS_PER_CHARACTER,
+  worldStateSchema,
   type WorldState,
 } from './types';
 
@@ -29,6 +34,9 @@ export class InvariantError extends Error {
  */
 export function checkWorldInvariants(state: WorldState): string[] {
   const problems: string[] = [];
+  const characters = state.characters ?? [];
+  const goals = state.goals ?? [];
+  const activities = state.activities ?? [];
 
   if (!Number.isInteger(state.revision) || state.revision < 0) {
     problems.push(`revision must be a non-negative integer (${String(state.revision)})`);
@@ -42,49 +50,172 @@ export function checkWorldInvariants(state: WorldState): string[] {
   if (state.tickCount !== state.clock.monthIndex) {
     problems.push(`tickCount (${state.tickCount}) must equal clock.monthIndex (${state.clock.monthIndex})`);
   }
-  if (state.eventSequence !== state.tickCount) {
-    problems.push(`eventSequence (${state.eventSequence}) must equal tickCount (${state.tickCount})`);
-  }
-  if (state.events.length + state.diagnostics.eventsDropped !== state.tickCount) {
+  if (state.events.length + state.diagnostics.eventsDropped !== state.eventSequence) {
     problems.push(
-      `events retained (${state.events.length}) + dropped (${state.diagnostics.eventsDropped}) must equal tickCount (${state.tickCount})`,
+      `events retained (${state.events.length}) + dropped (${state.diagnostics.eventsDropped}) must equal eventSequence (${state.eventSequence})`,
     );
+  }
+  if (Number(state.schemaVersion) === 1 && state.eventSequence !== state.tickCount) {
+    problems.push(`legacy M0 eventSequence (${state.eventSequence}) must equal tickCount (${state.tickCount})`);
   }
   if (state.events.length > MAX_EVENTS) {
     problems.push(`retained events exceed the M0 bound of ${MAX_EVENTS}`);
   }
 
   const firstRetainedSequence = state.eventSequence - state.events.length + 1;
-  const firstRetainedMonth = state.clock.monthIndex - state.events.length + 1;
   const seenEventIds = new Set<string>();
+  let previousMonth = -1;
+  const firstRetainedLegacyMonth = state.clock.monthIndex - state.events.length + 1;
+  const knownCharacterIds = new Set<string>(characters.map((character) => character.characterId));
   for (let index = 0; index < state.events.length; index += 1) {
     const event = state.events[index];
     if (event === undefined) continue;
     const expectedSequence = firstRetainedSequence + index;
-    const expectedMonth = firstRetainedMonth + index;
     const label = `event ${event.id}`;
 
     if (seenEventIds.has(event.id)) problems.push(`duplicate ${label}`);
-    seenEventIds.add(event.id);
     if (event.sequence !== expectedSequence) {
       problems.push(`${label} sequence ${event.sequence} must be ${expectedSequence}`);
     }
-    if (event.monthIndex !== expectedMonth) {
-      problems.push(`${label} month ${event.monthIndex} must be ${expectedMonth}`);
+    if (event.monthIndex < previousMonth || event.monthIndex > state.clock.monthIndex) {
+      problems.push(`${label} month ${event.monthIndex} must be non-decreasing and no later than the current month`);
     }
+    if (Number(state.schemaVersion) === 1 && event.monthIndex !== firstRetainedLegacyMonth + index) {
+      problems.push(`${label} legacy month ${event.monthIndex} must be ${firstRetainedLegacyMonth + index}`);
+    }
+    previousMonth = event.monthIndex;
     if (event.id !== formatSequenceId('evt', event.sequence)) {
       problems.push(`${label} does not match its sequence`);
     }
-    try {
-      const calendar = monthIndexToCalendar(event.monthIndex);
-      if (event.payload.year !== calendar.year || event.payload.month !== calendar.month) {
-        problems.push(`${label} payload calendar does not match its month index`);
+    if (event.type === 'month_advanced') {
+      try {
+        const calendar = monthIndexToCalendar(event.monthIndex);
+        if (event.payload.year !== calendar.year || event.payload.month !== calendar.month) {
+          problems.push(`${label} payload calendar does not match its month index`);
+        }
+      } catch {
+        problems.push(`${label} has an invalid month index`);
       }
-    } catch {
-      problems.push(`${label} has an invalid month index`);
+      if (event.payload.pulse < 0 || event.payload.pulse > 9999) problems.push(`${label} pulse out of range`);
     }
-    if (event.payload.pulse < 0 || event.payload.pulse > 9999) {
-      problems.push(`${label} pulse out of range`);
+    if ('eventFormatVersion' in event) {
+      if (event.participants.some((id) => !knownCharacterIds.has(id))) {
+        problems.push(`${label} has an unknown participant`);
+      }
+      if (event.causalRefs.some((id) => !seenEventIds.has(id))) {
+        problems.push(`${label} has a causal reference that is not an earlier event`);
+      }
+      if (new TextEncoder().encode(JSON.stringify(event.payload)).byteLength > 4096) {
+        problems.push(`${label} payload exceeds 4096 UTF-8 bytes`);
+      }
+    }
+    seenEventIds.add(event.id);
+  }
+
+  if (characters.length > MAX_CHARACTERS) problems.push(`character count exceeds ${MAX_CHARACTERS}`);
+  const contentRegistry = findContentRegistry(state.content.hash);
+  let m1Content: ReturnType<NonNullable<typeof contentRegistry>['m1Content']> = null;
+  try {
+    m1Content = contentRegistry?.m1Content() ?? null;
+  } catch (error) {
+    problems.push(`M1 content is invalid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const templatesById = new Map(m1Content?.characterTemplates.map((template) => [template.templateId, template]) ?? []);
+  const goalTemplatesById = new Map(m1Content?.goalTemplates.map((template) => [template.templateGoalId, template]) ?? []);
+  const locations = new Set(m1Content?.locations.map((location) => location.locationId) ?? []);
+  const goalsById = new Map(goals.map((goal) => [goal.goalId, goal]));
+  const activitiesById = new Map(activities.map((activity) => [activity.activityId, activity]));
+  if (goals.length !== goalsById.size) problems.push('goal IDs must be unique');
+  if (activities.length !== activitiesById.size) problems.push('activity IDs must be unique');
+  if (characters.length > 0 && (!m1Content || characters.length < 3)) {
+    problems.push('M1 state requires versioned character content and at least three characters');
+  }
+
+  const completedCounts = new Map<string, number>();
+  for (const goal of goals) {
+    const actor = characters.find((character) => character.characterId === goal.actorId);
+    const template = goalTemplatesById.get(goal.templateGoalId);
+    if (!actor) problems.push(`goal ${goal.goalId} has an unknown actor`);
+    if (!template || template.kind !== goal.kind) problems.push(`goal ${goal.goalId} has a mismatched template`);
+    if (goal.status === 'completed') completedCounts.set(goal.actorId, (completedCounts.get(goal.actorId) ?? 0) + 1);
+    if (goal.kind === 'improve_skill' && actor) {
+      if (template?.kind === 'improve_skill' && (goal.targetId !== template.skillId || goal.targetXP !== template.targetXP)) {
+        problems.push(`training goal ${goal.goalId} does not match its template target`);
+      }
+      const xp = actor.skills[goal.targetId]?.xp;
+      if (xp === undefined || goal.cycleStartXp > xp) problems.push(`training goal ${goal.goalId} has an invalid skill baseline`);
+      else if (goal.progress !== Math.min(xp - goal.cycleStartXp, goal.targetXP)) problems.push(`training goal ${goal.goalId} progress does not match skill XP`);
+    }
+    if (goal.kind === 'reach_location' && template?.kind === 'reach_location') {
+      if (!template.targetLocationIds.includes(goal.targetId) || goal.cycleOffset >= template.targetLocationIds.length) {
+        problems.push(`travel goal ${goal.goalId} has an invalid target or cycle offset`);
+      }
+      const expectedTarget = template.targetLocationIds[(goal.cycleOffset + goal.cycleIndex) % template.targetLocationIds.length];
+      if (goal.targetId !== expectedTarget) problems.push(`travel goal ${goal.goalId} target does not match its cycle offset`);
+      if (goal.progress !== 0 && goal.progress !== 1) problems.push(`travel goal ${goal.goalId} progress is out of range`);
+    }
+  }
+  for (const [actorId, count] of completedCounts) {
+    if (count > MAX_COMPLETED_GOALS_PER_CHARACTER) problems.push(`character ${actorId} has too many completed goal records`);
+  }
+
+  const activePerActor = new Set<string>();
+  for (const activity of activities) {
+    const actor = characters.find((character) => character.characterId === activity.actorId);
+    const goal = goalsById.get(activity.goalId);
+    if (!actor || actor.activeActivityId !== activity.activityId) problems.push(`activity ${activity.activityId} lacks its reciprocal actor reference`);
+    if (!goal || goal.actorId !== activity.actorId || goal.status !== 'open') problems.push(`activity ${activity.activityId} lacks an open actor goal`);
+    if (activePerActor.has(activity.actorId)) problems.push(`character ${activity.actorId} has multiple active activities`);
+    activePerActor.add(activity.actorId);
+    if (activity.kind === 'train') {
+      if (goal?.kind !== 'improve_skill') problems.push(`training activity ${activity.activityId} has a non-training goal`);
+      if (goal?.kind === 'improve_skill' && activity.targetId !== goal.targetId) problems.push(`training activity ${activity.activityId} target does not match its goal`);
+      if (activity.durationMonths !== 1 || activity.remainingMonths > 1) problems.push(`training activity ${activity.activityId} must last exactly one month`);
+    }
+    if (activity.kind === 'travel' && goal?.kind !== 'reach_location') problems.push(`travel activity ${activity.activityId} has a non-travel goal`);
+    if (activity.kind === 'travel') {
+      let expectedFrom: string | undefined;
+      let totalDuration = 0;
+      for (const edgeId of activity.edgeIds) {
+        const edge = m1Content?.routeEdges.find((item) => item.edgeId === edgeId);
+        if (!edge || (expectedFrom !== undefined && edge.fromLocationId !== expectedFrom)) {
+          problems.push(`travel activity ${activity.activityId} has a broken edge chain`);
+          break;
+        }
+        expectedFrom = edge.toLocationId;
+        totalDuration += edge.durationMonths;
+      }
+      if (expectedFrom !== activity.targetId || totalDuration !== activity.durationMonths) {
+        problems.push(`travel activity ${activity.activityId} route does not match its target or duration`);
+      }
+      const currentEdge = m1Content?.routeEdges.find((item) => item.edgeId === activity.edgeIds[activity.currentLegIndex]);
+      const spentBeforeCurrentLeg = activity.edgeIds.slice(0, activity.currentLegIndex)
+        .reduce((sum, edgeId) => sum + (m1Content?.routeEdges.find((item) => item.edgeId === edgeId)?.durationMonths ?? 0), 0);
+      const expectedCurrentLegRemaining = currentEdge?.durationMonths === undefined
+        ? -1
+        : currentEdge.durationMonths - (activity.progress - spentBeforeCurrentLeg);
+      if (!currentEdge || currentEdge.fromLocationId !== actor?.locationId || activity.currentLegRemaining !== expectedCurrentLegRemaining || activity.remainingMonths !== activity.durationMonths - activity.progress) {
+        problems.push(`travel activity ${activity.activityId} has an invalid current leg`);
+      }
+    }
+  }
+
+  for (const character of characters) {
+    if (character.ageMonths !== state.clock.monthIndex - character.birthMonthIndex) problems.push(`character ${character.characterId} age does not match its birth month`);
+    if (character.birthMonthIndex > state.clock.monthIndex) problems.push(`character ${character.characterId} is born after the current month`);
+    if (!locations.has(character.locationId)) problems.push(`character ${character.characterId} has an unknown location`);
+    const openGoalIds = goals.filter((goal) => goal.actorId === character.characterId && goal.status === 'open').map((goal) => goal.goalId).sort();
+    if (character.goalIds.length < 2 || character.goalIds.length > MAX_GOALS_PER_CHARACTER) problems.push(`character ${character.characterId} must have 2 to 8 open goals`);
+    if ([...character.goalIds].sort().join('|') !== openGoalIds.join('|')) problems.push(`character ${character.characterId} goal IDs do not match its open goals`);
+    if (character.activeActivityId !== null && !activitiesById.has(character.activeActivityId)) problems.push(`character ${character.characterId} references an unknown activity`);
+    const template = templatesById.get(character.templateId);
+    if (!template) problems.push(`character ${character.characterId} has an unknown template`);
+  }
+  if (characters.length > 0) {
+    const monthEventCounts = new Map<number, number>();
+    for (const event of state.events) monthEventCounts.set(event.monthIndex, (monthEventCounts.get(event.monthIndex) ?? 0) + 1);
+    for (const [month, count] of monthEventCounts) {
+      if (count > MAX_EVENTS_PER_MONTH) problems.push(`month ${month} has more events than the structural bound ${MAX_EVENTS_PER_MONTH}`);
     }
   }
 
@@ -111,10 +242,10 @@ export function checkWorldInvariants(state: WorldState): string[] {
   // Identity is derived, not supplied: the same engine version, content and
   // seed must always produce the same world and controller ids. This also
   // catches imported archives that are self-consistent but mislabelled.
-  const expectedWorldId = deriveStableId(
-    'world',
-    `${state.engineVersion}|${state.content.hash}|${state.seed}`,
-  );
+  const worldIdentity = Number(state.schemaVersion) === 1
+    ? `${state.engineVersion}|${state.content.hash}|${state.seed}`
+    : `${state.engineVersion}|${state.schemaVersion}|${state.content.hash}|${state.seed}`;
+  const expectedWorldId = deriveStableId('world', worldIdentity);
   if (state.worldId !== expectedWorldId) {
     problems.push(`worldId does not derive from the engine version, content hash and seed`);
   }
@@ -138,11 +269,25 @@ export function checkWorldInvariants(state: WorldState): string[] {
   if (!rngSnapshotSchema.safeParse(state.rng).success) {
     problems.push('RNG snapshot is malformed');
   }
+  if (characters.length > 0) {
+    for (const name of ['world.pulse', 'character.roster', 'character.ai']) {
+      if (!Object.hasOwn(state.rng.streams, name)) problems.push(`M1 RNG stream ${name} is missing`);
+    }
+  }
   if (state.diagnostics.lastPulse < 0 || state.diagnostics.lastPulse > 9999) {
     problems.push('lastPulse out of range');
   }
   if (state.diagnostics.eventsDropped < 0) {
     problems.push('eventsDropped must not be negative');
+  }
+
+  if (Number(state.schemaVersion) !== 1) {
+    const schemaResult = worldStateSchema.safeParse(state);
+    if (!schemaResult.success) {
+      for (const issue of schemaResult.error.issues) {
+        problems.push(`schema ${issue.path.map(String).join('.') || '<root>'}: ${issue.message}`);
+      }
+    }
   }
 
   return problems;

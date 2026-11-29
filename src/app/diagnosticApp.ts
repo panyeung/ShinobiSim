@@ -12,10 +12,11 @@ import {
 import { SaveConflictError, type SaveStore, type WorldListItem } from '../persistence/store';
 import type { WorldLockPort, WorldLockState } from '../persistence/worldLock';
 import type { CommandResult } from '../simulation/core/commands';
-import type { Query, QueryResult, WorldSummary } from '../simulation/core/queries';
+import type { CharacterInspectorProjection, CharacterRosterProjection, Query, QueryResult, WorldSummary } from '../simulation/core/queries';
 import type { WorldEvent, WorldState } from '../simulation/core/types';
 import type { AdvanceRequest } from '../workers/engineClient';
 import type { ProgressMessage, ReadyMessage } from '../workers/protocol';
+import { validateM0Archive } from '../persistence/legacyM0';
 
 export interface EnginePort {
   initNew(seed: string): Promise<ReadyMessage>;
@@ -48,6 +49,11 @@ export interface DiagnosticState {
   readonly summary: WorldSummary | null;
   readonly events: readonly WorldEvent[];
   readonly savedWorlds: readonly WorldListItem[];
+  readonly migrationAvailability: Readonly<Record<string, 'available' | 'locked' | 'unavailable' | 'target_conflict'>>;
+  readonly characterRoster: CharacterRosterProjection | null;
+  readonly characterInspector: CharacterInspectorProjection | null;
+  readonly selectedCharacterId: string | null;
+  readonly pendingLegacyArchiveText: string | null;
   readonly status: LogEntry;
   readonly log: readonly LogEntry[];
   readonly lastExportText: string | null;
@@ -76,6 +82,11 @@ const INITIAL_STATE: DiagnosticState = {
   summary: null,
   events: [],
   savedWorlds: [],
+  migrationAvailability: {},
+  characterRoster: null,
+  characterInspector: null,
+  selectedCharacterId: null,
+  pendingLegacyArchiveText: null,
   status: { tone: 'idle', text: 'Ready. Create a world to begin.' },
   log: [],
   lastExportText: null,
@@ -99,6 +110,14 @@ function isRecentEvents(result: QueryResult): result is Extract<QueryResult, { k
 
 function isSnapshot(result: QueryResult): result is Extract<QueryResult, { kind: 'snapshot' }> {
   return result.kind === 'snapshot';
+}
+
+function isCharacterRoster(result: QueryResult): result is Extract<QueryResult, { kind: 'character_roster' }> {
+  return result.kind === 'character_roster';
+}
+
+function isCharacterInspector(result: QueryResult): result is Extract<QueryResult, { kind: 'character_inspector' }> {
+  return result.kind === 'character_inspector';
 }
 
 /**
@@ -141,7 +160,7 @@ export class DiagnosticApp {
   async initialize(): Promise<void> {
     try {
       const savedWorlds = await this.store.listWorlds();
-      this.update({ savedWorlds });
+      await this.updateSavedWorlds(savedWorlds);
     } catch (error) {
       this.setStatus('bad', `Could not list saves: ${describeError(error)}`);
     }
@@ -196,6 +215,9 @@ export class DiagnosticApp {
         }
         case 'corrupt':
           this.setStatus('bad', `Save is corrupt: ${result.problems.join('; ')}`);
+          return;
+        case 'incompatible':
+          this.setStatus('warn', `This save uses engine ${result.storedEngineVersion}, schema ${result.storedSchemaVersion}. Export its legacy backup or migrate it to M1.`);
           return;
         case 'empty':
           this.setStatus('warn', `No local save exists for ${worldId}.`);
@@ -347,7 +369,17 @@ export class DiagnosticApp {
 
   async importWorld(text: string): Promise<void> {
     await this.run(async () => {
-      const state = parseArchive(text);
+      let state: WorldState;
+      try {
+        state = parseArchive(text);
+      } catch (error) {
+        let raw: unknown;
+        try { raw = JSON.parse(text); } catch { throw error; }
+        const legacy = validateM0Archive(raw);
+        this.update({ pendingLegacyArchiveText: text });
+        this.setStatus('warn', `Validated M0 archive from engine ${legacy.engineVersion}. Choose “Migrate imported archive” to create a new M1 timeline.`);
+        return;
+      }
       await this.claimWorld(state.worldId);
       await this.client.initLoaded(state);
       await this.syncPersistedRevision(state.worldId);
@@ -358,6 +390,101 @@ export class DiagnosticApp {
         return;
       }
       this.setStatus('ok', `Imported ${state.worldId} at revision ${state.revision}.`);
+    });
+  }
+
+  async inspectCharacter(characterId: string): Promise<void> {
+    try {
+      const result = await this.client.query(this.nextRequestId(), { kind: 'character_inspector', payload: { characterId } });
+      if (!isCharacterInspector(result) || 'error' in result.value) throw new Error('Character inspector could not load this character.');
+      this.update({ selectedCharacterId: characterId, characterInspector: result.value });
+    } catch (error) {
+      this.setStatus('bad', describeError(error));
+    }
+  }
+
+  async exportLegacyWorld(worldId: string): Promise<string | undefined> {
+    try {
+      const text = await this.store.exportLegacyArchive(worldId);
+      this.update({ lastExportText: text });
+      this.setStatus('ok', `Exported original M0 archive for ${worldId}.`);
+      return text;
+    } catch (error) {
+      this.setStatus('bad', describeError(error));
+      return undefined;
+    }
+  }
+
+  async exportRawBackup(worldId: string): Promise<string | undefined> {
+    try {
+      const text = await this.store.exportRawBackup(worldId);
+      this.update({ lastExportText: text });
+      this.setStatus('warn', 'Exported raw backup without integrity verification.');
+      return text;
+    } catch (error) {
+      this.setStatus('bad', describeError(error));
+      return undefined;
+    }
+  }
+
+  async migrateLegacyWorld(worldId: string): Promise<void> {
+    await this.run(async () => {
+      if (this.worldLock) {
+        const availability = await this.worldLock.inspect?.(worldId);
+        if (availability === 'locked') {
+          this.setStatus('warn', 'Another tab owns this timeline; close or switch it before migration.');
+          return;
+        }
+        if (availability === 'unavailable') {
+          this.setStatus('warn', 'Timeline locking is unavailable in this browser; migration is disabled.');
+          return;
+        }
+        const lock = await this.worldLock.acquire(worldId);
+        if (lock === 'locked') {
+          this.update({ lockState: 'locked', readOnly: true });
+          this.setStatus('warn', 'Another tab owns this timeline; close or switch it before migration.');
+          return;
+        }
+        if (lock === 'unavailable') {
+          this.update({ lockState: 'unavailable', readOnly: true });
+          this.setStatus('warn', 'Timeline locking is unavailable in this browser; migration is disabled.');
+          return;
+        }
+        this.update({ lockState: 'owned', readOnly: false });
+      }
+      let migrated;
+      try {
+        migrated = await this.store.migrateLegacyWorld(worldId);
+      } catch (error) {
+        if (error instanceof Error && /Migration conflict/i.test(error.message)) {
+          this.setStatus('warn', 'A different M1 world already uses this identity; the M0 source is preserved.');
+          return;
+        }
+        throw error;
+      }
+      await this.claimWorld(migrated.worldId);
+      this.persistedRevisions.set(migrated.worldId, migrated.state.revision);
+      await this.client.initLoaded(migrated.state);
+      await this.refreshWorld();
+      await this.syncPersistedRevision(migrated.worldId);
+      const notice = this.lockNotice();
+      if (notice) this.setStatus('warn', notice);
+      else this.setStatus('ok', migrated.alreadyMigrated ? 'Open migrated world.' : `Migrated ${worldId} to ${migrated.worldId}.`);
+    });
+  }
+
+  async migrateImportedLegacyArchive(): Promise<void> {
+    const text = this.state.pendingLegacyArchiveText;
+    if (!text) return;
+    await this.run(async () => {
+      const migrated = await this.store.migrateLegacyArchive(text);
+      await this.claimWorld(migrated.worldId);
+      this.persistedRevisions.set(migrated.worldId, migrated.state.revision);
+      await this.client.initLoaded(migrated.state);
+      await this.refreshWorld();
+      await this.syncPersistedRevision(migrated.worldId);
+      this.update({ pendingLegacyArchiveText: null });
+      this.setStatus('ok', `Migrated imported M0 world to ${migrated.worldId}.`);
     });
   }
 
@@ -390,7 +517,17 @@ export class DiagnosticApp {
       payload: { limit: RECENT_EVENT_LIMIT },
     });
     if (!isRecentEvents(events)) throw new Error('Worker returned an unexpected event result');
-    this.update({ summary: summary.value, events: events.value });
+    const roster = await this.client.query(this.nextRequestId(), { kind: 'character_roster' });
+    if (!isCharacterRoster(roster)) throw new Error('Worker returned an unexpected character roster result');
+    const selectedCharacterId = roster.value.characters.some((item) => item.characterId === this.state.selectedCharacterId)
+      ? this.state.selectedCharacterId
+      : roster.value.characters[0]?.characterId ?? null;
+    let characterInspector: CharacterInspectorProjection | null = null;
+    if (selectedCharacterId) {
+      const inspector = await this.client.query(this.nextRequestId(), { kind: 'character_inspector', payload: { characterId: selectedCharacterId } });
+      if (isCharacterInspector(inspector) && !('error' in inspector.value)) characterInspector = inspector.value;
+    }
+    this.update({ summary: summary.value, events: events.value, characterRoster: roster.value, selectedCharacterId, characterInspector });
   }
 
   private async saveSnapshot(mode: 'manual' | 'auto'): Promise<void> {
@@ -402,7 +539,7 @@ export class DiagnosticApp {
     });
     this.persistedRevisions.set(state.worldId, outcome.revision);
     const savedWorlds = await this.store.listWorlds();
-    this.update({ savedWorlds });
+    await this.updateSavedWorlds(savedWorlds);
     if (mode === 'manual') {
       this.setStatus(
         'ok',
@@ -466,7 +603,23 @@ export class DiagnosticApp {
     const head = savedWorlds.find((world) => world.worldId === worldId);
     if (head) this.persistedRevisions.set(worldId, head.revision);
     else this.persistedRevisions.delete(worldId);
-    this.update({ savedWorlds });
+    await this.updateSavedWorlds(savedWorlds);
+  }
+
+  private async updateSavedWorlds(savedWorlds: WorldListItem[]): Promise<void> {
+    const migrationAvailability: Record<string, 'available' | 'locked' | 'unavailable' | 'target_conflict'> = {};
+    for (const world of savedWorlds) {
+      if (world.compatibility !== 'incompatible' || world.legacyM0 === false) continue;
+      const inspection = await this.store.inspectLegacyMigration?.(world.worldId);
+      if (inspection === 'target_conflict') {
+        migrationAvailability[world.worldId] = 'target_conflict';
+        continue;
+      }
+      migrationAvailability[world.worldId] = this.worldLock
+        ? await this.worldLock.inspect?.(world.worldId) ?? 'unavailable'
+        : 'available';
+    }
+    this.update({ savedWorlds, migrationAvailability });
   }
 
   private async requestPersistence(): Promise<void> {

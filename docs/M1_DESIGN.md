@@ -1,9 +1,10 @@
 # M1 design proposal: Character Simulation
 
-Status: **proposed M1 contract; production implementation has not started**.
-Codex-authored tests and fixtures are already present and currently run red
-against the M0 production engine. This contract is being corrected and
-independently reviewed before implementation.
+Status: **authorized M1 implementation is present on `feature/m1-character-simulation`; independent implementation QA passed; director acceptance remains pending**.
+The design and Codex-authored tests were independently reviewed before
+implementation. Current test, browser, performance and multi-seed evidence is
+recorded in [`M1_TEST_PLAN.md`](M1_TEST_PLAN.md). No M1 acceptance or main-branch
+merge is implied by this implementation status.
 
 This design translates the authorized M1 stage into an implementation contract.
 The director selected a small explicit route graph and has chosen to defer full
@@ -65,8 +66,9 @@ health, instruction and economic resources do not influence M1 decisions.
 All factors and weights are integers in basis points `[0, 10000]`. Weights for
 each selector sum to 10000. For each candidate, compute each term as
 `floor(factor * weight / 10000)` using non-negative safe integers, then sum in
-the declared schema field order. Candidate IDs are sorted lexicographically
-before comparison. Highest score wins. If multiple candidates have the same
+the declared schema field order. Candidate IDs are sorted lexicographically by
+UTF-16 code unit order using a locale-independent comparator before comparison.
+Highest score wins. If multiple candidates have the same
 highest score, make exactly one draw from the dedicated `character.ai` RNG
 stream over that sorted tied set; do not draw for a unique maximum. The stream
 is initialized from the world seed, its state is persisted, and no other
@@ -148,7 +150,8 @@ character's goal templates and the cyclic destination list for travel goals.
 The explicit graph has stable location and directed-edge IDs. Edges have
 positive integer month durations. Content validation requires the shortest path from every allowed initial location and every cyclic destination to each travel-goal target to total at most 1200 months, matching the activity duration bound; otherwise that goal template is invalid. Travel
 chooses the minimum-total-duration
-path; equal-duration paths use lexicographically sorted edge-ID sequences as
+path; equal-duration paths use lexicographically sorted edge-ID sequences by
+UTF-16 code unit order as
 the tie-break. Activity `durationMonths` is the sum of edge durations,
 `remainingMonths` is total remaining time, and `currentLegRemaining` is time on
 the current edge. The activity persists across legs; there is no decision

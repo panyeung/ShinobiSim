@@ -37,3 +37,14 @@
 ## v1.0 — design baseline
 
 Consolidated 31 approved interview decisions, proposed technical contracts, M0–M9 roadmap, QA gates and agent prompts. No code implementation or measured test results.
+
+## M1 character simulation — pending director acceptance; unreleased
+
+- Added deterministic M1 roster/content, versioned character/goal/activity
+  schemas, named RNG streams, goal/action evidence, aging, training and travel.
+- Added saved-world roster/inspector UI and event-level M1 month history.
+- Added frozen M0 validation, IndexedDB v1→v2 backup store, atomic M0→M1
+  migration, source export, target-collision handling and compatibility UI.
+- Added M1 simulation, migration, browser, performance and multi-seed QA
+  harnesses. This section records branch work only; acceptance and merge are
+  still pending.

@@ -1,7 +1,7 @@
-import type { ContentRegistry } from './registry';
+import type { ContentRegistry, M1GoalTemplate } from './registry';
 import { createCoreRegistry } from './registry';
 import { RngStreams } from './rng';
-import { deriveStableId } from './ids';
+import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
 import { hashCanonical } from './hash';
 import { assertWorldInvariants } from './invariants';
 import {
@@ -9,6 +9,7 @@ import {
   SCHEMA_VERSION,
   actorIdSchema,
   worldIdSchema,
+  type ActorId,
   type WorldState,
 } from './types';
 
@@ -31,12 +32,74 @@ export function createWorld(options: CreateWorldOptions): WorldState {
   const content = registry.manifest();
 
   const worldId = worldIdSchema.parse(
-    deriveStableId('world', `${ENGINE_VERSION}|${content.hash}|${seed}`),
+    deriveStableId('world', `${ENGINE_VERSION}|${SCHEMA_VERSION}|${content.hash}|${seed}`),
   );
   const controllerId = actorIdSchema.parse(
     deriveStableId('player', `${ENGINE_VERSION}|${worldId}|controller|${seed}`),
   );
-  const rng = RngStreams.fromSeed(seed, ['world.pulse']).snapshot();
+  const streams = RngStreams.fromSeed(seed, ['world.pulse', 'character.roster', 'character.ai']);
+  const m1Content = registry.m1Content();
+  const characters: NonNullable<WorldState['characters']> = [];
+  const goals: NonNullable<WorldState['goals']> = [];
+  const events: WorldState['events'] = [];
+
+  if (m1Content) {
+    for (const template of m1Content.characterTemplates) {
+      const characterId = actorIdSchema.parse(deriveStableId('character', `${worldId}|${template.templateId}`));
+      const locationId = template.initialLocationIds[streams.nextInt('character.roster', template.initialLocationIds.length)]!;
+      const aptitudeRange = template.aptitudeRangeBP;
+      const aptitudeBP = aptitudeRange[0] + streams.nextInt('character.roster', aptitudeRange[1] - aptitudeRange[0] + 1);
+      const attributes: Record<string, number> = {};
+      for (const [attribute, range] of Object.entries(template.attributeRanges).sort(([left], [right]) => compareStableIds(left, right))) {
+        attributes[attribute] = range[0] + streams.nextInt('character.roster', range[1] - range[0] + 1);
+      }
+      const skills: Record<string, { xp: number }> = {};
+      for (const goalTemplateId of template.goalTemplateIds) {
+        const goalTemplate = m1Content.goalTemplates.find((candidate) => candidate.templateGoalId === goalTemplateId)!;
+        if (goalTemplate.kind === 'improve_skill') skills[goalTemplate.skillId] = { xp: 0 };
+      }
+      const goalIds: string[] = [];
+      for (const goalTemplateId of template.goalTemplateIds) {
+        const goalTemplate = m1Content.goalTemplates.find((candidate) => candidate.templateGoalId === goalTemplateId)!;
+        const goalId = deriveGoalId(characterId, goalTemplateId, 0);
+        goalIds.push(goalId);
+        goals.push(createInitialGoal(goalTemplate, goalId, characterId, locationId, streams));
+      }
+      characters.push({
+        characterId,
+        templateId: template.templateId,
+        controller: 'ai',
+        birthMonthIndex: template.birthMonthOffset,
+        ageMonths: -template.birthMonthOffset,
+        aptitudeBP,
+        locationId,
+        attributes,
+        skills,
+        goalIds,
+        activeActivityId: null,
+        recentDecisionIds: [],
+        lastDecision: null,
+      });
+    }
+    characters.sort((left, right) => compareStableIds(left.characterId, right.characterId));
+  }
+
+  for (const character of characters) {
+    const sequence = events.length + 1;
+    events.push({
+      eventFormatVersion: 1,
+      id: formatSequenceId('evt', sequence),
+      monthIndex: 0,
+      sequence,
+      type: 'character_initialized',
+      participants: [character.characterId],
+      causalRefs: [],
+      visibility: 'objective',
+      payload: { characterId: character.characterId, templateId: character.templateId },
+    });
+  }
+
+  const rng = streams.snapshot();
 
   const state: WorldState = {
     schemaVersion: SCHEMA_VERSION,
@@ -49,14 +112,64 @@ export function createWorld(options: CreateWorldOptions): WorldState {
     controllerId,
     content,
     rng,
-    eventSequence: 0,
-    events: [],
+    eventSequence: events.length,
+    events,
     commandLog: [],
     diagnostics: { lastPulse: 0, eventsDropped: 0 },
+    characters,
+    goals,
+    activities: [],
   };
 
   assertWorldInvariants(state);
   return state;
+}
+
+function deriveGoalId(actorId: string, templateGoalId: string, cycleIndex: number): string {
+  return deriveStableId('goal', `${actorId}|${templateGoalId}|${cycleIndex}`);
+}
+
+function createInitialGoal(
+  template: M1GoalTemplate,
+  goalId: string,
+  actorId: ActorId,
+  currentLocationId: string,
+  streams: RngStreams,
+): WorldState['goals'][number] {
+  if (template.kind === 'improve_skill') {
+    return {
+      goalId,
+      templateGoalId: template.templateGoalId,
+      actorId,
+      kind: 'improve_skill',
+      targetId: template.skillId,
+      status: 'open',
+      cycleIndex: 0,
+      cycleStartXp: 0,
+      progress: 0,
+      targetXP: template.targetXP,
+      createdMonthIndex: 0,
+      waitMonths: 0,
+    };
+  }
+  const eligibleOffsets = template.targetLocationIds
+    .map((locationId, index) => locationId === currentLocationId ? -1 : index)
+    .filter((index) => index >= 0);
+  if (eligibleOffsets.length === 0) throw new Error(`Travel goal ${template.templateGoalId} targets only its current location`);
+  const cycleOffset = eligibleOffsets[streams.nextInt('character.roster', eligibleOffsets.length)]!;
+  return {
+    goalId,
+    templateGoalId: template.templateGoalId,
+    actorId,
+    kind: 'reach_location',
+    targetId: template.targetLocationIds[cycleOffset]!,
+    status: 'open',
+    cycleIndex: 0,
+    cycleOffset,
+    progress: 0,
+    createdMonthIndex: 0,
+    waitMonths: 0,
+  };
 }
 
 export function hashWorldState(state: WorldState): string {

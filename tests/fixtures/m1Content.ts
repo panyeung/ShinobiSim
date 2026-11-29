@@ -85,6 +85,18 @@ export function createM1TestWorld(seed: string, contentVersion?: string) {
   return createWorld({ seed, registry: createM1TestRegistry(contentVersion) });
 }
 
+export function createM1TestWorldWithTrainingTarget(seed: string, targetXP: number) {
+  const pack: ContentPack = {
+    ...M1_TEST_PACK,
+    version: `training-${targetXP}`,
+    definitions: M1_TEST_PACK.definitions.map((definition) => {
+      if (definition.kind !== 'goal_template' || typeof definition.data !== 'object' || definition.data === null || Array.isArray(definition.data) || definition.data.kind !== 'improve_skill') return definition;
+      return { ...definition, data: { ...definition.data, targetXP } };
+    }),
+  };
+  return createWorld({ seed, registry: new ContentRegistry([pack]) });
+}
+
 export function createM1PerformanceWorld(seed: string) {
   const locationIds = Array.from(
     { length: 16 },

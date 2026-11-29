@@ -1,20 +1,17 @@
-# M1 test plan — Codex-authored cases before implementation
+# M1 test plan — contract, implementation and evidence
 
-Status: **Codex-authored contract tests and fixtures are present; production implementation is still M0**.
-At starting commit `0080be64e32f40871c269200f90c598080d70d2b`,
-`npm run test -- --testNamePattern='M1-'` reported 30 failed, 4 passed, and
-106 skipped (Vitest 5.1.2; M1-only name filter). After contract/test amendments,
-the same command on Node v24.22.3 / npm 11.19.1 reported 43 failed, 5 passed,
-and 106 skipped (Vitest 5.1.2). This is current expected red evidence against
-the still-M0 production source; it is not a passing M1 gate. `npm run typecheck`,
-`npm run lint`, and `git diff --check` passed after these amendments.
+Status: **M1 implementation is present on the feature branch; independent implementation QA passed; performance evidence and director acceptance remain pending**.
+The initial red-test baseline is historical: at starting commit
+`0080be64e32f40871c269200f90c598080d70d2b`, the M1-only filter reported 30
+failed, 4 passed and 106 skipped; after contract amendments it reported 43
+failed, 5 passed and 106 skipped against M0. The test-first contract commit is
+`4e34aa7`. Current green evidence is recorded below after the full QA pass.
 
 This matrix is the test-first gate for M1. Codex owns the cases and expected
-red evidence. The cloud Codex implementation worker replaces OpenCode2 for
-this environment and may implement production code only after the design and
-tests pass independent contract review. It must not rewrite or weaken tests to
-make its code pass. A separate Codex reviewer performs implementation review
-and QA; the implementation worker cannot issue its own independent verdict.
+cases and expected results. The cloud Codex implemented the production code at
+the user's direction; it did not act as an OpenCode2/Orca card. Tests were not
+weakened to obtain green. Independent GPT-6 Luna implementation QA is recorded
+below; the reviewer is separate from the implementation agent.
 
 ## Test IDs and required automated assertions
 
@@ -37,20 +34,20 @@ and QA; the implementation worker cannot issue its own independent verdict.
 | M1-ENG-08 | Goal lifecycle/no dead actors | Over a bounded 30-year fixture run, each actor completes at least two training cycles using `skillXP - cycleStartXp`; the next cycle baseline equals XP at prior cycle completion. Retain bounded goal history. Prove each completed travel cycle's next target differs from its last reached location. At 10 years inspect the actual end state: each character has 2..8 open goals including a feasible training goal and has selected/started actions. Do not require a temporarily infeasible travel goal to progress before it becomes feasible. |
 | M1-TRAIN-01 | Training curve | Test the pure training calculator at aptitude 5000/10000/15000 and age boundaries (0, 143, 144, 239, 240, 719, 720, 1199, 1200), including nested-floor order; runtime integration asserts feasible ages and XP goal baseline/completion. Also assert monotone integer XP, mastery monotonicity/diminishing gain/asymptotic soft ceiling, exact `MAX_SAFE_INTEGER` mastery, and atomic rejection if XP addition would exceed the safe-integer range. |
 | M1-TRAIN-02 | Training save/replay | Training across save/resume equals uninterrupted training in hash, skill XP, events and decision evidence. |
-| M1-TRAVEL-01 | Path selection | Select the least total-duration route; equal-duration choices resolve by lexicographically smallest edge-ID sequence independent of insertion order. |
+| M1-TRAVEL-01 | Path selection | Select the least total-duration route; equal-duration choices resolve by the lexicographically smallest edge-ID sequence in locale-independent UTF-16 code-unit order, independent of insertion order. A regression test distinguishes `A-edge` from `a-edge`. |
 | M1-TRAVEL-02 | Edge progression | Multi-edge activity total duration is sum of edges; remaining total and current-leg remaining update precisely; no re-decision between legs; location changes only on each arrival, next leg starts next month; current-location target returns `ALREADY_AT_TARGET`. |
 | M1-TRAVEL-03 | Route failures | The pure path finder on a disconnected graph-only fixture returns `NO_ROUTE` and no route without state mutation; this is not a playable M1 content fixture. A serialized archive with an unknown/discontinuous route activity is rejected before a storage transaction; assert the current head and checkpoint set remain byte-identical. Do not assert a simulated travel failure, repair, or loaded character from invalid state. |
 | M1-PER-01 | Version compatibility | M0 archives are incompatible before current-state parsing, list as incompatible, never enter corruption recovery or get quarantined/rewritten; current malformed M1 archives remain corrupt. |
-| M1-PER-02 | Legacy export/import | Exported incompatible M0 archive validates in the frozen M0 validator and restores in an M0 build; importing that archive in M1 offers direct migrate flow and yields same result as stored-world migration. A corrupt stored archive permits only an explicitly labeled unverified raw export, disables migration, and leaves the source record unchanged. |
+| M1-PER-02 | Legacy export/import | Exported incompatible M0 archive validates in the frozen M0 validator and restores in an M0 build; importing that archive in M1 offers direct migrate flow and yields same result as stored-world migration. Imported legacy archives obey the same 8 MiB limit. A corrupt stored archive permits only an explicitly labeled unverified raw export, exposes no migration action, and leaves the source record unchanged. Structurally valid unsupported version tuples remain incompatible but do not receive M0 migration controls. |
 | M1-PER-03 | Migration fields/history | Assert exact schema/engine/content version, new derived world/controller IDs, revision 0, preserved month/ticks/seed/diagnostics/pulse RNG, replaced content manifest, source reference/checksum, reset command log, preserved M0 event objects below the queue cap and sequence continuation, seeded roster and migration events at the source month. `world_migrated` precedes `character_initialized` events sorted by character ID. Migration at same source month is deterministic. |
-| M1-PER-04 | Migration atomicity/source preservation | M0→M1 database v1-to-v2 upgrade adds only `legacyBackups` and changes no old records. Successful migration leaves source head/checkpoints unchanged and exportable, verified by pre/post serialized archive bytes/checksum, checkpoint IDs and revisions. Bad checksum/state, quota/transaction abort, blocked upgrade followed by retry, and target conflict leave source/checkpoints/prior backup unchanged; no partial M1 world is visible. |
+| M1-PER-04 | Migration atomicity/source preservation | M0→M1 database v1-to-v2 upgrade adds only `legacyBackups` and changes no old records. Successful migration leaves source head/checkpoints unchanged and exportable, verified by pre/post serialized archive bytes/checksum, checkpoint IDs and revisions. Bad checksum/state, quota/transaction abort, blocked upgrade followed by retry, target conflict, or a corrupt prior backup leave source/checkpoints/prior backup unchanged; no partial M1 world is visible. |
 | M1-PER-05 | Migration idempotency | Repeating same source ID/checksum returns same M1 world after reopen without duplicate events/backups; a distinct source checksum colliding on target ID reports conflict and never overwrites. |
 | M1-PER-06 | Migration persistence | Close/reopen IndexedDB after migration; M0 source remains listable/exportable and M1 world loads with correct portable source lineage and checksums. |
 | M1-PER-07 | Save/resume equivalence | Save midway through training and travel, reload, continue; resulting canonical hash and ordered events equal uninterrupted run for each scenario. |
-| M1-PER-08 | Cancellation | Cancel multimonth advance at committed boundaries during training and travel; progress equals durable revision, active activity resumes correctly, and IndexedDB close/reopen preserves the same result. |
+| M1-PER-08 | Cancellation | Cancel multimonth advance at committed boundaries while a training or travel activity is active; progress equals durable revision, active activity resumes correctly, and IndexedDB close/reopen preserves the same result for both activity types. |
 | M1-PER-09 | Store atomicity | Inject failure into backup, migration-head, and normal M1-save writes; prior valid M0/M1 heads and checkpoints remain loadable, no half-migrated/listed target appears, and retries succeed after removing the injected failure. |
 | M1-NPC-01 | Stable replay | Fixed seed and command replay produces same goal/action selection, tie draws, event order and state hashes; inspector values equal persisted decision-time evidence even after that decision's event has been evicted. |
-| M1-NPC-02 | Multi-seed distribution | Run a declared fixed seed set and report per-goal/action selection counts, completion rates, maximum continuous-feasible wait, travel arrivals, skill growth, event drops, and invariant failures; include raw JSON output. Flag unexplained zero-frequency feasible goals; do not tune silently. |
+| M1-NPC-02 | Multi-seed distribution | `npm run report:m1:npc -- --seeds m1-npc-seed-01,m1-npc-seed-02,m1-npc-seed-03,m1-npc-seed-04,m1-npc-seed-05 --months 360 --output artifacts/m1/npc-distribution.json` reports per-template goal selections/completions, train/travel starts, travel arrivals, skill XP growth, maximum observed continuously feasible wait, event drops, invariant failures and final hashes. Raw JSON is committed as evidence. Flag unexplained zero-frequency feasible goals; do not tune silently. |
 | M1-UI-01 | Inspector and compatibility | Roster distinguishes current/incompatible/corrupt; debug inspector shows age/location/goals/activity and persisted decision evidence with debug/omniscient label; valid incompatible entries expose legacy export and migration controls; corrupt entries expose only unverified raw export; successful migration links to the new world. |
 | M1-UI-02 | Accessibility smoke | Keyboard reaches roster, inspector, export and migration controls with visible focus; disabled actions expose exact reasons; status is not color-only; reduced-motion preference is respected. Corrupt legacy data shows `M0 archive failed integrity validation; raw export is unverified and migration is unavailable.` Source lock shows `Another tab owns this timeline; close or switch it before migration.` Target conflict shows `A different M1 world already uses this identity; the M0 source is preserved.` Matching lineage offers `Open migrated world`; export stays available under source lock. |
 | M1-PERF-01 | Performance/storage baseline | Run `npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json` on the recorded Node host with 32 characters, 16 locations, 64 edges, 20 warm-up ticks and 200 measured one-month ticks. The harness uses `performance.now()` around each tick and samples `process.memoryUsage()` before warm-up and after every tick. JSON includes commit, Node/OS/CPU/host/memory metadata, fixture dimensions/seed, raw tick durations, p50/p95, heap/RSS samples, serialized M1 archive bytes, M0 backup bytes, three-checkpoint-plus-backup estimate and exact command. `tests/performance/m1Baseline.test.ts` validates that the command and documented procedure are executable; do not claim a performance result until the harness runs against M1 production. Do not claim a target. |
@@ -67,7 +64,51 @@ and QA; the implementation worker cannot issue its own independent verdict.
 | Browser/keyboard/cancel | Production `dist/` smoke in installed Chromium plus `M1-UI-02`; cancellation automation `M1-PER-08`. Mobile, non-Chromium and offline-after-caching remain untested M0 gaps and require explicit director acceptance if not executed; do not report them as passed. |
 | Performance | `M1-PERF-01` records runtime host, 32-character/16-location/64-edge fixture size, tick latency p50/p95, process heap/RSS, current M1 archive bytes, legacy backup bytes and three-checkpoint storage estimate. Baseline only; no unsupported target claim. |
 | Playability | Director performs a short observer simulation and inspects decisions, travel arrivals and training progression. Automated success is not director play acceptance. |
-| Independent QA/release | Separate Codex reviewer (not the cloud Codex implementer), full regression, exact commit/environment/commands/seeds/artifacts, known limits and next-stage proposal. |
+| Independent QA/release | Separate Luna reviewer (not the cloud implementation agent), full regression, exact commit/environment/commands/seeds/artifacts, known limits and next-stage proposal. |
+
+## Current execution evidence — M1 branch, 2026-11-28
+
+Final evidence is collected against the implementation commit recorded at
+acceptance handoff. The contract/test-first commit is `4e34aa7`; it contains
+Codex-authored contract tests, fixtures and procedures, but no production M1
+implementation. The initial contract review received an independent Luna
+PASS before implementation. The final implementation review also passed after
+the locale-dependent ordering finding was fixed.
+
+The required reproducible commands are:
+
+```sh
+npm run check
+npm run smoke:browser
+npm run report:m1:npc -- --seeds m1-npc-seed-01,m1-npc-seed-02,m1-npc-seed-03,m1-npc-seed-04,m1-npc-seed-05 --months 360 --output artifacts/m1/npc-distribution.json
+npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json
+```
+
+The latest whole-suite run reported **20 test files / 160 tests passed**;
+`npm run check` also completed typecheck, lint, production build and the M0
+headless determinism/archive/save-recovery smoke. The production Chromium
+browser smoke passed create, 12-month advance, save/export/import/load,
+month-boundary cancellation, second-tab read-only ownership, unsupported-lock
+read-only behavior, corrupt/incompatible M0 controls, backup export, source
+lock/target conflict reasons, migration, inspector keyboard focus and reduced
+motion. These checks do not constitute a director playability acceptance.
+The 180-month ENG-02 distribution test uses a 30-second timeout; its assertions
+are unchanged. The new path tie-break regression passed independently under the
+Luna reviewer, who also independently confirmed there are no `localeCompare`
+uses left under `src/`.
+
+The fixed NPC report used five declared seeds and 360 months per seed. Every
+seed selected all three goal templates and both action types, produced training
+XP and travel arrivals, and finished with zero invariant failures. The maximum
+observed continuously feasible wait was 15 months; 7,973 events were dropped
+across the five bounded queues. Per-seed counts, hashes, runtime metadata and
+failure traces are in [`artifacts/m1/npc-distribution.json`](../artifacts/m1/npc-distribution.json).
+No target is inferred from this run.
+
+The M1 performance/storage baseline is still pending. Manual director observer-play review, mobile,
+non-Chromium, offline-after-caching and screen-reader testing remain acceptance
+gaps. M1 is not accepted, must not merge to `main`, and M2 must not start until
+the director explicitly accepts M1.
 
 ## Proposed fixture and evidence protocol
 

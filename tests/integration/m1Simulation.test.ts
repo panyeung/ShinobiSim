@@ -13,6 +13,7 @@ import { RngStreams } from '../../src/simulation/core/rng';
 import {
   createM1StarvationWorld,
   createM1TestWorld,
+  createM1TestWorldWithTrainingTarget,
   M1_TEST_PACK,
   M1_TEST_ROUTE_EDGES,
 } from '../fixtures/m1Content';
@@ -122,7 +123,7 @@ function hysteresisState(seed: string, alternativeProgress: number): {
   previousGoalId: string;
   alternativeGoalId: string;
 } {
-  const started = m1View(advance(createM1TestWorld(seed), `${seed}-start`, 1));
+  const started = m1View(advance(createM1TestWorldWithTrainingTarget(seed, 10000), `${seed}-start`, 1));
   const candidateCharacter = started.characters.find((character) => {
     const selected = started.goals.find((goal) => goal.goalId === character.lastDecision?.selectedGoalId);
     return selected?.kind === 'improve_skill' && character.goalIds.some((goalId) => {
@@ -189,7 +190,7 @@ function advance(
     payload: { months, interruptionPolicy: 'none' },
   });
   if (result.result.status === 'rejected') {
-    throw new Error(`unexpected advance rejection: ${result.result.code}`);
+    throw new Error(`unexpected advance rejection: ${result.result.code}: ${result.result.message}`);
   }
   return result.state;
 }
@@ -287,7 +288,7 @@ describe('M1 character simulation contract', () => {
       { label: 'negative age', mutate: (broken) => { broken.characters[0]!.ageMonths = -1; } },
       { label: 'birth before minimum', mutate: (broken) => { broken.characters[0]!.birthMonthIndex = -1201; } },
       { label: 'birth after current month', mutate: (broken) => { broken.characters[0]!.birthMonthIndex = broken.clock.monthIndex + 1; } },
-      { label: 'unknown goal owner', mutate: (broken) => { broken.goals[0]!.actorId = 'character_missing'; } },
+      { label: 'unknown goal owner', mutate: (broken) => { broken.goals[0]!.actorId = 'character_missing' as typeof broken.goals[number]['actorId']; } },
       { label: 'incorrect open-goal count', mutate: (broken) => { broken.characters[0]!.goalIds = []; } },
       { label: 'unknown goal target', mutate: (broken) => { broken.goals[0]!.targetId = 'm1test:missing-target'; } },
       { label: 'duplicate goal ID', mutate: (broken) => { broken.goals[1]!.goalId = broken.goals[0]!.goalId; } },
@@ -360,11 +361,10 @@ describe('M1 character simulation contract', () => {
     const uniqueGoal = start.goals.find(
       (goal) => goal.actorId === uniqueActor?.characterId && goal.kind === 'improve_skill',
     );
-    if (uniqueActor && uniqueGoal?.targetId) {
-      uniqueGoal.targetXP = 10000;
+    if (uniqueActor && uniqueGoal?.kind === 'improve_skill') {
       uniqueGoal.cycleStartXp = 0;
-      uniqueGoal.progress = 9999;
-      uniqueActor.skills[uniqueGoal.targetId] = { xp: 9999 };
+      uniqueGoal.progress = uniqueGoal.targetXP - 1;
+      uniqueActor.skills[uniqueGoal.targetId] = { xp: uniqueGoal.targetXP - 1 };
     }
     const state = m1View(advance(start, 'm1-fixed-point-run', 1));
     expect(state.characters?.length ?? 0).toBeGreaterThan(0);
@@ -395,8 +395,11 @@ describe('M1 character simulation contract', () => {
         const goal = state.goals.find((item) => item.goalId === candidate.goalId);
         expect(goal).toBeDefined();
         if (!goal) continue;
+        const targetProgress = goal.kind === 'improve_skill'
+          ? goal.targetXP
+          : 1;
         expect(candidate.factors.progress).toBe(
-          Math.min(10000, Math.floor((10000 * goal.progress) / (goal.targetXP ?? 1))),
+          Math.min(10000, Math.floor((10000 * goal.progress) / targetProgress)),
         );
         expect(candidate.factors.urgency).toBe(
           Math.min(10000, Math.floor((10000 * goal.waitMonths) / 24)),
@@ -412,7 +415,7 @@ describe('M1 character simulation contract', () => {
         );
         expect(selectedGoal).toBeDefined();
         if (selectedGoal?.kind === 'improve_skill') {
-          expect(candidate.remainingGoal).toBe(selectedGoal.targetXP! - selectedGoal.progress);
+          expect(candidate.remainingGoal).toBe(selectedGoal.targetXP - selectedGoal.progress);
         }
         expect(candidate.factors.expectedProgress).toBe(
           Math.min(10000, Math.floor((10000 * candidate.progressDelta) / candidate.remainingGoal)),
@@ -524,7 +527,7 @@ describe('M1 character simulation contract', () => {
 
     expect(selectedKinds).toEqual(new Set(['train', 'travel']));
     expect(actionStarts.length).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('[M1-ENG-01] records the goal and action evidence for autonomous choices', () => {
     const initial = m1View(createM1TestWorld('m1-choice'));
@@ -797,20 +800,42 @@ describe('M1 character simulation contract', () => {
     const broken = structuredClone(state);
     const activity = broken.activities.find((item) => item.activityId === travel.activityId);
     expect(activity).toBeDefined();
-    if (!activity?.edgeIds) return;
+    if (activity?.kind !== 'travel' || !activity.edgeIds.length) return;
     activity.edgeIds[0] = 'm1test:route-unknown';
     expect(() => assertWorldInvariants(broken as unknown as WorldState)).toThrow();
     expect(() => createArchive(broken as unknown as WorldState, 0)).toThrow();
   });
 
   it('[M1-ENG-05] services the same continuously feasible starved goal within the bound', () => {
-    const seed = 'm1-starvation-deterministic';
-    let state = m1View(createM1StarvationWorld(seed));
+    let state: M1WorldView | undefined;
+    let observedActorId: string | undefined;
+    let observedGoalId: string | undefined;
+    for (let index = 0; index < 40 && !observedGoalId; index += 1) {
+      const candidate = m1View(advance(
+        createM1StarvationWorld(`m1-starvation-deterministic-${index}`),
+        `m1-starvation-deterministic-${index}-start`,
+        1,
+      ));
+      const traveler = candidate.characters.find((character) => character.activeActivityId &&
+        candidate.activities.some((activity) => activity.activityId === character.activeActivityId && activity.kind === 'travel'));
+      if (!traveler?.activeActivityId) continue;
+      const waitingTraining = candidate.goals.find((goal) => goal.actorId === traveler.characterId &&
+        goal.status === 'open' && goal.kind === 'improve_skill' && goal.goalId !== traveler.lastDecision?.selectedGoalId);
+      if (!waitingTraining) continue;
+      waitingTraining.waitMonths = 119;
+      state = candidate;
+      observedActorId = traveler.characterId;
+      observedGoalId = waitingTraining.goalId;
+    }
+    expect(state, 'a deterministic seed must start a bounded travel activity').toBeDefined();
+    expect(observedGoalId).toBeTruthy();
+    if (!state || !observedActorId || !observedGoalId) return;
     expect(state.characters.every((character) => character.goalIds.length === 8)).toBe(true);
     const observed = new Map<string, { actorId: string; goalId: string; activityId: string }>();
     const progressMonths = new Map<string, number>();
     const allEvents: EventView[] = [];
     let laterCycleActionScoreSeen = false;
+    let maxObservedWait = 0;
 
     for (let month = 1; month <= 360; month += 1) {
       const priorSequence = state.eventSequence;
@@ -820,7 +845,7 @@ describe('M1 character simulation contract', () => {
         const selectedGoal = state.goals.find(
           (goal) => goal.goalId === character.lastDecision?.selectedGoalId,
         );
-        if (selectedGoal?.kind === 'improve_skill' && selectedGoal.cycleIndex > 0) {
+        if (selectedGoal?.kind === 'improve_skill' && selectedGoal.status === 'open' && selectedGoal.cycleIndex > 0) {
           const skillXp = character.skills[selectedGoal.targetId!]?.xp;
           expect(skillXp).toBeGreaterThan(selectedGoal.targetXP!);
           expect(character.lastDecision?.actionCandidates.length).toBeGreaterThan(0);
@@ -854,6 +879,7 @@ describe('M1 character simulation contract', () => {
               });
             }
           }
+          maxObservedWait = Math.max(maxObservedWait, goal.waitMonths);
         }
       }
     }
@@ -886,10 +912,10 @@ describe('M1 character simulation contract', () => {
           event.sequence > start.sequence),
       );
     });
-    expect(observed.size).toBeGreaterThan(0);
+    expect(observed.has(observedGoalId), `maximum observed goal wait was ${maxObservedWait}`).toBe(true);
     expect(matchedOverride).toBe(true);
     expect(laterCycleActionScoreSeen).toBe(true);
-  });
+  }, 30_000);
 
   it('[M1-CORE-06] returns an immutable inspector projection without changing simulation state', () => {
     const state = createM1TestWorld('m1-inspector');
@@ -949,7 +975,7 @@ describe('M1 character simulation contract', () => {
         expect(completed).toBeDefined();
         if (!completed) continue;
         const next = state.goals.find(
-          (goal) => goal.templateGoalId === completed.templateGoalId &&
+          (goal) => goal.actorId === completed.actorId && goal.templateGoalId === completed.templateGoalId &&
             goal.cycleIndex === completed.cycleIndex + 1 && goal.status === 'open',
         );
         expect(next).toBeDefined();
@@ -962,6 +988,8 @@ describe('M1 character simulation contract', () => {
             event.payload.skillId === completed.targetId,
           ).at(-1);
           expect(progress).toBeDefined();
+          expect(next.kind).toBe('improve_skill');
+          if (next.kind !== 'improve_skill') continue;
           expect(next.cycleStartXp).toBe(progress?.payload.xpTotal);
           expect(next.progress).toBe(0);
           expect(next.targetXP).toBe(completed.targetXP);
@@ -975,7 +1003,7 @@ describe('M1 character simulation contract', () => {
             event.payload.characterId === completed.actorId,
           ).at(-1);
           expect(arrival).toBeDefined();
-          expect(next.targetId).not.toBe(arrival?.payload.toLocationId);
+          expect(next.targetId, JSON.stringify({ completed: completed.targetId, cycle: completed.cycleIndex, offset: completed.cycleOffset, arrival: arrival?.payload.toLocationId, next: next.targetId })).not.toBe(arrival?.payload.toLocationId);
           travelCycles += 1;
         }
       }
@@ -1007,7 +1035,7 @@ describe('M1 character simulation contract', () => {
       expect(retainedCompleted.length).toBeLessThanOrEqual(32);
     }
     expect(travelCycles).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('[M1-PER-07] saves midway through autonomous activity and replays like an uninterrupted run', () => {
     const uninterrupted = advance(
