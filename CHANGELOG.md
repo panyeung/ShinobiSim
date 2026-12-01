@@ -69,7 +69,8 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   before it emits completion and relationship effects.
 - Codex reran `npm run check` (27 files / 218 tests, production build and
   headless smoke) and production Chromium `npm run smoke:browser`; all passed.
-  The independent review and full M2 acceptance remain pending.
+  At that checkpoint, the independent review and full M2 acceptance remained
+  pending; later evidence is recorded below.
 - Added full portable objective history, atomic import, UTF-8 size-boundary
   checks and conflict-safe idempotent restore. Import reconstructs a local
   bootstrap batch; later month commits append normally.
