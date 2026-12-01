@@ -110,11 +110,12 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
 - Current full regression passes 33 test files / 274 tests. Production
   Chromium and headless smoke pass; the keyboard-focus smoke uses real Tab
   navigation with a seeded property check instead of programmatic focus. The
-  independent source re-review passed. The Chrome Guest playtest is recorded;
-  its original import capture remains marked invalid, and a fresh manual import
-  through Chrome's native chooser is captured with the expected calendar and
-  hash. The separate automated production screenshot remains labeled as such.
-  Director acceptance is pending. The
+  independent source re-review passed. The production-browser Playtest is
+  recorded in `manual test/M2-playtest.md`, including final same-world and
+  cross-world import-lock checks with direct screenshots. `npm run check`
+  passed on the tested source, and `npm run smoke:browser` passed including
+  dual-context determinism. PR #1 is open for director review; M2 acceptance is
+  pending. The
   1,800-month performance report
   records a 13,173,755-byte portable envelope, refused under the approved
   8 MiB limit.
