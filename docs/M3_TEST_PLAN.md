@@ -4,7 +4,7 @@ Status: **draft for director review; no implementation tests or runtime behavior
 
 ## Gate and roles
 
-The director must approve `docs/M3_DESIGN.md` and this test contract before implementation. The contract owner writes expected-red tests before coding. Implementers run self-checks only. An independent reviewer who wrote neither contract tests nor production code reviews the final diff and runs the scoped regression. M2 and earlier tests remain required except where an approved M3 version/schema amendment names a replacement assertion.
+The director must approve `docs/M3_DESIGN.md` and this test contract before implementation. The contract owner writes expected-red tests before coding. Implementers run self-checks only. An independent reviewer who wrote neither contract tests nor production code reviews the final diff and runs the scoped regression. M2 and earlier tests remain required except where an approved M3 version/schema or command-authorization amendment names a replacement assertion. `docs/M2_TEST_PLAN.md` stays the historical M2 contract; M3-specific teaching-command setup and replacement evidence are recorded here.
 
 The same Shared Contract and Integration Owner is the only writer to shared schemas, event unions, command protocol, monthly phase order, registry schemas and migration mapping before, during and after subsystem work. Subsystem workers only touch their assigned slices, modules and tests on isolated branches/worktrees.
 
