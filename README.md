@@ -1,11 +1,10 @@
 # Shinobi Chronicles
 
 Original single-player browser ninja life simulator. This checkout is on
-`feature/m2-subsystems`. M1 was accepted on 2026-11-29. M2 implementation now
-covers relationships, inheritance, teaching, mortality, personal succession
-and portable objective history; independent review and director playtest are
-still pending. This is not a product release, and later campaign milestones
-are not implemented.
+`main`. M1 was accepted on 2026-11-29. M2 was accepted on 2026-12-01 and merged
+as `4641804`; it covers relationships, inheritance, teaching, mortality,
+personal succession and portable objective history. This is not a product
+release, and later campaign milestones are not implemented.
 
 ## Quick start
 

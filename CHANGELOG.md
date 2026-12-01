@@ -50,7 +50,7 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   play review and accepted M1 on 2026-11-29. The director accepted the documented
   mobile, non-Chromium, offline-after-caching and screen-reader gaps.
 
-## M2 implementation in progress (2026-11-29 onward)
+## M2 delivery and acceptance (2026-11-29 onward)
 
 - Director authorized M2 with subsystem-first work and integration at the end.
 - Director selected explicit deterministic birth commands, deferred
@@ -115,8 +115,8 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   recorded in `manual test/M2-playtest.md`, including final same-world and
   cross-world import-lock checks with direct screenshots. `npm run check`
   passed on the tested source, and `npm run smoke:browser` passed including
-  dual-context determinism. PR #1 is open for director review; M2 acceptance is
-  pending. The
+  dual-context determinism. The director accepted M2 on 2026-12-01; PR #1 was
+  merged to `main` as `4641804`. The
   1,800-month performance report
   records a 13,173,755-byte portable envelope, refused under the approved
   8 MiB limit.

@@ -152,4 +152,4 @@ The project already uses Zod, deterministic RNG, stable IDs, canonical hashes, I
 
 ## Acceptance boundary
 
-M2 is accepted only after approved scoped tests pass, M0/M1 regression and migrations pass, OpenCode2 implementation self-check passes, independent Codex review and regression pass, production Chromium smoke and headless three-generation report reproduce, archive recovery/export is verified, docs and changelog are current, and the director confirms the playable observer-mode handoff. Mobile, non-Chromium, offline-after-caching and screen-reader support remain disclosed gaps inherited from M1 unless separately verified. M3 must not start before M2 acceptance.
+M2 acceptance conditions were satisfied and the director accepted the playable observer-mode handoff on 2026-12-01. PR #1 merged to `main` as `4641804`. Mobile, non-Chromium, offline-after-caching and screen-reader support remain disclosed gaps inherited from M1 and were not verified for M2. M3 is the next stage; its work awaits authorization.
