@@ -48,3 +48,7 @@ OpenCode2 implements. These approvals do not amend the 31 binding decisions:
 | Cloud | Provider, privacy, sync conflicts and cost not selected | Optional later |
 
 M2 numeric and dependency approvals are recorded above; later-stage questions remain open.
+
+## M3 work-order selection (2026-12-01)
+
+The director selected **freeze shared contracts first, then develop independent subsystems in parallel, and integrate afterward**. This records the development sequence only; it does not approve the M3 design, numerical rules, renderer, capacity changes, or implementation. The shared contract must name one owner and freeze state, content, command, event, query, monthly-order and migration boundaries before dependent subsystem tasks begin. Parallel tasks must use isolated branches/worktrees and explicit paths, dependencies and acceptance evidence. See `docs/M3_DESIGN.md` and `docs/M3_TEST_PLAN.md`.
