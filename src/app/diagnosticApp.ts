@@ -802,9 +802,51 @@ export class DiagnosticApp {
       // here and nothing in the active session changes.
       const install = this.store.installPortableWorld;
       if (!install) throw new Error('This save store cannot install a portable archive');
-      const installed = await install.call(this.store, state, objectiveEvents);
-
+      const previousWorldId = this.state.summary?.worldId;
       await this.claimWorld(state.worldId);
+      const targetLockState = this.state.lockState;
+      const lockNotice = this.lockNotice();
+      if (lockNotice) {
+        const importedTimelineNotice = targetLockState === 'locked'
+          ? 'The imported timeline is read-only because another tab owns it.'
+          : 'The imported timeline cannot be safely written because timeline locking is unavailable.';
+        if (previousWorldId && previousWorldId !== state.worldId) {
+          await this.claimWorld(previousWorldId);
+          if (this.state.lockState !== 'owned') {
+            this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} Previous world lock restoration failed (${this.state.lockState}); the active world is read-only.`);
+            return;
+          }
+          this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} The previous world remains writable.`);
+          return;
+        } else if (!previousWorldId) {
+          this.worldLock?.release();
+          this.update({ lockState: 'none', readOnly: false });
+          this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} No world was changed.`);
+          return;
+        }
+        this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} The active world remains read-only.`);
+        return;
+      }
+
+      let installed: Awaited<ReturnType<NonNullable<typeof install>>>;
+      try {
+        installed = await install.call(this.store, state, objectiveEvents);
+      } catch (error) {
+        if (previousWorldId && previousWorldId !== state.worldId) {
+          await this.claimWorld(previousWorldId);
+          if (this.state.lockState !== 'owned') {
+            throw new Error(
+              `${describeError(error)}. Previous world lock restoration failed (${this.state.lockState}); the active world is read-only.`,
+              { cause: error },
+            );
+          }
+        } else if (!previousWorldId) {
+          this.worldLock?.release();
+          this.update({ lockState: 'none', readOnly: false });
+        }
+        throw error;
+      }
+
       this.update({ pendingAdvance: null });
       this.persistedRevisions.set(state.worldId, installed.revision);
       await this.client.initLoaded(state);

@@ -10,6 +10,7 @@ import {
   serializeArchive,
 } from '../../src/persistence/archive';
 import type { PersistentStoragePort } from '../../src/persistence/persistentStorage';
+import type { WorldLockPort } from '../../src/persistence/worldLock';
 import {
   openSaveStore,
   type SaveOptions,
@@ -255,6 +256,7 @@ function createApp(
     failListAfterSave?: boolean;
     failLoadAs?: 'corrupt' | 'incompatible' | 'throw';
     worldFactory?: (seed: string) => WorldState;
+    worldLock?: WorldLockPort;
   } = {},
 ) {
   const engine = new InMemoryEngine(options.worldFactory);
@@ -277,6 +279,7 @@ function createApp(
     store: port,
     now: () => options.now ?? 1_700_000_000_000,
     storage: options.storage,
+    worldLock: options.worldLock,
   });
   return { app, engine, store };
 }
@@ -491,6 +494,30 @@ describe('diagnostic app controller', () => {
     store.close();
   });
 
+  it('[M2-UI-03][M2-PROP] inspecting generated characters does not change observer focus', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: 100_000 }),
+      fc.integer({ min: 0, max: 2 }),
+      async (seedIndex, characterIndex) => {
+        const { app, store } = createApp({
+          worldFactory: (seed) => createM1TestWorldWithTrainingTarget(seed, 1000),
+        });
+        try {
+          await app.createWorld(`m2-inspector-focus-${seedIndex}`);
+          const character = app.getState().characterRoster?.characters[characterIndex];
+          if (!character) throw new Error('generated world did not contain the selected character');
+
+          await app.inspectCharacter(character.characterId);
+
+          expect(app.getState().selectedCharacterId).toBe(character.characterId);
+          expect(app.getState().characterInspector?.focusCharacterId).toBeNull();
+        } finally {
+          store.close();
+        }
+      },
+    ), { seed: 20261130, numRuns: 12 });
+  });
+
   it('[M2-UI-01] restores evicted character events across generated rolling-window prefixes', async () => {
     await fc.assert(fc.asyncProperty(
       fc.integer({ min: 0, max: 100_000 }),
@@ -561,6 +588,183 @@ describe('diagnostic app controller', () => {
     expect(app.getState().summary?.worldId).toBe(worldId);
     expect(app.getState().summary?.revision).toBe(4);
     expect(app.getState().status.text).toContain('Imported');
+  });
+
+  it('[M2-ARCH-08][M2-PROP-13] never persists a portable import when target locking fails', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 10_000 }),
+      fc.constantFrom<'locked' | 'unavailable'>('locked', 'unavailable'),
+      async (run, targetLockFailure) => {
+        const source = createApp();
+        try {
+          await source.app.createWorld(`locked-import-source-${run}`);
+          const archiveText = await source.app.exportWorld();
+          if (!archiveText) throw new Error('missing portable archive');
+          const targetWorldId = source.app.getState().summary?.worldId;
+          if (!targetWorldId) throw new Error('missing imported world id');
+
+          let heldWorldId: string | null = null;
+          const worldLock: WorldLockPort = {
+            async acquire(worldId) {
+              heldWorldId = null;
+              if (worldId === targetWorldId) return targetLockFailure;
+              heldWorldId = worldId;
+              return 'owned';
+            },
+            release() {
+              heldWorldId = null;
+            },
+          };
+          const factory = new IDBFactory();
+          const dbName = `locked-import-${run}`;
+          const protectedTarget = createApp({ worldLock, factory, dbName });
+          try {
+            await protectedTarget.app.createWorld(`active-import-target-${run}`);
+            const activeWorldId = protectedTarget.app.getState().summary?.worldId;
+            expect(activeWorldId).toBe(heldWorldId);
+
+            await protectedTarget.app.importWorld(archiveText);
+
+            expect((await protectedTarget.store.load(targetWorldId)).status).toBe('empty');
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+              const request = factory.open(dbName);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+            try {
+              const tx = db.transaction(['worlds', 'objectiveArchives', 'objectiveEvents'], 'readonly');
+              const read = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+              const [head, archiveHeader, eventRecords] = await Promise.all([
+                read(tx.objectStore('worlds').get(targetWorldId)),
+                read(tx.objectStore('objectiveArchives').get(targetWorldId)),
+                read(tx.objectStore('objectiveEvents').getAll()),
+              ]);
+              expect(head).toBeUndefined();
+              expect(archiveHeader).toBeUndefined();
+              expect((eventRecords as Array<{ worldId?: string }>).filter((record) => record.worldId === targetWorldId))
+                .toEqual([]);
+            } finally {
+              db.close();
+            }
+            expect(protectedTarget.app.getState().summary?.worldId).toBe(activeWorldId);
+            expect(protectedTarget.app.getState().readOnly).toBe(false);
+            expect(protectedTarget.app.getState().lockState).toBe('owned');
+            expect(heldWorldId).toBe(activeWorldId);
+            expect(protectedTarget.app.getState().status.text).toMatch(
+              targetLockFailure === 'locked'
+                ? /^Import cancelled: The imported timeline is read-only because another tab owns it\. The previous world remains writable\.$/
+                : /^Import cancelled: The imported timeline cannot be safely written because timeline locking is unavailable\. The previous world remains writable\.$/,
+            );
+          } finally {
+            protectedTarget.store.close();
+          }
+        } finally {
+          source.store.close();
+        }
+      }
+    ), { seed: 20261130, numRuns: 10 });
+  });
+
+  it('[M2-ARCH-08][M2-PROP-14] cleans up target ownership after failed install with or without a previous world', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: 10_000 }),
+      fc.boolean(),
+      async (run, hasPreviousWorld) => {
+        const source = createApp();
+        let previousWorldId: string | null = null;
+        let heldWorldId: string | null = null;
+        const worldLock: WorldLockPort = {
+          async acquire(worldId) {
+            heldWorldId = null;
+            heldWorldId = worldId;
+            return 'owned';
+          },
+          release() {
+            heldWorldId = null;
+          },
+        };
+        const target = createApp({ worldLock });
+        try {
+          await source.app.createWorld(`failed-import-source-${run}`);
+          const archiveText = await source.app.exportWorld();
+          if (!archiveText) throw new Error('missing portable archive');
+          if (hasPreviousWorld) {
+            const previousSeed = `active-before-failed-import-${run}`;
+            previousWorldId = createWorld({ seed: previousSeed }).worldId;
+            await target.app.createWorld(previousSeed);
+          }
+          target.store.installPortableWorld = async () => {
+            throw new Error('simulated portable install failure');
+          };
+
+          await target.app.importWorld(archiveText);
+
+          expect(target.app.getState().summary?.worldId ?? null).toBe(previousWorldId);
+          expect(target.app.getState().lockState).toBe(hasPreviousWorld ? 'owned' : 'none');
+          expect(target.app.getState().readOnly).toBe(false);
+          expect(heldWorldId).toBe(previousWorldId);
+          expect(target.app.getState().status.text).toContain('simulated portable install failure');
+        } finally {
+          source.store.close();
+          target.store.close();
+        }
+      },
+    ), { seed: 20261130, numRuns: 8 });
+  });
+
+  it('[M2-ARCH-08][M2-PROP-15] reports when a failed portable import cannot restore the previous lock', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: 10_000 }),
+      fc.constantFrom<'locked' | 'unavailable'>('locked', 'unavailable'),
+      async (run, restoreFailure) => {
+        const source = createApp();
+        let previousWorldId: string | null = null;
+        let previousLockAttempts = 0;
+        let heldWorldId: string | null = null;
+        const worldLock: WorldLockPort = {
+          async acquire(worldId) {
+            heldWorldId = null;
+            if (worldId === previousWorldId) {
+              previousLockAttempts += 1;
+              if (previousLockAttempts > 1) return restoreFailure;
+            }
+            heldWorldId = worldId;
+            return 'owned';
+          },
+          release() {
+            heldWorldId = null;
+          },
+        };
+        const target = createApp({ worldLock });
+        try {
+          await source.app.createWorld(`failed-import-source-restore-${run}`);
+          const archiveText = await source.app.exportWorld();
+          if (!archiveText) throw new Error('missing portable archive');
+          const previousSeed = `active-before-failed-import-${run}`;
+          previousWorldId = createWorld({ seed: previousSeed }).worldId;
+          await target.app.createWorld(previousSeed);
+          target.store.installPortableWorld = async () => {
+            throw new Error('simulated portable install failure');
+          };
+
+          await target.app.importWorld(archiveText);
+
+          expect(target.app.getState().summary?.worldId).toBe(previousWorldId);
+          expect(target.app.getState().lockState).toBe(restoreFailure);
+          expect(target.app.getState().readOnly).toBe(true);
+          expect(heldWorldId).toBeNull();
+          expect(target.app.getState().status.text).toContain(
+            `Previous world lock restoration failed (${restoreFailure}); the active world is read-only.`,
+          );
+        } finally {
+          source.store.close();
+          target.store.close();
+        }
+      },
+    ), { seed: 20261130, numRuns: 8 });
   });
 
   it('[M2-ARCH-03] exports and imports the complete durable objective history', async () => {
@@ -1014,7 +1218,7 @@ describe('diagnostic app controller', () => {
     ), { seed: 20261130, numRuns: 5 });
   });
 
-  it('[M2-ARCH-01][M2-PROP] blocks the active world when durable-head recovery cannot be verified', async () => {
+  it('[M2-ARCH-02][M2-PROP] blocks the active world when durable-head recovery cannot be verified', async () => {
     await fc.assert(fc.asyncProperty(
       fc.integer({ min: 0, max: 10_000 }),
       fc.constantFrom('corrupt' as const, 'incompatible' as const, 'throw' as const, 'initLoaded' as const, 'refresh' as const),

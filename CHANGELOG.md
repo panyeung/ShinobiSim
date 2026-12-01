@@ -88,7 +88,15 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   persistence failure. Its fast-check property caught the mismatch before the
   fix.
 - Only a rejected `SaveStore.save` transaction now reports `PERSISTENCE_FAILED`.
-  Snapshot-query errors remain operation errors, and manual-save failures
+- Portable imports acquire the target world's writer lock before installing the
+  head and objective archive. A locked target is refused without writing, and
+  the previously active world lock is restored when possible; a fast-check
+  property covers generated import archives.
+- Import refusal status now distinguishes the imported timeline from the
+  restored active world, so it does not claim the current tab is read-only when
+  its prior writer lock was reacquired. Fast-check properties cover both
+  previous-world branches and both restore-failure states.
+- Snapshot-query errors remain operation errors, and manual-save failures
   publish the structured result with a null command ID. Fast-check properties
   cover both paths.
 - Failed durable-head verification now blocks the active world and reports
@@ -99,9 +107,14 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   header is missing. A generated property covers missing-header, missing-batch
   and fully missing archive shapes and verifies the damaged head/checkpoints
   remain untouched with no quarantine record.
-- Current integrated regression passes 32 test files / 269 tests; production
-  Chromium and headless smoke pass. Independent source review passed, and the
-  lead's development-server playtest is recorded; production-candidate rerun
-  and director reproduction remain pending. The 1,800-month performance report records a 13,173,755-byte
-  portable envelope, refused under the approved 8 MiB limit.
-  Independent review and director playtest are still pending.
+- Current full regression passes 33 test files / 274 tests. Production
+  Chromium and headless smoke pass; the keyboard-focus smoke uses real Tab
+  navigation with a seeded property check instead of programmatic focus. The
+  independent source re-review passed. The Chrome Guest playtest is recorded;
+  its original import capture remains marked invalid, and a fresh manual import
+  through Chrome's native chooser is captured with the expected calendar and
+  hash. The separate automated production screenshot remains labeled as such.
+  Director acceptance is pending. The
+  1,800-month performance report
+  records a 13,173,755-byte portable envelope, refused under the approved
+  8 MiB limit.

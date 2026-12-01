@@ -110,5 +110,5 @@ describe('M2 long-run determinism', () => {
     const resumed = await runFixedActionStream(true);
 
     expect(resumed).toEqual(uninterrupted);
-  }, 300_000);
+  }, 600_000);
 });

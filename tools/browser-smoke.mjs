@@ -62,6 +62,19 @@ async function waitForServer(target, timeoutMs = 30_000) {
   throw new Error(`Vite preview server did not start at ${target}`);
 }
 
+export function previewServerArgs(previewPort) {
+  return [
+    path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'),
+    'preview',
+    '--port',
+    String(previewPort),
+    '--strictPort',
+    '--host',
+    '127.0.0.1',
+    '--bypass-lock',
+  ];
+}
+
 async function text(page, selector) {
   return (await page.locator(selector).textContent()) ?? '';
 }
@@ -77,6 +90,26 @@ async function waitForText(page, selector, predicate, timeoutMs = 15_000) {
   const status = await page.locator('[data-testid="status"]').textContent().catch(() => null);
   const progress = await page.locator('[data-testid="progress-label"]').textContent().catch(() => null);
   throw new Error(`Timed out waiting for ${selector}; last text: ${JSON.stringify(last)}; status: ${JSON.stringify(status)}; progress: ${JSON.stringify(progress)}`);
+}
+
+async function focusByKeyboard(page, selector) {
+  await page.evaluate(() => {
+    globalThis.document.body.tabIndex = -1;
+    globalThis.document.body.focus();
+  });
+  const target = page.locator(selector);
+  for (let i = 0; i < 200; i += 1) {
+    await page.keyboard.press('Tab');
+    const state = await target.evaluate((element) => ({
+      focused: element === globalThis.document.activeElement,
+      outline: globalThis.getComputedStyle(element).outlineStyle,
+    }));
+    if (state.focused) {
+      assert(state.outline !== 'none', `keyboard focus is not visibly outlined on ${selector}`);
+      return state.outline;
+    }
+  }
+  throw new Error(`Keyboard tab order did not reach ${selector}`);
 }
 
 /**
@@ -239,19 +272,10 @@ async function main() {
 
   // Serve the production artifact, not the dev server, so the smoke covers what
   // a user actually downloads.
-  const server = spawn(
-    process.execPath,
-    [
-      path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'),
-      'preview',
-      '--port',
-      String(port),
-      '--strictPort',
-      '--host',
-      '127.0.0.1',
-    ],
-    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+  const server = spawn(process.execPath, previewServerArgs(port), {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   let serverLog = '';
   server.stdout.on('data', (chunk) => {
     serverLog += chunk.toString();
@@ -533,8 +557,7 @@ async function main() {
       'M0 save was not labeled incompatible',
     );
 
-    const legacyExportButton = legacyRow.locator('[data-action="export-legacy"]');
-    await legacyExportButton.focus();
+    await focusByKeyboard(page, `[data-testid="saved-world-${m0WorldId}"] [data-action="export-legacy"]`);
     const legacyDownloadPromise = page.waitForEvent('download');
     await page.keyboard.press('Enter');
     const legacyDownload = await legacyDownloadPromise;
@@ -578,7 +601,7 @@ async function main() {
     await legacyRow.waitFor({ state: 'visible' });
 
     const migrateButton = legacyRow.locator('[data-action="migrate-legacy"]');
-    await migrateButton.focus();
+    await focusByKeyboard(page, `[data-testid="saved-world-${m0WorldId}"] [data-action="migrate-legacy"]`);
     const migrateFocusStyle = await migrateButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
     assert(migrateFocusStyle !== 'none', 'migration control has no visible keyboard focus');
     await page.keyboard.press('Enter');
@@ -617,9 +640,12 @@ async function main() {
     const roster = page.locator('[data-testid="character-roster"]');
     await roster.waitFor({ state: 'visible' });
     const firstCharacter = roster.locator('[data-character-id]').first();
-    await firstCharacter.focus();
+    const inspectedCharacterId = await firstCharacter.getAttribute('data-character-id');
+    assert(inspectedCharacterId, 'roster inspection control did not expose its character ID');
+    await focusByKeyboard(page, `[data-testid="character-roster"] [data-character-id="${inspectedCharacterId}"]`);
     await page.keyboard.press('Enter');
-    await page.locator('[data-testid="character-inspector"]').waitFor({ state: 'visible' });
+    await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(inspectedCharacterId));
+    assert(await text(page, '[data-testid="focus-state"]') === 'Observer mode', 'inspecting a character changed observer focus');
     const statusControl = page.locator('[data-testid="status"]');
     assert((await statusControl.getAttribute('role')) === 'status', 'status is not exposed semantically');
     assert((await text(page, '[data-testid="status"]')).length > 0, 'status has no text independent of color');
@@ -660,14 +686,6 @@ async function main() {
       });
     });
     assert(reducedMotionRule, 'reduced-motion CSS behavior is missing');
-    const focusStyle = await page.evaluate(() => {
-      const control = globalThis.document.querySelector('[data-testid="character-inspector"]');
-      if (!control) return '';
-      control.focus();
-      return globalThis.getComputedStyle(control).outlineStyle;
-    });
-    assert(focusStyle !== 'none', 'keyboard focus is not visibly outlined on the inspector');
-
     // [M2-UI-01/02] Focus can be assigned and returned to observer mode. Birth
     // is an explicit keyboard action and its family evidence appears in the inspector.
     const livingRow = page.locator('[data-testid^="roster-"]').filter({ hasText: 'living' }).first();
@@ -678,14 +696,25 @@ async function main() {
     const locationId = rowParts[4];
     assert(parentId && templateId && locationId, 'living roster row did not expose birth inputs');
 
-    const focusButton = livingRow.locator('[data-action="focus-character"]');
-    await focusButton.focus();
-    const rosterFocusStyle = await focusButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
-    assert(rosterFocusStyle !== 'none', 'focus action has no visible keyboard outline');
+    const focusableTargets = [
+      '[data-testid="character-inspector"]',
+      `[data-testid="roster-${parentId}"] [data-action="focus-character"]`,
+      '[data-testid="create-birth"]',
+      '[data-testid="start-teaching"]',
+    ];
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: focusableTargets.length - 1 }),
+      async (targetIndex) => {
+        const selector = focusableTargets[targetIndex];
+        assert(selector, 'generated keyboard target was absent');
+        const outline = await focusByKeyboard(page, selector);
+        assert(outline !== 'none', `keyboard focus is not visibly outlined on ${selector}`);
+      },
+    ), { seed: 20261130, numRuns: 12 });
+    await focusByKeyboard(page, `[data-testid="roster-${parentId}"] [data-action="focus-character"]`);
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="focus-state"]', (value) => value === `Focused: ${parentId}`);
-    const observerButton = page.locator('[data-testid="clear-focus"]');
-    await observerButton.focus();
+    await focusByKeyboard(page, '[data-testid="clear-focus"]');
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="focus-state"]', (value) => value === 'Observer mode');
 
@@ -715,8 +744,7 @@ async function main() {
       rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? ''),
     );
     const priorRosterCount = priorRosterIds.length;
-    const birthButton = page.locator('[data-testid="create-birth"]');
-    await birthButton.focus();
+    await focusByKeyboard(page, '[data-testid="create-birth"]');
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Created a child from'));
     await page.waitForFunction((count) => globalThis.document.querySelectorAll('[data-testid^="roster-"]').length === count + 1, priorRosterCount);
@@ -725,8 +753,7 @@ async function main() {
         .find((characterId) => !previousIds.includes(characterId)), priorRosterIds,
     );
     assert(childId && childId !== parentId, 'birth did not add a distinct child');
-    const childRow = page.locator(`[data-testid="roster-${childId}"]`);
-    await childRow.locator('button').first().focus();
+    await focusByKeyboard(page, `[data-testid="roster-${childId}"] button[data-character-id="${childId}"]`);
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(parentId));
     assert(
@@ -741,8 +768,7 @@ async function main() {
     const teachingSkill = await page.locator('[data-testid="teaching-skill"] option').first().getAttribute('value');
     assert(teachingSkill, 'teaching form exposed no registered skills');
     await page.locator('[data-testid="teaching-skill"]').selectOption(teachingSkill);
-    const teachingButton = page.locator('[data-testid="start-teaching"]');
-    await teachingButton.focus();
+    await focusByKeyboard(page, '[data-testid="start-teaching"]');
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="status"]', (value) => value.includes('TEACHER_SKILL_BELOW_THRESHOLD'));
     assert(
@@ -775,9 +801,11 @@ async function main() {
     assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('deceased'), 'death was not visible in the roster');
     assert(await deceasedRow.locator('[data-action="focus-character"]').count() === 0, 'deceased character still had a focus action');
     assert((await text(page, '[data-testid="character-inspector"]')).includes('age at month 1'), 'deceased inspector omitted the death record');
+    await page.screenshot({ path: path.join(root, 'manual test', '14-focused-death-paused.png'), fullPage: true });
     await page.click('[data-testid="resume"]');
     await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 3 months.');
     assert(await text(page, '[data-testid="summary-revision"]') === '3', 'resume did not complete only the two remaining months');
+    await page.screenshot({ path: path.join(root, 'manual test', '15-focused-death-resumed.png'), fullPage: true });
     console.log('PASS M2 focused-death pause and explicit resume');
 
     // [M2-DET-02] The same fixed seed and 12-month stream in two isolated fresh
@@ -822,7 +850,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`M2 browser smoke FAIL: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`M2 browser smoke FAIL: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}
