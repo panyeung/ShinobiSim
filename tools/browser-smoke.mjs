@@ -801,11 +801,11 @@ async function main() {
     assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('deceased'), 'death was not visible in the roster');
     assert(await deceasedRow.locator('[data-action="focus-character"]').count() === 0, 'deceased character still had a focus action');
     assert((await text(page, '[data-testid="character-inspector"]')).includes('age at month 1'), 'deceased inspector omitted the death record');
-    await page.screenshot({ path: path.join(root, 'manual test', '14-focused-death-paused.png'), fullPage: true });
+    await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-paused.png'), fullPage: true });
     await page.click('[data-testid="resume"]');
     await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 3 months.');
     assert(await text(page, '[data-testid="summary-revision"]') === '3', 'resume did not complete only the two remaining months');
-    await page.screenshot({ path: path.join(root, 'manual test', '15-focused-death-resumed.png'), fullPage: true });
+    await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-resumed.png'), fullPage: true });
     console.log('PASS M2 focused-death pause and explicit resume');
 
     // [M2-DET-02] The same fixed seed and 12-month stream in two isolated fresh

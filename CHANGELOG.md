@@ -112,7 +112,7 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
   Chromium and headless smoke pass; the keyboard-focus smoke uses real Tab
   navigation with a seeded property check instead of programmatic focus. The
   independent source re-review passed. The production-browser Playtest is
-  recorded in `manual test/M2-playtest.md`, including final same-world and
+  recorded in `docs/M2_PLAYTEST.md`, including final same-world and
   cross-world import-lock checks with direct screenshots. `npm run check`
   passed on the tested source, and `npm run smoke:browser` passed including
   dual-context determinism. The director accepted M2 on 2026-12-01; PR #1 was
