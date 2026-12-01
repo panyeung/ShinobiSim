@@ -108,8 +108,15 @@ button:disabled:hover {
   color: var(--text);
 }
 
+/* The explicit resume action is the only way past an important-event pause. */
+button[data-action="resume"]:not(:disabled) {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -169,6 +176,82 @@ input:focus-visible {
   max-width: 18rem;
   color: var(--warn);
   font-size: 0.7rem;
+}
+
+.focus-state {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.focus-state[data-focus="character"] {
+  color: var(--accent);
+}
+
+.scenario-form {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.scenario-form legend {
+  padding: 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scenario-field {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.scenario-field select {
+  flex: 1;
+  max-width: 420px;
+  padding: 0.4rem 0.5rem;
+  background: #0b0e12;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.scenario-field select[multiple] {
+  min-height: 4.5rem;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.roster-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: flex-end;
+}
+
+[data-testid="character-inspector"] h3 {
+  margin: 0.9rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.inspector-history {
+  max-height: 12rem;
 }
 
 [data-testid="character-inspector"] .facts {

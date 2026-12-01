@@ -34,4 +34,4 @@
 | D30 | Workflow | D | Autonomous stage-gated development |
 | D31 | Team | D | Dedicated platform-independent team, independent QA |
 
-Changes to these directions require director approval. Numerical examples elsewhere are proposals, not approved balance rules.
+Changes to these directions require director approval. Numerical examples that have not been explicitly approved remain proposals. Use the corresponding milestone contract for numerical values approved for that stage.

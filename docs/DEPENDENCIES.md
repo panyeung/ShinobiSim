@@ -30,3 +30,19 @@ query need justifies it.
 Rejected for M0: React (no UI complexity yet), Zustand (state is owned by the
 worker), Playwright full package (downloads browsers), and any network, LLM or
 cloud dependency (outside local-first scope).
+
+## M2 property-test candidate (reviewed 2026-11-29)
+
+`fast-check` 4.11.0 is an MIT-licensed JavaScript/TypeScript property-testing
+library. Its official documentation describes generated inputs and shrinking
+failing cases; its package metadata supports Node 12.17+, so it fits this
+repository's Node 22.12+ test environment. The candidate is a development-only
+dependency for bounded graph and invariant properties. Keep named example tests
+for exact mechanics and deterministic seeds; property cases supplement them.
+When imported only by tests, it does not enter the browser bundle. That bundling
+claim depends on keeping all imports out of production source.
+
+Approved by the director on 2026-11-29 and installed as a dev dependency for M2
+property tests. No runtime or paid service is included. Sources: [fast-check package metadata](https://github.com/dubzzz/fast-check/blob/main/packages/fast-check/package.json),
+[MIT license](https://github.com/dubzzz/fast-check/blob/main/LICENSE), and
+[property-testing introduction](https://fast-check.dev/docs/introduction/).

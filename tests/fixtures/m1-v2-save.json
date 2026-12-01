@@ -1,0 +1,546 @@
+{
+  "format": "shinobi-chronicles-save",
+  "formatVersion": 1,
+  "hashAlgorithm": "canonical-json-sha256-v1",
+  "engineVersion": "0.2.0",
+  "contentManifestHash": "sha256:957a36775ca316c94bb1d84f1cf3069b8fdf3a372fa74669c78e178666689e6d",
+  "checksum": "sha256:60a56577156e923e5b8597e55cbc2a62f342e5f4091ad533f75bc31b9869dfbc",
+  "exportedAtEpochMs": 123,
+  "state": {
+    "schemaVersion": 2,
+    "engineVersion": "0.2.0",
+    "worldId": "world_0b23502d4cdc",
+    "seed": "m2-migration-frozen-source",
+    "clock": {
+      "monthIndex": 0
+    },
+    "revision": 0,
+    "tickCount": 0,
+    "controllerId": "player_d50eaadb880a",
+    "content": {
+      "packs": [
+        {
+          "id": "m1test",
+          "version": "1.0.0",
+          "hash": "sha256:6b383aa73985a2189c43087deb349b6d3a18b01f691612d00014a3ac2e56d0d2"
+        }
+      ],
+      "hash": "sha256:957a36775ca316c94bb1d84f1cf3069b8fdf3a372fa74669c78e178666689e6d"
+    },
+    "rng": {
+      "algorithm": "splitmix64",
+      "version": 1,
+      "seedUint64": "1e8b4db46c22c1de",
+      "streams": {
+        "character.ai": "10f4dd5e237bcc06",
+        "character.roster": "bd83ed32a0f5a453",
+        "world.pulse": "988c92c8a524a56e"
+      }
+    },
+    "eventSequence": 3,
+    "events": [
+      {
+        "eventFormatVersion": 1,
+        "id": "evt_000001",
+        "monthIndex": 0,
+        "sequence": 1,
+        "participants": [
+          "character_6906849efd81"
+        ],
+        "causalRefs": [],
+        "visibility": "objective",
+        "type": "character_initialized",
+        "payload": {
+          "characterId": "character_6906849efd81",
+          "templateId": "m1test:character-alpha"
+        }
+      },
+      {
+        "eventFormatVersion": 1,
+        "id": "evt_000002",
+        "monthIndex": 0,
+        "sequence": 2,
+        "participants": [
+          "character_79823de63262"
+        ],
+        "causalRefs": [],
+        "visibility": "objective",
+        "type": "character_initialized",
+        "payload": {
+          "characterId": "character_79823de63262",
+          "templateId": "m1test:character-beta"
+        }
+      },
+      {
+        "eventFormatVersion": 1,
+        "id": "evt_000003",
+        "monthIndex": 0,
+        "sequence": 3,
+        "participants": [
+          "character_ad5da59510ec"
+        ],
+        "causalRefs": [],
+        "visibility": "objective",
+        "type": "character_initialized",
+        "payload": {
+          "characterId": "character_ad5da59510ec",
+          "templateId": "m1test:character-gamma"
+        }
+      }
+    ],
+    "commandLog": [],
+    "diagnostics": {
+      "lastPulse": 0,
+      "eventsDropped": 0
+    },
+    "characters": [
+      {
+        "characterId": "character_6906849efd81",
+        "templateId": "m1test:character-alpha",
+        "controller": "ai",
+        "birthMonthIndex": -240,
+        "ageMonths": 240,
+        "aptitudeBP": 10000,
+        "locationId": "m1test:location-home",
+        "attributes": {
+          "agility": 5000,
+          "strength": 5000
+        },
+        "skills": {
+          "ninjutsu": {
+            "xp": 0
+          },
+          "taijutsu": {
+            "xp": 0
+          },
+          "genjutsu": {
+            "xp": 0
+          },
+          "strategy": {
+            "xp": 0
+          }
+        },
+        "goalIds": [
+          "goal_48e939ad9658",
+          "goal_46841015b002",
+          "goal_9d653568b790",
+          "goal_3618d1788390",
+          "goal_3df217ec584c",
+          "goal_a628605f78de",
+          "goal_f9ffcf235449",
+          "goal_320769e06f44"
+        ],
+        "activeActivityId": null,
+        "recentDecisionIds": [],
+        "lastDecision": null
+      },
+      {
+        "characterId": "character_79823de63262",
+        "templateId": "m1test:character-beta",
+        "controller": "ai",
+        "birthMonthIndex": -252,
+        "ageMonths": 252,
+        "aptitudeBP": 10000,
+        "locationId": "m1test:location-forest",
+        "attributes": {
+          "agility": 5000,
+          "strength": 5000
+        },
+        "skills": {
+          "ninjutsu": {
+            "xp": 0
+          },
+          "taijutsu": {
+            "xp": 0
+          },
+          "genjutsu": {
+            "xp": 0
+          },
+          "strategy": {
+            "xp": 0
+          }
+        },
+        "goalIds": [
+          "goal_7d0f09bec97f",
+          "goal_0eafd6226595",
+          "goal_f22eb0f908d6",
+          "goal_9adaee065267",
+          "goal_692d799a64ef",
+          "goal_4097d6a91826",
+          "goal_00f079659976",
+          "goal_8a8e1b4637e2"
+        ],
+        "activeActivityId": null,
+        "recentDecisionIds": [],
+        "lastDecision": null
+      },
+      {
+        "characterId": "character_ad5da59510ec",
+        "templateId": "m1test:character-gamma",
+        "controller": "ai",
+        "birthMonthIndex": -264,
+        "ageMonths": 264,
+        "aptitudeBP": 10000,
+        "locationId": "m1test:location-river",
+        "attributes": {
+          "agility": 5000,
+          "strength": 5000
+        },
+        "skills": {
+          "ninjutsu": {
+            "xp": 0
+          },
+          "taijutsu": {
+            "xp": 0
+          },
+          "genjutsu": {
+            "xp": 0
+          },
+          "strategy": {
+            "xp": 0
+          }
+        },
+        "goalIds": [
+          "goal_5cafd2b0c7b8",
+          "goal_c31e82a8cb5d",
+          "goal_03f11eaa24f8",
+          "goal_ab393cc5da43",
+          "goal_51e337f5ae35",
+          "goal_2c9494915418",
+          "goal_05a6015580e9",
+          "goal_f5995e8ce70d"
+        ],
+        "activeActivityId": null,
+        "recentDecisionIds": [],
+        "lastDecision": null
+      }
+    ],
+    "goals": [
+      {
+        "goalId": "goal_48e939ad9658",
+        "templateGoalId": "m1test:goal.train-ninjutsu",
+        "actorId": "character_6906849efd81",
+        "kind": "improve_skill",
+        "targetId": "ninjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_46841015b002",
+        "templateGoalId": "m1test:goal.train-taijutsu",
+        "actorId": "character_6906849efd81",
+        "kind": "improve_skill",
+        "targetId": "taijutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_9d653568b790",
+        "templateGoalId": "m1test:goal.train-genjutsu",
+        "actorId": "character_6906849efd81",
+        "kind": "improve_skill",
+        "targetId": "genjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_3618d1788390",
+        "templateGoalId": "m1test:goal.train-strategy",
+        "actorId": "character_6906849efd81",
+        "kind": "improve_skill",
+        "targetId": "strategy",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_3df217ec584c",
+        "templateGoalId": "m1test:goal.travel-home",
+        "actorId": "character_6906849efd81",
+        "kind": "reach_location",
+        "targetId": "m1test:location-river",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_a628605f78de",
+        "templateGoalId": "m1test:goal.travel-forest",
+        "actorId": "character_6906849efd81",
+        "kind": "reach_location",
+        "targetId": "m1test:location-river",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 0,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_f9ffcf235449",
+        "templateGoalId": "m1test:goal.travel-river",
+        "actorId": "character_6906849efd81",
+        "kind": "reach_location",
+        "targetId": "m1test:location-mountain",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 0,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_320769e06f44",
+        "templateGoalId": "m1test:goal.travel-mountain",
+        "actorId": "character_6906849efd81",
+        "kind": "reach_location",
+        "targetId": "m1test:location-forest",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_7d0f09bec97f",
+        "templateGoalId": "m1test:goal.train-ninjutsu",
+        "actorId": "character_79823de63262",
+        "kind": "improve_skill",
+        "targetId": "ninjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_0eafd6226595",
+        "templateGoalId": "m1test:goal.train-taijutsu",
+        "actorId": "character_79823de63262",
+        "kind": "improve_skill",
+        "targetId": "taijutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_f22eb0f908d6",
+        "templateGoalId": "m1test:goal.train-genjutsu",
+        "actorId": "character_79823de63262",
+        "kind": "improve_skill",
+        "targetId": "genjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_9adaee065267",
+        "templateGoalId": "m1test:goal.train-strategy",
+        "actorId": "character_79823de63262",
+        "kind": "improve_skill",
+        "targetId": "strategy",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_692d799a64ef",
+        "templateGoalId": "m1test:goal.travel-home",
+        "actorId": "character_79823de63262",
+        "kind": "reach_location",
+        "targetId": "m1test:location-river",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_4097d6a91826",
+        "templateGoalId": "m1test:goal.travel-forest",
+        "actorId": "character_79823de63262",
+        "kind": "reach_location",
+        "targetId": "m1test:location-mountain",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_00f079659976",
+        "templateGoalId": "m1test:goal.travel-river",
+        "actorId": "character_79823de63262",
+        "kind": "reach_location",
+        "targetId": "m1test:location-home",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_8a8e1b4637e2",
+        "templateGoalId": "m1test:goal.travel-mountain",
+        "actorId": "character_79823de63262",
+        "kind": "reach_location",
+        "targetId": "m1test:location-home",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 0,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_5cafd2b0c7b8",
+        "templateGoalId": "m1test:goal.train-ninjutsu",
+        "actorId": "character_ad5da59510ec",
+        "kind": "improve_skill",
+        "targetId": "ninjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_c31e82a8cb5d",
+        "templateGoalId": "m1test:goal.train-taijutsu",
+        "actorId": "character_ad5da59510ec",
+        "kind": "improve_skill",
+        "targetId": "taijutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_03f11eaa24f8",
+        "templateGoalId": "m1test:goal.train-genjutsu",
+        "actorId": "character_ad5da59510ec",
+        "kind": "improve_skill",
+        "targetId": "genjutsu",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_ab393cc5da43",
+        "templateGoalId": "m1test:goal.train-strategy",
+        "actorId": "character_ad5da59510ec",
+        "kind": "improve_skill",
+        "targetId": "strategy",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleStartXp": 0,
+        "progress": 0,
+        "targetXP": 24,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_51e337f5ae35",
+        "templateGoalId": "m1test:goal.travel-home",
+        "actorId": "character_ad5da59510ec",
+        "kind": "reach_location",
+        "targetId": "m1test:location-forest",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 0,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_2c9494915418",
+        "templateGoalId": "m1test:goal.travel-forest",
+        "actorId": "character_ad5da59510ec",
+        "kind": "reach_location",
+        "targetId": "m1test:location-mountain",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_05a6015580e9",
+        "templateGoalId": "m1test:goal.travel-river",
+        "actorId": "character_ad5da59510ec",
+        "kind": "reach_location",
+        "targetId": "m1test:location-home",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      },
+      {
+        "goalId": "goal_f5995e8ce70d",
+        "templateGoalId": "m1test:goal.travel-mountain",
+        "actorId": "character_ad5da59510ec",
+        "kind": "reach_location",
+        "targetId": "m1test:location-forest",
+        "status": "open",
+        "cycleIndex": 0,
+        "cycleOffset": 1,
+        "progress": 0,
+        "createdMonthIndex": 0,
+        "waitMonths": 0
+      }
+    ],
+    "activities": []
+  }
+}

@@ -1,22 +1,28 @@
 import {
   ArchiveError,
   MAX_ARCHIVE_BYTES,
-  createArchive,
-  parseArchive,
-  serializeArchive,
+  createPortableArchive,
+  parsePortableArchive,
+  serializePortableArchive,
 } from '../persistence/archive';
 import {
   requestPersistentStorage,
   type PersistentStoragePort,
 } from '../persistence/persistentStorage';
-import { SaveConflictError, type SaveStore, type WorldListItem } from '../persistence/store';
+import {
+  PortableImportConflictError,
+  SaveConflictError,
+  validateLegacyArchive,
+  type SaveOutcome,
+  type SaveStore,
+  type WorldListItem,
+} from '../persistence/store';
 import type { WorldLockPort, WorldLockState } from '../persistence/worldLock';
-import type { CommandResult } from '../simulation/core/commands';
+import type { Command, CommandResult } from '../simulation/core/commands';
 import type { CharacterInspectorProjection, CharacterRosterProjection, Query, QueryResult, WorldSummary } from '../simulation/core/queries';
-import type { WorldEvent, WorldState } from '../simulation/core/types';
+import { actorIdSchema, commandIdSchema, type WorldEvent, type WorldState } from '../simulation/core/types';
 import type { AdvanceRequest } from '../workers/engineClient';
 import type { ProgressMessage, ReadyMessage } from '../workers/protocol';
-import { validateM0Archive } from '../persistence/legacyM0';
 
 export interface EnginePort {
   initNew(seed: string): Promise<ReadyMessage>;
@@ -26,6 +32,8 @@ export interface EnginePort {
     onProgress?: (progress: ProgressMessage) => void,
   ): Promise<CommandResult>;
   cancel(commandId: string): void;
+  /** Applies one typed non-advance M2 command (focus, birth, teaching start). */
+  command(command: Command): Promise<CommandResult>;
   query(requestId: string, query: Query): Promise<QueryResult>;
   dispose(): void;
 }
@@ -42,10 +50,54 @@ export interface ProgressView {
   readonly totalMonths: number;
 }
 
+export interface PersistenceFailureResult {
+  readonly status: 'rejected';
+  readonly code: 'PERSISTENCE_FAILED';
+  readonly commandId: string | null;
+  readonly revision: number;
+  readonly message: string;
+  readonly monthsCompleted?: number;
+  readonly monthsRequested?: number;
+}
+
+/**
+ * Plain-string prompts from the debug form. The controller parses the actor
+ * ids at its boundary before building a typed command envelope.
+ */
+export interface BirthPrompt {
+  readonly templateId: string;
+  readonly locationId: string;
+  readonly biologicalParentIds: readonly string[];
+  readonly socialParentIds: readonly string[];
+}
+
+export interface TeachingPrompt {
+  readonly teacherId: string;
+  readonly learnerId: string;
+  readonly skillId: string;
+}
+
+/**
+ * An advance paused by an important event. It keeps the request identity and
+ * the authoritative revision so Resume continues from the next uncommitted
+ * month instead of retrying the committed death month.
+ */
+export interface PendingAdvance {
+  readonly baseCommandId: string;
+  readonly actorId: string;
+  readonly monthsRequested: number;
+  readonly monthsCompleted: number;
+  readonly revision: number;
+  readonly pauseReason: 'FOCUSED_CHARACTER_DIED';
+  readonly eventId: string;
+}
+
 export interface DiagnosticState {
   readonly busy: boolean;
   readonly activeCommandId: string | null;
   readonly progress: ProgressView | null;
+  readonly pendingAdvance: PendingAdvance | null;
+  readonly lastPersistenceFailure: PersistenceFailureResult | null;
   readonly summary: WorldSummary | null;
   readonly events: readonly WorldEvent[];
   readonly savedWorlds: readonly WorldListItem[];
@@ -79,6 +131,8 @@ const INITIAL_STATE: DiagnosticState = {
   busy: false,
   activeCommandId: null,
   progress: null,
+  pendingAdvance: null,
+  lastPersistenceFailure: null,
   summary: null,
   events: [],
   savedWorlds: [],
@@ -94,10 +148,27 @@ const INITIAL_STATE: DiagnosticState = {
   lockState: 'none',
 };
 
+interface AdvanceRun {
+  readonly summary: WorldSummary;
+  readonly baseCommandId: string;
+  readonly actorId: string;
+  readonly totalMonths: number;
+  readonly completed: number;
+  readonly revision: number;
+}
+
 function describeError(error: unknown): string {
   if (error instanceof ArchiveError) return `${error.code}: ${error.message}`;
+  if (error instanceof PortableImportConflictError) return `${error.code}: ${error.message}`;
   if (error instanceof Error) return error.message;
   return String(error);
+}
+
+class DurableSaveError extends Error {
+  constructor(cause: unknown) {
+    super(describeError(cause), { cause });
+    this.name = 'DurableSaveError';
+  }
 }
 
 /**
@@ -132,6 +203,21 @@ function isCharacterRoster(result: QueryResult): result is Extract<QueryResult, 
 
 function isCharacterInspector(result: QueryResult): result is Extract<QueryResult, { kind: 'character_inspector' }> {
   return result.kind === 'character_inspector';
+}
+
+/**
+ * Mirrors the engine's inspector filter for archived events, which the worker
+ * cannot see: version-2 events name participants explicitly, while migrated
+ * version-1 events only carry the character id in their payload.
+ */
+function eventNamesCharacter(event: WorldEvent, characterId: string): boolean {
+  const participants = (event as { participants?: readonly string[] }).participants;
+  if (participants?.includes(characterId)) return true;
+  const payload = event.payload as Record<string, unknown>;
+  for (const field of ['characterId', 'childId', 'teacherId', 'learnerId', 'fromId', 'toId', 'previousId', 'currentId']) {
+    if (payload[field] === characterId) return true;
+  }
+  return false;
 }
 
 /**
@@ -188,6 +274,7 @@ export class DiagnosticApp {
       return;
     }
     await this.run(async () => {
+      this.update({ pendingAdvance: null });
       const ready = await this.client.initNew(seed);
       await this.claimWorld(ready.worldId);
       await this.syncPersistedRevision(ready.worldId);
@@ -203,6 +290,7 @@ export class DiagnosticApp {
 
   async loadWorld(worldId: string): Promise<void> {
     await this.run(async () => {
+      this.update({ pendingAdvance: null });
       const result = await this.store.load(worldId);
       switch (result.status) {
         case 'loaded':
@@ -231,7 +319,7 @@ export class DiagnosticApp {
           this.setStatus('bad', `Save is corrupt: ${result.problems.join('; ')}`);
           return;
         case 'incompatible':
-          this.setStatus('warn', `This save uses engine ${result.storedEngineVersion}, schema ${result.storedSchemaVersion}. Export its legacy backup or migrate it to M1.`);
+          this.setStatus('warn', `This save uses engine ${result.storedEngineVersion}, schema ${result.storedSchemaVersion}. Export its legacy backup or migrate it to M2.`);
           return;
         case 'empty':
           this.setStatus('warn', `No local save exists for ${worldId}.`);
@@ -241,6 +329,14 @@ export class DiagnosticApp {
   }
 
   async advance(monthsInput: number): Promise<void> {
+    const pending = this.state.pendingAdvance;
+    if (pending) {
+      this.setStatus(
+        'warn',
+        `Advance is paused at ${pending.pauseReason} after ${pending.monthsCompleted} of ${pending.monthsRequested} months. Choose Resume to continue the paused request.`,
+      );
+      return;
+    }
     if (this.state.readOnly) {
       this.setStatus('warn', this.readOnlyWarning('Advancing'));
       return;
@@ -258,83 +354,182 @@ export class DiagnosticApp {
       const summary = this.state.summary as WorldSummary;
       const totalMonths = monthsInput;
       const baseCommandId = this.nextCommandId(summary, totalMonths);
-      this.cancelRequested = false;
-      this.update({
-        activeCommandId: baseCommandId,
-        progress: { completedMonths: 0, totalMonths },
+      this.update({ pendingAdvance: null });
+      await this.advanceFrom({
+        summary,
+        baseCommandId,
+        actorId: summary.controllerId,
+        totalMonths,
+        completed: 0,
+        revision: summary.revision,
       });
+    });
+  }
 
-      let completed = 0;
-      let cancelled = false;
-      let revision = summary.revision;
+  /**
+   * Continues a paused advance only when the user asks. It reuses the paused
+   * request identity, starts at the first uncommitted month and passes the
+   * interrupted revision as the authoritative precondition, so the engine
+   * never retries the committed death month.
+   */
+  async resumeAdvance(): Promise<void> {
+    const pending = this.state.pendingAdvance;
+    if (!pending) {
+      this.setStatus('warn', 'No paused advance to resume.');
+      return;
+    }
+    if (this.state.readOnly) {
+      this.setStatus('warn', this.readOnlyWarning('Resuming'));
+      return;
+    }
+    const summary = this.state.summary;
+    if (!summary) {
+      this.setStatus('warn', 'Create or load a world before resuming.');
+      return;
+    }
+    await this.run(async () => {
+      const current = this.state.pendingAdvance;
+      if (!current) return;
+      this.update({ pendingAdvance: null });
+      if (current.monthsCompleted >= current.monthsRequested) return;
+      await this.advanceFrom({
+        summary,
+        baseCommandId: current.baseCommandId,
+        actorId: current.actorId,
+        totalMonths: current.monthsRequested,
+        completed: current.monthsCompleted,
+        revision: current.revision,
+      });
+    });
+  }
 
-      while (completed < totalMonths) {
-        if (this.cancelRequested) {
-          cancelled = true;
-          break;
-        }
-        const commandId = `${baseCommandId}#${completed}`;
-        this.update({ activeCommandId: commandId });
-        let result: CommandResult;
-        try {
-          result = await this.client.advance({
-            commandId,
-            actorId: summary.controllerId,
-            expectedRevision: revision,
-            months: 1,
-          });
-        } catch (error) {
-          throw new Error(
-            `${describeError(error)} (${failureContext('simulation', summary.seed, revision, commandId)})`,
-            { cause: error },
-          );
-        }
+  /**
+   * One committed month per request. An important event stops the run after
+   * saving its month, and only an explicit `resumeAdvance` continues it.
+   */
+  private async advanceFrom(run: AdvanceRun): Promise<void> {
+    const { summary, baseCommandId, actorId, totalMonths } = run;
+    let completed = run.completed;
+    let revision = run.revision;
+    let cancelled = false;
+    let paused: { eventId: string } | null = null;
+    this.cancelRequested = false;
+    this.update({
+      activeCommandId: baseCommandId,
+      progress: { completedMonths: completed, totalMonths },
+    });
 
-        if (result.status === 'rejected') {
-          await this.refreshWorld();
-          this.reportCommandResult(
-            result,
-            failureContext('simulation', summary.seed, revision, result.commandId),
+    while (completed < totalMonths) {
+      if (this.cancelRequested) {
+        cancelled = true;
+        break;
+      }
+      const commandId = `${baseCommandId}#${completed}`;
+      this.update({ activeCommandId: commandId });
+      let result: CommandResult;
+      try {
+        result = await this.client.advance({
+          commandId,
+          actorId,
+          expectedRevision: revision,
+          months: 1,
+          interruptionPolicy: 'important-events',
+        });
+      } catch (error) {
+        throw new Error(
+          `${describeError(error)} (${failureContext('simulation', summary.seed, revision, commandId)})`,
+          { cause: error },
+        );
+      }
+
+      if (result.status === 'rejected') {
+        this.update({ pendingAdvance: null });
+        await this.refreshWorld();
+        this.reportCommandResult(
+          result,
+          failureContext('simulation', summary.seed, revision, result.commandId),
+        );
+        return;
+      }
+      if (result.status === 'cancelled') {
+        cancelled = true;
+        this.update({ pendingAdvance: null });
+        break;
+      }
+
+      completed += 1;
+      revision = result.revision;
+
+      // A month is not real to the user until it is durable. Publish the
+      // progress only after this revision has been stored, and stop before
+      // the next month when the store rejects the write.
+      try {
+        await this.saveSnapshot('auto');
+      } catch (error) {
+        // Report the month this save attempted, not the durable head that
+        // recovery will restore afterwards.
+        const context = failureContext('persistence', summary.seed, revision, commandId);
+        this.update({ pendingAdvance: null });
+        if (!(await this.restoreDurableHead(summary))) return;
+        if (error instanceof SaveConflictError) {
+          this.setStatus(
+            'warn',
+            `Autosave conflict: ${error.message}. Load the newer save before continuing. (${context})`,
           );
           return;
         }
-        if (result.status === 'cancelled') {
-          cancelled = true;
-          break;
-        }
-
-        completed += 1;
-        revision = result.revision;
-
-        // A month is not real to the user until it is durable. Publish the
-        // progress only after this revision has been stored, and stop before
-        // the next month when the store rejects the write.
-        try {
-          await this.saveSnapshot('auto');
-        } catch (error) {
-          // Report the month this save attempted, not the durable head that
-          // recovery will restore afterwards.
-          const context = failureContext('persistence', summary.seed, revision, commandId);
-          await this.restoreDurableHead(summary);
-          if (error instanceof SaveConflictError) {
-            this.setStatus(
-              'warn',
-              `Autosave conflict: ${error.message}. Load the newer save before continuing. (${context})`,
-            );
-            return;
-          }
-          throw new Error(`${describeError(error)} (${context})`, { cause: error });
-        }
-        this.update({ progress: { completedMonths: completed, totalMonths } });
-      }
-
-      await this.refreshWorld();
-      if (cancelled) {
-        this.setStatus('warn', `Cancelled after ${completed} of ${totalMonths} months.`);
+        if (!(error instanceof DurableSaveError)) throw error;
+        const message = describeError(error);
+        const durableRevision = result.revision - 1;
+        const failure: PersistenceFailureResult = {
+          status: 'rejected',
+          code: 'PERSISTENCE_FAILED',
+          commandId,
+          revision: durableRevision,
+          monthsCompleted: completed - 1,
+          monthsRequested: totalMonths,
+          message,
+        };
+        this.update({ lastPersistenceFailure: failure });
+        this.setStatus(
+          'bad',
+          `PERSISTENCE_FAILED after ${failure.monthsCompleted} of ${totalMonths} months: ${message} (revision=${revision}; ${context})`,
+        );
         return;
       }
-      this.setStatus('ok', `Advanced ${completed} months.`);
-    });
+      this.update({ progress: { completedMonths: completed, totalMonths } });
+
+      if (result.status === 'interrupted') {
+        paused = { eventId: result.eventId };
+        break;
+      }
+    }
+
+    await this.refreshWorld();
+    if (paused) {
+      this.update({
+        pendingAdvance: {
+          baseCommandId,
+          actorId,
+          monthsRequested: totalMonths,
+          monthsCompleted: completed,
+          revision,
+          pauseReason: 'FOCUSED_CHARACTER_DIED',
+          eventId: paused.eventId,
+        },
+      });
+      this.setStatus(
+        'warn',
+        `Paused: FOCUSED_CHARACTER_DIED after ${completed} of ${totalMonths} months. Resume to continue.`,
+      );
+      return;
+    }
+    if (cancelled) {
+      this.setStatus('warn', `Cancelled after ${completed} of ${totalMonths} months.`);
+      return;
+    }
+    this.update({ pendingAdvance: null });
+    this.setStatus('ok', `Advanced ${completed} months.`);
   }
 
   cancelActive(): void {
@@ -348,6 +543,152 @@ export class DiagnosticApp {
     this.setStatus('warn', 'Cancellation requested at the next committed month.');
   }
 
+  /** Selects the living NPC under observation, or clears focus to observer mode. */
+  async setFocus(characterId: string | null): Promise<void> {
+    if (!this.m2WriteGuard('Focus changes')) return;
+    await this.run(async () => {
+      const summary = this.state.summary as WorldSummary;
+      const command: Command = {
+        commandId: commandIdSchema.parse(this.nextM2CommandId(summary, 'set-focus')),
+        actorId: actorIdSchema.parse(summary.controllerId),
+        expectedRevision: summary.revision,
+        kind: 'set_focus',
+        payload: { characterId: characterId === null ? null : actorIdSchema.parse(characterId) },
+      };
+      await this.applyNonMonthCommand(
+        summary,
+        command,
+        characterId === null ? 'Returned to observer mode.' : `Focused ${characterId}.`,
+      );
+    });
+  }
+
+  /** Creates an explicitly requested child through the deterministic M2 birth command. */
+  async createBirth(prompt: BirthPrompt): Promise<void> {
+    if (!this.m2WriteGuard('Explicit births')) return;
+    await this.run(async () => {
+      const summary = this.state.summary as WorldSummary;
+      const command: Command = {
+        commandId: commandIdSchema.parse(this.nextM2CommandId(summary, 'create-birth')),
+        actorId: actorIdSchema.parse(summary.controllerId),
+        expectedRevision: summary.revision,
+        kind: 'create_birth',
+        payload: {
+          templateId: prompt.templateId,
+          locationId: prompt.locationId,
+          biologicalParentIds: prompt.biologicalParentIds.map((id) => actorIdSchema.parse(id)),
+          socialParentIds: prompt.socialParentIds.map((id) => actorIdSchema.parse(id)),
+        },
+      };
+      await this.applyNonMonthCommand(summary, command, `Created a child from ${prompt.templateId}.`);
+    });
+  }
+
+  /** Starts one paired teaching activity through the deterministic M2 command. */
+  async startTeaching(prompt: TeachingPrompt): Promise<void> {
+    if (!this.m2WriteGuard('Teaching')) return;
+    await this.run(async () => {
+      const summary = this.state.summary as WorldSummary;
+      const command: Command = {
+        commandId: commandIdSchema.parse(this.nextM2CommandId(summary, 'start-teaching')),
+        actorId: actorIdSchema.parse(summary.controllerId),
+        expectedRevision: summary.revision,
+        kind: 'start_teaching',
+        payload: {
+          teacherId: actorIdSchema.parse(prompt.teacherId),
+          learnerId: actorIdSchema.parse(prompt.learnerId),
+          skillId: prompt.skillId,
+        },
+      };
+      await this.applyNonMonthCommand(
+        summary,
+        command,
+        `Started teaching ${prompt.skillId} from ${prompt.teacherId} to ${prompt.learnerId}.`,
+      );
+    });
+  }
+
+  private m2WriteGuard(action: string): boolean {
+    if (this.state.readOnly) {
+      this.setStatus('warn', this.readOnlyWarning(action));
+      return false;
+    }
+    if (!this.state.summary) {
+      this.setStatus('warn', 'Create or load a world before using the scenario controls.');
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * A non-month command is only real to the user once it is durable. The new
+   * head is stored before the world summary is refreshed, and a failed save
+   * restores the previous durable head instead of showing an unsaved change.
+   */
+  private async applyNonMonthCommand(
+    summary: WorldSummary,
+    command: Command,
+    successText: string,
+  ): Promise<void> {
+    let result: CommandResult;
+    try {
+      result = await this.client.command(command);
+    } catch (error) {
+      throw new Error(
+        `${describeError(error)} (${failureContext('simulation', summary.seed, summary.revision, command.commandId)})`,
+        { cause: error },
+      );
+    }
+
+    if (result.status === 'rejected') {
+      await this.refreshWorld();
+      this.setStatus(
+        'bad',
+        `${result.code}: ${result.message} (${failureContext('simulation', summary.seed, summary.revision, command.commandId)})`,
+      );
+      return;
+    }
+    if (result.status === 'duplicate') {
+      await this.refreshWorld();
+      this.setStatus('warn', `Command already applied; revision stays at ${result.revision}.`);
+      return;
+    }
+    if (result.status !== 'applied') {
+      await this.refreshWorld();
+      this.setStatus('warn', `Unexpected ${result.status} result for ${command.kind}.`);
+      return;
+    }
+
+    try {
+      await this.saveSnapshot('auto');
+    } catch (error) {
+      const context = failureContext('persistence', summary.seed, result.revision, command.commandId);
+      if (!(await this.restoreDurableHead(summary))) return;
+      if (error instanceof SaveConflictError) {
+        this.setStatus(
+          'warn',
+          `Autosave conflict: ${error.message}. Load the newer save before continuing. (${context})`,
+        );
+        return;
+      }
+      if (!(error instanceof DurableSaveError)) throw error;
+      const message = describeError(error);
+      const failure: PersistenceFailureResult = {
+        status: 'rejected',
+        code: 'PERSISTENCE_FAILED',
+        commandId: command.commandId,
+        revision: summary.revision,
+        message,
+      };
+      this.update({ lastPersistenceFailure: failure });
+      this.setStatus('bad', `PERSISTENCE_FAILED: ${message} (revision=${result.revision}; ${context})`);
+      return;
+    }
+
+    await this.refreshWorld();
+    this.setStatus('ok', successText);
+  }
+
   async saveWorld(): Promise<void> {
     if (this.state.readOnly) {
       this.setStatus('warn', this.readOnlyWarning('Saving'));
@@ -358,7 +699,27 @@ export class DiagnosticApp {
       return;
     }
     await this.run(async () => {
-      await this.saveSnapshot('manual');
+      const summary = this.state.summary as WorldSummary;
+      try {
+        await this.saveSnapshot('manual');
+      } catch (error) {
+        if (error instanceof SaveConflictError) {
+          this.setStatus('bad', `Save conflict: ${error.message}`);
+          return;
+        }
+        if (!(error instanceof DurableSaveError)) throw error;
+        if (!(await this.restoreDurableHead(summary))) return;
+        const message = describeError(error);
+        const failure: PersistenceFailureResult = {
+          status: 'rejected',
+          code: 'PERSISTENCE_FAILED',
+          commandId: null,
+          revision: summary.revision,
+          message,
+        };
+        this.update({ lastPersistenceFailure: failure });
+        this.setStatus('bad', `PERSISTENCE_FAILED: ${message} (revision=${summary.revision}; subsystem=persistence)`);
+      }
     });
   }
 
@@ -370,9 +731,20 @@ export class DiagnosticApp {
     return await this.run(async () => {
       const snapshot = await this.client.query(this.nextRequestId(), { kind: 'snapshot' });
       if (!isSnapshot(snapshot)) throw new Error('Worker returned an unexpected snapshot result');
-      const text = serializeArchive(createArchive(snapshot.value.state, this.now()));
+      const state = snapshot.value.state;
+      // Export always carries the complete durable history, not just the rolling
+      // 1,000-event window. A world that was never saved has no durable archive
+      // yet; its state window is the complete history because a fresh M2 world
+      // retains fewer than the rolling cap.
+      const archived = await this.store.readArchivedObjectiveEvents?.(state.worldId);
+      const durableEvents =
+        archived === undefined || (archived.length === 0 && state.eventSequence > 0)
+          ? state.events
+          : archived;
+      const archive = createPortableArchive(state, this.now(), durableEvents);
+      const text = serializePortableArchive(archive);
       this.update({ lastExportText: text });
-      this.setStatus('ok', `Exported revision ${snapshot.value.state.revision}.`);
+      this.setStatus('ok', `Exported revision ${state.revision}.`);
       return text;
     });
   }
@@ -398,17 +770,85 @@ export class DiagnosticApp {
   async importWorld(text: string): Promise<void> {
     await this.run(async () => {
       let state: WorldState;
+      let objectiveEvents: readonly WorldEvent[];
       try {
-        state = parseArchive(text);
+        const portable = parsePortableArchive(text);
+        state = portable.state;
+        objectiveEvents = portable.objectiveEvents;
       } catch (error) {
-        let raw: unknown;
-        try { raw = JSON.parse(text); } catch { throw error; }
-        const legacy = validateM0Archive(raw);
+        // A too-large or non-JSON import is refused before any parse fallback.
+        if (
+          error instanceof ArchiveError &&
+          (error.code === 'IMPORT_TOO_LARGE' || error.code === 'IMPORT_INVALID_JSON')
+        ) {
+          throw error;
+        }
+        // Legacy M0/M1 saves have no M2 objectiveHistory; classify them through
+        // their frozen validators instead of pretending they are incomplete M2
+        // exports. A malformed M2 save keeps its original diagnostic.
+        let legacy;
+        try {
+          legacy = validateLegacyArchive(JSON.parse(text));
+        } catch {
+          throw error;
+        }
         this.update({ pendingLegacyArchiveText: text });
-        this.setStatus('warn', `Validated M0 archive from engine ${legacy.engineVersion}. Choose “Migrate imported archive” to create a new M1 timeline.`);
+        this.setStatus('warn', `Validated ${legacy.format.toUpperCase()} archive from engine ${legacy.archive.engineVersion}. Choose “Migrate imported archive” to create a new M2 timeline.`);
         return;
       }
+
+      // The engine adopts the imported world only after the state and its whole
+      // durable history commit together. A conflicting existing world rejects
+      // here and nothing in the active session changes.
+      const install = this.store.installPortableWorld;
+      if (!install) throw new Error('This save store cannot install a portable archive');
+      const previousWorldId = this.state.summary?.worldId;
       await this.claimWorld(state.worldId);
+      const targetLockState = this.state.lockState;
+      const lockNotice = this.lockNotice();
+      if (lockNotice) {
+        const importedTimelineNotice = targetLockState === 'locked'
+          ? 'The imported timeline is read-only because another tab owns it.'
+          : 'The imported timeline cannot be safely written because timeline locking is unavailable.';
+        if (previousWorldId && previousWorldId !== state.worldId) {
+          await this.claimWorld(previousWorldId);
+          if (this.state.lockState !== 'owned') {
+            this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} Previous world lock restoration failed (${this.state.lockState}); the active world is read-only.`);
+            return;
+          }
+          this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} The previous world remains writable.`);
+          return;
+        } else if (!previousWorldId) {
+          this.worldLock?.release();
+          this.update({ lockState: 'none', readOnly: false });
+          this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} No world was changed.`);
+          return;
+        }
+        this.setStatus('warn', `Import cancelled: ${importedTimelineNotice} The active world remains read-only.`);
+        return;
+      }
+
+      let installed: Awaited<ReturnType<NonNullable<typeof install>>>;
+      try {
+        installed = await install.call(this.store, state, objectiveEvents);
+      } catch (error) {
+        if (previousWorldId && previousWorldId !== state.worldId) {
+          await this.claimWorld(previousWorldId);
+          if (this.state.lockState !== 'owned') {
+            throw new Error(
+              `${describeError(error)}. Previous world lock restoration failed (${this.state.lockState}); the active world is read-only.`,
+              { cause: error },
+            );
+          }
+        } else if (!previousWorldId) {
+          this.worldLock?.release();
+          this.update({ lockState: 'none', readOnly: false });
+        }
+        throw error;
+      }
+
+      this.update({ pendingAdvance: null });
+      this.persistedRevisions.set(state.worldId, installed.revision);
       await this.client.initLoaded(state);
       await this.syncPersistedRevision(state.worldId);
       await this.refreshWorld();
@@ -425,7 +865,11 @@ export class DiagnosticApp {
     try {
       const result = await this.client.query(this.nextRequestId(), { kind: 'character_inspector', payload: { characterId } });
       if (!isCharacterInspector(result) || 'error' in result.value) throw new Error('Character inspector could not load this character.');
-      this.update({ selectedCharacterId: characterId, characterInspector: result.value });
+      const worldId = this.state.summary?.worldId;
+      const inspector = worldId === undefined
+        ? result.value
+        : await this.withArchivedHistory(worldId, result.value);
+      this.update({ selectedCharacterId: characterId, characterInspector: inspector });
     } catch (error) {
       this.setStatus('bad', describeError(error));
     }
@@ -435,7 +879,7 @@ export class DiagnosticApp {
     try {
       const text = await this.store.exportLegacyArchive(worldId);
       this.update({ lastExportText: text });
-      this.setStatus('ok', `Exported original M0 archive for ${worldId}.`);
+      this.setStatus('ok', `Exported original legacy archive for ${worldId}.`);
       return text;
     } catch (error) {
       this.setStatus('bad', describeError(error));
@@ -485,12 +929,13 @@ export class DiagnosticApp {
         migrated = await this.store.migrateLegacyWorld(worldId);
       } catch (error) {
         if (error instanceof Error && /Migration conflict/i.test(error.message)) {
-          this.setStatus('warn', 'A different M1 world already uses this identity; the M0 source is preserved.');
+          this.setStatus('warn', 'A different legacy world already uses this identity; the source is preserved.');
           return;
         }
         throw error;
       }
       await this.claimWorld(migrated.worldId);
+      this.update({ pendingAdvance: null });
       this.persistedRevisions.set(migrated.worldId, migrated.state.revision);
       await this.client.initLoaded(migrated.state);
       await this.refreshWorld();
@@ -507,12 +952,13 @@ export class DiagnosticApp {
     await this.run(async () => {
       const migrated = await this.store.migrateLegacyArchive(text);
       await this.claimWorld(migrated.worldId);
+      this.update({ pendingAdvance: null });
       this.persistedRevisions.set(migrated.worldId, migrated.state.revision);
       await this.client.initLoaded(migrated.state);
       await this.refreshWorld();
       await this.syncPersistedRevision(migrated.worldId);
       this.update({ pendingLegacyArchiveText: null });
-      this.setStatus('ok', `Migrated imported M0 world to ${migrated.worldId}.`);
+      this.setStatus('ok', `Migrated imported legacy world to ${migrated.worldId}.`);
     });
   }
 
@@ -526,7 +972,7 @@ export class DiagnosticApp {
       this.setStatus('warn', 'Another action is still running.');
       return undefined;
     }
-    this.update({ busy: true });
+    this.update({ busy: true, lastPersistenceFailure: null });
     try {
       return await task();
     } catch (error) {
@@ -553,21 +999,63 @@ export class DiagnosticApp {
     let characterInspector: CharacterInspectorProjection | null = null;
     if (selectedCharacterId) {
       const inspector = await this.client.query(this.nextRequestId(), { kind: 'character_inspector', payload: { characterId: selectedCharacterId } });
-      if (isCharacterInspector(inspector) && !('error' in inspector.value)) characterInspector = inspector.value;
+      if (isCharacterInspector(inspector) && !('error' in inspector.value)) {
+        characterInspector = await this.withArchivedHistory(summary.value.worldId, inspector.value);
+      }
     }
     this.update({ summary: summary.value, events: events.value, characterRoster: roster.value, selectedCharacterId, characterInspector });
+  }
+
+  /**
+   * The inspector's durable history. The rolling state window only retains the
+   * newest 1,000 events, so events it already evicted are merged back from the
+   * archive. Both sources are filtered to this character, deduplicated by
+   * event id and ordered by sequence ascending.
+   */
+  private async withArchivedHistory(
+    worldId: string,
+    projection: CharacterInspectorProjection,
+  ): Promise<CharacterInspectorProjection> {
+    let archived: readonly WorldEvent[] = [];
+    try {
+      archived = (await this.store.readArchivedObjectiveEvents?.(worldId)) ?? [];
+    } catch (error) {
+      this.note('warn', `Archived history is unavailable: ${describeError(error)}`);
+    }
+    const characterId = projection.character.characterId;
+    const byId = new Map<string, WorldEvent>();
+    for (const event of archived) {
+      if (eventNamesCharacter(event, characterId)) byId.set(event.id, event);
+    }
+    for (const event of projection.history) {
+      if (eventNamesCharacter(event, characterId)) byId.set(event.id, event);
+    }
+    return {
+      ...projection,
+      history: [...byId.values()].sort((left, right) => left.sequence - right.sequence),
+    };
   }
 
   private async saveSnapshot(mode: 'manual' | 'auto'): Promise<void> {
     const snapshot = await this.client.query(this.nextRequestId(), { kind: 'snapshot' });
     if (!isSnapshot(snapshot)) throw new Error('Worker returned an unexpected snapshot result');
     const state = snapshot.value.state;
-    const outcome = await this.store.save(state, {
-      expectedPreviousRevision: this.persistedRevisions.get(state.worldId) ?? null,
-    });
+    let outcome: SaveOutcome;
+    try {
+      outcome = await this.store.save(state, {
+        expectedPreviousRevision: this.persistedRevisions.get(state.worldId) ?? null,
+      });
+    } catch (error) {
+      if (error instanceof SaveConflictError) throw error;
+      throw new DurableSaveError(error);
+    }
     this.persistedRevisions.set(state.worldId, outcome.revision);
-    const savedWorlds = await this.store.listWorlds();
-    await this.updateSavedWorlds(savedWorlds);
+    try {
+      const savedWorlds = await this.store.listWorlds();
+      await this.updateSavedWorlds(savedWorlds);
+    } catch (error) {
+      this.note('warn', `Could not refresh saved worlds after saving: ${describeError(error)}`);
+    }
     if (mode === 'manual') {
       this.setStatus(
         'ok',
@@ -583,23 +1071,36 @@ export class DiagnosticApp {
    * the UI never shows a revision that storage did not accept. If nothing was
    * ever stored, the same deterministic seed restarts at revision 0.
    */
-  private async restoreDurableHead(summary: WorldSummary): Promise<void> {
-    let restored = false;
+  private async restoreDurableHead(summary: WorldSummary): Promise<boolean> {
     try {
       const result = await this.store.load(summary.worldId);
       if (result.status === 'loaded' || result.status === 'recovered') {
         this.persistedRevisions.set(summary.worldId, result.revision);
         await this.client.initLoaded(result.state);
-        restored = true;
+      } else if (result.status === 'empty') {
+        await this.client.initNew(summary.seed);
+        await this.syncPersistedRevision(summary.worldId);
+      } else {
+        const reason = result.status === 'corrupt'
+          ? result.problems.join('; ')
+          : `incompatible engine ${result.storedEngineVersion}, schema ${result.storedSchemaVersion}`;
+        throw new Error(reason);
       }
-    } catch {
-      restored = false;
+      await this.refreshWorld();
+      return true;
+    } catch (error) {
+      this.update({
+        summary: null,
+        events: [],
+        characterRoster: null,
+        characterInspector: null,
+        selectedCharacterId: null,
+        pendingAdvance: null,
+        lastPersistenceFailure: null,
+      });
+      this.setStatus('bad', `RECOVERY_FAILED: could not verify the durable head; the active world is blocked. ${describeError(error)}. Reload or switch worlds.`);
+      return false;
     }
-    if (!restored) {
-      await this.client.initNew(summary.seed);
-      await this.syncPersistedRevision(summary.worldId);
-    }
-    await this.refreshWorld();
   }
 
   private async claimWorld(worldId: string): Promise<void> {
@@ -637,7 +1138,7 @@ export class DiagnosticApp {
   private async updateSavedWorlds(savedWorlds: WorldListItem[]): Promise<void> {
     const migrationAvailability: Record<string, 'available' | 'locked' | 'unavailable' | 'target_conflict'> = {};
     for (const world of savedWorlds) {
-      if (world.compatibility !== 'incompatible' || world.legacyM0 === false) continue;
+      if (world.compatibility !== 'incompatible' || (world.legacyM0 !== true && world.legacyM1 !== true)) continue;
       const inspection = await this.store.inspectLegacyMigration?.(world.worldId);
       if (inspection === 'target_conflict') {
         migrationAvailability[world.worldId] = 'target_conflict';
@@ -724,6 +1225,15 @@ export class DiagnosticApp {
    */
   private nextCommandId(summary: WorldSummary, months: number): string {
     return `ui-${summary.worldId}-${summary.revision}-${months}`;
+  }
+
+  /**
+   * A scenario command id is derived from the world, the authoritative
+   * revision and its kind, so an identical retry from the same revision
+   * deduplicates while a committed command always takes a fresh id.
+   */
+  private nextM2CommandId(summary: WorldSummary, kind: 'set-focus' | 'create-birth' | 'start-teaching'): string {
+    return `ui-${summary.worldId}-${summary.revision}-${kind}`;
   }
 
   private nextRequestId(): string {

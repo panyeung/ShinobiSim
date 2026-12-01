@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { deepFreeze } from './freeze';
 import { hashCanonical } from './hash';
+import { M2_RULES_BASELINE } from './m2Rules';
 
 export type JsonValue =
   | string
@@ -78,7 +79,56 @@ const characterDataSchema = z.object({
   aptitudeRangeBP: z.tuple([z.number().int().min(5000).max(15000), z.number().int().min(5000).max(15000)]),
   attributeRanges: z.record(z.string().min(1), z.tuple([z.number().int().min(0).max(10000), z.number().int().min(0).max(10000)])),
   goalTemplateIds: z.array(z.string().min(1)).min(2).max(8),
+  /**
+   * Optional per-skill XP for the initial roster only. Birth commands always
+   * initialize registered skills at zero XP and ignore this map.
+   */
+  initialSkillXP: z.record(z.string().min(1), z.number().int().min(0).max(1_000_000_000)).optional(),
 }).strict();
+
+const mortalityBandSchema = z.object({
+  maxAgeMonthsExclusive: z.number().int().min(1).max(100_000).nullable(),
+  hazardBP: z.number().int().min(0).max(10_000),
+}).strict();
+
+/** Strict shape of the versioned `core:m2-rules` content entry. */
+export const m2RulesDataSchema = z.object({
+  minBiologicalParentAgeMonths: z.number().int().min(0).max(1200),
+  mutationNumerator: z.number().int().min(0),
+  mutationDenominator: z.number().int().min(1),
+  mutationDeltaMin: z.number().int(),
+  mutationDeltaMax: z.number().int(),
+  teachingDurationMonths: z.number().int().min(1).max(600),
+  teacherMinXp: z.number().int().min(0).max(1_000_000_000),
+  teachingXpMultiplierBP: z.number().int().min(0),
+  completionLearnerToTeacherTrustDelta: z.number().int().min(-10_000).max(10_000),
+  completionLearnerToTeacherObligationDelta: z.number().int().min(-10_000).max(10_000),
+  completionTeacherToLearnerAffectionDelta: z.number().int().min(-10_000).max(10_000),
+  interruptionSurvivorToDeceasedTrustDelta: z.number().int().min(-10_000).max(10_000),
+  mortalityBands: z.array(mortalityBandSchema).min(1),
+}).strict().refine(
+  (rules) => rules.mutationDeltaMin <= rules.mutationDeltaMax,
+  'mutation delta minimum must not exceed its maximum',
+).refine(
+  (rules) => rules.mutationNumerator <= rules.mutationDenominator,
+  'mutation numerator must not exceed its denominator',
+).refine(
+  (rules) => {
+    const finiteCutoffs = rules.mortalityBands
+      .map((band) => band.maxAgeMonthsExclusive)
+      .filter((cutoff): cutoff is number => cutoff !== null);
+    return finiteCutoffs.every((cutoff, index) => index === 0 || finiteCutoffs[index - 1]! < cutoff);
+  },
+  'mortality band finite cutoffs must be strictly ascending',
+).refine(
+  (rules) => {
+    const openEndedIndexes = rules.mortalityBands
+      .map((band, index) => (band.maxAgeMonthsExclusive === null ? index : -1))
+      .filter((index) => index !== -1);
+    return openEndedIndexes.length === 1 && openEndedIndexes[0] === rules.mortalityBands.length - 1;
+  },
+  'mortality bands must end with exactly one open-ended band',
+);
 
 export type M1Location = { locationId: string; displayKey: string };
 export type M1RouteEdge = { edgeId: string; fromLocationId: string; toLocationId: string; durationMonths: number };
@@ -92,12 +142,33 @@ export type M1CharacterTemplate = {
   aptitudeRangeBP: [number, number];
   attributeRanges: Record<string, [number, number]>;
   goalTemplateIds: string[];
+  initialSkillXP?: Record<string, number>;
+};
+export type M2Rules = {
+  readonly minBiologicalParentAgeMonths: number;
+  readonly mutationNumerator: number;
+  readonly mutationDenominator: number;
+  readonly mutationDeltaMin: number;
+  readonly mutationDeltaMax: number;
+  readonly teachingDurationMonths: number;
+  readonly teacherMinXp: number;
+  readonly teachingXpMultiplierBP: number;
+  readonly completionLearnerToTeacherTrustDelta: number;
+  readonly completionLearnerToTeacherObligationDelta: number;
+  readonly completionTeacherToLearnerAffectionDelta: number;
+  readonly interruptionSurvivorToDeceasedTrustDelta: number;
+  readonly mortalityBands: readonly {
+    readonly maxAgeMonthsExclusive: number | null;
+    readonly hazardBP: number;
+  }[];
 };
 export type M1Content = {
   locations: M1Location[];
   routeEdges: M1RouteEdge[];
   goalTemplates: M1GoalTemplate[];
   characterTemplates: M1CharacterTemplate[];
+  /** Validated `core:m2-rules`, or the authored baseline when absent. */
+  m2Rules: M2Rules;
 };
 
 const registriesByManifestHash = new Map<string, ContentRegistry>();
@@ -151,9 +222,8 @@ export const contentManifestSchema = z
 export type ContentManifest = z.infer<typeof contentManifestSchema>;
 
 /**
- * Immutable content definitions pinned into every world. M0 ships one empty
- * core pack; later milestones add data without letting imported content mutate
- * an authoritative world.
+ * Immutable content definitions pinned into every world. M2 pins its approved
+ * simulation rules in the core manifest so rule changes alter world identity.
  */
 export class ContentRegistry {
   private readonly byId: Map<string, ContentDefinition>;
@@ -229,6 +299,7 @@ export class ContentRegistry {
     const routeEdges: M1RouteEdge[] = [];
     const goalTemplates: M1GoalTemplate[] = [];
     const characterTemplates: M1CharacterTemplate[] = [];
+    let m2Rules: M2Rules | null = null;
 
     for (const definition of definitions) {
       if (definition.kind === 'location') {
@@ -242,6 +313,10 @@ export class ContentRegistry {
           : { templateGoalId: definition.id, ...parsed });
       } else if (definition.kind === 'character_template') {
         characterTemplates.push({ templateId: definition.id, ...characterDataSchema.parse(definition.data) });
+      } else if (definition.kind === 'm2_rules') {
+        if (m2Rules !== null) throw new Error('M2 content defines more than one m2_rules entry');
+        if (definition.id !== 'core:m2-rules') throw new Error(`M2 rules must use the core:m2-rules id, not ${definition.id}`);
+        m2Rules = m2RulesDataSchema.parse(definition.data);
       }
     }
 
@@ -295,6 +370,11 @@ export class ContentRegistry {
         return goal?.kind === 'improve_skill' ? [goal.skillId] : [];
       }));
       if (skills.size > 16) throw new Error(`Character ${character.templateId} has more than 16 skills`);
+      for (const skillId of Object.keys(character.initialSkillXP ?? {})) {
+        if (!skills.has(skillId)) {
+          throw new Error(`Character ${character.templateId} gives initial XP to unregistered skill ${skillId}`);
+        }
+      }
       for (const goalId of character.goalTemplateIds) {
         const goal = goalById.get(goalId)!;
         if (goal.kind === 'reach_location') {
@@ -311,7 +391,7 @@ export class ContentRegistry {
       }
     }
 
-    return { locations, routeEdges, goalTemplates, characterTemplates };
+    return { locations, routeEdges, goalTemplates, characterTemplates, m2Rules: m2Rules ?? M2_RULES_BASELINE };
   }
 }
 
@@ -322,8 +402,13 @@ export function findContentRegistry(manifestHash: string): ContentRegistry | und
 export const CORE_CONTENT_PACKS: readonly ContentPack[] = deepFreeze([
   {
     id: 'core',
-    version: '0.1.0',
-    definitions: [],
+    version: '0.3.0',
+    definitions: [{
+      id: 'core:m2-rules',
+      kind: 'm2_rules',
+      version: 'm2-rules-v1',
+      data: M2_RULES_BASELINE as unknown as JsonValue,
+    }],
   },
 ]) as readonly ContentPack[];
 

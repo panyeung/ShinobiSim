@@ -1,4 +1,4 @@
-import type { CommandResult } from '../simulation/core/commands';
+import type { Command, CommandResult } from '../simulation/core/commands';
 import type { Query, QueryResult } from '../simulation/core/queries';
 import type { WorldState } from '../simulation/core/types';
 import type {
@@ -14,6 +14,11 @@ export interface AdvanceRequest {
   readonly actorId: string;
   readonly expectedRevision: number;
   readonly months: number;
+  /**
+   * Defaults to `none` so existing callers keep uninterrupted advances.
+   * `important-events` commits the focused death month and pauses.
+   */
+  readonly interruptionPolicy?: 'none' | 'important-events';
 }
 
 export interface WorkerPort {
@@ -108,7 +113,10 @@ export class EngineClient {
           actorId: request.actorId,
           expectedRevision: request.expectedRevision,
           kind: 'advance',
-          payload: { months: request.months, interruptionPolicy: 'none' },
+          payload: {
+            months: request.months,
+            interruptionPolicy: request.interruptionPolicy ?? 'none',
+          },
         },
       });
     });
@@ -116,6 +124,20 @@ export class EngineClient {
 
   cancel(commandId: string): void {
     this.worker.postMessage({ type: 'cancel', commandId });
+  }
+
+  /**
+   * Sends one typed non-advance command. The worker validates the full command
+   * envelope at its boundary, so the facade only routes the response by id.
+   */
+  command(command: Command): Promise<CommandResult> {
+    if (this.pendingCommands.has(command.commandId)) {
+      return Promise.reject(new Error(`Command ${command.commandId} is already pending`));
+    }
+    return new Promise<CommandResult>((resolve, reject) => {
+      this.pendingCommands.set(command.commandId, { resolve, reject });
+      this.worker.postMessage({ type: 'command', command });
+    });
   }
 
   query(requestId: string, query: Query): Promise<QueryResult> {

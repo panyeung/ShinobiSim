@@ -51,7 +51,7 @@ A player can live three distinct generations in a small autonomous world, with c
 | D30 | Workflow | D | Autonomous stage-gated development |
 | D31 | Team | D | Dedicated platform-independent team, independent QA |
 
-Changes to these directions require director approval. Numerical examples elsewhere are proposals, not approved balance rules.
+Changes to these directions require director approval. Numerical examples that have not been explicitly approved remain proposals. Use the corresponding milestone contract for numerical values approved for that stage.
 
 
 ---
@@ -73,7 +73,7 @@ Create a random birth, balanced custom character, unrestricted sandbox character
 Combine hereditary, martial, elemental, spiritual, forbidden and scholarly paths. These are descriptive paths, not classes. Separate innate potential, current ability, mastery and social rank. Soft ceilings, costs, counters, aging and knowledge loss prevent automatic generational inflation. Rare breakthroughs may change possibilities, but later generations need not be stronger. Techniques consist of validated components and have provenance, prerequisites, costs and mastery. NPCs invent, teach, steal, forget and rediscover knowledge. Research requires time, materials and expertise; failed experiments have consequences.
 
 ## Family and legacy
-Children inherit probabilistic traits, not complete skills or personalities. Education and social environment shape values. Preserve genetic, intellectual, material, political and historical legacies separately. Eligible successors include descendants, relatives, adopted heirs and disciples; they already exist and retain their own lives. Property and offices transfer according to institutional rules, not automatically with player control. Death is consequential; proposed fallback if no eligible heir is observer or sandbox character selection. Voluntary retirement rules remain open.
+Children inherit probabilistic traits, not complete skills or personalities. Education and social environment shape values. Preserve genetic, intellectual, material, political and historical legacies separately. Eligible successors include descendants, relatives, adopted heirs and disciples; they already exist and retain their own lives. Property and offices transfer according to institutional rules, not automatically with player control. Death is consequential. In M2, if no eligible heir exists, the world returns to observer mode. Voluntary retirement rules remain open.
 
 ## Society and authority
 Players command only what their current role permits. A leader appoints officers, sets policy and issues orders; autonomous subordinates may refuse, fail or reinterpret orders. Clans and institutions possess membership, purpose, governance, doctrine, resources, offices and succession rules. They can reform, split, merge and dissolve. Civilian governments and ninja organizations may coexist, ally, integrate or compete. War has objectives and costs; peace is possible without annihilation.
@@ -107,7 +107,7 @@ UI → typed commands/queries → worker adapter → headless engine → transac
 `src/simulation/{core,scheduler,ai,characters,genetics,health,combat,economy,politics,techniques,institutions,information,history,supernatural}`; `src/{app,ui,workers,persistence,worldgen,narrative,debug}`; `content/`, `tests/`, `tools/`, `docs/`. Avoid building empty abstractions for deferred features.
 
 ## Engine contract
-Command envelope: commandId, actorId, expectedRevision, kind, payload. Validate authorization, resources and current state; reject without mutation. Accepted command produces ordered domain events and a new revision. Queries return immutable projections filtered by viewer knowledge. Advance request includes horizon and interruption policy. Worker emits progress, committed revision and pause reason; cancellation occurs at safe transaction boundaries. Duplicate command IDs are idempotent. Use one authoritative writer per world/timeline; other tabs read-only or acquire a lock.
+Command envelope: commandId, actorId, expectedRevision, kind, payload. Validate authorization, resources and current state; reject without mutation. Accepted command produces ordered domain events and a new revision. Queries return immutable projections. Knowledge filtering is the D16 target contract; M2 debug observer queries are omniscient and do not implement that filtering. Advance request includes horizon and interruption policy. Worker emits progress, committed revision and pause reason; cancellation occurs at safe transaction boundaries. Duplicate command IDs are idempotent. Use one authoritative writer per world/timeline; other tabs read-only or acquire a lock.
 
 ## Determinism
 Seeded PRNG with serialized state and stable subsystem streams; stable entity ordering and explicit tie-breakers; integer/fixed-point arithmetic for sensitive calculations where practical. No Math.random, Date.now or locale-dependent ordering in engine. Version engine, content and RNG algorithm. Compare canonical state hashes for identical inputs. Cross-browser equivalence must be tested, not assumed. Historical replay requires compatible engine and content versions.
@@ -288,13 +288,13 @@ Reuse developer inspectors for character, bloodline, technique, event, instituti
 ---
 
 # Stage-gated roadmap
-No fixed deadlines. Each stage requires independent QA and director acceptance before next stage. Every stage delivers a runnable browser build or, for M0, a minimal diagnostic interface. Numbers are provisional.
+No fixed deadlines. Each stage requires independent QA and director acceptance before next stage. Every stage delivers a runnable browser build or, for M0, a minimal diagnostic interface. Numerical proposals remain provisional until explicitly approved for their stage.
 
 | Stage | Deliverables | Acceptance gate |
 |---|---|---|
 | M0 | Repository, engine command contract, seeded RNG, calendar, registry, worker, save/import/export, CI | Same seed hash; atomic save recovery; headless and browser smoke tests |
 | M1 | Character attributes, goals, utility/FSM, training, travel, aging, inspector | NPCs independently choose and finish activities; explain decisions; no dead actors |
-| M2 | Relationships, parentage, genetics, education, mortality, succession, archive | Three-generation headless run; no ancestry cycles; heir retains own skills and state |
+| M2 | Relationships, parentage, genetics, education, mortality, succession, archive | **Current status:** Contract approved; implementation in progress. The M2 event-order correction and regression are recorded in the test plan; independent review and director acceptance remain pending. **Acceptance conditions:** M0/M1 regression and migrations, independent QA, production Chromium smoke, three-generation headless report, archive recovery/export checks, and director playable review. Explicit birth commands defer fertility to M5; no eligible heir returns to observer mode. See `docs/M2_DESIGN.md#acceptance-boundary` and `docs/M2_TEST_PLAN.md`. M3 remains blocked until M2 is accepted. |
 | M3 | Eight-province map, settlements, clans, offices, economy, contracts, diplomacy | Travel and contract loop; resource conservation; role-gated orders; leadership changes |
 | M4 | Foundational techniques, duels/squads, conditional orders, injuries, recovery | Reproducible combat; counterplay; persistent injuries; retreat/capture/death outcomes |
 | M5 | Integrated playable miniature world, responsive UI, history, sandbox settings | Manual three-generation campaign; multiple seeds; save/load and mobile validation |
@@ -317,6 +317,8 @@ Large wars, detailed manufacturing, immortality, advanced realms, cloud, AI pros
 
 # QA and milestone acceptance
 Independent reviewer must not be the implementing agent. If independent review cannot run, report blocked; do not substitute a self-review verdict. Record exact commit, environment, commands, seed, results, artifacts and known limitations.
+
+This project-wide matrix does not make every row a gate for every milestone. The approved test plan for each milestone defines applicable rows. Record each row as passed, not applicable with a reason, or unverified; list director-accepted gaps separately and never count them as passed.
 
 | Test | Required evidence |
 |---|---|

@@ -1,0 +1,272 @@
+{
+  "id": "M2-INTEG-02",
+  "months": 1800,
+  "seeds": [
+    "m2-long-run-01",
+    "m2-long-run-02",
+    "m2-long-run-03",
+    "m2-long-run-04",
+    "m2-long-run-05",
+    "m2-long-run-06",
+    "m2-long-run-07",
+    "m2-long-run-08",
+    "m2-long-run-09",
+    "m2-long-run-10"
+  ],
+  "results": [
+    {
+      "seed": "m2-long-run-01",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 7,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20631,
+      "archiveBytes": 6565495,
+      "finalStateHash": "sha256:aae194bdaf63e1ab709c66fd7d59555ca36385ab6e52f98ec8a5a6bd9c49e500",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-02",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 5,
+      "deceased": 8,
+      "maximumGenerationDepth": 10,
+      "deaths": 8,
+      "successions": 5,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 19909,
+      "archiveBytes": 6333234,
+      "finalStateHash": "sha256:cc2bd6ccce77e7dc24d0c73530a12e78ed5d98017dedcd7719444f22daae7699",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-03",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 5,
+      "deceased": 8,
+      "maximumGenerationDepth": 10,
+      "deaths": 8,
+      "successions": 5,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20336,
+      "archiveBytes": 6472535,
+      "finalStateHash": "sha256:20d6cc2f5777006a381911646b0c881ba8c2f15d829ffb2f44e9cdd89ff3cf59",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-04",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 6,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 19752,
+      "archiveBytes": 6279820,
+      "finalStateHash": "sha256:755ec5270ac19bb20af2f28f76bec2116f2ece071b11502b0faeae9422c4be55",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-05",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 5,
+      "deceased": 8,
+      "maximumGenerationDepth": 10,
+      "deaths": 8,
+      "successions": 6,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 19072,
+      "archiveBytes": 6057107,
+      "finalStateHash": "sha256:c2d7ad377b5459904308d9aa3e1460ab72d1db0d0631d6170ab560d19a268926",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-06",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 7,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20602,
+      "archiveBytes": 6562035,
+      "finalStateHash": "sha256:fcd3685a87b63e3b27514f61a16e1182460800dd0c31944fb35f75deeeb2e969",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-07",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 6,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 19858,
+      "archiveBytes": 6310657,
+      "finalStateHash": "sha256:af83baf08a176aaeb506198243b48a5a9273da4ab2f06907fed5628644681790",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-08",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 7,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20283,
+      "archiveBytes": 6455907,
+      "finalStateHash": "sha256:b626bbc90c5437b35318e90701fbc5240b97127d1f919d238dc2cbdb38a72071",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-09",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 5,
+      "deceased": 8,
+      "maximumGenerationDepth": 10,
+      "deaths": 8,
+      "successions": 6,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20375,
+      "archiveBytes": 6494457,
+      "finalStateHash": "sha256:95242cc8fa7c607757a91dc59243f0a189c94c546389d9345011ff7949902246",
+      "invariantErrors": [],
+      "commandErrors": []
+    },
+    {
+      "seed": "m2-long-run-10",
+      "months": 1800,
+      "monthsCompleted": 1800,
+      "births": 10,
+      "living": 4,
+      "deceased": 9,
+      "maximumGenerationDepth": 10,
+      "deaths": 9,
+      "successions": 7,
+      "observerFallbacks": 0,
+      "teachingCompletions": 0,
+      "archiveEvents": 20280,
+      "archiveBytes": 6449762,
+      "finalStateHash": "sha256:26355388813a36c5c14a8918cdc5ca8386e4e6c6bd327bf5b4473fbe2ce4cf55",
+      "invariantErrors": [],
+      "commandErrors": []
+    }
+  ],
+  "provenance": {
+    "engineVersion": "0.4.0",
+    "schemaVersion": 4,
+    "contentManifestHash": "sha256:3790f7e4bd322479044f99aeb0933e8667c4114654607cb1345ae9fd12001f0d",
+    "contentPacks": [
+      {
+        "id": "core",
+        "version": "0.3.0",
+        "hash": "sha256:15ef3c96c6b6cddd33ae6cc7befacc669b5219a71b881cc46d692b30ed533199"
+      },
+      {
+        "id": "shinobi-m1",
+        "version": "1.0.0",
+        "hash": "sha256:198f31fd4dc3dff186914a6305a75ff392ac4d1bdf846160f563eda2568a70a7"
+      }
+    ],
+    "rulesDefinitionId": "core:m2-rules",
+    "rulesVersion": "m2-rules-v1",
+    "rules": {
+      "minBiologicalParentAgeMonths": 180,
+      "mutationNumerator": 1,
+      "mutationDenominator": 1000,
+      "mutationDeltaMin": -100,
+      "mutationDeltaMax": 100,
+      "teachingDurationMonths": 12,
+      "teacherMinXp": 100,
+      "teachingXpMultiplierBP": 15000,
+      "completionLearnerToTeacherTrustDelta": 50,
+      "completionLearnerToTeacherObligationDelta": 25,
+      "completionTeacherToLearnerAffectionDelta": 25,
+      "interruptionSurvivorToDeceasedTrustDelta": -100,
+      "mortalityBands": [
+        {
+          "maxAgeMonthsExclusive": 720,
+          "hazardBP": 0
+        },
+        {
+          "maxAgeMonthsExclusive": 840,
+          "hazardBP": 20
+        },
+        {
+          "maxAgeMonthsExclusive": 960,
+          "hazardBP": 100
+        },
+        {
+          "maxAgeMonthsExclusive": null,
+          "hazardBP": 500
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "deterministic": true,
+    "seedOrder": "ascending",
+    "chunkMonths": 10,
+    "commandLimitMonths": 600,
+    "interruptionPolicy": "none",
+    "focusPolicy": "initial-founder-then-succession",
+    "births": "explicit-commands-only",
+    "birthScenario": {
+      "mode": "explicit-commands",
+      "firstBirthMonthIndex": 0,
+      "intervalMonths": 180,
+      "parentSelection": "previous-child"
+    },
+    "eventAggregation": "all-emitted-events",
+    "archiveBytesEncoding": "canonical-json-utf8"
+  },
+  "command": "npx tsx tools/m2-long-run-report.ts --seeds m2-long-run-01,m2-long-run-02,m2-long-run-03,m2-long-run-04,m2-long-run-05,m2-long-run-06,m2-long-run-07,m2-long-run-08,m2-long-run-09,m2-long-run-10 --months 1800 --output artifacts/m2/long-run-report.json",
+  "runtime": {
+    "node": "v22.23.2",
+    "platform": "win32",
+    "architecture": "x64"
+  }
+}

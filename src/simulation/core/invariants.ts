@@ -2,6 +2,7 @@ import { MAX_MONTH_INDEX, monthIndexToCalendar } from './clock';
 import { hashCanonical } from './hash';
 import { deriveStableId, formatSequenceId } from './ids';
 import { contentManifestSchema, findContentRegistry } from './registry';
+import { M2_RULES_BASELINE } from './m2Rules';
 import { rngSnapshotSchema } from './rng';
 import {
   MAX_COMMAND_LOG,
@@ -9,9 +10,12 @@ import {
   MAX_MONTHS_PER_COMMAND,
   MAX_CHARACTERS,
   MAX_COMPLETED_GOALS_PER_CHARACTER,
+  MAX_COMPLETED_TEACHINGS,
   MAX_EVENTS_PER_MONTH,
   MAX_GOALS_PER_CHARACTER,
+  MAX_MEMORIES_PER_CHARACTER,
   worldStateSchema,
+  type Parentage,
   type WorldState,
 } from './types';
 
@@ -102,9 +106,8 @@ export function checkWorldInvariants(state: WorldState): string[] {
       if (event.participants.some((id) => !knownCharacterIds.has(id))) {
         problems.push(`${label} has an unknown participant`);
       }
-      if (event.causalRefs.some((id) => !seenEventIds.has(id))) {
-        problems.push(`${label} has a causal reference that is not an earlier event`);
-      }
+      // Causal references are validated against the durable archive, which may
+      // hold events the rolling window has already evicted.
       if (new TextEncoder().encode(JSON.stringify(event.payload)).byteLength > 4096) {
         problems.push(`${label} payload exceeds 4096 UTF-8 bytes`);
       }
@@ -120,14 +123,18 @@ export function checkWorldInvariants(state: WorldState): string[] {
   } catch (error) {
     problems.push(`M1 content is invalid: ${error instanceof Error ? error.message : String(error)}`);
   }
+  // Migrated records retain historical templates even when their M2 manifest
+  // also contains the current core rules block.
+  const historicalContent = state.migrationSource !== undefined;
   const templatesById = new Map(m1Content?.characterTemplates.map((template) => [template.templateId, template]) ?? []);
   const goalTemplatesById = new Map(m1Content?.goalTemplates.map((template) => [template.templateGoalId, template]) ?? []);
   const locations = new Set(m1Content?.locations.map((location) => location.locationId) ?? []);
   const goalsById = new Map(goals.map((goal) => [goal.goalId, goal]));
   const activitiesById = new Map(activities.map((activity) => [activity.activityId, activity]));
+  const teachingDurationMonths = m1Content?.m2Rules.teachingDurationMonths ?? M2_RULES_BASELINE.teachingDurationMonths;
   if (goals.length !== goalsById.size) problems.push('goal IDs must be unique');
   if (activities.length !== activitiesById.size) problems.push('activity IDs must be unique');
-  if (characters.length > 0 && (!m1Content || characters.length < 3)) {
+  if (characters.length > 0 && !historicalContent && (!m1Content || characters.length < 3)) {
     problems.push('M1 state requires versioned character content and at least three characters');
   }
 
@@ -136,7 +143,7 @@ export function checkWorldInvariants(state: WorldState): string[] {
     const actor = characters.find((character) => character.characterId === goal.actorId);
     const template = goalTemplatesById.get(goal.templateGoalId);
     if (!actor) problems.push(`goal ${goal.goalId} has an unknown actor`);
-    if (!template || template.kind !== goal.kind) problems.push(`goal ${goal.goalId} has a mismatched template`);
+    if (!historicalContent && (!template || template.kind !== goal.kind)) problems.push(`goal ${goal.goalId} has a mismatched template`);
     if (goal.status === 'completed') completedCounts.set(goal.actorId, (completedCounts.get(goal.actorId) ?? 0) + 1);
     if (goal.kind === 'improve_skill' && actor) {
       if (template?.kind === 'improve_skill' && (goal.targetId !== template.skillId || goal.targetXP !== template.targetXP)) {
@@ -167,13 +174,31 @@ export function checkWorldInvariants(state: WorldState): string[] {
     if (!goal || goal.actorId !== activity.actorId || goal.status !== 'open') problems.push(`activity ${activity.activityId} lacks an open actor goal`);
     if (activePerActor.has(activity.actorId)) problems.push(`character ${activity.actorId} has multiple active activities`);
     activePerActor.add(activity.actorId);
+    if (activity.kind === 'teach') {
+      const teacher = characters.find((character) => character.characterId === activity.teacherId);
+      if (activity.learnerId !== activity.actorId) problems.push(`teaching activity ${activity.activityId} must be owned by its learner`);
+      if (!teacher || teacher.activeActivityId !== activity.activityId) problems.push(`teaching activity ${activity.activityId} lacks its reciprocal teacher reference`);
+      if (activePerActor.has(activity.teacherId)) problems.push(`character ${activity.teacherId} has multiple active activities`);
+      activePerActor.add(activity.teacherId);
+      if (goal?.kind !== 'improve_skill') problems.push(`teaching activity ${activity.activityId} has a non-training goal`);
+      if (goal?.kind === 'improve_skill' && activity.targetId !== goal.targetId) problems.push(`teaching activity ${activity.activityId} target does not match its goal`);
+      if (activity.durationMonths !== teachingDurationMonths) problems.push(`teaching activity ${activity.activityId} must last ${teachingDurationMonths} months`);
+      if (teacher && (teacher.locationId !== actor?.locationId || teacher.status !== 'living' || actor?.status !== 'living')) {
+        problems.push(`teaching activity ${activity.activityId} requires two living characters in one location`);
+      }
+      const retainedStart = state.events.find((event) =>
+        event.type === 'education_started' && event.payload.activityId === activity.activityId);
+      if (retainedStart && retainedStart.id !== activity.startEventId) {
+        problems.push(`teaching activity ${activity.activityId} start event does not match its retained education_started`);
+      }
+    }
     if (activity.kind === 'train') {
       if (goal?.kind !== 'improve_skill') problems.push(`training activity ${activity.activityId} has a non-training goal`);
       if (goal?.kind === 'improve_skill' && activity.targetId !== goal.targetId) problems.push(`training activity ${activity.activityId} target does not match its goal`);
       if (activity.durationMonths !== 1 || activity.remainingMonths > 1) problems.push(`training activity ${activity.activityId} must last exactly one month`);
     }
     if (activity.kind === 'travel' && goal?.kind !== 'reach_location') problems.push(`travel activity ${activity.activityId} has a non-travel goal`);
-    if (activity.kind === 'travel') {
+    if (activity.kind === 'travel' && !historicalContent) {
       let expectedFrom: string | undefined;
       let totalDuration = 0;
       for (const edgeId of activity.edgeIds) {
@@ -203,13 +228,92 @@ export function checkWorldInvariants(state: WorldState): string[] {
   for (const character of characters) {
     if (character.ageMonths !== state.clock.monthIndex - character.birthMonthIndex) problems.push(`character ${character.characterId} age does not match its birth month`);
     if (character.birthMonthIndex > state.clock.monthIndex) problems.push(`character ${character.characterId} is born after the current month`);
-    if (!locations.has(character.locationId)) problems.push(`character ${character.characterId} has an unknown location`);
+    if (!historicalContent && !locations.has(character.locationId)) problems.push(`character ${character.characterId} has an unknown location`);
+    if ((character.status === 'living') !== (character.deathMonthIndex === null)) problems.push(`character ${character.characterId} death month does not match its status`);
+    if ((character.status === 'living') !== (character.deathCause === null)) problems.push(`character ${character.characterId} death cause does not match its status`);
     const openGoalIds = goals.filter((goal) => goal.actorId === character.characterId && goal.status === 'open').map((goal) => goal.goalId).sort();
-    if (character.goalIds.length < 2 || character.goalIds.length > MAX_GOALS_PER_CHARACTER) problems.push(`character ${character.characterId} must have 2 to 8 open goals`);
+    if (character.status === 'living' && (character.goalIds.length < 2 || character.goalIds.length > MAX_GOALS_PER_CHARACTER)) problems.push(`character ${character.characterId} must have 2 to 8 open goals`);
+    if (character.status === 'deceased' && character.goalIds.length !== 0) problems.push(`character ${character.characterId} must have no open goals after death`);
     if ([...character.goalIds].sort().join('|') !== openGoalIds.join('|')) problems.push(`character ${character.characterId} goal IDs do not match its open goals`);
     if (character.activeActivityId !== null && !activitiesById.has(character.activeActivityId)) problems.push(`character ${character.characterId} references an unknown activity`);
     const template = templatesById.get(character.templateId);
-    if (!template) problems.push(`character ${character.characterId} has an unknown template`);
+    if (!historicalContent && !template) problems.push(`character ${character.characterId} has an unknown template`);
+    const traits = character.heritableTraits ?? {};
+    const traitIds = Object.keys(traits).sort().join('|');
+    const phenotypeIds = ['aptitudeBP', ...Object.keys(character.attributes)].sort().join('|');
+    if (traitIds !== phenotypeIds) problems.push(`character ${character.characterId} heritable trait set does not match its phenotype`);
+    const aptitude = traits.aptitudeBP;
+    if (!aptitude || Math.floor((aptitude[0] + aptitude[1]) / 2) !== character.aptitudeBP) {
+      problems.push(`character ${character.characterId} heritable aptitude does not match its expressed phenotype`);
+    }
+    for (const [traitId, value] of Object.entries(character.attributes)) {
+      const alleles = traits[traitId];
+      if (!alleles || Math.floor((alleles[0] + alleles[1]) / 2) !== value) {
+        problems.push(`character ${character.characterId} heritable trait ${traitId} does not match its expressed phenotype`);
+      }
+    }
+  }
+  if (Number(state.schemaVersion) !== 1) {
+    if (state.focusCharacterId !== null) {
+      const focused = characters.find((character) => character.characterId === state.focusCharacterId);
+      if (!focused) problems.push(`focused character ${state.focusCharacterId} does not exist`);
+      else if (focused.status !== 'living') problems.push(`focused character ${state.focusCharacterId} is deceased`);
+    }
+    const parentageChildren = new Set<string>();
+    for (const record of state.parentage) {
+      if (parentageChildren.has(record.childId)) problems.push(`parentage for ${record.childId} must be unique`);
+      parentageChildren.add(record.childId);
+      if (!knownCharacterIds.has(record.childId)) problems.push(`parentage for ${record.childId} has an unknown child`);
+      if (record.establishedMonthIndex > state.clock.monthIndex) problems.push(`parentage for ${record.childId} is established after the current month`);
+      for (const parentId of [...record.biologicalParentIds, ...record.socialParentIds]) {
+        if (!knownCharacterIds.has(parentId)) problems.push(`parentage for ${record.childId} has an unknown parent`);
+        if (parentId === record.childId) problems.push(`parentage for ${record.childId} names itself as a parent`);
+      }
+    }
+    if (hasBiologicalCycle(state.parentage)) problems.push('biological parentage contains an ancestry cycle');
+    const relationshipPairs = new Set<string>();
+    for (const edge of state.relationships) {
+      const pair = `${edge.fromId}->${edge.toId}`;
+      if (relationshipPairs.has(pair)) problems.push(`duplicate relationship ${pair}`);
+      relationshipPairs.add(pair);
+      if (edge.fromId === edge.toId) problems.push(`relationship ${pair} cannot be a self-edge`);
+      if (!knownCharacterIds.has(edge.fromId)) problems.push(`relationship ${pair} has an unknown source endpoint`);
+      if (!knownCharacterIds.has(edge.toId)) problems.push(`relationship ${pair} has an unknown target endpoint`);
+      if (edge.updatedMonthIndex > state.clock.monthIndex) problems.push(`relationship ${pair} is updated after the current month`);
+    }
+    const memoryCounts = new Map<string, number>();
+    for (const memory of state.memories) {
+      if (!knownCharacterIds.has(memory.ownerId)) problems.push(`memory ${memory.eventId} has an unknown owner ${memory.ownerId}`);
+      if (memory.recordedMonthIndex > state.clock.monthIndex) problems.push(`memory ${memory.eventId} is recorded after the current month`);
+      memoryCounts.set(memory.ownerId, (memoryCounts.get(memory.ownerId) ?? 0) + 1);
+    }
+    for (const [ownerId, count] of memoryCounts) {
+      if (count > MAX_MEMORIES_PER_CHARACTER) problems.push(`character ${ownerId} retains more than ${MAX_MEMORIES_PER_CHARACTER} memories`);
+    }
+    const mentorPairs = new Set<string>();
+    for (const link of state.mentorLinks) {
+      const pair = `${link.teacherId}->${link.learnerId}`;
+      if (mentorPairs.has(pair)) problems.push(`duplicate mentor link ${pair}`);
+      mentorPairs.add(pair);
+      if (link.teacherId === link.learnerId) problems.push(`mentor link ${pair} must name two characters`);
+      if (!knownCharacterIds.has(link.teacherId)) problems.push(`mentor link ${pair} has an unknown teacher`);
+      if (!knownCharacterIds.has(link.learnerId)) problems.push(`mentor link ${pair} has an unknown learner`);
+      if (link.establishedMonthIndex > state.clock.monthIndex) problems.push(`mentor link ${pair} is established after the current month`);
+    }
+    const completedTeachings = state.completedTeachings ?? [];
+    if (completedTeachings.length > MAX_COMPLETED_TEACHINGS) {
+      problems.push(`completed teaching records exceed the ordered-pair bound of ${MAX_COMPLETED_TEACHINGS}`);
+    }
+    const completedTeachingPairs = new Set<string>();
+    for (const record of completedTeachings) {
+      const pair = `${record.teacherId}->${record.learnerId}`;
+      if (completedTeachingPairs.has(pair)) problems.push(`duplicate completed teaching ${pair}`);
+      completedTeachingPairs.add(pair);
+      if (record.teacherId === record.learnerId) problems.push(`completed teaching ${pair} must name two characters`);
+      if (!knownCharacterIds.has(record.teacherId)) problems.push(`completed teaching ${pair} has an unknown teacher`);
+      if (!knownCharacterIds.has(record.learnerId)) problems.push(`completed teaching ${pair} has an unknown learner`);
+      if (record.completedMonthIndex > state.clock.monthIndex) problems.push(`completed teaching ${pair} is recorded after the current month`);
+    }
   }
   if (characters.length > 0) {
     const monthEventCounts = new Map<number, number>();
@@ -231,7 +335,7 @@ export function checkWorldInvariants(state: WorldState): string[] {
     if (entry.revisionAfter > state.revision) {
       problems.push(`command ${entry.commandId} revisionAfter exceeds current revision`);
     }
-    if (entry.monthsAdvanced < 1 || entry.monthsAdvanced > MAX_MONTHS_PER_COMMAND) {
+    if (entry.monthsAdvanced < 0 || entry.monthsAdvanced > MAX_MONTHS_PER_COMMAND) {
       problems.push(`command ${entry.commandId} monthsAdvanced out of range`);
     }
   }
@@ -280,6 +384,15 @@ export function checkWorldInvariants(state: WorldState): string[] {
   if (state.diagnostics.eventsDropped < 0) {
     problems.push('eventsDropped must not be negative');
   }
+  if (Number(state.schemaVersion) >= 3) {
+    if (!Number.isInteger(state.archiveFloorSequence) || state.archiveFloorSequence < 1) {
+      problems.push(`archiveFloorSequence must be a positive integer (${String(state.archiveFloorSequence)})`);
+    } else if (state.legacyEventsUnavailable !== state.archiveFloorSequence - 1) {
+      problems.push(
+        `legacyEventsUnavailable (${state.legacyEventsUnavailable}) must equal archiveFloorSequence - 1 (${state.archiveFloorSequence - 1})`,
+      );
+    }
+  }
 
   if (Number(state.schemaVersion) !== 1) {
     const schemaResult = worldStateSchema.safeParse(state);
@@ -298,4 +411,21 @@ export function assertWorldInvariants(state: WorldState): void {
   if (problems.length > 0) {
     throw new InvariantError(problems);
   }
+}
+
+/** Returns true when a directed biological parent edge can be walked back to its child. */
+function hasBiologicalCycle(parentage: readonly Parentage[]): boolean {
+  const biologicalParents = new Map(parentage.map((record) => [record.childId, record.biologicalParentIds]));
+  for (const record of parentage) {
+    const pending = [...record.biologicalParentIds];
+    const visited = new Set<string>();
+    while (pending.length > 0) {
+      const ancestor = pending.pop()!;
+      if (ancestor === record.childId) return true;
+      if (visited.has(ancestor)) continue;
+      visited.add(ancestor);
+      pending.push(...(biologicalParents.get(ancestor) ?? []));
+    }
+  }
+  return false;
 }

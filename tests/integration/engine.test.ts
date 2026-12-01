@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 
 import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
 import { commandSchema } from '../../src/simulation/core/commands';
@@ -121,33 +122,33 @@ describe('atomic commands and queries', () => {
     expect(changed.state).toBe(first.state);
   });
 
-  it('bounds the command log and keeps the newest ids idempotent', () => {
-    let state = createWorld({ seed: 'bounded-log' });
-    const total = MAX_COMMAND_LOG + 5;
-    for (let index = 0; index < total; index += 1) {
-      const outcome = advance(state, `cmd-${index}`, 1);
-      expect(outcome.result.status).toBe('applied');
-      state = outcome.state;
-    }
+  it('[M0-PROP-07] bounds the command log and keeps the newest ids idempotent', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 0xffff }), (run) => {
+      let state = createWorld({ seed: `bounded-log-${run}` });
+      const total = MAX_COMMAND_LOG + 1 + (run % 5);
+      for (let index = 0; index < total; index += 1) {
+        const outcome = advance(state, `cmd-${run}-${index}`, 1);
+        expect(outcome.result.status).toBe('applied');
+        state = outcome.state;
+      }
 
-    expect(state.commandLog).toHaveLength(MAX_COMMAND_LOG);
-    expect(state.commandLog[0]?.commandId).toBe('cmd-5');
-    expect(state.commandLog.at(-1)?.commandId).toBe(`cmd-${total - 1}`);
-    expect(() => assertWorldInvariants(state)).not.toThrow();
+      expect(state.commandLog).toHaveLength(MAX_COMMAND_LOG);
+      expect(state.commandLog[0]?.commandId).toBe(`cmd-${run}-${total - MAX_COMMAND_LOG}`);
+      expect(state.commandLog.at(-1)?.commandId).toBe(`cmd-${run}-${total - 1}`);
+      expect(() => assertWorldInvariants(state)).not.toThrow();
 
-    const retry = advance(state, `cmd-${total - 1}`, 1);
-    expect(retry.result.status).toBe('duplicate');
-    expect(retry.state).toBe(state);
+      const retry = advance(state, `cmd-${run}-${total - 1}`, 1);
+      expect(retry.result.status).toBe('duplicate');
+      expect(retry.state).toBe(state);
 
-    // The oldest id was evicted from the bounded history. Retrying it with its
-    // original revision is stale, so it cannot mutate the current state.
-    const beforeEvictedRetry = hashWorldState(state);
-    const evicted = advance(state, 'cmd-0', 1, { expectedRevision: 0 });
-    expect(evicted.result.status).toBe('rejected');
-    if (evicted.result.status === 'rejected') expect(evicted.result.code).toBe('STALE_REVISION');
-    expect(evicted.state).toBe(state);
-    expect(hashWorldState(state)).toBe(beforeEvictedRetry);
-  }, 30_000);
+      const beforeEvictedRetry = hashWorldState(state);
+      const evicted = advance(state, `cmd-${run}-0`, 1, { expectedRevision: 0 });
+      expect(evicted.result.status).toBe('rejected');
+      if (evicted.result.status === 'rejected') expect(evicted.result.code).toBe('STALE_REVISION');
+      expect(evicted.state).toBe(state);
+      expect(hashWorldState(state)).toBe(beforeEvictedRetry);
+    }), { seed: 20261114, numRuns: 2 });
+  }, 45_000);
 
   it('rolls back a failed multi-month tick completely', () => {
     const world = createWorld({ seed: 'rollback' });

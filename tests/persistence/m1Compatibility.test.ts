@@ -133,8 +133,8 @@ describe('M1 legacy save compatibility', () => {
     const factory = new IDBFactory();
     const dbName = 'm1-unsupported-tuple';
     const archive = legacyArchive();
-    (archive as unknown as { engineVersion: string }).engineVersion = '0.3.0';
-    (archive.state as unknown as { schemaVersion: number }).schemaVersion = 3;
+    (archive as unknown as { engineVersion: string }).engineVersion = '0.4.0';
+    (archive.state as unknown as { schemaVersion: number }).schemaVersion = 4;
     await openM0Database(factory, dbName, archive);
     const store = openSaveStore({ indexedDB: factory, dbName });
     const listed = await store.listWorlds();

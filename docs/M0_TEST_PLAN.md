@@ -140,6 +140,32 @@ The director accepted M0 on 2026-11-28. The accepted implementation is merged
 into `main` at `cb68838`; the evidence and remaining limitations are recorded in
 `docs/M0.md`.
 
+## Retrospective bug-regression properties
+
+These properties were added after the historical fixes, so their current green
+results are regression coverage, not a claim that each property was observed
+red before the original implementation. The focused example tests remain as
+readable counterexamples. Every M0 correction-pass behavior with meaningful
+generated inputs is mapped here:
+
+| Historical correction | Property regression |
+|---|---|
+| UI command IDs included wall-clock time and broke same-actions determinism | `tests/app/diagnosticApp.test.ts` — `M0-PROP-01`, generated seeds, month counts and distinct clocks produce identical IDs and hashes |
+| Progress could be reported before durable save; later save failure could leave the worker ahead of storage | `tests/app/diagnosticApp.test.ts` — `M0-PROP-02`, generated failing month stops progress and restores the matching durable revision |
+| Stale tab could overwrite a newer save | `tests/persistence/store.test.ts` — `M0-PROP-03`, generated revision advances preserve the newest head and reject stale writes |
+| Checkpoint recovery could leave the world unlisted or unloadable | `tests/persistence/store.test.ts` — `M0-PROP-04`, generated damaged-head revisions reinstall and reload the prior checkpoint |
+| Checksum-valid archives could claim unrelated world/controller IDs | `tests/persistence/archive.test.ts` — `M0-PROP-05`, generated syntactically valid identity substitutions are rejected |
+| Fractional month inputs were truncated and accepted as whole months | `tests/app/diagnosticApp.test.ts` — `M0-PROP-11`, generated fractional values are rejected without command dispatch or revision change |
+| Oversized imports could be read before the byte limit was enforced | `tests/app/diagnosticApp.test.ts` — `M0-PROP-12`, generated sizes above the maximum never invoke `text()` |
+| Cancellation could commit/report the wrong month prefix or honor a queued cancel late | `tests/workers/service.test.ts` — `M0-PROP-06` generated safe prefixes and `M0-PROP-10` generated pre-first-boundary cancellation |
+| Command history could grow without bound or allow an evicted stale retry to mutate state | `tests/integration/engine.test.ts` — `M0-PROP-07` generated seeds and overflow lengths preserve only the configured suffix; recent duplicates remain idempotent |
+| Worker retries could reapply months; world-scoped dedupe/cancel state could leak across load | `tests/workers/service.test.ts` — `M0-PROP-08` and `M0-PROP-09` cover generated repeated IDs and world switches |
+
+The production-preview/browser-smoke correction and Windows npm-spawn/timeout
+test-harness corrections are not simulation properties: they are validated by
+the executable smoke and platform-aware harness tests in `tools/` and
+`tests/performance/` respectively.
+
 ## Coverage inventory
 
 The plan contains **63 cases**: 13 deterministic core, 9 command/query/tick, 11 worker, 14 persistence/archive, 12 UI/browser, and 4 headless/CI. The plan is designed from cited requirements; numeric performance limits and offline guarantees remain unresolved/deferred rather than invented.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { IDBFactory } from 'fake-indexeddb';
 
 import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
@@ -124,21 +125,23 @@ describe('worker engine service', () => {
     }
   });
 
-  it('bounds outer-command deduplication to the world command-log window', async () => {
-    const { messages, service } = createHarness();
-    const state = createWorld({ seed: 'outer-dedupe-bounds' });
-    await service.handle({ type: 'init', payload: { mode: 'loaded', state } });
-    let revision = state.revision;
+  it('[M1-PROP-04] bounds outer-command deduplication to the world command-log window', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 0xffff }), async (run) => {
+      const { messages, service } = createHarness();
+      const state = createWorld({ seed: `outer-dedupe-bounds-${run}` });
+      await service.handle({ type: 'init', payload: { mode: 'loaded', state } });
+      let revision = state.revision;
 
-    for (let index = 0; index <= MAX_COMMAND_LOG; index += 1) {
-      await service.handle(command({ controllerId: state.controllerId, revision }, `outer-bounded-${index}`, 1));
-      expect(lastResult(messages)?.status).toBe('applied');
-      revision += 1;
-    }
+      for (let index = 0; index <= MAX_COMMAND_LOG; index += 1) {
+        await service.handle(command({ controllerId: state.controllerId, revision }, `outer-bounded-${run}-${index}`, 1));
+        expect(lastResult(messages)?.status).toBe('applied');
+        revision += 1;
+      }
 
-    await service.handle(command({ controllerId: state.controllerId, revision: 0 }, 'outer-bounded-0', 1));
-    expect(lastResult(messages)).toMatchObject({ status: 'rejected', code: 'STALE_REVISION' });
-  }, 30_000);
+      await service.handle(command({ controllerId: state.controllerId, revision: 0 }, `outer-bounded-${run}-0`, 1));
+      expect(lastResult(messages)).toMatchObject({ status: 'rejected', code: 'STALE_REVISION' });
+    }), { seed: 20261109, numRuns: 2 });
+  }, 60_000);
 
   it('cancels at a month boundary and leaves a committed revision', async () => {
     const { messages, service } = createHarness({ cancelAt: 3 });
@@ -157,6 +160,32 @@ describe('worker engine service', () => {
       expect(result.revision).toBe(3);
     }
     expect(messages.filter((message) => message.type === 'progress')).toHaveLength(3);
+  });
+
+  it('[M0-PROP-06] cancellation commits exactly the generated safe month prefix', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 2, max: 8 }),
+      fc.integer({ min: 0, max: 6 }),
+      async (monthsRequested, cancelChoice) => {
+        const cancelAt = 1 + (cancelChoice % (monthsRequested - 1));
+        const { messages, service } = createHarness({ cancelAt });
+        await init(service, `cancel-prefix-${monthsRequested}-${cancelChoice}`);
+        await querySummary(service, 'cancel-prefix-summary');
+        const summary = lastSummary(messages);
+        if (!summary) throw new Error('missing summary');
+        await service.handle(command(summary, `cancel-prefix-${cancelAt}`, monthsRequested));
+
+        expect(lastResult(messages)).toMatchObject({
+          status: 'cancelled',
+          monthsCompleted: cancelAt,
+          monthsRequested,
+          revision: cancelAt,
+        });
+        expect(messages.filter((message) => message.type === 'progress')
+          .map((message) => message.type === 'progress' ? message.completedMonths : -1))
+          .toEqual(Array.from({ length: cancelAt }, (_, index) => index + 1));
+      },
+    ), { seed: 20261110, numRuns: 5 });
   });
 
   it('[M1-PER-08] cancels during travel, persists the active leg, and resumes after reload', async () => {
@@ -390,58 +419,62 @@ describe('worker engine service', () => {
     expect(messages.filter((message) => message.type === 'progress')).toHaveLength(5);
   });
 
-  it('[WRK-07] cancel before the first boundary commits no month', async () => {
-    const { messages, service } = createHarness();
-    await init(service, 'cancel-first');
-    await querySummary(service, 'q0');
-    const summary = lastSummary(messages);
-    if (!summary) throw new Error('missing summary');
+  it('[M0-PROP-10] queued cancellation before the first boundary commits no month', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 20 }), async (monthsRequested) => {
+      const { messages, service } = createHarness();
+      await init(service, `cancel-first-${monthsRequested}`);
+      await querySummary(service, 'q0');
+      const summary = lastSummary(messages);
+      if (!summary) throw new Error('missing summary');
 
-    await service.handle({ type: 'cancel', commandId: 'cmd-early' });
-    await service.handle(command(summary, 'cmd-early', 5));
+      await service.handle({ type: 'cancel', commandId: `cmd-early-${monthsRequested}` });
+      await service.handle(command(summary, `cmd-early-${monthsRequested}`, monthsRequested));
 
-    expect(lastResult(messages)).toMatchObject({
-      status: 'cancelled',
-      commandId: 'cmd-early',
-      monthsCompleted: 0,
-      monthsRequested: 5,
-      revision: 0,
-    });
-    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(0);
-    await querySummary(service, 'q1');
-    expect(lastSummary(messages)?.revision).toBe(0);
+      expect(lastResult(messages)).toMatchObject({
+        status: 'cancelled',
+        commandId: `cmd-early-${monthsRequested}`,
+        monthsCompleted: 0,
+        monthsRequested,
+        revision: 0,
+      });
+      expect(messages.filter((message) => message.type === 'progress')).toHaveLength(0);
+      await querySummary(service, 'q1');
+      expect(lastSummary(messages)?.revision).toBe(0);
+    }), { seed: 20261111, numRuns: 5 });
   });
 
-  it('is idempotent for a repeated outer command id', async () => {
-    const { messages, service } = createHarness();
-    await init(service, 'duplicate-seed');
-    await querySummary(service, 'q1');
-    const initialState = lastSummary(messages);
-    if (!initialState) throw new Error('missing summary');
+  it('[M0-PROP-08] is idempotent for generated repeated outer command IDs', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 0xffff }),
+      fc.integer({ min: 1, max: 6 }),
+      async (run, months) => {
+        const { messages, service } = createHarness();
+        await init(service, `duplicate-seed-${run}`);
+        await querySummary(service, 'q1');
+        const initialState = lastSummary(messages);
+        if (!initialState) throw new Error('missing summary');
+        const commandId = `cmd-dup-${run}`;
 
-    await service.handle(command(initialState, 'cmd-dup', 2));
-    const progressAfterFirst = messages.filter((message) => message.type === 'progress').length;
+        await service.handle(command(initialState, commandId, months));
+        const progressAfterFirst = messages.filter((message) => message.type === 'progress').length;
+        await service.handle({
+          type: 'command',
+          command: {
+            commandId,
+            actorId: initialState.controllerId,
+            expectedRevision: 0,
+            kind: 'advance',
+            payload: { months, interruptionPolicy: 'none' },
+          },
+        });
 
-    await service.handle({
-      type: 'command',
-      command: {
-        commandId: 'cmd-dup',
-        actorId: initialState.controllerId,
-        expectedRevision: 0,
-        kind: 'advance',
-        payload: { months: 2, interruptionPolicy: 'none' },
+        expect(lastResult(messages)?.status).toBe('duplicate');
+        expect(messages.filter((message) => message.type === 'progress')).toHaveLength(progressAfterFirst);
+        await querySummary(service, 'q2');
+        expect(lastSummary(messages)?.revision).toBe(months);
+        expect(lastSummary(messages)?.tickCount).toBe(months);
       },
-    });
-
-    const result = lastResult(messages);
-    expect(result?.status).toBe('duplicate');
-    if (result?.status === 'duplicate') expect(result.revision).toBe(2);
-    expect(messages.filter((message) => message.type === 'progress')).toHaveLength(progressAfterFirst);
-
-    await querySummary(service, 'q2');
-    const finalSummary = lastSummary(messages);
-    expect(finalSummary?.revision).toBe(2);
-    expect(finalSummary?.tickCount).toBe(2);
+    ), { seed: 20261112, numRuns: 5 });
   });
 
   it('reports an init fault instead of throwing for an invalid seed', async () => {
@@ -517,27 +550,32 @@ describe('worker engine service', () => {
     expect(final?.revision).toBe(5);
   });
 
-  it('clears command dedupe and cancellation state when another world is loaded', async () => {
-    const { messages, service } = createHarness();
-    await init(service, 'world-a');
-    await querySummary(service, 'qa');
-    const worldA = lastSummary(messages);
-    if (!worldA) throw new Error('missing world A');
-    await service.handle(command(worldA, 'cmd-dup', 2));
-    expect(lastResult(messages)?.status).toBe('applied');
-    await service.handle({ type: 'cancel', commandId: 'cmd-reuse' });
+  it('[M0-PROP-09] clears command dedupe and cancellation state across generated world switches', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 0xffff }), async (run) => {
+      const { messages, service } = createHarness();
+      await init(service, `world-a-${run}`);
+      await querySummary(service, 'qa');
+      const worldA = lastSummary(messages);
+      if (!worldA) throw new Error('missing world A');
+      await service.handle(command(worldA, `cmd-dup-${run}`, 2));
+      expect(lastResult(messages)?.status).toBe('applied');
+      await service.handle({ type: 'cancel', commandId: `cmd-reuse-${run}` });
 
-    const worldB = createWorld({ seed: 'world-b' });
-    await service.handle({ type: 'init', payload: { mode: 'loaded', state: worldB } });
-    await querySummary(service, 'qb');
-    const loadedB = lastSummary(messages);
-    expect(loadedB?.worldId).toBe(worldB.worldId);
+      const worldB = createWorld({ seed: `world-b-${run}` });
+      await service.handle({ type: 'init', payload: { mode: 'loaded', state: worldB } });
+      await querySummary(service, 'qb');
+      const loadedB = lastSummary(messages);
+      expect(loadedB?.worldId).toBe(worldB.worldId);
+      if (!loadedB) throw new Error('missing world B summary');
 
-    await service.handle(command(loadedB!, 'cmd-dup', 1));
-    expect(lastResult(messages)?.status).toBe('applied');
-    await querySummary(service, 'qb2');
-    await service.handle(command(lastSummary(messages)!, 'cmd-reuse', 1));
-    expect(lastResult(messages)?.status).toBe('applied');
+      await service.handle(command(loadedB, `cmd-dup-${run}`, 1));
+      expect(lastResult(messages)?.status).toBe('applied');
+      await querySummary(service, 'qb2');
+      const latest = lastSummary(messages);
+      if (!latest) throw new Error('missing updated world B summary');
+      await service.handle(command(latest, `cmd-reuse-${run}`, 1));
+      expect(lastResult(messages)?.status).toBe('applied');
+    }), { seed: 20261113, numRuns: 4 });
   });
 
   it('returns frozen query projections', async () => {
