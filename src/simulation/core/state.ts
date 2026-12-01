@@ -56,14 +56,21 @@ export function createWorld(options: CreateWorldOptions): WorldState {
       const skills: Record<string, { xp: number }> = {};
       for (const goalTemplateId of template.goalTemplateIds) {
         const goalTemplate = m1Content.goalTemplates.find((candidate) => candidate.templateGoalId === goalTemplateId)!;
-        if (goalTemplate.kind === 'improve_skill') skills[goalTemplate.skillId] = { xp: 0 };
+        if (goalTemplate.kind === 'improve_skill') {
+          skills[goalTemplate.skillId] = { xp: template.initialSkillXP?.[goalTemplate.skillId] ?? 0 };
+        }
       }
       const goalIds: string[] = [];
       for (const goalTemplateId of template.goalTemplateIds) {
         const goalTemplate = m1Content.goalTemplates.find((candidate) => candidate.templateGoalId === goalTemplateId)!;
         const goalId = deriveGoalId(characterId, goalTemplateId, 0);
         goalIds.push(goalId);
-        goals.push(createInitialGoal(goalTemplate, goalId, characterId, locationId, streams));
+        const goal = createInitialGoal(goalTemplate, goalId, characterId, locationId, streams, 'character.roster', 0);
+        // Initial skill XP seeds the matching goal's progress under the M1 invariant.
+        if (goal.kind === 'improve_skill') {
+          goal.progress = Math.min(goal.targetXP, skills[goal.targetId]!.xp - goal.cycleStartXp);
+        }
+        goals.push(goal);
       }
       characters.push({
         characterId,
@@ -77,8 +84,12 @@ export function createWorld(options: CreateWorldOptions): WorldState {
         skills,
         goalIds,
         activeActivityId: null,
+        status: 'living',
+        deathMonthIndex: null,
+        deathCause: null,
         recentDecisionIds: [],
         lastDecision: null,
+        heritableTraits: equalAlleleTraits(aptitudeBP, attributes),
       });
     }
     characters.sort((left, right) => compareStableIds(left.characterId, right.characterId));
@@ -119,6 +130,14 @@ export function createWorld(options: CreateWorldOptions): WorldState {
     characters,
     goals,
     activities: [],
+    focusCharacterId: null,
+    parentage: [],
+    relationships: [],
+    memories: [],
+    mentorLinks: [],
+    completedTeachings: [],
+    archiveFloorSequence: 1,
+    legacyEventsUnavailable: 0,
   };
 
   assertWorldInvariants(state);
@@ -129,12 +148,29 @@ function deriveGoalId(actorId: string, templateGoalId: string, cycleIndex: numbe
   return deriveStableId('goal', `${actorId}|${templateGoalId}|${cycleIndex}`);
 }
 
-function createInitialGoal(
+/**
+ * M1 migration and initial rosters carry each expressed phenotype into two
+ * equal alleles. Genetic transmission replaces this in the genetics slice.
+ */
+export function equalAlleleTraits(
+  aptitudeBP: number,
+  attributes: Readonly<Record<string, number>>,
+): Record<string, [number, number]> {
+  const traits: Record<string, [number, number]> = { aptitudeBP: [aptitudeBP, aptitudeBP] };
+  for (const [traitId, value] of Object.entries(attributes).sort(([left], [right]) => compareStableIds(left, right))) {
+    traits[traitId] = [value, value];
+  }
+  return traits;
+}
+
+export function createInitialGoal(
   template: M1GoalTemplate,
   goalId: string,
   actorId: ActorId,
   currentLocationId: string,
   streams: RngStreams,
+  streamName: string,
+  monthIndex: number,
 ): WorldState['goals'][number] {
   if (template.kind === 'improve_skill') {
     return {
@@ -148,7 +184,7 @@ function createInitialGoal(
       cycleStartXp: 0,
       progress: 0,
       targetXP: template.targetXP,
-      createdMonthIndex: 0,
+      createdMonthIndex: monthIndex,
       waitMonths: 0,
     };
   }
@@ -156,7 +192,7 @@ function createInitialGoal(
     .map((locationId, index) => locationId === currentLocationId ? -1 : index)
     .filter((index) => index >= 0);
   if (eligibleOffsets.length === 0) throw new Error(`Travel goal ${template.templateGoalId} targets only its current location`);
-  const cycleOffset = eligibleOffsets[streams.nextInt('character.roster', eligibleOffsets.length)]!;
+  const cycleOffset = eligibleOffsets[streams.nextInt(streamName, eligibleOffsets.length)]!;
   return {
     goalId,
     templateGoalId: template.templateGoalId,
@@ -167,7 +203,7 @@ function createInitialGoal(
     cycleIndex: 0,
     cycleOffset,
     progress: 0,
-    createdMonthIndex: 0,
+    createdMonthIndex: monthIndex,
     waitMonths: 0,
   };
 }

@@ -23,7 +23,7 @@ below; the reviewer is separate from the implementation agent.
 | M1-CORE-04 | Determinism | Same seed, commands and version yield byte-for-byte equal canonical hashes and identical ordered events across repeated runs. |
 | M1-CORE-05 | Numeric scoring | Assert exact factors, weights, floors, term order, deadband boundary (500 retains prior; 501 switches), starvation precedence, lexicographic candidate sorting, `nextInt('character.ai', tied.length)`, persisted stream state, and that a unique maximum consumes no draw. Include maximum-safe XP mastery arithmetic. |
 | M1-CORE-06 | Query purity | Roster/inspector results are immutable objective debug projections; query calls do not mutate state, alter hashes or consume RNG; unknown character ID returns `CHARACTER_NOT_FOUND`. |
-| M1-CORE-07 | Event accounting/order | New world creation emits ordered character initialization events at month 0 without advancing revision/clock. Validate legacy M0 `month_advanced` with no `eventFormatVersion` and M1 `month_advanced` with `eventFormatVersion: 1`. Assert exact subphase order for skill/travel progress, activity completion, goal-cycle completion and next-month decisions; migration emits `world_migrated` then initialization sorted by ID at the source month. IDs/sequences are unique/monotonic, months non-decreasing, `events.length + eventsDropped === eventSequence`, and `tickCount === clock.monthIndex`. Migration below cap preserves M0 objects; migration from 1000 events drops the expected oldest entries and reconciles `eventsDropped`, while source archive remains unchanged. Multi-character runs assert the structural maximum of 97 emitted events per monthly tick; a `>128` event failure is unreachable for valid state. |
+| M1-CORE-07 | Event accounting/order | New world creation emits ordered character initialization events at month 0 without advancing revision/clock. Validate legacy M0 `month_advanced` with no `eventFormatVersion` and M1 `month_advanced` with `eventFormatVersion: 1`. Assert exact subphase order for skill/travel progress, activity completion, goal-cycle completion and next-month decisions; migration emits `world_migrated` then initialization sorted by ID at the source month. IDs/sequences are unique/monotonic, months non-decreasing, `events.length + eventsDropped === eventSequence`, and `tickCount === clock.monthIndex`. Migration below cap preserves M0 objects; migration from 1000 events drops the expected oldest entries and reconciles `eventsDropped`, while source archive remains unchanged. M1-only evidence: multi-character runs assert the then-current structural maximum of 97 emitted events per monthly tick; a `>128` event failure is unreachable for valid M1 state. M2 supersedes this capacity with 609 and tests the 610 boundary in its own contract; the historical M1 evidence remains unchanged. |
 | M1-CORE-08 | Failure context | A rejected or thrown simulation command leaves authoritative state unchanged; simulation and monthly persistence failures log seed, requested revision, command ID and subsystem alongside the error. |
 | M1-ENG-01 | Hierarchical choice | A character with at least two valid goals scores and selects a goal, then selects a valid activity for that goal; `lastDecision` persists candidates, scores, selected IDs and reason codes. |
 | M1-ENG-02 | Meaningful choices | Across the fixed multi-character fixture, at least two distinct goal IDs and both training and travel actions are selected; each selected action produces positive declared goal progress within the bounded scenario horizon. |
@@ -54,6 +54,23 @@ below; the reviewer is separate from the implementation agent.
 | M1-PERF-01 | Performance/storage baseline | Run `npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json` on the recorded Node host with 32 characters, 16 locations, 64 edges, 20 warm-up ticks and 200 measured one-month ticks. The harness uses `performance.now()` around each tick and samples `process.memoryUsage()` before warm-up and after every tick. JSON includes commit, Node/OS/CPU/host/memory metadata, fixture dimensions/seed, raw tick durations, p50/p95, heap/RSS samples, serialized M1 archive bytes, M0 backup bytes, three-checkpoint-plus-backup estimate and exact command. `tests/performance/m1Baseline.test.ts` validates that the command and documented procedure are executable; do not claim a performance result until the harness runs against M1 production. Do not claim a target. |
 
 ## Project testing-standard coverage
+
+### Retrospective QA bug-regression properties
+
+The properties below extend the focused examples for the M1 QA correction
+commit. They were added after those fixes, so passing them is regression
+coverage and not red-first evidence for the original implementation.
+
+| Historical QA finding | Property regression |
+|---|---|
+| Infeasible goals accumulated starvation wait, and progress failed to reset a consecutive no-progress interval | `tests/integration/m1Simulation.test.ts` — `M1-PROP-02` generates wait counters for travel goals already at target; `M1-PROP-03` generates counters for active training goals that progress |
+| Worker outer-command dedupe retained unbounded history and evicted retries needed a safe stale result | `tests/workers/service.test.ts` — `M1-PROP-04`, generated seeds drive the cache past its configured cap and prove an evicted retry cannot reapply a month |
+| Version literals in persistence classification could drift from the engine/schema constants | `tests/persistence/store.test.ts` — `M1-PROP-01`, generated current worlds save, list as current, and reload under the active constants |
+| Failure logs used the result revision instead of the requested revision, and omitted reproducible context | `tests/app/diagnosticApp.test.ts` — `M1-PROP-05` varies simulation-failure seeds; `M1-PROP-06` varies stale-result revision offsets; M0-PROP-02 varies monthly persistence failure boundaries |
+
+The Windows `npm.cmd` spawn correction and explicit long-test timeout are test
+harness portability/runtime fixes, not simulation properties. Their existing
+platform-aware spawn and bounded test timeout remain the appropriate checks.
 
 | `TESTING.md` requirement | Required M1 evidence |
 |---|---|
@@ -130,10 +147,9 @@ as a performance target. The current raw results are in
 The NPC distribution artifact SHA-256 is
 `633750114fdbd5c960e0e1bb4888ae2d7b6f9f22f740f209f946d12bf5f52feb`.
 
-Manual director observer-play review, mobile, non-Chromium,
-offline-after-caching and screen-reader testing remain acceptance gaps. M1 is
-not accepted, must not merge to `main`, and M2 must not start until the director
-explicitly accepts M1.
+The director accepted the M1 observer-mode milestone and authorized M2. Mobile,
+non-Chromium, offline-after-caching and screen-reader testing remain recorded
+gaps; this historical M1 plan does not claim those surfaces were verified.
 
 ## Proposed fixture and evidence protocol
 
@@ -166,7 +182,8 @@ Mobile layout, non-Chromium compatibility, offline reload after caching and
 manual screen-reader review remain **unverified gaps**, not passed coverage.
 The director explicitly accepted these gaps with M1 on 2026-11-29. M1 also
 passed the green scoped regression, independent QA and observer-mode play
-review gates. M2 remains unstarted pending separate director authorization.
+review gates. The director later authorized M2; this historical M1 plan does
+not claim that M2's implementation or acceptance gates are complete.
 
 ## Director acceptance record
 

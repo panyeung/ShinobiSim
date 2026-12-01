@@ -44,23 +44,39 @@ export interface SnapshotProjection {
 
 export interface CharacterRosterProjection {
   readonly revision: number;
+  readonly focusCharacterId: string | null;
+  readonly birthOptions: Array<{ templateId: string; locationIds: string[] }>;
   readonly characters: Array<{
     characterId: string;
+    templateId: string;
+    status: 'living' | 'deceased';
+    deathMonthIndex: number | null;
     ageMonths: number;
     locationId: string;
+    skillIds: string[];
     openGoalCount: number;
-    activeActivityKind: 'train' | 'travel' | null;
+    activeActivityKind: 'train' | 'travel' | 'teach' | null;
     lastDecisionMonth: number | null;
   }>;
 }
 
 export interface CharacterInspectorProjection {
   readonly revision: number;
+  readonly focusCharacterId: string | null;
   readonly character: WorldState['characters'][number];
   readonly goals: WorldState['goals'];
   readonly activity: WorldState['activities'][number] | null;
   readonly lastDecision: NonNullable<WorldState['characters'][number]['lastDecision']> | null;
   readonly recentDecisions: WorldState['characters'][number]['recentDecisionIds'];
+  /** Records where this character is the child or a named parent. */
+  readonly parentage: WorldState['parentage'];
+  /** Directed edges touching this character in either direction. */
+  readonly relationships: WorldState['relationships'];
+  readonly mentorLinks: WorldState['mentorLinks'];
+  readonly completedTeachings: WorldState['completedTeachings'];
+  readonly memories: WorldState['memories'];
+  /** Objective events naming this character, newest last, from the rolling window. */
+  readonly history: WorldEvent[];
 }
 
 export type QueryResult =

@@ -1,6 +1,8 @@
 # QA and milestone acceptance
 Independent reviewer must not be the implementing agent. If independent review cannot run, report blocked; do not substitute a self-review verdict. Record exact commit, environment, commands, seed, results, artifacts and known limitations.
 
+This matrix lists evidence used across the project. The approved test plan for each milestone defines which rows apply. Record each row as passed, not applicable with a reason, or unverified. Record any director-accepted gap separately; an accepted gap is not a passing test.
+
 | Test | Required evidence |
 |---|---|
 | Unit | RNG, clock, costs, permissions, inheritance, effects |
@@ -21,4 +23,4 @@ Proposed tiers: 10 years smoke, 150 years generational, 500 years civilization, 
 All scoped acceptance criteria met; independent review passed; critical/high defects resolved or explicitly accepted by director; regression tests pass; save recovery verified; docs updated; runnable build and test instructions supplied. Performance targets are provisional until baseline measurements. Report skipped tests and reasons. Director approves milestone before next begins.
 
 ## Defect workflow
-Record reproduction, expected/actual, severity, seed/revision, owner and regression test. Implement fix in isolated branch, rerun relevant and full regression suites, obtain independent review, integrate verified commit. Never suppress tests to obtain green status.
+Record reproduction, expected/actual, severity, seed/revision, owner and regression test. Every confirmed bug fix must add a fast-check property test for the violated invariant across generated inputs. Write and run that property before implementation to demonstrate the failure, then keep a focused counterexample regression when it adds useful coverage; an example-only regression is insufficient. Implement the fix in an isolated branch, rerun relevant and full regression suites, obtain independent review, and integrate a verified commit. Never suppress tests to obtain green status.

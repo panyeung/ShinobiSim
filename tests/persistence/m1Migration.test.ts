@@ -227,7 +227,7 @@ describe('M0 to M1 save migration', () => {
     limitedStore.close();
   });
 
-  it('[M1-PER-03] maps M0 fields and appends deterministic migration evidence at the source month', async () => {
+  it('[M2-PER-02] maps M0 fields and appends deterministic migration evidence at the source month', async () => {
     const archive = legacyArchive();
     const factory = new IDBFactory();
     const dbName = 'm1-migration-fields';
@@ -245,8 +245,8 @@ describe('M0 to M1 save migration', () => {
 
     expect(state.worldId).not.toBe(archive.state.worldId);
     expect(state.controllerId).not.toBe(archive.state.controllerId);
-    expect(state.schemaVersion).toBe(2);
-    expect(state.engineVersion).toBe('0.2.0');
+    expect(state.schemaVersion).toBe(4);
+    expect(state.engineVersion).toBe('0.4.0');
     expect(state.revision).toBe(0);
     expect(state.tickCount).toBe(archive.state.tickCount);
     expect(state.clock.monthIndex).toBe(archive.state.clock.monthIndex);

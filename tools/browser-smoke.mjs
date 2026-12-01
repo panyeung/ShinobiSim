@@ -1,10 +1,11 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import * as fc from 'fast-check';
 import { chromium } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,6 +77,155 @@ async function waitForText(page, selector, predicate, timeoutMs = 15_000) {
   const status = await page.locator('[data-testid="status"]').textContent().catch(() => null);
   const progress = await page.locator('[data-testid="progress-label"]').textContent().catch(() => null);
   throw new Error(`Timed out waiting for ${selector}; last text: ${JSON.stringify(last)}; status: ${JSON.stringify(status)}; progress: ${JSON.stringify(progress)}`);
+}
+
+/**
+ * [M2-DET-02] One isolated fresh context with its own storage partition and a
+ * frozen wall clock. It creates the fixed-seed world, advances the fixed
+ * 12-month stream through the production UI, saves, and reads the durable
+ * objective archive back through one readonly IndexedDB transaction.
+ */
+async function runDeterminismContext(browser, label, seed, frozenEpochMs) {
+  const context = await browser.newContext();
+  const errors = [];
+  try {
+    await context.addInitScript((epoch) => {
+      Date.now = () => epoch;
+    }, frozenEpochMs);
+
+    const page = await context.newPage();
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    });
+
+    await page.goto(url, { waitUntil: 'load' });
+    const observedNow = await page.evaluate(() => Date.now());
+    assert(
+      observedNow === frozenEpochMs,
+      `${label} clock freeze did not apply: expected ${frozenEpochMs}, saw ${observedNow}`,
+    );
+    const preexistingWorldCount = await page.evaluate(async () => {
+      const databases = await globalThis.indexedDB.databases();
+      if (!databases.some((database) => database.name === 'shinobi-chronicles')) return 0;
+      const database = await new Promise((resolve, reject) => {
+        const request = globalThis.indexedDB.open('shinobi-chronicles');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const request = database.transaction('worlds', 'readonly').objectStore('worlds').count();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      } finally {
+        database.close();
+      }
+    });
+    assert(
+      preexistingWorldCount === 0,
+      `${label} was not a fresh storage partition: ${preexistingWorldCount} worlds already exist`,
+    );
+    await page.locator('[data-testid="create"]').waitFor({ state: 'visible' });
+
+    await page.fill('[data-testid="seed"]', seed);
+    await page.click('[data-testid="create"]');
+    await waitForText(page, '[data-testid="summary-world"]', (value) => value.startsWith('world_'));
+    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '0');
+    const worldId = await text(page, '[data-testid="summary-world"]');
+
+    await page.fill('[data-testid="months"]', '12');
+    await page.click('[data-testid="advance"]');
+    await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 12 months.');
+    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '12');
+    await waitForText(page, '[data-testid="progress-label"]', (value) => value === 'Idle');
+    const stateHash = await text(page, '[data-testid="summary-hash"]');
+    assert(stateHash.startsWith('sha256:'), `${label} did not expose a canonical state hash`);
+
+    await page.click('[data-testid="save"]');
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('Saved revision 12'));
+
+    const durable = await page.evaluate(async (targetWorldId) => {
+      const database = await new Promise((resolve, reject) => {
+        const request = globalThis.indexedDB.open('shinobi-chronicles');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        const transaction = database.transaction(
+          ['worlds', 'objectiveArchives', 'objectiveEvents'],
+          'readonly',
+        );
+        const settled = new Promise((resolve, reject) => {
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+        const result = (request) =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const [head, header, batches, worldCount] = await Promise.all([
+          result(transaction.objectStore('worlds').get(targetWorldId)),
+          result(transaction.objectStore('objectiveArchives').get(targetWorldId)),
+          result(transaction.objectStore('objectiveEvents').index('worldId').getAll(targetWorldId)),
+          result(transaction.objectStore('worlds').count()),
+        ]);
+        await settled;
+        return {
+          savedAtEpochMs: head === undefined ? null : head.savedAtEpochMs,
+          storedRevision: head === undefined ? null : head.revision,
+          header: header ?? null,
+          batches,
+          worldCount,
+        };
+      } finally {
+        database.close();
+      }
+    }, worldId);
+
+    assert(durable.header, `${label} wrote no durable objective archive header`);
+    assert(
+      durable.header.worldId === worldId,
+      `${label} durable header belongs to ${durable.header.worldId}`,
+    );
+    assert(durable.storedRevision === 12, `${label} durable head did not store revision 12`);
+    assert(
+      durable.worldCount === 1,
+      `${label} was not isolated: ${durable.worldCount} saved worlds exist in its partition`,
+    );
+    assert(
+      Array.isArray(durable.batches) && durable.batches.length > 0,
+      `${label} wrote no durable objective event batches`,
+    );
+    // Canonical content of the durable archive: every stored batch body in
+    // contiguous sequence order, hashed with this script's checksum helper.
+    const batchBodies = durable.batches
+      .slice()
+      .sort((left, right) => left.firstSequence - right.firstSequence)
+      .map((batch) => ({
+        worldId: batch.worldId,
+        firstSequence: batch.firstSequence,
+        lastSequence: batch.lastSequence,
+        revisionBefore: batch.revisionBefore,
+        revisionAfter: batch.revisionAfter,
+        kind: batch.kind,
+        operationId: batch.operationId,
+        events: batch.events,
+      }));
+    assert(
+      batchBodies.every((batch) => batch.worldId === worldId),
+      `${label} durable archive contains a batch from another world`,
+    );
+    const archiveHash = checksum({ header: durable.header, batches: batchBodies });
+
+    assert(errors.length === 0, `${label} browser reported errors: ${errors.join(' | ')}`);
+    return { worldId, stateHash, archiveHash, savedAtEpochMs: durable.savedAtEpochMs };
+  } finally {
+    await context.close();
+  }
 }
 
 async function main() {
@@ -211,14 +361,36 @@ async function main() {
     );
     console.log(`PASS save revision=${revisionAfterCancel}`);
 
+    // Importing an older archive with this world's identity must not replace
+    // the newer saved head. Verify that conflict in the source partition, then
+    // verify the portable archive in a fresh IndexedDB partition.
     await page.setInputFiles('[data-testid="import"]', exportPath);
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Imported'));
-    const hashAfterImport = await waitForText(
-      page,
-      '[data-testid="summary-hash"]',
-      (value) => value === hashAt12,
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('IMPORT_CONFLICT'));
+    assert(
+      (await text(page, '[data-testid="summary-hash"]')) === hashAfterCancel,
+      'conflicting import changed the active world',
     );
-    console.log(`PASS import restores hash=${hashAfterImport}`);
+
+    const importContext = await browser.newContext();
+    try {
+      const importPage = await importContext.newPage();
+      importPage.on('pageerror', (error) => pageErrors.push(error.message));
+      importPage.on('console', (message) => {
+        if (message.type() === 'error') pageErrors.push(`console: ${message.text()}`);
+      });
+      await importPage.goto(url, { waitUntil: 'load' });
+      await importPage.locator('[data-testid="create"]').waitFor({ state: 'visible' });
+      await importPage.setInputFiles('[data-testid="import"]', exportPath);
+      await waitForText(importPage, '[data-testid="status"]', (value) => value.startsWith('Imported'));
+      const hashAfterImport = await waitForText(
+        importPage,
+        '[data-testid="summary-hash"]',
+        (value) => value === hashAt12,
+      );
+      console.log(`PASS import restores hash=${hashAfterImport} in a fresh storage partition`);
+    } finally {
+      await importContext.close();
+    }
 
     await page.click('[data-testid="load-latest"]');
     await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Loaded'));
@@ -309,7 +481,7 @@ async function main() {
     // rejected, while corrupt rows in an existing database remain exportable.
     await page.evaluate(async (records) => {
       const database = await new Promise((resolve, reject) => {
-        const request = globalThis.indexedDB.open('shinobi-chronicles', 2);
+        const request = globalThis.indexedDB.open('shinobi-chronicles');
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -495,10 +667,154 @@ async function main() {
       return globalThis.getComputedStyle(control).outlineStyle;
     });
     assert(focusStyle !== 'none', 'keyboard focus is not visibly outlined on the inspector');
-    console.log('PASS M0 backup, migration and keyboard inspector');
+
+    // [M2-UI-01/02] Focus can be assigned and returned to observer mode. Birth
+    // is an explicit keyboard action and its family evidence appears in the inspector.
+    const livingRow = page.locator('[data-testid^="roster-"]').filter({ hasText: 'living' }).first();
+    const livingRowId = await livingRow.getAttribute('data-testid');
+    const parentId = livingRowId?.slice('roster-'.length);
+    const rowParts = ((await livingRow.locator('span').first().textContent()) ?? '').split(' · ');
+    const templateId = rowParts[2];
+    const locationId = rowParts[4];
+    assert(parentId && templateId && locationId, 'living roster row did not expose birth inputs');
+
+    const focusButton = livingRow.locator('[data-action="focus-character"]');
+    await focusButton.focus();
+    const rosterFocusStyle = await focusButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
+    assert(rosterFocusStyle !== 'none', 'focus action has no visible keyboard outline');
+    await page.keyboard.press('Enter');
+    await waitForText(page, '[data-testid="focus-state"]', (value) => value === `Focused: ${parentId}`);
+    const observerButton = page.locator('[data-testid="clear-focus"]');
+    await observerButton.focus();
+    await page.keyboard.press('Enter');
+    await waitForText(page, '[data-testid="focus-state"]', (value) => value === 'Observer mode');
+
+    const birthOptions = [
+      { templateId: 'shinobi-m1:character-sakura', locationIds: ['shinobi-m1:location-hidden-leaf'] },
+      { templateId: 'shinobi-m1:character-ren', locationIds: ['shinobi-m1:location-river-crossing'] },
+      { templateId: 'shinobi-m1:character-taro', locationIds: ['shinobi-m1:location-training-ground'] },
+    ];
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: birthOptions.length - 1 }),
+      async (index) => {
+        const expected = birthOptions[index];
+        await page.locator('[data-testid="birth-template"]').selectOption(expected.templateId);
+        const actual = await page.locator('[data-testid="birth-location"] option').evaluateAll((options) =>
+          options.map((option) => option.value),
+        );
+        assert(
+          JSON.stringify(actual) === JSON.stringify(expected.locationIds),
+          `template ${expected.templateId} offered invalid birth locations: ${actual.join(', ')}`,
+        );
+      },
+    ), { seed: 20261130, numRuns: 30 });
+    await page.locator('[data-testid="birth-template"]').selectOption(templateId);
+    await page.locator('[data-testid="birth-location"]').selectOption(locationId);
+    await page.locator('[data-testid="birth-biological"]').selectOption(parentId);
+    const priorRosterIds = await page.locator('[data-testid^="roster-"]').evaluateAll((rows) =>
+      rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? ''),
+    );
+    const priorRosterCount = priorRosterIds.length;
+    const birthButton = page.locator('[data-testid="create-birth"]');
+    await birthButton.focus();
+    await page.keyboard.press('Enter');
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Created a child from'));
+    await page.waitForFunction((count) => globalThis.document.querySelectorAll('[data-testid^="roster-"]').length === count + 1, priorRosterCount);
+    const childId = await page.locator('[data-testid^="roster-"]').evaluateAll((rows, previousIds) =>
+      rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? '')
+        .find((characterId) => !previousIds.includes(characterId)), priorRosterIds,
+    );
+    assert(childId && childId !== parentId, 'birth did not add a distinct child');
+    const childRow = page.locator(`[data-testid="roster-${childId}"]`);
+    await childRow.locator('button').first().focus();
+    await page.keyboard.press('Enter');
+    await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(parentId));
+    assert(
+      (await text(page, '[data-testid="inspector-history"]')).includes('character_born'),
+      'birth was missing from the character objective history',
+    );
+
+    // The fixture's initial skills are below the approved teacher threshold;
+    // the keyboard path must still return the stable domain reason.
+    await page.locator('[data-testid="teaching-teacher"]').selectOption(parentId);
+    await page.locator('[data-testid="teaching-learner"]').selectOption(childId);
+    const teachingSkill = await page.locator('[data-testid="teaching-skill"] option').first().getAttribute('value');
+    assert(teachingSkill, 'teaching form exposed no registered skills');
+    await page.locator('[data-testid="teaching-skill"]').selectOption(teachingSkill);
+    const teachingButton = page.locator('[data-testid="start-teaching"]');
+    await teachingButton.focus();
+    await page.keyboard.press('Enter');
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('TEACHER_SKILL_BELOW_THRESHOLD'));
+    assert(
+      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('DEBUG / OMNISCIENT'),
+      'M2 inspector lost its DEBUG / OMNISCIENT label',
+    );
+    console.log('PASS M2 family, focus, teaching and keyboard inspector');
+
+    // [M2-UI-01] Import a deterministic focused-death fixture, pause after its
+    // committed death month, then resume the remaining months in production UI.
+    const deathFixturePath = path.join(tmpdir(), `shinobi-m2-focused-death-${Date.now()}.json`);
+    const fixtureBuild = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', path.join(root, 'tools', 'm2-browser-fixture.ts'), deathFixturePath],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert(fixtureBuild.status === 0, `focused-death fixture failed: ${fixtureBuild.stderr || fixtureBuild.stdout}`);
+    const focusedDeathId = JSON.parse(readFileSync(deathFixturePath, 'utf8')).state.focusCharacterId;
+    await page.setInputFiles('[data-testid="import"]', deathFixturePath);
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Imported'));
+    await page.click('[data-testid="save"]');
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Saved revision 0'));
+    await page.fill('[data-testid="months"]', '3');
+    await page.click('[data-testid="advance"]');
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months'));
+    assert(await page.isEnabled('[data-testid="resume"]'), 'focused-death pause did not expose Resume');
+    assert(await page.isDisabled('[data-testid="advance"]'), 'new advance was enabled during a paused request');
+    assert(await text(page, '[data-testid="summary-revision"]') === '1', 'focused-death pause did not durably commit exactly one month');
+    const deceasedRow = page.locator(`[data-testid="roster-${focusedDeathId}"]`);
+    assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('deceased'), 'death was not visible in the roster');
+    assert(await deceasedRow.locator('[data-action="focus-character"]').count() === 0, 'deceased character still had a focus action');
+    assert((await text(page, '[data-testid="character-inspector"]')).includes('age at month 1'), 'deceased inspector omitted the death record');
+    await page.click('[data-testid="resume"]');
+    await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 3 months.');
+    assert(await text(page, '[data-testid="summary-revision"]') === '3', 'resume did not complete only the two remaining months');
+    console.log('PASS M2 focused-death pause and explicit resume');
+
+    // [M2-DET-02] The same fixed seed and 12-month stream in two isolated fresh
+    // contexts, with distinct frozen wall clocks and no imported state, must
+    // reproduce the world identity, state hash and durable archive hash while
+    // storing different wall-clock metadata.
+    const determinismSeed = 'm0-browser-smoke';
+    const determinismEpochs = [1_700_000_000_000, 1_600_000_000_000];
+    const determinismA = await runDeterminismContext(browser, 'context A', determinismSeed, determinismEpochs[0]);
+    const determinismB = await runDeterminismContext(browser, 'context B', determinismSeed, determinismEpochs[1]);
+    assert(
+      determinismA.worldId === determinismB.worldId,
+      `determinism world id differed: ${determinismA.worldId} vs ${determinismB.worldId}`,
+    );
+    assert(
+      determinismA.stateHash === determinismB.stateHash,
+      `determinism state hash differed: ${determinismA.stateHash} vs ${determinismB.stateHash}`,
+    );
+    assert(
+      determinismA.archiveHash === determinismB.archiveHash,
+      `determinism durable archive hash differed: ${determinismA.archiveHash} vs ${determinismB.archiveHash}`,
+    );
+    assert(
+      determinismA.savedAtEpochMs === determinismEpochs[0] &&
+        determinismB.savedAtEpochMs === determinismEpochs[1],
+      `stored timestamps did not follow their frozen clocks: ${determinismA.savedAtEpochMs} / ${determinismB.savedAtEpochMs}`,
+    );
+    assert(
+      determinismA.savedAtEpochMs !== determinismB.savedAtEpochMs,
+      'the two contexts stored the same savedAtEpochMs',
+    );
+    console.log(
+      `PASS M2-DET-02 dual-context determinism world=${determinismA.worldId} hash=${determinismA.stateHash} archive=${determinismA.archiveHash} savedAt=${determinismA.savedAtEpochMs}/${determinismB.savedAtEpochMs}`,
+    );
 
     assert(pageErrors.length === 0, `browser reported errors: ${pageErrors.join(' | ')}`);
-    console.log('M1 browser smoke PASS');
+    console.log('M2 browser smoke PASS');
   } finally {
     await browser?.close();
     server.kill();
@@ -507,6 +823,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`M1 browser smoke FAIL: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`M2 browser smoke FAIL: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 });

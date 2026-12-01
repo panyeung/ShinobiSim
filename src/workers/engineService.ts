@@ -22,7 +22,8 @@ type Send = (message: ServerMessage) => void;
 
 interface AppliedOuterCommand {
   readonly fingerprint: string;
-  readonly months: number;
+  readonly monthsRequested: number;
+  readonly monthsCompleted: number;
   readonly revisionAfter: number;
 }
 
@@ -224,6 +225,7 @@ export class EngineService {
     }
 
     const fingerprint = commandFingerprint(command);
+    let resumeFrom = 0;
     const previous = this.appliedOuter.get(command.commandId);
     if (previous) {
       if (previous.fingerprint !== fingerprint) {
@@ -239,18 +241,24 @@ export class EngineService {
         });
         return;
       }
-      this.send({
-        type: 'commandResult',
-        result: {
-          status: 'duplicate',
-          commandId: command.commandId,
-          revision: this.state.revision,
-          duplicate: true,
-          monthsAdvanced: previous.months,
-          monthsCompleted: previous.months,
-        },
-      });
-      return;
+      const fullyCommitted = command.kind !== 'advance' || previous.monthsCompleted >= previous.monthsRequested;
+      if (fullyCommitted) {
+        this.send({
+          type: 'commandResult',
+          result: {
+            status: 'duplicate',
+            commandId: command.commandId,
+            revision: this.state.revision,
+            duplicate: true,
+            monthsAdvanced: previous.monthsCompleted,
+            monthsCompleted: previous.monthsCompleted,
+          },
+        });
+        return;
+      }
+      // A cancelled or interrupted outer advance resumes at its first
+      // uncommitted month instead of repeating committed months.
+      resumeFrom = previous.monthsCompleted;
     }
 
     if (command.expectedRevision !== this.state.revision) {
@@ -269,7 +277,21 @@ export class EngineService {
 
     this.busy = true;
     try {
-      await this.runAdvance(command.commandId, command.actorId, command.payload.months, fingerprint);
+      if (command.kind !== 'advance') {
+        const state = this.state;
+        const outcome = executeCommand(state, command);
+        this.state = outcome.state;
+        this.send({ type: 'commandResult', result: outcome.result });
+        return;
+      }
+      await this.runAdvance(
+        command.commandId,
+        command.actorId,
+        command.payload.months,
+        command.payload.interruptionPolicy,
+        fingerprint,
+        resumeFrom,
+      );
     } finally {
       this.busy = false;
       this.cancelRequests.delete(command.commandId);
@@ -287,12 +309,15 @@ export class EngineService {
     commandId: string,
     actorId: string,
     months: number,
+    interruptionPolicy: 'none' | 'important-events',
     fingerprint: string,
+    resumeFrom: number,
   ): Promise<void> {
     const events: WorldEvent[] = [];
-    let completed = 0;
+    let completed = resumeFrom;
+    let paused: { eventId: string } | null = null;
 
-    for (let offset = 0; offset < months; offset += 1) {
+    for (let offset = resumeFrom; offset < months; offset += 1) {
       if (this.cancelRequests.has(commandId)) break;
       const state = this.state as WorldState;
       const outcome = executeCommand(state, {
@@ -300,7 +325,7 @@ export class EngineService {
         actorId,
         expectedRevision: state.revision,
         kind: 'advance',
-        payload: { months: 1, interruptionPolicy: 'none' },
+        payload: { months: 1, interruptionPolicy },
       });
 
       if (outcome.result.status === 'rejected') {
@@ -324,11 +349,14 @@ export class EngineService {
       }
 
       this.state = outcome.state;
-      if (outcome.result.status === 'applied') {
-        completed += 1;
+      // A duplicate sub-command is already committed in this state, so a
+      // resumed request counts it without repeating its month.
+      completed += 1;
+      if (outcome.result.status === 'applied' || outcome.result.status === 'interrupted') {
         events.push(...structuredClone(outcome.result.events));
-      } else {
-        completed += 1;
+      }
+      if (outcome.result.status === 'interrupted') {
+        paused = { eventId: outcome.result.eventId };
       }
 
       this.send({
@@ -339,12 +367,38 @@ export class EngineService {
         revision: this.state.revision,
       });
 
+      if (paused) break;
       await yieldToHost();
     }
 
     const revision = this.state?.revision ?? 0;
+    if (paused) {
+      this.rememberApplied(commandId, {
+        fingerprint,
+        monthsRequested: months,
+        monthsCompleted: completed,
+        revisionAfter: revision,
+      });
+      const result: CommandResult = {
+        status: 'interrupted',
+        commandId,
+        revision,
+        monthsCompleted: completed,
+        monthsRequested: months,
+        pauseReason: 'FOCUSED_CHARACTER_DIED',
+        eventId: paused.eventId,
+        events,
+      };
+      this.send({ type: 'commandResult', result });
+      return;
+    }
     if (completed < months) {
-      this.rememberApplied(commandId, { fingerprint, months: completed, revisionAfter: revision });
+      this.rememberApplied(commandId, {
+        fingerprint,
+        monthsRequested: months,
+        monthsCompleted: completed,
+        revisionAfter: revision,
+      });
       const result: CommandResult = {
         status: 'cancelled',
         commandId,
@@ -356,7 +410,12 @@ export class EngineService {
       return;
     }
 
-    this.rememberApplied(commandId, { fingerprint, months, revisionAfter: revision });
+    this.rememberApplied(commandId, {
+      fingerprint,
+      monthsRequested: months,
+      monthsCompleted: months,
+      revisionAfter: revision,
+    });
     const result: CommandResult = {
       status: 'applied',
       commandId,

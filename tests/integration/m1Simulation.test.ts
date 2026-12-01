@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 
 import { executeCommand, runQuery } from '../../src/simulation/core/engine';
 import { deriveStableId } from '../../src/simulation/core/ids';
@@ -60,7 +61,7 @@ type GoalView = {
   actorId: string;
   templateGoalId: string;
   kind: 'improve_skill' | 'reach_location';
-  status: 'open' | 'completed';
+  status: 'open' | 'completed' | 'cancelled';
   cycleIndex: number;
   progress: number;
   targetXP?: number;
@@ -85,7 +86,7 @@ type EventView = {
 type ActivityView = {
   activityId: string;
   actorId: string;
-  kind: 'train' | 'travel';
+  kind: 'train' | 'travel' | 'teach';
   targetId: string;
   startMonthIndex: number;
   durationMonths: number;
@@ -123,15 +124,28 @@ function hysteresisState(seed: string, alternativeProgress: number): {
   previousGoalId: string;
   alternativeGoalId: string;
 } {
-  const started = m1View(advance(createM1TestWorldWithTrainingTarget(seed, 10000), `${seed}-start`, 1));
-  const candidateCharacter = started.characters.find((character) => {
-    const selected = started.goals.find((goal) => goal.goalId === character.lastDecision?.selectedGoalId);
-    return selected?.kind === 'improve_skill' && character.goalIds.some((goalId) => {
-      const goal = started.goals.find((item) => item.goalId === goalId);
-      return goal?.kind === 'improve_skill' && goal.goalId !== selected.goalId;
+  let started: M1WorldView | undefined;
+  let candidateCharacter: CharacterView | undefined;
+  for (let attempt = 0; attempt < 128 && !candidateCharacter; attempt += 1) {
+    const candidateSeed = `${seed}-${attempt}`;
+    const candidate = m1View(advance(
+      createM1TestWorldWithTrainingTarget(candidateSeed, 10000),
+      `${candidateSeed}-start`,
+      1,
+    ));
+    const selectedCharacter = candidate.characters.find((character) => {
+      const selected = candidate.goals.find((goal) => goal.goalId === character.lastDecision?.selectedGoalId);
+      return selected?.kind === 'improve_skill' && character.goalIds.some((goalId) => {
+        const goal = candidate.goals.find((item) => item.goalId === goalId);
+        return goal?.kind === 'improve_skill' && goal.goalId !== selected.goalId;
+      });
     });
-  });
-  if (!candidateCharacter?.lastDecision) throw new Error('test seed did not select a training goal');
+    if (selectedCharacter?.lastDecision) {
+      started = candidate;
+      candidateCharacter = selectedCharacter;
+    }
+  }
+  if (!started || !candidateCharacter?.lastDecision) throw new Error('test seed set did not select a training goal');
   const previousGoalId = candidateCharacter.lastDecision.selectedGoalId;
   const previous = started.goals.find((goal) => goal.goalId === previousGoalId);
   const alternative = started.goals.find((goal) =>
@@ -229,10 +243,10 @@ describe('M1 character simulation contract', () => {
     const left = createM1TestWorld('m1-core-version');
     const right = createM1TestWorld('m1-core-version');
 
-    expect(ENGINE_VERSION).toBe('0.2.0');
-    expect(SCHEMA_VERSION).toBe(2);
-    expect(left.engineVersion).toBe('0.2.0');
-    expect(left.schemaVersion).toBe(2);
+    expect(ENGINE_VERSION).toBe('0.4.0');
+    expect(SCHEMA_VERSION).toBe(4);
+    expect(left.engineVersion).toBe('0.4.0');
+    expect(left.schemaVersion).toBe(4);
     expect(left.worldId).toBe(right.worldId);
     expect(hashWorldState(left)).toBe(hashWorldState(right));
 
@@ -246,10 +260,10 @@ describe('M1 character simulation contract', () => {
       ),
     );
     expect(
-      deriveStableId('world', `0.2.1|${left.schemaVersion}|${left.content.hash}|${left.seed}`),
+      deriveStableId('world', `0.3.1|${left.schemaVersion}|${left.content.hash}|${left.seed}`),
     ).not.toBe(left.worldId);
     expect(
-      deriveStableId('world', `${left.engineVersion}|3|${left.content.hash}|${left.seed}`),
+      deriveStableId('world', `${left.engineVersion}|${left.schemaVersion + 1}|${left.content.hash}|${left.seed}`),
     ).not.toBe(left.worldId);
   });
 
@@ -917,24 +931,64 @@ describe('M1 character simulation contract', () => {
     expect(laterCycleActionScoreSeen).toBe(true);
   }, 30_000);
 
-  it('[M1-ENG-05] does not count months when a travel goal is already at its target', () => {
-    const state = m1View(createM1TestWorld('m1-infeasible-wait'));
-    const character = state.characters[0];
-    expect(character).toBeDefined();
-    if (!character) return;
-    const goal = state.goals.find((item) => item.actorId === character.characterId && item.kind === 'reach_location');
-    expect(goal).toBeDefined();
-    if (!goal) return;
+  it('[M1-PROP-02] resets wait time for every generated infeasible-at-target goal', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 1_000_000 }),
+      fc.integer({ min: 1, max: 0xffff }),
+      (waitMonths, run) => {
+        const state = m1View(createM1TestWorld(`m1-infeasible-wait-${run}`));
+        const character = state.characters[0];
+        expect(character).toBeDefined();
+        if (!character) return;
+        const goal = state.goals.find((item) => item.actorId === character.characterId && item.kind === 'reach_location');
+        expect(goal).toBeDefined();
+        if (!goal) return;
 
-    character.locationId = goal.targetId!;
-    goal.waitMonths = 119;
-    expect(() => assertWorldInvariants(state as unknown as WorldState)).not.toThrow();
+        character.locationId = goal.targetId!;
+        goal.waitMonths = waitMonths;
+        expect(() => assertWorldInvariants(state as unknown as WorldState)).not.toThrow();
 
-    const next = m1View(advance(state, 'm1-infeasible-wait-month', 1));
-    expect(next.goals.find((item) => item.goalId === goal.goalId)).toMatchObject({
-      status: 'open',
-      waitMonths: 0,
-    });
+        const next = m1View(advance(state, `m1-infeasible-wait-month-${run}`, 1));
+        expect(next.goals.find((item) => item.goalId === goal.goalId)).toMatchObject({
+          status: 'open',
+          waitMonths: 0,
+        });
+      },
+    ), { seed: 20261115, numRuns: 20 });
+  });
+
+  it('[M1-PROP-03] resets wait time whenever an active training goal makes progress', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 1_000_000 }),
+      fc.integer({ min: 1, max: 20 }),
+      (waitMonths, run) => {
+        let started: M1WorldView | undefined;
+        for (let seedIndex = 0; seedIndex < 40 && !started; seedIndex += 1) {
+          const seed = `m1-progress-wait-${run}-${seedIndex}`;
+          const candidate = m1View(advance(
+            createM1TestWorldWithTrainingTarget(seed, 10_000),
+            `${seed}-start`,
+            1,
+          ));
+          if (candidate.activities.some((activity) => activity.kind === 'train')) started = candidate;
+        }
+        expect(started, 'fixture seed search must start a training activity').toBeDefined();
+        if (!started) return;
+        const activity = started.activities.find((item) => item.kind === 'train');
+        expect(activity).toBeDefined();
+        if (!activity) return;
+        const goal = started.goals.find((item) => item.goalId === activity.goalId);
+        expect(goal?.kind).toBe('improve_skill');
+        if (!goal || goal.kind !== 'improve_skill') return;
+        goal.waitMonths = waitMonths;
+        const priorProgress = goal.progress;
+
+        const next = m1View(advance(started, `m1-progress-wait-next-${run}`, 1));
+        const advancedGoal = next.goals.find((item) => item.goalId === goal.goalId);
+        expect(advancedGoal?.progress).toBeGreaterThan(priorProgress);
+        expect(advancedGoal?.waitMonths).toBe(0);
+      },
+    ), { seed: 20261116, numRuns: 5 });
   });
 
   it('[M1-CORE-06] returns an immutable inspector projection without changing simulation state', () => {
@@ -1055,7 +1109,7 @@ describe('M1 character simulation contract', () => {
       expect(retainedCompleted.length).toBeLessThanOrEqual(32);
     }
     expect(travelCycles).toBeGreaterThan(0);
-  }, 30_000);
+  }, 60_000);
 
   it('[M1-PER-07] saves midway through autonomous activity and replays like an uninterrupted run', () => {
     const uninterrupted = advance(

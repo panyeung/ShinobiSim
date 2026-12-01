@@ -23,5 +23,9 @@ archive is retained and exportable. New M1 head, source lineage and legacy
 backup are committed atomically. Unsupported/corrupt records are never
 silently rewritten; corrupt data permits only explicitly unverified raw export.
 M1 implementation and test evidence are recorded in `docs/M1_TEST_PLAN.md`;
-director acceptance is still pending. Branching and historical selection
-remain M8 work. Later migrations are versioned and require their own tests.
+director acceptance completed on 2026-11-29. M2 and its design/test contract
+were approved on 2026-11-29. Its scope adds a durable objective-event archive, direct
+frozen M0-to-M2 and M1-to-M2 migration paths, and raw legacy export. Portable
+export refuses above 8,388,608 UTF-8 bytes without partial output or
+compression. Branching and historical selection remain M8 work. Later
+migrations are versioned and require their own tests.

@@ -1,21 +1,38 @@
 import {
   ArchiveError,
   MAX_ARCHIVE_BYTES,
+  OBJECTIVE_ARCHIVE_FORMAT_VERSION,
   createArchive,
+  createObjectiveEventBatch,
   validateArchive,
+  validateArchiveCausalRefs,
+  validatePortableHistory,
+  validateObjectiveProjectionRefs,
+  type ObjectiveArchiveHeader,
+  type ObjectiveEventBatch,
   type SaveArchive,
 } from './archive';
 import { hashWorldState } from '../simulation/core/state';
-import { ENGINE_VERSION, SCHEMA_VERSION, worldStateSchema, type WorldState } from '../simulation/core/types';
+import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
+import { ENGINE_VERSION, SCHEMA_VERSION, worldEventSchema, worldStateSchema, type WorldEvent, type WorldState } from '../simulation/core/types';
 import { validateM0Archive, type M0Archive, M0_ENGINE_VERSION, M0_SCHEMA_VERSION } from './legacyM0';
-import { migrateM0Archive } from './migration';
-import { HASH_VERSION } from '../simulation/core/hash';
+import {
+  M1_ENGINE_VERSION,
+  M1_SCHEMA_VERSION,
+  migrateM1ArchiveToM2,
+  validateM1Archive,
+  type LegacyMigration,
+  type M1Archive,
+} from './legacyM1';
+import { migrateM0ArchiveToM2 } from './migration';
 
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const WORLDS_STORE = 'worlds';
 const CHECKPOINTS_STORE = 'checkpoints';
 const QUARANTINE_STORE = 'quarantine';
 const LEGACY_BACKUPS_STORE = 'legacyBackups';
+const OBJECTIVE_ARCHIVES_STORE = 'objectiveArchives';
+const OBJECTIVE_EVENTS_STORE = 'objectiveEvents';
 
 interface StoredWorldRecord {
   worldId: string;
@@ -76,6 +93,7 @@ export interface WorldListItem {
   readonly savedAtEpochMs: number;
   readonly compatibility: 'current' | 'incompatible' | 'corrupt';
   readonly legacyM0?: boolean;
+  readonly legacyM1?: boolean;
   readonly migrationSourceWorldId?: string;
 }
 
@@ -113,11 +131,53 @@ export interface MigrationResult {
   readonly alreadyMigrated: boolean;
 }
 
+export interface PortableInstallOutcome {
+  readonly worldId: string;
+  readonly revision: number;
+  /** False when an identical world was already installed idempotently. */
+  readonly installed: boolean;
+}
+
+/** An import may only no-op on an identical world, never overwrite a different one. */
+export class PortableImportConflictError extends Error {
+  readonly code = 'IMPORT_CONFLICT';
+
+  constructor(
+    readonly worldId: string,
+    detail = 'a conflicting world already uses this identity',
+  ) {
+    super(`Cannot import ${worldId}: ${detail}. The existing world was left unchanged.`);
+    this.name = 'PortableImportConflictError';
+  }
+}
+
 export type LegacyMigrationInspection = 'available' | 'already_migrated' | 'target_conflict' | 'invalid';
 
 export interface SaveStore {
   save(state: WorldState, options?: SaveOptions): Promise<SaveOutcome>;
   load(worldId: string): Promise<LoadResult>;
+  /**
+   * Every durable objective event for one current world, read from its head,
+   * header and batches in one readonly snapshot. This includes events the
+   * rolling state window has evicted. A world that was never saved has no
+   * durable archive and yields no events; a stored head whose archive does not
+   * validate throws instead of returning a partial history.
+   *
+   * Optional so a store used only for durability remains a valid `SaveStore`.
+   */
+  readArchivedObjectiveEvents?(worldId: string): Promise<readonly WorldEvent[]>;
+  /**
+   * Atomically installs an imported portable M2 world: its head plus the
+   * complete durable objective history in one IndexedDB transaction. An
+   * existing identical world is an idempotent no-op; any different or corrupt
+   * world at the same identity rejects with `PortableImportConflictError`.
+   *
+   * Optional so a durability-only store remains a valid `SaveStore`.
+   */
+  installPortableWorld?(
+    state: WorldState,
+    objectiveEvents: readonly WorldEvent[],
+  ): Promise<PortableInstallOutcome>;
   listWorlds(): Promise<WorldListItem[]>;
   exportLegacyArchive(worldId: string): Promise<string>;
   migrateLegacyWorld(worldId: string): Promise<MigrationResult>;
@@ -145,6 +205,19 @@ function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
       if (event.oldVersion < 2 && !database.objectStoreNames.contains(LEGACY_BACKUPS_STORE)) {
         database.createObjectStore(LEGACY_BACKUPS_STORE, { keyPath: 'worldId' });
       }
+      // The v3 upgrade only adds the durable objective-event archive. It never
+      // rewrites the heads or checkpoints written by earlier builds.
+      if (event.oldVersion < 3 && !database.objectStoreNames.contains(OBJECTIVE_ARCHIVES_STORE)) {
+        database.createObjectStore(OBJECTIVE_ARCHIVES_STORE, { keyPath: 'worldId' });
+      }
+      if (event.oldVersion < 3 && !database.objectStoreNames.contains(OBJECTIVE_EVENTS_STORE)) {
+        // One committed batch per (world, first sequence); batches are never
+        // empty, so the first real batch starts at the world's first sequence.
+        const batches = database.createObjectStore(OBJECTIVE_EVENTS_STORE, {
+          keyPath: ['worldId', 'firstSequence'],
+        });
+        batches.createIndex('worldId', 'worldId');
+      }
     };
     let blocked = false;
     request.onsuccess = () => {
@@ -161,7 +234,13 @@ function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
 
 type ArchiveCompatibility =
   | { compatibility: 'current' }
-  | { compatibility: 'incompatible'; engineVersion: string; schemaVersion: number; validM0?: M0Archive }
+  | {
+      compatibility: 'incompatible';
+      engineVersion: string;
+      schemaVersion: number;
+      validM0?: M0Archive;
+      validM1?: M1Archive;
+    }
   | { compatibility: 'corrupt'; reason: string };
 
 function classifyArchive(value: unknown): ArchiveCompatibility {
@@ -177,15 +256,53 @@ function classifyArchive(value: unknown): ArchiveCompatibility {
   }
   const schemaVersion = value.state.schemaVersion;
   if (!Number.isInteger(schemaVersion)) return { compatibility: 'corrupt', reason: 'state schemaVersion is missing or malformed' };
-  if (value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION && value.engineVersion === ENGINE_VERSION && schemaVersion === SCHEMA_VERSION) return { compatibility: 'current' };
-  if (value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION && value.engineVersion === M0_ENGINE_VERSION && schemaVersion === M0_SCHEMA_VERSION) {
+  const currentFormat = value.formatVersion === 1 && value.hashAlgorithm === HASH_VERSION;
+  if (currentFormat && value.engineVersion === ENGINE_VERSION && schemaVersion === SCHEMA_VERSION) {
+    return { compatibility: 'current' };
+  }
+  if (currentFormat && value.engineVersion === M0_ENGINE_VERSION && schemaVersion === M0_SCHEMA_VERSION) {
     try {
-      return { compatibility: 'incompatible', engineVersion: value.engineVersion, schemaVersion: schemaVersion as number, validM0: validateM0Archive(value) };
+      return { compatibility: 'incompatible', engineVersion: value.engineVersion, schemaVersion, validM0: validateM0Archive(value) };
     } catch (error) {
       return { compatibility: 'corrupt', reason: error instanceof Error ? error.message : 'M0 archive is invalid' };
     }
   }
+  if (currentFormat && value.engineVersion === M1_ENGINE_VERSION && schemaVersion === M1_SCHEMA_VERSION) {
+    try {
+      return { compatibility: 'incompatible', engineVersion: value.engineVersion, schemaVersion, validM1: validateM1Archive(value) };
+    } catch (error) {
+      return { compatibility: 'corrupt', reason: error instanceof Error ? error.message : 'M1 archive is invalid' };
+    }
+  }
   return { compatibility: 'incompatible', engineVersion: value.engineVersion, schemaVersion: schemaVersion as number };
+}
+
+type LegacyArchive =
+  | { readonly format: 'm0'; readonly archive: M0Archive }
+  | { readonly format: 'm1'; readonly archive: M1Archive };
+
+function classifyLegacy(value: unknown): LegacyArchive | undefined {
+  const compatibility = classifyArchive(value);
+  if (compatibility.compatibility !== 'incompatible') return undefined;
+  if (compatibility.validM0) return { format: 'm0', archive: compatibility.validM0 };
+  if (compatibility.validM1) return { format: 'm1', archive: compatibility.validM1 };
+  return undefined;
+}
+
+/**
+ * Validates an imported archive as either frozen legacy format. Import paths
+ * use this to offer migration instead of rejecting an M0 or M1 save.
+ */
+export function validateLegacyArchive(value: unknown): LegacyArchive {
+  const legacy = classifyLegacy(value);
+  if (!legacy) throw new Error('Save is not a valid frozen M0 or M1 archive');
+  return legacy;
+}
+
+function convertLegacy(legacy: LegacyArchive): LegacyMigration {
+  return legacy.format === 'm0'
+    ? migrateM0ArchiveToM2(legacy.archive)
+    : migrateM1ArchiveToM2(legacy.archive);
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -254,10 +371,435 @@ function validateStoredRecord(value: unknown, worldId: string): ValidatedRecord 
   }
 }
 
+interface ArchiveWrite {
+  readonly header: ObjectiveArchiveHeader;
+  readonly batches: readonly ObjectiveEventBatch[];
+}
+
+/** Last command id written to the state's bounded log, or the bootstrap label. */
+function operationIdOf(state: WorldState): string {
+  return state.commandLog[state.commandLog.length - 1]?.commandId ?? 'save';
+}
+
+interface DurableArchive {
+  readonly header: ObjectiveArchiveHeader;
+  readonly batches: ObjectiveEventBatch[];
+}
+
 /**
- * Local-first persistence with a previous-head checkpoint and an explicit
- * quarantine path. A damaged head is never silently overwritten: it is copied
- * to quarantine before a validated checkpoint becomes playable.
+ * Rejects any durable archive that is not a self-consistent, checksum-bound
+ * history: the header must be well formed for the world, every batch must be
+ * non-empty, belong to the world, match its checksum, cover a contiguous
+ * event range that continues the previous batch, and the batches must cover
+ * `archiveFloorSequence..headSequence` exactly. Nothing downstream reads an
+ * archive that fails this check, so a damaged history is never trusted.
+ */
+function inspectDurableArchive(
+  worldId: string,
+  headerValue: Record<string, unknown>,
+  batchValues: readonly unknown[],
+): { readonly archive?: DurableArchive; readonly problems: readonly string[] } {
+  const { formatVersion, archiveFloorSequence, headSequence, legacyEventsUnavailable } = headerValue;
+  if (
+    headerValue.worldId !== worldId ||
+    formatVersion !== OBJECTIVE_ARCHIVE_FORMAT_VERSION ||
+    !Number.isInteger(archiveFloorSequence) ||
+    !Number.isInteger(headSequence) ||
+    (archiveFloorSequence as number) < 1 ||
+    (headSequence as number) < (archiveFloorSequence as number) - 1 ||
+    legacyEventsUnavailable !== (archiveFloorSequence as number) - 1
+  ) {
+    return { problems: ['archive header is malformed'] };
+  }
+
+  const floor = archiveFloorSequence as number;
+  const head = headSequence as number;
+  const problems: string[] = [];
+  const batches: ObjectiveEventBatch[] = [];
+  const committedIds = new Set<string>();
+  const ordered = [...batchValues].sort(
+    (left, right) =>
+      Number(isObject(left) ? left.firstSequence : undefined) -
+      Number(isObject(right) ? right.firstSequence : undefined),
+  );
+  let expected = floor;
+  for (const value of ordered) {
+    if (!isObject(value)) {
+      problems.push(`archive batch ${batches.length} is malformed`);
+      continue;
+    }
+    const { checksum, ...body } = value;
+    const first = body.firstSequence;
+    const last = body.lastSequence;
+    const events = body.events;
+    const label = `archive batch ${String(first)}`;
+    if (body.worldId !== worldId) problems.push(`${label} belongs to another world`);
+    if (typeof checksum !== 'string' || hashCanonical(body) !== checksum) {
+      problems.push(`${label} checksum is invalid`);
+    }
+    if (
+      typeof first !== 'number' ||
+      typeof last !== 'number' ||
+      !Array.isArray(events) ||
+      events.length === 0 ||
+      last !== first + events.length - 1
+    ) {
+      problems.push(`${label} sequence range is invalid`);
+      continue;
+    }
+    if (first !== expected) problems.push(`${label} does not continue from sequence ${expected}`);
+    let eventsValid = true;
+    for (let index = 0; index < events.length; index += 1) {
+      const event = events[index];
+      if (!isObject(event) || typeof event.id !== 'string') {
+        problems.push(`${label} has a malformed event at sequence ${first + index}`);
+        eventsValid = false;
+        break;
+      }
+      if (event.sequence !== first + index) {
+        problems.push(`${label} is not contiguous at sequence ${first + index}`);
+        eventsValid = false;
+        break;
+      }
+      // A matching batch checksum only proves the bytes were not changed after
+      // commit; it says nothing about their shape. Every stored event must still
+      // be one the engine can read, including legacy M0/M1 variants.
+      if (!worldEventSchema.safeParse(event).success) {
+        problems.push(`${label} has an invalid event at sequence ${first + index}`);
+        eventsValid = false;
+        break;
+      }
+    }
+    expected = last + 1;
+    // A batch with an unreadable event cannot be trusted or resolved: skip
+    // causal-ref validation and id commit so the corruption is reported as an
+    // archive problem instead of surfacing a TypeError from a malformed event.
+    if (!eventsValid) continue;
+    // References resolve against earlier committed batches or earlier events of
+    // this batch, exactly as they did when the batch was committed. Legacy
+    // M0/M1 events carry no references, so they stay valid.
+    problems.push(...validateArchiveCausalRefs(committedIds, events as unknown as WorldEvent[]));
+    for (const event of events as unknown as WorldEvent[]) committedIds.add(event.id);
+    batches.push(value as unknown as ObjectiveEventBatch);
+  }
+  if (expected - 1 !== head) {
+    problems.push(`archive tail ends at sequence ${expected - 1} but its header records ${head}`);
+  }
+  return problems.length > 0
+    ? { problems }
+    : { archive: { header: headerValue as unknown as ObjectiveArchiveHeader, batches }, problems };
+}
+
+/**
+ * Checks that the durable archive still covers the stored head. The rolling
+ * state window is never consulted, so a lost tail is reported instead of being
+ * silently rebuilt from the last 1,000 events.
+ *
+ * An archive that is ahead of the head is corruption too: checkpoint recovery
+ * truncates the archive in the same transaction that reinstalls the checkpoint,
+ * so no valid load path leaves the archive beyond the head it serves.
+ */
+function archiveTailProblems(
+  state: WorldState,
+  headerRaw: unknown,
+  batchesRaw: unknown[],
+): string[] {
+  if (headerRaw === undefined) {
+    // Batches without a header are orphaned history: the archive can no longer
+    // be ranged, checksummed or truncated, so it is corrupt at any version.
+    if (batchesRaw.length > 0) return ['durable archive batches exist without a header'];
+    // Only a record written before the v3 archive store may legitimately carry
+    // no header. A current M2 head always owns one, including an empty history.
+    if (Number(state.schemaVersion) >= 3) return ['durable archive header is missing'];
+    return [];
+  }
+  if (!isObject(headerRaw)) return ['archive header is malformed'];
+  const { worldId, archiveFloorSequence, headSequence } = headerRaw;
+  if (worldId !== state.worldId || !Number.isInteger(archiveFloorSequence) || !Number.isInteger(headSequence)) {
+    return ['archive header is malformed'];
+  }
+
+  const inspected = inspectDurableArchive(state.worldId, headerRaw, batchesRaw);
+  const problems = [...inspected.problems];
+  if (inspected.archive) {
+    problems.push(...validateObjectiveProjectionRefs(
+      state,
+      inspected.archive.batches.flatMap((batch) => batch.events),
+    ));
+  }
+  if (headSequence !== state.eventSequence) {
+    problems.push(`archive head ${headSequence} does not match the stored head ${state.eventSequence}`);
+  }
+  if (archiveFloorSequence !== state.archiveFloorSequence) {
+    problems.push(
+      `archive floor ${archiveFloorSequence} does not match the stored head floor ${state.archiveFloorSequence}`,
+    );
+  }
+  return problems;
+}
+
+/**
+ * Plans the archive rollback that mirrors a checkpoint recovery. Only whole
+ * committed batches after the checkpoint sequence are removed; a batch that
+ * straddles that sequence cannot be truncated, so recovery is refused. The
+ * retained batches must still cover exactly floor..checkpoint sequence.
+ */
+function planArchiveTruncation(
+  headerValue: unknown,
+  batchValues: readonly unknown[],
+  target: WorldState,
+): { readonly header?: ObjectiveArchiveHeader; readonly deleted: readonly ObjectiveEventBatch[] } | undefined {
+  if (headerValue === undefined) {
+    // A pre-v3 checkpoint has no durable archive contract; an M2 checkpoint
+    // must never be reinstalled when its required archive header is missing.
+    return Number(target.schemaVersion) < 3 && batchValues.length === 0
+      ? { deleted: [] }
+      : undefined;
+  }
+  if (!isObject(headerValue)) return undefined;
+  const inspected = inspectDurableArchive(target.worldId, headerValue, batchValues);
+  if (inspected.archive === undefined) return undefined;
+  const { header, batches } = inspected.archive;
+  const floor = header.archiveFloorSequence;
+  if (floor !== target.archiveFloorSequence) return undefined;
+  if (target.eventSequence > header.headSequence) return undefined;
+
+  const retained: ObjectiveEventBatch[] = [];
+  const deleted: ObjectiveEventBatch[] = [];
+  for (const batch of batches) {
+    if (batch.lastSequence <= target.eventSequence) {
+      retained.push(batch);
+      continue;
+    }
+    if (batch.firstSequence > target.eventSequence) {
+      deleted.push(batch);
+      continue;
+    }
+    // The checkpoint sequence sits inside a committed batch; no exact boundary.
+    return undefined;
+  }
+  let expected = floor;
+  for (const batch of retained) {
+    if (batch.firstSequence !== expected) return undefined;
+    expected = batch.lastSequence + 1;
+  }
+  if (expected - 1 !== target.eventSequence) return undefined;
+  return {
+    header: {
+      worldId: target.worldId,
+      formatVersion: OBJECTIVE_ARCHIVE_FORMAT_VERSION,
+      archiveFloorSequence: floor,
+      headSequence: target.eventSequence,
+      legacyEventsUnavailable: floor - 1,
+    },
+    deleted,
+  };
+}
+
+/**
+ * Preserves the displaced objective archive, rolls it back to the checkpoint
+ * sequence and reinstalls the checkpoint head in one transaction. Nothing is
+ * written when the rollback cannot land on a committed batch boundary.
+ */
+function reinstallCheckpoint(
+  database: IDBDatabase,
+  worldId: string,
+  head: StoredWorldRecord,
+  checkpoint: StoredCheckpointRecord,
+  reason: string,
+  quarantinedAtEpochMs: number,
+): Promise<boolean> {
+  const target = checkpoint.archive.state;
+  return new Promise<boolean>((resolve, reject) => {
+    const transaction = database.transaction(
+      [WORLDS_STORE, QUARANTINE_STORE, OBJECTIVE_ARCHIVES_STORE, OBJECTIVE_EVENTS_STORE],
+      'readwrite',
+    );
+    const worlds = transaction.objectStore(WORLDS_STORE);
+    const quarantine = transaction.objectStore(QUARANTINE_STORE);
+    const archives = transaction.objectStore(OBJECTIVE_ARCHIVES_STORE);
+    const eventBatches = transaction.objectStore(OBJECTIVE_EVENTS_STORE);
+    let failure: Error | undefined;
+    let recovered = false;
+    const fail = (error: unknown) => {
+      if (failure) return;
+      failure = error instanceof Error ? error : new Error(String(error));
+      try {
+        transaction.abort();
+      } catch {
+        // The transaction already aborted or completed.
+      }
+    };
+    transactionDone(transaction).then(
+      () => {
+        if (failure) reject(failure);
+        else resolve(recovered);
+      },
+      (error: unknown) => reject(failure ?? error),
+    );
+
+    const headerRequest = archives.get(worldId);
+    headerRequest.onerror = () => fail(headerRequest.error ?? new Error('Archive header lookup failed'));
+    headerRequest.onsuccess = () => {
+      const batchRequest = eventBatches.index('worldId').getAll(worldId);
+      batchRequest.onerror = () => fail(batchRequest.error ?? new Error('Archive tail lookup failed'));
+      batchRequest.onsuccess = () => {
+        try {
+          const headerValue = headerRequest.result as unknown;
+          const batchValues = batchRequest.result as unknown[];
+          const plan = planArchiveTruncation(headerValue, batchValues, target);
+          if (!plan) return;
+          quarantine.add({
+            worldId,
+            reason,
+            archive: head.archive,
+            ...(headerValue === undefined ? {} : { objectiveArchive: { header: headerValue, batches: batchValues } }),
+            quarantinedAtEpochMs,
+          });
+          for (const batch of plan.deleted) eventBatches.delete([worldId, batch.firstSequence]);
+          if (plan.header !== undefined) archives.put(plan.header);
+          worlds.put({
+            worldId,
+            revision: checkpoint.revision,
+            savedAtEpochMs: checkpoint.savedAtEpochMs,
+            archive: checkpoint.archive,
+          } satisfies StoredWorldRecord);
+          recovered = true;
+        } catch (error) {
+          fail(error);
+        }
+      };
+    };
+  });
+}
+
+/**
+ * Derives the header and the new contiguous batches for one committed save.
+ * A batch advances the revision by exactly one, matching one committed month
+ * (advance) or one non-advance command.
+ */
+function planArchiveWrite(
+  state: WorldState,
+  previous: StoredWorldRecord | undefined,
+  previousHeader: ObjectiveArchiveHeader | undefined,
+): ArchiveWrite {
+  if (previous === undefined || previousHeader === undefined) {
+    const firstSequence = state.eventSequence - state.events.length + 1;
+    const header: ObjectiveArchiveHeader = {
+      worldId: state.worldId,
+      formatVersion: OBJECTIVE_ARCHIVE_FORMAT_VERSION,
+      archiveFloorSequence: firstSequence,
+      headSequence: state.eventSequence,
+      legacyEventsUnavailable: firstSequence - 1,
+    };
+    // A zero-event history is header-only; batches always carry at least one event.
+    if (state.events.length === 0) return { header, batches: [] };
+    return {
+      header,
+      batches: [
+        createObjectiveEventBatch({
+          worldId: state.worldId,
+          firstSequence,
+          lastSequence: state.eventSequence,
+          revisionBefore: 0,
+          revisionAfter: 0,
+          kind: 'bootstrap',
+          operationId: operationIdOf(state),
+          events: state.events,
+        }),
+      ],
+    };
+  }
+
+  if (previousHeader.archiveFloorSequence !== state.archiveFloorSequence) {
+    throw new Error(
+      `Refusing to save a world whose archive floor changed from ${previousHeader.archiveFloorSequence} to ${state.archiveFloorSequence}`,
+    );
+  }
+  const previousState = previous.archive.state;
+  const header: ObjectiveArchiveHeader = {
+    worldId: state.worldId,
+    formatVersion: OBJECTIVE_ARCHIVE_FORMAT_VERSION,
+    archiveFloorSequence: previousHeader.archiveFloorSequence,
+    headSequence: state.eventSequence,
+    legacyEventsUnavailable: previousHeader.legacyEventsUnavailable,
+  };
+  const newEvents = state.events.filter((event) => event.sequence > previousState.eventSequence);
+  if (newEvents.length === 0) return { header, batches: [] };
+
+  const expectedFirst = previousState.eventSequence + 1;
+  const firstNew = newEvents[0]!;
+  if (firstNew.sequence !== expectedFirst) {
+    throw new Error(
+      `Refusing to save an archive gap: expected sequence ${expectedFirst} but found ${firstNew.sequence}`,
+    );
+  }
+
+  const runs: WorldEvent[][] = [];
+  for (const event of newEvents) {
+    const current = runs[runs.length - 1];
+    if (current && current[0]!.monthIndex === event.monthIndex) current.push(event);
+    else runs.push([event]);
+  }
+  const revisionDelta = state.revision - previousState.revision;
+  if (revisionDelta !== runs.length) {
+    throw new Error(
+      `Refusing to save an archive whose ${runs.length} event runs do not match ${revisionDelta} committed revisions`,
+    );
+  }
+  const previousMonth = previousState.clock.monthIndex;
+  const operationId = operationIdOf(state);
+  const batches = runs.map((run, index) => {
+    const revisionBefore = previousState.revision + index;
+    return createObjectiveEventBatch({
+      worldId: state.worldId,
+      firstSequence: run[0]!.sequence,
+      lastSequence: run[run.length - 1]!.sequence,
+      revisionBefore,
+      revisionAfter: revisionBefore + 1,
+      kind: run[0]!.monthIndex > previousMonth ? 'month' : 'command',
+      operationId,
+      events: run,
+    });
+  });
+  return { header, batches };
+}
+
+/**
+ * Rebuilds the durable batches for an imported portable history. The portable
+ * envelope carries events, not original batch boundaries, so the whole
+ * validated stream is installed as one checksum-bound bootstrap batch. It has
+ * no prior revision to advance, so the batch records revisions 0 before/after,
+ * and a zero-event world stays header-only.
+ */
+function planPortableBatches(state: WorldState, events: readonly WorldEvent[]): ObjectiveEventBatch[] {
+  if (events.length === 0) return [];
+  return [
+    createObjectiveEventBatch({
+      worldId: state.worldId,
+      firstSequence: events[0]!.sequence,
+      lastSequence: events[events.length - 1]!.sequence,
+      revisionBefore: 0,
+      revisionAfter: 0,
+      kind: 'bootstrap',
+      operationId: 'import',
+      events,
+    }),
+  ];
+}
+
+function flattenedBatchEvents(batches: readonly unknown[]): WorldEvent[] {
+  return [...batches]
+    .filter(isObject)
+    .sort((left, right) => Number(left.firstSequence) - Number(right.firstSequence))
+    .flatMap((batch) => (Array.isArray(batch.events) ? (batch.events as WorldEvent[]) : []));
+}
+
+/**
+ * Local-first persistence with a previous-head checkpoint, an explicit
+ * quarantine path and a durable objective-event archive. A damaged head is
+ * never silently overwritten: it is copied to quarantine before a validated
+ * checkpoint becomes playable.
  */
 class IndexedDbSaveStore implements SaveStore {
   private readonly factory: IDBFactory;
@@ -303,13 +845,38 @@ class IndexedDbSaveStore implements SaveStore {
     const guarded = Object.hasOwn(options, 'expectedPreviousRevision');
 
     const outcome = await new Promise<{ checkpointCreated: boolean }>((resolve, reject) => {
-      const transaction = database.transaction([WORLDS_STORE, CHECKPOINTS_STORE], 'readwrite');
+      const transaction = database.transaction(
+        [WORLDS_STORE, CHECKPOINTS_STORE, OBJECTIVE_ARCHIVES_STORE, OBJECTIVE_EVENTS_STORE],
+        'readwrite',
+      );
       const worlds = transaction.objectStore(WORLDS_STORE);
       const checkpoints = transaction.objectStore(CHECKPOINTS_STORE);
+      const archives = transaction.objectStore(OBJECTIVE_ARCHIVES_STORE);
+      const eventBatches = transaction.objectStore(OBJECTIVE_EVENTS_STORE);
       let checkpointCreated = false;
       let identical = false;
+      let failure: Error | undefined;
 
-      const read = worlds.get(parsed.data.worldId);
+      const fail = (error: unknown) => {
+        if (failure) return;
+        failure = error instanceof Error ? error : new Error(String(error));
+        try {
+          transaction.abort();
+        } catch {
+          // The transaction already aborted or completed.
+        }
+      };
+
+      transactionDone(transaction).then(
+        () => {
+          if (failure) reject(failure);
+          else resolve({ checkpointCreated: checkpointCreated && !identical });
+        },
+        (error: unknown) => reject(failure ?? error),
+      );
+
+      const read = worlds.get(state.worldId);
+      read.onerror = () => fail(read.error ?? new Error('Save head lookup failed'));
       read.onsuccess = () => {
         try {
           const previous = read.result as StoredWorldRecord | undefined;
@@ -317,57 +884,100 @@ class IndexedDbSaveStore implements SaveStore {
             const expected = options.expectedPreviousRevision ?? null;
             const current = previous === undefined ? null : previous.revision;
             if (current !== expected) {
-              transaction.abort();
-              reject(new SaveConflictError(expected, current));
+              fail(new SaveConflictError(expected, current));
               return;
             }
           }
-          if (
-            previous &&
-            previous.revision === archive.state.revision &&
-            previous.archive?.checksum === archive.checksum
-          ) {
-            identical = true;
-            return;
-          }
+          const prune = () => {
+            const list = checkpoints.index('worldId').getAll(parsed.data.worldId);
+            list.onsuccess = () => {
+              const existing = (list.result as StoredCheckpointRecord[])
+                .slice()
+                .sort((left, right) => right.revision - left.revision);
+              for (const stale of existing.slice(this.maxCheckpoints)) {
+                checkpoints.delete(stale.checkpointId);
+              }
+            };
+          };
 
-          if (previous) {
-            checkpoints.put({
-              checkpointId: `${previous.worldId}@${previous.revision}`,
-              worldId: previous.worldId,
-              revision: previous.revision,
-              savedAtEpochMs: previous.savedAtEpochMs,
-              archive: previous.archive,
-            });
-            checkpointCreated = true;
-          }
+          const headerRead = archives.get(state.worldId);
+          headerRead.onerror = () => fail(headerRead.error ?? new Error('Archive header lookup failed'));
+          headerRead.onsuccess = () => {
+            const batchRead = eventBatches.index('worldId').getAll(state.worldId);
+            batchRead.onerror = () => fail(batchRead.error ?? new Error('Archive history lookup failed'));
+            batchRead.onsuccess = () => {
+              try {
+                const header = headerRead.result as ObjectiveArchiveHeader | undefined;
+                const storedBatches = batchRead.result as unknown[];
+                let committedEvents: WorldEvent[] = [];
+                if (previous) {
+                  const previousValidation = validateStoredRecord(previous, state.worldId);
+                  if (!previousValidation.ok) throw new Error(`Refusing to save over an invalid head: ${previousValidation.reason}`);
+                  const archiveProblems = archiveTailProblems(previousValidation.state, header, storedBatches);
+                  if (archiveProblems.length > 0) {
+                    throw new Error(`Refusing to save over a corrupt objective archive: ${archiveProblems.join('; ')}`);
+                  }
+                  if (header !== undefined) {
+                    const inspected = inspectDurableArchive(state.worldId, header as unknown as Record<string, unknown>, storedBatches);
+                    if (!inspected.archive) throw new Error(`Refusing to save over a corrupt objective archive: ${inspected.problems.join('; ')}`);
+                    committedEvents = inspected.archive.batches.flatMap((batch) => batch.events);
+                  }
+                } else if (header !== undefined || storedBatches.length > 0) {
+                  throw new Error('Refusing to save over orphaned objective archive data');
+                }
 
-          worlds.put({
-            worldId: parsed.data.worldId,
-            revision: archive.state.revision,
-            savedAtEpochMs,
-            archive,
-          } satisfies StoredWorldRecord);
+                const plan = planArchiveWrite(parsed.data, previous, header);
+                const candidateEvents = [...committedEvents, ...plan.batches.flatMap((batch) => batch.events)];
+                const projectionProblems = validateObjectiveProjectionRefs(parsed.data, candidateEvents);
+                if (projectionProblems.length > 0) {
+                  throw new Error(`Refusing to save invalid state event references: ${projectionProblems.join('; ')}`);
+                }
+                if (
+                  previous &&
+                  previous.revision === archive.state.revision &&
+                  previous.archive?.checksum === archive.checksum
+                ) {
+                  identical = true;
+                  return;
+                }
 
-          const list = checkpoints.index('worldId').getAll(parsed.data.worldId);
-          list.onsuccess = () => {
-            const existing = (list.result as StoredCheckpointRecord[])
-              .slice()
-              .sort((left, right) => right.revision - left.revision);
-            for (const stale of existing.slice(this.maxCheckpoints)) {
-              checkpoints.delete(stale.checkpointId);
-            }
+                const committedIds = committedEvents.map((event) => event.id);
+                for (const batch of plan.batches) {
+                  const problems = validateArchiveCausalRefs(committedIds, batch.events);
+                  if (problems.length > 0) {
+                    throw new Error(`Refusing to save a broken event archive: ${problems.join('; ')}`);
+                  }
+                  for (const event of batch.events) committedIds.push(event.id);
+                }
+
+                if (previous) {
+                  checkpoints.put({
+                    checkpointId: `${previous.worldId}@${previous.revision}`,
+                    worldId: previous.worldId,
+                    revision: previous.revision,
+                    savedAtEpochMs: previous.savedAtEpochMs,
+                    archive: previous.archive,
+                  });
+                  checkpointCreated = true;
+                }
+                worlds.put({
+                  worldId: parsed.data.worldId,
+                  revision: archive.state.revision,
+                  savedAtEpochMs,
+                  archive,
+                } satisfies StoredWorldRecord);
+                for (const batch of plan.batches) eventBatches.put(batch);
+                archives.put(plan.header);
+                prune();
+              } catch (error) {
+                fail(error);
+              }
+            };
           };
         } catch (error) {
-          transaction.abort();
-          reject(error);
+          fail(error);
         }
       };
-
-      transactionDone(transaction).then(
-        () => resolve({ checkpointCreated: checkpointCreated && !identical }),
-        reject,
-      );
     });
 
     return {
@@ -381,11 +991,23 @@ class IndexedDbSaveStore implements SaveStore {
 
   async load(worldId: string): Promise<LoadResult> {
     const database = await this.getDatabase();
-    const readTransaction = database.transaction([WORLDS_STORE, CHECKPOINTS_STORE], 'readonly');
-    const head = await requestResult<unknown>(readTransaction.objectStore(WORLDS_STORE).get(worldId));
-    const checkpoints = await requestResult<unknown[]>(
-      readTransaction.objectStore(CHECKPOINTS_STORE).index('worldId').getAll(worldId),
+    const readTransaction = database.transaction(
+      [
+        WORLDS_STORE,
+        CHECKPOINTS_STORE,
+        OBJECTIVE_ARCHIVES_STORE,
+        OBJECTIVE_EVENTS_STORE,
+      ],
+      'readonly',
     );
+    const readComplete = transactionDone(readTransaction);
+    const [head, checkpoints, archiveHeader, archiveBatches] = await Promise.all([
+      requestResult<unknown>(readTransaction.objectStore(WORLDS_STORE).get(worldId)),
+      requestResult<unknown[]>(readTransaction.objectStore(CHECKPOINTS_STORE).index('worldId').getAll(worldId)),
+      requestResult<unknown>(readTransaction.objectStore(OBJECTIVE_ARCHIVES_STORE).get(worldId)),
+      requestResult<unknown[]>(readTransaction.objectStore(OBJECTIVE_EVENTS_STORE).index('worldId').getAll(worldId)),
+    ]);
+    await readComplete;
 
     const problems: string[] = [];
     if (head !== undefined) {
@@ -401,6 +1023,10 @@ class IndexedDbSaveStore implements SaveStore {
       if (compatibility.compatibility === 'corrupt') problems.push(`head: ${compatibility.reason}`);
       const validated = validateStoredRecord(head, worldId);
       if (validated.ok) {
+        const tailProblems = archiveTailProblems(validated.state, archiveHeader, archiveBatches);
+        if (tailProblems.length > 0) {
+          return { status: 'corrupt', worldId, problems: [...problems, ...tailProblems] };
+        }
         return {
           status: 'loaded',
           worldId,
@@ -439,27 +1065,23 @@ class IndexedDbSaveStore implements SaveStore {
 
       let quarantined = false;
       if (head !== undefined) {
-        // Quarantine the damaged head and reinstall the validated checkpoint as
-        // the new head in the same transaction, so the world is listed and
-        // loadable immediately after recovery instead of existing only as an
-        // in-memory copy plus a checkpoint.
-        const quarantineTransaction = database.transaction(
-          [WORLDS_STORE, QUARANTINE_STORE],
-          'readwrite',
+        // Preserve the displaced archive, roll it back and reinstall the
+        // checkpoint as the new head in one transaction, so the world is listed
+        // and loadable immediately after recovery.
+        const recovered = await reinstallCheckpoint(
+          database,
+          worldId,
+          head as StoredWorldRecord,
+          checkpoint,
+          problems.join('; '),
+          this.now(),
         );
-        quarantineTransaction.objectStore(QUARANTINE_STORE).add({
-          worldId,
-          reason: problems.join('; '),
-          archive: (head as StoredWorldRecord).archive,
-          quarantinedAtEpochMs: this.now(),
-        });
-        quarantineTransaction.objectStore(WORLDS_STORE).put({
-          worldId,
-          revision: checkpoint.revision,
-          savedAtEpochMs: checkpoint.savedAtEpochMs,
-          archive: checkpoint.archive,
-        } satisfies StoredWorldRecord);
-        await transactionDone(quarantineTransaction);
+        if (!recovered) {
+          problems.push(
+            `checkpoint ${checkpoint.revision}: the objective archive cannot be truncated at the checkpoint sequence`,
+          );
+          continue;
+        }
         quarantined = true;
       }
 
@@ -479,6 +1101,180 @@ class IndexedDbSaveStore implements SaveStore {
     return { status: 'corrupt', worldId, problems };
   }
 
+  /**
+   * Reads the durable objective archive for one world from a single readonly
+   * snapshot of the head, header and batches. The head and its archive must
+   * validate against each other before any event is returned, so an inspector
+   * never presents a partial history as the whole one.
+   */
+  async readArchivedObjectiveEvents(worldId: string): Promise<readonly WorldEvent[]> {
+    const database = await this.getDatabase();
+    const transaction = database.transaction(
+      [WORLDS_STORE, OBJECTIVE_ARCHIVES_STORE, OBJECTIVE_EVENTS_STORE],
+      'readonly',
+    );
+    const readComplete = transactionDone(transaction);
+    const [head, header, batches] = await Promise.all([
+      requestResult<unknown>(transaction.objectStore(WORLDS_STORE).get(worldId)),
+      requestResult<unknown>(transaction.objectStore(OBJECTIVE_ARCHIVES_STORE).get(worldId)),
+      requestResult<unknown[]>(transaction.objectStore(OBJECTIVE_EVENTS_STORE).index('worldId').getAll(worldId)),
+    ]);
+    await readComplete;
+
+    // A new world that was never saved has no durable archive to merge. Archive
+    // records without a head are orphaned history, which is corruption rather
+    // than an empty world.
+    if (head === undefined) {
+      if (header !== undefined || batches.length > 0) {
+        throw new Error('Cannot read the durable archive: archive data exists without a stored world head');
+      }
+      return [];
+    }
+
+    const validated = validateStoredRecord(head, worldId);
+    if (!validated.ok) throw new Error(`Cannot read the durable archive: ${validated.reason}`);
+    const problems = archiveTailProblems(validated.state, header, batches);
+    if (problems.length > 0) throw new Error(`Cannot read the durable archive: ${problems.join('; ')}`);
+    // Only a head written before the v3 archive store may legitimately have none.
+    if (header === undefined) return [];
+    if (!isObject(header)) throw new Error('Cannot read the durable archive: archive header is malformed');
+
+    const inspected = inspectDurableArchive(worldId, header, batches);
+    if (inspected.archive === undefined) {
+      throw new Error(`Cannot read the durable archive: ${inspected.problems.join('; ')}`);
+    }
+    return inspected.archive.batches.flatMap((batch) => batch.events);
+  }
+
+  /**
+   * Installs an imported portable world head and its complete durable history
+   * in one readwrite transaction. The history is re-validated against the state
+   * here, batch checksums are recomputed, and the world becomes loadable only
+   * once both the head and the whole archive are committed together.
+   */
+  async installPortableWorld(
+    state: WorldState,
+    objectiveEvents: readonly WorldEvent[],
+  ): Promise<PortableInstallOutcome> {
+    validatePortableHistory(state, objectiveEvents);
+    const savedAtEpochMs = this.now();
+    if (!Number.isInteger(savedAtEpochMs) || savedAtEpochMs < 0) {
+      throw new Error('Save clock must return a non-negative integer');
+    }
+    const archive = createArchive(state, savedAtEpochMs);
+    const header: ObjectiveArchiveHeader = {
+      worldId: archive.state.worldId,
+      formatVersion: OBJECTIVE_ARCHIVE_FORMAT_VERSION,
+      archiveFloorSequence: archive.state.archiveFloorSequence,
+      headSequence: archive.state.eventSequence,
+      legacyEventsUnavailable: archive.state.legacyEventsUnavailable,
+    };
+    const batches = planPortableBatches(archive.state, objectiveEvents);
+    const database = await this.getDatabase();
+
+    return new Promise<PortableInstallOutcome>((resolve, reject) => {
+      const transaction = database.transaction(
+        [WORLDS_STORE, OBJECTIVE_ARCHIVES_STORE, OBJECTIVE_EVENTS_STORE],
+        'readwrite',
+      );
+      const worlds = transaction.objectStore(WORLDS_STORE);
+      const archives = transaction.objectStore(OBJECTIVE_ARCHIVES_STORE);
+      const eventBatches = transaction.objectStore(OBJECTIVE_EVENTS_STORE);
+      let failure: Error | undefined;
+      let outcome: PortableInstallOutcome | undefined;
+      const fail = (error: unknown) => {
+        if (failure) return;
+        failure = error instanceof Error ? error : new Error(String(error));
+        try {
+          transaction.abort();
+        } catch {
+          // The transaction already aborted or completed.
+        }
+      };
+
+      transactionDone(transaction).then(
+        () => {
+          if (failure) reject(failure);
+          else if (outcome) resolve(outcome);
+          else reject(new Error('Portable import transaction completed without an outcome'));
+        },
+        (error: unknown) => reject(failure ?? error),
+      );
+
+      const headRead = worlds.get(archive.state.worldId);
+      headRead.onerror = () => fail(headRead.error ?? new Error('Import head lookup failed'));
+      headRead.onsuccess = () => {
+        const headerRead = archives.get(archive.state.worldId);
+        headerRead.onerror = () => fail(headerRead.error ?? new Error('Import header lookup failed'));
+        headerRead.onsuccess = () => {
+          const batchRead = eventBatches.index('worldId').getAll(archive.state.worldId);
+          batchRead.onerror = () => fail(batchRead.error ?? new Error('Import archive lookup failed'));
+          batchRead.onsuccess = () => {
+            try {
+              const existingHead = headRead.result;
+              const existingHeader = headerRead.result;
+              const existingBatches = batchRead.result as unknown[];
+              if (existingHead !== undefined) {
+                const validated = validateStoredRecord(existingHead, archive.state.worldId);
+                if (!validated.ok) {
+                  throw new PortableImportConflictError(
+                    archive.state.worldId,
+                    `the existing world is not readable (${validated.reason})`,
+                  );
+                }
+                const archiveProblems = archiveTailProblems(
+                  validated.state,
+                  existingHeader,
+                  existingBatches,
+                );
+                if (archiveProblems.length > 0) {
+                  throw new PortableImportConflictError(
+                    archive.state.worldId,
+                    `the existing objective archive is corrupt (${archiveProblems.join('; ')})`,
+                  );
+                }
+                const identical =
+                  validated.checksum === archive.checksum &&
+                  existingHeader !== undefined &&
+                  hashCanonical(flattenedBatchEvents(existingBatches)) === hashCanonical(objectiveEvents);
+                if (!identical) throw new PortableImportConflictError(archive.state.worldId);
+                outcome = {
+                  worldId: archive.state.worldId,
+                  revision: validated.state.revision,
+                  installed: false,
+                };
+                return;
+              }
+              // Any archive records without a head are orphaned history; never
+              // overwrite or adopt them silently.
+              if (existingHeader !== undefined || existingBatches.length > 0) {
+                throw new PortableImportConflictError(
+                  archive.state.worldId,
+                  'objective archive records exist without a stored head',
+                );
+              }
+              archives.put(header);
+              for (const batch of batches) eventBatches.put(batch);
+              worlds.put({
+                worldId: archive.state.worldId,
+                revision: archive.state.revision,
+                savedAtEpochMs,
+                archive,
+              } satisfies StoredWorldRecord);
+              outcome = {
+                worldId: archive.state.worldId,
+                revision: archive.state.revision,
+                installed: true,
+              };
+            } catch (error) {
+              fail(error);
+            }
+          };
+        };
+      };
+    });
+  }
+
   async listWorlds(): Promise<WorldListItem[]> {
     const database = await this.getDatabase();
     const transaction = database.transaction(WORLDS_STORE, 'readonly');
@@ -493,16 +1289,28 @@ class IndexedDbSaveStore implements SaveStore {
       )
       .map((record) => {
         const archiveStatus = classifyArchive(record.archive);
+        // A record that declares the current versions but does not validate is
+        // neither playable nor migratable, so it is listed as incompatible with
+        // no legacy controls. Only a malformed envelope is reported as corrupt.
+        const compatibility: WorldListItem['compatibility'] =
+          archiveStatus.compatibility !== 'current'
+            ? archiveStatus.compatibility
+            : validateStoredRecord(record, record.worldId).ok
+              ? 'current'
+              : 'incompatible';
         return {
           worldId: record.worldId,
           revision: record.revision,
           savedAtEpochMs: record.savedAtEpochMs,
           ...(archiveStatus.compatibility === 'incompatible'
-            ? { legacyM0: archiveStatus.validM0 !== undefined }
-            : {}),
-          compatibility: archiveStatus.compatibility !== 'current'
-            ? archiveStatus.compatibility
-            : validateStoredRecord(record, record.worldId).ok ? 'current' as const : 'corrupt' as const,
+            ? {
+                legacyM0: archiveStatus.validM0 !== undefined,
+                ...(archiveStatus.validM1 !== undefined ? { legacyM1: true } : {}),
+              }
+            : compatibility === 'incompatible'
+              ? { legacyM0: false }
+              : {}),
+          compatibility,
           ...(isObject(record.archive) && isObject(record.archive.state) && isObject(record.archive.state.migrationSource) && typeof record.archive.state.migrationSource.worldId === 'string'
             ? { migrationSourceWorldId: record.archive.state.migrationSource.worldId }
             : {}),
@@ -524,8 +1332,9 @@ class IndexedDbSaveStore implements SaveStore {
     const source = backup ?? sourceRecord;
     if (!isObject(source)) throw new Error(`No saved world or legacy backup exists for ${worldId}`);
     const archive = 'archive' in source ? source.archive : source;
-    validateM0Archive(archive);
-    return JSON.stringify(archive);
+    const legacy = classifyLegacy(archive);
+    if (!legacy) throw new Error(`No valid legacy M0 or M1 archive exists for ${worldId}`);
+    return JSON.stringify(legacy.archive);
   }
 
   async exportRawBackup(worldId: string): Promise<string> {
@@ -548,15 +1357,14 @@ class IndexedDbSaveStore implements SaveStore {
     const sourceRequest = transaction.objectStore(WORLDS_STORE).get(worldId);
     const backupRequest = transaction.objectStore(LEGACY_BACKUPS_STORE).get(worldId);
     const [source, backup] = await Promise.all([requestResult<unknown>(sourceRequest), requestResult<unknown>(backupRequest)]);
-    if (isObject(source) && 'archive' in source) {
-      const archive = validateM0Archive(source.archive);
-      return this.commitMigration(archive);
-    }
-    if (isObject(backup) && 'archive' in backup) {
-      const archive = validateM0Archive(backup.archive);
-      return this.commitMigration(archive);
-    }
-    throw new Error(`No valid legacy M0 world exists for ${worldId}`);
+    const selected = isObject(source) && 'archive' in source
+      ? source.archive
+      : isObject(backup) && 'archive' in backup
+        ? backup.archive
+        : undefined;
+    const legacy = classifyLegacy(selected);
+    if (!legacy) throw new Error(`No valid legacy M0 or M1 world exists for ${worldId}`);
+    return this.commitMigration(legacy);
   }
 
   async inspectLegacyMigration(worldId: string): Promise<LegacyMigrationInspection> {
@@ -575,14 +1383,9 @@ class IndexedDbSaveStore implements SaveStore {
       : isObject(backup) && 'archive' in backup
         ? backup.archive
         : undefined;
-    let archive: M0Archive;
-    let targetState: WorldState;
-    try {
-      archive = validateM0Archive(selected);
-      targetState = migrateM0Archive(archive);
-    } catch {
-      return 'invalid';
-    }
+    const legacy = classifyLegacy(selected);
+    if (!legacy) return 'invalid';
+    const targetState = convertLegacy(legacy).state;
 
     const targetTx = database.transaction(WORLDS_STORE, 'readonly');
     const targetDone = transactionDone(targetTx);
@@ -592,8 +1395,8 @@ class IndexedDbSaveStore implements SaveStore {
     if (!isObject(target) || !('archive' in target)) return 'target_conflict';
     try {
       const existing = validateArchive(target.archive);
-      return existing.migrationSource?.worldId === archive.state.worldId &&
-        existing.migrationSource.archiveChecksum === archive.checksum
+      return existing.migrationSource?.worldId === legacy.archive.state.worldId &&
+        existing.migrationSource.archiveChecksum === legacy.archive.checksum
         ? 'already_migrated'
         : 'target_conflict';
     } catch {
@@ -607,17 +1410,28 @@ class IndexedDbSaveStore implements SaveStore {
     }
     let raw: unknown;
     try { raw = JSON.parse(text); } catch { throw new Error('Legacy archive is not valid JSON'); }
-    return this.commitMigration(validateM0Archive(raw));
+    const legacy = classifyLegacy(raw);
+    if (!legacy) throw new Error('Legacy archive is not a valid M0 or M1 save');
+    return this.commitMigration(legacy);
   }
 
-  private async commitMigration(archive: M0Archive): Promise<MigrationResult> {
-    const state = migrateM0Archive(archive);
+  private async commitMigration(legacy: LegacyArchive): Promise<MigrationResult> {
+    const migration = convertLegacy(legacy);
+    const causalProblems = validateArchiveCausalRefs([], migration.archiveEvents);
+    if (causalProblems.length > 0) {
+      throw new Error(`Migration event archive is invalid: ${causalProblems.join('; ')}`);
+    }
     const savedAtEpochMs = this.now();
-    const m1Archive = createArchive(state, savedAtEpochMs);
+    const targetArchive = createArchive(migration.state, savedAtEpochMs);
     const database = await this.getDatabase();
-    const tx = database.transaction([WORLDS_STORE, CHECKPOINTS_STORE, LEGACY_BACKUPS_STORE], 'readwrite');
+    const tx = database.transaction(
+      [WORLDS_STORE, LEGACY_BACKUPS_STORE, OBJECTIVE_ARCHIVES_STORE, OBJECTIVE_EVENTS_STORE],
+      'readwrite',
+    );
     const worlds = tx.objectStore(WORLDS_STORE);
     const backups = tx.objectStore(LEGACY_BACKUPS_STORE);
+    const archives = tx.objectStore(OBJECTIVE_ARCHIVES_STORE);
+    const eventBatches = tx.objectStore(OBJECTIVE_EVENTS_STORE);
     let failure: Error | undefined;
     let result: MigrationResult | undefined;
     let completedReads = 0;
@@ -632,29 +1446,50 @@ class IndexedDbSaveStore implements SaveStore {
         const target = targetRead.result as StoredWorldRecord | undefined;
         const priorBackup = backupRead.result as { worldId: string; archive: unknown } | undefined;
         if (priorBackup) {
-          const priorStatus = classifyArchive(priorBackup.archive);
-          if (priorStatus.compatibility !== 'incompatible' || priorStatus.validM0 === undefined) {
-            throw new Error('Migration conflict: an existing legacy backup is corrupt or unsupported');
+          const prior = classifyLegacy(priorBackup.archive);
+          if (!prior) throw new Error('Migration conflict: an existing legacy backup is corrupt or unsupported');
+          if (prior.archive.checksum !== legacy.archive.checksum) {
+            throw new Error('Migration conflict: a different source checksum already has a legacy backup');
           }
-          const prior = validateM0Archive(priorBackup.archive);
-          if (prior.checksum !== archive.checksum) throw new Error('Migration conflict: a different source checksum already has a legacy backup');
         }
         if (target) {
           const loaded = validateArchive(target.archive);
-          if (loaded.migrationSource?.worldId === archive.state.worldId && loaded.migrationSource.archiveChecksum === archive.checksum) {
+          if (loaded.migrationSource?.worldId === legacy.archive.state.worldId && loaded.migrationSource.archiveChecksum === legacy.archive.checksum) {
             result = { worldId: loaded.worldId, state: loaded, alreadyMigrated: true };
-            if (!priorBackup) backups.put({ worldId: archive.state.worldId, archive, savedAtEpochMs });
+            if (!priorBackup) backups.put({ worldId: legacy.archive.state.worldId, archive: legacy.archive, savedAtEpochMs });
             return;
           }
-          throw new Error('Migration conflict: a different M1 world already uses this identity');
+          throw new Error('Migration conflict: a different legacy world already uses this M2 identity');
         }
-        worlds.put({ worldId: state.worldId, revision: state.revision, savedAtEpochMs, archive: m1Archive } satisfies StoredWorldRecord);
-        backups.put({ worldId: archive.state.worldId, archive, savedAtEpochMs });
-        result = { worldId: state.worldId, state, alreadyMigrated: false };
+        worlds.put({
+          worldId: migration.state.worldId,
+          revision: migration.state.revision,
+          savedAtEpochMs,
+          archive: targetArchive,
+        } satisfies StoredWorldRecord);
+        backups.put({ worldId: legacy.archive.state.worldId, archive: legacy.archive, savedAtEpochMs });
+        archives.put({
+          worldId: migration.state.worldId,
+          formatVersion: OBJECTIVE_ARCHIVE_FORMAT_VERSION,
+          archiveFloorSequence: migration.archiveFloorSequence,
+          headSequence: migration.state.eventSequence,
+          legacyEventsUnavailable: migration.state.legacyEventsUnavailable,
+        } satisfies ObjectiveArchiveHeader);
+        eventBatches.put(createObjectiveEventBatch({
+          worldId: migration.state.worldId,
+          firstSequence: migration.archiveFloorSequence,
+          lastSequence: migration.state.eventSequence,
+          revisionBefore: 0,
+          revisionAfter: 0,
+          kind: 'migration',
+          operationId: 'migration',
+          events: migration.archiveEvents,
+        }));
+        result = { worldId: migration.state.worldId, state: migration.state, alreadyMigrated: false };
       } catch (error) { fail(error); }
     };
-    const targetRead = worlds.get(state.worldId);
-    const backupRead = backups.get(archive.state.worldId);
+    const targetRead = worlds.get(migration.state.worldId);
+    const backupRead = backups.get(legacy.archive.state.worldId);
     targetRead.onsuccess = onBothReads;
     targetRead.onerror = () => fail(targetRead.error ?? new Error('Migration target lookup failed'));
     backupRead.onsuccess = onBothReads;

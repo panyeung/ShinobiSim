@@ -1,5 +1,6 @@
 import { MAX_MONTH_INDEX, monthIndexToCalendar } from './clock';
 import {
+  CommandRejection,
   commandFingerprint,
   commandSchema,
   type Command,
@@ -11,6 +12,7 @@ import { compareStableIds, formatSequenceId } from './ids';
 import { InvariantError, assertWorldInvariants } from './invariants';
 import { findContentRegistry } from './registry';
 import { progressM1Month } from '../characters/monthly';
+import { applyM2Command } from '../characters/m2Lifecycle';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
 import {
@@ -185,45 +187,55 @@ export function executeCommand(state: WorldState, input: unknown): CommandOutcom
   const draft = structuredClone(state) as WorldState;
   const rng = RngStreams.fromSnapshot(draft.rng);
   const produced: WorldEvent[] = [];
+  const monthsRequested = command.kind === 'advance' ? command.payload.months : 0;
+  let monthsCompleted = 0;
+  let interruption: { eventId: string } | null = null;
+  const record = (input: EventInput): WorldEvent => {
+    const appended = appendEvent(draft, input);
+    produced.push(structuredClone(appended));
+    return appended;
+  };
 
   try {
-    for (let month = 0; month < command.payload.months; month += 1) {
-      const characters = draft.characters ?? [];
-      const idleAtStart = new Set(characters
-        .filter((character) => character.activeActivityId === null)
-        .map((character) => character.characterId));
-      produced.push(structuredClone(tickOneMonth(draft, rng)));
-      if (characters.length > 0) {
-        const content = findContentRegistry(draft.content.hash)?.m1Content();
-        if (!content) throw new Error('M1_CONTENT_UNAVAILABLE');
-        progressM1Month(draft, content, rng, idleAtStart, (event) => {
-          const appended = appendEvent(draft, event);
-          produced.push(structuredClone(appended));
-          return appended;
-        });
+    if (command.kind === 'advance') {
+      for (let month = 0; month < command.payload.months; month += 1) {
+        const focusedAtMonthStart = draft.focusCharacterId;
+        const characters = draft.characters ?? [];
+        const idleAtStart = new Set(characters
+          .filter((character) => character.activeActivityId === null)
+          .map((character) => character.characterId));
+        produced.push(structuredClone(tickOneMonth(draft, rng)));
+        if (characters.length > 0) {
+          const content = findContentRegistry(draft.content.hash)?.m1Content();
+          if (!content) throw new Error('M1_CONTENT_UNAVAILABLE');
+          progressM1Month(draft, content, rng, idleAtStart, record);
+        }
+        monthsCompleted += 1;
+        // `important-events` commits the focused character's death month, then
+        // stops the advance before the next month begins.
+        if (command.payload.interruptionPolicy === 'important-events' && focusedAtMonthStart !== null) {
+          const deathEventId = focusedDeathEventId(draft, focusedAtMonthStart, draft.clock.monthIndex);
+          if (deathEventId !== null) {
+            interruption = { eventId: deathEventId };
+            break;
+          }
+        }
       }
+      draft.revision += monthsCompleted;
+      commitCommand(draft, command.commandId, fingerprint, monthsCompleted);
+    } else {
+      const content = findContentRegistry(draft.content.hash)?.m1Content() ?? null;
+      applyM2Command(draft, rng, command, content, record);
+      draft.revision += 1;
+      commitCommand(draft, command.commandId, fingerprint, 0);
     }
 
     draft.rng = rng.snapshot();
-    draft.revision += command.payload.months;
-    draft.commandLog.push({
-      commandId: command.commandId as CommandId,
-      fingerprint,
-      revisionAfter: draft.revision,
-      monthsAdvanced: command.payload.months,
-    });
-    // Shortcut: the journal is a bounded idempotency window, not a replay log.
-    // Evicting the oldest entries keeps state and saves from growing without
-    // limit. Replaying an evicted id is safe because a command id is only
-    // reused at a revision that already advanced past the evicted entry, and
-    // caller ids derived from (world, revision, months) keep that true. A
-    // replayable journal is deferred with the autosave/journal work.
-    if (draft.commandLog.length > MAX_COMMAND_LOG) {
-      draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
-    }
-
     assertWorldInvariants(draft);
   } catch (error) {
+    if (error instanceof CommandRejection) {
+      return rejected(state, command.commandId, error.code, error.message);
+    }
     if (error instanceof CalendarOverflowError) {
       return rejected(state, command.commandId, 'CALENDAR_OVERFLOW', error.message);
     }
@@ -238,18 +250,66 @@ export function executeCommand(state: WorldState, input: unknown): CommandOutcom
     );
   }
 
+  if (interruption) {
+    return {
+      result: {
+        status: 'interrupted',
+        commandId: command.commandId,
+        revision: draft.revision,
+        monthsCompleted,
+        monthsRequested,
+        pauseReason: 'FOCUSED_CHARACTER_DIED',
+        eventId: interruption.eventId,
+        events: produced,
+      },
+      state: draft,
+    };
+  }
+
   return {
     result: {
       status: 'applied',
       commandId: command.commandId,
       revision: draft.revision,
       duplicate: false,
-      monthsAdvanced: command.payload.months,
-      monthsCompleted: command.payload.months,
+      monthsAdvanced: monthsCompleted,
+      monthsCompleted,
       events: produced,
     },
     state: draft,
   };
+}
+
+/**
+ * Finds the `character_died` event for the character focused at the start of a
+ * committed month. The event is appended last in its death cleanup, so the
+ * rolling window still holds it whenever the month emitted it.
+ */
+function focusedDeathEventId(draft: WorldState, characterId: string, monthIndex: number): string | null {
+  for (let index = draft.events.length - 1; index >= 0; index -= 1) {
+    const event = draft.events[index]!;
+    if (event.monthIndex !== monthIndex) return null;
+    if (event.type === 'character_died' && event.payload.characterId === characterId) return event.id;
+  }
+  return null;
+}
+
+function commitCommand(draft: WorldState, commandId: string, fingerprint: string, monthsAdvanced: number): void {
+  draft.commandLog.push({
+    commandId: commandId as CommandId,
+    fingerprint,
+    revisionAfter: draft.revision,
+    monthsAdvanced,
+  });
+  // Shortcut: the journal is a bounded idempotency window, not a replay log.
+  // Evicting the oldest entries keeps state and saves from growing without
+  // limit. Replaying an evicted id is safe because a command id is only
+  // reused at a revision that already advanced past the evicted entry, and
+  // caller ids derived from (world, revision, months) keep that true. A
+  // replayable journal is deferred with the autosave/journal work.
+  if (draft.commandLog.length > MAX_COMMAND_LOG) {
+    draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
+  }
 }
 
 export function runQuery(state: WorldState, query: Query): QueryResult {
@@ -296,14 +356,26 @@ export function runQuery(state: WorldState, query: Query): QueryResult {
       };
     }
     case 'character_roster': {
+      const birthTemplates = findContentRegistry(state.content.hash)?.m1Content()?.characterTemplates ?? [];
       return {
         kind: 'character_roster',
         value: deepFreeze({
           revision: state.revision,
+          focusCharacterId: state.focusCharacterId,
+          birthOptions: birthTemplates
+            .map((template) => ({
+              templateId: template.templateId,
+              locationIds: [...template.initialLocationIds].sort(compareStableIds),
+            }))
+            .sort((a, b) => compareStableIds(a.templateId, b.templateId)),
           characters: [...state.characters].sort((a, b) => compareStableIds(a.characterId, b.characterId)).map((character) => ({
             characterId: character.characterId,
+            templateId: character.templateId,
+            status: character.status,
+            deathMonthIndex: character.deathMonthIndex,
             ageMonths: character.ageMonths,
             locationId: character.locationId,
+            skillIds: Object.keys(character.skills).sort(compareStableIds),
             openGoalCount: state.goals.filter((goal) => goal.actorId === character.characterId && goal.status === 'open').length,
             activeActivityKind: state.activities.find((activity) => activity.activityId === character.activeActivityId)?.kind ?? null,
             lastDecisionMonth: character.lastDecision?.monthIndex ?? null,
@@ -316,17 +388,43 @@ export function runQuery(state: WorldState, query: Query): QueryResult {
       if (!character) {
         return { kind: 'character_inspector', value: deepFreeze({ error: 'CHARACTER_NOT_FOUND', characterId: query.payload.characterId }) };
       }
+      const characterId = character.characterId;
       return {
         kind: 'character_inspector',
         value: deepFreeze(structuredClone({
           revision: state.revision,
+          focusCharacterId: state.focusCharacterId,
           character,
-          goals: state.goals.filter((goal) => goal.actorId === character.characterId),
+          goals: state.goals.filter((goal) => goal.actorId === characterId),
           activity: state.activities.find((item) => item.activityId === character.activeActivityId) ?? null,
           lastDecision: character.lastDecision,
           recentDecisions: character.recentDecisionIds,
+          parentage: state.parentage.filter((record) =>
+            record.childId === characterId ||
+            record.biologicalParentIds.includes(characterId) ||
+            record.socialParentIds.includes(characterId)),
+          relationships: state.relationships.filter((edge) => edge.fromId === characterId || edge.toId === characterId),
+          mentorLinks: state.mentorLinks.filter((link) => link.teacherId === characterId || link.learnerId === characterId),
+          completedTeachings: state.completedTeachings.filter((record) => record.teacherId === characterId || record.learnerId === characterId),
+          memories: state.memories.filter((memory) => memory.ownerId === characterId),
+          history: state.events.filter((event) => eventInvolves(event, characterId)),
         })),
       };
     }
   }
+}
+
+/**
+ * True when an objective event names the character, either through its sorted
+ * participant list or a payload field from the event contract. Legacy events
+ * carry no participant list, so payload ids are checked in both formats.
+ */
+function eventInvolves(event: WorldEvent, characterId: string): boolean {
+  const participants = (event as { participants?: readonly string[] }).participants;
+  if (participants?.includes(characterId)) return true;
+  const payload = event.payload as Record<string, unknown>;
+  for (const field of ['characterId', 'childId', 'teacherId', 'learnerId', 'fromId', 'toId', 'previousId', 'currentId']) {
+    if (payload[field] === characterId) return true;
+  }
+  return false;
 }

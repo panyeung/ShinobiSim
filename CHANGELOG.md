@@ -48,5 +48,60 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
 - Added M1 simulation, migration, browser, performance and multi-seed QA
   harnesses. Codex and OpenCode2 QA passed; the director completed observer-mode
   play review and accepted M1 on 2026-11-29. The director accepted the documented
-  mobile, non-Chromium, offline-after-caching and screen-reader gaps. M2 remains
-  unstarted pending separate authorization.
+  mobile, non-Chromium, offline-after-caching and screen-reader gaps.
+
+## M2 implementation in progress (2026-11-29 onward)
+
+- Director authorized M2 with subsystem-first work and integration at the end.
+- Director selected explicit deterministic birth commands, deferred
+  fertility/pregnancy to M5, observer focus of any living NPC with succession
+  and observer-mode fallback, and export refusal above 8 MiB without compression.
+- Director approved the numeric rules/caps baseline and the fast-check 4.11.0
+  MIT dev dependency. Installed fast-check for property tests.
+- OpenCode2 read-only design reviews passed. Codex authors tests before each
+  OpenCode2 production slice; M2 remains unaccepted.
+- Orders 0â€“3 now include versioned rules content, M0/M1 migration and durable
+  objective archive, parentage/genetics, relationship/memory state, and teaching.
+- Teaching applies the approved XP and goal-cycle rules, relationship effects,
+  mentor-link cap behavior and event-linked memory retention. Progress events
+  retain a causal reference to the teaching start event after rolling-window
+  eviction. The monthly reducer stages progress for all active characters
+  before it emits completion and relationship effects.
+- Codex reran `npm run check` (27 files / 218 tests, production build and
+  headless smoke) and production Chromium `npm run smoke:browser`; all passed.
+  The independent review and full M2 acceptance remain pending.
+- Added full portable objective history, atomic import, UTF-8 size-boundary
+  checks and conflict-safe idempotent restore. Import reconstructs a local
+  bootstrap batch; later month commits append normally.
+- Added reproducible 1,800-month save/resume determinism and 10-seed reports,
+  plus production Chromium dual-context clock-independence coverage.
+- Added an M2 1,800-month performance harness with monthly p50/p95, generation
+  time, heap/RSS, event-stream size and exact portable-export size; linked
+  objective projections are now checked against durable history on import/load.
+- Persistence failures now publish a typed `PERSISTENCE_FAILED` result with the
+  last durable revision, while `SaveStore.save` validates state projections
+  against the complete durable event history before any write or identical-save
+  return. Fast-check properties cover monthly and non-month failures plus
+  dangling references on new and idempotent saves.
+- A failure to refresh the saved-world list after a successful save is a
+  warning; it no longer hides already committed progress or reports a false
+  persistence failure. Its fast-check property caught the mismatch before the
+  fix.
+- Only a rejected `SaveStore.save` transaction now reports `PERSISTENCE_FAILED`.
+  Snapshot-query errors remain operation errors, and manual-save failures
+  publish the structured result with a null command ID. Fast-check properties
+  cover both paths.
+- Failed durable-head verification now blocks the active world and reports
+  `RECOVERY_FAILED`; it never replaces an unreadable, corrupt or incompatible
+  save with a fresh in-memory world. A fast-check property covers all three
+  load-failure outcomes.
+- Checkpoint recovery now refuses a current M2 head when its required archive
+  header is missing. A generated property covers missing-header, missing-batch
+  and fully missing archive shapes and verifies the damaged head/checkpoints
+  remain untouched with no quarantine record.
+- Current integrated regression passes 32 test files / 269 tests; production
+  Chromium and headless smoke pass. Independent source review passed, and the
+  lead's development-server playtest is recorded; production-candidate rerun
+  and director reproduction remain pending. The 1,800-month performance report records a 13,173,755-byte
+  portable envelope, refused under the approved 8 MiB limit.
+  Independent review and director playtest are still pending.

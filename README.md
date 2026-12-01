@@ -1,10 +1,11 @@
 # Shinobi Chronicles
 
-Original single-player browser ninja life simulator. This branch contains the
-M0 deterministic foundation and an **M1 autonomous-character prototype**. M1
-adds seeded shinobi, autonomous training/travel goals, a debug inspector and
-explicit M0-save migration. The director accepted M1 on 2026-11-29. The full
-campaign game and later milestones are not implemented.
+Original single-player browser ninja life simulator. This checkout is on
+`feature/m2-subsystems`. M1 was accepted on 2026-11-29. M2 implementation now
+covers relationships, inheritance, teaching, mortality, personal succession
+and portable objective history; independent review and director playtest are
+still pending. This is not a product release, and later campaign milestones
+are not implemented.
 
 ## Quick start
 
@@ -16,8 +17,11 @@ npm run dev        # diagnostic UI at the printed local URL
 npm test           # unit and integration tests
 npm run build      # typecheck + production build in dist/
 npm run check      # typecheck, lint, test, build, headless smoke
+npm run smoke:browser
 npm run report:m1:npc -- --seeds m1-npc-seed-01,m1-npc-seed-02 --months 360 --output artifacts/m1/npc-distribution.json
 npm run baseline:m1 -- --seed m1-perf-fixed --output artifacts/m1/performance-baseline.json
+npm run baseline:m2 -- --seed m2-perf-fixed --months 1800 --output artifacts/m2/performance-baseline.json
+npx tsx tools/m2-long-run-report.ts --seeds m2-long-run-01,m2-long-run-02,m2-long-run-03,m2-long-run-04,m2-long-run-05,m2-long-run-06,m2-long-run-07,m2-long-run-08,m2-long-run-09,m2-long-run-10 --months 1800 --output artifacts/m2/long-run-report.json
 ```
 
 Browser smoke builds the production bundle, serves it with `vite preview`, and
@@ -36,6 +40,11 @@ npm run smoke:browser
   bound, save/replay and travel path determinism.
 - Explicit M0-to-M1 migration that retains and exports the validated M0 source.
 - Keyboard-operable roster/inspector and compatibility-aware save controls.
+- M2 explicit births, inherited traits, directed relationships, teaching,
+  age-based death, focus succession and a durable objective-event archive.
+- M2 portable exports include the complete retained event stream. Import into
+  a conflicting saved world is refused; use a fresh storage partition to restore
+  a different snapshot with the same world identity.
 
 ## M0 foundation
 
