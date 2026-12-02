@@ -58,8 +58,9 @@ below; the reviewer is separate from the implementation agent.
 ### Retrospective QA bug-regression properties
 
 The properties below extend the focused examples for the M1 QA correction
-commit. They were added after those fixes, so passing them is regression
-coverage and not red-first evidence for the original implementation.
+commit and the final-review locale-ordering fix. They were added after those
+fixes, so passing them is regression coverage and not red-first evidence for
+the original implementation.
 
 | Historical QA finding | Property regression |
 |---|---|
@@ -67,6 +68,7 @@ coverage and not red-first evidence for the original implementation.
 | Worker outer-command dedupe retained unbounded history and evicted retries needed a safe stale result | `tests/workers/service.test.ts` — `M1-PROP-04`, generated seeds drive the cache past its configured cap and prove an evicted retry cannot reapply a month |
 | Version literals in persistence classification could drift from the engine/schema constants | `tests/persistence/store.test.ts` — `M1-PROP-01`, generated current worlds save, list as current, and reload under the active constants |
 | Failure logs used the result revision instead of the requested revision, and omitted reproducible context | `tests/app/diagnosticApp.test.ts` — `M1-PROP-05` varies simulation-failure seeds; `M1-PROP-06` varies stale-result revision offsets; M0-PROP-02 varies monthly persistence failure boundaries |
+| Equal-duration routes could resolve by runtime locale collation instead of UTF-16 code-unit order, so the selected edge ID depended on the host locale | `tests/unit/m1Pathfinding.test.ts` — `M1-PROP-07` generates equal-cost case-variant edge-ID alternatives plus insertion permutations and compares them against an independent UTF-16 code-unit oracle; the focused `A-edge`/`a-edge` example is retained |
 
 The Windows `npm.cmd` spawn correction and explicit long-test timeout are test
 harness portability/runtime fixes, not simulation properties. Their existing
