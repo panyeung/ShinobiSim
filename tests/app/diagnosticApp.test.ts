@@ -284,6 +284,34 @@ function createApp(
   return { app, engine, store };
 }
 
+type StorageOutcome = 'granted' | 'denied' | 'rejected' | 'unavailable';
+
+function storagePortFor(outcome: StorageOutcome): PersistentStoragePort | null {
+  switch (outcome) {
+    case 'granted':
+      return { persist: async () => true };
+    case 'denied':
+      return { persist: async () => false };
+    case 'rejected':
+      return {
+        persist: async () => {
+          throw new Error('simulated storage manager rejection');
+        },
+      };
+    case 'unavailable':
+      return null;
+  }
+}
+
+/** Phrases that would falsely promise immunity from browser eviction. */
+const EVICTION_IMMUNITY_CLAIMS = [
+  'protected from eviction',
+  'immune from eviction',
+  'will not be evicted',
+  'guaranteed to persist',
+  'permanent storage',
+];
+
 function advanceState(state: WorldState, commandId: string, months: number): WorldState {
   const outcome = executeCommand(state, {
     commandId,
@@ -1395,5 +1423,52 @@ describe('diagnostic app controller', () => {
     });
     await failing.app.initialize();
     expect(failing.app.getState().log[0]?.text).toContain('unavailable');
+  });
+
+  it('[M0-UI-10][M0-PROP-13] discloses eviction risk for every generated persistent-storage outcome', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.constantFrom<StorageOutcome>('granted', 'denied', 'rejected', 'unavailable'),
+      async (outcome) => {
+        const { app, store } = createApp({ storage: storagePortFor(outcome) });
+        try {
+          await app.initialize();
+
+          const { log, status } = app.getState();
+          expect(log).toHaveLength(1);
+          const notice = log[0]!;
+          const text = notice.text.toLowerCase();
+
+          // A grant is advisory: no outcome may promise immunity from eviction.
+          for (const claim of EVICTION_IMMUNITY_CLAIMS) expect(text).not.toContain(claim);
+          // The notice is logged, never promoted to the primary status line.
+          expect(status).toEqual({ tone: 'idle', text: 'Ready. Create a world to begin.' });
+
+          if (outcome === 'granted') {
+            expect(notice.tone).toBe('ok');
+            expect(notice.text).toContain('Persistent storage granted');
+            expect(text).toContain('may still evict');
+            expect(text).not.toContain('not granted');
+          } else if (outcome === 'denied') {
+            expect(notice.tone).toBe('warn');
+            expect(notice.text).toContain('was not granted');
+            expect(text).toContain('may evict');
+            expect(text).not.toContain('persistent storage granted');
+          } else {
+            // A missing port and a rejecting persist() are both unavailable.
+            expect(notice.tone).toBe('warn');
+            expect(text).toContain('unavailable');
+            expect(text).not.toContain('persistent storage granted');
+            expect(text).toContain('backup');
+          }
+        } finally {
+          store.close();
+        }
+      },
+    ), {
+      seed: 20261118,
+      numRuns: 12,
+      // The historical granted-but-evictable counterexample is always exercised.
+      examples: [['granted']],
+    });
   });
 });
