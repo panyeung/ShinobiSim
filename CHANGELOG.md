@@ -140,3 +140,9 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0â€
 - Shared M3 contract frozen for implementation on 2026-12-03 after the recorded director-approved decisions, independent static review and 129/129 scoped regression. Subsystem implementation may proceed in isolated paths; actual producer/archive/store/migration wiring and M3 browser playtest remain unverified.
 - Started isolated economy (`task_bb119a42fdd9`), politics (`task_6c6045da3537`) and persistence (`task_650940c989ad`) implementation worktrees. Added a stable immutable M3 map projection and pinned Three.js 0.187.0 with matching TypeScript declarations for the upcoming renderer task.
 - M3 contract travel goals are one-shot. At-target acceptance and route arrival complete the bound goal without `goal_cycle_completed` or a successor goal; `contract_completed` records terminal completion. Ordinary M2 goal cycles remain unchanged.
+
+## M3 integrated implementation checkpoint (2026-12-04)
+
+- Integrated the approved M3 engine phases, worker service, normal application entry, persistence, economy, politics, contract/UI and map paths. Full automation passed 56 files / 626 tests, including the durable-content-manifest property. `npm run lint`, build, headless smoke and the M2 normal-entry browser smoke passed.
+- Automated Google Chrome 158.0.8127.107 Playwright run exercised a normal-entry M3 world, issuer self-acceptance denial, NPC delivery, contract travel and settlement, resource changes, currency conservation and save/reopen. Screenshots and exact replay steps are in `manual test/`; this is not director/human acceptance.
+- Remaining gates: director acceptance, ten-seed 1,800-month run, performance measurements, browser verification of unauthorized office debit, keyboard-only/mobile/other-browser coverage, and hardware WebGL2 testing. Vite reports the main JS chunk above its 500 kB advisory threshold.

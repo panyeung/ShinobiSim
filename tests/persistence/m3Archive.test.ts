@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { executeCommand } from '../../src/simulation/core/engine';
 import { hashCanonical } from '../../src/simulation/core/hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
-import { createM3MapRegistry } from '../../src/simulation/core/registry';
+import { ContentRegistry, createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld, hashWorldState } from '../../src/simulation/core/state';
 import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState, type WorldState } from '../../src/simulation/core/types';
 import {
@@ -404,6 +404,36 @@ function countSnapshots(factory: IDBFactory): { factory: IDBFactory; snapshotCou
 }
 
 describe('M3 durable archive and portable history', () => {
+  it('[M3-PER-06] rejects contract facts from a valid archive with another content manifest', async () => {
+    const currentRegistry = createM3MapRegistry();
+    let run = 0;
+
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 0xffff_ffff }), async (marker) => {
+      const seed = `m3-archive-foreign-manifest-${run++}`;
+      const definitions = currentRegistry.definitions().map((definition) => definition.id === 'shinobi-m1:location-hidden-leaf'
+        ? { ...definition, data: { displayKey: `map.hidden.leaf.review-${marker}` } }
+        : definition);
+      const registry = new ContentRegistry(currentRegistry.manifest().packs.map((pack) => ({
+        id: pack.id,
+        version: pack.version,
+        definitions: definitions.filter((definition) => definition.id.startsWith(`${pack.id}:`)),
+      })));
+      const base = createM3World({ seed, registry });
+      const { state, history } = withArchivedContractFacts(base);
+      const created = history.find((event) => event.type === 'contract_created');
+      if (!created || created.type !== 'contract_created') throw new Error('Test archive is missing contract creation');
+      const store = openM3SaveStore({ indexedDB: new IDBFactory(), dbName: `${seed}-db` });
+      try {
+        await store.save(state, history, registry);
+
+        await expect(store.readArchivedContractFacts(state.worldId, state.revision, created.payload.contractId))
+          .rejects.toMatchObject({ code: 'IMPORT_INCOMPATIBLE' });
+      } finally {
+        store.close();
+      }
+    }), { seed: 20261227, numRuns: 12 });
+  });
+
   it('[M3-PER-06] reads terminal and delivery facts from one revision-checked archive snapshot', async () => {
     const registry = createM3MapRegistry();
     const base = createM3World({ seed: 'm3-archived-contract-facts', registry });
