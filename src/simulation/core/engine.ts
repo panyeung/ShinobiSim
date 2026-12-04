@@ -3,23 +3,37 @@ import {
   CommandRejection,
   commandFingerprint,
   commandSchema,
+  m3CommandSchema,
   type Command,
   type CommandResult,
+  type M3PublicCommand,
+  type M3RejectionCode,
 } from './commands';
 import { deepFreeze } from './freeze';
 import { hashCanonical } from './hash';
 import { compareStableIds, formatSequenceId } from './ids';
 import { InvariantError, assertWorldInvariants } from './invariants';
+import { checkM3EventBudget, type M3BudgetEmission } from './m3Budget';
+import { applyEconomyOperations } from '../economy';
 import { findContentRegistry } from './registry';
 import { progressM1Month } from '../characters/monthly';
 import { applyM2Command } from '../characters/m2Lifecycle';
+import { authorizePoliticsCommand } from '../politics/authority';
+import { revokePoliticsDelegation, setPoliticsDelegation } from '../politics/delegation';
+import { politicsParticipants } from '../politics/events';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
 import {
   MAX_COMMAND_LOG,
   MAX_EVENTS,
   eventIdSchema,
+  m3ArchiveEventSchema,
+  m3WorldStateSchema,
   type CommandId,
+  type AnyWorldEvent,
+  type M3EntityRef,
+  type M3WorldEvent,
+  type M3WorldState,
   type WorldEvent,
   type WorldState,
 } from './types';
@@ -36,6 +50,30 @@ class CalendarOverflowError extends Error {
 export interface CommandOutcome {
   readonly result: CommandResult;
   readonly state: WorldState;
+}
+
+export interface M3ArchiveBudgetContext {
+  readonly worldId: string;
+  readonly headRevision: number;
+  readonly budget: {
+    readonly monthIndex: number;
+    readonly targetMonthStatus: 'current' | 'next';
+    readonly legacyEventCount: number;
+    readonly emissions: readonly M3BudgetEmission[];
+    readonly activeContractIdsAtMonthEntry: readonly string[];
+    readonly ledgerEntryCount: number;
+    readonly retainedLedgerSuffixCount: number;
+  };
+}
+
+export type M3CommandResult =
+  | { readonly status: 'applied'; readonly commandId: string; readonly revision: number; readonly duplicate: false; readonly events: AnyWorldEvent[] }
+  | { readonly status: 'duplicate'; readonly commandId: string; readonly revision: number; readonly duplicate: true }
+  | { readonly status: 'rejected'; readonly commandId: string; readonly revision: number; readonly code: M3RejectionCode; readonly message: string };
+
+export interface M3CommandOutcome {
+  readonly result: M3CommandResult;
+  readonly state: M3WorldState;
 }
 
 function rejected(
@@ -428,3 +466,237 @@ function eventInvolves(event: WorldEvent, characterId: string): boolean {
   }
   return false;
 }
+
+/** Applies one public M3 command against a revision-bound archive budget snapshot. */
+export function executeM3Command(
+  state: M3WorldState,
+  input: unknown,
+  archive: M3ArchiveBudgetContext,
+): M3CommandOutcome {
+  const inputCommandId = commandIdOf(input);
+  const parsed = m3CommandSchema.safeParse(input);
+  if (!parsed.success) return rejectM3(state, inputCommandId, 'INVALID_COMMAND', formatIssues(parsed.error.issues));
+  const command: M3PublicCommand = parsed.data;
+  const fingerprint = commandFingerprint(command);
+
+  const existing = state.commandLog.find((entry) => entry.commandId === command.commandId);
+  if (existing) {
+    return existing.fingerprint === fingerprint
+      ? {
+          result: { status: 'duplicate', commandId: command.commandId, revision: state.revision, duplicate: true },
+          state,
+        }
+      : rejectM3(state, command.commandId, 'COMMAND_ID_REUSED', 'This command id was already used with a different payload');
+  }
+  if (command.expectedRevision !== state.revision) {
+    return rejectM3(state, command.commandId, 'STALE_REVISION', `Expected revision ${command.expectedRevision} but the world is at ${state.revision}`);
+  }
+  if (command.actorId !== state.controllerId) {
+    return rejectM3(state, command.commandId, 'UNAUTHORIZED_ACTOR', 'The command envelope is not authorized by the world controller');
+  }
+  const validState = m3WorldStateSchema.safeParse(state);
+  if (!validState.success) {
+    return rejectM3(state, command.commandId, 'INVARIANT_VIOLATION', formatIssues(validState.error.issues));
+  }
+  const authorization = authorizePoliticsCommand({
+    politics: state.politics,
+    characters: state.characters,
+    actingCharacterId: command.payload.actingCharacterId,
+    monthIndex: state.clock.monthIndex,
+    mode: 'public',
+  });
+  if (!authorization.ok) return rejectM3(state, command.commandId, authorization.code, 'The acting character is not the living controlled character');
+  if (archive.worldId !== state.worldId || archive.headRevision !== state.revision
+    || archive.budget.monthIndex !== state.clock.monthIndex
+    || archive.budget.targetMonthStatus !== 'current') {
+    return rejectM3(state, command.commandId, 'BUDGET_HISTORY_INCOMPLETE', 'Archive budget context is stale or does not cover the current month');
+  }
+  if (archive.budget.retainedLedgerSuffixCount !== state.economy.ledger.length
+    || archive.budget.ledgerEntryCount !== state.economy.ledger.filter((entry) => entry.monthIndex === state.clock.monthIndex).length) {
+    return rejectM3(state, command.commandId, 'BUDGET_HISTORY_INCOMPLETE', 'Archive ledger counts do not match the supplied state');
+  }
+
+  const characterView = state.characters.map(({ characterId, status, birthMonthIndex }) => ({
+    characterId, status, birthMonthIndex,
+  }));
+  let politics = state.politics;
+  let economy = state.economy;
+  let eventDrafts: M3WorldEventDraft[];
+  if (command.kind === 'set_delegation') {
+    const transition = setPoliticsDelegation({
+        politics: state.politics,
+        characters: characterView,
+        monthIndex: state.clock.monthIndex,
+        actingCharacterId: command.payload.actingCharacterId,
+        officeId: command.payload.officeId,
+        delegateId: command.payload.delegateId,
+        permissions: command.payload.permissions,
+        expiresMonthIndex: command.payload.expiresMonthIndex,
+      });
+    if (!transition.ok) return rejectM3(state, command.commandId, transition.code, 'The politics command was rejected');
+    politics = transition.politics;
+    eventDrafts = [...transition.events];
+  } else if (command.kind === 'revoke_delegation') {
+    const transition = revokePoliticsDelegation({
+          politics: state.politics,
+          characters: characterView,
+          monthIndex: state.clock.monthIndex,
+          actingCharacterId: command.payload.actingCharacterId,
+          delegationId: command.payload.delegationId,
+        });
+    if (!transition.ok) return rejectM3(state, command.commandId, transition.code, 'The politics command was rejected');
+    politics = transition.politics;
+    eventDrafts = [...transition.events];
+  } else if (command.kind === 'transfer_resources') {
+    if (command.payload.contractId !== undefined) {
+      return rejectM3(state, command.commandId, 'INVALID_COMMAND', 'Contract-linked delivery requires the contract transition');
+    }
+    const source = state.economy.accounts.find((account) => account.accountId === command.payload.sourceAccountId);
+    if (!source || source.kind !== 'settlement') {
+      return rejectM3(state, command.commandId, 'INVALID_COMMAND', 'Transfer source must be a settlement account');
+    }
+    const debitAuthorization = authorizePoliticsCommand({
+      politics: state.politics,
+      characters: state.characters,
+      actingCharacterId: command.payload.actingCharacterId,
+      monthIndex: state.clock.monthIndex,
+      mode: 'public',
+      requiredPermission: `account.spend:${source.settlementId}`,
+    });
+    if (!debitAuthorization.ok) return rejectM3(state, command.commandId, debitAuthorization.code, 'The acting character lacks source-settlement debit authority');
+    const result = applyEconomyOperations({
+      state: state.economy,
+      monthIndex: state.clock.monthIndex,
+      historyComplete: true,
+      operations: [{
+        kind: 'transfer_resources',
+        sourceAccountId: command.payload.sourceAccountId,
+        destinationAccountId: command.payload.destinationAccountId,
+        resourceId: command.payload.resourceId,
+        quantity: command.payload.quantity,
+        commandExecutionId: command.commandId,
+      }],
+    });
+    if (!result.ok) {
+      const code = result.code === 'BUDGET_HISTORY_INCOMPLETE' || result.code === 'LEDGER_MONTH_BUDGET_EXCEEDED'
+        ? result.code
+        : result.code === 'INVALID_STATE' ? 'INVARIANT_VIOLATION' : 'INVALID_COMMAND';
+      return rejectM3(state, command.commandId, code, `Economy rejected transfer: ${result.code}`);
+    }
+    const transfer = result.transfers[0]!;
+    const destination = state.economy.accounts.find((account) => account.accountId === transfer.destinationAccountId)!;
+    if (destination.kind !== 'settlement') return rejectM3(state, command.commandId, 'INVALID_COMMAND', 'Transfer destination must be a settlement account');
+    economy = result.state;
+    eventDrafts = [{
+      type: 'resources_transferred',
+      budgetClass: 'public_command',
+      participants: politicsParticipants(
+        { kind: 'character', id: command.payload.actingCharacterId },
+        { kind: 'account', id: transfer.sourceAccountId },
+        { kind: 'settlement', id: source.settlementId },
+        { kind: 'account', id: transfer.destinationAccountId },
+        { kind: 'settlement', id: destination.settlementId },
+      ),
+      payload: {
+        sourceAccountId: transfer.sourceAccountId,
+        destinationAccountId: transfer.destinationAccountId,
+        resourceId: transfer.resourceId,
+        requested: transfer.requested,
+        transferred: transfer.transferred,
+        shortfall: transfer.shortfall,
+        contractId: null,
+        deliveryId: null,
+        receiptFingerprint: null,
+      },
+    }];
+  } else {
+    return rejectM3(state, command.commandId, 'INVALID_COMMAND', `M3 command ${command.kind} is not wired yet`);
+  }
+
+  const emissions: M3BudgetEmission[] = eventDrafts.map((event) => ({
+    budgetClass: event.budgetClass,
+    source: 'public_command',
+    commandExecutionId: command.commandId,
+    contractId: null,
+    settlementId: null,
+  }));
+  const budget = checkM3EventBudget({
+    monthIndex: state.clock.monthIndex,
+    historyComplete: true,
+    legacyEventCount: archive.budget.legacyEventCount,
+    activeContractIdsAtMonthEntry: archive.budget.activeContractIdsAtMonthEntry,
+    emissions: [...archive.budget.emissions, ...emissions],
+  });
+  if (!budget.ok) return rejectM3(state, command.commandId, budget.code, 'The command exceeds the verified M3 month budget');
+
+  const draft = structuredClone(state);
+  draft.politics = politics;
+  draft.economy = economy;
+  const events = eventDrafts.map((event) => appendM3Event(draft, event, command.commandId));
+  draft.currentMonthEventCount += events.length;
+  draft.currentMonthCommandExecutionIds = [...new Set([
+    ...draft.currentMonthCommandExecutionIds,
+    command.commandId,
+  ])].sort(compareStableIds);
+  draft.revision += 1;
+  draft.commandLog.push({
+    commandId: command.commandId as CommandId,
+    fingerprint,
+    revisionAfter: draft.revision,
+    monthsAdvanced: 0,
+  });
+  if (draft.commandLog.length > MAX_COMMAND_LOG) {
+    draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
+  }
+  try {
+    m3WorldStateSchema.parse(draft);
+  } catch (error) {
+    return rejectM3(state, command.commandId, 'INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M3 state');
+  }
+  return {
+    result: { status: 'applied', commandId: command.commandId, revision: draft.revision, duplicate: false, events },
+    state: draft,
+  };
+}
+
+function rejectM3(
+  state: M3WorldState,
+  commandId: string,
+  code: M3RejectionCode,
+  message: string,
+): M3CommandOutcome {
+  return { result: { status: 'rejected', commandId, revision: state.revision, code, message }, state };
+}
+
+function appendM3Event(
+  state: M3WorldState,
+  input: M3WorldEventDraft,
+  commandExecutionId: string,
+): M3WorldEvent {
+  const sequence = state.eventSequence + 1;
+  const event = m3ArchiveEventSchema.parse({
+    ...input,
+    eventFormatVersion: 3,
+    id: eventIdSchema.parse(formatSequenceId('evt', sequence)),
+    monthIndex: state.clock.monthIndex,
+    sequence,
+    participants: politicsParticipants(...input.participants),
+    causalRefs: [],
+    visibility: 'objective',
+    commandExecutionId: input.budgetClass === 'public_command' ? commandExecutionId : null,
+  }) as M3WorldEvent;
+  state.eventSequence = sequence;
+  state.events.push(event);
+  if (state.events.length > MAX_EVENTS) {
+    state.events.shift();
+    state.diagnostics.eventsDropped += 1;
+  }
+  return event;
+}
+
+type M3WorldEventDraft = {
+  readonly type: string;
+  readonly budgetClass: M3BudgetEmission['budgetClass'];
+  readonly participants: readonly M3EntityRef[];
+  readonly payload: object;
+};
