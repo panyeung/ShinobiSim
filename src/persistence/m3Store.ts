@@ -294,6 +294,20 @@ function assertM3HistoryValid(state: M3WorldState, events: readonly AnyWorldEven
     }
     parsed.push(result.data);
   }
+  if (state.origin !== 'new') {
+    // A migrated world pins its contract facts to the `world_migrated` marker.
+    // Checking only the v3 format of later events would let a tampered boundary
+    // move forward and silently omit the earlier contract facts.
+    const boundaryEvent = parsed.find((event) => event.sequence === state.contractFactsStartSequence);
+    if (
+      !boundaryEvent
+      || boundaryEvent.type !== 'world_migrated'
+      || !('eventFormatVersion' in boundaryEvent)
+      || boundaryEvent.eventFormatVersion !== 3
+    ) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Migrated M3 history must start contract facts at its world_migrated marker');
+    }
+  }
   const causalProblems = validateArchiveCausalRefs([], parsed as unknown as WorldEvent[]);
   if (causalProblems.length > 0) {
     throw new ArchiveError('IMPORT_INVALID_STATE', `M3 history has invalid causal references: ${causalProblems.join('; ')}`);
