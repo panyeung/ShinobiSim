@@ -1,4 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { executeCommand } from '../../src/simulation/core/engine';
@@ -7,7 +8,8 @@ import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/si
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld } from '../../src/simulation/core/state';
 import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
-import { createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
+import { M3_MAX_ACTIVE_CONTRACTS } from '../../src/simulation/core/m3Budget';
+import { ArchiveError, createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
 import { applyEconomyOperations } from '../../src/simulation/economy';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
 import { normalizeM2Source } from '../../src/persistence/m3Source';
@@ -184,6 +186,60 @@ function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; h
   return { state, history: state.events };
 }
 
+async function contractFactsFixture(seed: string, factory = new IDBFactory()) {
+  const registry = createM3MapRegistry();
+  const base = createM3World({ seed, registry });
+  const { state, history } = withArchivedContractFacts(base);
+  const created = history.find((event) => event.type === 'contract_created');
+  if (!created || created.type !== 'contract_created') throw new Error('Test history is missing contract creation');
+  const transferred = history.find((event) => event.type === 'resources_transferred'
+    && event.payload.contractId === created.payload.contractId);
+  if (!transferred || transferred.type !== 'resources_transferred' || transferred.payload.deliveryId === null) {
+    throw new Error('Test history is missing the linked delivery receipt');
+  }
+  const dbName = `${seed}-db`;
+  const store = openM3SaveStore({ indexedDB: factory, dbName });
+  await store.save(state, history, registry);
+  return {
+    registry,
+    state,
+    store,
+    factory,
+    dbName,
+    contractId: created.payload.contractId,
+    deliveryId: transferred.payload.deliveryId,
+  };
+}
+
+function countSnapshots(factory: IDBFactory): { factory: IDBFactory; snapshotCount: () => number } {
+  let count = 0;
+  const wrapDatabase = (database: IDBDatabase): IDBDatabase => new Proxy(database, {
+    get(target, property) {
+      if (property === 'transaction') {
+        return (names: string | string[], mode?: IDBTransactionMode) => {
+          count += 1;
+          return target.transaction(names, mode);
+        };
+      }
+      const value = Reflect.get(target, property, target) as unknown;
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  const wrapped = {
+    open(name: string, version?: number) {
+      const request = version === undefined ? factory.open(name) : factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') return wrapDatabase(target.result);
+          const value = Reflect.get(target, property, target) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    },
+  } as unknown as IDBFactory;
+  return { factory: wrapped, snapshotCount: () => count };
+}
+
 describe('M3 durable archive and portable history', () => {
   it('[M3-PER-06] reads terminal and delivery facts from one revision-checked archive snapshot', async () => {
     const registry = createM3MapRegistry();
@@ -212,6 +268,163 @@ describe('M3 durable archive and portable history', () => {
       expect(withoutReceipt.deliveryReceipt).toBeNull();
       await expect(store.readArchivedContractFacts(state.worldId, state.revision - 1, contractId))
         .rejects.toBeInstanceOf(M3SaveConflictError);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] batch reads terminal and delivery facts from one revision-checked snapshot', async () => {
+    const fixture = await contractFactsFixture('m3-archive-facts-batch');
+    const { state, store, contractId, deliveryId } = fixture;
+    const missingContractId = deriveStableId('contract', `${state.worldId}|batch-missing`);
+    const missingDeliveryId = deriveStableId('delivery', `${contractId}|batch-missing-delivery`);
+    try {
+      const requests = [
+        { contractId, deliveryId },
+        { contractId },
+        { contractId, deliveryId: missingDeliveryId },
+        { contractId: missingContractId },
+        { contractId, deliveryId },
+      ];
+      const results = await store.readArchivedContractFactsBatch(state.worldId, state.revision, requests);
+      expect(results).toHaveLength(requests.length);
+      expect(results[0]).toMatchObject({
+        headRevision: state.revision,
+        terminalSettlement: { type: 'contract_settled', payload: { contractId, outcome: 'completed' } },
+        deliveryReceipt: { type: 'resources_transferred', payload: { contractId, deliveryId } },
+      });
+      expect(results[1]!.terminalSettlement).toEqual(results[0]!.terminalSettlement);
+      expect(results[1]!.deliveryReceipt).toBeNull();
+      expect(results[2]!.terminalSettlement).toEqual(results[0]!.terminalSettlement);
+      expect(results[2]!.deliveryReceipt).toBeNull();
+      expect(results[3]).toEqual({ headRevision: state.revision, terminalSettlement: null, deliveryReceipt: null });
+      expect(results[4]).toEqual(results[0]);
+
+      const singles = await Promise.all(requests.map((request) => store.readArchivedContractFacts(
+        state.worldId,
+        state.revision,
+        request.contractId,
+        request.deliveryId,
+      )));
+      expect(results).toEqual(singles);
+      expect(await store.readArchivedContractFactsBatch(state.worldId, state.revision, [])).toEqual([]);
+
+      await expect(store.readArchivedContractFactsBatch(state.worldId, state.revision - 1, requests))
+        .rejects.toBeInstanceOf(M3SaveConflictError);
+      await expect(store.readArchivedContractFactsBatch('m3-archive-facts-batch-missing-world', state.revision, requests))
+        .rejects.toBeInstanceOf(M3SaveConflictError);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] batch reads a request list at the 48-active-contract cap using one snapshot', async () => {
+    const counter = countSnapshots(new IDBFactory());
+    const fixture = await contractFactsFixture('m3-archive-facts-cap', counter.factory);
+    const { state, store, contractId, deliveryId } = fixture;
+    try {
+      const requests = Array.from({ length: M3_MAX_ACTIVE_CONTRACTS }, (_, index) => index === 0
+        ? { contractId, deliveryId }
+        : index === M3_MAX_ACTIVE_CONTRACTS - 1
+          ? { contractId }
+          : {
+              contractId: deriveStableId('contract', `${state.worldId}|cap-${index}`),
+              deliveryId: deriveStableId('delivery', `${state.worldId}|cap-delivery-${index}`),
+            });
+      expect(requests).toHaveLength(48);
+      const before = counter.snapshotCount();
+      const results = await store.readArchivedContractFactsBatch(state.worldId, state.revision, requests);
+      expect(counter.snapshotCount() - before).toBe(1);
+      expect(results).toHaveLength(M3_MAX_ACTIVE_CONTRACTS);
+      expect(results[0]!.terminalSettlement).not.toBeNull();
+      expect(results[0]!.deliveryReceipt).not.toBeNull();
+      expect(results[M3_MAX_ACTIVE_CONTRACTS - 1]).toEqual({
+        headRevision: state.revision,
+        terminalSettlement: results[0]!.terminalSettlement,
+        deliveryReceipt: null,
+      });
+      for (const result of results.slice(1, -1)) {
+        expect(result).toEqual({ headRevision: state.revision, terminalSettlement: null, deliveryReceipt: null });
+      }
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] batch facts are independent of request order and repeated requests', async () => {
+    const fixture = await contractFactsFixture('m3-archive-facts-order');
+    const { state, store, contractId, deliveryId } = fixture;
+    try {
+      const pool = [
+        { contractId, deliveryId },
+        { contractId },
+        { contractId, deliveryId: deriveStableId('delivery', `${contractId}|order-missing`) },
+        { contractId: deriveStableId('contract', `${state.worldId}|order-missing`) },
+        {
+          contractId: deriveStableId('contract', `${state.worldId}|order-missing`),
+          deliveryId: deriveStableId('delivery', `${state.worldId}|order-missing-delivery`),
+        },
+      ];
+      const expected = await Promise.all(pool.map((request) => store.readArchivedContractFacts(
+        state.worldId,
+        state.revision,
+        request.contractId,
+        request.deliveryId,
+      )));
+      await fc.assert(fc.asyncProperty(
+        fc.array(fc.integer({ min: 0, max: pool.length - 1 }), { maxLength: 20 }),
+        async (indices) => {
+          const requests = indices.map((index) => pool[index]!);
+          const results = await store.readArchivedContractFactsBatch(state.worldId, state.revision, requests);
+          expect(results).toHaveLength(requests.length);
+          results.forEach((result, position) => {
+            expect(result).toEqual(expected[indices[position]!]);
+          });
+          const reversed = await store.readArchivedContractFactsBatch(
+            state.worldId,
+            state.revision,
+            [...requests].reverse(),
+          );
+          expect([...reversed].reverse()).toEqual(results);
+        },
+      ), { numRuns: 25 });
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] batch facts fail closed when an archived batch is damaged', async () => {
+    const fixture = await contractFactsFixture('m3-archive-facts-damaged');
+    const { state, store, factory, dbName, contractId, deliveryId } = fixture;
+    try {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = factory.open(dbName);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction('objectiveEvents', 'readwrite');
+        const batches = transaction.objectStore('objectiveEvents');
+        const read = batches.index('worldId').getAll(state.worldId);
+        read.onsuccess = () => {
+          for (const batch of read.result as Array<Record<string, unknown>>) {
+            batches.put({ ...batch, checksum: `sha256:${'0'.repeat(64)}` });
+          }
+        };
+        read.onerror = () => reject(read.error);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+
+      const requests = [
+        { contractId, deliveryId },
+        { contractId: deriveStableId('contract', `${state.worldId}|damaged-missing`) },
+      ];
+      await expect(store.readArchivedContractFactsBatch(state.worldId, state.revision, requests))
+        .rejects.toBeInstanceOf(ArchiveError);
+      await expect(store.readArchivedContractFacts(state.worldId, state.revision, contractId, deliveryId))
+        .rejects.toBeInstanceOf(ArchiveError);
     } finally {
       store.close();
     }
