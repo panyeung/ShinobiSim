@@ -409,3 +409,120 @@ kbd {
     transform: none;
   }
 }
+
+/* M3 read-only public view. Scoped to .m3-* so M2 selectors stay untouched. */
+
+.m3-view {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.m3-header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m3-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.m3-field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.m3-field > span {
+  color: var(--muted);
+}
+
+.m3-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.m3-list > span {
+  color: var(--muted);
+}
+
+.m3-authority {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.m3-accounts {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.m3-account-block h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.m3-contract-summary {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.m3-map-host {
+  min-height: 12rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.m3-map-fallback {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 16rem;
+  overflow: auto;
+  margin-top: 0.6rem;
+}
+
+.m3-map-fallback button {
+  text-align: left;
+  font-size: 0.74rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.m3-map-fallback button[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.m3-map-selection {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+}
+
+.m3-permissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.m3-check {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.m3-view .status {
+  min-height: 1.2em;
+}
