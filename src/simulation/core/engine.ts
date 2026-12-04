@@ -21,6 +21,7 @@ import { applyM2Command } from '../characters/m2Lifecycle';
 import { authorizePoliticsCommand } from '../politics/authority';
 import { revokePoliticsDelegation, setPoliticsDelegation } from '../politics/delegation';
 import { politicsParticipants } from '../politics/events';
+import { createContract } from '../contracts';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
 import {
@@ -521,8 +522,72 @@ export function executeM3Command(
   }));
   let politics = state.politics;
   let economy = state.economy;
+  let contracts = state.contracts;
   let eventDrafts: M3WorldEventDraft[];
-  if (command.kind === 'set_delegation') {
+  if (command.kind === 'create_contract') {
+    const created = createContract({
+      state,
+      commandId: command.commandId,
+      commandExecutionId: command.commandId,
+      actingCharacterId: command.payload.actingCharacterId,
+      issuerAccountId: command.payload.issuerAccountId,
+      objective: command.payload.objective,
+      deadlineMonthIndex: command.payload.deadlineMonthIndex,
+      monthIndex: state.clock.monthIndex,
+      rewardResourceId: command.payload.rewardResourceId,
+      rewardQuantity: command.payload.rewardQuantity,
+    });
+    if (!created.ok) {
+      const code: M3RejectionCode = created.code === 'ACTIVE_CONTRACT_CAP'
+        || created.code === 'OFFICE_PERMISSION_DENIED'
+        || created.code === 'CONTROLLED_ACTOR_MISMATCH'
+        ? created.code
+        : 'INVALID_COMMAND';
+      return rejectM3(state, command.commandId, code, `Contract creation rejected: ${created.code}`);
+    }
+    const issuerAccount = state.economy.accounts.find((account) => account.accountId === created.contract.issuerAccountId)!;
+    const escrow = applyEconomyOperations({
+      state: economy,
+      monthIndex: state.clock.monthIndex,
+      historyComplete: true,
+      operations: [created.economyOperation],
+    });
+    if (!escrow.ok) {
+      const code: M3RejectionCode = escrow.code === 'BUDGET_HISTORY_INCOMPLETE' || escrow.code === 'LEDGER_MONTH_BUDGET_EXCEEDED'
+        ? escrow.code
+        : escrow.code === 'INVALID_STATE' ? 'INVARIANT_VIOLATION' : 'INVALID_COMMAND';
+      return rejectM3(state, command.commandId, code, `Economy rejected contract escrow: ${escrow.code}`);
+    }
+    economy = escrow.state;
+    contracts = [...state.contracts, created.contract];
+    const objective = created.contract.objective;
+    const destination = objective.kind === 'deliver_resource'
+      ? state.economy.accounts.find((account) => account.accountId === objective.destinationAccountId)
+      : undefined;
+    eventDrafts = [{
+      type: created.event.type,
+      budgetClass: 'public_command',
+      participants: politicsParticipants(
+        { kind: 'character', id: created.contract.issuerCharacterId },
+        { kind: 'office', id: created.contract.issuerOfficeId },
+        ...(issuerAccount.kind === 'settlement'
+          ? [{ kind: 'settlement' as const, id: issuerAccount.settlementId }]
+          : []),
+        { kind: 'account', id: created.contract.issuerAccountId },
+        { kind: 'account', id: created.contract.escrowAccountId },
+        { kind: 'contract', id: created.contract.contractId },
+        ...(objective.kind === 'deliver_resource' && destination?.kind === 'settlement'
+          ? [
+              { kind: 'account' as const, id: destination.accountId },
+              { kind: 'settlement' as const, id: destination.settlementId },
+            ]
+          : objective.kind === 'reach_province'
+            ? [{ kind: 'province' as const, id: objective.targetProvinceId }]
+            : []),
+      ),
+      payload: created.event.payload,
+    }];
+  } else if (command.kind === 'set_delegation') {
     const transition = setPoliticsDelegation({
         politics: state.politics,
         characters: characterView,
@@ -632,6 +697,7 @@ export function executeM3Command(
   const draft = structuredClone(state);
   draft.politics = politics;
   draft.economy = economy;
+  draft.contracts = contracts;
   const events = eventDrafts.map((event) => appendM3Event(draft, event, command.commandId));
   draft.currentMonthEventCount += events.length;
   draft.currentMonthCommandExecutionIds = [...new Set([

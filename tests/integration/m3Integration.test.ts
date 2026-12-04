@@ -191,4 +191,93 @@ describe('M3 engine transaction', () => {
     expect(outcome.result).toMatchObject({ status: 'rejected', code: 'INVALID_COMMAND' });
     expect(outcome.state).toBe(state);
   });
+
+  it('creates a funded contract atomically and records its escrow deposit', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 24 }), (rewardQuantity) => {
+      const state = createM3World({ seed: `m3-engine-contract-create-${rewardQuantity}`, registry: createM3MapRegistry() });
+      const issuer = state.economy.accounts.find((account) => account.kind === 'settlement'
+        && account.settlementId === 'shinobi-m3:settlement-s1'
+        && account.resourceId === 'shinobi-m3:resource-currency')!;
+      const destination = state.economy.accounts.find((account) => account.kind === 'settlement'
+        && account.settlementId === 'shinobi-m3:settlement-s6'
+        && account.resourceId === 'shinobi-m3:resource-food')!;
+      const command = {
+        commandId: `m3-contract-create-${rewardQuantity}`,
+        actorId: state.controllerId,
+        expectedRevision: state.revision,
+        kind: 'create_contract',
+        payload: {
+          actingCharacterId: state.politics.controlledCharacterId!,
+          issuerAccountId: issuer.accountId,
+          objective: {
+            kind: 'deliver_resource',
+            resourceId: destination.resourceId,
+            quantity: 18,
+            destinationAccountId: destination.accountId,
+          },
+          deadlineMonthIndex: 12,
+          rewardResourceId: issuer.resourceId,
+          rewardQuantity,
+        },
+      } as const;
+      const outcome = executeM3Command(state, command, currentMonthHistory(state));
+
+      expect(outcome.result).toMatchObject({ status: 'applied', revision: 1, duplicate: false });
+      expect(outcome.state.contracts).toHaveLength(1);
+      const contract = outcome.state.contracts[0]!;
+      expect(contract).toMatchObject({
+        issuerCharacterId: state.politics.controlledCharacterId,
+        issuerAccountId: issuer.accountId,
+        rewardQuantity,
+        status: 'open',
+      });
+      expect(outcome.state.economy.accounts.find((account) => account.accountId === issuer.accountId)?.balance)
+        .toBe(issuer.balance - rewardQuantity);
+      expect(outcome.state.economy.accounts.find((account) => account.accountId === contract.escrowAccountId)?.balance)
+        .toBe(rewardQuantity);
+      expect(outcome.state.economy.ledger.slice(-2).map((entry) => entry.delta)).toEqual([-rewardQuantity, rewardQuantity]);
+      expect(outcome.state.events.at(-1)).toMatchObject({
+        type: 'contract_created',
+        budgetClass: 'public_command',
+        commandExecutionId: command.commandId,
+        payload: { contractId: contract.contractId, issuerAccountId: issuer.accountId, rewardQuantity },
+      });
+      expect(executeM3Command(outcome.state, command, currentMonthHistory(outcome.state)).result)
+        .toMatchObject({ status: 'duplicate', duplicate: true });
+    }), { seed: 20261212, numRuns: 12 });
+  });
+
+  it('rejects an underfunded contract without creating escrow, contract or event state', () => {
+    fc.assert(fc.property(fc.integer({ min: 25, max: 1_000 }), (rewardQuantity) => {
+      const state = createM3World({ seed: `m3-engine-contract-underfunded-${rewardQuantity}`, registry: createM3MapRegistry() });
+      const issuer = state.economy.accounts.find((account) => account.kind === 'settlement'
+        && account.settlementId === 'shinobi-m3:settlement-s1'
+        && account.resourceId === 'shinobi-m3:resource-currency')!;
+      const destination = state.economy.accounts.find((account) => account.kind === 'settlement'
+        && account.settlementId === 'shinobi-m3:settlement-s6'
+        && account.resourceId === 'shinobi-m3:resource-food')!;
+      const outcome = executeM3Command(state, {
+        commandId: `m3-contract-underfunded-${rewardQuantity}`,
+        actorId: state.controllerId,
+        expectedRevision: state.revision,
+        kind: 'create_contract',
+        payload: {
+          actingCharacterId: state.politics.controlledCharacterId!,
+          issuerAccountId: issuer.accountId,
+          objective: {
+            kind: 'deliver_resource',
+            resourceId: destination.resourceId,
+            quantity: 18,
+            destinationAccountId: destination.accountId,
+          },
+          deadlineMonthIndex: 12,
+          rewardResourceId: issuer.resourceId,
+          rewardQuantity,
+        },
+      }, currentMonthHistory(state));
+
+      expect(outcome.result).toMatchObject({ status: 'rejected', code: 'INVALID_COMMAND' });
+      expect(outcome.state).toBe(state);
+    }), { seed: 20261213, numRuns: 12 });
+  });
 });
