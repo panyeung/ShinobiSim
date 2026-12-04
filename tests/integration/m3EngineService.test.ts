@@ -10,6 +10,7 @@ import { createWorld } from '../../src/simulation/core/state';
 import type { M3WorldState } from '../../src/simulation/core/types';
 import { m3CommandSchema, type M3PublicCommand } from '../../src/simulation/core/commands';
 import { M3EngineService } from '../../src/workers/m3EngineService';
+import type { M3MonthlyOutcome } from '../../src/simulation/core/engine';
 import { failObjectStoreWrites } from '../persistence/m1TestStoreHelpers';
 
 function setup() {
@@ -131,6 +132,77 @@ describe('M3 engine service', () => {
         store.close();
       }
     }), { seed: 12042026, numRuns: 1 });
+  });
+
+  it('advances one month through the archive context and reloads the saved world', async () => {
+    const { service, store, counts, contextCalls, contexts } = setup();
+    const state = await service.create('advance-seed');
+    const command = createContractCommand(state);
+    const applied = await service.execute(command);
+    expect(applied.status).toBe('applied');
+    const afterCommand = await store.loadM3(state.worldId, createM3MapRegistry());
+    if (afterCommand.status !== 'loaded') throw new Error('Expected the contract world to be saved');
+    const contractId = afterCommand.state.contracts[0]!.contractId;
+
+    const outcome = await service.handle({ type: 'advance', interruptionPolicy: 'none' }) as M3MonthlyOutcome;
+    expect(outcome.result).toMatchObject({ status: 'applied', monthIndex: 1, revision: 2 });
+    expect(outcome.state.clock.monthIndex).toBe(1);
+    expect(counts()).toEqual({ contextReads: 2, saves: 3 });
+    expect(contextCalls[1]).toEqual([state.worldId, 1, 1, [{ contractId }]]);
+    expect(contexts[1]).toMatchObject({
+      worldId: state.worldId,
+      headRevision: 1,
+      budget: { monthIndex: 1, targetMonthStatus: 'next' },
+      facts: [{ headRevision: 1, terminalSettlement: null }],
+    });
+
+    const reopened = new M3EngineService(store);
+    const loaded = await reopened.load(state.worldId);
+    expect(loaded.clock.monthIndex).toBe(1);
+    expect(loaded.revision).toBe(2);
+    store.close();
+  });
+
+  it('rejects an advance without changing memory or persistence', async () => {
+    const indexedDB = new IDBFactory();
+    const dbName = 'm3-worker-advance-rollback';
+    const store = openM3SaveStore({ indexedDB, dbName });
+    const rejectingStore = new Proxy(store, {
+      get(target, property) {
+        if (property === 'readM3ArchiveContext') return async (...args: Parameters<M3SaveStore['readM3ArchiveContext']>) => {
+          const context = await target.readM3ArchiveContext(...args);
+          return { ...context, budget: { ...context.budget, targetMonthStatus: 'current' as const } };
+        };
+        const value = Reflect.get(target, property, target) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const service = new M3EngineService(rejectingStore);
+    const state = await service.create('rollback-advance');
+    const before = service.query({ kind: 'snapshot' });
+
+    const outcome = await service.handle({ type: 'advance', interruptionPolicy: 'none' }) as M3MonthlyOutcome;
+    expect(outcome.result).toMatchObject({ status: 'rejected', code: 'BUDGET_HISTORY_INCOMPLETE' });
+    expect(outcome.state.clock.monthIndex).toBe(0);
+    expect(service.query({ kind: 'snapshot' })).toEqual(before);
+    const persisted = await store.loadM3(state.worldId, createM3MapRegistry());
+    expect(persisted).toMatchObject({ status: 'loaded', revision: 0, state: { clock: { monthIndex: 0 } } });
+    store.close();
+  });
+
+  it('serializes concurrent advances against the updated world state', async () => {
+    const { service, store, counts } = setup();
+    const state = await service.create('serial-advance');
+    const [first, second] = await Promise.all([
+      service.handle({ type: 'advance', interruptionPolicy: 'none' }) as Promise<M3MonthlyOutcome>,
+      service.handle({ type: 'advance', interruptionPolicy: 'none' }) as Promise<M3MonthlyOutcome>,
+    ]);
+    expect(first.result).toMatchObject({ status: 'applied', monthIndex: 1, revision: 1 });
+    expect(second.result).toMatchObject({ status: 'applied', monthIndex: 2, revision: 2 });
+    expect(counts()).toEqual({ contextReads: 2, saves: 3 });
+    const loaded = await new M3EngineService(store).load(state.worldId);
+    expect(loaded.clock.monthIndex).toBe(2);
+    store.close();
   });
 
   it('creates and durably bootstraps M3, executes and saves a contract command, and serves M3 projections', async () => {

@@ -1,6 +1,6 @@
 import type { M3PublicCommand } from '../simulation/core/commands';
 import type { M3WorldState } from '../simulation/core/types';
-import type { M3CommandResult } from '../simulation/core/engine';
+import type { M3CommandResult, M3MonthlyOutcome } from '../simulation/core/engine';
 import type { M3EngineQuery, M3EngineQueryResult, M3WorkerOperation, M3WorkerRequest, M3WorkerResponse } from './m3Protocol';
 
 export class M3EngineClient {
@@ -26,6 +26,10 @@ export class M3EngineClient {
 
   migratePortable(text: string): Promise<M3WorldState> {
     return this.call({ type: 'migratePortable', text });
+  }
+
+  advance(interruptionPolicy: 'none' | 'important-events'): Promise<M3MonthlyOutcome> {
+    return this.call({ type: 'advance', interruptionPolicy });
   }
 
   execute(command: M3PublicCommand): Promise<M3CommandResult> {

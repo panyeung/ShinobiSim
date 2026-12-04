@@ -1,12 +1,15 @@
 import {
+  advanceM3Month,
   executeM3Command,
   runQuery,
   type M3ArchiveBudgetContext,
   type M3CommandResult,
+  type M3MonthlyOutcome,
 } from '../simulation/core/engine';
 import { m3CommandSchema } from '../simulation/core/commands';
 import { projectM3Map } from '../simulation/core/queries';
 import { createM3MapRegistry } from '../simulation/core/registry';
+import { compareStableIds } from '../simulation/core/ids';
 import { createM3World, hashWorldState } from '../simulation/core/state';
 import type { M3WorldState, WorldState } from '../simulation/core/types';
 import {
@@ -35,6 +38,7 @@ export class M3EngineService {
       case 'migrateStored': return this.migrateStored(operation.sourceWorldId);
       case 'migratePortable': return this.migratePortable(operation.text);
       case 'command': return this.execute(operation.command);
+      case 'advance': return this.advance(operation.interruptionPolicy);
       case 'query': return Promise.resolve(this.query(operation.query));
     }
   }
@@ -73,8 +77,42 @@ export class M3EngineService {
     });
   }
 
+  advance(interruptionPolicy: 'none' | 'important-events'): Promise<M3MonthlyOutcome> {
+    return this.serializeMutation(() => this.advanceNow(interruptionPolicy));
+  }
+
   execute(input: unknown): Promise<M3CommandResult> {
     return this.serializeMutation(() => this.executeNow(input));
+  }
+
+  private async advanceNow(interruptionPolicy: 'none' | 'important-events'): Promise<M3MonthlyOutcome> {
+    const current = this.requireWorld();
+    const requests = [...current.contracts]
+      .sort((left, right) => compareStableIds(left.contractId, right.contractId))
+      .map(({ contractId }) => ({ contractId }));
+    const targetMonthIndex = current.clock.monthIndex + 1;
+    const context = await this.store.readM3ArchiveContext(
+      current.worldId,
+      current.revision,
+      targetMonthIndex,
+      requests,
+    );
+    const outcome = advanceM3Month({
+      state: current,
+      archive: this.commandArchiveContext(context, requests),
+      interruptionPolicy,
+    });
+    if (outcome.result.status === 'rejected') return outcome;
+
+    const history = await this.store.readArchivedObjectiveEvents(current.worldId, M3_REGISTRY);
+    await this.store.save(
+      outcome.state,
+      [...history, ...outcome.result.events],
+      M3_REGISTRY,
+      { expectedPreviousRevision: current.revision },
+    );
+    this.state = outcome.state;
+    return outcome;
   }
 
   private async executeNow(input: unknown): Promise<M3CommandResult> {

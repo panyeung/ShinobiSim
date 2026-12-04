@@ -1,7 +1,7 @@
 import type { M3PublicCommand } from '../simulation/core/commands';
 import type { Query, QueryResult } from '../simulation/core/queries';
 import type { M3WorldState } from '../simulation/core/types';
-import type { M3CommandResult } from '../simulation/core/engine';
+import type { M3CommandResult, M3MonthlyOutcome } from '../simulation/core/engine';
 import type { M3MapProjection } from '../simulation/core/queries';
 
 export type M3EngineQuery = Query | { readonly kind: 'm3_map' };
@@ -15,6 +15,7 @@ export type M3WorkerOperation =
   | { readonly type: 'migrateStored'; readonly sourceWorldId: string }
   | { readonly type: 'migratePortable'; readonly text: string }
   | { readonly type: 'command'; readonly command: M3PublicCommand }
+  | { readonly type: 'advance'; readonly interruptionPolicy: 'none' | 'important-events' }
   | { readonly type: 'query'; readonly query: M3EngineQuery };
 
 export interface M3WorkerRequest {
@@ -22,7 +23,7 @@ export interface M3WorkerRequest {
   readonly operation: M3WorkerOperation;
 }
 
-export type M3WorkerValue = M3WorldState | M3CommandResult | M3EngineQueryResult;
+export type M3WorkerValue = M3WorldState | M3CommandResult | M3EngineQueryResult | M3MonthlyOutcome;
 
 export type M3WorkerResponse =
   | { readonly requestId: string; readonly ok: true; readonly value: M3WorkerValue }
