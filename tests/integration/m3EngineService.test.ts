@@ -1,4 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createPortableArchive, serializePortableArchive } from '../../src/persistence/archive';
@@ -6,6 +7,8 @@ import { openM3SaveStore, type M3ArchiveContextSnapshot, type M3SaveStore } from
 import { openSaveStore } from '../../src/persistence/store';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createWorld } from '../../src/simulation/core/state';
+import type { M3WorldState } from '../../src/simulation/core/types';
+import { m3CommandSchema, type M3PublicCommand } from '../../src/simulation/core/commands';
 import { M3EngineService } from '../../src/workers/m3EngineService';
 import { failObjectStoreWrites } from '../persistence/m1TestStoreHelpers';
 
@@ -46,10 +49,10 @@ function setup() {
   };
 }
 
-function createContractCommand(state: Awaited<ReturnType<M3EngineService['create']>>) {
+function createContractCommand(state: Awaited<ReturnType<M3EngineService['create']>>): M3PublicCommand {
   const actorId = state.politics.controlledCharacterId!;
   const issuerAccountId = state.economy.accounts.find((account) => account.resourceId.endsWith(':resource-currency'))!.accountId;
-  return {
+  return m3CommandSchema.parse({
     commandId: 'cmd_m3_create01',
     actorId: state.controllerId,
     expectedRevision: state.revision,
@@ -62,10 +65,74 @@ function createContractCommand(state: Awaited<ReturnType<M3EngineService['create
       rewardResourceId: 'shinobi-m3:resource-currency' as const,
       rewardQuantity: 1,
     },
-  };
+  });
 }
 
 describe('M3 engine service', () => {
+  it('keeps the selected world after a command save overlaps a load', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 9999 }), async (suffix) => {
+      const indexedDB = new IDBFactory();
+      const dbName = `m3-worker-race-${suffix}`;
+      const store = openM3SaveStore({ indexedDB, dbName });
+      let releaseSave!: () => void;
+      let markSaveEntered!: () => void;
+      let loadStarted = false;
+      let nextWorldId = '';
+      const saveGate = new Promise<void>((resolve) => { releaseSave = resolve; });
+      const saveEntered = new Promise<void>((resolve) => { markSaveEntered = resolve; });
+      let pauseCommandSave = false;
+      const delayedStore = new Proxy(store, {
+        get(target, property) {
+          if (property === 'save') return async (...args: Parameters<M3SaveStore['save']>) => {
+            if (pauseCommandSave && args[0].revision === 1) {
+              pauseCommandSave = false;
+              markSaveEntered();
+              await saveGate;
+            }
+            return target.save(...args);
+          };
+          if (property === 'loadM3') return async (...args: Parameters<M3SaveStore['loadM3']>) => {
+            if (args[0] === nextWorldId) loadStarted = true;
+            return target.loadM3(...args);
+          };
+          const value = Reflect.get(target, property, target) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+      const service = new M3EngineService(delayedStore);
+      try {
+        const oldWorld = await service.create(`race-old-${suffix}`);
+        const nextWorld = await service.create(`race-next-${suffix}`);
+        nextWorldId = nextWorld.worldId;
+        await service.load(oldWorld.worldId);
+
+        pauseCommandSave = true;
+        const commandPromise = service.handle({ type: 'command', command: createContractCommand(oldWorld) });
+        await saveEntered;
+        const loadPromise = service.handle({ type: 'load', worldId: nextWorld.worldId }) as Promise<M3WorldState>;
+        await Promise.resolve();
+        const loadStartedBeforeSaveFinished = loadStarted;
+
+        releaseSave();
+        const [result, loaded] = await Promise.all([commandPromise, loadPromise]);
+        const active = service.query({ kind: 'snapshot' });
+        const persistedActive = await store.loadM3(nextWorld.worldId, createM3MapRegistry());
+        const persistedOld = await store.loadM3(oldWorld.worldId, createM3MapRegistry());
+        expect(result).toMatchObject({ status: 'applied' });
+        expect(loaded.worldId).toBe(nextWorld.worldId);
+        expect(loadStartedBeforeSaveFinished).toBe(false);
+        expect(active).toMatchObject({ kind: 'snapshot', value: { state: { worldId: nextWorld.worldId } } });
+        expect(persistedActive).toMatchObject({ status: 'loaded', worldId: nextWorld.worldId, revision: 0 });
+        expect(persistedOld).toMatchObject({ status: 'loaded', worldId: oldWorld.worldId, revision: 1 });
+        if (active.kind !== 'snapshot' || persistedActive.status !== 'loaded') throw new Error('Expected M3 world snapshots');
+        expect(active.value.state.revision).toBe(persistedActive.revision);
+      } finally {
+        releaseSave();
+        store.close();
+      }
+    }), { seed: 12042026, numRuns: 1 });
+  });
+
   it('creates and durably bootstraps M3, executes and saves a contract command, and serves M3 projections', async () => {
     const { service, store, counts, contextCalls, contexts } = setup();
     const state = await service.create('worker-seed');

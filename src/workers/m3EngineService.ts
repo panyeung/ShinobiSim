@@ -15,45 +15,69 @@ import {
   type M3SaveStore,
 } from '../persistence/m3Store';
 import { querySchema } from '../simulation/core/queries';
-import type { M3EngineQueryResult } from './m3Protocol';
+import type { M3EngineQueryResult, M3WorkerOperation, M3WorkerValue } from './m3Protocol';
 
 export const M3_REGISTRY = createM3MapRegistry();
 
 export class M3EngineService {
   private readonly store: M3SaveStore;
   private state: M3WorldState | null = null;
+  private mutationTail: Promise<void> = Promise.resolve();
 
   constructor(store: M3SaveStore = openM3SaveStore()) {
     this.store = store;
   }
 
-  async create(seed: string): Promise<M3WorldState> {
+  handle(operation: M3WorkerOperation): Promise<M3WorkerValue> {
+    switch (operation.type) {
+      case 'create': return this.create(operation.seed);
+      case 'load': return this.load(operation.worldId);
+      case 'migrateStored': return this.migrateStored(operation.sourceWorldId);
+      case 'migratePortable': return this.migratePortable(operation.text);
+      case 'command': return this.execute(operation.command);
+      case 'query': return Promise.resolve(this.query(operation.query));
+    }
+  }
+
+  create(seed: string): Promise<M3WorldState> {
+    return this.serializeMutation(async () => {
     const state = createM3World({ seed, registry: M3_REGISTRY });
     await this.store.save(state, state.events, M3_REGISTRY, { expectedPreviousRevision: null });
     this.state = state;
     return structuredClone(state);
+    });
   }
 
-  async load(worldId: string): Promise<M3WorldState> {
+  load(worldId: string): Promise<M3WorldState> {
+    return this.serializeMutation(async () => {
     const loaded = await this.store.loadM3(worldId, M3_REGISTRY);
     if (loaded.status !== 'loaded') throw new Error(`M3 load ${loaded.status}${loaded.status === 'corrupt' ? `: ${loaded.problems.join('; ')}` : ''}`);
     this.state = loaded.state;
     return structuredClone(loaded.state);
+    });
   }
 
-  async migrateStored(sourceWorldId: string): Promise<M3WorldState> {
+  migrateStored(sourceWorldId: string): Promise<M3WorldState> {
+    return this.serializeMutation(async () => {
     const migrated = await this.store.migrateStored(sourceWorldId, M3_REGISTRY);
     this.state = migrated.state;
     return structuredClone(migrated.state);
+    });
   }
 
-  async migratePortable(text: string): Promise<M3WorldState> {
+  migratePortable(text: string): Promise<M3WorldState> {
+    return this.serializeMutation(async () => {
     const migrated = await this.store.migratePortable(text, M3_REGISTRY);
     this.state = migrated.state;
     return structuredClone(migrated.state);
+    });
   }
 
-  async execute(input: unknown): Promise<M3CommandResult> {
+  execute(input: unknown): Promise<M3CommandResult> {
+    return this.serializeMutation(() => this.executeNow(input));
+  }
+
+  private async executeNow(input: unknown): Promise<M3CommandResult> {
     const current = this.requireWorld();
     const parsed = m3CommandSchema.safeParse(input);
     const contractId = parsed.success && 'contractId' in parsed.data.payload
@@ -104,6 +128,12 @@ export class M3EngineService {
   private requireWorld(): M3WorldState {
     if (!this.state) throw new Error('Create or load an M3 world before using the engine');
     return this.state;
+  }
+
+  private serializeMutation<T>(mutation: () => Promise<T>): Promise<T> {
+    const result = this.mutationTail.then(mutation);
+    this.mutationTail = result.then(() => undefined, () => undefined);
+    return result;
   }
 
   private commandArchiveContext(

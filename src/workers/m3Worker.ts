@@ -11,15 +11,7 @@ scope.onmessage = (event) => {
   void (async () => {
     const { requestId, operation } = event.data;
     try {
-      let value;
-      switch (operation.type) {
-        case 'create': value = await service.create(operation.seed); break;
-        case 'load': value = await service.load(operation.worldId); break;
-        case 'migrateStored': value = await service.migrateStored(operation.sourceWorldId); break;
-        case 'migratePortable': value = await service.migratePortable(operation.text); break;
-        case 'command': value = await service.execute(operation.command); break;
-        case 'query': value = service.query(operation.query); break;
-      }
+      const value = await service.handle(operation);
       scope.postMessage({ requestId, ok: true, value });
     } catch (error) {
       scope.postMessage({ requestId, ok: false, error: errorMessage(error) });
