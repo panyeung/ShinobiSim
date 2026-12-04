@@ -7,14 +7,20 @@ import { hashCanonical } from '../../src/simulation/core/hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld } from '../../src/simulation/core/state';
-import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
+import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState, type WorldState } from '../../src/simulation/core/types';
 import {
   M3_MAX_ACTIVE_CONTRACTS,
   checkM3EventBudget,
   checkM3LedgerDetailSuffixBudget,
   checkM3LedgerMonthBudget,
 } from '../../src/simulation/core/m3Budget';
-import { ArchiveError, createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
+import {
+  ArchiveError,
+  createM3PortableArchive,
+  createPortableArchive,
+  parseM3PortableArchive,
+  serializeM3PortableArchive,
+} from '../../src/persistence/archive';
 import { applyEconomyOperations } from '../../src/simulation/economy';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
 import { normalizeM2Source } from '../../src/persistence/m3Source';
@@ -48,6 +54,82 @@ async function migrated(
   const store = openM3SaveStore({ indexedDB: factory, dbName });
   const result = await store.migrateStored(source.worldId, registry);
   return { registry, source, store, result };
+}
+
+/** Adds living characters whose initialization events were never recorded. */
+function withUninitializedCharacters(state: WorldState, count: number): WorldState {
+  const crafted = structuredClone(state);
+  for (let index = 0; index < count; index += 1) {
+    const source = crafted.characters[index % state.characters.length]!;
+    const characterId = deriveStableId('character', `${state.worldId}|uninitialized|${index}`) as typeof source.characterId;
+    const goalIds = source.goalIds.map((goalId) => {
+      const goal = crafted.goals.find((candidate) => candidate.goalId === goalId)!;
+      const nextGoalId = deriveStableId('goal', `${characterId}|${goalId}`) as typeof goal.goalId;
+      crafted.goals.push({ ...goal, goalId: nextGoalId, actorId: characterId });
+      return nextGoalId;
+    });
+    crafted.characters.push({ ...source, characterId, goalIds, activeActivityId: null });
+  }
+  return crafted;
+}
+
+/**
+ * Builds a valid migrated portable archive whose history continues past the
+ * world_migrated marker with initialization events for the added characters.
+ */
+function migratedPortableWithPostMarkerEvents(seed: string) {
+  const registry = createM3MapRegistry();
+  const created = createWorld({ seed, registry });
+  const advanced = executeCommand(created, {
+    commandId: `${seed}-advance`,
+    actorId: created.controllerId,
+    expectedRevision: created.revision,
+    kind: 'advance',
+    payload: { months: 1, interruptionPolicy: 'none' },
+  });
+  expect(advanced.result.status).toBe('applied');
+  const source = withUninitializedCharacters(advanced.state, 3);
+  const migration = migrateM2SourceToM3(normalizeM2Source(source, source.events), registry);
+  const markerSequence = migration.state.contractFactsStartSequence;
+  const headSequence = migration.state.eventSequence;
+  expect(headSequence).toBeGreaterThan(markerSequence);
+  const text = serializeM3PortableArchive(createM3PortableArchive(
+    migration.state,
+    1_700_000_000_000,
+    migration.history,
+    registry,
+  ));
+  return { registry, text, markerSequence, headSequence };
+}
+
+/** Rewrites the fact boundary and re-binds both archive checksums to it. */
+function retargetContractFactsBoundary(text: string, boundary: number): string {
+  const archive = JSON.parse(text) as {
+    state: M3WorldState;
+    checksum: string;
+    objectiveHistory: {
+      formatVersion: number;
+      archiveFloorSequence: number;
+      headSequence: number;
+      legacyEventsUnavailable: number;
+      contractFactsStartSequence: number;
+      events: unknown[];
+      checksum: string;
+    };
+  };
+  archive.state = { ...archive.state, contractFactsStartSequence: boundary };
+  archive.checksum = hashCanonical(archive.state);
+  const history = archive.objectiveHistory;
+  history.contractFactsStartSequence = boundary;
+  history.checksum = hashCanonical({
+    formatVersion: history.formatVersion,
+    archiveFloorSequence: history.archiveFloorSequence,
+    headSequence: history.headSequence,
+    legacyEventsUnavailable: history.legacyEventsUnavailable,
+    contractFactsStartSequence: boundary,
+    events: history.events,
+  });
+  return JSON.stringify(archive);
 }
 
 function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; history: M3WorldState['events'] } {
@@ -469,6 +551,37 @@ describe('M3 durable archive and portable history', () => {
     expect(second.installed).toBe(false);
     otherStore.close();
     expect(source.engineVersion).toBe('0.4.0');
+  });
+
+  it('[M3-PER-05] requires the migration marker at the migrated contract fact boundary', () => {
+    const { registry, text, markerSequence, headSequence } = migratedPortableWithPostMarkerEvents('m3-archive-post-marker-boundary');
+    const parsed = parseM3PortableArchive(text, registry);
+    expect(parsed.state.contractFactsStartSequence).toBe(markerSequence);
+    expect(parsed.objectiveEvents.find((event) => event.sequence === markerSequence)?.type).toBe('world_migrated');
+    expect(headSequence).toBeGreaterThan(markerSequence);
+    expect(() => parseM3PortableArchive(retargetContractFactsBoundary(text, markerSequence + 1), registry))
+      .toThrow(ArchiveError);
+  });
+
+  it('[M3-PER-05] fast-check: rejects every post-marker contract fact boundary', () => {
+    const { registry, text, markerSequence, headSequence } = migratedPortableWithPostMarkerEvents('m3-archive-post-marker-property');
+    fc.assert(fc.property(
+      fc.integer({ min: markerSequence + 1, max: headSequence }),
+      (boundary) => {
+        expect(() => parseM3PortableArchive(retargetContractFactsBoundary(text, boundary), registry))
+          .toThrow(ArchiveError);
+      },
+    ), { seed: 20261222, numRuns: 20 });
+  });
+
+  it('[M3-PER-05] keeps fresh-world contract facts at the first initialization event', () => {
+    const registry = createM3MapRegistry();
+    const state = createM3World({ seed: 'm3-archive-fresh-boundary', registry });
+    const text = serializeM3PortableArchive(createM3PortableArchive(state, 0, state.events, registry));
+    const parsed = parseM3PortableArchive(text, registry);
+    expect(parsed.state.origin).toBe('new');
+    expect(parsed.state.contractFactsStartSequence).toBe(1);
+    expect(parsed.objectiveEvents[0]?.type).toBe('character_initialized');
   });
 
   it('[M3-PER-03] keeps a migrated world idempotent after its target is saved and reopened', async () => {

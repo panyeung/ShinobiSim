@@ -889,6 +889,23 @@ function validateM3PortableHistory(
     }
     events.push(event);
   }
+  if (state.origin !== 'new') {
+    // A migrated world pins its contract facts to the `world_migrated` marker,
+    // so the boundary must identify that exact M3 event. A later boundary would
+    // skip the marker and accept a chronology the migration never produces.
+    const boundaryEvent = events.find((event) => event.sequence === state.contractFactsStartSequence);
+    if (
+      !boundaryEvent
+      || boundaryEvent.type !== 'world_migrated'
+      || !('eventFormatVersion' in boundaryEvent)
+      || boundaryEvent.eventFormatVersion !== 3
+    ) {
+      throw new ArchiveError(
+        'IMPORT_INVALID_STATE',
+        'Migrated M3 portable history must start contract facts at its world_migrated marker',
+      );
+    }
+  }
   if (!m3ContractTargetsMatchContent(events, contentEntities)) {
     throw new ArchiveError('IMPORT_INVALID_STATE', 'Archived contract target must match pinned map content');
   }
