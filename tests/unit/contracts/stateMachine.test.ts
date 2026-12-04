@@ -14,6 +14,7 @@ import {
   settleContract,
   startContractTravel,
 } from '../../../src/simulation/contracts';
+import type { PreparedContractDelivery } from '../../../src/simulation/contracts';
 import type { M3ArchivedContractFacts } from '../../../src/persistence/m3Store';
 import { actorIdSchema, type M3WorldState } from '../../../src/simulation/core/types';
 import { MAX_MONTH_INDEX } from '../../../src/simulation/core/clock';
@@ -861,6 +862,42 @@ describe('M3 contract independent-review regressions', () => {
     ]);
   });
 
+  it('suppresses a duplicate goal completion only when the caller already applied it', () => {
+    fc.assert(fc.property(fc.boolean(), (alreadyCompleted) => {
+      const completed = settleContract({
+        contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+        outcome: 'completed',
+        monthIndex: 10,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+        goalAlreadyCompleted: alreadyCompleted,
+      });
+      expect(completed.ok).toBe(true);
+      if (!completed.ok) return;
+      expect(completed.goalRequest).toEqual(alreadyCompleted ? null : {
+        kind: 'complete_contract_goal',
+        contractId: 'contract_test',
+        actorId: actor('actor_recipient'),
+      });
+
+      const failed = settleContract({
+        contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+        outcome: 'failed',
+        monthIndex: 11,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+        goalAlreadyCompleted: true,
+      });
+      expect(failed.ok).toBe(true);
+      if (!failed.ok) return;
+      expect(failed.goalRequest).toEqual({
+        kind: 'cancel_contract_goal',
+        contractId: 'contract_test',
+        actorId: actor('actor_recipient'),
+      });
+    }));
+  });
+
   it('rejects an apply whose prepared contract is not an accepted delivery contract', () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), (transferred) => {
       const travel = acceptedTravelContract({ deadlineMonthIndex: 10 });
@@ -876,7 +913,7 @@ describe('M3 contract independent-review regressions', () => {
           requested: 100,
           remainingQuantity: 100,
           receiptFingerprint: 'fingerprint_forged',
-        },
+        } as unknown as PreparedContractDelivery,
         effect: {
           kind: 'contract_delivery',
           contractId: travel.contractId,
@@ -895,21 +932,25 @@ describe('M3 contract independent-review regressions', () => {
   });
 
   it('rejects delivery preparation when the archive already records this contract terminal', () => {
-    fc.assert(fc.property(fc.constantFrom('completed', 'failed', 'cancelled'), (outcome) => {
-      expect(prepareContractDelivery({
-        contract: acceptedDeliveryContract(),
-        contractId: 'contract_test',
-        actingCharacterId: actor('actor_recipient'),
-        sourceAccountId: 'account_source',
-        destinationAccountId: 'account_destination',
-        resourceId: 'shinobi-m3:resource-food',
-        requested: 1,
-        deliveryId: 'delivery_after_terminal',
-        monthIndex: 4,
-        expectedRevision: 4,
-        archiveFacts: facts(terminalSettlementFact('contract_test', outcome)),
-      })).toEqual({ ok: false, code: 'CONTRACT_ALREADY_TERMINAL' });
-    }));
+    fc.assert(fc.property(
+      fc.constantFrom('accepted', 'removed'),
+      fc.constantFrom('completed', 'failed', 'cancelled'),
+      (snapshot, outcome) => {
+        expect(prepareContractDelivery({
+          contract: snapshot === 'removed' ? null : acceptedDeliveryContract(),
+          contractId: 'contract_test',
+          actingCharacterId: actor('actor_recipient'),
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          requested: 1,
+          deliveryId: 'delivery_after_terminal',
+          monthIndex: 4,
+          expectedRevision: 4,
+          archiveFacts: facts(terminalSettlementFact('contract_test', outcome)),
+        })).toEqual({ ok: false, code: 'CONTRACT_ALREADY_TERMINAL' });
+      },
+    ));
   });
 
   it('returns typed interruption operations and the ordered terminal emission plan', () => {
