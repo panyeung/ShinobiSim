@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { executeCommand } from '../../src/simulation/core/engine';
 import { hashCanonical } from '../../src/simulation/core/hash';
+import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
-import { createWorld } from '../../src/simulation/core/state';
+import { createM3World, createWorld } from '../../src/simulation/core/state';
+import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
 import { createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
 import { normalizeM2Source } from '../../src/persistence/m3Source';
-import { openM3SaveStore } from '../../src/persistence/m3Store';
+import { M3SaveConflictError, openM3SaveStore } from '../../src/persistence/m3Store';
 import { openSaveStore } from '../../src/persistence/store';
 import { readRawRecord } from './m1TestStoreHelpers';
 
@@ -40,7 +42,142 @@ async function migrated(
   return { registry, source, store, result };
 }
 
+function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; history: M3WorldState['events'] } {
+  const issuer = base.characters[0]!;
+  const issuerOffice = base.politics.offices.find((office) => office.holderId === issuer.characterId)!;
+  const recipient = base.characters[1]!;
+  const settlementAccounts = base.economy.accounts.filter((account): account is Extract<M3WorldState['economy']['accounts'][number], { kind: 'settlement' }> => account.kind === 'settlement');
+  const issuerAccount = settlementAccounts.find((account) => account.settlementId === issuerOffice.settlementId
+    && account.resourceId === 'shinobi-m3:resource-food')!;
+  const recipientAccount = settlementAccounts.find((account) => account.settlementId !== issuerOffice.settlementId
+    && account.resourceId === 'shinobi-m3:resource-food')!;
+  const contractId = deriveStableId('contract', `${base.worldId}|archive-facts`);
+  const deliveryId = deriveStableId('delivery', `${contractId}|delivery-1`);
+  const escrowAccountId = deriveStableId('account', `escrow|${contractId}|shinobi-m3:resource-food`);
+  const executionIds = ['contract-create', 'contract-accept', 'contract-deliver', 'contract-settle'].map((id) => commandIdSchema.parse(id));
+  const common = (index: number, commandExecutionId: string) => ({
+    eventFormatVersion: 3 as const,
+    id: formatSequenceId('evt', base.eventSequence + index + 1),
+    monthIndex: base.clock.monthIndex,
+    sequence: base.eventSequence + index + 1,
+    participants: [{ kind: 'contract' as const, id: contractId }],
+    causalRefs: [],
+    visibility: 'objective' as const,
+    budgetClass: 'public_command' as const,
+    commandExecutionId,
+  });
+  const facts = [
+    m3ArchiveEventSchema.parse({
+      ...common(0, executionIds[0]!),
+      type: 'contract_created',
+      payload: {
+        contractId,
+        issuerCharacterId: issuer.characterId,
+        issuerOfficeId: issuerOffice.officeId,
+        issuerAccountId: issuerAccount.accountId,
+        escrowAccountId,
+        objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 1, destinationAccountId: recipientAccount.accountId },
+        deadlineMonthIndex: base.clock.monthIndex,
+        rewardResourceId: 'shinobi-m3:resource-food',
+        rewardQuantity: 1,
+      },
+    }),
+    m3ArchiveEventSchema.parse({
+      ...common(1, executionIds[1]!),
+      type: 'contract_accepted',
+      payload: { contractId, recipientCharacterId: recipient.characterId, rewardAccountId: recipientAccount.accountId },
+    }),
+    m3ArchiveEventSchema.parse({
+      ...common(2, executionIds[2]!),
+      type: 'resources_transferred',
+      payload: {
+        sourceAccountId: issuerAccount.accountId,
+        destinationAccountId: recipientAccount.accountId,
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 1,
+        transferred: 1,
+        shortfall: 0,
+        contractId,
+        deliveryId,
+        receiptFingerprint: hashCanonical({ contractId, deliveryId }),
+      },
+    }),
+    m3ArchiveEventSchema.parse({
+      ...common(3, executionIds[2]!),
+      type: 'contract_delivery_progressed',
+      payload: { contractId, deliveryId, requested: 1, transferred: 1, shortfall: 0, cumulativeDelivered: 1 },
+    }),
+    m3ArchiveEventSchema.parse({
+      ...common(4, executionIds[3]!),
+      type: 'contract_completed',
+      payload: {
+        contractId,
+        outcome: 'completed',
+        settledAmount: 1,
+        settledResourceId: 'shinobi-m3:resource-food',
+        issuerAccountId: issuerAccount.accountId,
+        recipientCharacterId: recipient.characterId,
+        recipientAccountId: recipientAccount.accountId,
+      },
+    }),
+    m3ArchiveEventSchema.parse({
+      ...common(5, executionIds[3]!),
+      type: 'contract_settled',
+      payload: {
+        contractId,
+        outcome: 'completed',
+        amount: 1,
+        resourceId: 'shinobi-m3:resource-food',
+        sourceAccountId: escrowAccountId,
+        destinationAccountId: recipientAccount.accountId,
+      },
+    }),
+  ];
+  const state = structuredClone(base);
+  state.events = [...base.events, ...facts];
+  state.eventSequence = facts.at(-1)!.sequence;
+  state.currentMonthEventCount += facts.length;
+  state.currentMonthCommandExecutionIds = [...new Set([
+    ...state.currentMonthCommandExecutionIds,
+    ...executionIds,
+  ])].sort(compareStableIds);
+  state.revision += executionIds.length;
+  return { state, history: state.events };
+}
+
 describe('M3 durable archive and portable history', () => {
+  it('[M3-PER-06] reads terminal and delivery facts from one revision-checked archive snapshot', async () => {
+    const registry = createM3MapRegistry();
+    const base = createM3World({ seed: 'm3-archived-contract-facts', registry });
+    const { state, history } = withArchivedContractFacts(base);
+    const store = openM3SaveStore({ indexedDB: new IDBFactory(), dbName: 'm3-archived-contract-facts' });
+    try {
+      await store.save(state, history, registry);
+      const created = history.find((event) => event.type === 'contract_created');
+      if (!created || created.type !== 'contract_created') throw new Error('Test history is missing contract creation');
+      const contractId = created.payload.contractId;
+      const transferred = history.find((event) => event.type === 'resources_transferred'
+        && event.payload.contractId === contractId);
+      if (!transferred || transferred.type !== 'resources_transferred' || transferred.payload.deliveryId === null) {
+        throw new Error('Test history is missing the linked delivery receipt');
+      }
+      const deliveryId = transferred.payload.deliveryId;
+
+      const complete = await store.readArchivedContractFacts(state.worldId, state.revision, contractId, deliveryId);
+      expect(complete.headRevision).toBe(state.revision);
+      expect(complete.terminalSettlement).toMatchObject({ type: 'contract_settled', payload: { contractId, outcome: 'completed' } });
+      expect(complete.deliveryReceipt).toMatchObject({ type: 'resources_transferred', payload: { contractId, deliveryId } });
+
+      const withoutReceipt = await store.readArchivedContractFacts(state.worldId, state.revision, contractId);
+      expect(withoutReceipt.terminalSettlement).toEqual(complete.terminalSettlement);
+      expect(withoutReceipt.deliveryReceipt).toBeNull();
+      await expect(store.readArchivedContractFacts(state.worldId, state.revision - 1, contractId))
+        .rejects.toBeInstanceOf(M3SaveConflictError);
+    } finally {
+      store.close();
+    }
+  });
+
   it('[M3-PER-02/05] round-trips a migrated world through the portable archive', async () => {
     const factory = new IDBFactory();
     const dbName = 'm3-archive-round-trip';

@@ -126,6 +126,12 @@ export interface M3SaveOutcome {
   readonly savedAtEpochMs: number;
 }
 
+export interface M3ArchivedContractFacts {
+  readonly headRevision: number;
+  readonly terminalSettlement: Extract<AnyWorldEvent, { type: 'contract_settled' }> | null;
+  readonly deliveryReceipt: Extract<AnyWorldEvent, { type: 'resources_transferred' }> | null;
+}
+
 export type M3LoadResult =
   | {
       readonly status: 'loaded';
@@ -378,7 +384,7 @@ function inspectM3Batches(header: M3ObjectiveArchiveHeaderV2, batchValues: reado
   return events;
 }
 
-function validateM3State(value: unknown, worldId: string, registry: ContentRegistry): M3WorldState {
+function validateM3State(value: unknown, worldId: string, registry?: ContentRegistry): M3WorldState {
   if (!isObject(value)) throw new ArchiveError('IMPORT_INVALID_FORMAT', 'M3 save envelope is invalid');
   if (
     value.format !== 'shinobi-chronicles-save'
@@ -396,7 +402,8 @@ function validateM3State(value: unknown, worldId: string, registry: ContentRegis
   if (state.worldId !== worldId || state.engineVersion !== M3_ENGINE_VERSION || state.schemaVersion !== M3_SCHEMA_VERSION) {
     throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 save state identity does not match its record');
   }
-  if (registry.manifest().hash !== state.content.hash || value.contentManifestHash !== state.content.hash) {
+  if ((registry !== undefined && registry.manifest().hash !== state.content.hash)
+    || value.contentManifestHash !== state.content.hash) {
     throw new ArchiveError('IMPORT_INCOMPATIBLE', 'M3 save content manifest is not available in this build');
   }
   if (hashWorldState(state as unknown as Parameters<typeof hashWorldState>[0]) !== value.checksum) {
@@ -405,7 +412,7 @@ function validateM3State(value: unknown, worldId: string, registry: ContentRegis
   return state;
 }
 
-function classifyM3Head(value: unknown, worldId: string, registry: ContentRegistry): {
+function classifyM3Head(value: unknown, worldId: string, registry?: ContentRegistry): {
   readonly state: M3WorldState;
   readonly checksum: string;
   readonly savedAtEpochMs: number;
@@ -430,11 +437,13 @@ function contentEntities(registry: ContentRegistry): readonly { kind: 'province'
   return registry.m3Map().provinceIds.map((id) => ({ kind: 'province' as const, id }));
 }
 
-function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEvent[], registry: ContentRegistry): void {
+function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEvent[], registry?: ContentRegistry): void {
   const header = headerFor(state);
   const summary = summarizeValidatedM3ArchiveMonth(header, events as never, state.clock.monthIndex, {
     state,
-    contentEntities: contentEntities(registry),
+    contentEntities: registry
+      ? contentEntities(registry)
+      : Object.keys(state.politics.provinceControlById).map((id) => ({ kind: 'province' as const, id })),
   });
   if (!summary.complete) throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 current month is not complete in the durable archive');
   if (summary.eventCount !== state.currentMonthEventCount || summary.birthCount !== state.currentMonthBirthCount) {
@@ -914,6 +923,46 @@ class IndexedDbM3SaveStore {
     return assertM3HistoryValid(loaded.state, events);
   }
 
+  async readArchivedContractFacts(
+    worldId: string,
+    expectedRevision: number,
+    contractId: string,
+    deliveryId?: string,
+  ): Promise<M3ArchivedContractFacts> {
+    const snapshot = await this.readSnapshot(worldId);
+    if (snapshot.head === undefined) {
+      if (snapshot.header !== undefined || snapshot.batches.length > 0) {
+        throw new ArchiveError('IMPORT_INVALID_STATE', 'Cannot read contract facts from archive data without a stored world head');
+      }
+      throw new M3SaveConflictError(expectedRevision, null);
+    }
+    if (!isObject(snapshot.head) || !isObject(snapshot.head.archive)) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Stored M3 head is malformed');
+    }
+    const loaded = classifyM3Head(snapshot.head, worldId);
+    if (loaded.state.revision !== expectedRevision) {
+      throw new M3SaveConflictError(expectedRevision, loaded.state.revision);
+    }
+    const header = validateHeaderAgainstState(snapshot.header, loaded.state);
+    const events = inspectM3Batches(header, snapshot.batches);
+    const validated = assertM3HistoryValid(loaded.state, events);
+    reconcileCurrentMonth(loaded.state, validated);
+    const contractEvents = validated.filter((event) => event.sequence >= loaded.state.contractFactsStartSequence
+      && 'eventFormatVersion' in event && event.eventFormatVersion === 3);
+    const terminalSettlements = contractEvents.filter((event) => event.type === 'contract_settled'
+      && event.payload.contractId === contractId);
+    const deliveryReceipts = deliveryId === undefined ? [] : contractEvents.filter((event) => event.type === 'resources_transferred'
+      && event.payload.contractId === contractId && event.payload.deliveryId === deliveryId);
+    if (terminalSettlements.length > 1 || deliveryReceipts.length > 1) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `Contract ${contractId} has duplicate terminal or delivery facts`);
+    }
+    return {
+      headRevision: loaded.state.revision,
+      terminalSettlement: terminalSettlements[0] as M3ArchivedContractFacts['terminalSettlement'] ?? null,
+      deliveryReceipt: deliveryReceipts[0] as M3ArchivedContractFacts['deliveryReceipt'] ?? null,
+    };
+  }
+
   async exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string> {
     const snapshot = await this.readSnapshot(worldId);
     if (snapshot.head === undefined) throw new Error(`No stored M3 world exists for ${worldId}`);
@@ -957,6 +1006,7 @@ export interface M3SaveStore {
   save(state: M3WorldState, events: readonly AnyWorldEvent[], registry: ContentRegistry, options?: M3SaveOptions): Promise<M3SaveOutcome>;
   loadM3(worldId: string, registry: ContentRegistry): Promise<M3LoadResult>;
   readArchivedObjectiveEvents(worldId: string, registry: ContentRegistry): Promise<readonly AnyWorldEvent[]>;
+  readArchivedContractFacts(worldId: string, expectedRevision: number, contractId: string, deliveryId?: string): Promise<M3ArchivedContractFacts>;
   exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string>;
   installPortableWithRegistry(text: string, registry: ContentRegistry): Promise<M3InstallOutcome>;
   close(): void;
