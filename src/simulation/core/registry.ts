@@ -57,11 +57,101 @@ export interface ContentPack {
   readonly definitions: readonly ContentDefinition[];
 }
 
+export interface M3MapContent {
+  readonly provinceIds: readonly string[];
+  readonly clans: readonly { readonly clanId: string; readonly initialMemberTemplateIds: readonly string[] }[];
+  readonly offices: readonly {
+    readonly officeId: string;
+    readonly settlementId: string;
+    readonly clanId: string;
+    readonly initialHolderTemplateId: string;
+    readonly controlsNewWorld: boolean;
+    readonly permissions: readonly string[];
+  }[];
+  readonly settlements: readonly {
+    readonly settlementId: string;
+    readonly provinceId: string;
+    readonly initialPopulation: number | null;
+    readonly economy: readonly {
+      readonly resourceId: string;
+      readonly productionPerMonth: number;
+      readonly consumptionPerMonth: number;
+      readonly initialBalance: number;
+    }[];
+  }[];
+}
+
+const M3_PROVINCE_IDS = deepFreeze([
+  'shinobi-m1:location-hidden-leaf',
+  'shinobi-m1:location-river-crossing',
+  'shinobi-m1:location-training-ground',
+  ...Array.from({ length: 5 }, (_, index) => `shinobi-m3:province-p${index + 4}`),
+] as const);
+const M3_SETTLEMENT_PROVINCE_IDS = M3_PROVINCE_IDS.slice(0, 6);
+const M3_CLAN_IDS = ['shinobi-m3:clan-s1-s3', 'shinobi-m3:clan-s4-s6'] as const;
+const M3_HOLDER_TEMPLATE_IDS = Array.from({ length: 6 }, (_, index) => `shinobi-m3:character-holder-s${index + 1}`);
+const M3_HOLDER_BIRTH_MONTH_OFFSETS = [-264, -312, -288, -264, -312, -288] as const;
+const M3_SETTLEMENT_ECONOMY = [
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 14, consumptionPerMonth: 7, initialBalance: 42 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 1, consumptionPerMonth: 2, initialBalance: 6 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 8, consumptionPerMonth: 8, initialBalance: 48 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 6, consumptionPerMonth: 5, initialBalance: 15 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 15, consumptionPerMonth: 11, initialBalance: 66 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 2, consumptionPerMonth: 4, initialBalance: 12 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 5, consumptionPerMonth: 5, initialBalance: 30 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 9, consumptionPerMonth: 6, initialBalance: 18 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 9, consumptionPerMonth: 8, initialBalance: 48 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 4, consumptionPerMonth: 4, initialBalance: 12 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+  [
+    { resourceId: 'shinobi-m3:resource-food', productionPerMonth: 3, consumptionPerMonth: 6, initialBalance: 18 },
+    { resourceId: 'shinobi-m3:resource-materials', productionPerMonth: 5, consumptionPerMonth: 5, initialBalance: 15 },
+    { resourceId: 'shinobi-m3:resource-currency', productionPerMonth: 0, consumptionPerMonth: 0, initialBalance: 24 },
+  ],
+] as const;
+
 const locationDataSchema = z.object({ displayKey: z.string().min(1) }).strict();
 const routeEdgeDataSchema = z.object({
   fromLocationId: z.string().min(1),
   toLocationId: z.string().min(1),
   durationMonths: z.number().int().positive().max(1200),
+}).strict();
+const m3SettlementMapDataSchema = z.object({
+  provinceId: z.string().min(1),
+  initialPopulation: z.number().int().min(0).max(1_000_000_000).nullable(),
+  economy: z.array(z.object({
+    resourceId: z.enum(['shinobi-m3:resource-food', 'shinobi-m3:resource-materials', 'shinobi-m3:resource-currency']),
+    productionPerMonth: z.number().int().min(0).max(1_000_000_000),
+    consumptionPerMonth: z.number().int().min(0).max(1_000_000_000),
+    initialBalance: z.number().int().min(0).max(1_000_000_000),
+  }).strict()).length(3).refine(
+    (resources) => new Set(resources.map(({ resourceId }) => resourceId)).size === 3,
+    'each settlement must define each resource exactly once',
+  ),
+}).strict();
+const m3ClanDataSchema = z.object({
+  initialMemberTemplateIds: z.array(z.string().regex(DEFINITION_ID)).length(3),
+}).strict();
+const m3AuthorityOfficeDataSchema = z.object({
+  settlementId: z.string().regex(DEFINITION_ID),
+  clanId: z.string().regex(DEFINITION_ID),
+  initialHolderTemplateId: z.string().regex(DEFINITION_ID),
+  controlsNewWorld: z.boolean(),
+  permissions: z.array(z.string().min(1)).length(2),
 }).strict();
 const trainingGoalDataSchema = z.object({
   kind: z.literal('improve_skill'),
@@ -74,6 +164,7 @@ const travelGoalDataSchema = z.object({
 }).strict();
 const goalDataSchema = z.discriminatedUnion('kind', [trainingGoalDataSchema, travelGoalDataSchema]);
 const characterDataSchema = z.object({
+  displayNameKey: z.string().min(1).optional(),
   initialLocationIds: z.array(z.string().min(1)).min(1).max(16),
   birthMonthOffset: z.number().int().min(-1200).max(0),
   aptitudeRangeBP: z.tuple([z.number().int().min(5000).max(15000), z.number().int().min(5000).max(15000)]),
@@ -137,6 +228,7 @@ export type M1GoalTemplate =
   | { templateGoalId: string; kind: 'reach_location'; targetLocationIds: string[] };
 export type M1CharacterTemplate = {
   templateId: string;
+  displayNameKey?: string;
   initialLocationIds: string[];
   birthMonthOffset: number;
   aptitudeRangeBP: [number, number];
@@ -393,6 +485,53 @@ export class ContentRegistry {
 
     return { locations, routeEdges, goalTemplates, characterTemplates, m2Rules: m2Rules ?? M2_RULES_BASELINE };
   }
+
+  m3Map(): M3MapContent {
+    const map = this.m1Content();
+    if (!map) throw new Error('M3 map requires the M1-compatible location and route content');
+    const provinceIds = map.locations.map(({ locationId }) => locationId);
+    if (provinceIds.length !== M3_PROVINCE_IDS.length
+      || M3_PROVINCE_IDS.some((id) => !provinceIds.includes(id))) {
+      throw new Error('M3 map must define exactly the approved eight provinces');
+    }
+    const settlements = this.definitionList
+      .filter((definition) => definition.kind === 'm3_settlement')
+      .map((definition) => ({ settlementId: definition.id, ...m3SettlementMapDataSchema.parse(definition.data) }));
+    if (settlements.length !== 6 || settlements.some((settlement, index) =>
+      settlement.settlementId !== `shinobi-m3:settlement-s${index + 1}`
+      || settlement.provinceId !== M3_SETTLEMENT_PROVINCE_IDS[index])) {
+      throw new Error('M3 settlements must be S1-S6 placed in P1-P6 order');
+    }
+    const clans = this.definitionList
+      .filter((definition) => definition.kind === 'm3_clan')
+      .map((definition) => ({ clanId: definition.id, ...m3ClanDataSchema.parse(definition.data) }));
+    const offices = this.definitionList
+      .filter((definition) => definition.kind === 'm3_authority_office')
+      .map((definition) => ({ officeId: definition.id, ...m3AuthorityOfficeDataSchema.parse(definition.data) }));
+    if (clans.length !== 2 || clans.some((clan, index) => clan.clanId !== M3_CLAN_IDS[index]) ||
+        new Set(clans.flatMap(({ initialMemberTemplateIds }) => initialMemberTemplateIds)).size !== 6 ||
+        M3_HOLDER_TEMPLATE_IDS.some((id) => !clans.some(({ initialMemberTemplateIds }) => initialMemberTemplateIds.includes(id))) ||
+        offices.length !== 6 || offices.some((office, index) =>
+          office.officeId !== `shinobi-m3:office-authority-s${index + 1}` ||
+          office.settlementId !== `shinobi-m3:settlement-s${index + 1}` ||
+          office.initialHolderTemplateId !== M3_HOLDER_TEMPLATE_IDS[index] ||
+          office.clanId !== M3_CLAN_IDS[index < 3 ? 0 : 1] ||
+          office.controlsNewWorld !== (index === 0) ||
+          office.permissions[0] !== `account.spend:${office.settlementId}` ||
+          office.permissions[1] !== `contract.issue:${office.settlementId}`)) {
+      throw new Error('M3 clan and authority-office content does not match the approved six-holder mapping');
+    }
+    if (M3_HOLDER_TEMPLATE_IDS.some((templateId, index) => {
+      const template = map.characterTemplates.find((character) => character.templateId === templateId);
+      return template === undefined || template.birthMonthOffset !== M3_HOLDER_BIRTH_MONTH_OFFSETS[index]
+        || template.displayNameKey !== `character.holder.s${index + 1}`
+        || template.initialLocationIds.length !== 1 || template.initialLocationIds[0] !== M3_SETTLEMENT_PROVINCE_IDS[index]
+        || template.goalTemplateIds.some((goalId) => map.goalTemplates.find((goal) => goal.templateGoalId === goalId)?.kind !== 'improve_skill');
+    })) {
+      throw new Error('M3 initial holder templates must be adult, settlement-placed and free of autonomous travel goals');
+    }
+    return deepFreeze({ provinceIds: M3_PROVINCE_IDS, settlements, clans, offices });
+  }
 }
 
 export function findContentRegistry(manifestHash: string): ContentRegistry | undefined {
@@ -491,4 +630,104 @@ export function createCoreRegistry(): ContentRegistry {
 
 export function createM1Registry(): ContentRegistry {
   return new ContentRegistry([CORE_CONTENT_PACKS[0]!, M1_CHARACTER_PACK]);
+}
+
+const M3_MAP_PACK: ContentPack = deepFreeze({
+  id: 'shinobi-m3',
+  version: '1.0.0',
+  definitions: [
+    ...Array.from({ length: 5 }, (_, index) => ({
+      id: `shinobi-m3:province-p${index + 4}`,
+      kind: 'location',
+      version: '1.0.0',
+      data: { displayKey: `map.province.p${index + 4}` },
+    })),
+    ...[
+      ['p1-to-p4', 'location-hidden-leaf', 'province-p4', 4],
+      ['p4-to-p1', 'province-p4', 'location-hidden-leaf', 4],
+      ['p4-to-p5', 'province-p4', 'province-p5', 1],
+      ['p5-to-p4', 'province-p5', 'province-p4', 1],
+      ['p5-to-p6', 'province-p5', 'province-p6', 1],
+      ['p6-to-p5', 'province-p6', 'province-p5', 1],
+      ['p6-to-p7', 'province-p6', 'province-p7', 1],
+      ['p7-to-p6', 'province-p7', 'province-p6', 1],
+      ['p7-to-p8', 'province-p7', 'province-p8', 1],
+      ['p8-to-p7', 'province-p8', 'province-p7', 1],
+      ['p8-to-p3', 'province-p8', 'location-training-ground', 4],
+      ['p3-to-p8', 'location-training-ground', 'province-p8', 4],
+    ].map(([key, from, to, duration]) => ({
+      id: `shinobi-m3:route-${key}`,
+      kind: 'route_edge',
+      version: '1.0.0',
+      data: {
+        fromLocationId: String(from).startsWith('location-') ? `shinobi-m1:${from}` : `shinobi-m3:${from}`,
+        toLocationId: String(to).startsWith('location-') ? `shinobi-m1:${to}` : `shinobi-m3:${to}`,
+        durationMonths: Number(duration),
+      },
+    })),
+    ...M3_SETTLEMENT_ECONOMY.map((economy, index) => ({
+      id: `shinobi-m3:settlement-s${index + 1}`,
+      kind: 'm3_settlement',
+      version: '1.0.0',
+      data: {
+        provinceId: M3_SETTLEMENT_PROVINCE_IDS[index],
+        initialPopulation: 1_000,
+        economy,
+      },
+    })),
+    ...M3_CLAN_IDS.map((id, clanIndex) => ({
+      id,
+      kind: 'm3_clan',
+      version: '1.0.0',
+      data: { initialMemberTemplateIds: M3_HOLDER_TEMPLATE_IDS.slice(clanIndex * 3, clanIndex * 3 + 3) },
+    })),
+    ...M3_HOLDER_TEMPLATE_IDS.map((initialHolderTemplateId, index) => {
+      const settlementId = `shinobi-m3:settlement-s${index + 1}`;
+      return {
+        id: `shinobi-m3:office-authority-s${index + 1}`,
+        kind: 'm3_authority_office',
+        version: '1.0.0',
+        data: {
+          settlementId,
+          clanId: M3_CLAN_IDS[index < 3 ? 0 : 1],
+          initialHolderTemplateId,
+          controlsNewWorld: index === 0,
+          permissions: [`account.spend:${settlementId}`, `contract.issue:${settlementId}`],
+        },
+      };
+    }),
+    ...M3_HOLDER_TEMPLATE_IDS.map((id, index) => ({
+      id,
+      kind: 'character_template',
+      version: '1.0.0',
+      data: {
+        displayNameKey: `character.holder.s${index + 1}`,
+        initialLocationIds: [M3_SETTLEMENT_PROVINCE_IDS[index]],
+        birthMonthOffset: M3_HOLDER_BIRTH_MONTH_OFFSETS[index],
+        aptitudeRangeBP: [8500, 11500],
+        attributeRanges: { strength: [3500, 8500], agility: [3500, 8500], focus: [3500, 8500] },
+        goalTemplateIds: [
+          'shinobi-m1:goal-train-ninjutsu',
+          'shinobi-m1:goal-train-taijutsu',
+          'shinobi-m1:goal-train-genjutsu',
+        ],
+      },
+    })),
+  ],
+}) as ContentPack;
+
+export function createM3MapRegistry(initialPopulations?: readonly number[]): ContentRegistry {
+  if (initialPopulations !== undefined && initialPopulations.length !== 6) {
+    throw new Error('M3 content must provide one initial population for each of its six settlements');
+  }
+  const pack = initialPopulations === undefined ? M3_MAP_PACK : {
+    ...M3_MAP_PACK,
+    definitions: M3_MAP_PACK.definitions.map((definition) => {
+      if (definition.kind !== 'm3_settlement') return definition;
+      const data = m3SettlementMapDataSchema.parse(definition.data);
+      const index = Number(definition.id.slice('shinobi-m3:settlement-s'.length)) - 1;
+      return { ...definition, data: { ...data, initialPopulation: initialPopulations[index] } };
+    }),
+  };
+  return new ContentRegistry([CORE_CONTENT_PACKS[0]!, M1_CHARACTER_PACK, pack]);
 }

@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
 import { hashCanonical } from './hash';
+import { compareStableIds } from './ids';
 import {
   MAX_MONTHS_PER_COMMAND,
   actorIdSchema,
   commandIdSchema,
+  m3ResourceIdSchema,
   type WorldEvent,
 } from './types';
+import { MAX_MONTH_INDEX } from './clock';
 
 /** An outer advance id plus its longest legal subcommand suffix (`#600`). */
 export const MAX_ADVANCE_COMMAND_ID_LENGTH = 156;
@@ -82,18 +85,95 @@ export const commandSchema = z.discriminatedUnion('kind', [
   setFocusCommandSchema,
 ]);
 
+const m3CommandEnvelope = {
+  commandId: commandIdSchema,
+  ...commandEnvelope,
+};
+const m3PayloadId = z.string().min(1).max(64);
+const m3Amount = z.number().int().min(1).max(1_000_000_000);
+const m3Permission = z.string().regex(/^(?:account\.spend|contract\.issue):[a-z][a-z0-9:-]{0,63}$/);
+const m3ContractObjective = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('reach_province'), targetProvinceId: m3PayloadId }).strict(),
+  z.object({ kind: z.literal('deliver_resource'), resourceId: m3ResourceIdSchema, quantity: m3Amount, destinationAccountId: m3PayloadId }).strict(),
+]);
+
+export const m3CommandSchema = z.discriminatedUnion('kind', [
+  z.object({ ...m3CommandEnvelope, kind: z.literal('start_travel'), payload: z.object({ actingCharacterId: actorIdSchema, contractId: m3PayloadId }).strict() }).strict(),
+  z.object({
+    ...m3CommandEnvelope,
+    kind: z.literal('create_contract'),
+    payload: z.object({
+      actingCharacterId: actorIdSchema,
+      issuerAccountId: m3PayloadId,
+      objective: m3ContractObjective,
+      deadlineMonthIndex: z.number().int().min(0).max(MAX_MONTH_INDEX),
+      rewardResourceId: m3ResourceIdSchema,
+      rewardQuantity: m3Amount,
+    }).strict(),
+  }).strict(),
+  z.object({ ...m3CommandEnvelope, kind: z.literal('accept_contract'), payload: z.object({ actingCharacterId: actorIdSchema, contractId: m3PayloadId }).strict() }).strict(),
+  z.object({
+    ...m3CommandEnvelope,
+    kind: z.literal('transfer_resources'),
+    payload: z.object({
+      actingCharacterId: actorIdSchema,
+      sourceAccountId: m3PayloadId,
+      destinationAccountId: m3PayloadId,
+      resourceId: m3ResourceIdSchema,
+      quantity: m3Amount,
+      contractId: m3PayloadId.optional(),
+      deliveryId: m3PayloadId.optional(),
+    }).strict().superRefine((payload, context) => {
+      if ((payload.contractId === undefined) !== (payload.deliveryId === undefined)) {
+        context.addIssue({ code: 'custom', path: ['deliveryId'], message: 'Contract-linked delivery requires both contractId and deliveryId' });
+      }
+    }),
+  }).strict(),
+  z.object({ ...m3CommandEnvelope, kind: z.literal('cancel_contract'), payload: z.object({ actingCharacterId: actorIdSchema, contractId: m3PayloadId }).strict() }).strict(),
+  z.object({
+    ...m3CommandEnvelope,
+    kind: z.literal('set_delegation'),
+    payload: z.object({
+      actingCharacterId: actorIdSchema,
+      officeId: m3PayloadId,
+      delegateId: actorIdSchema,
+      permissions: z.array(m3Permission).min(1).max(2)
+        .refine((permissions) => permissions.every((permission, index) => index === 0
+          || compareStableIds(permissions[index - 1]!, permission) < 0), 'Delegation permissions must be unique and sorted'),
+      expiresMonthIndex: z.number().int().min(0).max(MAX_MONTH_INDEX).nullable(),
+    }).strict(),
+  }).strict(),
+  z.object({ ...m3CommandEnvelope, kind: z.literal('revoke_delegation'), payload: z.object({ actingCharacterId: actorIdSchema, delegationId: m3PayloadId }).strict() }).strict(),
+]);
+
 export type Command = z.infer<typeof commandSchema>;
 export type AdvanceCommand = z.infer<typeof advanceCommandSchema>;
 export type CreateBirthCommand = z.infer<typeof createBirthCommandSchema>;
 export type StartTeachingCommand = z.infer<typeof startTeachingCommandSchema>;
 export type SetFocusCommand = z.infer<typeof setFocusCommandSchema>;
 export type M2Command = CreateBirthCommand | StartTeachingCommand | SetFocusCommand;
+export type M3PublicCommand = z.infer<typeof m3CommandSchema>;
+export type M3RejectionCode = RejectionCode
+  | 'LIVING_CHARACTER_CAP'
+  | 'ACTIVE_CONTRACT_CAP'
+  | 'ACTIVE_DELEGATION_CAP'
+  | 'GOAL_CAPACITY'
+  | 'NO_REWARD_ACCOUNT'
+  | 'DELIVERY_ID_REUSED'
+  | 'CONTROLLED_ACTOR_MISMATCH'
+  | 'OFFICE_PERMISSION_DENIED'
+  | 'CONTRACT_ALREADY_TERMINAL'
+  | 'MONTH_EVENT_BUDGET_EXCEEDED'
+  | 'BUDGET_HISTORY_INCOMPLETE'
+  | 'LEDGER_MONTH_BUDGET_EXCEEDED'
+  | 'PUBLIC_COMMAND_BUDGET_EXCEEDED'
+  | 'DELIVERY_EXCEEDS_REMAINING';
 
 /**
  * Intent fingerprint for idempotency. The expected revision is a precondition,
  * not intent, so a retried command still deduplicates after other writes.
  */
-export function commandFingerprint(command: Command): string {
+export function commandFingerprint(command: Command | M3PublicCommand): string {
   return hashCanonical({
     actorId: command.actorId,
     kind: command.kind,

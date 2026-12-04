@@ -1,14 +1,19 @@
 import type { ContentRegistry, M1GoalTemplate } from './registry';
-import { createCoreRegistry } from './registry';
+import { createCoreRegistry, createM3MapRegistry } from './registry';
 import { RngStreams } from './rng';
 import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
-import { hashCanonical } from './hash';
+import { canonicalJson, hashCanonical } from './hash';
 import { assertWorldInvariants } from './invariants';
 import {
   ENGINE_VERSION,
+  M3_ENGINE_VERSION,
+  M3_SCHEMA_VERSION,
   SCHEMA_VERSION,
   actorIdSchema,
+  m3ArchiveEventSchema,
+  m3WorldStateSchema,
   worldIdSchema,
+  type M3WorldState,
   type ActorId,
   type WorldState,
 } from './types';
@@ -142,6 +147,153 @@ export function createWorld(options: CreateWorldOptions): WorldState {
 
   assertWorldInvariants(state);
   return state;
+}
+
+/** Creates the approved six-holder M3 scenario without changing the M2 entry point. */
+export function createM3World(options: CreateWorldOptions): M3WorldState {
+  const seed = options.seed.trim();
+  if (seed.length === 0 || seed.length > 128) {
+    throw new Error('World seed must contain between 1 and 128 characters');
+  }
+  const registry = options.registry ?? createM3MapRegistry();
+  const content = registry.manifest();
+  const map = registry.m3Map();
+  const settlements = map.settlements.map(({ settlementId, provinceId, initialPopulation }) => {
+    if (initialPopulation === null) throw new Error('M3 initial population is not set in versioned content');
+    return { settlementId, provinceId, population: initialPopulation };
+  });
+  const m1Content = registry.m1Content();
+  if (!m1Content) throw new Error('M3 world bootstrap requires M1 character and goal templates');
+
+  const templateWorld = createWorld({ seed, registry });
+  const worldId = worldIdSchema.parse(deriveStableId('world', canonicalJson([
+    M3_ENGINE_VERSION, M3_SCHEMA_VERSION, content.hash, seed, 'new',
+  ])));
+  const controllerId = actorIdSchema.parse(
+    deriveStableId('player', `${M3_ENGINE_VERSION}|${worldId}|controller|${seed}`),
+  );
+  const templateCharacters = new Map(templateWorld.characters.map((character) => [character.templateId, character]));
+  const templateGoals = new Map(templateWorld.goals.map((goal) => [goal.goalId, goal]));
+  const holderIds = new Map<string, ActorId>();
+  const characters: WorldState['characters'] = [];
+  const goals: WorldState['goals'] = [];
+
+  for (const office of map.offices) {
+    const source = templateCharacters.get(office.initialHolderTemplateId);
+    if (!source) throw new Error(`Missing M3 holder template ${office.initialHolderTemplateId}`);
+    const characterId = actorIdSchema.parse(deriveStableId('character', `${worldId}|${source.templateId}`));
+    holderIds.set(source.templateId, characterId);
+    const goalIds = source.goalIds.map((sourceGoalId) => {
+      const sourceGoal = templateGoals.get(sourceGoalId);
+      if (!sourceGoal) throw new Error(`Missing initial goal ${sourceGoalId}`);
+      const goalId = deriveGoalId(characterId, sourceGoal.templateGoalId, sourceGoal.cycleIndex);
+      goals.push({ ...sourceGoal, goalId, actorId: characterId });
+      return goalId;
+    });
+    characters.push({ ...source, characterId, goalIds });
+  }
+
+  const characterByTemplate = new Map(characters.map((character) => [character.templateId, character.characterId]));
+  const offices = map.offices.map((office) => ({
+    officeId: office.officeId,
+    settlementId: office.settlementId,
+    holderId: characterByTemplate.get(office.initialHolderTemplateId)!,
+    mutuallyExclusiveGroupId: 'shinobi-m3:authority-office',
+  }));
+  const clans = map.clans.map(({ clanId }) => ({ clanId }));
+  const clanMemberships = map.clans.flatMap((clan) => clan.initialMemberTemplateIds.map((templateId) => ({
+    clanId: clan.clanId,
+    characterId: holderIds.get(templateId)!,
+    status: 'active' as const,
+  })));
+  const memberships = offices.map((office) => ({
+    officeId: office.officeId,
+    characterId: office.holderId!,
+    status: 'active' as const,
+  }));
+  const accounts = map.settlements.flatMap((settlement) => settlement.economy.map((resource) => ({
+    kind: 'settlement' as const,
+    accountId: deriveStableId('account', `${settlement.settlementId}|${resource.resourceId}`),
+    settlementId: settlement.settlementId,
+    resourceId: resource.resourceId,
+    balance: resource.initialBalance,
+  })));
+  const events = characters.map((character, index) => {
+    const office = offices[index]!;
+    const clan = clanMemberships.find((membership) => membership.characterId === character.characterId)!.clanId;
+    return m3ArchiveEventSchema.parse({
+      eventFormatVersion: 3,
+      id: formatSequenceId('evt', index + 1),
+      monthIndex: 0,
+      sequence: index + 1,
+      participants: [{ kind: 'character', id: character.characterId }],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'initialization',
+      commandExecutionId: null,
+      type: 'character_initialized',
+      payload: {
+        characterId: character.characterId,
+        templateId: character.templateId,
+        clanId: clan,
+        officeMembershipOfficeIds: [office.officeId],
+      },
+    });
+  });
+  const settlementAuthorityById = Object.fromEntries(offices.map((office) => [office.settlementId, office.officeId]));
+  const state = {
+    ...templateWorld,
+    schemaVersion: M3_SCHEMA_VERSION,
+    engineVersion: M3_ENGINE_VERSION,
+    worldId,
+    controllerId,
+    content,
+    eventSequence: events.length,
+    events,
+    characters,
+    goals,
+    activities: [],
+    focusCharacterId: null,
+    parentage: [],
+    relationships: [],
+    memories: [],
+    mentorLinks: [],
+    completedTeachings: [],
+    archiveFloorSequence: 1,
+    legacyEventsUnavailable: 0,
+    origin: 'new' as const,
+    politics: {
+      controlledCharacterId: offices[0]!.holderId,
+      provinceControlById: Object.fromEntries(map.provinceIds.map((provinceId) => [provinceId, null])),
+      settlementAuthorityById,
+      clans,
+      clanMemberships,
+      memberships,
+      offices,
+      delegations: [],
+    },
+    economy: {
+      settlements,
+      accounts,
+      ledgerCheckpoint: {
+        throughMonthIndex: null,
+        throughSequence: 0,
+        balancesByAccountId: Object.fromEntries(accounts.map((account) => [account.accountId, account.balance])),
+      },
+      ledger: [],
+      ledgerSequence: 0,
+    },
+    contracts: [],
+    contractFactsStartSequence: 1,
+    currentMonthEventCount: events.length,
+    currentMonthBirthCount: 0,
+    currentMonthCommandExecutionIds: [],
+  };
+  const result = m3WorldStateSchema.safeParse(state);
+  if (!result.success) {
+    throw new Error(`M3 initial world is invalid: ${result.error.issues.map((issue) => issue.message).join('; ')}`);
+  }
+  return result.data;
 }
 
 function deriveGoalId(actorId: string, templateGoalId: string, cycleIndex: number): string {

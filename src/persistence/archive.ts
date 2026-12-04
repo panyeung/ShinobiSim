@@ -1,13 +1,22 @@
 import { z } from 'zod';
 
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
-import { checkWorldInvariants } from '../simulation/core/invariants';
+import { checkM3EventParticipantRefs, checkWorldInvariants, createM3ParticipantResolver } from '../simulation/core/invariants';
 import { hashWorldState } from '../simulation/core/state';
-import { createM1Registry, findContentRegistry } from '../simulation/core/registry';
+import { createM1Registry, findContentRegistry, type ContentRegistry } from '../simulation/core/registry';
+import { MAX_MONTH_INDEX } from '../simulation/core/clock';
+import { checkM3EventBudget, M3_MAX_ACTIVE_CONTRACTS, type M3BudgetEmission, type M3BudgetResult } from '../simulation/core/m3Budget';
 import {
   ENGINE_VERSION,
+  M3_ENGINE_VERSION,
+  m3ArchiveEventSchema,
+  m3WorldStateSchema,
   worldEventSchema,
   worldStateSchema,
+  type AnyWorldEvent,
+  type M3EntityRef,
+  type M3WorldEvent,
+  type M3WorldState,
   type WorldEvent,
   type WorldState,
 } from '../simulation/core/types';
@@ -15,6 +24,8 @@ import {
 export const SAVE_FORMAT = 'shinobi-chronicles-save' as const;
 export const SAVE_FORMAT_VERSION = 1 as const;
 export const OBJECTIVE_ARCHIVE_FORMAT_VERSION = 1 as const;
+export const M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION = 2 as const;
+export const M3_PORTABLE_HISTORY_FORMAT_VERSION = 2 as const;
 export const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 
 export type ImportErrorCode =
@@ -257,8 +268,8 @@ const MEMORY_EVENT_TYPES = new Set([
 
 /** State projections may reference only objective events in the durable archive. */
 export function validateObjectiveProjectionRefs(
-  state: WorldState,
-  events: readonly WorldEvent[],
+  state: Pick<WorldState, 'completedTeachings' | 'mentorLinks' | 'relationships' | 'memories'>,
+  events: readonly AnyWorldEvent[],
 ): string[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const problems: string[] = [];
@@ -297,7 +308,9 @@ export function validateObjectiveProjectionRefs(
       !event ||
       !createsMemory ||
       !('participants' in event) ||
-      !event.participants.includes(memory.ownerId) ||
+      !event.participants.some((participant) => typeof participant === 'string'
+        ? participant === memory.ownerId
+        : participant.kind === 'character' && participant.id === memory.ownerId) ||
       event.monthIndex !== memory.recordedMonthIndex
     ) {
       problems.push(`memory for ${memory.ownerId} has an invalid event reference`);
@@ -555,6 +568,512 @@ export interface ObjectiveArchiveHeader {
   readonly archiveFloorSequence: number;
   readonly headSequence: number;
   readonly legacyEventsUnavailable: number;
+}
+
+export interface M3ObjectiveArchiveHeaderV2 extends Omit<ObjectiveArchiveHeader, 'formatVersion'> {
+  readonly formatVersion: typeof M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION;
+  readonly contractFactsStartSequence: number;
+}
+
+export interface M3ArchiveMonthEvent {
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly type: string;
+  readonly eventFormatVersion?: number;
+  readonly commandExecutionId?: string | null;
+  readonly [key: string]: unknown;
+}
+
+export interface M3ArchiveParticipantContext {
+  readonly state: Pick<M3WorldState, 'characters' | 'politics' | 'economy' | 'contracts'>;
+  readonly contentEntities: readonly M3EntityRef[];
+}
+
+export interface M3PortableObjectiveHistory {
+  readonly formatVersion: typeof M3_PORTABLE_HISTORY_FORMAT_VERSION;
+  readonly archiveFloorSequence: number;
+  readonly headSequence: number;
+  readonly legacyEventsUnavailable: number;
+  readonly contractFactsStartSequence: number;
+  readonly events: readonly AnyWorldEvent[];
+  readonly checksum: string;
+}
+
+export interface M3PortableArchive {
+  readonly format: typeof SAVE_FORMAT;
+  readonly formatVersion: typeof SAVE_FORMAT_VERSION;
+  readonly hashAlgorithm: typeof HASH_VERSION;
+  readonly engineVersion: typeof M3_ENGINE_VERSION;
+  readonly contentManifestHash: string;
+  readonly checksum: string;
+  readonly exportedAtEpochMs: number;
+  readonly state: M3WorldState;
+  readonly objectiveHistory: M3PortableObjectiveHistory;
+}
+
+export interface M3PortableArchiveContents {
+  readonly state: M3WorldState;
+  readonly objectiveEvents: AnyWorldEvent[];
+}
+
+/** Events must already have passed the version-specific archive event validator. */
+export function summarizeValidatedM3ArchiveMonth(
+  header: M3ObjectiveArchiveHeaderV2,
+  events: readonly M3ArchiveMonthEvent[],
+  monthIndex: number,
+  participantContext: M3ArchiveParticipantContext,
+): { readonly complete: boolean; readonly eventCount: number; readonly birthCount: number; readonly commandExecutionIds: readonly string[] } {
+  const incomplete = { complete: false, eventCount: 0, birthCount: 0, commandExecutionIds: [] } as const;
+  if (
+    !participantContext || !participantContext.state
+    || !Array.isArray(participantContext.state.characters)
+    || !Array.isArray(participantContext.state.politics?.clans)
+    || !Array.isArray(participantContext.state.politics?.offices)
+    || !Array.isArray(participantContext.state.politics?.delegations)
+    || !Array.isArray(participantContext.state.economy?.settlements)
+    || !Array.isArray(participantContext.state.economy?.accounts)
+    || !Array.isArray(participantContext.state.contracts)
+    || !Array.isArray(participantContext.contentEntities)
+    || !header || typeof header.worldId !== 'string' || header.worldId.length === 0
+    || header.formatVersion !== M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION
+    || !Number.isSafeInteger(header.archiveFloorSequence) || header.archiveFloorSequence < 1
+    || !Number.isSafeInteger(header.headSequence) || header.headSequence < header.archiveFloorSequence - 1
+    || !Number.isSafeInteger(header.contractFactsStartSequence)
+    || header.contractFactsStartSequence < header.archiveFloorSequence || header.contractFactsStartSequence > header.headSequence
+    || header.legacyEventsUnavailable !== header.archiveFloorSequence - 1
+    || !Number.isSafeInteger(monthIndex) || monthIndex < 0 || monthIndex > MAX_MONTH_INDEX || !Array.isArray(events)
+    || events.length !== header.headSequence - header.archiveFloorSequence + 1
+  ) return incomplete;
+
+  let previousMonth = -1;
+  const validatedEvents: AnyWorldEvent[] = [];
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
+    const parsed = m3ArchiveEventSchema.safeParse(event);
+    if (
+      !event || event.sequence !== header.archiveFloorSequence + index
+      || !parsed.success
+      || !Number.isSafeInteger(event.monthIndex) || event.monthIndex < 0 || event.monthIndex > MAX_MONTH_INDEX || event.monthIndex < previousMonth
+      || (('commandExecutionId' in event) && event.commandExecutionId !== null
+        && (typeof event.commandExecutionId !== 'string' || event.commandExecutionId.length === 0))
+    ) return incomplete;
+    validatedEvents.push(parsed.data);
+    previousMonth = event.monthIndex;
+  }
+
+  const m3Events = validatedEvents.filter(
+    (event): event is M3WorldEvent => 'eventFormatVersion' in event && event.eventFormatVersion === 3,
+  );
+  if (!m3ContractTargetsMatchContent(m3Events, participantContext.contentEntities)) return incomplete;
+  const participantResolver = createM3ParticipantResolver(
+    participantContext.state,
+    participantContext.contentEntities,
+    m3Events,
+  );
+  if (checkM3EventParticipantRefs(m3Events, participantResolver).length > 0) return incomplete;
+
+  const monthEvents = validatedEvents.filter((event) => event.monthIndex === monthIndex);
+  const monthMarkers = monthEvents.filter((event) => event.type === 'month_advanced');
+  const complete = monthIndex === 0
+    ? header.archiveFloorSequence === 1 && monthMarkers.length === 0
+    : monthMarkers.length === 1 && monthEvents[0]?.type === 'month_advanced';
+  if (!complete) return incomplete;
+
+  return {
+    complete: true,
+    eventCount: monthEvents.length,
+    birthCount: monthEvents.filter((event) => event.type === 'character_born').length,
+    commandExecutionIds: [...new Set(monthEvents.flatMap((event) => {
+      const id = 'commandExecutionId' in event ? event.commandExecutionId : null;
+      return typeof id === 'string' ? [id] : [];
+    }))].sort(),
+  };
+}
+
+function m3ContractTargetsMatchContent(
+  events: readonly AnyWorldEvent[],
+  contentEntities: readonly M3EntityRef[],
+): boolean {
+  const provinceIds = new Set(contentEntities.filter((entity) => entity.kind === 'province').map((entity) => entity.id));
+  return events.every((event) => event.type !== 'contract_created'
+    || event.payload.objective.kind !== 'reach_province'
+    || provinceIds.has(event.payload.objective.targetProvinceId));
+}
+
+/** Builds the M3 budget input from a complete validated archive month. */
+export function checkM3ArchiveMonthBudget(
+  header: M3ObjectiveArchiveHeaderV2,
+  events: readonly M3ArchiveMonthEvent[],
+  monthIndex: number,
+  participantContext: M3ArchiveParticipantContext,
+): M3BudgetResult {
+  const summary = summarizeValidatedM3ArchiveMonth(header, events, monthIndex, participantContext);
+  if (!summary.complete) return { ok: false, code: 'BUDGET_HISTORY_INCOMPLETE' };
+  const activeContractIds = activeM3ContractsAtMonthEntry(header, events, monthIndex);
+  if (activeContractIds === null) return { ok: false, code: 'BUDGET_HISTORY_INCOMPLETE' };
+  return budgetForValidatedMonth(events.filter((event) => event.monthIndex === monthIndex), monthIndex, activeContractIds);
+}
+
+function activeM3ContractsAtMonthEntry(
+  header: M3ObjectiveArchiveHeaderV2,
+  events: readonly M3ArchiveMonthEvent[],
+  monthIndex: number,
+): readonly string[] | null {
+  const marker = monthIndex === 0
+    ? undefined
+    : events.find((event) => event.monthIndex === monthIndex && event.type === 'month_advanced');
+  if (monthIndex > 0 && !marker) return null;
+
+  const active = new Set<string>();
+  const created = new Set<string>();
+  const pendingSettlementOutcomes = new Map<string, 'completed' | 'failed' | 'cancelled'>();
+  let activeAtEntry: readonly string[] | null = monthIndex === 0 ? [] : null;
+  for (const event of events) {
+    if (marker && event.sequence === marker.sequence) {
+      activeAtEntry = [...active];
+      continue;
+    }
+    if (event.sequence < header.contractFactsStartSequence) continue;
+    if (!('eventFormatVersion' in event) || event.eventFormatVersion !== 3) continue;
+    const parsed = m3ArchiveEventSchema.safeParse(event);
+    if (!parsed.success) return null;
+    if (parsed.data.type === 'contract_created') {
+      if (created.has(parsed.data.payload.contractId) || active.has(parsed.data.payload.contractId)) return null;
+      created.add(parsed.data.payload.contractId);
+      active.add(parsed.data.payload.contractId);
+    } else if (
+      parsed.data.type === 'contract_completed'
+      || parsed.data.type === 'contract_failed'
+      || parsed.data.type === 'contract_cancelled'
+    ) {
+      const { contractId, outcome } = parsed.data.payload;
+      if (!active.has(contractId) || pendingSettlementOutcomes.has(contractId)) return null;
+      pendingSettlementOutcomes.set(contractId, outcome);
+    } else if (parsed.data.type === 'contract_settled') {
+      const { contractId, outcome } = parsed.data.payload;
+      if (!active.has(contractId) || pendingSettlementOutcomes.get(contractId) !== outcome) return null;
+      active.delete(contractId);
+      pendingSettlementOutcomes.delete(contractId);
+    }
+    if (active.size > M3_MAX_ACTIVE_CONTRACTS) return null;
+  }
+  if (pendingSettlementOutcomes.size > 0 || activeAtEntry === null) return null;
+  return activeAtEntry;
+}
+
+function budgetForValidatedMonth(
+  monthEvents: readonly M3ArchiveMonthEvent[],
+  monthIndex: number,
+  activeContractIdsAtMonthEntry: readonly string[],
+): M3BudgetResult {
+  const emissions: M3BudgetEmission[] = [];
+  let legacyEventCount = 0;
+  for (const event of monthEvents) {
+    const parsed = m3ArchiveEventSchema.safeParse(event);
+    if (!parsed.success) return { ok: false, code: 'BUDGET_HISTORY_INCOMPLETE' };
+    if (!('eventFormatVersion' in parsed.data) || parsed.data.eventFormatVersion !== 3) {
+      legacyEventCount += 1;
+      continue;
+    }
+
+    const m3Event = parsed.data as M3WorldEvent;
+    const budgetClass = m3Event.budgetClass;
+    const source: M3BudgetEmission['source'] = budgetClass === 'initialization' || budgetClass === 'migration'
+      ? budgetClass
+      : budgetClass === 'public_command' ? 'public_command' : 'monthly';
+    const contractRefs = m3Event.participants.filter((participant) => participant.kind === 'contract');
+    const payloadContractId = 'contractId' in m3Event.payload
+      ? m3Event.payload.contractId
+      : undefined;
+    const settlementId = m3Event.type === 'settlement_month_settled'
+      ? m3Event.payload.settlementId
+      : null;
+    if (
+      contractRefs.length > 1
+      || (budgetClass === 'contract_monthly' && contractRefs.length !== 1)
+      || (payloadContractId !== undefined && contractRefs.length === 1 && payloadContractId !== contractRefs[0]!.id)
+      || (budgetClass === 'economy_monthly' && (
+        m3Event.type !== 'settlement_month_settled'
+        || m3Event.participants.filter((participant) => participant.kind === 'settlement').length !== 1
+        || m3Event.participants.find((participant) => participant.kind === 'settlement')?.id !== settlementId
+      ))
+    ) return { ok: false, code: 'MONTH_EVENT_BUDGET_EXCEEDED' };
+
+    emissions.push({
+      budgetClass,
+      source,
+      commandExecutionId: m3Event.commandExecutionId,
+      contractId: source === 'monthly' ? contractRefs[0]?.id ?? null : null,
+      settlementId,
+    });
+  }
+
+  return checkM3EventBudget({
+    monthIndex,
+    historyComplete: true,
+    legacyEventCount,
+    activeContractIdsAtMonthEntry,
+    emissions,
+  });
+}
+
+const m3PortableEnvelopeSchema = z.object({
+  format: z.literal(SAVE_FORMAT),
+  formatVersion: z.literal(SAVE_FORMAT_VERSION),
+  hashAlgorithm: z.literal(HASH_VERSION),
+  engineVersion: z.string().min(1),
+  contentManifestHash: z.string().regex(HASH),
+  checksum: z.string().regex(HASH),
+  exportedAtEpochMs: z.number().int().min(0),
+  state: z.unknown(),
+  objectiveHistory: z.unknown(),
+}).strict();
+
+const m3PortableHistorySchema = z.object({
+  formatVersion: z.literal(M3_PORTABLE_HISTORY_FORMAT_VERSION),
+  archiveFloorSequence: z.number().int().min(1),
+  headSequence: z.number().int().nonnegative(),
+  legacyEventsUnavailable: z.number().int().nonnegative(),
+  contractFactsStartSequence: z.number().int().min(1),
+  events: z.array(z.unknown()),
+  checksum: z.string().regex(HASH),
+}).strict();
+
+function m3PortableHistoryBody(history: Omit<M3PortableObjectiveHistory, 'checksum'>) {
+  return {
+    formatVersion: history.formatVersion,
+    archiveFloorSequence: history.archiveFloorSequence,
+    headSequence: history.headSequence,
+    legacyEventsUnavailable: history.legacyEventsUnavailable,
+    contractFactsStartSequence: history.contractFactsStartSequence,
+    events: history.events,
+  };
+}
+
+function m3PortableHistoryChecksum(body: ReturnType<typeof m3PortableHistoryBody>): string {
+  return hashCanonical(body);
+}
+
+function validateM3PortableHistory(
+  state: M3WorldState,
+  rawEvents: readonly unknown[],
+  contentEntities: readonly M3EntityRef[],
+): AnyWorldEvent[] {
+  const events: AnyWorldEvent[] = [];
+  for (let index = 0; index < rawEvents.length; index += 1) {
+    const result = m3ArchiveEventSchema.safeParse(rawEvents[index]);
+    const event = result.success ? result.data : null;
+    const expectedSequence = state.archiveFloorSequence + index;
+    if (
+      !event
+      || event.sequence !== expectedSequence
+      || (expectedSequence >= state.contractFactsStartSequence
+        && (!('eventFormatVersion' in event) || event.eventFormatVersion !== 3))
+      || (index > 0 && events[index - 1]!.monthIndex > event.monthIndex)
+    ) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable history is invalid at sequence ${expectedSequence}`);
+    }
+    events.push(event);
+  }
+  if (!m3ContractTargetsMatchContent(events, contentEntities)) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', 'Archived contract target must match pinned map content');
+  }
+  const header: M3ObjectiveArchiveHeaderV2 = {
+    worldId: state.worldId,
+    formatVersion: M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION,
+    archiveFloorSequence: state.archiveFloorSequence,
+    headSequence: state.eventSequence,
+    legacyEventsUnavailable: state.legacyEventsUnavailable,
+    contractFactsStartSequence: state.contractFactsStartSequence,
+  };
+  const context: M3ArchiveParticipantContext = { state, contentEntities };
+  const summary = summarizeValidatedM3ArchiveMonth(header, events, state.clock.monthIndex, context);
+  if (!summary.complete) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 portable history is incomplete or has unresolved references');
+  }
+  if (
+    summary.eventCount !== state.currentMonthEventCount
+    || summary.birthCount !== state.currentMonthBirthCount
+    || hashCanonical(summary.commandExecutionIds) !== hashCanonical(state.currentMonthCommandExecutionIds)
+  ) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 portable history counters do not match the world state');
+  }
+  const firstM3Event = events.find((event) => event.sequence >= state.contractFactsStartSequence);
+  const m3Months = [...new Set(events
+    .filter((event) => event.sequence >= state.contractFactsStartSequence && 'eventFormatVersion' in event && event.eventFormatVersion === 3)
+    .map((event) => event.monthIndex))];
+  if (!firstM3Event || m3Months.length !== state.clock.monthIndex - firstM3Event.monthIndex + 1) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 portable history is missing a month between its fact boundary and head');
+  }
+  for (const monthIndex of m3Months) {
+    const monthEvents = events.filter((event) => event.monthIndex === monthIndex);
+    const markers = monthEvents.filter((event) => event.type === 'month_advanced');
+    const complete = monthIndex === 0
+      ? state.archiveFloorSequence === 1 && markers.length === 0
+      : markers.length === 1 && monthEvents[0]?.type === 'month_advanced';
+    if (!complete) throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable month ${monthIndex} is incomplete`);
+    const activeContractIds = activeM3ContractsAtMonthEntry(header, events, monthIndex);
+    if (activeContractIds === null) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable month ${monthIndex} has invalid contract history at month entry`);
+    }
+    const budget = budgetForValidatedMonth(monthEvents, monthIndex, activeContractIds);
+    if (!budget.ok) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable month ${monthIndex} exceeds its budget: ${budget.code}`);
+    }
+  }
+  const rolling = events.slice(-state.events.length);
+  if (hashCanonical(rolling) !== hashCanonical(state.events)) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 rolling event window does not match portable history');
+  }
+  const causalProblems = validateArchiveCausalRefs([], events as WorldEvent[]);
+  if (causalProblems.length > 0) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable history has invalid causal references: ${causalProblems.join('; ')}`);
+  }
+  const projectionProblems = validateObjectiveProjectionRefs(state, events);
+  if (projectionProblems.length > 0) {
+    throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable history has invalid state event references: ${projectionProblems.join('; ')}`);
+  }
+  return events;
+}
+
+/** Creates an M3 portable save without changing the frozen M2 v1 parser. */
+export function createM3PortableArchive(
+  rawState: M3WorldState,
+  exportedAtEpochMs: number,
+  durableEvents: readonly AnyWorldEvent[],
+  contentRegistry: ContentRegistry,
+): M3PortableArchive {
+  if (!Number.isInteger(exportedAtEpochMs) || exportedAtEpochMs < 0) {
+    throw new RangeError(`Invalid export timestamp: ${String(exportedAtEpochMs)}`);
+  }
+  const stateResult = m3WorldStateSchema.safeParse(rawState);
+  if (!stateResult.success) throw invalidState(stateResult.error);
+  const state = stateResult.data;
+  const context = m3PortableContext(state, contentRegistry);
+  const events = validateM3PortableHistory(state, durableEvents, context.contentEntities);
+  const historyBody = m3PortableHistoryBody({
+    formatVersion: M3_PORTABLE_HISTORY_FORMAT_VERSION,
+    archiveFloorSequence: state.archiveFloorSequence,
+    headSequence: state.eventSequence,
+    legacyEventsUnavailable: state.legacyEventsUnavailable,
+    contractFactsStartSequence: state.contractFactsStartSequence,
+    events,
+  });
+  const archive: M3PortableArchive = {
+    format: SAVE_FORMAT,
+    formatVersion: SAVE_FORMAT_VERSION,
+    hashAlgorithm: HASH_VERSION,
+    engineVersion: M3_ENGINE_VERSION,
+    contentManifestHash: state.content.hash,
+    checksum: hashCanonical(state),
+    exportedAtEpochMs,
+    state: structuredClone(state),
+    objectiveHistory: { ...historyBody, checksum: m3PortableHistoryChecksum(historyBody) },
+  };
+  assertM3ExportSize(archive);
+  return archive;
+}
+
+export function serializeM3PortableArchive(archive: M3PortableArchive): string {
+  const text = JSON.stringify(archive);
+  if (new TextEncoder().encode(text).byteLength > MAX_ARCHIVE_BYTES) {
+    throw new ArchiveError('EXPORT_TOO_LARGE', `Portable save is larger than the ${MAX_ARCHIVE_BYTES} byte export limit`);
+  }
+  return text;
+}
+
+function assertM3ExportSize(archive: M3PortableArchive): void {
+  if (new TextEncoder().encode(JSON.stringify(archive)).byteLength > MAX_ARCHIVE_BYTES) {
+    throw new ArchiveError('EXPORT_TOO_LARGE', `Portable save is larger than the ${MAX_ARCHIVE_BYTES} byte export limit`);
+  }
+}
+
+export function parseM3PortableArchive(
+  text: string,
+  contentRegistry: ContentRegistry,
+  options: { maxBytes?: number } = {},
+): M3PortableArchiveContents {
+  const maxBytes = options.maxBytes ?? MAX_ARCHIVE_BYTES;
+  if (new TextEncoder().encode(text).byteLength > maxBytes) {
+    throw new ArchiveError('IMPORT_TOO_LARGE', `Save is larger than the ${maxBytes} byte import limit`);
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new ArchiveError('IMPORT_INVALID_JSON', 'Save is not valid JSON');
+  }
+  const envelope = m3PortableEnvelopeSchema.safeParse(raw);
+  if (!envelope.success) throw new ArchiveError('IMPORT_INVALID_FORMAT', 'M3 portable save envelope is invalid');
+  if (envelope.data.engineVersion !== M3_ENGINE_VERSION) {
+    throw new ArchiveError('IMPORT_INCOMPATIBLE', `Save requires engine ${envelope.data.engineVersion}; this build is ${M3_ENGINE_VERSION}`);
+  }
+  if (envelope.data.contentManifestHash !== (envelope.data.state as { content?: { hash?: unknown } })?.content?.hash) {
+    throw new ArchiveError('IMPORT_INCOMPATIBLE', 'M3 content manifest does not match the archived world');
+  }
+  const stateResult = m3WorldStateSchema.safeParse(envelope.data.state);
+  if (!stateResult.success) throw invalidState(stateResult.error);
+  const state = stateResult.data;
+  const context = m3PortableContext(state, contentRegistry);
+  if (hashCanonical(state) !== envelope.data.checksum) {
+    throw new ArchiveError('IMPORT_CHECKSUM_MISMATCH', 'M3 save checksum does not match its state');
+  }
+  const history = m3PortableHistorySchema.safeParse(envelope.data.objectiveHistory);
+  if (!history.success) throw new ArchiveError('IMPORT_INVALID_FORMAT', 'M3 portable history header is invalid');
+  const historyData = history.data;
+  const historyBody = m3PortableHistoryBody(historyData as Omit<M3PortableObjectiveHistory, 'checksum'>);
+  if (m3PortableHistoryChecksum(historyBody) !== historyData.checksum) {
+    throw new ArchiveError('IMPORT_CHECKSUM_MISMATCH', 'M3 portable history checksum does not match its events');
+  }
+  if (
+    historyData.archiveFloorSequence !== state.archiveFloorSequence
+    || historyData.headSequence !== state.eventSequence
+    || historyData.legacyEventsUnavailable !== state.legacyEventsUnavailable
+    || historyData.contractFactsStartSequence !== state.contractFactsStartSequence
+  ) throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 portable history range does not match the world state');
+  const objectiveEvents = validateM3PortableHistory(state, historyData.events, context.contentEntities);
+  return { state, objectiveEvents };
+}
+
+function m3PortableContext(state: M3WorldState, registry: ContentRegistry): M3ArchiveParticipantContext {
+  if (registry.manifest().hash !== state.content.hash) {
+    throw new ArchiveError('IMPORT_INCOMPATIBLE', 'M3 save content manifest is not available in this build');
+  }
+  try {
+    const map = registry.m3Map();
+    const provinceIds = new Set(map.provinceIds);
+    const controlledProvinceIds = Object.keys(state.politics.provinceControlById);
+    const pinnedSettlements = new Map(map.settlements.map(({ settlementId, provinceId }) => [settlementId, provinceId]));
+    const stateSettlementIds = new Set(state.economy.settlements.map(({ settlementId }) => settlementId));
+    const pinnedOffices = new Map(map.offices.map(({ officeId, settlementId }) => [officeId, settlementId]));
+    const stateOffices = new Map(state.politics.offices.map(({ officeId, settlementId }) => [officeId, settlementId]));
+    const pinnedAuthorities = new Map(map.offices.map(({ settlementId, officeId }) => [settlementId, officeId]));
+    const stateAuthorities = new Map(Object.entries(state.politics.settlementAuthorityById));
+    const pinnedClanIds = new Set(map.clans.map(({ clanId }) => clanId));
+    const stateClanIds = new Set(state.politics.clans.map(({ clanId }) => clanId));
+    if (controlledProvinceIds.length !== provinceIds.size
+      || controlledProvinceIds.some((provinceId) => !provinceIds.has(provinceId))
+      || stateSettlementIds.size !== pinnedSettlements.size
+      || state.economy.settlements.some((settlement) => pinnedSettlements.get(settlement.settlementId) !== settlement.provinceId)
+      || stateOffices.size !== pinnedOffices.size
+      || [...pinnedOffices].some(([officeId, settlementId]) => stateOffices.get(officeId) !== settlementId)
+      || stateAuthorities.size !== pinnedAuthorities.size
+      || [...pinnedAuthorities].some(([settlementId, officeId]) => stateAuthorities.get(settlementId) !== officeId)
+      || stateClanIds.size !== pinnedClanIds.size
+      || [...pinnedClanIds].some((clanId) => !stateClanIds.has(clanId))
+      || state.characters.some((character) => !provinceIds.has(character.locationId))
+      || state.contracts.some((contract) => contract.objective.kind === 'reach_province'
+        && !provinceIds.has(contract.objective.targetProvinceId))) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 province controls, settlements and contract targets must match pinned map content');
+    }
+    return {
+      state,
+      contentEntities: map.provinceIds.map((id) => ({ kind: 'province', id })),
+    };
+  } catch (error) {
+    if (error instanceof ArchiveError) throw error;
+    throw new ArchiveError('IMPORT_INCOMPATIBLE', 'M3 save requires a valid pinned M3 content registry');
+  }
 }
 
 export type ObjectiveEventBatchKind = 'bootstrap' | 'migration' | 'command' | 'month';

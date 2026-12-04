@@ -14,6 +14,9 @@ import {
   MAX_EVENTS_PER_MONTH,
   MAX_GOALS_PER_CHARACTER,
   MAX_MEMORIES_PER_CHARACTER,
+  type M3EntityRef,
+  type M3WorldState,
+  type M3WorldEvent,
   worldStateSchema,
   type Parentage,
   type WorldState,
@@ -103,7 +106,9 @@ export function checkWorldInvariants(state: WorldState): string[] {
       if (event.payload.pulse < 0 || event.payload.pulse > 9999) problems.push(`${label} pulse out of range`);
     }
     if ('eventFormatVersion' in event) {
-      if (event.participants.some((id) => !knownCharacterIds.has(id))) {
+      if ((event as { eventFormatVersion: number }).eventFormatVersion === 3) {
+        problems.push(`${label} uses an M3 event in an M2 world state`);
+      } else if (event.participants.some((participant) => !knownCharacterIds.has(participant))) {
         problems.push(`${label} has an unknown participant`);
       }
       // Causal references are validated against the durable archive, which may
@@ -404,6 +409,58 @@ export function checkWorldInvariants(state: WorldState): string[] {
   }
 
   return problems;
+}
+
+/** M3 callers resolve each ref against the content, active state, or archive source that owns it. */
+export function checkM3EventParticipantRefs(
+  events: readonly M3WorldEvent[],
+  isKnownEntity: (participant: M3EntityRef) => boolean,
+): string[] {
+  const problems: string[] = [];
+  for (const event of events) {
+    for (const participant of event.participants) {
+      if (!isKnownEntity(participant)) {
+        problems.push(`event ${event.id} has an unknown ${participant.kind} participant ${participant.id}`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Builds the authoritative participant lookup from M3 state, pinned content, and validated archive history. */
+export function createM3ParticipantResolver(
+  state: Pick<M3WorldState, 'characters' | 'politics' | 'economy' | 'contracts'>,
+  contentEntities: readonly M3EntityRef[],
+  historicalEvents: readonly M3WorldEvent[],
+): (participant: M3EntityRef) => boolean {
+  const known = new Map<M3EntityRef['kind'], Set<string>>();
+  const add = (kind: M3EntityRef['kind'], id: string) => {
+    const ids = known.get(kind) ?? new Set<string>();
+    ids.add(id);
+    known.set(kind, ids);
+  };
+
+  for (const character of state.characters) add('character', character.characterId);
+  for (const settlement of state.economy.settlements) add('settlement', settlement.settlementId);
+  for (const account of state.economy.accounts) add('account', account.accountId);
+  for (const clan of state.politics.clans) add('clan', clan.clanId);
+  for (const office of state.politics.offices) add('office', office.officeId);
+  for (const delegation of state.politics.delegations) add('delegation', delegation.delegationId);
+  for (const contract of state.contracts) add('contract', contract.contractId);
+  for (const entity of contentEntities) {
+    if (entity.kind === 'province') add('province', entity.id);
+  }
+
+  for (const event of historicalEvents) {
+    if (event.type === 'contract_created') {
+      add('contract', event.payload.contractId);
+      const escrowAccountId = deriveStableId('account', `escrow|${event.payload.contractId}|${event.payload.rewardResourceId}`);
+      if (event.payload.escrowAccountId === escrowAccountId) add('account', escrowAccountId);
+    }
+    if (event.type === 'delegation_granted') add('delegation', event.payload.delegationId);
+  }
+
+  return (participant) => known.get(participant.kind)?.has(participant.id) ?? false;
 }
 
 export function assertWorldInvariants(state: WorldState): void {
