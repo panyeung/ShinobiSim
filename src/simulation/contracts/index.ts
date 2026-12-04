@@ -190,7 +190,10 @@ export interface ContractTerminalResult {
   readonly emissions: readonly ContractTerminalEmission[];
 }
 
+const preparedDeliveryBrand: unique symbol = Symbol('PreparedContractDelivery');
+
 export interface PreparedContractDelivery {
+  readonly [preparedDeliveryBrand]: true;
   readonly contract: Contract;
   readonly contractId: string;
   readonly actingCharacterId: ActorId;
@@ -490,6 +493,12 @@ export function settleContract(input: {
   readonly expectedRevision: number;
   readonly archiveFacts: M3ArchivedContractFacts;
   readonly boundActivity?: ContractActivityBinding | null;
+  /**
+   * Set when the caller already applied the bound goal completion, for the
+   * at-target acceptance and inherited arrival paths. Leave unset when the
+   * terminal transition is the only place that completes the goal.
+   */
+  readonly goalAlreadyCompleted?: boolean;
 }): ContractResult<{
   readonly contract: null;
   readonly settlement: ContractSettlementRequest;
@@ -524,11 +533,13 @@ export function settleContract(input: {
   const goalRequest: ContractTerminalResult['goalRequest'] = input.contract.objective.kind === 'reach_province'
     && input.contract.recipientCharacterId !== null
     ? successful
-      ? {
-          kind: 'complete_contract_goal',
-          contractId: input.contract.contractId,
-          actorId: input.contract.recipientCharacterId,
-        }
+      ? input.goalAlreadyCompleted
+        ? null
+        : {
+            kind: 'complete_contract_goal',
+            contractId: input.contract.contractId,
+            actorId: input.contract.recipientCharacterId,
+          }
       : {
           kind: 'cancel_contract_goal',
           contractId: input.contract.contractId,
@@ -667,6 +678,11 @@ export function prepareContractDelivery(input: {
       ? { ok: true, duplicate: true, prepared: null, economyOperation: null, receiptFingerprint }
       : { ok: false, code: 'DELIVERY_ID_REUSED' };
   }
+  const archivedTerminal = input.archiveFacts.terminalSettlement;
+  if (archivedTerminal && archivedTerminal.payload.contractId !== input.contractId) {
+    return { ok: false, code: 'ARCHIVE_FACTS_MISMATCH' };
+  }
+  if (archivedTerminal) return { ok: false, code: 'CONTRACT_ALREADY_TERMINAL' };
   const contract = input.contract;
   if (!contract || contract.contractId !== input.contractId || contract.status !== 'accepted'
     || contract.objective.kind !== 'deliver_resource'
@@ -675,11 +691,6 @@ export function prepareContractDelivery(input: {
     || contract.objective.resourceId !== input.resourceId) {
     return { ok: false, code: 'CONTRACT_NOT_DELIVERABLE' };
   }
-  const archivedTerminal = input.archiveFacts.terminalSettlement;
-  if (archivedTerminal && archivedTerminal.payload.contractId !== input.contractId) {
-    return { ok: false, code: 'ARCHIVE_FACTS_MISMATCH' };
-  }
-  if (archivedTerminal) return { ok: false, code: 'CONTRACT_ALREADY_TERMINAL' };
   if (!isMonthIndex(input.monthIndex)) return { ok: false, code: 'INVALID_MONTH' };
   if (input.monthIndex > contract.deadlineMonthIndex) return { ok: false, code: 'CONTRACT_EXPIRED' };
   const remainingQuantity = contract.objective.quantity - contract.deliveredQuantity;
@@ -698,6 +709,7 @@ export function prepareContractDelivery(input: {
     ok: true,
     duplicate: false,
     prepared: {
+      [preparedDeliveryBrand]: true,
       contract,
       contractId: contract.contractId,
       actingCharacterId: input.actingCharacterId,
