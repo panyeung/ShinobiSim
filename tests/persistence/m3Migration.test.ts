@@ -7,8 +7,13 @@ import { hashCanonical } from '../../src/simulation/core/hash';
 import { deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createWorld } from '../../src/simulation/core/state';
-import type { AnyWorldEvent, WorldEvent, WorldState } from '../../src/simulation/core/types';
-import { createPortableArchive } from '../../src/persistence/archive';
+import { worldEventSchema, type AnyWorldEvent, type WorldEvent, type WorldState } from '../../src/simulation/core/types';
+import {
+  createM3PortableArchive,
+  createPortableArchive,
+  parseM3PortableArchive,
+  serializeM3PortableArchive,
+} from '../../src/persistence/archive';
 import {
   assignMigrationOffices,
   migrateM2SourceToM3,
@@ -143,6 +148,69 @@ function withLongHistory(state: WorldState, fillerCount: number): { state: World
 }
 
 describe('M2 to M3 persistence migration', () => {
+  it('[M3-PER-01] keeps valid migrated projections whose source events predate the retained floor', async () => {
+    const { registry, state: base } = m2World('m3-migration-projection-floor');
+    const markerIndex = base.events.findIndex(
+      (event) => event.monthIndex === base.clock.monthIndex && event.type === 'month_advanced',
+    );
+    expect(markerIndex).toBeGreaterThan(0);
+
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 0, max: markerIndex - 1 }),
+      fc.integer({ min: 0, max: base.characters.length - 1 }),
+      async (eventIndex, ownerIndex) => {
+        const source = structuredClone(base);
+        const original = source.events[eventIndex]!;
+        const owner = source.characters[ownerIndex]!;
+        const other = source.characters[(ownerIndex + 1) % source.characters.length]!;
+        const memoryEvent = worldEventSchema.parse({
+          ...original,
+          eventFormatVersion: 2,
+          type: 'relationship_changed',
+          participants: [owner.characterId, other.characterId],
+          causalRefs: [],
+          visibility: 'objective',
+          payload: {
+            fromId: owner.characterId,
+            toId: other.characterId,
+            before: { trust: 0, affection: 0, fear: 0, obligation: 0, rivalry: 0 },
+            after: { trust: 1, affection: 0, fear: 0, obligation: 0, rivalry: 0 },
+            causalEventIds: [],
+          },
+        });
+        source.memories = [{
+          ownerId: owner.characterId,
+          eventId: memoryEvent.id,
+          salience: 1,
+          confidence: 1,
+          recordedMonthIndex: memoryEvent.monthIndex,
+        }];
+        const completeHistory = [...source.events];
+        completeHistory[eventIndex] = memoryEvent;
+        const archiveFloorSequence = eventIndex + 2;
+        source.archiveFloorSequence = archiveFloorSequence;
+        source.legacyEventsUnavailable = archiveFloorSequence - 1;
+        source.events = completeHistory.slice(archiveFloorSequence - 1);
+        source.diagnostics.eventsDropped = archiveFloorSequence - 1;
+
+        const snapshot = normalizeM2Source(source, source.events);
+        const migration = migrateM2SourceToM3(snapshot, registry);
+        const archive = createM3PortableArchive(migration.state, 0, migration.history, registry);
+        const roundTrip = parseM3PortableArchive(serializeM3PortableArchive(archive), registry);
+
+        expect(roundTrip.state.memories).toEqual(source.memories);
+        expect(roundTrip.state.archiveFloorSequence).toBe(archiveFloorSequence);
+        const store = openM3SaveStore({ indexedDB: new IDBFactory(), dbName: 'm3-migration-projection-floor' });
+        try {
+          await store.save(migration.state, migration.history, registry);
+          expect((await store.loadM3(migration.state.worldId, registry)).status).toBe('loaded');
+        } finally {
+          store.close();
+        }
+      },
+    ), { seed: 20261205, numRuns: 40, examples: [[0, 0]] });
+  });
+
   it('[M3-PER-01] copies the complete M2 history and starts one observer-mode target', async () => {
     const factory = new IDBFactory();
     const dbName = 'm3-migrate-stored-m2';

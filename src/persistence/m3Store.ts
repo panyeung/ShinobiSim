@@ -251,6 +251,7 @@ function assertM3HistoryValid(state: M3WorldState, events: readonly AnyWorldEven
   const projectionProblems = validateObjectiveProjectionRefs(
     state as unknown as Parameters<typeof validateObjectiveProjectionRefs>[0],
     parsed,
+    state.migrationSource === undefined ? undefined : state.archiveFloorSequence,
   );
   if (projectionProblems.length > 0) {
     throw new ArchiveError('IMPORT_INVALID_STATE', `M3 history does not match its state: ${projectionProblems.join('; ')}`);

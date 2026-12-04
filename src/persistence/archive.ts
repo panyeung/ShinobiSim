@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
+import { formatSequenceId } from '../simulation/core/ids';
 import { checkM3EventParticipantRefs, checkWorldInvariants, createM3ParticipantResolver } from '../simulation/core/invariants';
 import { hashWorldState } from '../simulation/core/state';
 import { createM1Registry, findContentRegistry, type ContentRegistry } from '../simulation/core/registry';
@@ -270,12 +271,22 @@ const MEMORY_EVENT_TYPES = new Set([
 export function validateObjectiveProjectionRefs(
   state: Pick<WorldState, 'completedTeachings' | 'mentorLinks' | 'relationships' | 'memories'>,
   events: readonly AnyWorldEvent[],
+  allowMissingPrefixBeforeSequence?: number,
 ): string[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const problems: string[] = [];
+  const isUnavailablePrefixRef = (eventId: string): boolean => {
+    if (allowMissingPrefixBeforeSequence === undefined) return false;
+    const sequence = Number.parseInt(eventId.slice('evt_'.length), 36);
+    return Number.isSafeInteger(sequence)
+      && sequence > 0
+      && sequence < allowMissingPrefixBeforeSequence
+      && formatSequenceId('evt', sequence) === eventId;
+  };
 
   for (const record of state.completedTeachings ?? []) {
     const event = byId.get(record.eventId);
+    if (!event && isUnavailablePrefixRef(record.eventId)) continue;
     if (
       event?.type !== 'education_completed' ||
       event.payload.teacherId !== record.teacherId ||
@@ -285,6 +296,7 @@ export function validateObjectiveProjectionRefs(
   }
   for (const link of state.mentorLinks ?? []) {
     const event = byId.get(link.educationEventId);
+    if (!event && isUnavailablePrefixRef(link.educationEventId)) continue;
     if (
       event?.type !== 'education_completed' ||
       event.payload.teacherId !== link.teacherId ||
@@ -294,6 +306,7 @@ export function validateObjectiveProjectionRefs(
   }
   for (const edge of state.relationships ?? []) {
     const event = byId.get(edge.lastEventId);
+    if (!event && isUnavailablePrefixRef(edge.lastEventId)) continue;
     if (
       event?.type !== 'relationship_changed' ||
       event.payload.fromId !== edge.fromId ||
@@ -303,6 +316,7 @@ export function validateObjectiveProjectionRefs(
   }
   for (const memory of state.memories ?? []) {
     const event = byId.get(memory.eventId);
+    if (!event && isUnavailablePrefixRef(memory.eventId)) continue;
     const createsMemory = event !== undefined && MEMORY_EVENT_TYPES.has(event.type);
     if (
       !event ||
@@ -929,7 +943,11 @@ function validateM3PortableHistory(
   if (causalProblems.length > 0) {
     throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable history has invalid causal references: ${causalProblems.join('; ')}`);
   }
-  const projectionProblems = validateObjectiveProjectionRefs(state, events);
+  const projectionProblems = validateObjectiveProjectionRefs(
+    state,
+    events,
+    state.migrationSource === undefined ? undefined : state.archiveFloorSequence,
+  );
   if (projectionProblems.length > 0) {
     throw new ArchiveError('IMPORT_INVALID_STATE', `M3 portable history has invalid state event references: ${projectionProblems.join('; ')}`);
   }
