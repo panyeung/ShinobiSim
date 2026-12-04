@@ -3,18 +3,20 @@ import * as fc from 'fast-check';
 
 import {
   acceptContract,
-  applyContractDelivery,
+  applyContractDeliveryEffect,
   cancelContract,
   contractDeliveryFingerprint,
   createContract,
   expireContracts,
   matchesContractArrival,
+  prepareContractDelivery,
   selectNpcContractCandidate,
   settleContract,
   startContractTravel,
 } from '../../../src/simulation/contracts';
 import type { M3ArchivedContractFacts } from '../../../src/persistence/m3Store';
 import { actorIdSchema, type M3WorldState } from '../../../src/simulation/core/types';
+import { MAX_MONTH_INDEX } from '../../../src/simulation/core/clock';
 import { createM3World } from '../../../src/simulation/core/state';
 
 type Contract = M3WorldState['contracts'][number];
@@ -57,6 +59,8 @@ describe('M3 contract state machine', () => {
       contract: offer,
       recipientCharacterId: actor('actor_recipient'),
       authorizedRewardAccountIds: ['account_z', 'account_reward'],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     });
 
     expect(accepted.ok).toBe(true);
@@ -76,17 +80,23 @@ describe('M3 contract state machine', () => {
       contract: accepted.contract,
       recipientCharacterId: actor('actor_other'),
       authorizedRewardAccountIds: ['account_other'],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     })).toEqual({ ok: false, code: 'CONTRACT_NOT_OPEN' });
     expect(acceptContract({
       contract: offer,
       recipientCharacterId: actor('actor_recipient'),
       authorizedRewardAccountIds: [],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     })).toEqual({ ok: false, code: 'NO_REWARD_ACCOUNT' });
 
     const delivery = acceptContract({
       contract: contract(),
       recipientCharacterId: actor('actor_recipient'),
       authorizedRewardAccountIds: ['account_reward'],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     });
     expect(delivery.ok && delivery.goalRequest).toBeNull();
   });
@@ -142,36 +152,17 @@ describe('M3 contract state machine', () => {
     expect(state).toEqual(before);
   });
 
-  it('never stages settlement when the archive already records a terminal outcome', () => {
+  it('never stages settlement when the archive already records this contract as terminal', () => {
     fc.assert(fc.property(
       fc.constantFrom('completed', 'failed', 'cancelled' as const),
-      (outcome) => {
-        const terminal = {
-          eventFormatVersion: 3,
-          id: 'evt_000001',
-          monthIndex: 2,
-          sequence: 1,
-          participants: [{ kind: 'character', id: actor('actor_recipient') }],
-          causalRefs: [],
-          visibility: 'objective',
-          budgetClass: 'public_command',
-          commandExecutionId: 'command_execution_1',
-          type: 'contract_settled',
-          payload: {
-            contractId: 'contract_test',
-            outcome,
-            amount: 25,
-            resourceId: 'shinobi-m3:resource-currency',
-            sourceAccountId: 'account_escrow',
-            destinationAccountId: 'account_reward',
-          },
-        } as unknown as NonNullable<M3ArchivedContractFacts['terminalSettlement']>;
+      fc.constantFrom('completed', 'failed', 'cancelled' as const),
+      (archivedOutcome, attemptedOutcome) => {
         expect(settleContract({
           contract: contract(),
-          outcome: 'completed',
+          outcome: attemptedOutcome,
           monthIndex: 3,
           expectedRevision: 4,
-          archiveFacts: facts(terminal),
+          archiveFacts: facts(terminalSettlementFact('contract_test', archivedOutcome)),
         })).toEqual({ ok: false, code: 'CONTRACT_ALREADY_TERMINAL' });
       },
     ));
@@ -213,22 +204,21 @@ describe('M3 contract state machine', () => {
           },
         } as unknown as NonNullable<M3ArchivedContractFacts['deliveryReceipt']>;
         const input = {
-          contract: null,
+          contract: acceptedDeliveryContract(),
           contractId: 'contract_test',
           actingCharacterId: actor('actor_recipient'),
           sourceAccountId: 'account_source',
           destinationAccountId: 'account_destination',
           resourceId: 'shinobi-m3:resource-food' as const,
           requested: quantity,
-          transferred: quantity,
           deliveryId: 'delivery_intent_1',
           monthIndex: 2,
           expectedRevision: 4,
           archiveFacts: facts(null, receipt),
         };
 
-        expect(applyContractDelivery(input)).toMatchObject({ ok: true, duplicate: true, economyOperation: null });
-        expect(applyContractDelivery({ ...input, requested: changedQuantity, transferred: changedQuantity }))
+        expect(prepareContractDelivery(input)).toMatchObject({ ok: true, duplicate: true, economyOperation: null, prepared: null });
+        expect(prepareContractDelivery({ ...input, requested: changedQuantity }))
           .toEqual({ ok: false, code: 'DELIVERY_ID_REUSED' });
       },
     ));
@@ -239,6 +229,8 @@ describe('M3 contract state machine', () => {
       contract: contract(),
       recipientCharacterId: actor('actor_recipient'),
       authorizedRewardAccountIds: ['account_reward'],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     });
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
@@ -278,6 +270,8 @@ describe('M3 contract state machine', () => {
       contract: open,
       recipientCharacterId: actor('actor_recipient'),
       authorizedRewardAccountIds: ['account_reward'],
+      recipientGoalCount: 0,
+      recipientLocationId: 'shinobi-m3:province-p1',
     });
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
@@ -423,9 +417,11 @@ describe('M3 contract state machine', () => {
 
   it('expires only after the inclusive deadline and orders refunds by contract ID', () => {
     fc.assert(fc.property(
-      fc.integer({ min: 0, max: 1_000_000 }),
-      fc.integer({ min: 0, max: 1_000_000 }),
+      fc.integer({ min: 0, max: MAX_MONTH_INDEX }),
+      fc.integer({ min: 1, max: MAX_MONTH_INDEX }),
       (deadline, offset) => {
+        const afterMonth = Math.min(MAX_MONTH_INDEX, deadline + offset);
+        fc.pre(afterMonth > deadline);
         const offer = { ...contract(), deadlineMonthIndex: deadline };
         const atDeadline = expireContracts({
           contracts: [offer],
@@ -437,7 +433,7 @@ describe('M3 contract state machine', () => {
 
         const afterDeadline = expireContracts({
           contracts: [{ ...offer, contractId: 'contract_b' }, { ...offer, contractId: 'contract_a' }],
-          monthIndex: deadline + offset + 1,
+          monthIndex: afterMonth,
           expectedRevision: 4,
           archiveFactsByContractId: {
             contract_a: facts(),
@@ -445,7 +441,9 @@ describe('M3 contract state machine', () => {
           },
         });
         expect(afterDeadline.ok).toBe(true);
-        if (afterDeadline.ok) expect(afterDeadline.expired.map((item) => item.contractId)).toEqual(['contract_a', 'contract_b']);
+        if (afterDeadline.ok) {
+          expect(afterDeadline.expired.map((item) => item.settlement.contractId)).toEqual(['contract_a', 'contract_b']);
+        }
       },
     ));
   });
@@ -487,7 +485,7 @@ describe('M3 contract state machine', () => {
           recipientRewardAccountId: 'account_reward',
           deliveredQuantity: prior,
         };
-        const result = applyContractDelivery({
+        const prepared = prepareContractDelivery({
           contract: deliveryContract,
           contractId: deliveryContract.contractId,
           actingCharacterId: actor('actor_recipient'),
@@ -495,15 +493,32 @@ describe('M3 contract state machine', () => {
           destinationAccountId: 'account_destination',
           resourceId: 'shinobi-m3:resource-food',
           requested,
-          transferred,
           deliveryId: 'delivery_new_intent',
+          monthIndex: 4,
+          expectedRevision: 4,
+          archiveFacts: facts(),
+        });
+        expect(prepared.ok).toBe(true);
+        if (!prepared.ok || !prepared.prepared) return;
+        const result = applyContractDeliveryEffect({
+          prepared: prepared.prepared,
+          effect: {
+            kind: 'contract_delivery',
+            contractId: deliveryContract.contractId,
+            sourceAccountId: 'account_source',
+            destinationAccountId: 'account_destination',
+            resourceId: 'shinobi-m3:resource-food',
+            requested,
+            transferred,
+            shortfall: requested - transferred,
+          },
           monthIndex: 4,
           expectedRevision: 4,
           archiveFacts: facts(),
         });
         expect(result.ok).toBe(true);
         if (!result.ok) return;
-        expect(result.progress?.cumulativeDelivered).toBe(prior + transferred);
+        expect(result.progress.cumulativeDelivered).toBe(prior + transferred);
         if (prior + transferred === quantity) {
           expect(result.contract).toBeNull();
           expect(result.settlement?.outcome).toBe('completed');
@@ -513,5 +528,444 @@ describe('M3 contract state machine', () => {
         }
       },
     ));
+  });
+});
+
+function acceptedDeliveryContract(overrides: Partial<Contract> = {}): Contract {
+  return {
+    ...contract({
+      kind: 'deliver_resource',
+      resourceId: 'shinobi-m3:resource-food',
+      quantity: 100,
+      destinationAccountId: 'account_destination',
+    }),
+    status: 'accepted',
+    recipientCharacterId: actor('actor_recipient'),
+    recipientRewardAccountId: 'account_reward',
+    ...overrides,
+  };
+}
+
+function acceptedTravelContract(overrides: Partial<Contract> = {}): Contract {
+  return {
+    ...contract({ kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' }),
+    status: 'accepted',
+    recipientCharacterId: actor('actor_recipient'),
+    recipientRewardAccountId: 'account_reward',
+    ...overrides,
+  };
+}
+
+function terminalSettlementFact(contractId: string, outcome: 'completed' | 'failed' | 'cancelled') {
+  return {
+    eventFormatVersion: 3,
+    id: 'evt_000001',
+    monthIndex: 2,
+    sequence: 1,
+    participants: [{ kind: 'contract', id: contractId }],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'public_command',
+    commandExecutionId: 'command_execution_1',
+    type: 'contract_settled',
+    payload: {
+      contractId,
+      outcome,
+      amount: 25,
+      resourceId: 'shinobi-m3:resource-currency',
+      sourceAccountId: 'account_escrow',
+      destinationAccountId: 'account_reward',
+    },
+  } as unknown as NonNullable<M3ArchivedContractFacts['terminalSettlement']>;
+}
+
+describe('M3 contract independent-review regressions', () => {
+  it('uses the frozen ACTIVE_CONTRACT_CAP code exactly when 48 active contracts exist', () => {
+    const state = createM3World({ seed: 'm3-contract-review-cap' });
+    const actorId = state.politics.controlledCharacterId;
+    const source = state.economy.accounts.find((account) => account.kind === 'settlement'
+      && account.settlementId === 'shinobi-m3:settlement-s1'
+      && account.resourceId === 'shinobi-m3:resource-currency');
+    expect(actorId).not.toBeNull();
+    expect(source).toBeDefined();
+    if (!actorId || !source) return;
+    fc.assert(fc.property(fc.integer({ min: 48, max: 60 }), (count) => {
+      const result = createContract({
+        state: {
+          ...state,
+          contracts: Array.from({ length: count }, (_, index) => ({ ...contract(), contractId: `contract_cap_${index}` })),
+        },
+        commandId: 'command_review_cap',
+        commandExecutionId: 'command_execution_review_cap',
+        actingCharacterId: actorId,
+        issuerAccountId: source.accountId,
+        objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' },
+        deadlineMonthIndex: 5,
+        monthIndex: 0,
+        rewardResourceId: 'shinobi-m3:resource-currency',
+        rewardQuantity: 4,
+      });
+      expect(result).toEqual({ ok: false, code: 'ACTIVE_CONTRACT_CAP' });
+    }));
+    expect(createContract({
+      state: {
+        ...state,
+        contracts: Array.from({ length: 47 }, (_, index) => ({ ...contract(), contractId: `contract_cap_${index}` })),
+      },
+      commandId: 'command_review_cap_allowed',
+      commandExecutionId: 'command_execution_review_cap_allowed',
+      actingCharacterId: actorId,
+      issuerAccountId: source.accountId,
+      objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' },
+      deadlineMonthIndex: 5,
+      monthIndex: 0,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 4,
+    }).ok).toBe(true);
+  });
+
+  it('rejects an issuer accepting their own contract', () => {
+    fc.assert(fc.property(fc.constant(null), () => {
+      const result = acceptContract({
+        contract: contract({ kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' }),
+        recipientCharacterId: actor('actor_issuer'),
+        authorizedRewardAccountIds: ['account_reward'],
+        recipientGoalCount: 0,
+        recipientLocationId: 'shinobi-m3:province-p1',
+      });
+      expect(result).toEqual({ ok: false, code: 'INVALID_RECIPIENT' });
+    }));
+  });
+
+  it('enforces the controlled recipient goal cap and exposes the at-target completion seam', () => {
+    const reach = contract({ kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' });
+    fc.assert(fc.property(fc.integer({ min: 8, max: 20 }), (goalCount) => {
+      const result = acceptContract({
+        contract: reach,
+        recipientCharacterId: actor('actor_recipient'),
+        authorizedRewardAccountIds: ['account_reward'],
+        recipientGoalCount: goalCount,
+        recipientLocationId: 'shinobi-m3:province-p1',
+      });
+      expect(result).toEqual({ ok: false, code: 'GOAL_CAPACITY' });
+    }));
+
+    const atTarget = acceptContract({
+      contract: reach,
+      recipientCharacterId: actor('actor_recipient'),
+      authorizedRewardAccountIds: ['account_reward'],
+      recipientGoalCount: 7,
+      recipientLocationId: 'shinobi-m3:province-p2',
+    });
+    expect(atTarget.ok).toBe(true);
+    if (!atTarget.ok) return;
+    expect(atTarget.atTarget).toBe(true);
+    expect(atTarget.goalCompletionRequest).toEqual({
+      kind: 'complete_contract_goal',
+      contractId: reach.contractId,
+      actorId: actor('actor_recipient'),
+    });
+  });
+
+  it('forbids completion after the inclusive deadline while allowing completion through it', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 1_000 }), (monthOffset) => {
+      const travel = acceptedTravelContract({ deadlineMonthIndex: 10 });
+      const late = settleContract({
+        contract: travel,
+        outcome: 'completed',
+        monthIndex: 10 + monthOffset,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      });
+      expect(late).toEqual({ ok: false, code: 'CONTRACT_EXPIRED' });
+    }));
+    expect(settleContract({
+      contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+      outcome: 'completed',
+      monthIndex: 10,
+      expectedRevision: 4,
+      archiveFacts: facts(),
+    })).toMatchObject({ ok: true, settlement: { outcome: 'completed' } });
+  });
+
+  it('rejects delivery by anyone except the accepted recipient and after the deadline', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 1_000 }), (monthOffset) => {
+      const base = {
+        contract: acceptedDeliveryContract({ deadlineMonthIndex: 10 }),
+        contractId: 'contract_test',
+        sourceAccountId: 'account_source',
+        destinationAccountId: 'account_destination',
+        resourceId: 'shinobi-m3:resource-food' as const,
+        requested: 1,
+        deliveryId: 'delivery_review_intent',
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      };
+      expect(prepareContractDelivery({
+        ...base,
+        actingCharacterId: actor('actor_other'),
+        monthIndex: 4,
+      })).toEqual({ ok: false, code: 'CONTRACT_NOT_DELIVERABLE' });
+      expect(prepareContractDelivery({
+        ...base,
+        actingCharacterId: actor('actor_recipient'),
+        monthIndex: 10 + monthOffset,
+      })).toEqual({ ok: false, code: 'CONTRACT_EXPIRED' });
+    }));
+  });
+
+  it('treats the next month after the deadline as expired for NPC delivery feasibility', () => {
+    const candidate = {
+      characterId: actor('actor_delivery'),
+      living: true,
+      controlled: false,
+      idle: false,
+      goalCount: 0,
+      hasOtherTravelContract: false,
+      canReachByDeadline: true,
+      authorizedAccountIds: ['account_stock'],
+      rewardAccountIds: ['account_reward'],
+      sourceAccounts: [{ accountId: 'account_stock', resourceId: 'shinobi-m3:resource-food' as const, balance: 100 }],
+    };
+    fc.assert(fc.property(fc.integer({ min: 1, max: 1_000 }), (monthOffset) => {
+      expect(selectNpcContractCandidate({
+        objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 7, destinationAccountId: 'account_destination' },
+        monthIndex: 10 + monthOffset,
+        deadlineMonthIndex: 10,
+        candidates: [candidate],
+      })).toBeNull();
+    }));
+    expect(selectNpcContractCandidate({
+      objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 7, destinationAccountId: 'account_destination' },
+      monthIndex: 10,
+      deadlineMonthIndex: 10,
+      candidates: [candidate],
+    })).not.toBeNull();
+  });
+
+  it('validates the full month-index range in create, settle and expire', () => {
+    const state = createM3World({ seed: 'm3-contract-review-month' });
+    const actorId = state.politics.controlledCharacterId;
+    const source = state.economy.accounts.find((account) => account.kind === 'settlement'
+      && account.settlementId === 'shinobi-m3:settlement-s1'
+      && account.resourceId === 'shinobi-m3:resource-currency');
+    expect(actorId).not.toBeNull();
+    expect(source).toBeDefined();
+    if (!actorId || !source) return;
+    fc.assert(fc.property(fc.integer({ min: 1, max: 1_000 }), (monthOffset) => {
+      const outOfRange = MAX_MONTH_INDEX + monthOffset;
+      expect(createContract({
+        state,
+        commandId: 'command_review_month',
+        commandExecutionId: 'command_execution_review_month',
+        actingCharacterId: actorId,
+        issuerAccountId: source.accountId,
+        objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' },
+        deadlineMonthIndex: outOfRange,
+        monthIndex: outOfRange,
+        rewardResourceId: 'shinobi-m3:resource-currency',
+        rewardQuantity: 4,
+      })).toEqual({ ok: false, code: 'INVALID_CONTRACT' });
+      expect(settleContract({
+        contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+        outcome: 'completed',
+        monthIndex: outOfRange,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      })).toEqual({ ok: false, code: 'INVALID_MONTH' });
+      expect(expireContracts({
+        contracts: [{ ...contract(), deadlineMonthIndex: 10 }],
+        monthIndex: outOfRange,
+        expectedRevision: 4,
+        archiveFactsByContractId: { contract_test: facts() },
+      })).toEqual({ ok: false, code: 'INVALID_MONTH' });
+    }));
+  });
+
+  it('reconciles delivery progress to the economy owner actual transfer effect', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 99 }), (actualTransferred) => {
+      const deliveryContract = acceptedDeliveryContract();
+      const prepared = prepareContractDelivery({
+        contract: deliveryContract,
+        contractId: deliveryContract.contractId,
+        actingCharacterId: actor('actor_recipient'),
+        sourceAccountId: 'account_source',
+        destinationAccountId: 'account_destination',
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 100,
+        deliveryId: 'delivery_review_partial',
+        monthIndex: 4,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      });
+      expect(prepared.ok).toBe(true);
+      if (!prepared.ok || !prepared.prepared) return;
+      const applied = applyContractDeliveryEffect({
+        prepared: prepared.prepared,
+        effect: {
+          kind: 'contract_delivery',
+          contractId: deliveryContract.contractId,
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          requested: 100,
+          transferred: actualTransferred,
+          shortfall: 100 - actualTransferred,
+        },
+        monthIndex: 4,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      });
+      expect(applied.ok).toBe(true);
+      if (!applied.ok) return;
+      expect(applied.progress.cumulativeDelivered).toBe(actualTransferred);
+      expect(applied.contract?.deliveredQuantity).toBe(actualTransferred);
+      expect(applied.settlement).toBeNull();
+    }));
+  });
+
+  it('never completes escrow while delivery progress is below the objective quantity', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 99 }), (delivered) => {
+      expect(settleContract({
+        contract: { ...acceptedDeliveryContract(), deliveredQuantity: delivered },
+        outcome: 'completed',
+        monthIndex: 4,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      })).toEqual({ ok: false, code: 'CONTRACT_NOT_DELIVERABLE' });
+    }));
+  });
+
+  it('returns typed interruption operations and the ordered terminal emission plan', () => {
+    const result = settleContract({
+      contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+      outcome: 'failed',
+      monthIndex: 11,
+      expectedRevision: 4,
+      archiveFacts: facts(),
+      boundActivity: {
+        activityId: 'activity_contract_001',
+        actorId: actor('actor_recipient'),
+        contractId: 'contract_test',
+      },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.activityInterruption).toEqual({
+      kind: 'interrupt_contract_activity',
+      contractId: 'contract_test',
+      activityId: 'activity_contract_001',
+      actorId: actor('actor_recipient'),
+      reason: 'CONTRACT_TERMINAL',
+    });
+    expect(result.emissions.map((emission) => `${emission.layer}:${emission.type}`)).toEqual([
+      'character:activity_interrupted',
+      'contract:contract_failed',
+      'contract:contract_settled',
+    ]);
+  });
+
+  it('orders cancellation and expiry interruption operations before the terminal and settled events', () => {
+    const cancelled = cancelContract({
+      contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+      actingCharacterId: actor('actor_issuer'),
+      monthIndex: 4,
+      expectedRevision: 4,
+      archiveFacts: facts(),
+      boundActivity: {
+        activityId: 'activity_cancel_001',
+        actorId: actor('actor_recipient'),
+        contractId: 'contract_test',
+      },
+    });
+    expect(cancelled.ok).toBe(true);
+    if (!cancelled.ok) return;
+    expect(cancelled.activityInterruption).toMatchObject({ kind: 'interrupt_contract_activity', reason: 'CONTRACT_TERMINAL' });
+    expect(cancelled.emissions.map((emission) => `${emission.layer}:${emission.type}`)).toEqual([
+      'character:activity_interrupted',
+      'contract:contract_cancelled',
+      'contract:contract_settled',
+    ]);
+
+    const expired = expireContracts({
+      contracts: [acceptedTravelContract({ deadlineMonthIndex: 10 })],
+      monthIndex: 11,
+      expectedRevision: 4,
+      archiveFactsByContractId: { contract_test: facts() },
+      boundActivitiesByContractId: {
+        contract_test: {
+          activityId: 'activity_expiry_001',
+          actorId: actor('actor_recipient'),
+          contractId: 'contract_test',
+        },
+      },
+    });
+    expect(expired.ok).toBe(true);
+    if (!expired.ok) return;
+    expect(expired.expired[0]?.activityInterruption).toMatchObject({
+      kind: 'interrupt_contract_activity',
+      activityId: 'activity_expiry_001',
+      reason: 'CONTRACT_TERMINAL',
+    });
+    expect(expired.expired[0]?.emissions.map((emission) => `${emission.layer}:${emission.type}`)).toEqual([
+      'character:activity_interrupted',
+      'contract:contract_failed',
+      'contract:contract_settled',
+    ]);
+  });
+
+  it('binds archive terminal and delivery facts to the requested contract ID', () => {
+    fc.assert(fc.property(fc.constantFrom('completed', 'failed', 'cancelled'), (outcome) => {
+      expect(settleContract({
+        contract: contract(),
+        outcome,
+        monthIndex: 3,
+        expectedRevision: 4,
+        archiveFacts: facts(terminalSettlementFact('contract_other', outcome)),
+      })).toEqual({ ok: false, code: 'ARCHIVE_FACTS_MISMATCH' });
+    }));
+
+    const receipt = {
+      eventFormatVersion: 3,
+      id: 'evt_000002',
+      monthIndex: 2,
+      sequence: 2,
+      participants: [{ kind: 'contract', id: 'contract_other' }, { kind: 'character', id: 'actor_recipient' }],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'public_command',
+      commandExecutionId: 'command_execution_1',
+      type: 'resources_transferred',
+      payload: {
+        sourceAccountId: 'account_source',
+        destinationAccountId: 'account_destination',
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 1,
+        transferred: 1,
+        shortfall: 0,
+        contractId: 'contract_other',
+        deliveryId: 'delivery_other',
+        receiptFingerprint: contractDeliveryFingerprint({
+          actingCharacterId: actor('actor_recipient'),
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          quantity: 1,
+        }),
+      },
+    } as unknown as NonNullable<M3ArchivedContractFacts['deliveryReceipt']>;
+    expect(prepareContractDelivery({
+      contract: acceptedDeliveryContract(),
+      contractId: 'contract_test',
+      actingCharacterId: actor('actor_recipient'),
+      sourceAccountId: 'account_source',
+      destinationAccountId: 'account_destination',
+      resourceId: 'shinobi-m3:resource-food',
+      requested: 1,
+      deliveryId: 'delivery_review_fact',
+      monthIndex: 4,
+      expectedRevision: 4,
+      archiveFacts: facts(null, receipt),
+    })).toEqual({ ok: false, code: 'ARCHIVE_FACTS_MISMATCH' });
   });
 });
