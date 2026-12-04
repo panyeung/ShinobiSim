@@ -255,8 +255,8 @@ describe('mountMapRenderer', () => {
     handle.resize(360, 640);
     const camera = cameraOf(device);
 
-    expect(camera.right).toBeGreaterThanOrEqual(9.55);
-    expect(camera.left).toBeLessThanOrEqual(-9.55);
+    expect(camera.right).toBeGreaterThanOrEqual(9.9);
+    expect(camera.left).toBeLessThanOrEqual(-9.9);
     for (const provinceIndex of [2, 6]) {
       const provinceId = projection.provinces[provinceIndex]!.provinceId;
       const object = handle.scene.entities.get(mapEntityKey('province', provinceId))!.object;
@@ -277,10 +277,16 @@ describe('mountMapRenderer', () => {
           handle.resize(width, height);
           expect(device.sizes.at(-1)).toEqual({ width, height, updateStyle: true });
           const camera = cameraOf(device);
-          expect(camera.right).toBeGreaterThanOrEqual(9.55 - 1e-9);
-          expect(camera.left).toBeLessThanOrEqual(-9.55 + 1e-9);
+          expect(camera.right).toBeGreaterThanOrEqual(9.9 - 1e-9);
+          expect(camera.left).toBeLessThanOrEqual(-9.9 + 1e-9);
           expect(camera.top).toBeGreaterThanOrEqual(10.5);
           expect(camera.right).toBeCloseTo(camera.top * (width / height), 8);
+          for (const province of projection.provinces) {
+            const object = handle.scene.entities.get(mapEntityKey('province', province.provinceId))!.object;
+            const projected = object.position.clone().project(camera);
+            expect(Math.abs(projected.x)).toBeLessThanOrEqual(1);
+            expect(Math.abs(projected.y)).toBeLessThanOrEqual(1);
+          }
         },
       ),
       { seed: 20261204, numRuns: 64 },

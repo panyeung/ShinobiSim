@@ -152,7 +152,7 @@ tests use `FakeDevice`/`FakeCanvas` because Node has no WebGL2 context.
   test proving "no pointer listener without `onSelect`" says nothing about that production
   listener set.
 - WP-M3-UI-01 still decides whether to import the renderer statically or as a conditional
-  dynamic chunk. The measured 147,890-byte gzip addition is the input to that decision.
+  dynamic chunk. The measured 147,894-byte gzip addition is the input to that decision.
 - `ResizeObserver` drives host resizing; hosts without it keep the initial mount size plus
   explicit `resize()` calls. DPR changes are not re-applied after mount.
 - `CHANGELOG.md` and the shared design/test-plan files are outside this task's writable
