@@ -15,12 +15,10 @@ if (!appRoot) {
 const root: HTMLElement = appRoot;
 
 const store = openSaveStore();
-const app = new DiagnosticApp({
-  client: createEngineClient(),
-  store,
-  now: () => Date.now(),
-  worldLock: createWorldLock(navigator.locks),
+const createApp = (): DiagnosticApp => new DiagnosticApp({
+  client: createEngineClient(), store, now: () => Date.now(), worldLock: createWorldLock(navigator.locks),
 });
+let app = createApp();
 
 let m3Client: M3EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
@@ -99,6 +97,7 @@ function appendM3EntryControls(): void {
       window.localStorage.setItem('shinobi:m3-world', lastM3WorldId);
       mode = 'm3';
       disposeApp();
+      app = createApp();
       disposeApp = mountDiagnosticApp(root, app, buildM3ViewOptions());
       appendM3ModeControls();
       setEntryStatus(`M3 world ${lastM3WorldId} opened.`, 'good');
@@ -176,6 +175,7 @@ function buildM3ViewOptions(): M3ViewOptions {
 }
 
 function renderM2(): void {
+  app = createApp();
   disposeApp = mountDiagnosticApp(root, app);
   appendM3EntryControls();
 }

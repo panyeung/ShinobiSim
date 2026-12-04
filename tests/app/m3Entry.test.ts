@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -43,9 +44,12 @@ vi.mock('../../src/persistence/worldLock', () => ({
 
 vi.mock('../../src/app/diagnosticApp', () => ({
   DiagnosticApp: class {
+    disposed = false;
+
     constructor(private readonly options: { client: { close(): void } }) {}
 
     dispose(): void {
+      this.disposed = true;
       h.appDisposes += 1;
       this.options.client.close();
     }
@@ -226,6 +230,26 @@ describe('M3 browser entry', () => {
     expect(currentM3Client().load).toHaveBeenCalledWith('m3-saved-world');
     expect(storage.get('shinobi:m3-world')).toBe('m3-saved-world');
     expect(h.mountCalls.at(-1)!.m3).toBeDefined();
+  });
+
+  it('creates a fresh M2 app after every M3 round trip', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 3 }), async (roundTrips) => {
+      for (let index = 0; index < roundTrips; index += 1) {
+        const previousApp = h.mountCalls.at(-1)!.app as { disposed: boolean };
+        click(root, 'm3-create');
+        await flushMicrotasks();
+        const m3MountedApp = h.mountCalls.at(-1)!.app as { disposed: boolean };
+        expect(previousApp.disposed).toBe(true);
+        expect(m3MountedApp).not.toBe(previousApp);
+        expect(m3MountedApp.disposed).toBe(false);
+
+        click(root, 'm3-back');
+        await flushMicrotasks();
+        const returnedApp = h.mountCalls.at(-1)!.app as { disposed: boolean };
+        expect(returnedApp).not.toBe(m3MountedApp);
+        expect(returnedApp.disposed).toBe(false);
+      }
+    }), { seed: 20261204, numRuns: 20 });
   });
 
   it('reports a readable error when the M3 worker cannot create a world', async () => {
