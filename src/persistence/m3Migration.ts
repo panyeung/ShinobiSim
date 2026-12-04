@@ -237,7 +237,7 @@ export function migrateM2SourceToM3(
       settlements,
       accounts,
       ledgerCheckpoint: {
-        throughMonthIndex: null,
+        throughMonthIndex: month >= 2 ? month - 2 : null,
         throughSequence: 0,
         balancesByAccountId: Object.fromEntries(accounts.map((account) => [account.accountId, account.balance])),
       },

@@ -211,6 +211,55 @@ describe('M2 to M3 persistence migration', () => {
     ), { seed: 20261205, numRuns: 40, examples: [[0, 0]] });
   });
 
+  it('[M3-PER-01] aligns the migrated ledger checkpoint to the retention boundary', () => {
+    for (const month of [0, 1, 2, 3, 6]) {
+      const { registry, state } = m2World(`m3-migration-checkpoint-${month}`, month);
+      expect(state.clock.monthIndex).toBe(month);
+      const sourceBytes = JSON.stringify(state);
+      const migration = migrateM2SourceToM3(normalizeM2Source(state, state.events), registry);
+      expect(migration.state.economy.ledgerCheckpoint.throughMonthIndex).toBe(month >= 2 ? month - 2 : null);
+      expect(migration.state.economy.ledgerCheckpoint.throughSequence).toBe(0);
+      expect(migration.state.economy.ledger).toEqual([]);
+      expect(migration.state.economy.ledgerSequence).toBe(0);
+      expect(JSON.stringify(state)).toBe(sourceBytes);
+    }
+  });
+
+  it('[M3-PER-01] migrates a stored M2 archive advanced past month one', async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm3-migration-checkpoint-stored';
+    const { registry, state: source } = m2World('m3-migration-checkpoint-stored', 3);
+    expect(source.clock.monthIndex).toBe(3);
+    const m2 = openSaveStore({ indexedDB: factory, dbName });
+    await m2.save(source);
+    m2.close();
+    const before = await readRawRecord(factory, dbName, source.worldId);
+
+    const store = openM3SaveStore({ indexedDB: factory, dbName });
+    const result = await store.migrateStored(source.worldId, registry);
+    expect(result.alreadyMigrated).toBe(false);
+    expect(result.state.economy.ledgerCheckpoint.throughMonthIndex).toBe(1);
+    expect((await store.loadM3(result.worldId, registry)).status).toBe('loaded');
+    store.close();
+
+    expect(await readRawRecord(factory, dbName, source.worldId)).toEqual(before);
+  });
+
+  it('[M3-PER-01] fast-check: every generated migration month keeps a schema-valid checkpoint', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 6 }), (month) => {
+        const { registry, state } = m2World(`m3-migration-checkpoint-fc-${month}`, month);
+        expect(state.clock.monthIndex).toBe(month);
+        const migration = migrateM2SourceToM3(normalizeM2Source(state, state.events), registry);
+        expect(migration.state.economy.ledgerCheckpoint.throughMonthIndex).toBe(month >= 2 ? month - 2 : null);
+        expect(migration.state.economy.ledgerCheckpoint.throughSequence).toBe(0);
+        expect(migration.state.economy.ledger).toEqual([]);
+        expect(migration.state.economy.ledgerSequence).toBe(0);
+      }),
+      { seed: 20261206, numRuns: 6, examples: [[0], [1], [2], [6]] },
+    );
+  });
+
   it('[M3-PER-01] copies the complete M2 history and starts one observer-mode target', async () => {
     const factory = new IDBFactory();
     const dbName = 'm3-migrate-stored-m2';
