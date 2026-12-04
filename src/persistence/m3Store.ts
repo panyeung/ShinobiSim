@@ -13,7 +13,7 @@ import {
 } from './archive';
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
 import { hashWorldState } from '../simulation/core/state';
-import type { ContentRegistry } from '../simulation/core/registry';
+import { createM3MapRegistry, type ContentRegistry } from '../simulation/core/registry';
 import {
   M3_ENGINE_VERSION,
   M3_SCHEMA_VERSION,
@@ -384,7 +384,7 @@ function inspectM3Batches(header: M3ObjectiveArchiveHeaderV2, batchValues: reado
   return events;
 }
 
-function validateM3State(value: unknown, worldId: string, registry?: ContentRegistry): M3WorldState {
+function validateM3State(value: unknown, worldId: string, registry: ContentRegistry): M3WorldState {
   if (!isObject(value)) throw new ArchiveError('IMPORT_INVALID_FORMAT', 'M3 save envelope is invalid');
   if (
     value.format !== 'shinobi-chronicles-save'
@@ -402,8 +402,7 @@ function validateM3State(value: unknown, worldId: string, registry?: ContentRegi
   if (state.worldId !== worldId || state.engineVersion !== M3_ENGINE_VERSION || state.schemaVersion !== M3_SCHEMA_VERSION) {
     throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 save state identity does not match its record');
   }
-  if ((registry !== undefined && registry.manifest().hash !== state.content.hash)
-    || value.contentManifestHash !== state.content.hash) {
+  if (registry.manifest().hash !== state.content.hash || value.contentManifestHash !== state.content.hash) {
     throw new ArchiveError('IMPORT_INCOMPATIBLE', 'M3 save content manifest is not available in this build');
   }
   if (hashWorldState(state as unknown as Parameters<typeof hashWorldState>[0]) !== value.checksum) {
@@ -412,7 +411,7 @@ function validateM3State(value: unknown, worldId: string, registry?: ContentRegi
   return state;
 }
 
-function classifyM3Head(value: unknown, worldId: string, registry?: ContentRegistry): {
+function classifyM3Head(value: unknown, worldId: string, registry: ContentRegistry): {
   readonly state: M3WorldState;
   readonly checksum: string;
   readonly savedAtEpochMs: number;
@@ -437,13 +436,11 @@ function contentEntities(registry: ContentRegistry): readonly { kind: 'province'
   return registry.m3Map().provinceIds.map((id) => ({ kind: 'province' as const, id }));
 }
 
-function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEvent[], registry?: ContentRegistry): void {
+function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEvent[], registry: ContentRegistry): void {
   const header = headerFor(state);
   const summary = summarizeValidatedM3ArchiveMonth(header, events as never, state.clock.monthIndex, {
     state,
-    contentEntities: registry
-      ? contentEntities(registry)
-      : Object.keys(state.politics.provinceControlById).map((id) => ({ kind: 'province' as const, id })),
+    contentEntities: contentEntities(registry),
   });
   if (!summary.complete) throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 current month is not complete in the durable archive');
   if (summary.eventCount !== state.currentMonthEventCount || summary.birthCount !== state.currentMonthBirthCount) {
@@ -939,14 +936,15 @@ class IndexedDbM3SaveStore {
     if (!isObject(snapshot.head) || !isObject(snapshot.head.archive)) {
       throw new ArchiveError('IMPORT_INVALID_STATE', 'Stored M3 head is malformed');
     }
-    const loaded = classifyM3Head(snapshot.head, worldId);
+    const registry = createM3MapRegistry();
+    const loaded = classifyM3Head(snapshot.head, worldId, registry);
     if (loaded.state.revision !== expectedRevision) {
       throw new M3SaveConflictError(expectedRevision, loaded.state.revision);
     }
     const header = validateHeaderAgainstState(snapshot.header, loaded.state);
     const events = inspectM3Batches(header, snapshot.batches);
     const validated = assertM3HistoryValid(loaded.state, events);
-    reconcileCurrentMonth(loaded.state, validated);
+    reconcileCurrentMonth(loaded.state, validated, registry);
     const contractEvents = validated.filter((event) => event.sequence >= loaded.state.contractFactsStartSequence
       && 'eventFormatVersion' in event && event.eventFormatVersion === 3);
     const terminalSettlements = contractEvents.filter((event) => event.type === 'contract_settled'
