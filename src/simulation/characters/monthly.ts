@@ -225,9 +225,18 @@ function completeM3BoundTravel(
   }));
   state.activities = state.activities.filter((item) => item.activityId !== activity.activityId);
   character.activeActivityId = null;
-  goal.status = 'completed';
-  character.goalIds = character.goalIds.filter((id) => id !== goal.goalId);
+  emit(m1Event(state, character, 'goal_cycle_completed', completeM3BoundGoalCycle(state, character, goal, content)));
+}
 
+export function completeM3BoundGoalCycle(
+  state: { readonly clock: { readonly monthIndex: number }; goals: Array<Goal | M3ReachProvinceGoal>; characters: Character[] },
+  character: Character,
+  goal: M3ReachProvinceGoal,
+  content: M1Content,
+): { characterId: string; templateGoalId: string; completedGoalId: string; nextGoalId: string; cycleIndex: number } {
+  goal.status = 'completed';
+  goal.progress = 1;
+  character.goalIds = character.goalIds.filter((id) => id !== goal.goalId);
   const replacement = state.goals
     .filter((item): item is ImproveSkillGoal => item.actorId === character.characterId
       && item.status === 'open' && item.kind === 'improve_skill')
@@ -237,13 +246,13 @@ function completeM3BoundTravel(
   const nextGoal = nextGoalFrom(replacement, nextGoalId, character, content, state.clock.monthIndex);
   state.goals.push(nextGoal);
   character.goalIds.push(nextGoalId);
-  emit(m1Event(state, character, 'goal_cycle_completed', {
+  return {
     characterId: character.characterId,
     templateGoalId: goal.templateGoalId,
     completedGoalId: goal.goalId,
     nextGoalId,
     cycleIndex: goal.cycleIndex,
-  }));
+  };
 }
 
 /** Applies the inherited M2 mortality and death-cleanup pass. */
