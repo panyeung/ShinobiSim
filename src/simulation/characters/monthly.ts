@@ -11,11 +11,14 @@ import {
   type ActorId,
   type WorldEvent,
   type WorldState,
+  type M3WorldState,
 } from '../core/types';
 
 type Goal = WorldState['goals'][number];
 type Character = WorldState['characters'][number];
 type Activity = WorldState['activities'][number];
+type M3ReachProvinceGoal = Extract<M3WorldState['goals'][number], { kind: 'reach_province' }>;
+type M3BoundTravelActivity = Extract<M3WorldState['activities'][number], { contractId: string }>;
 type EventInput = WorldEvent extends infer Event
   ? Event extends { id: string; sequence: number }
     ? Omit<Event, 'id' | 'sequence'>
@@ -23,6 +26,30 @@ type EventInput = WorldEvent extends infer Event
   : never;
 type Emit = (event: EventInput) => WorldEvent;
 type DecisionEvidence = NonNullable<Character['lastDecision']>;
+
+export type MonthlyEventInput = EventInput;
+export type MonthlyEventEmitter = Emit;
+
+export interface M1MortalityHooks {
+  readonly beforeCharacterDied?: (input: {
+    readonly characterId: ActorId;
+    readonly dyingCharacterIds: ReadonlySet<ActorId>;
+    readonly boundActivityIds: readonly string[];
+    readonly boundGoalIds: readonly string[];
+    readonly wasFocused: boolean;
+  }) => {
+    readonly endedActivityIds?: readonly string[];
+    readonly cancelledGoalIds?: readonly string[];
+    readonly causalRefs?: readonly string[];
+  } | void;
+  readonly afterCharacterDied?: (input: {
+    readonly characterId: ActorId;
+    readonly dyingCharacterIds: ReadonlySet<ActorId>;
+    readonly deathEventId: string;
+    readonly wasFocused: boolean;
+    readonly successorCharacterId: ActorId | null;
+  }) => void;
+}
 
 const GOAL_WEIGHTS = [4500, 1500, 2500, 1500] as const;
 const ACTION_WEIGHTS = [5000, 2500, 1000, 1500] as const;
@@ -45,13 +72,31 @@ type StagedTeachingCompletion = {
   finalProgress: WorldEvent;
 };
 
-type StagedCompletion = StagedM1Completion | StagedTeachingCompletion;
+type StagedM3TravelCompletion = {
+  kind: 'm3-travel';
+  character: Character;
+  activity: M3BoundTravelActivity;
+  goal: M3ReachProvinceGoal;
+};
+
+type StagedCompletion = StagedM1Completion | StagedTeachingCompletion | StagedM3TravelCompletion;
 
 export function progressM1Month(
   state: WorldState,
   content: M1Content,
   streams: RngStreams,
   idleAtStart: ReadonlySet<ActorId>,
+  emit: Emit,
+): void {
+  progressM1Activities(state, content, emit);
+  resolveM1Mortality(state, streams, content.m2Rules, emit);
+  runM1IdleDecisions(state, content, streams, idleAtStart, emit);
+}
+
+/** Applies inherited M1 progress, completion effects and goal wait updates. */
+export function progressM1Activities(
+  state: WorldState,
+  content: M1Content,
   emit: Emit,
 ): void {
   const actors = [...state.characters].sort((a, b) => compareStableIds(a.characterId, b.characterId));
@@ -79,6 +124,14 @@ export function progressM1Month(
       progressedGoalIds.add(activity.goalId);
       continue;
     }
+    if ('contractId' in activity) {
+      const boundActivity = activity as unknown as M3BoundTravelActivity;
+      const goal = state.goals.find((item) => item.goalId === activity.goalId) as M3ReachProvinceGoal | undefined;
+      const progress = progressM3BoundTravel(state, character, boundActivity, goal, routeById, emit);
+      if (progress.progressed) progressedGoalIds.add(activity.goalId);
+      if (progress.completion) completions.push(progress.completion);
+      continue;
+    }
     const progress = progressTravel(state, character, activity, routeById, emit);
     if (progress.progressed) progressedGoalIds.add(activity.goalId);
     if (progress.completion) completions.push(progress.completion);
@@ -87,6 +140,8 @@ export function progressM1Month(
   for (const completion of completions) {
     if (completion.kind === 'teach') {
       completeTeaching(state, content, completion, emit);
+    } else if (completion.kind === 'm3-travel') {
+      completeM3BoundTravel(state, content, completion, emit);
     } else {
       completeIfReady(state, content, completion.character, completion.activity, completion.goal, emit);
     }
@@ -98,6 +153,7 @@ export function progressM1Month(
   for (const character of actors) {
     for (const goal of state.goals) {
       if (goal.actorId !== character.characterId || goal.status !== 'open') continue;
+      if ('contractId' in goal) continue;
       if (!existingGoalIds.has(goal.goalId) || progressedGoalIds.has(goal.goalId)) continue;
       if (!isGoalFeasible(goal, character, content)) {
         goal.waitMonths = 0;
@@ -107,15 +163,116 @@ export function progressM1Month(
     }
   }
 
-  // Mortality runs after this month's activity progress and completion effects
-  // so earned progress and completed courses are retained.
-  applyMortality(state, streams, rules, emit);
+}
 
+function progressM3BoundTravel(
+  state: WorldState,
+  character: Character,
+  activity: M3BoundTravelActivity,
+  goal: M3ReachProvinceGoal | undefined,
+  routeById: ReadonlyMap<string, M1RouteEdge>,
+  emit: Emit,
+): { progressed: boolean; completion: StagedM3TravelCompletion | null } {
+  const edgeId = activity.edgeIds[activity.currentLegIndex];
+  const edge = edgeId ? routeById.get(edgeId) : undefined;
+  if (!goal || goal.kind !== 'reach_province' || goal.contractId !== activity.contractId
+    || goal.status !== 'open' || goal.actorId !== character.characterId
+    || goal.targetProvinceId !== activity.targetId || !edge || edge.fromLocationId !== character.locationId) {
+    throw new Error('INVALID_BOUND_TRAVEL_ACTIVITY');
+  }
+  activity.progress += 1;
+  activity.remainingMonths -= 1;
+  activity.currentLegRemaining -= 1;
+  if (activity.currentLegRemaining > 0) return { progressed: false, completion: null };
+
+  const fromLocationId = character.locationId;
+  character.locationId = edge.toLocationId;
+  emit(m1Event(state, character, 'travel_edge_arrived', {
+    characterId: character.characterId,
+    activityId: activity.activityId,
+    edgeId: edge.edgeId,
+    fromLocationId,
+    toLocationId: edge.toLocationId,
+  }));
+  goal.waitMonths = 0;
+  if (activity.currentLegIndex + 1 < activity.edgeIds.length) {
+    activity.currentLegIndex += 1;
+    const nextEdge = routeById.get(activity.edgeIds[activity.currentLegIndex]!);
+    if (!nextEdge) throw new Error('INVALID_BOUND_TRAVEL_ACTIVITY');
+    activity.currentLegRemaining = nextEdge.durationMonths;
+    return { progressed: true, completion: null };
+  }
+  goal.progress = 1;
+  return {
+    progressed: true,
+    completion: { kind: 'm3-travel', character, activity, goal },
+  };
+}
+
+function completeM3BoundTravel(
+  state: WorldState,
+  content: M1Content,
+  completion: StagedM3TravelCompletion,
+  emit: Emit,
+): void {
+  const { character, activity, goal } = completion;
+  activity.remainingMonths = 0;
+  emit(m1Event(state, character, 'activity_completed', {
+    characterId: character.characterId,
+    activityId: activity.activityId,
+    goalId: goal.goalId,
+    outcome: 'completed',
+  }));
+  state.activities = state.activities.filter((item) => item.activityId !== activity.activityId);
+  character.activeActivityId = null;
+  goal.status = 'completed';
+  character.goalIds = character.goalIds.filter((id) => id !== goal.goalId);
+
+  const replacement = state.goals
+    .filter((item): item is ImproveSkillGoal => item.actorId === character.characterId
+      && item.status === 'open' && item.kind === 'improve_skill')
+    .sort((left, right) => compareStableIds(left.goalId, right.goalId))[0];
+  if (!replacement) throw new Error('BOUND_TRAVEL_REPLACEMENT_GOAL_UNAVAILABLE');
+  const nextGoalId = deriveStableId('goal', `${character.characterId}|${replacement.templateGoalId}|${replacement.cycleIndex + 1}`);
+  const nextGoal = nextGoalFrom(replacement, nextGoalId, character, content, state.clock.monthIndex);
+  state.goals.push(nextGoal);
+  character.goalIds.push(nextGoalId);
+  emit(m1Event(state, character, 'goal_cycle_completed', {
+    characterId: character.characterId,
+    templateGoalId: goal.templateGoalId,
+    completedGoalId: goal.goalId,
+    nextGoalId,
+    cycleIndex: goal.cycleIndex,
+  }));
+}
+
+/** Applies the inherited M2 mortality and death-cleanup pass. */
+export function resolveM1Mortality(
+  state: WorldState,
+  streams: RngStreams,
+  rules: M2Rules,
+  emit: Emit,
+  hooks: M1MortalityHooks = {},
+): void {
+  applyMortality(state, streams, rules, emit, hooks);
+}
+
+/** Applies the inherited idle-at-month-start selector after all earlier phases. */
+export function runM1IdleDecisions(
+  state: WorldState,
+  content: M1Content,
+  streams: RngStreams,
+  idleAtStart: ReadonlySet<ActorId>,
+  emit: Emit,
+  options: { readonly allowTravelStarts?: boolean } = {},
+): void {
+  const allowTravelStarts = options.allowTravelStarts ?? true;
+  const actors = [...state.characters].sort((a, b) => compareStableIds(a.characterId, b.characterId));
   for (const character of actors) {
     if (character.status !== 'living') continue;
     if (!idleAtStart.has(character.characterId)) continue;
     if (state.activities.some((activity) => activity.actorId === character.characterId)) continue;
-    chooseAndStart(state, content, character, streams, emit);
+    chooseAndStart(state, content, character, streams, emit, allowTravelStarts);
   }
 }
 
@@ -547,7 +704,14 @@ function nextGoalFrom(goal: Goal, goalId: string, character: Character, content:
 }
 
 type Candidate = { goal: Goal; actions: Array<{ kind: 'train' | 'travel'; targetId: string; duration: number; edgeIds: string[]; progressDelta: number; remainingGoal: number }> };
-function chooseAndStart(state: WorldState, content: M1Content, character: Character, streams: RngStreams, emit: Emit): void {
+function chooseAndStart(
+  state: WorldState,
+  content: M1Content,
+  character: Character,
+  streams: RngStreams,
+  emit: Emit,
+  allowTravelStarts = true,
+): void {
   const candidates: Candidate[] = [];
   const reasonCodes = new Set<DecisionEvidence['reasonCodes'][number]>();
   for (const goal of state.goals.filter((item) => item.actorId === character.characterId && item.status === 'open').sort((a, b) => compareStableIds(a.goalId, b.goalId))) {
@@ -558,6 +722,7 @@ function chooseAndStart(state: WorldState, content: M1Content, character: Charac
       candidates.push({ goal, actions: [{ kind: 'train', targetId: goal.targetId, duration: 1, edgeIds: [], progressDelta: delta, remainingGoal: goal.targetXP - goal.progress }] });
       continue;
     }
+    if (!allowTravelStarts) continue;
     if (goal.targetId === character.locationId) { reasonCodes.add('ALREADY_AT_TARGET'); continue; }
     const route = findRoute(content.routeEdges, character.locationId, goal.targetId);
     if (route.status !== 'found') { reasonCodes.add(route.reason); continue; }
@@ -666,7 +831,13 @@ function mortalityHazardBP(ageMonths: number, rules: M2Rules): number {
  * zero-hazard months. Deaths are collected before cleanup so succession can
  * never settle on a character this month's cleanup also kills.
  */
-function applyMortality(state: WorldState, streams: RngStreams, rules: M2Rules, emit: Emit): void {
+function applyMortality(
+  state: WorldState,
+  streams: RngStreams,
+  rules: M2Rules,
+  emit: Emit,
+  hooks: M1MortalityHooks,
+): void {
   const living = [...state.characters]
     .filter((character) => character.status === 'living')
     .sort((left, right) => compareStableIds(left.characterId, right.characterId));
@@ -681,9 +852,22 @@ function applyMortality(state: WorldState, streams: RngStreams, rules: M2Rules, 
   for (const character of dying) {
     const wasFocused = state.focusCharacterId === character.characterId;
     const successor = wasFocused ? selectSuccessor(state, character.characterId, dyingIds) : null;
+    const deathExtras = hooks.beforeCharacterDied?.({
+      characterId: character.characterId,
+      dyingCharacterIds: dyingIds,
+      boundActivityIds: state.activities
+        .filter((activity) => activity.actorId === character.characterId && 'contractId' in activity)
+        .map((activity) => activity.activityId)
+        .sort(compareStableIds),
+      boundGoalIds: state.goals
+        .filter((goal) => goal.actorId === character.characterId && goal.status === 'open' && 'contractId' in goal)
+        .map((goal) => goal.goalId)
+        .sort(compareStableIds),
+      wasFocused,
+    });
     const partnerIds: string[] = [];
-    const endedActivityIds: string[] = [];
-    const interruptionEventIds: string[] = [];
+    const endedActivityIds = [...(deathExtras?.endedActivityIds ?? [])];
+    const interruptionEventIds = [...(deathExtras?.causalRefs ?? [])];
 
     for (const activity of [...state.activities]) {
       if (activity.kind === 'teach') {
@@ -734,6 +918,8 @@ function applyMortality(state: WorldState, streams: RngStreams, rules: M2Rules, 
     const cancelledGoalIds = state.goals
       .filter((goal) => goal.actorId === character.characterId && goal.status === 'open')
       .map((goal) => goal.goalId)
+      .concat(deathExtras?.cancelledGoalIds ?? [])
+      .filter((goalId, index, ids) => ids.indexOf(goalId) === index)
       .sort(compareStableIds);
     for (const goal of state.goals) {
       if (goal.actorId === character.characterId && goal.status === 'open') goal.status = 'cancelled';
@@ -754,18 +940,25 @@ function applyMortality(state: WorldState, streams: RngStreams, rules: M2Rules, 
       monthIndex: state.clock.monthIndex,
       type: 'character_died',
       participants: deathParticipants,
-      causalRefs: [...interruptionEventIds].sort(compareStableIds),
+      causalRefs: [...new Set(interruptionEventIds)].sort(compareStableIds),
       visibility: 'objective',
       payload: {
         characterId: character.characterId,
         deathMonthIndex: state.clock.monthIndex,
         cause: 'age',
         cancelledGoalIds,
-        endedActivityIds: [...endedActivityIds].sort(compareStableIds),
+        endedActivityIds: [...new Set(endedActivityIds)].sort(compareStableIds),
         wasFocused,
       },
     } as unknown as EventInput);
     recordEventMemories(state, deathEvent, deathParticipants, DEATH_SALIENCE);
+    hooks.afterCharacterDied?.({
+      characterId: character.characterId,
+      dyingCharacterIds: dyingIds,
+      deathEventId: deathEvent.id,
+      wasFocused,
+      successorCharacterId: successor?.characterId ?? null,
+    });
 
     if (wasFocused) {
       state.focusCharacterId = successor?.characterId ?? null;
