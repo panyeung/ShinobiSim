@@ -12,7 +12,9 @@
 - The first advance changed S6 food from 18 to 16: monthly production/consumption netted -3 and the NPC delivery added 1. By month 4, S6 food was 7 after three further months at the approved -3 net rate.
 - The travel route completed and settled; the delivery contract completed during its acceptance month. A recipient attempting to accept its own issued contract was disabled with the self-acceptance reason.
 - Returning to M2 and opening the same M3 world again restored the saved revision and balances.
-- This was an automated browser playthrough, not a director or human acceptance. It verified the permit-aware UI and issuer self-acceptance denial, but did not submit a debit command as an unauthorized office. The Computer Use native pipe was unavailable, so no manual GUI takeover was possible.
+- This first automated browser playthrough verified the permit-aware UI and issuer self-acceptance denial. A supplemental browser run below exercised unauthorized-account rejection. These are automated browser checks, not director or human acceptance; no manual GUI takeover was performed.
+
+- Supplemental authority probe: world `world_94eed1676dc8`, controlled actor `character_5aaf90117710`; only S1 accounts appeared in both issuer and debit-source selectors. A DOM-injected S2 account reached the engine and was rejected with `OFFICE_PERMISSION_DENIED`; revision remained 0, contracts stayed empty and account balances were unchanged. Chrome had WebGL2 enabled and reported no page or console errors. This is automated browser evidence, not human/director acceptance.
 
 ## Screenshots
 
@@ -21,6 +23,7 @@
 3. [NPC delivery and travel started](03-m3-npc-delivery-and-travel-start.png)
 4. [Travel settled and resources updated](04-m3-travel-settled-resources.png)
 5. [World reopened from storage](05-m3-reopened.png)
+6. [Unauthorized issuer account rejected](06-m3-unauthorized-account-rejected.png)
 
 The M2 diagnostic panel remains visible above the M3 view while M3 is open and shows its unloaded state. The M3 view, map canvas and accessible map list below it are the active playtest surface.
 
