@@ -10,8 +10,10 @@ import {
   Mesh,
   MeshBasicMaterial,
   OrthographicCamera,
+  Raycaster,
   Scene,
   SphereGeometry,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -28,7 +30,9 @@ import type { M3MapProjection } from '../simulation/core/queries';
  * The handle exposes `scene` plus `update(projection)`, `resize(width, height)`
  * and `dispose()`. `null` means the DOM app must keep its accessible fallback
  * because WebGL2 is unavailable. The renderer only reads the frozen
- * `M3MapProjection`; it never mutates simulation state and emits no actions.
+ * `M3MapProjection`; it never mutates simulation state. When `onSelect` is
+ * supplied, one `pointerdown` listener raycasts the canvas and reports a
+ * stable kind/id; the caller routes that through the query/command boundary.
  */
 export interface MapRendererHandle {
   readonly scene: MapScene;
@@ -39,12 +43,22 @@ export interface MapRendererHandle {
 
 export type MapRendererUnavailableReason = 'WEBGL2_UNAVAILABLE';
 
+/** A display-only pointer hit. The caller decides which query or command follows. */
+export type MapSelectableKind = 'province' | 'settlement' | 'character';
+
+export interface MapSelection {
+  readonly kind: MapSelectableKind;
+  readonly entityId: string;
+}
+
 export interface MapRendererOptions {
   /** Test seam; defaults to `host.ownerDocument.createElement('canvas')`. */
   readonly createCanvas?: () => HTMLCanvasElement;
   /** Test seam; defaults to a WebGL2 `WebGLRenderer`, or `null` when unavailable. */
   readonly createDevice?: (canvas: HTMLCanvasElement) => MapRenderDevice | null;
   readonly onUnavailable?: (reason: MapRendererUnavailableReason) => void;
+  /** Receives a stable map hit, or `null` when a pointerdown misses every map entity. */
+  readonly onSelect?: (selection: MapSelection | null) => void;
   readonly pixelRatio?: number;
 }
 
@@ -53,6 +67,8 @@ export interface MapRenderDevice {
   setSize(width: number, height: number, updateStyle?: boolean): void;
   setPixelRatio?(value: number): void;
   render(scene: Scene, camera: Camera): void;
+  /** `WebGLRenderer.forceContextLoss`; releases the GPU context deterministically. */
+  forceContextLoss?(): void;
   dispose(): void;
 }
 
@@ -90,6 +106,7 @@ const PROVINCE_RADIUS = 7;
 const SETTLEMENT_RADIUS = 1.55;
 const CHARACTER_RADIUS = 2.55;
 const VIEW_HALF_HEIGHT = 10.5;
+const CONTENT_RADIUS = PROVINCE_RADIUS + CHARACTER_RADIUS + 0.35;
 const ROUTE_Y = 0.035;
 
 const NEUTRAL_PROVINCE_COLOR = 0x38424e;
@@ -147,6 +164,26 @@ function populationScale(population: number): number {
 
 function finitePopulation(population: number): number {
   return Number.isFinite(population) ? population : 1_000;
+}
+
+function normalizeDimension(value: number): number {
+  return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
+}
+
+/**
+ * Fits the orthographic frustum so the full map content radius stays visible.
+ * The ground plane maps directly to screen X, so narrow/tall viewports must
+ * grow the vertical half-height to keep the horizontal half-width at or above
+ * `CONTENT_RADIUS`.
+ */
+function fitCamera(camera: OrthographicCamera, width: number, height: number): void {
+  const aspect = width / height;
+  const halfHeight = Math.max(VIEW_HALF_HEIGHT, CONTENT_RADIUS / aspect);
+  camera.left = -halfHeight * aspect;
+  camera.right = halfHeight * aspect;
+  camera.top = halfHeight;
+  camera.bottom = -halfHeight;
+  camera.updateProjectionMatrix();
 }
 
 function provincePositions(provinces: M3MapProjection['provinces']): Map<string, PlanarPoint> {
@@ -506,8 +543,7 @@ export function mountMapRenderer(
   device.setPixelRatio?.(options.pixelRatio ?? defaultPixelRatio());
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.display = 'block';
-  canvas.style.width = '100%';
-  canvas.style.height = '100%';
+  canvas.style.pointerEvents = options.onSelect ? 'auto' : 'none';
   host.appendChild(canvas);
 
   const scene = buildMapScene(projection);
@@ -518,27 +554,55 @@ export function mountMapRenderer(
   camera.lookAt(0, 0, 0);
   camera.near = 0.1;
   camera.far = 100;
+  camera.updateMatrixWorld();
 
   let disposed = false;
 
   const render = (): void => {
     if (disposed) return;
+    threeScene.updateMatrixWorld(true);
     device.render(threeScene, camera);
   };
 
   const resize = (width: number, height: number): void => {
     if (disposed) return;
-    const safeWidth = Math.max(1, Math.floor(width));
-    const safeHeight = Math.max(1, Math.floor(height));
-    const aspect = safeWidth / safeHeight;
-    camera.left = -VIEW_HALF_HEIGHT * aspect;
-    camera.right = VIEW_HALF_HEIGHT * aspect;
-    camera.top = VIEW_HALF_HEIGHT;
-    camera.bottom = -VIEW_HALF_HEIGHT;
-    camera.updateProjectionMatrix();
+    const safeWidth = normalizeDimension(width);
+    const safeHeight = normalizeDimension(height);
+    fitCamera(camera, safeWidth, safeHeight);
     device.setSize(safeWidth, safeHeight, true);
     render();
   };
+
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  const onSelect = options.onSelect;
+  const selectListener = onSelect
+    ? (event: PointerEvent): void => {
+      if (disposed) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const pickable: Object3D[] = [];
+      for (const record of scene.entities.values()) {
+        if (record.kind !== 'route') pickable.push(record.object);
+      }
+      const hit = raycaster.intersectObjects(pickable, false)[0];
+      if (!hit) {
+        onSelect(null);
+        return;
+      }
+      const { kind, entityId } = hit.object.userData as { kind?: unknown; entityId?: unknown };
+      if ((kind === 'province' || kind === 'settlement' || kind === 'character')
+        && typeof entityId === 'string') {
+        onSelect({ kind, entityId });
+      } else {
+        onSelect(null);
+      }
+    }
+    : null;
+  if (selectListener) canvas.addEventListener('pointerdown', selectListener);
 
   const ResizeObserverImpl = (globalThis as {
     ResizeObserver?: new (callback: () => void) => ResizeObserverLike;
@@ -562,10 +626,12 @@ export function mountMapRenderer(
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (selectListener) canvas.removeEventListener('pointerdown', selectListener);
       observer?.disconnect();
       observer = null;
       threeScene.remove(scene.root);
       disposeMapScene(scene);
+      device.forceContextLoss?.();
       device.dispose();
       try {
         host.removeChild(canvas);

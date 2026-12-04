@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { Group, Mesh, type MeshBasicMaterial } from 'three';
+import { Group, Mesh, Vector3, type Line, type LineBasicMaterial, type MeshBasicMaterial } from 'three';
 
 import {
   buildMapScene,
@@ -221,6 +221,81 @@ describe('M3 map scene graph', () => {
       expect(userData.officeHolderCharacterId).toBe(settlement.officeHolderCharacterId);
       expect(userData.stocks).toEqual(settlement.stocks);
     }
+  });
+
+  it('maps P and S labels to the stable-ID content order', () => {
+    const stableCompare = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
+    const scene = buildMapScene(productionProjection);
+
+    const provinceOrder = productionProjection.provinces.map(({ provinceId }) => provinceId).sort(stableCompare);
+    provinceOrder.forEach((provinceId, index) => {
+      const userData = entity(scene, 'province', provinceId).object.userData as { label: string };
+      expect(userData.label).toBe(`P${index + 1}`);
+    });
+    const settlementOrder = productionProjection.settlements.map(({ settlementId }) => settlementId).sort(stableCompare);
+    settlementOrder.forEach((settlementId, index) => {
+      const userData = entity(scene, 'settlement', settlementId).object.userData as { label: string };
+      expect(userData.label).toBe(`S${index + 1}`);
+    });
+  });
+
+  it('encodes route duration in colour and direction in the arrowhead', () => {
+    const provinces = [
+      { provinceId: 'province-a', displayKey: 'key.a', controlledByClanId: null },
+      { provinceId: 'province-b', displayKey: 'key.b', controlledByClanId: null },
+    ];
+    const scene = buildMapScene(makeProjection({
+      provinces,
+      routes: [
+        { edgeId: 'short', fromProvinceId: 'province-a', toProvinceId: 'province-b', durationMonths: 1 },
+        { edgeId: 'long', fromProvinceId: 'province-b', toProvinceId: 'province-a', durationMonths: 12 },
+      ],
+    }));
+
+    const short = entity(scene, 'route', 'short').object as Group;
+    const long = entity(scene, 'route', 'long').object as Group;
+    const shortLine = short.children.find((child) => child.name === 'short:line') as Line;
+    const longLine = long.children.find((child) => child.name === 'long:line') as Line;
+    const shortArrow = short.children.find((child) => child.name === 'short:direction') as Mesh;
+    const shortColor = (shortLine.material as LineBasicMaterial).color.getHexString();
+    const longColor = (longLine.material as LineBasicMaterial).color.getHexString();
+    expect(shortColor).not.toBe(longColor);
+
+    const from = entity(scene, 'province', 'province-a').object.position;
+    const to = entity(scene, 'province', 'province-b').object.position;
+    const positions = shortLine.geometry.getAttribute('position');
+    expect(positions.count).toBe(2);
+    expect(positions.getX(0)).toBeCloseTo(from.x, 6);
+    expect(positions.getZ(0)).toBeCloseTo(from.z, 6);
+    expect(positions.getX(1)).toBeCloseTo(to.x, 6);
+    expect(positions.getZ(1)).toBeCloseTo(to.z, 6);
+
+    const expectedDirection = new Vector3(to.x - from.x, 0, to.z - from.z).normalize();
+    const actualDirection = new Vector3(0, 1, 0).applyQuaternion(shortArrow.quaternion);
+    expect(actualDirection.dot(expectedDirection)).toBeCloseTo(1, 6);
+    expect(shortArrow.position.x).toBeCloseTo(from.x + (to.x - from.x) * 0.68, 6);
+    expect(shortArrow.position.z).toBeCloseTo(from.z + (to.z - from.z) * 0.68, 6);
+  });
+
+  it('uses a muted deceased colour and exact controlled/deceased scales', () => {
+    const controlled = productionProjection.characters.find(({ controlled: isControlled }) => isControlled)!;
+    const living = productionProjection.characters.filter(({ controlled: isControlled, status, characterId }) =>
+      !isControlled && status === 'living' && characterId !== controlled.characterId);
+    expect(living.length).toBeGreaterThanOrEqual(2);
+    const deceasedTarget = living[0]!;
+    const livingReference = living[1]!;
+    const scene = buildMapScene({
+      ...productionProjection,
+      characters: productionProjection.characters.map((character) => character.characterId === deceasedTarget.characterId
+        ? { ...character, status: 'deceased' as const }
+        : character),
+    });
+
+    const deceasedColor = colorOf(scene, 'character', deceasedTarget.characterId);
+    const livingColor = colorOf(scene, 'character', livingReference.characterId);
+    expect(deceasedColor).not.toBe(livingColor);
+    expect((entity(scene, 'character', deceasedTarget.characterId).object as Mesh).scale.x).toBe(0.85);
+    expect((entity(scene, 'character', controlled.characterId).object as Mesh).scale.x).toBe(1.8);
   });
 
   it('distinguishes controlled living and deceased characters near their province', () => {
