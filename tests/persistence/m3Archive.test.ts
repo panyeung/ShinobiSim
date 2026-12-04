@@ -8,6 +8,7 @@ import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld } from '../../src/simulation/core/state';
 import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
 import { createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
+import { applyEconomyOperations } from '../../src/simulation/economy';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
 import { normalizeM2Source } from '../../src/persistence/m3Source';
 import { M3SaveConflictError, openM3SaveStore } from '../../src/persistence/m3Store';
@@ -48,12 +49,15 @@ function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; h
   const recipient = base.characters[1]!;
   const settlementAccounts = base.economy.accounts.filter((account): account is Extract<M3WorldState['economy']['accounts'][number], { kind: 'settlement' }> => account.kind === 'settlement');
   const issuerAccount = settlementAccounts.find((account) => account.settlementId === issuerOffice.settlementId
-    && account.resourceId === 'shinobi-m3:resource-food')!;
-  const recipientAccount = settlementAccounts.find((account) => account.settlementId !== issuerOffice.settlementId
-    && account.resourceId === 'shinobi-m3:resource-food')!;
+    && account.resourceId === 'shinobi-m3:resource-currency')!;
+  const rewardAccount = settlementAccounts.find((account) => account.settlementId !== issuerOffice.settlementId
+    && account.resourceId === 'shinobi-m3:resource-currency')!;
+  const deliverySourceAccount = settlementAccounts.find((account) => account.resourceId === 'shinobi-m3:resource-food')!;
+  const deliveryDestinationAccount = settlementAccounts.find((account) => account.resourceId === 'shinobi-m3:resource-food'
+    && account.accountId !== deliverySourceAccount.accountId)!;
   const contractId = deriveStableId('contract', `${base.worldId}|archive-facts`);
   const deliveryId = deriveStableId('delivery', `${contractId}|delivery-1`);
-  const escrowAccountId = deriveStableId('account', `escrow|${contractId}|shinobi-m3:resource-food`);
+  const escrowAccountId = deriveStableId('account', `escrow|${contractId}|shinobi-m3:resource-currency`);
   const executionIds = ['contract-create', 'contract-accept', 'contract-deliver', 'contract-settle'].map((id) => commandIdSchema.parse(id));
   const common = (index: number, commandExecutionId: string) => ({
     eventFormatVersion: 3 as const,
@@ -76,23 +80,23 @@ function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; h
         issuerOfficeId: issuerOffice.officeId,
         issuerAccountId: issuerAccount.accountId,
         escrowAccountId,
-        objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 1, destinationAccountId: recipientAccount.accountId },
+        objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 1, destinationAccountId: deliveryDestinationAccount.accountId },
         deadlineMonthIndex: base.clock.monthIndex,
-        rewardResourceId: 'shinobi-m3:resource-food',
+        rewardResourceId: 'shinobi-m3:resource-currency',
         rewardQuantity: 1,
       },
     }),
     m3ArchiveEventSchema.parse({
       ...common(1, executionIds[1]!),
       type: 'contract_accepted',
-      payload: { contractId, recipientCharacterId: recipient.characterId, rewardAccountId: recipientAccount.accountId },
+      payload: { contractId, recipientCharacterId: recipient.characterId, rewardAccountId: rewardAccount.accountId },
     }),
     m3ArchiveEventSchema.parse({
       ...common(2, executionIds[2]!),
       type: 'resources_transferred',
       payload: {
-        sourceAccountId: issuerAccount.accountId,
-        destinationAccountId: recipientAccount.accountId,
+        sourceAccountId: deliverySourceAccount.accountId,
+        destinationAccountId: deliveryDestinationAccount.accountId,
         resourceId: 'shinobi-m3:resource-food',
         requested: 1,
         transferred: 1,
@@ -114,10 +118,10 @@ function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; h
         contractId,
         outcome: 'completed',
         settledAmount: 1,
-        settledResourceId: 'shinobi-m3:resource-food',
+        settledResourceId: 'shinobi-m3:resource-currency',
         issuerAccountId: issuerAccount.accountId,
         recipientCharacterId: recipient.characterId,
-        recipientAccountId: recipientAccount.accountId,
+        recipientAccountId: rewardAccount.accountId,
       },
     }),
     m3ArchiveEventSchema.parse({
@@ -127,13 +131,48 @@ function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; h
         contractId,
         outcome: 'completed',
         amount: 1,
-        resourceId: 'shinobi-m3:resource-food',
+        resourceId: 'shinobi-m3:resource-currency',
         sourceAccountId: escrowAccountId,
-        destinationAccountId: recipientAccount.accountId,
+        destinationAccountId: rewardAccount.accountId,
       },
     }),
   ];
   const state = structuredClone(base);
+  const economy = applyEconomyOperations({
+    state: base.economy,
+    monthIndex: base.clock.monthIndex,
+    historyComplete: true,
+    operations: [
+      {
+        kind: 'escrow_deposit',
+        contractId,
+        resourceId: 'shinobi-m3:resource-currency',
+        sourceAccountId: issuerAccount.accountId,
+        amount: 1,
+        commandExecutionId: executionIds[0]!,
+      },
+      {
+        kind: 'contract_delivery',
+        contractId,
+        sourceAccountId: deliverySourceAccount.accountId,
+        destinationAccountId: deliveryDestinationAccount.accountId,
+        contractDestinationAccountId: deliveryDestinationAccount.accountId,
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 1,
+        remainingQuantity: 1,
+        commandExecutionId: executionIds[2]!,
+      },
+      {
+        kind: 'escrow_payment',
+        contractId,
+        resourceId: 'shinobi-m3:resource-currency',
+        destinationAccountId: rewardAccount.accountId,
+        commandExecutionId: executionIds[3]!,
+      },
+    ],
+  });
+  if (!economy.ok) throw new Error(`Test economy effects failed: ${economy.code}`);
+  state.economy = economy.state;
   state.events = [...base.events, ...facts];
   state.eventSequence = facts.at(-1)!.sequence;
   state.currentMonthEventCount += facts.length;
