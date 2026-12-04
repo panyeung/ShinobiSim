@@ -126,6 +126,11 @@ export interface M3SaveOutcome {
   readonly savedAtEpochMs: number;
 }
 
+export interface M3ArchivedContractFactsRequest {
+  readonly contractId: string;
+  readonly deliveryId?: string;
+}
+
 export interface M3ArchivedContractFacts {
   readonly headRevision: number;
   readonly terminalSettlement: Extract<AnyWorldEvent, { type: 'contract_settled' }> | null;
@@ -926,6 +931,16 @@ class IndexedDbM3SaveStore {
     contractId: string,
     deliveryId?: string,
   ): Promise<M3ArchivedContractFacts> {
+    const [facts] = await this.readArchivedContractFactsBatch(worldId, expectedRevision, [{ contractId, deliveryId }]);
+    return facts!;
+  }
+
+  async readArchivedContractFactsBatch(
+    worldId: string,
+    expectedRevision: number,
+    requests: readonly M3ArchivedContractFactsRequest[],
+  ): Promise<readonly M3ArchivedContractFacts[]> {
+    if (requests.length === 0) return [];
     const snapshot = await this.readSnapshot(worldId);
     if (snapshot.head === undefined) {
       if (snapshot.header !== undefined || snapshot.batches.length > 0) {
@@ -947,18 +962,38 @@ class IndexedDbM3SaveStore {
     reconcileCurrentMonth(loaded.state, validated, registry);
     const contractEvents = validated.filter((event) => event.sequence >= loaded.state.contractFactsStartSequence
       && 'eventFormatVersion' in event && event.eventFormatVersion === 3);
-    const terminalSettlements = contractEvents.filter((event) => event.type === 'contract_settled'
-      && event.payload.contractId === contractId);
-    const deliveryReceipts = deliveryId === undefined ? [] : contractEvents.filter((event) => event.type === 'resources_transferred'
-      && event.payload.contractId === contractId && event.payload.deliveryId === deliveryId);
-    if (terminalSettlements.length > 1 || deliveryReceipts.length > 1) {
-      throw new ArchiveError('IMPORT_INVALID_STATE', `Contract ${contractId} has duplicate terminal or delivery facts`);
+    type SettlementFact = Extract<AnyWorldEvent, { type: 'contract_settled' }>;
+    type ReceiptFact = Extract<AnyWorldEvent, { type: 'resources_transferred' }>;
+    const settlementsByContract = new Map<string, SettlementFact[]>();
+    const receiptsByDelivery = new Map<string, ReceiptFact[]>();
+    for (const event of contractEvents) {
+      if (event.type === 'contract_settled') {
+        const facts = settlementsByContract.get(event.payload.contractId) ?? [];
+        facts.push(event);
+        settlementsByContract.set(event.payload.contractId, facts);
+      } else if (event.type === 'resources_transferred'
+        && event.payload.contractId !== null
+        && event.payload.deliveryId !== null) {
+        const key = `${event.payload.contractId}\u0000${event.payload.deliveryId}`;
+        const facts = receiptsByDelivery.get(key) ?? [];
+        facts.push(event);
+        receiptsByDelivery.set(key, facts);
+      }
     }
-    return {
-      headRevision: loaded.state.revision,
-      terminalSettlement: terminalSettlements[0] as M3ArchivedContractFacts['terminalSettlement'] ?? null,
-      deliveryReceipt: deliveryReceipts[0] as M3ArchivedContractFacts['deliveryReceipt'] ?? null,
-    };
+    return requests.map((request): M3ArchivedContractFacts => {
+      const terminalSettlements = settlementsByContract.get(request.contractId) ?? [];
+      const deliveryReceipts = request.deliveryId === undefined
+        ? []
+        : receiptsByDelivery.get(`${request.contractId}\u0000${request.deliveryId}`) ?? [];
+      if (terminalSettlements.length > 1 || deliveryReceipts.length > 1) {
+        throw new ArchiveError('IMPORT_INVALID_STATE', `Contract ${request.contractId} has duplicate terminal or delivery facts`);
+      }
+      return {
+        headRevision: loaded.state.revision,
+        terminalSettlement: terminalSettlements[0] ?? null,
+        deliveryReceipt: deliveryReceipts[0] ?? null,
+      };
+    });
   }
 
   async exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string> {
@@ -1005,6 +1040,11 @@ export interface M3SaveStore {
   loadM3(worldId: string, registry: ContentRegistry): Promise<M3LoadResult>;
   readArchivedObjectiveEvents(worldId: string, registry: ContentRegistry): Promise<readonly AnyWorldEvent[]>;
   readArchivedContractFacts(worldId: string, expectedRevision: number, contractId: string, deliveryId?: string): Promise<M3ArchivedContractFacts>;
+  readArchivedContractFactsBatch(
+    worldId: string,
+    expectedRevision: number,
+    requests: readonly M3ArchivedContractFactsRequest[],
+  ): Promise<readonly M3ArchivedContractFacts[]>;
   exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string>;
   installPortableWithRegistry(text: string, registry: ContentRegistry): Promise<M3InstallOutcome>;
   close(): void;
