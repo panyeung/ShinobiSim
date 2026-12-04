@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
 import { formatSequenceId } from '../../../src/simulation/core/ids';
-import { m3ArchiveEventSchema } from '../../../src/simulation/core/types';
+import { createM3World } from '../../../src/simulation/core/state';
+import { m3ArchiveEventSchema, m3WorldStateSchema } from '../../../src/simulation/core/types';
+import type { M3WorldState } from '../../../src/simulation/core/types';
 import {
+  applyEconomyOperations,
   compactEconomyLedger,
   settleEconomyMonth,
 } from '../../../src/simulation/economy/index';
 import type {
+  EconomyResourceId,
   EconomySettlementSummary,
   EconomyState,
   MonthlySettlementContent,
@@ -18,8 +22,10 @@ import {
   CURRENCY,
   addFoodLedgerEntries,
   createEconomyFixture,
+  escrowAccountId,
   pinnedMonthlyContent,
   setSettlementBalance,
+  settlementAccountId,
   settlementAccountOf,
   settlementId,
   totalBalance,
@@ -59,6 +65,61 @@ function reconcile(state: EconomyState): void {
   for (const account of state.accounts) {
     expect(account.balance).toBe((state.ledgerCheckpoint.balancesByAccountId[account.accountId] ?? 0)
       + (ledgerNet.get(account.accountId) ?? 0));
+  }
+}
+
+/** Fills one month with paired food transfers through the public command path. */
+function fillMonthWithTransfers(
+  state: EconomyState,
+  monthIndex: number,
+  quantities: readonly number[],
+): EconomyState {
+  const result = applyEconomyOperations({
+    state,
+    monthIndex,
+    historyComplete: true,
+    operations: quantities.map((quantity) => ({
+      kind: 'transfer_resources' as const,
+      sourceAccountId: settlementAccountId(0, FOOD),
+      destinationAccountId: settlementAccountId(1, FOOD),
+      resourceId: FOOD,
+      quantity,
+      commandExecutionId: `command_fill_m${monthIndex}`,
+    })),
+  });
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error(result.code);
+  return result.state;
+}
+
+/** Moves the synthetic world clock without adding events, as the review script does. */
+function atMonth(world: M3WorldState, monthIndex: number): M3WorldState {
+  return {
+    ...world,
+    clock: { ...world.clock, monthIndex },
+    tickCount: monthIndex,
+    currentMonthEventCount: 0,
+    currentMonthCommandExecutionIds: [],
+    characters: world.characters.map((character) => ({
+      ...character,
+      ageMonths: monthIndex - character.birthMonthIndex,
+    })),
+  };
+}
+
+/**
+ * Mirrors the frozen full-state clause: every checkpoint account that is not a
+ * live account must appear in retained ledger detail and reconstruct to zero.
+ */
+function expectNoOrphanCheckpointBalances(state: EconomyState): void {
+  const liveAccountIds = new Set(state.accounts.map((account) => account.accountId));
+  const retainedAccountIds = new Set(state.ledger.map((entry) => entry.accountId));
+  for (const [accountId, balance] of Object.entries(state.ledgerCheckpoint.balancesByAccountId)) {
+    if (liveAccountIds.has(accountId)) continue;
+    expect(retainedAccountIds.has(accountId)).toBe(true);
+    expect(balance + state.ledger
+      .filter((entry) => entry.accountId === accountId)
+      .reduce((sum, entry) => sum + entry.delta, 0)).toBe(0);
   }
 }
 
@@ -264,5 +325,191 @@ describe('M3 economy monthly settlement', () => {
       .toEqual({ ok: false, code: 'BUDGET_HISTORY_INCOMPLETE' });
     expect(compactEconomyLedger({ state, currentMonthIndex: 2, historyComplete: true }))
       .toEqual({ ok: false, code: 'LEDGER_MONTH_BUDGET_EXCEEDED' });
+  });
+
+  it('settles month 3 when both retained months already hold their full 468 entries', () => {
+    fc.assert(fc.property(
+      fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 222, maxLength: 222 }),
+      fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 222, maxLength: 222 }),
+      (monthOneQuantities, monthTwoQuantities) => {
+        let state = createEconomyFixture();
+        setSettlementBalance(state, 0, FOOD, 100_000);
+
+        const monthOne = settle(state, 1);
+        expect(monthOne.ok).toBe(true);
+        if (!monthOne.ok) return;
+        state = fillMonthWithTransfers(monthOne.state, 1, monthOneQuantities);
+        expect(state.ledger.filter((entry) => entry.monthIndex === 1)).toHaveLength(468);
+
+        const monthTwo = settle(state, 2);
+        expect(monthTwo.ok).toBe(true);
+        if (!monthTwo.ok) return;
+        state = fillMonthWithTransfers(monthTwo.state, 2, monthTwoQuantities);
+        expect(state.ledger.filter((entry) => entry.monthIndex === 2)).toHaveLength(468);
+        expect(state.ledger).toHaveLength(936);
+
+        const monthThree = settle(state, 3);
+        expect(monthThree.ok).toBe(true);
+        if (!monthThree.ok) return;
+        expect(monthThree.state.ledgerCheckpoint.throughMonthIndex).toBe(1);
+        expect(new Set(monthThree.state.ledger.map((entry) => entry.monthIndex))).toEqual(new Set([2, 3]));
+        expect(monthThree.state.ledger.filter((entry) => entry.monthIndex === 3)).toHaveLength(24);
+        expect(monthThree.state.ledger.length).toBeLessThanOrEqual(936);
+        expect(monthThree.state.ledgerSequence)
+          .toBe(monthThree.state.ledgerCheckpoint.throughSequence + monthThree.state.ledger.length);
+        expect(totalBalance(monthThree.state, CURRENCY)).toBe(144);
+        reconcile(monthThree.state);
+      },
+    ), { seed: 20261203, numRuns: 12 });
+  });
+
+  it('settles month 3 from the reported two-full-month counterexample', () => {
+    let state = createEconomyFixture();
+    setSettlementBalance(state, 0, FOOD, 100_000);
+    const first = settle(state, 1);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    state = fillMonthWithTransfers(first.state, 1, Array.from({ length: 222 }, () => 1));
+    const second = settle(state, 2);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    state = fillMonthWithTransfers(second.state, 2, Array.from({ length: 222 }, () => 1));
+    expect(state.ledger).toHaveLength(936);
+
+    const third = settle(state, 3);
+    expect(third.ok).toBe(true);
+    if (!third.ok) return;
+    expect(third.state.ledgerCheckpoint.throughMonthIndex).toBe(1);
+    expect(third.state.ledger.filter((entry) => entry.monthIndex === 2)).toHaveLength(468);
+    expect(third.state.ledger.filter((entry) => entry.monthIndex === 3)).toHaveLength(24);
+    reconcile(third.state);
+  });
+
+  it('prunes terminal escrow checkpoint balances the frozen world schema rejects', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 5 }),
+      fc.constantFrom<EconomyResourceId>(FOOD, MATERIALS, CURRENCY),
+      fc.integer({ min: 0, max: 5 }),
+      fc.integer({ min: 0, max: 5 }),
+      fc.integer({ min: 3, max: 5 }),
+      (amount, resourceId, sourceIndex, destinationIndex, finalMonth) => {
+        const contractId = 'contract_escrow_compaction';
+        const escrowId = escrowAccountId(contractId, resourceId);
+        let world = atMonth(createM3World({ seed: 'm3-economy-escrow-compaction' }), 1);
+
+        const deposit = applyEconomyOperations({
+          state: world.economy,
+          monthIndex: 1,
+          historyComplete: true,
+          operations: [{
+            kind: 'escrow_deposit',
+            contractId,
+            resourceId,
+            sourceAccountId: settlementAccountId(sourceIndex, resourceId),
+            amount,
+            commandExecutionId: 'command_contract_compaction',
+          }],
+        });
+        expect(deposit.ok).toBe(true);
+        if (!deposit.ok) return;
+        world = { ...world, economy: deposit.state };
+
+        const terminal = applyEconomyOperations({
+          state: world.economy,
+          monthIndex: 1,
+          historyComplete: true,
+          operations: [{
+            kind: 'escrow_refund',
+            contractId,
+            resourceId,
+            destinationAccountId: settlementAccountId(destinationIndex, resourceId),
+            commandExecutionId: 'command_contract_compaction',
+          }],
+        });
+        expect(terminal.ok).toBe(true);
+        if (!terminal.ok) return;
+        world = { ...world, economy: terminal.state };
+        expect(m3WorldStateSchema.safeParse(world).success).toBe(true);
+
+        let state = terminal.state;
+        for (let monthIndex = 2; monthIndex <= finalMonth; monthIndex += 1) {
+          const settled = settle(state, monthIndex);
+          expect(settled.ok).toBe(true);
+          if (!settled.ok) return;
+          state = settled.state;
+          world = { ...atMonth(world, monthIndex), economy: state };
+          expect(m3WorldStateSchema.safeParse(world).success).toBe(true);
+          expectNoOrphanCheckpointBalances(state);
+          expect(state.accounts.some((account) => account.accountId === escrowId)).toBe(false);
+          expect(totalBalance(state, CURRENCY)).toBe(144);
+        }
+      },
+    ), { seed: 20261203, numRuns: 16 });
+  });
+
+  it('folds the reported terminal escrow without leaving a schema-breaking checkpoint key', () => {
+    const contractId = 'contract_escrow_regression';
+    const escrowId = escrowAccountId(contractId, FOOD);
+    const sourceId = settlementAccountId(0, FOOD);
+    let world = atMonth(createM3World({ seed: 'm3-economy-escrow-regression' }), 1);
+
+    const deposit = applyEconomyOperations({
+      state: world.economy,
+      monthIndex: 1,
+      historyComplete: true,
+      operations: [{
+        kind: 'escrow_deposit',
+        contractId,
+        resourceId: FOOD,
+        sourceAccountId: sourceId,
+        amount: 5,
+        commandExecutionId: 'command_contract_regression',
+      }],
+    });
+    expect(deposit.ok).toBe(true);
+    if (!deposit.ok) return;
+    const terminal = applyEconomyOperations({
+      state: deposit.state,
+      monthIndex: 1,
+      historyComplete: true,
+      operations: [{
+        kind: 'escrow_refund',
+        contractId,
+        resourceId: FOOD,
+        destinationAccountId: sourceId,
+        commandExecutionId: 'command_contract_regression',
+      }],
+    });
+    expect(terminal.ok).toBe(true);
+    if (!terminal.ok) return;
+
+    let state = terminal.state;
+    for (const monthIndex of [2, 3]) {
+      const settled = settle(state, monthIndex);
+      expect(settled.ok).toBe(true);
+      if (!settled.ok) return;
+      state = settled.state;
+      world = { ...atMonth(world, monthIndex), economy: state };
+      expect(m3WorldStateSchema.safeParse(world).success).toBe(true);
+      expectNoOrphanCheckpointBalances(state);
+    }
+
+    expect(state.ledgerCheckpoint.throughMonthIndex).toBe(1);
+    expect(state.ledgerCheckpoint.balancesByAccountId).not.toHaveProperty(escrowId);
+    expect(state.ledger.some((entry) => entry.accountId === escrowId)).toBe(false);
+
+    const orphaned = {
+      ...state,
+      ledgerCheckpoint: {
+        ...state.ledgerCheckpoint,
+        balancesByAccountId: { ...state.ledgerCheckpoint.balancesByAccountId, [escrowId]: 0 },
+      },
+    };
+    const parsed = m3WorldStateSchema.safeParse({ ...atMonth(world, 3), economy: orphaned });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues.some((issue) =>
+        issue.message.includes('A removed escrow must have zero reconstructed balance and ledger evidence'))).toBe(true);
+    }
   });
 });
