@@ -657,27 +657,25 @@ export interface M3CommandPort {
   execute(command: M3PublicCommand): Promise<M3CommandResult>;
 }
 
-export type M3ContractObjectiveIntent =
-  | { readonly kind: 'reach_province'; readonly targetProvinceId: string }
-  | {
-    readonly kind: 'deliver_resource';
-    readonly resourceId: string;
-    readonly quantity: number;
-    readonly destinationAccountId: string;
-  };
-
 export interface M3ContractIntent {
   readonly actorId: string;
   readonly expectedRevision: number;
   readonly actingCharacterId: string;
   readonly issuerAccountId: string;
-  readonly objective: M3ContractObjectiveIntent;
+  readonly objective:
+    | { readonly kind: 'reach_province'; readonly targetProvinceId: string }
+    | {
+      readonly kind: 'deliver_resource';
+      readonly resourceId: string;
+      readonly quantity: number;
+      readonly destinationAccountId: string;
+    };
   readonly deadlineMonthIndex: number;
   readonly rewardResourceId: string;
   readonly rewardQuantity: number;
 }
 
-export interface M3ContractReferenceIntent {
+export interface M3CharacterCommandIntent {
   readonly actorId: string;
   readonly expectedRevision: number;
   readonly actingCharacterId: string;
@@ -704,22 +702,20 @@ export interface M3DelegationIntent {
   readonly expiresMonthIndex: number | null;
 }
 
-/**
- * Every world write the M3 view can request. The view never mutates state and
- * never calls the engine directly; the integration supplies these actions.
- */
+/** Every world write the view can request; the integration supplies these. */
 export interface M3ViewActions {
   createContract(intent: M3ContractIntent): Promise<M3CommandResult>;
-  acceptContract(intent: M3ContractReferenceIntent): Promise<M3CommandResult>;
-  startTravel(intent: M3ContractReferenceIntent): Promise<M3CommandResult>;
+  acceptContract(intent: M3CharacterCommandIntent): Promise<M3CommandResult>;
+  startTravel(intent: M3CharacterCommandIntent): Promise<M3CommandResult>;
   transferResources(intent: M3TransferIntent): Promise<M3CommandResult>;
   setDelegation(intent: M3DelegationIntent): Promise<M3CommandResult>;
 }
 
 /**
- * Default action adapter for the integrated worker client. Commands are parsed
- * against the frozen M3 schema before execution, and the command id derives
- * from the intent so an identical retry deduplicates instead of double-applying.
+ * Default action adapter for the integrated worker client. Each command is
+ * parsed against the frozen M3 schema, and its id derives from the payload and
+ * expected revision so an identical retry deduplicates without blocking a
+ * deliberate repeat after the world advances.
  */
 export function createM3ViewActions(port: M3CommandPort): M3ViewActions {
   const submit = (
@@ -727,16 +723,13 @@ export function createM3ViewActions(port: M3CommandPort): M3ViewActions {
     expectedRevision: number,
     kind: M3PublicCommand['kind'],
     payload: unknown,
-  ): Promise<M3CommandResult> => {
-    const command = m3CommandSchema.parse({
-      commandId: `ui-${kind}-${hashCanonical({ actorId, expectedRevision, kind, payload }).slice('sha256:'.length, 'sha256:'.length + 32)}`,
-      actorId,
-      expectedRevision,
-      kind,
-      payload,
-    });
-    return port.execute(command);
-  };
+  ): Promise<M3CommandResult> => port.execute(m3CommandSchema.parse({
+    commandId: `ui-${kind}-${hashCanonical({ actorId, expectedRevision, kind, payload }).slice('sha256:'.length, 'sha256:'.length + 32)}`,
+    actorId,
+    expectedRevision,
+    kind,
+    payload,
+  }));
 
   return {
     createContract: (intent) => submit(intent.actorId, intent.expectedRevision, 'create_contract', {
@@ -772,12 +765,6 @@ export function createM3ViewActions(port: M3CommandPort): M3ViewActions {
   };
 }
 
-export type M3MapMount = (
-  host: HTMLElement,
-  projection: M3MapProjection,
-  options: MapRendererOptions,
-) => MapRendererHandle | null;
-
 export interface M3ViewStatusNotice {
   readonly tone: StatusTone;
   readonly text: string;
@@ -789,14 +776,12 @@ export interface M3ViewOptions {
   /** Injected because this view must never implement engine or worker advance. */
   readonly onAdvance: () => void | Promise<void>;
   /** Test/integration seam; defaults to the integrated Three.js map renderer. */
-  readonly mountMap?: M3MapMount;
-  /** Receives every status transition, including the pre-apply busy notice. */
+  readonly mountMap?: (
+    host: HTMLElement,
+    projection: M3MapProjection,
+    options: MapRendererOptions,
+  ) => MapRendererHandle | null;
   readonly onStatus?: (notice: M3ViewStatusNotice) => void;
-}
-
-interface M3Availability {
-  readonly enabled: boolean;
-  readonly reason: string;
 }
 
 type M3Character = M3WorldState['characters'][number];
@@ -804,15 +789,17 @@ type M3Contract = M3WorldState['contracts'][number];
 type M3Account = M3WorldState['economy']['accounts'][number];
 type M3SettlementAccount = Extract<M3Account, { kind: 'settlement' }>;
 
-interface M3SelectEntry {
-  readonly value: string;
-  readonly label: string;
+interface Availability {
+  readonly enabled: boolean;
+  readonly reason: string;
 }
+
+const READY: Availability = { enabled: true, reason: '' };
+const blocked = (reason: string): Availability => ({ enabled: false, reason });
 
 function controlledCharacter(world: M3WorldState): M3Character | null {
   const id = world.politics.controlledCharacterId;
-  if (id === null) return null;
-  const character = world.characters.find((candidate) => candidate.characterId === id);
+  const character = id === null ? undefined : world.characters.find((candidate) => candidate.characterId === id);
   return character?.status === 'living' ? character : null;
 }
 
@@ -832,97 +819,55 @@ function settlementAccounts(world: M3WorldState): M3SettlementAccount[] {
 }
 
 function accountsWithPermission(world: M3WorldState, prefix: string): M3SettlementAccount[] {
-  const controlledId = world.politics.controlledCharacterId;
-  if (!controlledId) return [];
-  const authority = authorityFor(world, controlledId);
-  return settlementAccounts(world).filter((account) =>
-    authority.permissions.includes(`${prefix}${account.settlementId}`));
-}
-
-function baseAvailability(world: M3WorldState | null): M3Availability {
-  if (!world) return { enabled: false, reason: 'Load an M3 world before issuing commands.' };
   const id = world.politics.controlledCharacterId;
-  if (id === null) {
-    return { enabled: false, reason: 'M2 imports start in observer mode; public commands need a living controlled character.' };
-  }
-  const character = world.characters.find((candidate) => candidate.characterId === id);
-  if (!character || character.status !== 'living') {
-    return { enabled: false, reason: 'The controlled character is missing or deceased; no public command can act.' };
-  }
-  return { enabled: true, reason: '' };
+  if (!id) return [];
+  const permissions = authorityFor(world, id).permissions;
+  return settlementAccounts(world).filter((account) => permissions.includes(`${prefix}${account.settlementId}`));
 }
 
-function issuerAvailability(world: M3WorldState | null, accountId: string): M3Availability {
-  const base = baseAvailability(world);
-  if (!base.enabled || !world) return base;
-  if (accountsWithPermission(world, 'contract.issue:').length === 0) {
-    return { enabled: false, reason: 'The controlled character holds no contract.issue authority for any settlement.' };
+function characterAvailability(world: M3WorldState | null): Availability {
+  if (!world) return blocked('Load an M3 world before issuing commands.');
+  if (world.politics.controlledCharacterId === null) {
+    return blocked('M2 imports start in observer mode; public commands need a living controlled character.');
   }
-  const account = world.economy.accounts.find((candidate) => candidate.accountId === accountId);
-  if (!account || account.kind !== 'settlement') {
-    return { enabled: false, reason: 'Choose a settlement account with contract-issuing authority.' };
-  }
-  const permission = `contract.issue:${account.settlementId}`;
-  if (!authorityFor(world, world.politics.controlledCharacterId!).permissions.includes(permission)) {
-    return { enabled: false, reason: `The controlled character lacks ${permission}.` };
-  }
-  return { enabled: true, reason: '' };
+  return controlledCharacter(world)
+    ? READY
+    : blocked('The controlled character is missing or deceased; no public command can act.');
 }
 
-function spendAvailability(world: M3WorldState | null, accountId: string): M3Availability {
-  const base = baseAvailability(world);
-  if (!base.enabled || !world) return base;
-  if (accountsWithPermission(world, 'account.spend:').length === 0) {
-    return { enabled: false, reason: 'The controlled character holds no account.spend authority for any settlement.' };
-  }
-  const account = world.economy.accounts.find((candidate) => candidate.accountId === accountId);
-  if (!account || account.kind !== 'settlement') {
-    return { enabled: false, reason: 'Choose a settlement account the controlled character may debit.' };
-  }
-  const permission = `account.spend:${account.settlementId}`;
-  if (!authorityFor(world, world.politics.controlledCharacterId!).permissions.includes(permission)) {
-    return { enabled: false, reason: `The controlled character lacks ${permission}.` };
-  }
-  return { enabled: true, reason: '' };
+function permissionAvailability(world: M3WorldState | null, prefix: string, accountId: string): Availability {
+  const base = characterAvailability(world);
+  if (!base.enabled) return base;
+  return accountsWithPermission(world!, prefix).some((account) => account.accountId === accountId)
+    ? READY
+    : blocked(`Requires ${prefix.replace(/:$/, '')} authority over the selected settlement account.`);
 }
 
-function delegationAvailability(world: M3WorldState | null, officeId: string): M3Availability {
-  const base = baseAvailability(world);
-  if (!base.enabled || !world) return base;
-  const controlledId = world.politics.controlledCharacterId;
-  const held = world.politics.offices.filter((office) => office.holderId === controlledId);
-  if (held.length === 0) {
-    return { enabled: false, reason: 'The controlled character holds no authority office to delegate.' };
-  }
-  if (!held.some((office) => office.officeId === officeId)) {
-    return { enabled: false, reason: 'Delegations can only name an office the controlled character holds.' };
-  }
-  return { enabled: true, reason: '' };
+function delegationAvailability(world: M3WorldState | null, officeId: string): Availability {
+  const base = characterAvailability(world);
+  if (!base.enabled) return base;
+  const controlledId = world!.politics.controlledCharacterId;
+  return world!.politics.offices.some((office) => office.officeId === officeId && office.holderId === controlledId)
+    ? READY
+    : blocked('Requires an authority office the controlled character currently holds.');
 }
 
-function rewardAccountAvailable(world: M3WorldState, contract: M3Contract, characterId: M3Character['characterId']): M3SettlementAccount | null {
-  const authority = authorityFor(world, characterId);
-  return settlementAccounts(world).find((account) =>
-    account.resourceId === contract.rewardResourceId
-    && authority.permissions.includes(`account.spend:${account.settlementId}`)) ?? null;
-}
-
-function acceptAvailability(world: M3WorldState | null, contract: M3Contract): M3Availability {
-  const base = baseAvailability(world);
-  if (!base.enabled || !world) return base;
-  if (contract.status !== 'open') return { enabled: false, reason: 'This contract is already accepted.' };
-  const controlled = controlledCharacter(world);
-  if (!controlled) return { enabled: false, reason: base.reason };
+function acceptAvailability(world: M3WorldState | null, contract: M3Contract): Availability {
+  const base = characterAvailability(world);
+  if (!base.enabled) return base;
+  if (contract.status !== 'open') return blocked('This contract is already accepted.');
+  const controlled = controlledCharacter(world!)!;
   if (contract.issuerCharacterId === controlled.characterId) {
-    return { enabled: false, reason: 'The issuing character cannot accept its own contract.' };
+    return blocked('The issuing character cannot accept its own contract.');
   }
   if (contract.objective.kind === 'reach_province' && controlled.goalIds.length >= MAX_GOALS_PER_CHARACTER) {
-    return { enabled: false, reason: 'The controlled character has no free travel-goal slot.' };
+    return blocked('Requires a free travel-goal slot.');
   }
-  if (!rewardAccountAvailable(world, contract, controlled.characterId)) {
-    return { enabled: false, reason: `The controlled character holds no account.spend authority for a settlement ${contract.rewardResourceId} account.` };
-  }
-  return { enabled: true, reason: '' };
+  const permissions = authorityFor(world!, controlled.characterId).permissions;
+  return settlementAccounts(world!).some((account) => account.resourceId === contract.rewardResourceId
+    && permissions.includes(`account.spend:${account.settlementId}`))
+    ? READY
+    : blocked(`Requires account.spend authority over a settlement ${contract.rewardResourceId} account.`);
 }
 
 /**
@@ -930,43 +875,28 @@ function acceptAvailability(world: M3WorldState | null, contract: M3Contract): M
  * recipient is the controlled character. An open contract can be accepted but
  * never started, so the no-travel-without-bound-contract rule stays visible.
  */
-function travelAvailability(world: M3WorldState | null, contract: M3Contract): M3Availability {
-  const base = baseAvailability(world);
-  if (!base.enabled || !world) return base;
-  if (contract.objective.kind !== 'reach_province') {
-    return { enabled: false, reason: 'Travel applies only to reach-province contracts.' };
-  }
+function travelAvailability(world: M3WorldState | null, contract: M3Contract): Availability {
+  const base = characterAvailability(world);
+  if (!base.enabled) return base;
+  if (contract.objective.kind !== 'reach_province') return blocked('Travel applies only to reach-province contracts.');
   if (contract.status !== 'accepted') {
-    return { enabled: false, reason: 'Travel requires an accepted, bound contract. Accept this contract first.' };
+    return blocked('Travel requires an accepted, bound contract. Accept this contract first.');
   }
-  const controlled = controlledCharacter(world);
-  if (!controlled) return { enabled: false, reason: base.reason };
+  const controlled = controlledCharacter(world!)!;
   if (contract.recipientCharacterId !== controlled.characterId) {
-    return { enabled: false, reason: 'Only the contract recipient can start this travel.' };
+    return blocked('Only the contract recipient can start this travel.');
   }
-  if (controlled.activeActivityId !== null) {
-    return { enabled: false, reason: 'The controlled character is already busy and cannot start travel.' };
-  }
-  const boundGoal = world.goals.find((goal) => 'contractId' in goal
+  if (controlled.activeActivityId !== null) return blocked('The controlled character is already busy.');
+  const boundGoal = world!.goals.some((goal) => 'contractId' in goal
     && goal.contractId === contract.contractId
     && goal.kind === 'reach_province'
     && goal.status === 'open');
-  if (!boundGoal) {
-    return { enabled: false, reason: 'The accepted contract has no open bound travel goal.' };
-  }
-  if (world.clock.monthIndex > contract.deadlineMonthIndex) {
-    return { enabled: false, reason: 'The contract deadline has passed.' };
-  }
-  return { enabled: true, reason: '' };
+  if (!boundGoal) return blocked('Requires an open bound travel goal.');
+  if (world!.clock.monthIndex > contract.deadlineMonthIndex) return blocked('The contract deadline has passed.');
+  return READY;
 }
 
-function objectiveLabel(contract: M3Contract): string {
-  return contract.objective.kind === 'reach_province'
-    ? `reach ${contract.objective.targetProvinceId}`
-    : `deliver ${contract.objective.quantity} ${contract.objective.resourceId} to ${contract.objective.destinationAccountId}`;
-}
-
-function m3Element<K extends keyof HTMLElementTagNameMap>(
+function make<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,
   testId?: string,
@@ -978,43 +908,66 @@ function m3Element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function m3Field(doc: Document, caption: string, control: HTMLElement): HTMLLabelElement {
-  const label = doc.createElement('label');
-  label.className = 'm3-field';
-  const text = doc.createElement('span');
+function span(doc: Document, text: string, testId?: string): HTMLSpanElement {
+  const node = make(doc, 'span', testId);
+  node.textContent = text;
+  return node;
+}
+
+function button(doc: Document, testId: string, text: string): HTMLButtonElement {
+  const node = make(doc, 'button', testId);
+  node.type = 'button';
+  node.textContent = text;
+  return node;
+}
+
+function heading(doc: Document, text: string): HTMLHeadingElement {
+  const node = make(doc, 'h3');
+  node.textContent = text;
+  return node;
+}
+
+function field(doc: Document, caption: string, control: HTMLElement): HTMLLabelElement {
+  const label = make(doc, 'label', undefined, 'm3-field');
+  const text = make(doc, 'span');
   text.textContent = caption;
   label.append(text, control);
   return label;
 }
 
-function m3Span(doc: Document, text: string, testId?: string): HTMLSpanElement {
-  const span = doc.createElement('span');
-  span.textContent = text;
-  if (testId) span.dataset.testid = testId;
-  return span;
+function numberInput(doc: Document, testId: string, value = '1', min = '1'): HTMLInputElement {
+  const node = make(doc, 'input', testId);
+  node.type = 'number';
+  node.min = min;
+  node.step = '1';
+  node.value = value;
+  return node;
 }
 
-function setSelectOptions(
-  select: HTMLSelectElement,
-  entries: readonly M3SelectEntry[],
-  preferred = select.value,
-): void {
-  select.replaceChildren(...entries.map(({ value, label }) => {
-    const option = select.ownerDocument.createElement('option');
+function factList(doc: Document, entries: ReadonlyArray<readonly [string, HTMLElement]>): HTMLDListElement {
+  const list = make(doc, 'dl', undefined, 'facts');
+  for (const [term, value] of entries) {
+    const name = make(doc, 'dt');
+    name.textContent = term;
+    const cell = make(doc, 'dd');
+    cell.append(value);
+    list.append(name, cell);
+  }
+  return list;
+}
+
+function setOptions(select: HTMLSelectElement, entries: ReadonlyArray<readonly [string, string]>): void {
+  const preferred = select.value;
+  select.replaceChildren(...entries.map(([value, label]) => {
+    const option = make(select.ownerDocument, 'option');
     option.value = value;
     option.textContent = label;
     return option;
   }));
-  if (entries.some((entry) => entry.value === preferred)) select.value = preferred;
-  else select.value = entries[0]?.value ?? '';
+  select.value = entries.some(([value]) => value === preferred) ? preferred : entries[0]?.[0] ?? '';
 }
 
-function applyAvailability(
-  button: HTMLButtonElement,
-  reasonNode: HTMLElement,
-  availability: M3Availability,
-  busy: boolean,
-): void {
+function applyAvailability(button: HTMLButtonElement, reasonNode: HTMLElement, availability: Availability, busy: boolean): void {
   button.disabled = busy || !availability.enabled;
   const reason = busy ? 'Another command is in progress.' : availability.reason;
   setReason(reasonNode, reason);
@@ -1022,263 +975,169 @@ function applyAvailability(
   else button.removeAttribute('aria-describedby');
 }
 
+function commandForm(
+  doc: Document,
+  testId: string,
+  legendText: string,
+  fields: readonly HTMLElement[],
+  submitText: string,
+  reasonId: string,
+): { form: HTMLFormElement; submit: HTMLButtonElement; reason: HTMLParagraphElement } {
+  const form = make(doc, 'form', testId);
+  const box = make(doc, 'fieldset', undefined, 'scenario-form');
+  const legend = make(doc, 'legend');
+  legend.textContent = legendText;
+  const submit = button(doc, reasonId.replace(/-reason$/, '-submit'), submitText);
+  submit.type = 'submit';
+  const reason = make(doc, 'p', reasonId, 'action-reason');
+  reason.id = reasonId;
+  const actions = make(doc, 'div', undefined, 'buttons');
+  actions.append(submit);
+  box.append(legend, ...fields, actions, reason);
+  form.append(box);
+  return { form, submit, reason };
+}
+
 /**
  * Mounts the M3 public view. It renders immutable `M3WorldState` and
  * `M3MapProjection` snapshots, routes every write through injected async
- * actions, and reports a success tone only after an `applied` command result.
+ * actions, and reports success only after an `applied` command result.
  */
 export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => void {
   const doc = root.ownerDocument;
   if (!doc) throw new Error('M3 view requires a document');
-  const view = m3Element(doc, 'section', 'm3-view', 'm3-view');
+  const view = make(doc, 'section', 'm3-view', 'm3-view');
   view.setAttribute('aria-labelledby', 'm3-heading');
   root.append(view);
 
-  const header = m3Element(doc, 'header', undefined, 'm3-header');
-  const heading = doc.createElement('h2');
-  heading.id = 'm3-heading';
-  heading.textContent = 'M3 world';
-  const subtitle = m3Element(doc, 'p', 'm3-subtitle', 'subtitle');
-  subtitle.textContent = 'Read-only public view. Every write is an injected action that runs through the engine client; success appears only after an applied, durable command.';
-  const headerButtons = m3Element(doc, 'div', undefined, 'buttons');
-  const refreshButton = m3Element(doc, 'button', 'm3-refresh');
-  refreshButton.type = 'button';
-  refreshButton.textContent = 'Refresh world';
-  const advanceButton = m3Element(doc, 'button', 'm3-advance');
-  advanceButton.type = 'button';
-  advanceButton.textContent = 'Advance one month';
-  headerButtons.append(refreshButton, advanceButton);
-  const advanceHint = m3Element(doc, 'p', 'm3-advance-reason', 'field-hint');
-  advanceHint.textContent = 'Advance is injected by the integration layer; this view never advances the engine itself.';
-  const status = m3Element(doc, 'p', 'm3-status', 'status');
+  const status = make(doc, 'p', 'm3-status', 'status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  header.append(heading, subtitle, headerButtons, advanceHint, status);
+  const refreshButton = button(doc, 'm3-refresh', 'Refresh world');
+  const advanceButton = button(doc, 'm3-advance', 'Advance one month');
+  const advanceHint = make(doc, 'p', 'm3-advance-reason', 'field-hint');
+  const actionsBar = make(doc, 'div', undefined, 'buttons');
+  actionsBar.append(refreshButton, advanceButton);
+  const header = make(doc, 'header', undefined, 'm3-header');
+  const title = make(doc, 'h2');
+  title.id = 'm3-heading';
+  title.textContent = 'M3 world';
+  const subtitle = make(doc, 'p', 'm3-subtitle', 'subtitle');
+  subtitle.textContent = 'Read-only public view. Every write is an injected action that runs through the engine client; success appears only after an applied, durable command.';
+  header.append(title, subtitle, actionsBar, advanceHint, status);
 
-  const summarySection = m3Element(doc, 'section', undefined, 'card');
-  const summaryHeading = doc.createElement('h3');
-  summaryHeading.textContent = 'World summary';
-  const summaryFacts = doc.createElement('dl');
-  summaryFacts.className = 'facts';
-  const summaryFields: Array<[string, HTMLElement]> = [
-    ['World', m3Span(doc, 'Not loaded', 'm3-summary-world')],
-    ['Seed', m3Span(doc, 'Not loaded', 'm3-summary-seed')],
-    ['Revision', m3Span(doc, '0', 'm3-summary-revision')],
-    ['Calendar', m3Span(doc, 'Year 1, Month 1', 'm3-summary-calendar')],
-    ['Month index', m3Span(doc, '0', 'm3-summary-month')],
-    ['Ticks', m3Span(doc, '0', 'm3-summary-ticks')],
-    ['Controlled character', m3Span(doc, 'None', 'm3-summary-controlled')],
-    ['Engine', m3Span(doc, 'Not loaded', 'm3-summary-engine')],
-  ];
-  const summaryValues = new Map<string, HTMLElement>();
-  for (const [term, value] of summaryFields) {
-    const dt = doc.createElement('dt');
-    dt.textContent = term;
-    const dd = doc.createElement('dd');
-    dd.append(value);
-    summaryValues.set(term, value);
-    summaryFacts.append(dt, dd);
-  }
-  summarySection.append(summaryHeading, summaryFacts);
+  const summaryValues = {
+    world: span(doc, 'Not loaded', 'm3-summary-world'),
+    seed: span(doc, 'Not loaded', 'm3-summary-seed'),
+    revision: span(doc, '0', 'm3-summary-revision'),
+    calendar: span(doc, 'Year 1, Month 1', 'm3-summary-calendar'),
+    controlled: span(doc, 'None', 'm3-summary-controlled'),
+  };
+  const summarySection = make(doc, 'section', undefined, 'card');
+  summarySection.append(heading(doc, 'World summary'), factList(doc, [
+    ['World', summaryValues.world],
+    ['Seed', summaryValues.seed],
+    ['Revision', summaryValues.revision],
+    ['Calendar', summaryValues.calendar],
+    ['Controlled character', summaryValues.controlled],
+  ]));
 
-  const mapSection = m3Element(doc, 'section', undefined, 'card');
-  const mapHeading = doc.createElement('h3');
-  mapHeading.textContent = 'Map';
-  const mapHost = m3Element(doc, 'div', 'm3-map', 'm3-map-host');
-  const mapNote = m3Element(doc, 'p', 'm3-map-note', 'field-hint');
-  const mapFallback = m3Element(doc, 'div', 'm3-map-fallback', 'm3-map-fallback');
-  mapFallback.setAttribute('role', 'listbox');
-  mapFallback.setAttribute('aria-label', 'Map provinces, settlements and characters');
-  const selectionPanel = m3Element(doc, 'div', 'm3-map-selection', 'm3-map-selection');
+  const mapHost = make(doc, 'div', 'm3-map', 'm3-map-host');
+  const mapNote = make(doc, 'p', 'm3-map-note', 'field-hint');
+  const mapList = make(doc, 'div', 'm3-map-fallback', 'm3-map-fallback');
+  mapList.setAttribute('role', 'listbox');
+  mapList.setAttribute('aria-label', 'Map provinces, settlements and characters');
+  const selectionPanel = make(doc, 'div', 'm3-map-selection', 'm3-map-selection');
   selectionPanel.setAttribute('aria-live', 'polite');
-  mapSection.append(mapHeading, mapHost, mapNote, mapFallback, selectionPanel);
+  const mapSection = make(doc, 'section', undefined, 'card');
+  mapSection.append(heading(doc, 'Map'), mapHost, mapNote, mapList, selectionPanel);
 
-  const rosterSection = m3Element(doc, 'section', undefined, 'card');
-  const rosterHeading = doc.createElement('h3');
-  rosterHeading.textContent = 'Roster and office authority';
-  const authorityLine = m3Element(doc, 'p', 'm3-authority', 'm3-authority');
-  const rosterList = m3Element(doc, 'ul', 'm3-roster', 'm3-list');
-  const officeList = m3Element(doc, 'ul', 'm3-offices', 'm3-list');
-  const delegationList = m3Element(doc, 'ul', 'm3-delegations', 'm3-list');
-  rosterSection.append(rosterHeading, authorityLine, rosterList, officeList, delegationList);
+  const authorityLine = make(doc, 'p', 'm3-authority', 'm3-authority');
+  const rosterList = make(doc, 'ul', 'm3-roster', 'm3-list');
+  const officeList = make(doc, 'ul', 'm3-offices', 'm3-list');
+  const delegationList = make(doc, 'ul', 'm3-delegations', 'm3-list');
+  const rosterSection = make(doc, 'section', undefined, 'card');
+  rosterSection.append(heading(doc, 'Roster and office authority'), authorityLine, rosterList, officeList, delegationList);
 
-  const accountsSection = m3Element(doc, 'section', undefined, 'card');
-  const accountsHeading = doc.createElement('h3');
-  accountsHeading.textContent = 'Settlement accounts and balances';
-  const accountsList = m3Element(doc, 'div', 'm3-accounts', 'm3-accounts');
-  accountsSection.append(accountsHeading, accountsList);
+  const accountsList = make(doc, 'div', 'm3-accounts', 'm3-accounts');
+  const accountsSection = make(doc, 'section', undefined, 'card');
+  accountsSection.append(heading(doc, 'Settlement accounts and balances'), accountsList);
 
-  const contractsSection = m3Element(doc, 'section', undefined, 'card');
-  const contractsHeading = doc.createElement('h3');
-  contractsHeading.textContent = 'Active contracts';
-  const contractsList = m3Element(doc, 'ul', 'm3-contracts', 'm3-list');
-  contractsSection.append(contractsHeading, contractsList);
+  const contractsList = make(doc, 'ul', 'm3-contracts', 'm3-list');
+  const contractsSection = make(doc, 'section', undefined, 'card');
+  contractsSection.append(heading(doc, 'Active contracts'), contractsList);
 
-  const commandsSection = m3Element(doc, 'section', undefined, 'card');
-  const commandsHeading = doc.createElement('h3');
-  commandsHeading.textContent = 'Public commands';
-  const commandsHint = m3Element(doc, 'p', undefined, 'field-hint');
+  const commandsHint = make(doc, 'p', undefined, 'field-hint');
   commandsHint.textContent = 'Only the living controlled character can act. Office or delegated authority is required for each settlement-scoped permission, and the engine rechecks it.';
 
-  const contractForm = doc.createElement('form');
-  contractForm.dataset.testid = 'm3-contract-controls';
-  const contractFieldset = doc.createElement('fieldset');
-  contractFieldset.className = 'scenario-form';
-  const contractLegend = doc.createElement('legend');
-  contractLegend.textContent = 'Create contract';
-  const contractIssuer = doc.createElement('select');
-  contractIssuer.dataset.testid = 'm3-contract-issuer';
-  const contractObjective = doc.createElement('select');
-  contractObjective.dataset.testid = 'm3-contract-objective';
-  for (const [value, label] of [['reach_province', 'Reach a province'], ['deliver_resource', 'Deliver resources']]) {
-    const option = doc.createElement('option');
+  const contractIssuer = make(doc, 'select', 'm3-contract-issuer');
+  const contractObjective = make(doc, 'select', 'm3-contract-objective');
+  for (const [value, label] of [['reach_province', 'Reach a province'], ['deliver_resource', 'Deliver resources']] as const) {
+    const option = make(doc, 'option');
     option.value = value;
     option.textContent = label;
     contractObjective.append(option);
   }
-  const contractTarget = doc.createElement('select');
-  contractTarget.dataset.testid = 'm3-contract-target';
-  const contractDelivery = doc.createElement('div');
-  contractDelivery.dataset.testid = 'm3-contract-delivery';
-  const contractResource = doc.createElement('select');
-  contractResource.dataset.testid = 'm3-contract-resource';
-  const contractQuantity = doc.createElement('input');
-  contractQuantity.type = 'number';
-  contractQuantity.min = '1';
-  contractQuantity.step = '1';
-  contractQuantity.value = '1';
-  contractQuantity.dataset.testid = 'm3-contract-quantity';
-  const contractDestination = doc.createElement('select');
-  contractDestination.dataset.testid = 'm3-contract-destination';
+  const contractTarget = make(doc, 'select', 'm3-contract-target');
+  const contractResource = make(doc, 'select', 'm3-contract-resource');
+  const contractQuantity = numberInput(doc, 'm3-contract-quantity');
+  const contractDestination = make(doc, 'select', 'm3-contract-destination');
+  const contractDelivery = make(doc, 'div', 'm3-contract-delivery');
   contractDelivery.append(
-    m3Field(doc, 'Delivery resource', contractResource),
-    m3Field(doc, 'Delivery quantity', contractQuantity),
-    m3Field(doc, 'Destination account', contractDestination),
+    field(doc, 'Delivery resource', contractResource),
+    field(doc, 'Delivery quantity', contractQuantity),
+    field(doc, 'Destination account', contractDestination),
   );
-  const contractDeadline = doc.createElement('input');
-  contractDeadline.type = 'number';
-  contractDeadline.min = '0';
-  contractDeadline.step = '1';
-  contractDeadline.dataset.testid = 'm3-contract-deadline';
-  const contractRewardResource = m3Span(doc, 'No issuer account', 'm3-contract-reward-resource');
-  const contractRewardRow = doc.createElement('p');
-  contractRewardRow.className = 'field-hint';
-  contractRewardRow.append(doc.createTextNode('Reward resource: '), contractRewardResource);
-  const contractRewardQuantity = doc.createElement('input');
-  contractRewardQuantity.type = 'number';
-  contractRewardQuantity.min = '1';
-  contractRewardQuantity.step = '1';
-  contractRewardQuantity.value = '1';
-  contractRewardQuantity.dataset.testid = 'm3-contract-reward-quantity';
-  const contractSubmit = m3Element(doc, 'button', 'm3-contract-submit');
-  contractSubmit.type = 'submit';
-  contractSubmit.textContent = 'Create contract';
-  const contractReason = m3Element(doc, 'p', 'm3-contract-reason', 'action-reason');
-  contractReason.id = 'm3-contract-reason';
-  const contractButtons = doc.createElement('div');
-  contractButtons.className = 'buttons';
-  contractButtons.append(contractSubmit);
-  contractFieldset.append(
-    contractLegend,
-    m3Field(doc, 'Issuer account', contractIssuer),
-    m3Field(doc, 'Objective', contractObjective),
-    m3Field(doc, 'Target province', contractTarget),
+  const contractDeadline = numberInput(doc, 'm3-contract-deadline', '', '0');
+  const contractRewardQuantity = numberInput(doc, 'm3-contract-reward-quantity');
+  const rewardResource = span(doc, 'No issuer account', 'm3-contract-reward-resource');
+  const rewardRow = make(doc, 'p', undefined, 'field-hint');
+  rewardRow.append(doc.createTextNode('Reward resource: '), rewardResource);
+  const contract = commandForm(doc, 'm3-contract-controls', 'Create contract', [
+    field(doc, 'Issuer account', contractIssuer),
+    field(doc, 'Objective', contractObjective),
+    field(doc, 'Target province', contractTarget),
     contractDelivery,
-    m3Field(doc, 'Deadline month', contractDeadline),
-    contractRewardRow,
-    m3Field(doc, 'Reward quantity', contractRewardQuantity),
-    contractButtons,
-    contractReason,
-  );
-  contractForm.append(contractFieldset);
+    field(doc, 'Deadline month', contractDeadline),
+    rewardRow,
+    field(doc, 'Reward quantity', contractRewardQuantity),
+  ], 'Create contract', 'm3-contract-reason');
 
-  const transferForm = doc.createElement('form');
-  transferForm.dataset.testid = 'm3-transfer-controls';
-  const transferFieldset = doc.createElement('fieldset');
-  transferFieldset.className = 'scenario-form';
-  const transferLegend = doc.createElement('legend');
-  transferLegend.textContent = 'Transfer resources';
-  const transferSource = doc.createElement('select');
-  transferSource.dataset.testid = 'm3-transfer-source';
-  const transferDestination = doc.createElement('select');
-  transferDestination.dataset.testid = 'm3-transfer-destination';
-  const transferResourceLine = m3Element(doc, 'p', 'm3-transfer-resource', 'field-hint');
-  const transferQuantity = doc.createElement('input');
-  transferQuantity.type = 'number';
-  transferQuantity.min = '1';
-  transferQuantity.step = '1';
-  transferQuantity.value = '1';
-  transferQuantity.dataset.testid = 'm3-transfer-quantity';
-  const transferSubmit = m3Element(doc, 'button', 'm3-transfer-submit');
-  transferSubmit.type = 'submit';
-  transferSubmit.textContent = 'Transfer';
-  const transferReason = m3Element(doc, 'p', 'm3-transfer-reason', 'action-reason');
-  transferReason.id = 'm3-transfer-reason';
-  const transferButtons = doc.createElement('div');
-  transferButtons.className = 'buttons';
-  transferButtons.append(transferSubmit);
-  transferFieldset.append(
-    transferLegend,
-    m3Field(doc, 'Source account', transferSource),
+  const transferSource = make(doc, 'select', 'm3-transfer-source');
+  const transferDestination = make(doc, 'select', 'm3-transfer-destination');
+  const transferResourceLine = make(doc, 'p', 'm3-transfer-resource', 'field-hint');
+  const transferQuantity = numberInput(doc, 'm3-transfer-quantity');
+  const transfer = commandForm(doc, 'm3-transfer-controls', 'Transfer resources', [
+    field(doc, 'Source account', transferSource),
     transferResourceLine,
-    m3Field(doc, 'Destination account', transferDestination),
-    m3Field(doc, 'Quantity', transferQuantity),
-    transferButtons,
-    transferReason,
-  );
-  transferForm.append(transferFieldset);
+    field(doc, 'Destination account', transferDestination),
+    field(doc, 'Quantity', transferQuantity),
+  ], 'Transfer', 'm3-transfer-reason');
 
-  const delegationForm = doc.createElement('form');
-  delegationForm.dataset.testid = 'm3-delegation-controls';
-  const delegationFieldset = doc.createElement('fieldset');
-  delegationFieldset.className = 'scenario-form';
-  const delegationLegend = doc.createElement('legend');
-  delegationLegend.textContent = 'Delegate office authority';
-  const delegationOffice = doc.createElement('select');
-  delegationOffice.dataset.testid = 'm3-delegation-office';
-  const delegationDelegate = doc.createElement('select');
-  delegationDelegate.dataset.testid = 'm3-delegation-delegate';
-  const delegationPermissionRow = doc.createElement('div');
-  delegationPermissionRow.dataset.testid = 'm3-delegation-permissions';
-  delegationPermissionRow.className = 'm3-permissions';
-  const delegationPermissionInputs = [0, 1].map((index) => {
-    const input = doc.createElement('input');
+  const delegationOffice = make(doc, 'select', 'm3-delegation-office');
+  const delegationDelegate = make(doc, 'select', 'm3-delegation-delegate');
+  const permissionRow = make(doc, 'div', 'm3-delegation-permissions', 'm3-permissions');
+  const permissionInputs = [0, 1].map((index) => {
+    const input = make(doc, 'input', `m3-delegation-permission-${index}`);
     input.type = 'checkbox';
-    input.dataset.testid = `m3-delegation-permission-${index}`;
     return input;
   });
-  const delegationPermissionLabels = [0, 1].map((index) => {
-    const label = doc.createElement('label');
-    label.className = 'm3-check';
-    label.append(delegationPermissionInputs[index]!, m3Span(doc, ''));
+  const permissionLabels = permissionInputs.map((input) => {
+    const label = make(doc, 'label', undefined, 'm3-check');
+    label.append(input, make(doc, 'span'));
     return label;
   });
-  delegationPermissionRow.append(...delegationPermissionLabels);
-  const delegationExpiry = doc.createElement('input');
-  delegationExpiry.type = 'number';
-  delegationExpiry.min = '0';
-  delegationExpiry.step = '1';
-  delegationExpiry.dataset.testid = 'm3-delegation-expiry';
-  const delegationSubmit = m3Element(doc, 'button', 'm3-delegation-submit');
-  delegationSubmit.type = 'submit';
-  delegationSubmit.textContent = 'Set delegation';
-  const delegationReason = m3Element(doc, 'p', 'm3-delegation-reason', 'action-reason');
-  delegationReason.id = 'm3-delegation-reason';
-  const delegationButtons = doc.createElement('div');
-  delegationButtons.className = 'buttons';
-  delegationButtons.append(delegationSubmit);
-  delegationFieldset.append(
-    delegationLegend,
-    m3Field(doc, 'Office', delegationOffice),
-    m3Field(doc, 'Delegate', delegationDelegate),
-    delegationPermissionRow,
-    m3Field(doc, 'Expiry month (blank for never)', delegationExpiry),
-    delegationButtons,
-    delegationReason,
-  );
-  delegationForm.append(delegationFieldset);
+  permissionRow.append(...permissionLabels);
+  const delegationExpiry = numberInput(doc, 'm3-delegation-expiry', '', '0');
+  const delegation = commandForm(doc, 'm3-delegation-controls', 'Delegate office authority', [
+    field(doc, 'Office', delegationOffice),
+    field(doc, 'Delegate', delegationDelegate),
+    permissionRow,
+    field(doc, 'Expiry month (blank for never)', delegationExpiry),
+  ], 'Set delegation', 'm3-delegation-reason');
 
-  commandsSection.append(commandsHeading, commandsHint, contractForm, transferForm, delegationForm);
+  const commandsSection = make(doc, 'section', undefined, 'card');
+  commandsSection.append(heading(doc, 'Public commands'), commandsHint, contract.form, transfer.form, delegation.form);
   view.append(header, summarySection, mapSection, rosterSection, accountsSection, contractsSection, commandsSection);
 
   const state: {
@@ -1333,9 +1192,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         mapHandle = null;
         mapNote.textContent = `3D map failed to mount: ${error instanceof Error ? error.message : String(error)}. Use the accessible map list.`;
       }
-      if (!mapHandle && mapNote.textContent.length === 0) {
-        mapNote.textContent = '3D map unavailable; use the accessible map list.';
-      }
+      if (!mapHandle) mapNote.textContent = '3D map unavailable; use the accessible map list.';
       return;
     }
     try {
@@ -1346,122 +1203,84 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     }
   };
 
-  const entityMatches = (button: HTMLElement, selection: MapSelection): boolean =>
-    button.dataset.kind === selection.kind && button.dataset.entityId === selection.entityId;
-
   const renderSelection = (): void => {
     selectionPanel.replaceChildren();
     const map = state.map;
     const selection = state.selection;
     if (!map || !selection) {
-      selectionPanel.append(m3Span(doc, 'Nothing selected. Choose a map entry to inspect its province, settlement or character.'));
+      selectionPanel.append(span(doc, 'Nothing selected. Choose a map entry to inspect its province, settlement or character.'));
       return;
     }
-    const facts = doc.createElement('dl');
-    facts.className = 'facts';
-    const add = (term: string, value: string): void => {
-      const dt = doc.createElement('dt');
-      dt.textContent = term;
-      const dd = doc.createElement('dd');
-      dd.textContent = value;
-      facts.append(dt, dd);
-    };
+    let line: string | null = null;
     if (selection.kind === 'province') {
       const province = map.provinces.find((item) => item.provinceId === selection.entityId);
-      if (!province) { state.selection = null; renderSelection(); return; }
-      add('Province', province.provinceId);
-      add('Display key', province.displayKey);
-      add('Controlled by clan', province.controlledByClanId ?? 'No controlling clan');
-      add('Settlements', map.settlements.filter((item) => item.provinceId === province.provinceId)
-        .map((item) => item.settlementId).join(', ') || 'None');
-      add('Characters', map.characters.filter((item) => item.provinceId === province.provinceId)
-        .map((item) => `${item.characterId} (${item.status})`).join(', ') || 'None');
-      add('Routes', map.routes.filter((route) =>
-        route.fromProvinceId === province.provinceId || route.toProvinceId === province.provinceId)
-        .map((route) => `${route.edgeId}: ${route.fromProvinceId} → ${route.toProvinceId} (${route.durationMonths} months)`)
-        .join('; ') || 'None');
+      if (province) {
+        line = `Province ${province.displayKey} · ${province.provinceId} · ${province.controlledByClanId ?? 'no controlling clan'} · settlements ${map.settlements.filter((item) => item.provinceId === province.provinceId).map((item) => item.settlementId).join(', ') || 'none'}`;
+      }
     } else if (selection.kind === 'settlement') {
       const settlement = map.settlements.find((item) => item.settlementId === selection.entityId);
-      if (!settlement) { state.selection = null; renderSelection(); return; }
-      add('Settlement', settlement.settlementId);
-      add('Province', settlement.provinceId);
-      add('Population', String(settlement.population));
-      add('Authority office', settlement.authorityOfficeId);
-      add('Holder', settlement.officeHolderCharacterId ?? 'Vacant');
-      add('Stocks', settlement.stocks.map((stock) => `${stock.resourceId}: ${stock.balance}`).join('; ') || 'No stock records');
+      if (settlement) {
+        line = `Settlement ${settlement.settlementId} · ${settlement.provinceId} · population ${settlement.population} · office ${settlement.authorityOfficeId} · holder ${settlement.officeHolderCharacterId ?? 'vacant'}`;
+      }
     } else {
       const character = map.characters.find((item) => item.characterId === selection.entityId);
-      if (!character) { state.selection = null; renderSelection(); return; }
-      add('Character', character.characterId);
-      add('Display name key', character.displayNameKey);
-      add('Province', character.provinceId);
-      add('Status', character.status);
-      add('Controlled', character.controlled ? 'Yes' : 'No');
-      add('Clan', character.clanId ?? 'None');
+      if (character) {
+        line = `Character ${character.characterId} · ${character.status} · ${character.provinceId} · clan ${character.clanId ?? 'none'}${character.controlled ? ' · controlled' : ''}`;
+      }
     }
-    selectionPanel.append(facts);
-  };
-
-  const renderMapFallback = (): void => {
-    mapFallback.replaceChildren();
-    const map = state.map;
-    if (!map) {
-      mapFallback.append(m3Span(doc, 'No M3 map projection is loaded.'));
+    if (line === null) {
+      state.selection = null;
       renderSelection();
       return;
     }
-    const entries: Array<{ kind: MapSelection['kind']; id: string; label: string }> = [
-      ...map.provinces.map((province) => ({
-        kind: 'province' as const,
-        id: province.provinceId,
-        label: `Province ${province.displayKey} · ${province.provinceId}${province.controlledByClanId ? ` · ${province.controlledByClanId}` : ''}`,
-      })),
-      ...map.settlements.map((settlement) => ({
-        kind: 'settlement' as const,
-        id: settlement.settlementId,
-        label: `Settlement ${settlement.settlementId} · population ${settlement.population} · ${settlement.officeHolderCharacterId ?? 'vacant office'}`,
-      })),
-      ...map.characters.map((character) => ({
-        kind: 'character' as const,
-        id: character.characterId,
-        label: `Character ${character.characterId} · ${character.status}${character.controlled ? ' · controlled' : ''} · ${character.provinceId}`,
-      })),
+    const paragraph = make(doc, 'p');
+    paragraph.textContent = line;
+    selectionPanel.append(paragraph);
+  };
+
+  const renderMapList = (): void => {
+    mapList.replaceChildren();
+    const map = state.map;
+    if (!map) {
+      mapList.append(span(doc, 'No M3 map projection is loaded.'));
+      renderSelection();
+      return;
+    }
+    const entries: Array<readonly [MapSelection['kind'], string, string]> = [
+      ...map.provinces.map((province) => ['province', province.provinceId, `Province ${province.displayKey} · ${province.provinceId}${province.controlledByClanId ? ` · ${province.controlledByClanId}` : ''}`] as const),
+      ...map.settlements.map((settlement) => ['settlement', settlement.settlementId, `Settlement ${settlement.settlementId} · population ${settlement.population} · ${settlement.officeHolderCharacterId ?? 'vacant office'}`] as const),
+      ...map.characters.map((character) => ['character', character.characterId, `Character ${character.characterId} · ${character.status}${character.controlled ? ' · controlled' : ''} · ${character.provinceId}`] as const),
     ];
-    for (const entry of entries) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.dataset.testid = `m3-map-${entry.kind}-${entry.id}`;
-      button.dataset.kind = entry.kind;
-      button.dataset.entityId = entry.id;
-      button.setAttribute('role', 'option');
-      button.setAttribute('aria-selected', String(state.selection !== null && entityMatches(button, state.selection)));
-      button.textContent = entry.label;
-      button.addEventListener('click', () => selectEntity({ kind: entry.kind, entityId: entry.id }));
-      mapFallback.append(button);
+    for (const [kind, id, label] of entries) {
+      const item = button(doc, `m3-map-${kind}-${id}`, label);
+      item.dataset.kind = kind;
+      item.dataset.entityId = id;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(state.selection !== null && state.selection.kind === kind && state.selection.entityId === id));
+      item.addEventListener('click', () => selectEntity({ kind, entityId: id }));
+      mapList.append(item);
     }
     renderSelection();
   };
 
   const selectEntity = (selection: MapSelection | null): void => {
     state.selection = selection;
-    for (const child of Array.from(mapFallback.children)) {
-      const button = child as HTMLElement;
-      button.setAttribute('aria-selected', String(selection !== null && entityMatches(button, selection)));
+    for (const child of mapList.children) {
+      const item = child as HTMLElement;
+      item.setAttribute('aria-selected', String(selection !== null
+        && item.dataset.kind === selection.kind
+        && item.dataset.entityId === selection.entityId));
     }
     renderSelection();
   };
 
   const renderSummary = (): void => {
     const world = state.world;
-    const controlledId = world?.politics.controlledCharacterId ?? null;
-    summaryValues.get('World')!.textContent = world?.worldId ?? 'Not loaded';
-    summaryValues.get('Seed')!.textContent = world?.seed ?? 'Not loaded';
-    summaryValues.get('Revision')!.textContent = String(world?.revision ?? 0);
-    summaryValues.get('Calendar')!.textContent = world ? formatCalendar(world.clock.monthIndex) : 'Year 1, Month 1';
-    summaryValues.get('Month index')!.textContent = String(world?.clock.monthIndex ?? 0);
-    summaryValues.get('Ticks')!.textContent = String(world?.tickCount ?? 0);
-    summaryValues.get('Controlled character')!.textContent = controlledId ?? 'None (observer)';
-    summaryValues.get('Engine')!.textContent = world ? `${world.engineVersion} · schema ${world.schemaVersion}` : 'Not loaded';
+    summaryValues.world.textContent = world?.worldId ?? 'Not loaded';
+    summaryValues.seed.textContent = world?.seed ?? 'Not loaded';
+    summaryValues.revision.textContent = String(world?.revision ?? 0);
+    summaryValues.calendar.textContent = world ? formatCalendar(world.clock.monthIndex) : 'Year 1, Month 1';
+    summaryValues.controlled.textContent = world?.politics.controlledCharacterId ?? 'None (observer)';
   };
 
   const renderRoster = (): void => {
@@ -1471,42 +1290,37 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     const world = state.world;
     if (!world) {
       authorityLine.textContent = 'No M3 world is loaded.';
-      rosterList.append(m3Span(doc, 'No roster is loaded.'));
-      officeList.append(m3Span(doc, 'No office records are loaded.'));
-      delegationList.append(m3Span(doc, 'No delegation records are loaded.'));
+      rosterList.append(span(doc, 'No roster is loaded.'));
+      officeList.append(span(doc, 'No office records are loaded.'));
+      delegationList.append(span(doc, 'No delegation records are loaded.'));
       return;
     }
     const controlled = controlledCharacter(world);
     const authority = controlled ? authorityFor(world, controlled.characterId) : null;
     authorityLine.textContent = controlled
-      ? `${controlled.characterId} · offices: ${authority?.officeIds.join(', ') || 'none'} · delegations: ${authority?.delegationIds.join(', ') || 'none'} · permissions: ${authority?.permissions.join(', ') || 'none'}`
+      ? `${controlled.characterId} · offices: ${authority!.officeIds.join(', ') || 'none'} · delegations: ${authority!.delegationIds.join(', ') || 'none'} · permissions: ${authority!.permissions.join(', ') || 'none'}`
       : 'No living controlled character; public commands stay disabled.';
+    const item = (list: HTMLUListElement, testId: string, text: string): void => {
+      const node = make(doc, 'li');
+      node.dataset.testid = testId;
+      node.textContent = text;
+      list.append(node);
+    };
     const clanByCharacter = new Map(world.politics.clanMemberships
       .filter((membership) => membership.status === 'active')
       .map((membership) => [membership.characterId, membership.clanId]));
     for (const character of [...world.characters].sort((left, right) => compareStableIds(left.characterId, right.characterId))) {
-      const item = doc.createElement('li');
-      item.dataset.testid = `m3-roster-${character.characterId}`;
-      item.textContent = `${character.characterId} · ${character.status} · ${character.locationId} · clan ${clanByCharacter.get(character.characterId) ?? 'none'} · ${character.goalIds.length} goals${character.characterId === world.politics.controlledCharacterId ? ' · CONTROLLED' : ''}`;
-      rosterList.append(item);
+      item(rosterList, `m3-roster-${character.characterId}`, `${character.characterId} · ${character.status} · ${character.locationId} · clan ${clanByCharacter.get(character.characterId) ?? 'none'} · ${character.goalIds.length} goals${character.characterId === world.politics.controlledCharacterId ? ' · CONTROLLED' : ''}`);
     }
-    const offices = [...world.politics.offices].sort((left, right) => compareStableIds(left.officeId, right.officeId));
-    for (const office of offices) {
-      const item = doc.createElement('li');
-      item.dataset.testid = `m3-office-${office.officeId}`;
-      item.textContent = `${office.officeId} · ${office.settlementId} · ${office.holderId ? `holder ${office.holderId}` : 'VACANT; no authority'} · permissions ${officeScopedPermissions(office).join(', ')}`;
-      officeList.append(item);
+    for (const office of [...world.politics.offices].sort((left, right) => compareStableIds(left.officeId, right.officeId))) {
+      item(officeList, `m3-office-${office.officeId}`, `${office.officeId} · ${office.settlementId} · ${office.holderId ? `holder ${office.holderId}` : 'VACANT; no authority'} · permissions ${officeScopedPermissions(office).join(', ')}`);
     }
-    const delegations = [...world.politics.delegations].sort((left, right) => compareStableIds(left.delegationId, right.delegationId));
-    if (delegations.length === 0) {
-      delegationList.append(m3Span(doc, 'No delegations.'));
-    } else {
-      for (const delegation of delegations) {
-        const item = doc.createElement('li');
-        item.dataset.testid = `m3-delegation-${delegation.delegationId}`;
-        item.textContent = `${delegation.delegationId} · ${delegation.officeId} · ${delegation.grantorId} → ${delegation.delegateId} · ${delegation.permissions.join(', ')} · expires ${delegation.expiresMonthIndex === null ? 'never' : formatCalendar(delegation.expiresMonthIndex)}${isDelegationActive(delegation, world.clock.monthIndex) ? '' : ' · EXPIRED'}`;
-        delegationList.append(item);
-      }
+    if (world.politics.delegations.length === 0) {
+      delegationList.append(span(doc, 'No delegations.'));
+      return;
+    }
+    for (const delegation of [...world.politics.delegations].sort((left, right) => compareStableIds(left.delegationId, right.delegationId))) {
+      item(delegationList, `m3-delegation-${delegation.delegationId}`, `${delegation.delegationId} · ${delegation.officeId} · ${delegation.grantorId} → ${delegation.delegateId} · ${delegation.permissions.join(', ')} · expires ${delegation.expiresMonthIndex === null ? 'never' : formatCalendar(delegation.expiresMonthIndex)}${isDelegationActive(delegation, world.clock.monthIndex) ? '' : ' · EXPIRED'}`);
     }
   };
 
@@ -1514,85 +1328,71 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     accountsList.replaceChildren();
     const world = state.world;
     if (!world) {
-      accountsList.append(m3Span(doc, 'No account records are loaded.'));
+      accountsList.append(span(doc, 'No account records are loaded.'));
       return;
     }
-    const accountsBySettlement = new Map<string, M3Account[]>();
+    const bySettlement = new Map<string, M3SettlementAccount[]>();
     for (const account of settlementAccounts(world)) {
-      if (account.kind !== 'settlement') continue;
-      const list = accountsBySettlement.get(account.settlementId) ?? [];
-      list.push(account);
-      accountsBySettlement.set(account.settlementId, list);
+      bySettlement.set(account.settlementId, [...(bySettlement.get(account.settlementId) ?? []), account]);
     }
-    for (const settlement of [...world.economy.settlements].sort((left, right) => compareStableIds(left.settlementId, right.settlementId))) {
-      const block = doc.createElement('div');
-      block.className = 'm3-account-block';
-      const heading = doc.createElement('h4');
-      heading.textContent = `${settlement.settlementId} · ${settlement.provinceId} · population ${settlement.population}`;
-      const list = doc.createElement('ul');
-      list.className = 'm3-list';
-      for (const account of accountsBySettlement.get(settlement.settlementId) ?? []) {
-        const item = doc.createElement('li');
-        item.dataset.testid = `m3-account-${account.accountId}`;
-        item.textContent = `${account.accountId} · ${account.resourceId} · balance ${account.balance}`;
-        list.append(item);
+    const block = (title: string, accounts: readonly M3Account[]): void => {
+      const wrapper = make(doc, 'div', undefined, 'm3-account-block');
+      const label = make(doc, 'h4');
+      label.textContent = title;
+      const list = make(doc, 'ul', undefined, 'm3-list');
+      for (const account of accounts) {
+        const node = make(doc, 'li');
+        node.dataset.testid = `m3-account-${account.accountId}`;
+        node.textContent = account.kind === 'settlement'
+          ? `${account.accountId} · ${account.resourceId} · balance ${account.balance}`
+          : `${account.accountId} · contract ${account.contractId} · ${account.resourceId} · balance ${account.balance}`;
+        list.append(node);
       }
-      block.append(heading, list);
-      accountsList.append(block);
+      wrapper.append(label, list);
+      accountsList.append(wrapper);
+    };
+    for (const settlement of [...world.economy.settlements].sort((left, right) => compareStableIds(left.settlementId, right.settlementId))) {
+      block(
+        `${settlement.settlementId} · ${settlement.provinceId} · population ${settlement.population}`,
+        bySettlement.get(settlement.settlementId) ?? [],
+      );
     }
     const escrow = world.economy.accounts
       .filter((account) => account.kind === 'escrow')
       .sort((left, right) => compareStableIds(left.accountId, right.accountId));
-    if (escrow.length > 0) {
-      const heading = doc.createElement('h4');
-      heading.textContent = 'Escrow accounts';
-      const list = doc.createElement('ul');
-      list.className = 'm3-list';
-      for (const account of escrow) {
-        if (account.kind !== 'escrow') continue;
-        const item = doc.createElement('li');
-        item.dataset.testid = `m3-account-${account.accountId}`;
-        item.textContent = `${account.accountId} · contract ${account.contractId} · ${account.resourceId} · balance ${account.balance}`;
-        list.append(item);
-      }
-      accountsList.append(heading, list);
-    }
+    if (escrow.length > 0) block('Escrow accounts', escrow);
   };
+
+  const objectiveLabel = (contract: M3Contract): string => contract.objective.kind === 'reach_province'
+    ? `reach ${contract.objective.targetProvinceId}`
+    : `deliver ${contract.objective.quantity} ${contract.objective.resourceId} to ${contract.objective.destinationAccountId}`;
 
   const renderContracts = (): void => {
     contractsList.replaceChildren();
     const world = state.world;
     if (!world) {
-      contractsList.append(m3Span(doc, 'No contract records are loaded.'));
+      contractsList.append(span(doc, 'No contract records are loaded.'));
       return;
     }
     if (world.contracts.length === 0) {
-      contractsList.append(m3Span(doc, 'No active contracts.'));
+      contractsList.append(span(doc, 'No active contracts.'));
       return;
     }
     for (const contract of [...world.contracts].sort((left, right) => compareStableIds(left.contractId, right.contractId))) {
-      const item = doc.createElement('li');
+      const item = make(doc, 'li');
       item.dataset.testid = `m3-contract-${contract.contractId}`;
-      const summary = doc.createElement('p');
-      summary.className = 'm3-contract-summary';
+      const summary = make(doc, 'p', undefined, 'm3-contract-summary');
       summary.textContent = `${contract.contractId} · ${contract.status} · ${objectiveLabel(contract)} · reward ${contract.rewardQuantity} ${contract.rewardResourceId} · deadline ${formatCalendar(contract.deadlineMonthIndex)} · issuer ${contract.issuerCharacterId} · ${contract.recipientCharacterId ? `recipient ${contract.recipientCharacterId}` : 'open to any recipient'} · delivered ${contract.deliveredQuantity}`;
-      const controls = doc.createElement('div');
-      controls.className = 'buttons';
-      const accept = doc.createElement('button');
-      accept.type = 'button';
-      accept.dataset.testid = `m3-accept-${contract.contractId}`;
-      accept.textContent = 'Accept contract';
+      const controls = make(doc, 'div', undefined, 'buttons');
+      const accept = button(doc, `m3-accept-${contract.contractId}`, 'Accept contract');
       const acceptState = acceptAvailability(world, contract);
-      const acceptReason = m3Element(doc, 'p', `m3-accept-reason-${contract.contractId}`, 'action-reason');
+      const acceptReason = make(doc, 'p', `m3-accept-reason-${contract.contractId}`, 'action-reason');
       acceptReason.id = `m3-accept-reason-${contract.contractId}`;
       applyAvailability(accept, acceptReason, acceptState, state.busy);
       accept.addEventListener('click', () => void acceptContract(contract.contractId));
-      const travel = doc.createElement('button');
-      travel.type = 'button';
-      travel.dataset.testid = `m3-travel-${contract.contractId}`;
-      travel.textContent = 'Start travel';
+      const travel = button(doc, `m3-travel-${contract.contractId}`, 'Start travel');
       const travelState = travelAvailability(world, contract);
-      const travelReason = m3Element(doc, 'p', `m3-travel-reason-${contract.contractId}`, 'action-reason');
+      const travelReason = make(doc, 'p', `m3-travel-reason-${contract.contractId}`, 'action-reason');
       travelReason.id = `m3-travel-reason-${contract.contractId}`;
       applyAvailability(travel, travelReason, travelState, state.busy);
       travel.addEventListener('click', () => void startTravel(contract.contractId));
@@ -1600,122 +1400,6 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       item.append(summary, controls, acceptReason, travelReason);
       contractsList.append(item);
     }
-  };
-
-  const syncSummaryAndLists = (): void => {
-    renderSummary();
-    renderMapFallback();
-    renderRoster();
-    renderAccounts();
-    renderContracts();
-  };
-
-  const syncCommandForms = (): void => {
-    const world = state.world;
-    const formLocked = state.busy || !world;
-    const issuerAccounts = world ? accountsWithPermission(world, 'contract.issue:') : [];
-    setSelectOptions(contractIssuer, issuerAccounts.map((account) => ({
-      value: account.accountId,
-      label: account.kind === 'settlement' ? `${account.settlementId} · ${account.resourceId} · balance ${account.balance}` : account.accountId,
-    })));
-    const issuer = issuerAccounts.find((account) => account.accountId === contractIssuer.value) ?? null;
-    contractRewardResource.textContent = issuer?.resourceId ?? 'No issuer account';
-    if (world) {
-      setSelectOptions(contractTarget, [...state.map?.provinces ?? []]
-        .sort((left, right) => compareStableIds(left.provinceId, right.provinceId))
-        .map((province) => ({ value: province.provinceId, label: `${province.displayKey} · ${province.provinceId}` })));
-      const resources = [...new Set(settlementAccounts(world)
-        .flatMap((account) => account.kind === 'settlement' ? [account.resourceId] : []))].sort(compareStableIds);
-      setSelectOptions(contractResource, resources.map((resourceId) => ({ value: resourceId, label: resourceId })));
-      const destinationAccounts = settlementAccounts(world).filter((account) =>
-        account.kind === 'settlement'
-        && account.resourceId === contractResource.value
-        && account.accountId !== contractIssuer.value);
-      setSelectOptions(contractDestination, destinationAccounts.map((account) => ({
-        value: account.accountId,
-        label: `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`,
-      })));
-      const minDeadline = world.clock.monthIndex;
-      contractDeadline.min = String(minDeadline);
-      const deadlineText = contractDeadline.value.trim();
-      const deadline = Number(deadlineText);
-      if (deadlineText.length === 0 || !Number.isInteger(deadline) || deadline < minDeadline) {
-        contractDeadline.value = String(minDeadline + 12);
-      }
-    } else {
-      setSelectOptions(contractTarget, []);
-      setSelectOptions(contractResource, []);
-      setSelectOptions(contractDestination, []);
-    }
-    contractDelivery.hidden = contractObjective.value !== 'deliver_resource';
-    const contractState = issuerAvailability(world, contractIssuer.value);
-    contractIssuer.disabled = formLocked;
-    contractObjective.disabled = formLocked;
-    contractTarget.disabled = formLocked || contractObjective.value !== 'reach_province';
-    contractResource.disabled = formLocked;
-    contractQuantity.disabled = formLocked;
-    contractDestination.disabled = formLocked;
-    contractDeadline.disabled = formLocked;
-    contractRewardQuantity.disabled = formLocked;
-    applyAvailability(contractSubmit, contractReason, contractState, state.busy);
-
-    const sourceAccounts = world ? accountsWithPermission(world, 'account.spend:') : [];
-    setSelectOptions(transferSource, sourceAccounts.map((account) => ({
-      value: account.accountId,
-      label: account.kind === 'settlement' ? `${account.settlementId} · ${account.resourceId} · balance ${account.balance}` : account.accountId,
-    })));
-    const source = sourceAccounts.find((account) => account.accountId === transferSource.value) ?? null;
-    transferResourceLine.textContent = source?.kind === 'settlement'
-      ? `Resource: ${source.resourceId}. Destination accounts share this resource.`
-      : 'Resource: choose a source account.';
-    const destinationAccounts = world && source?.kind === 'settlement'
-      ? settlementAccounts(world).filter((account) =>
-        account.kind === 'settlement'
-        && account.resourceId === source.resourceId
-        && account.accountId !== source.accountId)
-      : [];
-    setSelectOptions(transferDestination, destinationAccounts.map((account) => ({
-      value: account.accountId,
-      label: `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`,
-    })));
-    transferSource.disabled = formLocked;
-    transferDestination.disabled = formLocked;
-    transferQuantity.disabled = formLocked;
-    applyAvailability(transferSubmit, transferReason, spendAvailability(world, transferSource.value), state.busy);
-
-    const heldOffices = world
-      ? [...world.politics.offices]
-        .filter((office) => office.holderId === world.politics.controlledCharacterId)
-        .sort((left, right) => compareStableIds(left.officeId, right.officeId))
-      : [];
-    setSelectOptions(delegationOffice, heldOffices.map((office) => ({
-      value: office.officeId,
-      label: `${office.officeId} · ${office.settlementId}`,
-    })));
-    const delegateOptions = world
-      ? world.characters
-        .filter((character) => character.status === 'living' && character.characterId !== world.politics.controlledCharacterId)
-        .sort((left, right) => compareStableIds(left.characterId, right.characterId))
-        .map((character) => ({ value: character.characterId, label: character.characterId }))
-      : [];
-    setSelectOptions(delegationDelegate, delegateOptions);
-    const office = heldOffices.find((candidate) => candidate.officeId === delegationOffice.value) ?? null;
-    const scoped = office ? officeScopedPermissions(office) : [];
-    for (const [index, input] of delegationPermissionInputs.entries()) {
-      const permission = scoped[index] ?? '';
-      input.value = permission;
-      input.disabled = formLocked || permission.length === 0;
-      delegationPermissionLabels[index]!.lastChild!.textContent = permission || 'No scoped permission';
-    }
-    if (world) {
-      delegationExpiry.min = String(world.clock.monthIndex);
-      const expiry = Number(delegationExpiry.value);
-      if (!Number.isInteger(expiry) || expiry < world.clock.monthIndex) delegationExpiry.value = '';
-    }
-    delegationOffice.disabled = formLocked;
-    delegationDelegate.disabled = formLocked;
-    delegationExpiry.disabled = formLocked;
-    applyAvailability(delegationSubmit, delegationReason, delegationAvailability(world, delegationOffice.value), state.busy);
   };
 
   const render = (): void => {
@@ -1726,8 +1410,99 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     advanceHint.textContent = state.world === null
       ? 'Load an M3 world before advancing.'
       : 'Advance is injected by the integration layer; this view never advances the engine itself.';
-    syncSummaryAndLists();
+    renderSummary();
+    renderMapList();
+    renderRoster();
+    renderAccounts();
+    renderContracts();
     syncCommandForms();
+  };
+
+  const syncCommandForms = (): void => {
+    const world = state.world;
+    const formLocked = state.busy || !world;
+
+    const issuerAccounts = world ? accountsWithPermission(world, 'contract.issue:') : [];
+    setOptions(contractIssuer, issuerAccounts.map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const));
+    const issuer = issuerAccounts.find((account) => account.accountId === contractIssuer.value) ?? null;
+    rewardResource.textContent = issuer?.resourceId ?? 'No issuer account';
+    setOptions(contractTarget, world && state.map
+      ? [...state.map.provinces]
+        .sort((left, right) => compareStableIds(left.provinceId, right.provinceId))
+        .map((province) => [province.provinceId, `${province.displayKey} · ${province.provinceId}`] as const)
+      : []);
+    const resources = world
+      ? [...new Set(settlementAccounts(world).map((account) => account.resourceId))].sort(compareStableIds)
+      : [];
+    setOptions(contractResource, resources.map((resourceId) => [resourceId, resourceId] as const));
+    setOptions(contractDestination, world
+      ? settlementAccounts(world)
+        .filter((account) => account.resourceId === contractResource.value && account.accountId !== contractIssuer.value)
+        .map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const)
+      : []);
+    if (world) {
+      const minDeadline = world.clock.monthIndex;
+      contractDeadline.min = String(minDeadline);
+      const deadlineText = contractDeadline.value.trim();
+      const deadline = Number(deadlineText);
+      if (deadlineText.length === 0 || !Number.isInteger(deadline) || deadline < minDeadline) {
+        contractDeadline.value = String(minDeadline + 12);
+      }
+    }
+    contractDelivery.hidden = contractObjective.value !== 'deliver_resource';
+    for (const control of [contractIssuer, contractObjective, contractResource, contractQuantity, contractDestination, contractDeadline]) {
+      control.disabled = formLocked;
+    }
+    contractTarget.disabled = formLocked || contractObjective.value !== 'reach_province';
+    contractRewardQuantity.disabled = formLocked;
+    applyAvailability(contract.submit, contract.reason, permissionAvailability(world, 'contract.issue:', contractIssuer.value), state.busy);
+
+    const sourceAccounts = world ? accountsWithPermission(world, 'account.spend:') : [];
+    setOptions(transferSource, sourceAccounts.map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const));
+    const source = sourceAccounts.find((account) => account.accountId === transferSource.value) ?? null;
+    transferResourceLine.textContent = source
+      ? `Resource: ${source.resourceId}. Destination accounts share this resource.`
+      : 'Resource: choose a source account.';
+    setOptions(transferDestination, source
+      ? settlementAccounts(world!)
+        .filter((account) => account.resourceId === source.resourceId && account.accountId !== source.accountId)
+        .map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const)
+      : []);
+    transferSource.disabled = formLocked;
+    transferDestination.disabled = formLocked;
+    transferQuantity.disabled = formLocked;
+    applyAvailability(transfer.submit, transfer.reason, permissionAvailability(world, 'account.spend:', transferSource.value), state.busy);
+
+    const heldOffices = world
+      ? world.politics.offices
+        .filter((office) => office.holderId === world.politics.controlledCharacterId)
+        .sort((left, right) => compareStableIds(left.officeId, right.officeId))
+      : [];
+    setOptions(delegationOffice, heldOffices.map((office) => [office.officeId, `${office.officeId} · ${office.settlementId}`] as const));
+    setOptions(delegationDelegate, world
+      ? world.characters
+        .filter((character) => character.status === 'living' && character.characterId !== world.politics.controlledCharacterId)
+        .sort((left, right) => compareStableIds(left.characterId, right.characterId))
+        .map((character) => [character.characterId, character.characterId] as const)
+      : []);
+    const office = heldOffices.find((candidate) => candidate.officeId === delegationOffice.value) ?? null;
+    const scoped = office ? officeScopedPermissions(office) : [];
+    for (const [index, input] of permissionInputs.entries()) {
+      const permission = scoped[index] ?? '';
+      input.value = permission;
+      input.disabled = formLocked || permission.length === 0;
+      (permissionLabels[index]!.lastChild as HTMLElement).textContent = permission || 'No scoped permission';
+    }
+    if (world) {
+      delegationExpiry.min = String(world.clock.monthIndex);
+      const expiryText = delegationExpiry.value.trim();
+      const expiry = Number(expiryText);
+      if (expiryText.length > 0 && (!Number.isInteger(expiry) || expiry < world.clock.monthIndex)) delegationExpiry.value = '';
+    }
+    delegationOffice.disabled = formLocked;
+    delegationDelegate.disabled = formLocked;
+    delegationExpiry.disabled = formLocked;
+    applyAvailability(delegation.submit, delegation.reason, delegationAvailability(world, delegationOffice.value), state.busy);
   };
 
   const loadWorldData = async (): Promise<void> => {
@@ -1783,8 +1558,8 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       render();
       return;
     }
+    let refreshError: string | null = null;
     if (result.status === 'applied') {
-      let refreshError: string | null = null;
       try {
         await loadWorldData();
         updateMapHandle();
@@ -1794,42 +1569,35 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         state.map = null;
         disposeMapHandle();
       }
-      if (disposed) return;
-      state.busy = false;
-      setStatus(
-        refreshError ? 'warn' : 'ok',
-        refreshError
-          ? `${successText} The command applied, but the world refresh failed: ${refreshError}`
-          : `${successText} Revision ${result.revision}.`,
-      );
-      render();
-      return;
-    }
-    if (result.status === 'duplicate') {
-      state.busy = false;
-      setStatus('warn', `${label} was already applied; revision stays at ${result.revision}.`);
     } else {
-      state.busy = false;
-      setStatus('bad', `${label} rejected: ${result.code}: ${result.message}`);
-    }
-    try {
-      await loadWorldData();
-      updateMapHandle();
-    } catch {
-      state.world = null;
-      state.map = null;
-      disposeMapHandle();
+      try {
+        await loadWorldData();
+        updateMapHandle();
+      } catch {
+        state.world = null;
+        state.map = null;
+        disposeMapHandle();
+      }
     }
     if (disposed) return;
+    state.busy = false;
+    if (result.status === 'applied') {
+      setStatus(refreshError ? 'warn' : 'ok', refreshError
+        ? `${successText} The command applied, but the world refresh failed: ${refreshError}`
+        : `${successText} Revision ${result.revision}.`);
+    } else if (result.status === 'duplicate') {
+      setStatus('warn', `${label} was already applied; revision stays at ${result.revision}.`);
+    } else {
+      setStatus('bad', `${label} rejected: ${result.code}: ${result.message}`);
+    }
     render();
   };
 
   const acceptContract = async (contractId: string): Promise<void> => {
     const world = state.world;
-    if (!world) return;
-    const character = controlledCharacter(world);
-    const contract = world.contracts.find((candidate) => candidate.contractId === contractId);
-    if (!character || !contract || !acceptAvailability(world, contract).enabled) return;
+    const character = world ? controlledCharacter(world) : null;
+    const contract = world?.contracts.find((candidate) => candidate.contractId === contractId);
+    if (!world || !character || !contract || !acceptAvailability(world, contract).enabled) return;
     await runCommand('Accept contract', () => options.actions.acceptContract({
       actorId: world.controllerId,
       expectedRevision: world.revision,
@@ -1840,10 +1608,9 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
 
   const startTravel = async (contractId: string): Promise<void> => {
     const world = state.world;
-    if (!world) return;
-    const character = controlledCharacter(world);
-    const contract = world.contracts.find((candidate) => candidate.contractId === contractId);
-    if (!character || !contract || !travelAvailability(world, contract).enabled) return;
+    const character = world ? controlledCharacter(world) : null;
+    const contract = world?.contracts.find((candidate) => candidate.contractId === contractId);
+    if (!world || !character || !contract || !travelAvailability(world, contract).enabled) return;
     await runCommand('Start travel', () => options.actions.startTravel({
       actorId: world.controllerId,
       expectedRevision: world.revision,
@@ -1852,8 +1619,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     }), 'Started contract-bound travel.');
   };
 
-  const submitContract = (event: Event): void => {
-    event.preventDefault();
+  const submitContract = (): void => {
     const world = state.world;
     const character = world ? controlledCharacter(world) : null;
     if (!world || !character) return;
@@ -1876,14 +1642,14 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       setStatus('bad', `Deadline must be a whole month index at or after ${world.clock.monthIndex}.`);
       return;
     }
-    let objective: M3ContractObjectiveIntent;
+    let objective: M3ContractIntent['objective'];
     if (contractObjective.value === 'deliver_resource') {
       const quantity = Number(contractQuantity.value);
+      const destination = world.economy.accounts.find((account) => account.accountId === contractDestination.value);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000_000) {
         setStatus('bad', 'Delivery quantity must be a whole number from 1 to 1,000,000,000.');
         return;
       }
-      const destination = world.economy.accounts.find((account) => account.accountId === contractDestination.value);
       if (!destination || destination.kind !== 'settlement' || destination.resourceId !== contractResource.value) {
         setStatus('bad', 'Choose a settlement destination account for the delivery resource.');
         return;
@@ -1892,12 +1658,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         setStatus('bad', 'The delivery destination must differ from the issuer account.');
         return;
       }
-      objective = {
-        kind: 'deliver_resource',
-        resourceId: contractResource.value,
-        quantity,
-        destinationAccountId: destination.accountId,
-      };
+      objective = { kind: 'deliver_resource', resourceId: contractResource.value, quantity, destinationAccountId: destination.accountId };
     } else {
       const target = state.map?.provinces.find((province) => province.provinceId === contractTarget.value);
       if (!target) {
@@ -1905,11 +1666,6 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         return;
       }
       objective = { kind: 'reach_province', targetProvinceId: target.provinceId };
-    }
-    const availability = issuerAvailability(world, issuer.accountId);
-    if (!availability.enabled) {
-      setStatus('bad', availability.reason);
-      return;
     }
     void runCommand('Create contract', () => options.actions.createContract({
       actorId: world.controllerId,
@@ -1923,8 +1679,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     }), 'Created the contract.');
   };
 
-  const submitTransfer = (event: Event): void => {
-    event.preventDefault();
+  const submitTransfer = (): void => {
     const world = state.world;
     const character = world ? controlledCharacter(world) : null;
     if (!world || !character) return;
@@ -1945,9 +1700,8 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       setStatus('bad', 'Transfer quantity must be a whole number from 1 to 1,000,000,000.');
       return;
     }
-    const availability = spendAvailability(world, source.accountId);
-    if (!availability.enabled) {
-      setStatus('bad', availability.reason);
+    if (!permissionAvailability(world, 'account.spend:', source.accountId).enabled) {
+      setStatus('bad', permissionAvailability(world, 'account.spend:', source.accountId).reason);
       return;
     }
     void runCommand('Transfer resources', () => options.actions.transferResources({
@@ -1961,8 +1715,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     }), `Transferred ${quantity} ${source.resourceId}.`);
   };
 
-  const submitDelegation = (event: Event): void => {
-    event.preventDefault();
+  const submitDelegation = (): void => {
     const world = state.world;
     const character = world ? controlledCharacter(world) : null;
     if (!world || !character) return;
@@ -1977,7 +1730,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       setStatus('bad', 'The delegate must be a different living character.');
       return;
     }
-    const permissions = delegationPermissionInputs
+    const permissions = permissionInputs
       .filter((input) => input.checked && input.value.length > 0)
       .map((input) => input.value)
       .sort(compareStableIds);
@@ -2031,21 +1784,27 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
 
   refreshButton.addEventListener('click', () => void refresh(false));
   advanceButton.addEventListener('click', () => void handleAdvance());
-  contractForm.addEventListener('submit', submitContract);
-  transferForm.addEventListener('submit', submitTransfer);
-  delegationForm.addEventListener('submit', submitDelegation);
-  contractIssuer.addEventListener('change', syncCommandForms);
-  contractObjective.addEventListener('change', syncCommandForms);
-  contractResource.addEventListener('change', syncCommandForms);
-  transferSource.addEventListener('change', syncCommandForms);
-  delegationOffice.addEventListener('change', syncCommandForms);
-  mapFallback.addEventListener('keydown', (event) => {
+  contract.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitContract();
+  });
+  transfer.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitTransfer();
+  });
+  delegation.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitDelegation();
+  });
+  for (const control of [contractIssuer, contractObjective, contractResource, transferSource, delegationOffice]) {
+    control.addEventListener('change', syncCommandForms);
+  }
+  mapList.addEventListener('keydown', (event) => {
     const key = (event as KeyboardEvent).key;
     if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
-    const items = Array.from(mapFallback.children) as HTMLElement[];
+    const items = Array.from(mapList.children) as HTMLElement[];
     if (items.length === 0) return;
-    const target = event.target as HTMLElement | null;
-    const current = target ? items.indexOf(target) : -1;
+    const current = event.target ? items.indexOf(event.target as HTMLElement) : -1;
     const next = key === 'Home'
       ? 0
       : key === 'End'
