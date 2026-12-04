@@ -376,6 +376,7 @@ export function startContractTravel(input: {
   };
 }> {
   const contract = input.contract;
+  if (!isMonthIndex(input.monthIndex)) return { ok: false, code: 'INVALID_MONTH' };
   if (contract.status !== 'accepted' || contract.objective.kind !== 'reach_province'
     || contract.recipientCharacterId !== input.actingCharacterId || input.character.characterId !== input.actingCharacterId) {
     return { ok: false, code: 'CONTRACT_NOT_ACCEPTED' };
@@ -415,7 +416,8 @@ export function matchesContractArrival(input: {
   readonly targetProvinceId: string;
   readonly monthIndex: number;
 }): boolean {
-  return input.contract.status === 'accepted'
+  return isMonthIndex(input.monthIndex)
+    && input.contract.status === 'accepted'
     && input.contract.contractId === input.contractId
     && input.contract.recipientCharacterId === input.actorId
     && input.contract.objective.kind === 'reach_province'
@@ -519,14 +521,19 @@ export function settleContract(input: {
   if (!destinationAccountId) return { ok: false, code: 'CONTRACT_NOT_ACCEPTED' };
   const interruption = contractActivityInterruption(input.contract, input.boundActivity, input.outcome);
   if (!interruption.ok) return interruption;
-  const goalRequest: ContractTerminalResult['goalRequest'] = !successful
-    && input.contract.objective.kind === 'reach_province'
+  const goalRequest: ContractTerminalResult['goalRequest'] = input.contract.objective.kind === 'reach_province'
     && input.contract.recipientCharacterId !== null
-    ? {
-        kind: 'cancel_contract_goal',
-        contractId: input.contract.contractId,
-        actorId: input.contract.recipientCharacterId,
-      }
+    ? successful
+      ? {
+          kind: 'complete_contract_goal',
+          contractId: input.contract.contractId,
+          actorId: input.contract.recipientCharacterId,
+        }
+      : {
+          kind: 'cancel_contract_goal',
+          contractId: input.contract.contractId,
+          actorId: input.contract.recipientCharacterId,
+        }
     : null;
   const settlement: ContractSettlementRequest = {
     contractId: input.contract.contractId,
@@ -668,6 +675,11 @@ export function prepareContractDelivery(input: {
     || contract.objective.resourceId !== input.resourceId) {
     return { ok: false, code: 'CONTRACT_NOT_DELIVERABLE' };
   }
+  const archivedTerminal = input.archiveFacts.terminalSettlement;
+  if (archivedTerminal && archivedTerminal.payload.contractId !== input.contractId) {
+    return { ok: false, code: 'ARCHIVE_FACTS_MISMATCH' };
+  }
+  if (archivedTerminal) return { ok: false, code: 'CONTRACT_ALREADY_TERMINAL' };
   if (!isMonthIndex(input.monthIndex)) return { ok: false, code: 'INVALID_MONTH' };
   if (input.monthIndex > contract.deadlineMonthIndex) return { ok: false, code: 'CONTRACT_EXPIRED' };
   const remainingQuantity = contract.objective.quantity - contract.deliveredQuantity;
@@ -747,14 +759,21 @@ export function applyContractDeliveryEffect(input: {
     return { ok: false, code: 'INVALID_TRANSFER' };
   }
   if (input.monthIndex > prepared.contract.deadlineMonthIndex) return { ok: false, code: 'CONTRACT_EXPIRED' };
-  const quantity = prepared.contract.objective.kind === 'deliver_resource'
-    ? prepared.contract.objective.quantity
-    : 0;
-  const cumulativeDelivered = prepared.contract.deliveredQuantity + effect.transferred;
+  const preparedContract = prepared.contract;
+  if (preparedContract.contractId !== prepared.contractId
+    || preparedContract.status !== 'accepted'
+    || preparedContract.objective.kind !== 'deliver_resource'
+    || preparedContract.recipientCharacterId !== prepared.actingCharacterId
+    || preparedContract.objective.destinationAccountId !== prepared.destinationAccountId
+    || preparedContract.objective.resourceId !== prepared.resourceId) {
+    return { ok: false, code: 'CONTRACT_NOT_DELIVERABLE' };
+  }
+  const quantity = preparedContract.objective.quantity;
+  const cumulativeDelivered = preparedContract.deliveredQuantity + effect.transferred;
   if (cumulativeDelivered > quantity) return { ok: false, code: 'DELIVERY_EXCEEDS_REMAINING' };
   const nextContract = cumulativeDelivered === quantity
     ? null
-    : { ...prepared.contract, deliveredQuantity: cumulativeDelivered };
+    : { ...preparedContract, deliveredQuantity: cumulativeDelivered };
   if (nextContract !== null) {
     return {
       ok: true,

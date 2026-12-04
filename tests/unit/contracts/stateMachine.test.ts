@@ -625,15 +625,16 @@ describe('M3 contract independent-review regressions', () => {
   });
 
   it('rejects an issuer accepting their own contract', () => {
-    fc.assert(fc.property(fc.constant(null), () => {
+    fc.assert(fc.property(fc.constantFrom('actor_recipient', 'actor_issuer'), (recipient) => {
       const result = acceptContract({
         contract: contract({ kind: 'reach_province', targetProvinceId: 'shinobi-m3:province-p2' }),
-        recipientCharacterId: actor('actor_issuer'),
+        recipientCharacterId: actor(recipient),
         authorizedRewardAccountIds: ['account_reward'],
         recipientGoalCount: 0,
         recipientLocationId: 'shinobi-m3:province-p1',
       });
-      expect(result).toEqual({ ok: false, code: 'INVALID_RECIPIENT' });
+      if (recipient === 'actor_issuer') expect(result).toEqual({ ok: false, code: 'INVALID_RECIPIENT' });
+      else expect(result.ok).toBe(true);
     }));
   });
 
@@ -752,9 +753,12 @@ describe('M3 contract independent-review regressions', () => {
     expect(actorId).not.toBeNull();
     expect(source).toBeDefined();
     if (!actorId || !source) return;
-    fc.assert(fc.property(fc.integer({ min: 1, max: 1_000 }), (monthOffset) => {
-      const outOfRange = MAX_MONTH_INDEX + monthOffset;
-      expect(createContract({
+    fc.assert(fc.property(
+      fc.constantFrom('below', 'above'),
+      fc.integer({ min: 1, max: 1_000 }),
+      (side, monthOffset) => {
+        const outOfRange = side === 'below' ? -monthOffset : MAX_MONTH_INDEX + monthOffset;
+        expect(createContract({
         state,
         commandId: 'command_review_month',
         commandExecutionId: 'command_execution_review_month',
@@ -833,6 +837,78 @@ describe('M3 contract independent-review regressions', () => {
         expectedRevision: 4,
         archiveFacts: facts(),
       })).toEqual({ ok: false, code: 'CONTRACT_NOT_DELIVERABLE' });
+    }));
+  });
+
+  it('returns the goal completion request when a travel contract completes', () => {
+    const result = settleContract({
+      contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
+      outcome: 'completed',
+      monthIndex: 10,
+      expectedRevision: 4,
+      archiveFacts: facts(),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.goalRequest).toEqual({
+      kind: 'complete_contract_goal',
+      contractId: 'contract_test',
+      actorId: actor('actor_recipient'),
+    });
+    expect(result.emissions.map((emission) => `${emission.layer}:${emission.type}`)).toEqual([
+      'contract:contract_completed',
+      'contract:contract_settled',
+    ]);
+  });
+
+  it('rejects an apply whose prepared contract is not an accepted delivery contract', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), (transferred) => {
+      const travel = acceptedTravelContract({ deadlineMonthIndex: 10 });
+      expect(applyContractDeliveryEffect({
+        prepared: {
+          contract: travel,
+          contractId: travel.contractId,
+          actingCharacterId: actor('actor_recipient'),
+          deliveryId: 'delivery_forged',
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          requested: 100,
+          remainingQuantity: 100,
+          receiptFingerprint: 'fingerprint_forged',
+        },
+        effect: {
+          kind: 'contract_delivery',
+          contractId: travel.contractId,
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          requested: 100,
+          transferred,
+          shortfall: 100 - transferred,
+        },
+        monthIndex: 4,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      })).toEqual({ ok: false, code: 'CONTRACT_NOT_DELIVERABLE' });
+    }));
+  });
+
+  it('rejects delivery preparation when the archive already records this contract terminal', () => {
+    fc.assert(fc.property(fc.constantFrom('completed', 'failed', 'cancelled'), (outcome) => {
+      expect(prepareContractDelivery({
+        contract: acceptedDeliveryContract(),
+        contractId: 'contract_test',
+        actingCharacterId: actor('actor_recipient'),
+        sourceAccountId: 'account_source',
+        destinationAccountId: 'account_destination',
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 1,
+        deliveryId: 'delivery_after_terminal',
+        monthIndex: 4,
+        expectedRevision: 4,
+        archiveFacts: facts(terminalSettlementFact('contract_test', outcome)),
+      })).toEqual({ ok: false, code: 'CONTRACT_ALREADY_TERMINAL' });
     }));
   });
 
@@ -967,5 +1043,54 @@ describe('M3 contract independent-review regressions', () => {
       expectedRevision: 4,
       archiveFacts: facts(null, receipt),
     })).toEqual({ ok: false, code: 'ARCHIVE_FACTS_MISMATCH' });
+  });
+
+  it('rejects an out-of-range month when starting or matching contract travel', () => {
+    const travelContract = acceptedTravelContract({
+      deadlineMonthIndex: 10,
+      objective: { kind: 'reach_province', targetProvinceId: 'province_002' },
+    });
+    const goal = {
+      goalId: 'goal_contract_001',
+      templateGoalId: 'template_goal_001',
+      actorId: actor('actor_recipient'),
+      kind: 'reach_province' as const,
+      targetProvinceId: 'province_002',
+      contractId: travelContract.contractId,
+      status: 'open' as const,
+      cycleIndex: 0,
+      progress: 0,
+      createdMonthIndex: 0,
+      waitMonths: 0,
+    };
+    const character = {
+      characterId: actor('actor_recipient'),
+      status: 'living' as const,
+      locationId: 'province_001',
+      activeActivityId: null,
+    };
+    const routeEdges = [{ edgeId: 'edge_0001', fromLocationId: 'province_001', toLocationId: 'province_002', durationMonths: 1 }];
+    fc.assert(fc.property(
+      fc.constantFrom('below', 'above'),
+      fc.integer({ min: 1, max: 1_000 }),
+      (side, monthOffset) => {
+        const outOfRange = side === 'below' ? -monthOffset : MAX_MONTH_INDEX + monthOffset;
+        expect(startContractTravel({
+          contract: travelContract,
+          actingCharacterId: actor('actor_recipient'),
+          character,
+          goal,
+          routeEdges,
+          monthIndex: outOfRange,
+        })).toEqual({ ok: false, code: 'INVALID_MONTH' });
+        expect(matchesContractArrival({
+          contract: travelContract,
+          contractId: travelContract.contractId,
+          actorId: actor('actor_recipient'),
+          targetProvinceId: 'province_002',
+          monthIndex: outOfRange,
+        })).toBe(false);
+      },
+    ));
   });
 });
