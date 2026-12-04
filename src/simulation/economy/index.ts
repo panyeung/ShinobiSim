@@ -165,7 +165,8 @@ function validateEconomy(state: EconomyState): boolean {
   }
   for (const accountId of new Set([...Object.keys(checkpoint.balancesByAccountId), ...netByAccountId.keys()])) {
     if (accountsById.has(accountId)) continue;
-    if ((checkpoint.balancesByAccountId[accountId] ?? 0) + (netByAccountId.get(accountId) ?? 0) !== 0) return false;
+    if ((checkpoint.balancesByAccountId[accountId] ?? 0) + (netByAccountId.get(accountId) ?? 0) !== 0
+      || !netByAccountId.has(accountId)) return false;
   }
   const currencyTotal = state.accounts.reduce((sum, account) =>
     account.resourceId === CURRENCY_RESOURCE_ID ? sum + account.balance : sum, 0);
@@ -197,12 +198,16 @@ function appendLedger(
   state: EconomyState,
   monthIndex: number,
   drafts: readonly LedgerEntryDraft[],
+  checkSuffix = true,
 ): { readonly ok: true; readonly state: EconomyState } | Failure {
   if (drafts.length === 0) return { ok: true, state };
   const monthCount = state.ledger.reduce((count, entry) => entry.monthIndex === monthIndex ? count + 1 : count, 0)
     + drafts.length;
+  // Monthly settlement compacts through M-2 immediately after appending, so its
+  // legal suffix is measured on the post-compaction ledger, not this transient
+  // total. The command path never compacts and always checks the live suffix.
   if (!checkM3LedgerMonthBudget(monthIndex, monthCount, true).ok
-    || !checkM3LedgerDetailSuffixBudget(monthIndex, state.ledger.length + drafts.length, true).ok) {
+    || (checkSuffix && !checkM3LedgerDetailSuffixBudget(monthIndex, state.ledger.length + drafts.length, true).ok)) {
     return fail('LEDGER_MONTH_BUDGET_EXCEEDED');
   }
   let sequence = state.ledgerSequence;
@@ -220,6 +225,28 @@ function appendLedger(
     ok: true,
     state: { ...state, ledger: [...state.ledger, ...entries], ledgerSequence: sequence },
   };
+}
+
+/**
+ * The frozen full-state schema requires every checkpoint account that is not a
+ * live account to keep retained ledger evidence. Once a terminal escrow's whole
+ * story is folded into the checkpoint, only a zero balance remains without
+ * evidence, so drop that key. Reconstruction is unchanged because a missing
+ * balance defaults to zero.
+ */
+function pruneOrphanCheckpointBalances(state: EconomyState): EconomyState {
+  const liveAccountIds = new Set(state.accounts.map((account) => account.accountId));
+  const retainedAccountIds = new Set(state.ledger.map((entry) => entry.accountId));
+  const balancesByAccountId = { ...state.ledgerCheckpoint.balancesByAccountId };
+  let pruned = false;
+  for (const [accountId, balance] of Object.entries(balancesByAccountId)) {
+    if (liveAccountIds.has(accountId) || retainedAccountIds.has(accountId) || balance !== 0) continue;
+    delete balancesByAccountId[accountId];
+    pruned = true;
+  }
+  return pruned
+    ? { ...state, ledgerCheckpoint: { ...state.ledgerCheckpoint, balancesByAccountId } }
+    : state;
 }
 
 export interface EconomyTransferEffect {
@@ -740,7 +767,7 @@ export function settleEconomyMonth(input: SettleEconomyMonthInput): EconomySettl
     summaries.push({ settlementId: settlement.settlementId, resources: rows });
   }
 
-  const appended = appendLedger(draft, input.monthIndex, pending);
+  const appended = appendLedger(draft, input.monthIndex, pending, false);
   if (!appended.ok) return appended;
   draft = appended.state;
   const compacted = compactM3Ledger({
@@ -752,7 +779,11 @@ export function settleEconomyMonth(input: SettleEconomyMonthInput): EconomySettl
   if (!compacted.ok) {
     return fail(compacted.code === 'BUDGET_HISTORY_INCOMPLETE' ? 'BUDGET_HISTORY_INCOMPLETE' : 'LEDGER_MONTH_BUDGET_EXCEEDED');
   }
-  draft = { ...draft, ledgerCheckpoint: compacted.checkpoint, ledger: [...compacted.entries] };
+  draft = pruneOrphanCheckpointBalances({
+    ...draft,
+    ledgerCheckpoint: compacted.checkpoint,
+    ledger: [...compacted.entries],
+  });
   if (!validateEconomy(draft)) return fail('INVALID_STATE');
   return { ok: true, state: draft, summaries };
 }
@@ -785,12 +816,11 @@ export function compactEconomyLedger(input: CompactEconomyLedgerInput): EconomyC
   if (!compacted.ok) {
     return fail(compacted.code === 'BUDGET_HISTORY_INCOMPLETE' ? 'BUDGET_HISTORY_INCOMPLETE' : 'LEDGER_MONTH_BUDGET_EXCEEDED');
   }
-  return {
-    ok: true,
-    state: {
-      ...input.state,
-      ledgerCheckpoint: compacted.checkpoint,
-      ledger: [...compacted.entries],
-    },
-  };
+  const next = pruneOrphanCheckpointBalances({
+    ...input.state,
+    ledgerCheckpoint: compacted.checkpoint,
+    ledger: [...compacted.entries],
+  });
+  if (!validateEconomy(next)) return fail('INVALID_STATE');
+  return { ok: true, state: next };
 }
