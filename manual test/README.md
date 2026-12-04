@@ -16,6 +16,21 @@
 
 - Supplemental authority probe: world `world_94eed1676dc8`, controlled actor `character_5aaf90117710`; only S1 accounts appeared in both issuer and debit-source selectors. A DOM-injected S2 account reached the engine and was rejected with `OFFICE_PERMISSION_DENIED`; revision remained 0, contracts stayed empty and account balances were unchanged. Chrome had WebGL2 enabled and reported no page or console errors. This is automated browser evidence, not human/director acceptance.
 
+### Supplemental authorization tamper check
+
+1. Start the production preview in a fresh storage partition and create an M3 world with seed `director-m3-permission-focus-check`.
+2. In the M3 contract form, choose **Reach a province**, target P8, deadline `12`, and reward quantity `1`.
+3. Open Chrome DevTools Console and run this after setting the form fields:
+
+   ```js
+   const issuer = document.querySelector('[data-testid="m3-contract-issuer"]');
+   issuer.add(new Option('tampered S2 account', 'account_1ff699ae1717'));
+   issuer.value = 'account_1ff699ae1717';
+   document.querySelector('[data-testid="m3-contract-submit"]').click();
+   ```
+
+4. Expect `OFFICE_PERMISSION_DENIED`; revision remains `0`, no contract appears, and all settlement balances remain unchanged. The account ID is deterministic for this seed. The normal issuer and debit-source selectors should list only S1 accounts.
+
 ## Screenshots
 
 1. [M3 world created](01-m3-created.png)
