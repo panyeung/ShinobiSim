@@ -18,7 +18,7 @@ const store = openSaveStore();
 const createApp = (): DiagnosticApp => new DiagnosticApp({
   client: createEngineClient(), store, now: () => Date.now(), worldLock: createWorldLock(navigator.locks),
 });
-let app = createApp();
+let app: DiagnosticApp;
 
 let m3Client: M3EngineClient | null = null;
 let disposeApp: () => void = () => undefined;

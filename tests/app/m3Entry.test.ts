@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   appDisposes: 0,
   m2ClientCloses: 0,
+  m2ClientsCreated: 0,
   mountDisposes: 0,
   storeCloses: 0,
   mountCalls: [] as Array<{ root: unknown; app: unknown; m3: unknown }>,
@@ -14,7 +15,10 @@ const h = vi.hoisted(() => ({
 vi.mock('../../src/app/styles.css', () => ({}));
 
 vi.mock('../../src/workers/engineClient', () => ({
-  createEngineClient: () => ({ close: () => { h.m2ClientCloses += 1; } }),
+  createEngineClient: () => {
+    h.m2ClientsCreated += 1;
+    return { close: () => { h.m2ClientCloses += 1; } };
+  },
 }));
 
 vi.mock('../../src/workers/m3EngineClient', () => ({
@@ -156,6 +160,7 @@ describe('M3 browser entry', () => {
     vi.resetModules();
     h.appDisposes = 0;
     h.m2ClientCloses = 0;
+    h.m2ClientsCreated = 0;
     h.mountDisposes = 0;
     h.storeCloses = 0;
     h.mountCalls.length = 0;
@@ -234,6 +239,7 @@ describe('M3 browser entry', () => {
 
   it('creates a fresh M2 app after every M3 round trip', async () => {
     await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 3 }), async (roundTrips) => {
+      expect(h.m2ClientsCreated).toBe(h.mountCalls.length);
       for (let index = 0; index < roundTrips; index += 1) {
         const previousApp = h.mountCalls.at(-1)!.app as { disposed: boolean };
         click(root, 'm3-create');
@@ -248,6 +254,7 @@ describe('M3 browser entry', () => {
         const returnedApp = h.mountCalls.at(-1)!.app as { disposed: boolean };
         expect(returnedApp).not.toBe(m3MountedApp);
         expect(returnedApp.disposed).toBe(false);
+        expect(h.m2ClientsCreated).toBe(h.mountCalls.length);
       }
     }), { seed: 20261204, numRuns: 20 });
   });
