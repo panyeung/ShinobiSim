@@ -2,6 +2,7 @@ import {
   ArchiveError,
   MAX_ARCHIVE_BYTES,
   M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION,
+  checkM3ArchiveMonthBudget,
   createM3PortableArchive,
   parseM3PortableArchive,
   serializeM3PortableArchive,
@@ -11,7 +12,10 @@ import {
   type M3ObjectiveArchiveHeaderV2,
   type M3PortableArchive,
 } from './archive';
+import { MAX_MONTH_INDEX } from '../simulation/core/clock';
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
+import { compareStableIds } from '../simulation/core/ids';
+import { checkM3EventBudget, M3_MAX_ACTIVE_CONTRACTS, type M3BudgetEmission } from '../simulation/core/m3Budget';
 import { hashWorldState } from '../simulation/core/state';
 import { createM3MapRegistry, type ContentRegistry } from '../simulation/core/registry';
 import {
@@ -20,6 +24,7 @@ import {
   m3ArchiveEventSchema,
   m3WorldStateSchema,
   type AnyWorldEvent,
+  type M3WorldEvent,
   type M3WorldState,
   type WorldEvent,
 } from '../simulation/core/types';
@@ -135,6 +140,30 @@ export interface M3ArchivedContractFacts {
   readonly headRevision: number;
   readonly terminalSettlement: Extract<AnyWorldEvent, { type: 'contract_settled' }> | null;
   readonly deliveryReceipt: Extract<AnyWorldEvent, { type: 'resources_transferred' }> | null;
+}
+
+/**
+ * Durable, serializable inputs the engine needs to run the frozen budget guards
+ * before staging a command. `monthIndex` is either the current complete month
+ * (public command) or the immediately following not-yet-started month (advance).
+ * No event history is returned.
+ */
+export interface M3ArchiveBudgetContext {
+  readonly monthIndex: number;
+  readonly targetMonthStatus: 'current' | 'next';
+  readonly legacyEventCount: number;
+  readonly emissions: readonly M3BudgetEmission[];
+  readonly activeContractIdsAtMonthEntry: readonly string[];
+  readonly ledgerEntryCount: number;
+  readonly retainedLedgerSuffixCount: number;
+}
+
+/** One revision-bound archive read; facts follow request order and budget data is plain JSON. */
+export interface M3ArchiveContextSnapshot {
+  readonly worldId: string;
+  readonly headRevision: number;
+  readonly facts: readonly M3ArchivedContractFacts[];
+  readonly budget: M3ArchiveBudgetContext;
 }
 
 export type M3LoadResult =
@@ -441,7 +470,11 @@ function contentEntities(registry: ContentRegistry): readonly { kind: 'province'
   return registry.m3Map().provinceIds.map((id) => ({ kind: 'province' as const, id }));
 }
 
-function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEvent[], registry: ContentRegistry): void {
+function reconcileCurrentMonth(
+  state: M3WorldState,
+  events: readonly AnyWorldEvent[],
+  registry: ContentRegistry,
+): ReturnType<typeof summarizeValidatedM3ArchiveMonth> {
   const header = headerFor(state);
   const summary = summarizeValidatedM3ArchiveMonth(header, events as never, state.clock.monthIndex, {
     state,
@@ -451,6 +484,153 @@ function reconcileCurrentMonth(state: M3WorldState, events: readonly AnyWorldEve
   if (summary.eventCount !== state.currentMonthEventCount || summary.birthCount !== state.currentMonthBirthCount) {
     throw new ArchiveError('IMPORT_INVALID_STATE', 'M3 current-month counters do not reconcile to the durable archive');
   }
+  return summary;
+}
+
+function resolveArchivedContractFacts(
+  state: M3WorldState,
+  events: readonly AnyWorldEvent[],
+  requests: readonly M3ArchivedContractFactsRequest[],
+): M3ArchivedContractFacts[] {
+  const contractEvents = events.filter((event) => event.sequence >= state.contractFactsStartSequence
+    && 'eventFormatVersion' in event && event.eventFormatVersion === 3);
+  type SettlementFact = Extract<AnyWorldEvent, { type: 'contract_settled' }>;
+  type ReceiptFact = Extract<AnyWorldEvent, { type: 'resources_transferred' }>;
+  const settlementsByContract = new Map<string, SettlementFact[]>();
+  const receiptsByDelivery = new Map<string, ReceiptFact[]>();
+  for (const event of contractEvents) {
+    if (event.type === 'contract_settled') {
+      const facts = settlementsByContract.get(event.payload.contractId) ?? [];
+      facts.push(event);
+      settlementsByContract.set(event.payload.contractId, facts);
+    } else if (event.type === 'resources_transferred'
+      && event.payload.contractId !== null
+      && event.payload.deliveryId !== null) {
+      const key = `${event.payload.contractId}\u0000${event.payload.deliveryId}`;
+      const facts = receiptsByDelivery.get(key) ?? [];
+      facts.push(event);
+      receiptsByDelivery.set(key, facts);
+    }
+  }
+  return requests.map((request): M3ArchivedContractFacts => {
+    const terminalSettlements = settlementsByContract.get(request.contractId) ?? [];
+    const deliveryReceipts = request.deliveryId === undefined
+      ? []
+      : receiptsByDelivery.get(`${request.contractId}\u0000${request.deliveryId}`) ?? [];
+    if (terminalSettlements.length > 1 || deliveryReceipts.length > 1) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `Contract ${request.contractId} has duplicate terminal or delivery facts`);
+    }
+    return {
+      headRevision: state.revision,
+      terminalSettlement: terminalSettlements[0] ?? null,
+      deliveryReceipt: deliveryReceipts[0] ?? null,
+    };
+  });
+}
+
+type M3ContractTerminalOutcome = 'completed' | 'failed' | 'cancelled';
+
+/**
+ * Applies the same contract-fact reducer the archive adapter uses. It walks the
+ * validated history once, captures the active set immediately before
+ * `captureBeforeSequence` when requested, and still verifies every terminal
+ * fact through the head. Null means the history cannot prove the boundary.
+ */
+function reduceArchivedContractIds(
+  header: M3ObjectiveArchiveHeaderV2,
+  events: readonly AnyWorldEvent[],
+  captureBeforeSequence: number | null,
+): { readonly atEntry: readonly string[] | null; readonly end: readonly string[] } | null {
+  const active = new Set<string>();
+  const created = new Set<string>();
+  const pendingSettlementOutcomes = new Map<string, M3ContractTerminalOutcome>();
+  let atEntry: readonly string[] | null = null;
+  let captured = captureBeforeSequence === null;
+  for (const event of events) {
+    if (!captured && captureBeforeSequence !== null && event.sequence >= captureBeforeSequence) {
+      atEntry = [...active].sort(compareStableIds);
+      captured = true;
+    }
+    if (event.sequence < header.contractFactsStartSequence) continue;
+    if (!('eventFormatVersion' in event) || event.eventFormatVersion !== 3) continue;
+    const parsed = m3ArchiveEventSchema.safeParse(event);
+    if (!parsed.success) return null;
+    const fact = parsed.data as M3WorldEvent;
+    if (fact.type === 'contract_created') {
+      const contractId = fact.payload.contractId;
+      if (created.has(contractId) || active.has(contractId)) return null;
+      created.add(contractId);
+      active.add(contractId);
+    } else if (
+      fact.type === 'contract_completed'
+      || fact.type === 'contract_failed'
+      || fact.type === 'contract_cancelled'
+    ) {
+      const { contractId, outcome } = fact.payload;
+      if (!active.has(contractId) || pendingSettlementOutcomes.has(contractId)) return null;
+      pendingSettlementOutcomes.set(contractId, outcome);
+    } else if (fact.type === 'contract_settled') {
+      const { contractId, outcome } = fact.payload;
+      if (!active.has(contractId) || pendingSettlementOutcomes.get(contractId) !== outcome) return null;
+      active.delete(contractId);
+      pendingSettlementOutcomes.delete(contractId);
+    }
+    if (active.size > M3_MAX_ACTIVE_CONTRACTS) return null;
+  }
+  if (!captured || pendingSettlementOutcomes.size > 0) return null;
+  return { atEntry, end: [...active].sort(compareStableIds) };
+}
+
+/** Mirrors the archive adapter's emission extraction without reapplying any cap. */
+function budgetInputForMonth(
+  events: readonly AnyWorldEvent[],
+  monthIndex: number,
+  activeContractIdsAtMonthEntry: readonly string[],
+): { readonly legacyEventCount: number; readonly emissions: readonly M3BudgetEmission[] } | null {
+  const emissions: M3BudgetEmission[] = [];
+  let legacyEventCount = 0;
+  for (const event of events) {
+    if (event.monthIndex !== monthIndex) continue;
+    const parsed = m3ArchiveEventSchema.safeParse(event);
+    if (!parsed.success) return null;
+    if (!('eventFormatVersion' in parsed.data) || parsed.data.eventFormatVersion !== 3) {
+      legacyEventCount += 1;
+      continue;
+    }
+    const m3Event = parsed.data as M3WorldEvent;
+    const budgetClass = m3Event.budgetClass;
+    const source: M3BudgetEmission['source'] = budgetClass === 'initialization' || budgetClass === 'migration'
+      ? budgetClass
+      : budgetClass === 'public_command' ? 'public_command' : 'monthly';
+    const contractRefs = m3Event.participants.filter((participant) => participant.kind === 'contract');
+    const payloadContractId = 'contractId' in m3Event.payload ? m3Event.payload.contractId : undefined;
+    const settlementId = m3Event.type === 'settlement_month_settled' ? m3Event.payload.settlementId : null;
+    if (
+      contractRefs.length > 1
+      || (budgetClass === 'contract_monthly' && contractRefs.length !== 1)
+      || (payloadContractId !== undefined && contractRefs.length === 1 && payloadContractId !== contractRefs[0]!.id)
+      || (budgetClass === 'economy_monthly' && (
+        m3Event.type !== 'settlement_month_settled'
+        || m3Event.participants.filter((participant) => participant.kind === 'settlement').length !== 1
+        || m3Event.participants.find((participant) => participant.kind === 'settlement')?.id !== settlementId
+      ))
+    ) return null;
+    emissions.push({
+      budgetClass,
+      source,
+      commandExecutionId: m3Event.commandExecutionId,
+      contractId: source === 'monthly' ? contractRefs[0]?.id ?? null : null,
+      settlementId,
+    });
+  }
+  const guard = checkM3EventBudget({
+    monthIndex,
+    historyComplete: true,
+    legacyEventCount,
+    activeContractIdsAtMonthEntry,
+    emissions,
+  });
+  return guard.ok ? { legacyEventCount, emissions } : null;
 }
 
 class IndexedDbM3SaveStore {
@@ -960,40 +1140,133 @@ class IndexedDbM3SaveStore {
     const events = inspectM3Batches(header, snapshot.batches);
     const validated = assertM3HistoryValid(loaded.state, events);
     reconcileCurrentMonth(loaded.state, validated, registry);
-    const contractEvents = validated.filter((event) => event.sequence >= loaded.state.contractFactsStartSequence
-      && 'eventFormatVersion' in event && event.eventFormatVersion === 3);
-    type SettlementFact = Extract<AnyWorldEvent, { type: 'contract_settled' }>;
-    type ReceiptFact = Extract<AnyWorldEvent, { type: 'resources_transferred' }>;
-    const settlementsByContract = new Map<string, SettlementFact[]>();
-    const receiptsByDelivery = new Map<string, ReceiptFact[]>();
-    for (const event of contractEvents) {
-      if (event.type === 'contract_settled') {
-        const facts = settlementsByContract.get(event.payload.contractId) ?? [];
-        facts.push(event);
-        settlementsByContract.set(event.payload.contractId, facts);
-      } else if (event.type === 'resources_transferred'
-        && event.payload.contractId !== null
-        && event.payload.deliveryId !== null) {
-        const key = `${event.payload.contractId}\u0000${event.payload.deliveryId}`;
-        const facts = receiptsByDelivery.get(key) ?? [];
-        facts.push(event);
-        receiptsByDelivery.set(key, facts);
+    return resolveArchivedContractFacts(loaded.state, validated, requests);
+  }
+
+  /**
+   * One atomic read for engine budget decisions: validates the head, header,
+   * every batch and the complete history exactly once, checks the revision even
+   * with no fact requests, and returns only plain serializable budget inputs for
+   * the current complete month or the immediately following unstarted month.
+   */
+  async readM3ArchiveContext(
+    worldId: string,
+    expectedRevision: number,
+    targetMonthIndex: number,
+    requests: readonly M3ArchivedContractFactsRequest[],
+  ): Promise<M3ArchiveContextSnapshot> {
+    if (!Number.isInteger(targetMonthIndex) || targetMonthIndex < 0 || targetMonthIndex > MAX_MONTH_INDEX) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `Target month ${String(targetMonthIndex)} is outside the calendar`);
+    }
+    if (requests.length > M3_MAX_ACTIVE_CONTRACTS) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `At most ${M3_MAX_ACTIVE_CONTRACTS} contract fact requests are allowed`);
+    }
+    for (const request of requests) {
+      if (!isObject(request)
+        || typeof request.contractId !== 'string' || request.contractId.length === 0
+        || (request.deliveryId !== undefined && (typeof request.deliveryId !== 'string' || request.deliveryId.length === 0))) {
+        throw new ArchiveError('IMPORT_INVALID_STATE', 'Contract fact request is invalid');
       }
     }
-    return requests.map((request): M3ArchivedContractFacts => {
-      const terminalSettlements = settlementsByContract.get(request.contractId) ?? [];
-      const deliveryReceipts = request.deliveryId === undefined
-        ? []
-        : receiptsByDelivery.get(`${request.contractId}\u0000${request.deliveryId}`) ?? [];
-      if (terminalSettlements.length > 1 || deliveryReceipts.length > 1) {
-        throw new ArchiveError('IMPORT_INVALID_STATE', `Contract ${request.contractId} has duplicate terminal or delivery facts`);
+
+    const snapshot = await this.readSnapshot(worldId);
+    if (snapshot.head === undefined) {
+      if (snapshot.header !== undefined || snapshot.batches.length > 0) {
+        throw new ArchiveError('IMPORT_INVALID_STATE', 'Cannot read archive context from archive data without a stored world head');
       }
-      return {
-        headRevision: loaded.state.revision,
-        terminalSettlement: terminalSettlements[0] ?? null,
-        deliveryReceipt: deliveryReceipts[0] ?? null,
-      };
-    });
+      throw new M3SaveConflictError(expectedRevision, null);
+    }
+    if (!isObject(snapshot.head) || !isObject(snapshot.head.archive)) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Stored M3 head is malformed');
+    }
+    const registry = createM3MapRegistry();
+    const loaded = classifyM3Head(snapshot.head, worldId, registry);
+    // Revision is checked before any request short-circuit, so an empty batch
+    // cannot pass against a stale snapshot.
+    if (loaded.state.revision !== expectedRevision) {
+      throw new M3SaveConflictError(expectedRevision, loaded.state.revision);
+    }
+    const header = validateHeaderAgainstState(snapshot.header, loaded.state);
+    const events = inspectM3Batches(header, snapshot.batches);
+    const validated = assertM3HistoryValid(loaded.state, events);
+    reconcileCurrentMonth(loaded.state, validated, registry);
+
+    const currentMonthIndex = loaded.state.clock.monthIndex;
+    const targetMonthStatus = targetMonthIndex === currentMonthIndex
+      ? 'current' as const
+      : targetMonthIndex === currentMonthIndex + 1 && currentMonthIndex < MAX_MONTH_INDEX
+        ? 'next' as const
+        : null;
+    if (targetMonthStatus === null) {
+      throw new ArchiveError(
+        'IMPORT_INVALID_STATE',
+        `Target month ${targetMonthIndex} is neither the current month ${currentMonthIndex} nor the next unstarted month`,
+      );
+    }
+
+    const participantContext = {
+      state: loaded.state,
+      contentEntities: contentEntities(registry),
+    };
+    const archivedBudget = checkM3ArchiveMonthBudget(header, validated as never, currentMonthIndex, participantContext);
+    if (!archivedBudget.ok) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', `Archived month ${currentMonthIndex} fails its budget: ${archivedBudget.code}`);
+    }
+
+    const marker = currentMonthIndex === 0
+      ? undefined
+      : validated.find((event) => event.monthIndex === currentMonthIndex && event.type === 'month_advanced');
+    if (currentMonthIndex > 0 && marker === undefined) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Durable archive has no marker for the current month');
+    }
+    const reduced = reduceArchivedContractIds(
+      header,
+      validated,
+      targetMonthStatus === 'current' && marker !== undefined ? marker.sequence : null,
+    );
+    if (reduced === null) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Durable archive cannot prove the active contract set at month entry');
+    }
+    const activeContractIdsAtMonthEntry = targetMonthStatus === 'current'
+      ? currentMonthIndex === 0 ? [] : reduced.atEntry
+      : reduced.end;
+    if (activeContractIdsAtMonthEntry === null) {
+      throw new ArchiveError('IMPORT_INVALID_STATE', 'Durable archive cannot prove the active contract set at month entry');
+    }
+
+    let legacyEventCount = 0;
+    let emissions: readonly M3BudgetEmission[] = [];
+    if (targetMonthStatus === 'current') {
+      const budgetInput = budgetInputForMonth(validated, targetMonthIndex, activeContractIdsAtMonthEntry);
+      if (budgetInput === null) {
+        throw new ArchiveError('IMPORT_INVALID_STATE', `Archived month ${targetMonthIndex} cannot prove its budget inputs`);
+      }
+      legacyEventCount = budgetInput.legacyEventCount;
+      emissions = budgetInput.emissions;
+    }
+
+    const ledgerEntryCount = targetMonthStatus === 'current'
+      ? loaded.state.economy.ledger.reduce(
+        (count, entry) => entry.monthIndex === targetMonthIndex ? count + 1 : count,
+        0,
+      )
+      : 0;
+    const retainedLedgerSuffixCount = loaded.state.economy.ledger.length;
+
+    return {
+      worldId,
+      headRevision: loaded.state.revision,
+      facts: resolveArchivedContractFacts(loaded.state, validated, requests),
+      budget: {
+        monthIndex: targetMonthIndex,
+        targetMonthStatus,
+        legacyEventCount,
+        emissions,
+        activeContractIdsAtMonthEntry,
+        ledgerEntryCount,
+        retainedLedgerSuffixCount,
+      },
+    };
   }
 
   async exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string> {
@@ -1045,6 +1318,12 @@ export interface M3SaveStore {
     expectedRevision: number,
     requests: readonly M3ArchivedContractFactsRequest[],
   ): Promise<readonly M3ArchivedContractFacts[]>;
+  readM3ArchiveContext(
+    worldId: string,
+    expectedRevision: number,
+    targetMonthIndex: number,
+    requests: readonly M3ArchivedContractFactsRequest[],
+  ): Promise<M3ArchiveContextSnapshot>;
   exportPortableArchive(worldId: string, registry: ContentRegistry, exportedAtEpochMs?: number): Promise<string>;
   installPortableWithRegistry(text: string, registry: ContentRegistry): Promise<M3InstallOutcome>;
   close(): void;

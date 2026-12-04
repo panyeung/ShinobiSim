@@ -8,7 +8,12 @@ import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/si
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld } from '../../src/simulation/core/state';
 import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
-import { M3_MAX_ACTIVE_CONTRACTS } from '../../src/simulation/core/m3Budget';
+import {
+  M3_MAX_ACTIVE_CONTRACTS,
+  checkM3EventBudget,
+  checkM3LedgerDetailSuffixBudget,
+  checkM3LedgerMonthBudget,
+} from '../../src/simulation/core/m3Budget';
 import { ArchiveError, createPortableArchive, serializeM3PortableArchive } from '../../src/persistence/archive';
 import { applyEconomyOperations } from '../../src/simulation/economy';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
@@ -602,5 +607,388 @@ describe('M3 durable archive and portable history', () => {
     expect(before).toBeDefined();
     left.close();
     right.close();
+  });
+});
+
+async function budgetContextFixture(seed: string, factory = new IDBFactory()) {
+  const registry = createM3MapRegistry();
+  const base = createM3World({ seed, registry });
+  const issuer = base.characters[0]!;
+  const issuerOffice = base.politics.offices.find((office) => office.holderId === issuer.characterId)!;
+  const issuerAccount = base.economy.accounts.find((account) => account.kind === 'settlement'
+    && account.settlementId === issuerOffice.settlementId
+    && account.resourceId === 'shinobi-m3:resource-currency')!;
+  const destination = base.economy.accounts.find((account) => account.kind === 'settlement'
+    && account.resourceId === 'shinobi-m3:resource-food'
+    && account.settlementId !== issuerOffice.settlementId)!;
+  const foodAccount = base.economy.accounts.find((account) => account.kind === 'settlement'
+    && account.resourceId === 'shinobi-m3:resource-food')!;
+  const contractId = deriveStableId('contract', `${base.worldId}|budget-context`);
+  const escrowAccountId = deriveStableId('account', `escrow|${contractId}|shinobi-m3:resource-currency`);
+  const created = m3ArchiveEventSchema.parse({
+    eventFormatVersion: 3,
+    id: formatSequenceId('evt', base.eventSequence + 1),
+    monthIndex: 0,
+    sequence: base.eventSequence + 1,
+    participants: [{ kind: 'contract', id: contractId }],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'public_command',
+    commandExecutionId: 'exec-contract-month-zero',
+    type: 'contract_created',
+    payload: {
+      contractId,
+      issuerCharacterId: issuer.characterId,
+      issuerOfficeId: issuerOffice.officeId,
+      issuerAccountId: issuerAccount.accountId,
+      escrowAccountId,
+      objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 1, destinationAccountId: destination.accountId },
+      deadlineMonthIndex: 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+    },
+  });
+  const advanceId = commandIdSchema.parse('exec-advance-budget-context');
+  const marker = m3ArchiveEventSchema.parse({
+    eventFormatVersion: 3,
+    id: formatSequenceId('evt', created.sequence + 1),
+    monthIndex: 1,
+    sequence: created.sequence + 1,
+    participants: [],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'inherited_pipeline',
+    commandExecutionId: advanceId,
+    type: 'month_advanced',
+    payload: { year: 1, month: 2, pulse: 1 },
+  });
+  const settlementIds = [...base.economy.settlements]
+    .map((settlement) => settlement.settlementId)
+    .sort(compareStableIds);
+  const settled = settlementIds.map((settlementId, index) => m3ArchiveEventSchema.parse({
+    eventFormatVersion: 3,
+    id: formatSequenceId('evt', marker.sequence + index + 1),
+    monthIndex: 1,
+    sequence: marker.sequence + index + 1,
+    participants: [{ kind: 'settlement', id: settlementId }],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'economy_monthly',
+    commandExecutionId: advanceId,
+    type: 'settlement_month_settled',
+    payload: {
+      settlementId,
+      resources: base.economy.accounts
+        .filter((account) => account.kind === 'settlement' && account.settlementId === settlementId)
+        .sort((left, right) => compareStableIds(left.resourceId, right.resourceId))
+        .map((account) => ({
+          resourceId: account.resourceId,
+          produced: 0,
+          requested: 0,
+          consumed: 0,
+          shortfall: 0,
+          balanceAfter: account.balance,
+        })),
+    },
+  }));
+  const history = [...base.events, created, marker, ...settled];
+  const ledger = [
+    { entryId: formatSequenceId('ledger', 1), monthIndex: 0, accountId: issuerAccount.accountId, resourceId: issuerAccount.resourceId, delta: -1, reason: 'escrow_deposit' as const, counterpartyAccountId: escrowAccountId, contractId, commandExecutionId: null },
+    { entryId: formatSequenceId('ledger', 2), monthIndex: 0, accountId: escrowAccountId, resourceId: issuerAccount.resourceId, delta: 1, reason: 'escrow_deposit' as const, counterpartyAccountId: issuerAccount.accountId, contractId, commandExecutionId: null },
+    { entryId: formatSequenceId('ledger', 3), monthIndex: 1, accountId: foodAccount.accountId, resourceId: foodAccount.resourceId, delta: 2, reason: 'production' as const, counterpartyAccountId: null, contractId: null, commandExecutionId: advanceId },
+  ];
+  const state: M3WorldState = {
+    ...base,
+    clock: { monthIndex: 1 },
+    tickCount: 1,
+    characters: base.characters.map((character) => ({ ...character, ageMonths: 1 - character.birthMonthIndex })),
+    contracts: [{
+      contractId,
+      issuerCharacterId: issuer.characterId,
+      issuerOfficeId: issuerOffice.officeId,
+      issuerAccountId: issuerAccount.accountId,
+      recipientCharacterId: null,
+      recipientRewardAccountId: null,
+      escrowAccountId,
+      objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 1, destinationAccountId: destination.accountId },
+      deadlineMonthIndex: 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+      status: 'open',
+      deliveredQuantity: 0,
+    }],
+    economy: {
+      ...base.economy,
+      accounts: [
+        ...base.economy.accounts.map((account) => account.accountId === issuerAccount.accountId
+          ? { ...account, balance: account.balance - 1 }
+          : account.accountId === foodAccount.accountId
+            ? { ...account, balance: account.balance + 2 }
+            : account),
+        { kind: 'escrow', accountId: escrowAccountId, contractId, resourceId: 'shinobi-m3:resource-currency', balance: 1 },
+      ],
+      ledger,
+      ledgerSequence: ledger.length,
+    },
+    eventSequence: history.length,
+    events: history,
+    currentMonthEventCount: 1 + settled.length,
+    currentMonthBirthCount: 0,
+    currentMonthCommandExecutionIds: [advanceId],
+  };
+  const store = openM3SaveStore({ indexedDB: factory, dbName: `${seed}-db` });
+  await store.save(state, history, registry);
+  return { registry, state, store, factory, dbName: `${seed}-db`, contractId, advanceId, settlementIds };
+}
+
+function budgetInput(context: Awaited<ReturnType<ReturnType<typeof openM3SaveStore>['readM3ArchiveContext']>>) {
+  return {
+    monthIndex: context.budget.monthIndex,
+    historyComplete: true,
+    legacyEventCount: context.budget.legacyEventCount,
+    activeContractIdsAtMonthEntry: context.budget.activeContractIdsAtMonthEntry,
+    emissions: context.budget.emissions,
+  };
+}
+
+describe('M3 archive budget context', () => {
+  it('[M3-PER-06] reads current-month budget inputs and runs the frozen guards against staged commands', async () => {
+    const fixture = await budgetContextFixture('m3-archive-context-current');
+    const { state, store, contractId, advanceId, settlementIds } = fixture;
+    try {
+      const context = await store.readM3ArchiveContext(state.worldId, state.revision, 1, []);
+      expect(context.worldId).toBe(state.worldId);
+      expect(context.headRevision).toBe(state.revision);
+      expect(context.facts).toEqual([]);
+      expect(context.budget).toEqual({
+        monthIndex: 1,
+        targetMonthStatus: 'current',
+        legacyEventCount: 0,
+        emissions: [
+          { budgetClass: 'inherited_pipeline', source: 'monthly', commandExecutionId: advanceId, contractId: null, settlementId: null },
+          ...settlementIds.map((settlementId) => ({
+            budgetClass: 'economy_monthly',
+            source: 'monthly',
+            commandExecutionId: advanceId,
+            contractId: null,
+            settlementId,
+          })),
+        ],
+        activeContractIdsAtMonthEntry: [contractId],
+        ledgerEntryCount: 1,
+        retainedLedgerSuffixCount: 3,
+      });
+      expect(checkM3EventBudget(budgetInput(context))).toEqual({ ok: true });
+      expect(checkM3LedgerMonthBudget(1, context.budget.ledgerEntryCount, true)).toEqual({ ok: true });
+      expect(checkM3LedgerDetailSuffixBudget(1, context.budget.retainedLedgerSuffixCount, true)).toEqual({ ok: true });
+
+      const staged = {
+        ...budgetInput(context),
+        emissions: [...context.budget.emissions, {
+          budgetClass: 'public_command' as const,
+          source: 'public_command' as const,
+          commandExecutionId: 'exec-staged-public-command',
+          contractId: null,
+          settlementId: null,
+        }],
+      };
+      expect(checkM3EventBudget(staged)).toEqual({ ok: true });
+      expect(checkM3LedgerMonthBudget(1, context.budget.ledgerEntryCount + 1, true)).toEqual({ ok: true });
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] derives the next unstarted month from the verified prior month end', async () => {
+    const fixture = await budgetContextFixture('m3-archive-context-next');
+    const { state, store, contractId, advanceId, settlementIds } = fixture;
+    try {
+      const context = await store.readM3ArchiveContext(state.worldId, state.revision, 2, []);
+      expect(context.budget).toEqual({
+        monthIndex: 2,
+        targetMonthStatus: 'next',
+        legacyEventCount: 0,
+        emissions: [],
+        activeContractIdsAtMonthEntry: [contractId],
+        ledgerEntryCount: 0,
+        retainedLedgerSuffixCount: 3,
+      });
+      const staged = {
+        ...budgetInput(context),
+        emissions: [
+          ...settlementIds.map((settlementId) => ({
+            budgetClass: 'economy_monthly' as const,
+            source: 'monthly' as const,
+            commandExecutionId: advanceId,
+            contractId: null,
+            settlementId,
+          })),
+          {
+            budgetClass: 'contract_monthly' as const,
+            source: 'monthly' as const,
+            commandExecutionId: advanceId,
+            contractId,
+            settlementId: null,
+          },
+        ],
+      };
+      expect(checkM3EventBudget(staged)).toEqual({ ok: true });
+      expect(checkM3EventBudget({
+        ...staged,
+        emissions: staged.emissions.map((emission) => emission.budgetClass === 'contract_monthly'
+          ? { ...emission, contractId: deriveStableId('contract', `${state.worldId}|inactive`) }
+          : emission),
+      })).toEqual({ ok: false, code: 'MONTH_EVENT_BUDGET_EXCEEDED' });
+
+      await expect(store.readM3ArchiveContext(state.worldId, state.revision, 0, []))
+        .rejects.toBeInstanceOf(ArchiveError);
+      await expect(store.readM3ArchiveContext(state.worldId, state.revision, 3, []))
+        .rejects.toBeInstanceOf(ArchiveError);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] checks the revision even when no fact requests are supplied', async () => {
+    const fixture = await budgetContextFixture('m3-archive-context-revision');
+    const { state, store } = fixture;
+    try {
+      await expect(store.readM3ArchiveContext(state.worldId, state.revision - 1, 1, []))
+        .rejects.toBeInstanceOf(M3SaveConflictError);
+      await expect(store.readM3ArchiveContext('m3-archive-context-missing-world', state.revision, 1, []))
+        .rejects.toBeInstanceOf(M3SaveConflictError);
+      expect((await store.readM3ArchiveContext(state.worldId, state.revision, 1, [])).facts).toEqual([]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] keeps copied legacy events and the migration emission in a migration month', async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm3-archive-context-migration';
+    const { registry, store, result } = await migrated(factory, dbName, 'm3-archive-context-migration');
+    try {
+      const history = await store.readArchivedObjectiveEvents(result.worldId, registry);
+      const monthIndex = result.state.clock.monthIndex;
+      expect(monthIndex).toBe(1);
+      const monthEvents = history.filter((event) => event.monthIndex === monthIndex);
+      const legacyEventCount = monthEvents.filter((event) => !('eventFormatVersion' in event) || event.eventFormatVersion !== 3).length;
+      const migrationEmissionCount = monthEvents.filter((event) => 'eventFormatVersion' in event
+        && event.eventFormatVersion === 3 && event.budgetClass === 'migration').length;
+      expect(legacyEventCount).toBeGreaterThan(0);
+      expect(migrationEmissionCount).toBeGreaterThan(0);
+
+      const current = await store.readM3ArchiveContext(result.worldId, result.state.revision, monthIndex, []);
+      expect(current.budget).toMatchObject({
+        monthIndex,
+        targetMonthStatus: 'current',
+        legacyEventCount,
+        activeContractIdsAtMonthEntry: [],
+        ledgerEntryCount: result.state.economy.ledger.filter((entry) => entry.monthIndex === monthIndex).length,
+        retainedLedgerSuffixCount: result.state.economy.ledger.length,
+      });
+      expect(current.budget.emissions).toHaveLength(migrationEmissionCount);
+      expect(current.budget.emissions.every((emission) => emission.source === 'migration')).toBe(true);
+
+      const next = await store.readM3ArchiveContext(result.worldId, result.state.revision, monthIndex + 1, []);
+      expect(next.budget).toMatchObject({
+        monthIndex: monthIndex + 1,
+        targetMonthStatus: 'next',
+        legacyEventCount: 0,
+        emissions: [],
+        activeContractIdsAtMonthEntry: [],
+        ledgerEntryCount: 0,
+      });
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] returns 48 fact requests in input order through one archive snapshot', async () => {
+    const counter = countSnapshots(new IDBFactory());
+    const fixture = await contractFactsFixture('m3-archive-context-facts', counter.factory);
+    const { state, store, contractId, deliveryId } = fixture;
+    try {
+      const requests = Array.from({ length: M3_MAX_ACTIVE_CONTRACTS }, (_, index) => index === 0
+        ? { contractId, deliveryId }
+        : index === M3_MAX_ACTIVE_CONTRACTS - 1
+          ? { contractId }
+          : {
+              contractId: deriveStableId('contract', `${state.worldId}|context-${index}`),
+              deliveryId: deriveStableId('delivery', `${state.worldId}|context-delivery-${index}`),
+            });
+      const before = counter.snapshotCount();
+      const context = await store.readM3ArchiveContext(state.worldId, state.revision, 0, requests);
+      expect(counter.snapshotCount() - before).toBe(1);
+      expect(context.facts).toHaveLength(M3_MAX_ACTIVE_CONTRACTS);
+      expect(context.facts[0]).toMatchObject({
+        headRevision: state.revision,
+        terminalSettlement: { type: 'contract_settled', payload: { contractId, outcome: 'completed' } },
+        deliveryReceipt: { type: 'resources_transferred', payload: { contractId, deliveryId } },
+      });
+      expect(context.facts[M3_MAX_ACTIVE_CONTRACTS - 1]).toEqual({
+        headRevision: state.revision,
+        terminalSettlement: context.facts[0]!.terminalSettlement,
+        deliveryReceipt: null,
+      });
+      expect(context.budget.targetMonthStatus).toBe('current');
+      expect(context.budget.monthIndex).toBe(0);
+      const batch = await store.readArchivedContractFactsBatch(state.worldId, state.revision, requests);
+      expect(context.facts).toEqual(batch);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] fails closed when an archived batch is damaged', async () => {
+    const fixture = await budgetContextFixture('m3-archive-context-damaged');
+    const { state, store, factory, dbName, contractId } = fixture;
+    try {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = factory.open(dbName);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction('objectiveEvents', 'readwrite');
+        const batches = transaction.objectStore('objectiveEvents');
+        const read = batches.index('worldId').getAll(state.worldId);
+        read.onsuccess = () => {
+          for (const batch of read.result as unknown[]) {
+            batches.put({ ...(batch as Record<string, unknown>), checksum: `sha256:${'0'.repeat(64)}` });
+          }
+        };
+        read.onerror = () => reject(read.error);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+
+      await expect(store.readM3ArchiveContext(state.worldId, state.revision, 1, [{ contractId }]))
+        .rejects.toBeInstanceOf(ArchiveError);
+      await expect(store.readM3ArchiveContext(state.worldId, state.revision, 2, []))
+        .rejects.toBeInstanceOf(ArchiveError);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-06] classifies only the current and next month across generated targets', async () => {
+    const fixture = await budgetContextFixture('m3-archive-context-boundaries');
+    const { state, store } = fixture;
+    try {
+      await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 4 }), async (monthIndex) => {
+        if (monthIndex === 1 || monthIndex === 2) {
+          const context = await store.readM3ArchiveContext(state.worldId, state.revision, monthIndex, []);
+          expect(context.budget.targetMonthStatus).toBe(monthIndex === 1 ? 'current' : 'next');
+          expect(context.budget.monthIndex).toBe(monthIndex);
+        } else {
+          await expect(store.readM3ArchiveContext(state.worldId, state.revision, monthIndex, []))
+            .rejects.toBeInstanceOf(ArchiveError);
+        }
+      }), { seed: 20261203, numRuns: 10 });
+    } finally {
+      store.close();
+    }
   });
 });
