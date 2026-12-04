@@ -111,7 +111,20 @@ export type ContractTerminalEmission =
     }
   | {
       readonly layer: 'contract';
-      readonly type: 'contract_completed' | 'contract_failed' | 'contract_cancelled' | 'contract_settled';
+      readonly type: 'contract_failed';
+      readonly contractId: string;
+      readonly outcome: 'failed';
+      readonly reason: 'deadline' | 'recipient_death';
+    }
+  | {
+      readonly layer: 'contract';
+      readonly type: 'contract_completed' | 'contract_cancelled';
+      readonly contractId: string;
+      readonly outcome: 'completed' | 'cancelled';
+    }
+  | {
+      readonly layer: 'contract';
+      readonly type: 'contract_settled';
       readonly contractId: string;
       readonly outcome: ContractSettlementRequest['outcome'];
     };
@@ -173,15 +186,19 @@ export function selectNpcContractCandidate(input: {
   return null;
 }
 
-export interface ContractSettlementRequest {
+interface ContractSettlementFields {
   readonly contractId: string;
-  readonly outcome: 'completed' | 'failed' | 'cancelled';
   readonly amount: number;
   readonly resourceId: EconomyResourceId;
   readonly sourceAccountId: string;
   readonly destinationAccountId: string;
   readonly economyOperation: Extract<EconomyOperation, { kind: 'escrow_payment' | 'escrow_refund' }>;
 }
+
+export type ContractSettlementRequest = ContractSettlementFields & (
+  | { readonly outcome: 'failed'; readonly reason: 'deadline' | 'recipient_death' }
+  | { readonly outcome: 'completed' | 'cancelled' }
+);
 
 export interface ContractTerminalResult {
   readonly settlement: ContractSettlementRequest;
@@ -430,7 +447,7 @@ export function matchesContractArrival(input: {
 
 function terminalEmissions(input: {
   readonly contract: Contract;
-  readonly outcome: ContractSettlementRequest['outcome'];
+  readonly settlement: ContractSettlementRequest;
   readonly activityInterruption: ContractActivityInterruption | null;
 }): readonly ContractTerminalEmission[] {
   const emissions: ContractTerminalEmission[] = [];
@@ -444,21 +461,27 @@ function terminalEmissions(input: {
       reason: 'CONTRACT_TERMINAL',
     });
   }
-  emissions.push({
-    layer: 'contract',
-    type: input.outcome === 'completed'
-      ? 'contract_completed'
-      : input.outcome === 'failed'
-        ? 'contract_failed'
-        : 'contract_cancelled',
-    contractId: input.contract.contractId,
-    outcome: input.outcome,
-  });
+  if (input.settlement.outcome === 'failed') {
+    emissions.push({
+      layer: 'contract',
+      type: 'contract_failed',
+      contractId: input.contract.contractId,
+      outcome: 'failed',
+      reason: input.settlement.reason,
+    });
+  } else {
+    emissions.push({
+      layer: 'contract',
+      type: input.settlement.outcome === 'completed' ? 'contract_completed' : 'contract_cancelled',
+      contractId: input.contract.contractId,
+      outcome: input.settlement.outcome,
+    });
+  }
   emissions.push({
     layer: 'contract',
     type: 'contract_settled',
     contractId: input.contract.contractId,
-    outcome: input.outcome,
+    outcome: input.settlement.outcome,
   });
   return emissions;
 }
@@ -489,6 +512,7 @@ function contractActivityInterruption(
 export function settleContract(input: {
   readonly contract: Contract;
   readonly outcome: ContractSettlementRequest['outcome'];
+  readonly failureReason?: 'deadline' | 'recipient_death';
   readonly monthIndex: number;
   readonly expectedRevision: number;
   readonly archiveFacts: M3ArchivedContractFacts;
@@ -546,9 +570,8 @@ export function settleContract(input: {
           actorId: input.contract.recipientCharacterId,
         }
     : null;
-  const settlement: ContractSettlementRequest = {
+  const settlementFields: ContractSettlementFields = {
     contractId: input.contract.contractId,
-    outcome: input.outcome,
     amount: input.contract.rewardQuantity,
     resourceId: input.contract.rewardResourceId,
     sourceAccountId: input.contract.escrowAccountId,
@@ -561,6 +584,9 @@ export function settleContract(input: {
       commandExecutionId: null,
     },
   };
+  const settlement: ContractSettlementRequest = input.outcome === 'failed'
+    ? { ...settlementFields, outcome: 'failed', reason: input.failureReason ?? 'deadline' }
+    : { ...settlementFields, outcome: input.outcome };
   const activityInterruption = interruption.result;
   return {
     ok: true,
@@ -570,7 +596,7 @@ export function settleContract(input: {
     activityInterruption,
     emissions: terminalEmissions({
       contract: input.contract,
-      outcome: input.outcome,
+      settlement,
       activityInterruption,
     }),
   };
@@ -655,7 +681,6 @@ export function prepareContractDelivery(input: {
   readonly economyOperation: Extract<EconomyOperation, { kind: 'contract_delivery' }> | null;
   readonly receiptFingerprint: string | null;
 }> {
-  if (input.archiveFacts.headRevision !== input.expectedRevision) return { ok: false, code: 'STALE_ARCHIVE_FACTS' };
   const receipt = input.archiveFacts.deliveryReceipt;
   if (receipt && receipt.payload.contractId !== input.contractId) {
     return { ok: false, code: 'ARCHIVE_FACTS_MISMATCH' };
@@ -678,6 +703,7 @@ export function prepareContractDelivery(input: {
       ? { ok: true, duplicate: true, prepared: null, economyOperation: null, receiptFingerprint }
       : { ok: false, code: 'DELIVERY_ID_REUSED' };
   }
+  if (input.archiveFacts.headRevision !== input.expectedRevision) return { ok: false, code: 'STALE_ARCHIVE_FACTS' };
   const archivedTerminal = input.archiveFacts.terminalSettlement;
   if (archivedTerminal && archivedTerminal.payload.contractId !== input.contractId) {
     return { ok: false, code: 'ARCHIVE_FACTS_MISMATCH' };
@@ -840,6 +866,7 @@ export function expireContracts(input: {
     const settlement = settleContract({
       contract,
       outcome: 'failed',
+      failureReason: 'deadline',
       monthIndex: input.monthIndex,
       expectedRevision: input.expectedRevision,
       archiveFacts,

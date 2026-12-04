@@ -16,7 +16,7 @@ import {
 } from '../../../src/simulation/contracts';
 import type { PreparedContractDelivery } from '../../../src/simulation/contracts';
 import type { M3ArchivedContractFacts } from '../../../src/persistence/m3Store';
-import { actorIdSchema, type M3WorldState } from '../../../src/simulation/core/types';
+import { actorIdSchema, m3ArchiveEventSchema, type M3WorldState } from '../../../src/simulation/core/types';
 import { MAX_MONTH_INDEX } from '../../../src/simulation/core/clock';
 import { createM3World } from '../../../src/simulation/core/state';
 
@@ -982,6 +982,49 @@ describe('M3 contract independent-review regressions', () => {
     ]);
   });
 
+  it('carries a schema-valid failure reason for each terminal failure cause', () => {
+    fc.assert(fc.property(fc.constantFrom('deadline', 'recipient_death'), (reason) => {
+      const contract = acceptedTravelContract({ deadlineMonthIndex: 10 });
+      const result = settleContract({
+        contract,
+        outcome: 'failed',
+        failureReason: reason,
+        monthIndex: reason === 'deadline' ? 11 : 10,
+        expectedRevision: 4,
+        archiveFacts: facts(),
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const failure = result.emissions.find((emission) => emission.type === 'contract_failed');
+      expect(failure).toMatchObject({ reason });
+      m3ArchiveEventSchema.parse({
+        eventFormatVersion: 3,
+        id: 'evt_000001',
+        monthIndex: reason === 'deadline' ? 11 : 10,
+        sequence: 1,
+        type: 'contract_failed',
+        participants: [
+          { kind: 'contract', id: contract.contractId },
+          { kind: 'character', id: contract.recipientCharacterId },
+        ],
+        causalRefs: [],
+        visibility: 'objective',
+        budgetClass: 'contract_monthly',
+        commandExecutionId: 'advance_month_1',
+        payload: {
+          contractId: contract.contractId,
+          outcome: 'failed',
+          reason: failure?.reason,
+          settledAmount: result.settlement.amount,
+          settledResourceId: result.settlement.resourceId,
+          issuerAccountId: contract.issuerAccountId,
+          recipientCharacterId: contract.recipientCharacterId,
+          recipientAccountId: contract.recipientRewardAccountId,
+        },
+      });
+    }), { seed: 20261210, numRuns: 20 });
+  });
+
   it('orders cancellation and expiry interruption operations before the terminal and settled events', () => {
     const cancelled = cancelContract({
       contract: acceptedTravelContract({ deadlineMonthIndex: 10 }),
@@ -1084,6 +1127,58 @@ describe('M3 contract independent-review regressions', () => {
       expectedRevision: 4,
       archiveFacts: facts(null, receipt),
     })).toEqual({ ok: false, code: 'ARCHIVE_FACTS_MISMATCH' });
+  });
+
+  it('returns a matching archived delivery as duplicate before rejecting its older archive revision', () => {
+    fc.assert(fc.property(fc.integer({ min: 5, max: 1_000 }), (currentRevision) => {
+      const deliveryId = 'delivery_already_committed';
+      const receipt = {
+        eventFormatVersion: 3,
+        id: 'evt_000002',
+        monthIndex: 2,
+        sequence: 2,
+        participants: [
+          { kind: 'contract', id: 'contract_test' },
+          { kind: 'character', id: 'actor_recipient' },
+        ],
+        causalRefs: [],
+        visibility: 'objective',
+        budgetClass: 'public_command',
+        commandExecutionId: 'command_execution_1',
+        type: 'resources_transferred',
+        payload: {
+          sourceAccountId: 'account_source',
+          destinationAccountId: 'account_destination',
+          resourceId: 'shinobi-m3:resource-food',
+          requested: 1,
+          transferred: 1,
+          shortfall: 0,
+          contractId: 'contract_test',
+          deliveryId,
+          receiptFingerprint: contractDeliveryFingerprint({
+            actingCharacterId: actor('actor_recipient'),
+            sourceAccountId: 'account_source',
+            destinationAccountId: 'account_destination',
+            resourceId: 'shinobi-m3:resource-food',
+            quantity: 1,
+          }),
+        },
+      } as unknown as NonNullable<M3ArchivedContractFacts['deliveryReceipt']>;
+      const result = prepareContractDelivery({
+        contract: acceptedDeliveryContract(),
+        contractId: 'contract_test',
+        actingCharacterId: actor('actor_recipient'),
+        sourceAccountId: 'account_source',
+        destinationAccountId: 'account_destination',
+        resourceId: 'shinobi-m3:resource-food',
+        requested: 1,
+        deliveryId,
+        monthIndex: 4,
+        expectedRevision: currentRevision,
+        archiveFacts: facts(null, receipt),
+      });
+      expect(result).toMatchObject({ ok: true, duplicate: true, prepared: null, economyOperation: null });
+    }), { seed: 20261211, numRuns: 20 });
   });
 
   it('rejects an out-of-range month when starting or matching contract travel', () => {
