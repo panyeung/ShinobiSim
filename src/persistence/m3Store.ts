@@ -142,6 +142,16 @@ export interface M3ArchivedContractFacts {
   readonly deliveryReceipt: Extract<AnyWorldEvent, { type: 'resources_transferred' }> | null;
 }
 
+export function retainedM3LedgerSuffixCount(
+  ledger: readonly { readonly monthIndex: number }[],
+  targetMonthIndex: number,
+  targetMonthStatus: 'current' | 'next',
+): number {
+  return targetMonthStatus === 'current'
+    ? ledger.length
+    : ledger.filter((entry) => entry.monthIndex >= targetMonthIndex - 1).length;
+}
+
 /**
  * Durable, serializable inputs the engine needs to run the frozen budget guards
  * before staging a command. `monthIndex` is either the current complete month
@@ -1251,7 +1261,11 @@ class IndexedDbM3SaveStore {
         0,
       )
       : 0;
-    const retainedLedgerSuffixCount = loaded.state.economy.ledger.length;
+    const retainedLedgerSuffixCount = retainedM3LedgerSuffixCount(
+      loaded.state.economy.ledger,
+      targetMonthIndex,
+      targetMonthStatus,
+    );
 
     return {
       worldId,

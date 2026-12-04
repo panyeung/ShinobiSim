@@ -18,7 +18,7 @@ import { ArchiveError, createPortableArchive, serializeM3PortableArchive } from 
 import { applyEconomyOperations } from '../../src/simulation/economy';
 import { migrateM2SourceToM3 } from '../../src/persistence/m3Migration';
 import { normalizeM2Source } from '../../src/persistence/m3Source';
-import { M3SaveConflictError, openM3SaveStore } from '../../src/persistence/m3Store';
+import { M3SaveConflictError, openM3SaveStore, retainedM3LedgerSuffixCount } from '../../src/persistence/m3Store';
 import { openSaveStore } from '../../src/persistence/store';
 import { readRawRecord } from './m1TestStoreHelpers';
 
@@ -752,6 +752,26 @@ function budgetInput(context: Awaited<ReturnType<ReturnType<typeof openM3SaveSto
 }
 
 describe('M3 archive budget context', () => {
+  it('counts only the target month and prior month for generated next-month ledger suffixes', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 468 }),
+      fc.integer({ min: 0, max: 468 }),
+      fc.integer({ min: 0, max: 468 }),
+      (olderCount, currentCount, nextMonthCount) => {
+        const ledger = [
+          ...Array.from({ length: olderCount }, () => ({ monthIndex: 0 })),
+          ...Array.from({ length: currentCount }, () => ({ monthIndex: 1 })),
+        ];
+        const retained = retainedM3LedgerSuffixCount(ledger, 2, 'next');
+        expect(retained).toBe(currentCount);
+        expect(retainedM3LedgerSuffixCount(ledger, 1, 'current')).toBe(ledger.length);
+        expect(checkM3LedgerDetailSuffixBudget(2, retained + nextMonthCount, true)).toEqual({ ok: true });
+        expect(checkM3LedgerDetailSuffixBudget(2, 937, true))
+          .toEqual({ ok: false, code: 'LEDGER_MONTH_BUDGET_EXCEEDED' });
+      },
+    ), { seed: 20261219, numRuns: 100 });
+  });
+
   it('[M3-PER-06] reads current-month budget inputs and runs the frozen guards against staged commands', async () => {
     const fixture = await budgetContextFixture('m3-archive-context-current');
     const { state, store, contractId, advanceId, settlementIds } = fixture;
@@ -811,8 +831,13 @@ describe('M3 archive budget context', () => {
         emissions: [],
         activeContractIdsAtMonthEntry: [contractId],
         ledgerEntryCount: 0,
-        retainedLedgerSuffixCount: 3,
+        retainedLedgerSuffixCount: 1,
       });
+      expect(checkM3LedgerDetailSuffixBudget(
+        2,
+        context.budget.retainedLedgerSuffixCount + 935,
+        true,
+      )).toEqual({ ok: true });
       const staged = {
         ...budgetInput(context),
         emissions: [
