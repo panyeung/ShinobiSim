@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-04T06:59:27.057Z",
+  "measuredAt": "2026-12-04T07:27:29.740Z",
   "node": "v22.23.2",
   "versions": {
     "three": "0.187.0",
@@ -10,8 +10,8 @@
     "entry": "src/app/mapRenderer.ts",
     "description": "Vite library build, ES2022, esbuild minified, Three.js tree-shaken, gzip level 9",
     "file": "artifacts/m3/map/bundle-probe/mapRenderer.js",
-    "bytes": 666562,
-    "gzipBytes": 147127
+    "bytes": 669091,
+    "gzipBytes": 147894
   },
   "applicationBuild": {
     "description": "npm run build output already present under dist/assets",
