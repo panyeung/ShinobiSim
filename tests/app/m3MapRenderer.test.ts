@@ -198,6 +198,57 @@ describe('mountMapRenderer', () => {
     expect(host.appendChild).not.toHaveBeenCalled();
   });
 
+  it('rolls back canvas, observer and device when mounting fails after device creation', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('pixelRatio', 'appendChild', 'observe', 'setSize', 'render'),
+      (failurePoint) => {
+        vi.stubGlobal('ResizeObserver', class extends FakeResizeObserver {
+          override observe(target: Element): void {
+            super.observe(target);
+            if (failurePoint === 'observe') throw new Error('injected mount failure');
+          }
+        });
+        const host = createHost();
+        const canvas = new FakeCanvas();
+        const device = new FakeDevice();
+        const onSelect = vi.fn();
+        vi.spyOn(device, 'setPixelRatio').mockImplementation(() => {
+          if (failurePoint === 'pixelRatio') throw new Error('injected mount failure');
+        });
+        vi.spyOn(device, 'setSize').mockImplementation(() => {
+          if (failurePoint === 'setSize') throw new Error('injected mount failure');
+        });
+        vi.spyOn(device, 'render').mockImplementation(() => {
+          if (failurePoint === 'render') throw new Error('injected mount failure');
+        });
+        if (failurePoint === 'appendChild') {
+          vi.mocked(host.appendChild).mockImplementation(() => {
+            throw new Error('injected mount failure');
+          });
+        }
+
+        expect(() => mountMapRenderer(host, projection, {
+          createCanvas: () => canvas.asCanvas(),
+          createDevice: () => device,
+          onSelect,
+        })).toThrow('injected mount failure');
+        expect(device.forceContextLossCalls).toBe(1);
+        expect(device.disposeCalls).toBe(1);
+        expect(host.removeChild).toHaveBeenCalledWith(canvas.asCanvas());
+        expect(canvas.width).toBe(0);
+        expect(canvas.height).toBe(0);
+        expect(canvas.listeners.get('pointerdown') ?? []).toHaveLength(0);
+        for (const observer of FakeResizeObserver.instances) {
+          expect(observer.disconnectCalls).toBe(1);
+        }
+      },
+    ), {
+      seed: 20261206,
+      numRuns: 20,
+      examples: [['pixelRatio'], ['appendChild'], ['observe'], ['setSize'], ['render']],
+    });
+  });
+
   it('mounts a canvas, renders the initial projection and updates on demand', () => {
     const { handle, host, canvas, device } = mount({ pixelRatio: 2 });
 

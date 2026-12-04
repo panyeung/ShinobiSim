@@ -540,26 +540,45 @@ export function mountMapRenderer(
     return null;
   }
 
-  device.setPixelRatio?.(options.pixelRatio ?? defaultPixelRatio());
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.display = 'block';
-  canvas.style.pointerEvents = options.onSelect ? 'auto' : 'none';
-  host.appendChild(canvas);
-
-  const scene = buildMapScene(projection);
-  const threeScene = new Scene();
-  threeScene.add(scene.root);
-  const camera = new OrthographicCamera();
-  camera.position.set(0, 16, 12);
-  camera.lookAt(0, 0, 0);
-  camera.near = 0.1;
-  camera.far = 100;
-  camera.updateMatrixWorld();
-
+  let scene: MapScene | undefined;
+  let threeScene: Scene | undefined;
+  let observer: ResizeObserverLike | null = null;
+  let selectListener: ((event: PointerEvent) => void) | null = null;
   let disposed = false;
+  const dispose = (): void => {
+    if (disposed) return;
+    disposed = true;
+    const errors: unknown[] = [];
+    const attempt = (operation: () => void): void => {
+      try {
+        operation();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+    if (selectListener) attempt(() => canvas.removeEventListener('pointerdown', selectListener!));
+    if (observer) attempt(() => observer!.disconnect());
+    observer = null;
+    if (scene && threeScene) {
+      attempt(() => threeScene!.remove(scene!.root));
+      attempt(() => disposeMapScene(scene!));
+    }
+    attempt(() => device.forceContextLoss?.());
+    attempt(() => device.dispose());
+    try {
+      host.removeChild(canvas);
+    } catch {
+      // The host may already have detached the canvas.
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+    if (errors.length > 0) throw errors[0];
+  };
+
+  let camera: OrthographicCamera;
 
   const render = (): void => {
-    if (disposed) return;
+    if (disposed || !threeScene) return;
     threeScene.updateMatrixWorld(true);
     device.render(threeScene, camera);
   };
@@ -573,73 +592,81 @@ export function mountMapRenderer(
     render();
   };
 
-  const raycaster = new Raycaster();
-  const pointer = new Vector2();
-  const onSelect = options.onSelect;
-  const selectListener = onSelect
-    ? (event: PointerEvent): void => {
-      if (disposed) return;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const pickable: Object3D[] = [];
-      for (const record of scene.entities.values()) {
-        if (record.kind !== 'route') pickable.push(record.object);
-      }
-      const hit = raycaster.intersectObjects(pickable, false)[0];
-      if (!hit) {
-        onSelect(null);
-        return;
-      }
-      const { kind, entityId } = hit.object.userData as { kind?: unknown; entityId?: unknown };
-      if ((kind === 'province' || kind === 'settlement' || kind === 'character')
-        && typeof entityId === 'string') {
-        onSelect({ kind, entityId });
-      } else {
-        onSelect(null);
-      }
-    }
-    : null;
-  if (selectListener) canvas.addEventListener('pointerdown', selectListener);
+  try {
+    device.setPixelRatio?.(options.pixelRatio ?? defaultPixelRatio());
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.display = 'block';
+    canvas.style.pointerEvents = options.onSelect ? 'auto' : 'none';
+    host.appendChild(canvas);
 
-  const ResizeObserverImpl = (globalThis as {
-    ResizeObserver?: new (callback: () => void) => ResizeObserverLike;
-  }).ResizeObserver;
-  let observer: ResizeObserverLike | null = null;
-  if (ResizeObserverImpl) {
-    observer = new ResizeObserverImpl(() => resize(host.clientWidth, host.clientHeight));
-    observer.observe(host);
+    scene = buildMapScene(projection);
+    threeScene = new Scene();
+    threeScene.add(scene.root);
+    camera = new OrthographicCamera();
+    camera.position.set(0, 16, 12);
+    camera.lookAt(0, 0, 0);
+    camera.near = 0.1;
+    camera.far = 100;
+    camera.updateMatrixWorld();
+
+    const raycaster = new Raycaster();
+    const pointer = new Vector2();
+    const onSelect = options.onSelect;
+    selectListener = onSelect
+      ? (event: PointerEvent): void => {
+        if (disposed || !scene) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const pickable: Object3D[] = [];
+        for (const record of scene.entities.values()) {
+          if (record.kind !== 'route') pickable.push(record.object);
+        }
+        const hit = raycaster.intersectObjects(pickable, false)[0];
+        if (!hit) {
+          onSelect(null);
+          return;
+        }
+        const { kind, entityId } = hit.object.userData as { kind?: unknown; entityId?: unknown };
+        if ((kind === 'province' || kind === 'settlement' || kind === 'character')
+          && typeof entityId === 'string') {
+          onSelect({ kind, entityId });
+        } else {
+          onSelect(null);
+        }
+      }
+      : null;
+    if (selectListener) canvas.addEventListener('pointerdown', selectListener);
+
+    const ResizeObserverImpl = (globalThis as {
+      ResizeObserver?: new (callback: () => void) => ResizeObserverLike;
+    }).ResizeObserver;
+    if (ResizeObserverImpl) {
+      observer = new ResizeObserverImpl(() => resize(host.clientWidth, host.clientHeight));
+      observer.observe(host);
+    }
+
+    resize(host.clientWidth, host.clientHeight);
+  } catch (error) {
+    try {
+      dispose();
+    } catch {
+      // Preserve the mount error after attempting every cleanup operation.
+    }
+    throw error;
   }
 
-  resize(host.clientWidth, host.clientHeight);
-
+  if (!scene) throw new Error('Map scene was not initialized');
   return {
     scene,
     update(next) {
       if (disposed) return;
-      updateMapScene(scene, next);
+      updateMapScene(scene!, next);
       render();
     },
     resize,
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      if (selectListener) canvas.removeEventListener('pointerdown', selectListener);
-      observer?.disconnect();
-      observer = null;
-      threeScene.remove(scene.root);
-      disposeMapScene(scene);
-      device.forceContextLoss?.();
-      device.dispose();
-      try {
-        host.removeChild(canvas);
-      } catch {
-        // The host may already have detached the canvas during teardown.
-      }
-      canvas.width = 0;
-      canvas.height = 0;
-    },
+    dispose,
   };
 }

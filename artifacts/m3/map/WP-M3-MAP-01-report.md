@@ -3,7 +3,7 @@
 Branch: `panyeung/m3-map-renderer`
 Base commit: `1093911` (`m3: expose immutable map projection`)
 Repair base: `027d16d` (`feat(map): add deterministic Three.js M3 map renderer`)
-Status: review fixes F1–F5 implemented and green; independent review remains with the lead.
+Status: review fixes F1–F6 implemented and green; independent source/test review passed. Real browser/WebGL2 validation remains open.
 This repair changed only the four authorized path groups: `src/app/mapRenderer.ts`,
 `tests/app/m3MapRenderer.test.ts`, `tests/unit/map/**` and `artifacts/m3/map/**`.
 
@@ -120,6 +120,7 @@ during disposal.
 | Command | Result |
 |---|---|
 | `npx vitest run tests/app/m3MapRenderer.test.ts tests/unit/map` | 2 files, 32 tests pass |
+| `npx vitest run tests/app/m3MapRenderer.test.ts tests/unit/map/mapScene.test.ts` | 2 files, 33 tests pass after F6 mount-failure rollback |
 | `npm test` | 40 files, 441 tests pass |
 | `npx tsc --noEmit` | pass |
 | `npx eslint src/app/mapRenderer.ts tests/app/m3MapRenderer.test.ts tests/unit/map` | pass |
@@ -129,6 +130,9 @@ during disposal.
 Generated fast-check coverage uses fixed seeds `20261203` (scene reconciliation) and
 `20261204` (viewport fit, repeated disposal, province selection). Lifecycle and pointer
 tests use `FakeDevice`/`FakeCanvas` because Node has no WebGL2 context.
+F6 uses seed `20261206` to inject failures at pixel-ratio setup, canvas append, observer
+registration, initial sizing and first render. Before the fix it failed at
+`["pixelRatio"]` because the device was not disposed; after the fix all 33 map tests pass.
 
 ## Bundle impact
 
