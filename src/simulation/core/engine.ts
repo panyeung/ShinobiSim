@@ -13,27 +13,36 @@ import { deepFreeze } from './freeze';
 import { hashCanonical } from './hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
 import { InvariantError, assertWorldInvariants } from './invariants';
-import { checkM3EventBudget, type M3BudgetEmission } from './m3Budget';
-import { applyEconomyOperations } from '../economy';
+import { checkM3EventBudget, checkM3LedgerDetailSuffixBudget, checkM3LedgerMonthBudget, type M3BudgetEmission } from './m3Budget';
+import { applyEconomyOperations, settleEconomyMonth, type MonthlySettlementContent } from '../economy';
 import { findContentRegistry } from './registry';
-import { completeM3BoundGoalCycle, progressM1Month } from '../characters/monthly';
+import {
+  completeM3BoundGoal,
+  progressM1Month,
+  progressM1Activities,
+  resolveM1Mortality,
+  runM1IdleDecisions,
+  type MonthlyEventInput,
+} from '../characters/monthly';
 import { applyM2Command } from '../characters/m2Lifecycle';
-import { authorizePoliticsCommand } from '../politics/authority';
+import { authorizePoliticsCommand, derivePoliticsAuthority } from '../politics/authority';
 import { revokePoliticsDelegation, setPoliticsDelegation } from '../politics/delegation';
 import { politicsParticipants } from '../politics/events';
-import { derivePoliticsAuthority } from '../politics/authority';
 import {
   acceptContract,
   applyContractDeliveryEffect,
   cancelContract,
   createContract,
   prepareContractDelivery,
+  selectNpcContractCandidate,
   settleContract,
   startContractTravel,
 } from '../contracts';
+import { resolvePoliticsMonth } from '../politics/monthly';
 import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
+import { findRoute } from '../travel/pathfinding';
 import {
   MAX_COMMAND_LOG,
   MAX_EVENTS,
@@ -86,6 +95,17 @@ export type M3CommandResult =
 export interface M3CommandOutcome {
   readonly result: M3CommandResult;
   readonly state: M3WorldState;
+}
+
+export type M3MonthlyOutcome =
+  | { readonly result: { readonly status: 'applied'; readonly monthIndex: number; readonly revision: number; readonly events: M3WorldEvent[] }; readonly state: M3WorldState }
+  | { readonly result: { readonly status: 'interrupted'; readonly monthIndex: number; readonly revision: number; readonly pauseReason: 'CONTROLLED_CHARACTER_DIED' | 'FOCUSED_CHARACTER_DIED'; readonly eventId: string; readonly events: M3WorldEvent[] }; readonly state: M3WorldState }
+  | { readonly result: { readonly status: 'rejected'; readonly monthIndex: number; readonly revision: number; readonly code: M3RejectionCode; readonly message: string }; readonly state: M3WorldState };
+
+class M3MonthFailure extends Error {
+  constructor(readonly code: M3RejectionCode, message: string) {
+    super(message);
+  }
 }
 
 function rejected(
@@ -650,6 +670,7 @@ export function executeM3Command(
     });
     const authorizedRewardAccountIds = state.economy.accounts
       .filter((account) => account.kind === 'settlement'
+        && account.resourceId === contract.rewardResourceId
         && authority.permissions.includes(`account.spend:${account.settlementId}`))
       .map((account) => account.accountId);
     const accepted = acceptContract({
@@ -717,17 +738,7 @@ export function executeM3Command(
       if (!stagedRecipient || !boundGoal || boundGoal.kind !== 'reach_province') {
         return rejectM3(state, command.commandId, 'INVARIANT_VIOLATION', 'At-target contract goal was not staged');
       }
-      const goalCycle = completeM3BoundGoalCycle({ clock: state.clock, goals, characters }, stagedRecipient, boundGoal, routeContent);
-      eventDrafts.push({
-        type: 'goal_cycle_completed',
-        budgetClass: 'public_command',
-        participants: politicsParticipants(
-          { kind: 'character', id: recipient.characterId },
-          { kind: 'contract', id: contract.contractId },
-          { kind: 'province', id: accepted.goalRequest.targetProvinceId },
-        ),
-        payload: goalCycle,
-      });
+      completeM3BoundGoal(stagedRecipient, boundGoal);
       const terminal = settleContract({
         contract: accepted.contract,
         outcome: 'completed',
@@ -1272,6 +1283,372 @@ export function executeM3Command(
   };
 }
 
+/** Runs the frozen M2 monthly reducers inside the M3 phase and budget contract. */
+export function advanceM3Month(input: {
+  readonly state: M3WorldState;
+  readonly archive: M3ArchiveBudgetContext;
+  readonly interruptionPolicy: 'none' | 'important-events';
+}): M3MonthlyOutcome {
+  const { state, archive } = input;
+  const monthIndex = state.clock.monthIndex + 1;
+  const rejectMonth = (code: M3RejectionCode, message: string): M3MonthlyOutcome => ({
+    result: { status: 'rejected', monthIndex, revision: state.revision, code, message }, state,
+  });
+  const activeIds = state.contracts.map(({ contractId }) => contractId).sort(compareStableIds);
+  if (archive.worldId !== state.worldId || archive.headRevision !== state.revision
+    || archive.budget.monthIndex !== monthIndex || archive.budget.targetMonthStatus !== 'next'
+    || archive.budget.ledgerEntryCount !== 0
+    || archive.budget.retainedLedgerSuffixCount !== state.economy.ledger
+      .filter((entry) => entry.monthIndex >= monthIndex - 1).length
+    || activeIds.length !== archive.budget.activeContractIdsAtMonthEntry.length
+    || activeIds.some((id, index) => id !== [...archive.budget.activeContractIdsAtMonthEntry].sort(compareStableIds)[index])) {
+    return rejectMonth('BUDGET_HISTORY_INCOMPLETE', 'Archive budget context is stale or does not cover the next month');
+  }
+  const valid = m3WorldStateSchema.safeParse(state);
+  if (!valid.success) return rejectMonth('INVARIANT_VIOLATION', formatIssues(valid.error.issues));
+  if (monthIndex > MAX_MONTH_INDEX) return rejectMonth('CALENDAR_OVERFLOW', 'The world calendar cannot advance further');
+  const registry = findContentRegistry(state.content.hash);
+  const content = registry?.m1Content();
+  const map = registry?.m3Map();
+  if (!content || !map) return rejectMonth('INVARIANT_VIOLATION', 'Pinned M3 simulation content is unavailable');
+
+  const draft = structuredClone(state);
+  const mutable = draft as unknown as WorldState;
+  const monthlyId = deriveStableId('cmd', `m3-month|${state.worldId}|${monthIndex}`);
+  const streams = RngStreams.fromSnapshot(draft.rng);
+  const events: M3WorldEvent[] = [];
+  const emissions = [...archive.budget.emissions];
+  const push = (type: string, budgetClass: M3BudgetEmission['budgetClass'], participants: readonly M3EntityRef[], payload: object,
+    contractId: string | null = null, settlementId: string | null = null, causalRefs: readonly string[] = []): M3WorldEvent => {
+    const event = appendM3Event(draft, { type, budgetClass, participants, payload, causalRefs }, monthlyId);
+    events.push(event);
+    emissions.push({ budgetClass, source: 'monthly', commandExecutionId: monthlyId, contractId, settlementId });
+    return event;
+  };
+  const cref = (id: string): M3EntityRef => ({ kind: 'character', id });
+  const kref = (id: string): M3EntityRef => ({ kind: 'contract', id });
+  const aref = (id: string): M3EntityRef => ({ kind: 'account', id });
+  const factsFor = (id: string): M3ArchivedContractFacts => {
+    const facts = archive.contractFactsById?.[id];
+    if (!facts || facts.headRevision !== state.revision) throw new M3MonthFailure('BUDGET_HISTORY_INCOMPLETE', `Missing archive facts for ${id}`);
+    return facts;
+  };
+  try {
+    const controlledAtStart = draft.politics.controlledCharacterId;
+    const focusedAtStart = draft.focusCharacterId;
+    const idleAtStart = new Set(draft.characters.filter((c) => c.status === 'living'
+      && c.activeActivityId === null && c.characterId !== controlledAtStart).map((c) => c.characterId));
+    const activityContracts = new Map(draft.activities.filter((a) => 'contractId' in a)
+      .map((a) => [a.activityId, (a as { contractId: string }).contractId]));
+    draft.clock.monthIndex = monthIndex;
+    draft.tickCount += 1;
+    for (const character of draft.characters) character.ageMonths = monthIndex - character.birthMonthIndex;
+    const pulse = streams.nextInt(PULSE_STREAM, 10_000);
+    draft.diagnostics.lastPulse = pulse;
+    const calendar = monthIndexToCalendar(monthIndex);
+    push('month_advanced', 'inherited_pipeline', [], { year: calendar.year, month: calendar.month, pulse });
+
+    const emitInherited = (raw: MonthlyEventInput): WorldEvent => {
+      const event = raw as unknown as { type: string; participants: readonly string[]; causalRefs?: readonly string[]; payload: object };
+      const activityId = 'activityId' in event.payload && typeof event.payload.activityId === 'string'
+        ? event.payload.activityId : null;
+      const contractId = activityId ? activityContracts.get(activityId) ?? null : null;
+      return push(event.type, 'inherited_pipeline', event.participants.map(cref), event.payload,
+        contractId, null, event.causalRefs ?? []) as unknown as WorldEvent;
+    };
+    progressM1Activities(mutable, content, emitInherited);
+
+    const economyResult = settleEconomyMonth({
+      state: draft.economy, monthIndex, commandExecutionId: monthlyId, historyComplete: true,
+      settlements: map.settlements.map((settlement): MonthlySettlementContent => ({ settlementId: settlement.settlementId,
+        resources: settlement.economy.map(({ resourceId, productionPerMonth, consumptionPerMonth }) => ({
+          resourceId: resourceId as MonthlySettlementContent['resources'][number]['resourceId'],
+          productionPerMonth, consumptionPerMonth,
+        })) })),
+    });
+    if (!economyResult.ok) throw new M3MonthFailure(
+      economyResult.code === 'BUDGET_HISTORY_INCOMPLETE' || economyResult.code === 'LEDGER_MONTH_BUDGET_EXCEEDED'
+        ? economyResult.code : 'INVARIANT_VIOLATION', `Economy settlement rejected: ${economyResult.code}`);
+    draft.economy = economyResult.state;
+    for (const summary of economyResult.summaries) push('settlement_month_settled', 'economy_monthly', [
+      { kind: 'settlement', id: summary.settlementId }, ...draft.economy.accounts
+        .filter((account) => account.kind === 'settlement' && account.settlementId === summary.settlementId)
+        .map((account) => aref(account.accountId)),
+    ], { settlementId: summary.settlementId, resources: summary.resources }, null, summary.settlementId);
+
+    const settleTerminal = (contract: M3WorldState['contracts'][number], terminal: ReturnType<typeof settleContract>, deathCleanup = false): void => {
+      if (!terminal.ok) throw new M3MonthFailure(
+        terminal.code === 'STALE_ARCHIVE_FACTS' || terminal.code === 'ARCHIVE_FACTS_REQUIRED'
+          ? 'BUDGET_HISTORY_INCOMPLETE' : terminal.code === 'CONTRACT_ALREADY_TERMINAL'
+            ? terminal.code : 'INVARIANT_VIOLATION', `Contract settlement rejected: ${terminal.code}`);
+      const paid = applyEconomyOperations({ state: draft.economy, monthIndex, historyComplete: true,
+        operations: [{ ...terminal.settlement.economyOperation, commandExecutionId: monthlyId }] });
+      if (!paid.ok) throw new M3MonthFailure(
+        paid.code === 'BUDGET_HISTORY_INCOMPLETE' || paid.code === 'LEDGER_MONTH_BUDGET_EXCEEDED'
+          ? paid.code : 'INVARIANT_VIOLATION', `Contract settlement operation rejected: ${paid.code}`);
+      draft.economy = paid.state;
+      draft.contracts = draft.contracts.filter((item) => item.contractId !== contract.contractId);
+      if (!deathCleanup) {
+        if (terminal.goalRequest?.kind === 'cancel_contract_goal') {
+          const goal = draft.goals.find((item) => 'contractId' in item && item.contractId === contract.contractId);
+          if (goal) {
+            goal.status = 'cancelled';
+            const actor = draft.characters.find((item) => item.characterId === goal.actorId);
+            if (actor) actor.goalIds = actor.goalIds.filter((id) => id !== goal.goalId);
+          }
+        }
+        if (terminal.activityInterruption) {
+          draft.activities = draft.activities.filter((item) => item.activityId !== terminal.activityInterruption!.activityId);
+          const actor = draft.characters.find((item) => item.characterId === terminal.activityInterruption!.actorId);
+          if (actor) actor.activeActivityId = null;
+        }
+      }
+      for (const item of terminal.emissions) {
+        if (item.type === 'activity_interrupted') {
+          push(item.type, 'contract_monthly', [cref(item.actorId), kref(item.contractId)], {
+            activityId: item.activityId, actorId: item.actorId, reason: item.reason, contractId: item.contractId,
+          }, item.contractId);
+        } else if (item.type === 'contract_failed') {
+          push(item.type, 'contract_monthly', [kref(item.contractId), cref(contract.issuerCharacterId),
+            ...(contract.recipientCharacterId ? [cref(contract.recipientCharacterId)] : []),
+            aref(contract.issuerAccountId), aref(contract.escrowAccountId)], {
+            contractId: item.contractId, outcome: 'failed', reason: item.reason,
+            settledAmount: terminal.settlement.amount, settledResourceId: terminal.settlement.resourceId,
+            issuerAccountId: contract.issuerAccountId, recipientCharacterId: contract.recipientCharacterId,
+            recipientAccountId: contract.recipientRewardAccountId,
+          }, item.contractId);
+        } else if (item.type === 'contract_completed') {
+          push(item.type, 'contract_monthly', [kref(item.contractId), cref(contract.issuerCharacterId),
+            cref(contract.recipientCharacterId!), aref(contract.issuerAccountId), aref(contract.recipientRewardAccountId!)], {
+            contractId: item.contractId, outcome: 'completed', settledAmount: terminal.settlement.amount,
+            settledResourceId: terminal.settlement.resourceId, issuerAccountId: contract.issuerAccountId,
+            recipientCharacterId: contract.recipientCharacterId, recipientAccountId: contract.recipientRewardAccountId,
+          }, item.contractId);
+        } else {
+          push(item.type, 'contract_monthly', [kref(item.contractId), aref(terminal.settlement.sourceAccountId),
+            aref(terminal.settlement.destinationAccountId)], {
+            contractId: item.contractId, outcome: terminal.settlement.outcome, amount: terminal.settlement.amount,
+            resourceId: terminal.settlement.resourceId, sourceAccountId: terminal.settlement.sourceAccountId,
+            destinationAccountId: terminal.settlement.destinationAccountId,
+          }, item.contractId);
+        }
+      }
+    };
+
+    for (const contract of [...draft.contracts]) {
+      if (contract.status !== 'accepted' || contract.objective.kind !== 'reach_province' || !contract.recipientCharacterId) continue;
+      if (monthIndex > contract.deadlineMonthIndex) continue;
+      const targetProvinceId = contract.objective.targetProvinceId;
+      const completedGoal = draft.goals.find((goal) => 'contractId' in goal && goal.contractId === contract.contractId && goal.status === 'completed');
+      const arrived = events.some((event) => event.type === 'travel_edge_arrived'
+        && event.payload.characterId === contract.recipientCharacterId
+        && event.payload.toLocationId === targetProvinceId);
+      if (!completedGoal || !arrived) continue;
+      settleTerminal(contract, settleContract({ contract, outcome: 'completed', monthIndex, expectedRevision: state.revision,
+        archiveFacts: factsFor(contract.contractId), goalAlreadyCompleted: true }));
+    }
+
+    for (const contract of [...draft.contracts].sort((a, b) => compareStableIds(a.contractId, b.contractId))) {
+      if (contract.deadlineMonthIndex >= monthIndex) continue;
+      const activity = draft.activities.find((item) => 'contractId' in item && item.contractId === contract.contractId);
+      settleTerminal(contract, settleContract({ contract, outcome: 'failed', failureReason: 'deadline', monthIndex,
+        expectedRevision: state.revision, archiveFacts: factsFor(contract.contractId),
+        boundActivity: activity ? { activityId: activity.activityId, actorId: activity.actorId, contractId: contract.contractId } : null }));
+    }
+
+    const authorizedAccounts = (characterId: M3WorldState['characters'][number]['characterId']) => {
+      const authority = derivePoliticsAuthority({ politics: draft.politics, characters: draft.characters,
+        characterId, monthIndex });
+      return draft.economy.accounts.filter((account) => account.kind === 'settlement'
+        && authority.permissions.includes(`account.spend:${account.settlementId}`));
+    };
+    for (const contract of [...draft.contracts].filter((item) => item.status === 'open')
+      .sort((a, b) => compareStableIds(a.contractId, b.contractId))) {
+      const objective = contract.objective;
+      const candidates = draft.characters.filter((character) => character.status === 'living'
+        && character.characterId !== draft.politics.controlledCharacterId
+        && character.characterId !== contract.issuerCharacterId).map((character) => {
+          const accounts = authorizedAccounts(character.characterId);
+          const route = objective.kind === 'reach_province'
+            ? findRoute(content.routeEdges, character.locationId, objective.targetProvinceId) : null;
+          return {
+            characterId: character.characterId, living: true, controlled: false,
+            idle: character.activeActivityId === null, goalCount: character.goalIds.length,
+            hasOtherTravelContract: draft.contracts.some((other) => other.contractId !== contract.contractId
+              && other.status === 'accepted' && other.recipientCharacterId === character.characterId
+              && other.objective.kind === 'reach_province'),
+            canReachByDeadline: route?.status === 'already_at_target'
+              ? monthIndex <= contract.deadlineMonthIndex
+              : route?.status === 'found' && monthIndex + route.durationMonths <= contract.deadlineMonthIndex,
+            authorizedAccountIds: accounts.map((account) => account.accountId),
+            rewardAccountIds: accounts.filter((account) => account.resourceId === contract.rewardResourceId)
+              .map((account) => account.accountId),
+            sourceAccounts: accounts.filter((account) => objective.kind !== 'deliver_resource'
+              || account.accountId !== objective.destinationAccountId)
+              .map((account) => ({ accountId: account.accountId, resourceId: account.resourceId, balance: account.balance })),
+          };
+        });
+      const candidate = selectNpcContractCandidate({ objective, monthIndex,
+        deadlineMonthIndex: contract.deadlineMonthIndex, candidates });
+      if (!candidate) continue;
+      const recipient = draft.characters.find((character) => character.characterId === candidate.characterId)!;
+      const accepted = acceptContract({ contract, recipientCharacterId: recipient.characterId,
+        authorizedRewardAccountIds: [candidate.rewardAccountId], recipientGoalCount: recipient.goalIds.length,
+        recipientLocationId: recipient.locationId });
+      if (!accepted.ok) throw new M3MonthFailure('INVARIANT_VIOLATION', `NPC acceptance became invalid: ${accepted.code}`);
+      draft.contracts = draft.contracts.map((item) => item.contractId === contract.contractId ? accepted.contract : item);
+      const rewardAccount = draft.economy.accounts.find((account) => account.accountId === candidate.rewardAccountId)!;
+      push('contract_accepted', 'contract_monthly', [cref(recipient.characterId), kref(contract.contractId), aref(rewardAccount.accountId),
+        ...(rewardAccount.kind === 'settlement' ? [{ kind: 'settlement' as const, id: rewardAccount.settlementId }] : [])], {
+        contractId: contract.contractId, recipientCharacterId: recipient.characterId, rewardAccountId: rewardAccount.accountId,
+      }, contract.contractId);
+
+      if (contract.objective.kind === 'reach_province') {
+        const goalId = deriveStableId('goal', `${contract.contractId}|${recipient.characterId}`);
+        const goal = { goalId, templateGoalId: contract.contractId, actorId: recipient.characterId,
+          kind: 'reach_province' as const, targetProvinceId: contract.objective.targetProvinceId,
+          contractId: contract.contractId, status: accepted.atTarget ? 'completed' as const : 'open' as const,
+          cycleIndex: 0, progress: accepted.atTarget ? 1 : 0, createdMonthIndex: monthIndex, waitMonths: 0 };
+        draft.goals.push(goal);
+        if (accepted.atTarget) {
+          const actor = draft.characters.find((item) => item.characterId === recipient.characterId)!;
+          completeM3BoundGoal(actor, goal as M3WorldState['goals'][number] & { kind: 'reach_province' });
+          settleTerminal(accepted.contract, settleContract({ contract: accepted.contract, outcome: 'completed', monthIndex,
+            expectedRevision: state.revision, archiveFacts: factsFor(contract.contractId), goalAlreadyCompleted: true }));
+          continue;
+        }
+        const started = startContractTravel({ contract: accepted.contract, actingCharacterId: recipient.characterId,
+          character: recipient, goal, routeEdges: content.routeEdges, monthIndex });
+        if (!started.ok) throw new M3MonthFailure('INVARIANT_VIOLATION', `NPC route became invalid: ${started.code}`);
+        const request = started.activityRequest;
+        const firstEdge = content.routeEdges.find((edge) => edge.edgeId === request.edgeIds[0]);
+        if (!firstEdge) throw new M3MonthFailure('INVARIANT_VIOLATION', 'NPC route omitted its first edge');
+        const activityId = deriveStableId('activity', `${recipient.characterId}|${contract.contractId}`);
+        recipient.goalIds = [...recipient.goalIds, goalId].sort(compareStableIds);
+        recipient.activeActivityId = activityId;
+        draft.activities.push({ activityId, actorId: recipient.characterId, goalId, targetId: request.targetProvinceId,
+          startMonthIndex: monthIndex, durationMonths: request.durationMonths, remainingMonths: request.durationMonths,
+          progress: 0, status: 'active', outcome: null, interruptionPolicy: 'contract_terminal', resourceReservations: [],
+          kind: 'travel', edgeIds: [...request.edgeIds], currentLegIndex: 0, currentLegRemaining: firstEdge.durationMonths,
+          contractId: contract.contractId } as unknown as M3WorldState['activities'][number]);
+        activityContracts.set(activityId, contract.contractId);
+        push('activity_started', 'contract_monthly', [cref(recipient.characterId), kref(contract.contractId),
+          { kind: 'province', id: request.targetProvinceId }], {
+          characterId: recipient.characterId, goalId, activityId, kind: 'travel', targetId: request.targetProvinceId,
+        }, contract.contractId);
+        continue;
+      }
+
+      const deliveryId = deriveStableId('delivery', `${contract.contractId}|npc|${monthIndex}`);
+      const contractFacts = factsFor(contract.contractId);
+      const prepared = prepareContractDelivery({ contract: accepted.contract, contractId: contract.contractId,
+        actingCharacterId: recipient.characterId, sourceAccountId: candidate.sourceAccountId!,
+        destinationAccountId: contract.objective.destinationAccountId, resourceId: contract.objective.resourceId,
+        requested: contract.objective.quantity, deliveryId, monthIndex, expectedRevision: state.revision, archiveFacts: contractFacts });
+      if (!prepared.ok || prepared.duplicate || !prepared.economyOperation) {
+        throw new M3MonthFailure('INVARIANT_VIOLATION', `NPC delivery changed after selection: ${prepared.ok ? 'duplicate' : prepared.code}`);
+      }
+      const moved = applyEconomyOperations({ state: draft.economy, monthIndex, historyComplete: true,
+        operations: [{ ...prepared.economyOperation, commandExecutionId: monthlyId }] });
+      if (!moved.ok || !moved.transfers[0]) throw new M3MonthFailure('INVARIANT_VIOLATION',
+        `NPC delivery transfer failed after stock selection: ${moved.ok ? 'no transfer effect' : moved.code}`);
+      const delivery = applyContractDeliveryEffect({ prepared: prepared.prepared!, effect: moved.transfers[0],
+        monthIndex, expectedRevision: state.revision, archiveFacts: contractFacts });
+      if (!delivery.ok || !delivery.settlement) throw new M3MonthFailure('INVARIANT_VIOLATION', 'NPC delivery did not complete in one transaction');
+      const paid = applyEconomyOperations({ state: moved.state, monthIndex, historyComplete: true,
+        operations: [{ ...delivery.settlement.economyOperation, commandExecutionId: monthlyId }] });
+      if (!paid.ok) throw new M3MonthFailure('INVARIANT_VIOLATION', 'NPC escrow payment failed');
+      draft.economy = paid.state;
+      draft.contracts = draft.contracts.filter((item) => item.contractId !== contract.contractId);
+      const transfer = moved.transfers[0];
+      push('resources_transferred', 'contract_monthly', [cref(recipient.characterId), kref(contract.contractId),
+        aref(transfer.sourceAccountId), aref(transfer.destinationAccountId)], {
+        sourceAccountId: transfer.sourceAccountId, destinationAccountId: transfer.destinationAccountId,
+        resourceId: transfer.resourceId, requested: transfer.requested, transferred: transfer.transferred,
+        shortfall: transfer.shortfall, contractId: contract.contractId, deliveryId, receiptFingerprint: delivery.receiptFingerprint,
+      }, contract.contractId);
+      push('contract_delivery_progressed', 'contract_monthly', [cref(recipient.characterId), kref(contract.contractId)], {
+        contractId: contract.contractId, deliveryId, requested: delivery.progress.requested,
+        transferred: delivery.progress.transferred, shortfall: delivery.progress.shortfall,
+        cumulativeDelivered: delivery.progress.cumulativeDelivered,
+      }, contract.contractId);
+      push('contract_completed', 'contract_monthly', [cref(contract.issuerCharacterId), cref(recipient.characterId),
+        kref(contract.contractId), aref(contract.issuerAccountId), aref(accepted.contract.recipientRewardAccountId!)], {
+        contractId: contract.contractId, outcome: 'completed', settledAmount: delivery.settlement.amount,
+        settledResourceId: delivery.settlement.resourceId, issuerAccountId: contract.issuerAccountId,
+        recipientCharacterId: recipient.characterId, recipientAccountId: accepted.contract.recipientRewardAccountId,
+      }, contract.contractId);
+      push('contract_settled', 'contract_monthly', [kref(contract.contractId), aref(delivery.settlement.sourceAccountId),
+        aref(delivery.settlement.destinationAccountId)], {
+        contractId: contract.contractId, outcome: 'completed', amount: delivery.settlement.amount,
+        resourceId: delivery.settlement.resourceId, sourceAccountId: delivery.settlement.sourceAccountId,
+        destinationAccountId: delivery.settlement.destinationAccountId,
+      }, contract.contractId);
+    }
+
+    resolveM1Mortality(mutable, streams, content.m2Rules, emitInherited, {
+      beforeCharacterDied: ({ characterId }) => {
+        const deathContractRefs: string[] = [];
+        for (const contract of [...draft.contracts].filter((item) => item.status === 'accepted'
+          && item.recipientCharacterId === characterId).sort((a, b) => compareStableIds(a.contractId, b.contractId))) {
+          const activity = draft.activities.find((item) => 'contractId' in item && item.contractId === contract.contractId);
+          const before = events.length;
+          settleTerminal(contract, settleContract({ contract, outcome: 'failed', failureReason: 'recipient_death', monthIndex,
+            expectedRevision: state.revision, archiveFacts: factsFor(contract.contractId),
+            boundActivity: activity ? { activityId: activity.activityId, actorId: activity.actorId, contractId: contract.contractId } : null }), true);
+          deathContractRefs.push(...events.slice(before).map((event) => event.id));
+        }
+        return { causalRefs: deathContractRefs };
+      },
+    });
+
+    const affected = state.characters.filter((character) => character.status === 'living'
+      && draft.characters.find((item) => item.characterId === character.characterId)?.status !== 'living')
+      .map((character) => character.characterId);
+    const politics = resolvePoliticsMonth({ politics: draft.politics,
+      characters: draft.characters.map(({ characterId, status, birthMonthIndex }) => ({ characterId, status, birthMonthIndex })),
+      parentage: draft.parentage, completedTeachings: draft.completedTeachings, monthIndex, affectedCharacterIds: affected });
+    if (!politics.ok) throw new M3MonthFailure('MONTH_EVENT_BUDGET_EXCEEDED', 'Politics monthly budget exceeded');
+    draft.politics = politics.politics;
+    for (const event of politics.events) push(event.type, event.budgetClass, event.participants, event.payload);
+
+    if (draft.politics.controlledCharacterId !== null) idleAtStart.delete(draft.politics.controlledCharacterId);
+    runM1IdleDecisions(mutable, content, streams, idleAtStart, emitInherited, { allowTravelStarts: false });
+    draft.rng = streams.snapshot();
+    const eventBudget = checkM3EventBudget({ monthIndex, historyComplete: true,
+      legacyEventCount: archive.budget.legacyEventCount,
+      activeContractIdsAtMonthEntry: archive.budget.activeContractIdsAtMonthEntry, emissions });
+    if (!eventBudget.ok) throw new M3MonthFailure(eventBudget.code, 'The month exceeds the M3 event budget');
+    const monthLedgerCount = draft.economy.ledger.filter((entry) => entry.monthIndex === monthIndex).length;
+    const retainedSuffixCount = draft.economy.ledger.filter((entry) => entry.monthIndex >= monthIndex - 1).length;
+    if (!checkM3LedgerMonthBudget(monthIndex, monthLedgerCount, true).ok
+      || !checkM3LedgerDetailSuffixBudget(monthIndex, retainedSuffixCount, true).ok) {
+      throw new M3MonthFailure('LEDGER_MONTH_BUDGET_EXCEEDED', 'The month exceeds the M3 ledger budget');
+    }
+    draft.revision += 1;
+    draft.currentMonthEventCount = events.length;
+    draft.currentMonthBirthCount = events.filter((event) => event.type === 'character_born').length;
+    draft.currentMonthCommandExecutionIds = [monthlyId as unknown as CommandId];
+    draft.commandLog.push({ commandId: monthlyId as unknown as CommandId,
+      fingerprint: hashCanonical({ kind: 'advance_m3_month', monthIndex }), revisionAfter: draft.revision, monthsAdvanced: 1 });
+    if (draft.commandLog.length > MAX_COMMAND_LOG) draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
+    m3WorldStateSchema.parse(draft);
+
+    const controlledDied = controlledAtStart !== null && affected.includes(controlledAtStart);
+    const focusedDied = focusedAtStart !== null && affected.includes(focusedAtStart);
+    if (input.interruptionPolicy === 'important-events' && (controlledDied || focusedDied)) {
+      const deceasedId = controlledDied ? controlledAtStart! : focusedAtStart!;
+      const death = events.find((event) => event.type === 'character_died' && event.payload.characterId === deceasedId);
+      if (death) return { result: { status: 'interrupted', monthIndex, revision: draft.revision,
+        pauseReason: controlledDied ? 'CONTROLLED_CHARACTER_DIED' : 'FOCUSED_CHARACTER_DIED', eventId: death.id, events }, state: draft };
+    }
+    return { result: { status: 'applied', monthIndex, revision: draft.revision, events }, state: draft };
+  } catch (error) {
+    if (error instanceof M3MonthFailure) return rejectMonth(error.code, error.message);
+    return rejectMonth('INVARIANT_VIOLATION', error instanceof Error ? error.message : 'M3 monthly transaction failed');
+  }
+}
+
 function rejectM3(
   state: M3WorldState,
   commandId: string,
@@ -1294,9 +1671,9 @@ function appendM3Event(
     monthIndex: state.clock.monthIndex,
     sequence,
     participants: politicsParticipants(...input.participants),
-    causalRefs: [],
+    causalRefs: input.causalRefs ?? [],
     visibility: 'objective',
-    commandExecutionId: input.budgetClass === 'public_command' ? commandExecutionId : null,
+    commandExecutionId: input.budgetClass === 'initialization' || input.budgetClass === 'migration' ? null : commandExecutionId,
   }) as M3WorldEvent;
   state.eventSequence = sequence;
   state.events.push(event);
@@ -1312,4 +1689,5 @@ type M3WorldEventDraft = {
   readonly budgetClass: M3BudgetEmission['budgetClass'];
   readonly participants: readonly M3EntityRef[];
   readonly payload: object;
+  readonly causalRefs?: readonly string[];
 };

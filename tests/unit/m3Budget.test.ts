@@ -119,7 +119,7 @@ describe('M3 shared event and ledger budget contract', () => {
         'contract_failed:contract_monthly', 'contract_settled:contract_monthly', 'character_died:inherited_pipeline',
       ]);
     const boundRouteBundle = monthlyContractBundles.find(({ id }) => id === 'bound_route_arrival')!;
-    expect(boundRouteBundle.events).toHaveLength(5);
+    expect(boundRouteBundle.events).toHaveLength(4);
     expect(boundRouteBundle.events.filter((event) => event.budgetClass === 'contract_monthly')).toHaveLength(2);
     expect(monthlyContractBundles.find(({ id }) => id === 'no_feasible_npc')?.events).toEqual([]);
     const signatures = (rows: readonly EventBundle[]) => rows.map(({ id, events }) => [
@@ -133,7 +133,7 @@ describe('M3 shared event and ledger budget contract', () => {
       ['start_travel', ['activity_started:public_command']],
       ['create_contract', ['contract_created:public_command']],
       ['accept_contract', ['contract_accepted:public_command']],
-      ['accept_contract_at_target', ['contract_accepted:public_command', 'goal_cycle_completed:public_command', 'contract_completed:public_command', 'contract_settled:public_command']],
+      ['accept_contract_at_target', ['contract_accepted:public_command', 'contract_completed:public_command', 'contract_settled:public_command']],
       ['generic_transfer', ['resources_transferred:public_command']],
       ['partial_linked_delivery', ['resources_transferred:public_command', 'contract_delivery_progressed:public_command']],
       ['final_linked_delivery', ['resources_transferred:public_command', 'contract_delivery_progressed:public_command', 'contract_completed:public_command', 'contract_settled:public_command']],
@@ -146,9 +146,9 @@ describe('M3 shared event and ledger budget contract', () => {
     expect(signatures(monthlyContractBundles)).toEqual([
       ['npc_full_delivery', ['contract_accepted:contract_monthly', 'resources_transferred:contract_monthly', 'contract_delivery_progressed:contract_monthly', 'contract_completed:contract_monthly', 'contract_settled:contract_monthly']],
       ['npc_travel', ['contract_accepted:contract_monthly', 'activity_started:contract_monthly']],
-      ['npc_travel_at_target', ['contract_accepted:contract_monthly', 'goal_cycle_completed:contract_monthly', 'contract_completed:contract_monthly', 'contract_settled:contract_monthly']],
-      ['bound_route_arrival', ['travel_edge_arrived:inherited_pipeline', 'activity_completed:inherited_pipeline', 'goal_cycle_completed:inherited_pipeline', 'contract_completed:contract_monthly', 'contract_settled:contract_monthly']],
-      ['late_arrival_then_failure', ['travel_edge_arrived:inherited_pipeline', 'activity_completed:inherited_pipeline', 'goal_cycle_completed:inherited_pipeline', 'contract_failed:contract_monthly', 'contract_settled:contract_monthly']],
+      ['npc_travel_at_target', ['contract_accepted:contract_monthly', 'contract_completed:contract_monthly', 'contract_settled:contract_monthly']],
+      ['bound_route_arrival', ['travel_edge_arrived:inherited_pipeline', 'activity_completed:inherited_pipeline', 'contract_completed:contract_monthly', 'contract_settled:contract_monthly']],
+      ['late_arrival_then_failure', ['travel_edge_arrived:inherited_pipeline', 'activity_completed:inherited_pipeline', 'contract_failed:contract_monthly', 'contract_settled:contract_monthly']],
       ['npc_travel_interrupted_after_progress', ['travel_edge_arrived:inherited_pipeline', 'activity_interrupted:contract_monthly', 'contract_failed:contract_monthly', 'contract_settled:contract_monthly']],
       ['npc_travel_interrupted_without_arrival', ['activity_interrupted:contract_monthly', 'contract_failed:contract_monthly', 'contract_settled:contract_monthly']],
       ['npc_travel_and_same_month_death', ['contract_accepted:contract_monthly', 'activity_started:contract_monthly', 'activity_interrupted:contract_monthly', 'contract_failed:contract_monthly', 'contract_settled:contract_monthly']],

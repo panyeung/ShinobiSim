@@ -16,7 +16,7 @@ export const publicCommandBundles = [
   bundle('start_travel', 'public_command', 'activity_started'),
   bundle('create_contract', 'public_command', 'contract_created'),
   bundle('accept_contract', 'public_command', 'contract_accepted'),
-  bundle('accept_contract_at_target', 'public_command', 'contract_accepted', 'goal_cycle_completed', 'contract_completed', 'contract_settled'),
+  bundle('accept_contract_at_target', 'public_command', 'contract_accepted', 'contract_completed', 'contract_settled'),
   bundle('generic_transfer', 'public_command', 'resources_transferred'),
   bundle('partial_linked_delivery', 'public_command', 'resources_transferred', 'contract_delivery_progressed'),
   bundle('final_linked_delivery', 'public_command', 'resources_transferred', 'contract_delivery_progressed', 'contract_completed', 'contract_settled'),
@@ -30,18 +30,18 @@ export const publicCommandBundles = [
 export const monthlyContractBundles: readonly EventBundle[] = [
   bundle('npc_full_delivery', 'contract_monthly', 'contract_accepted', 'resources_transferred', 'contract_delivery_progressed', 'contract_completed', 'contract_settled'),
   bundle('npc_travel', 'contract_monthly', 'contract_accepted', 'activity_started'),
-  bundle('npc_travel_at_target', 'contract_monthly', 'contract_accepted', 'goal_cycle_completed', 'contract_completed', 'contract_settled'),
+  bundle('npc_travel_at_target', 'contract_monthly', 'contract_accepted', 'contract_completed', 'contract_settled'),
   {
     id: 'bound_route_arrival',
     events: [
-      ...['travel_edge_arrived', 'activity_completed', 'goal_cycle_completed'].map((type) => ({ type, budgetClass: 'inherited_pipeline' })),
+      ...['travel_edge_arrived', 'activity_completed'].map((type) => ({ type, budgetClass: 'inherited_pipeline' })),
       ...['contract_completed', 'contract_settled'].map((type) => ({ type, budgetClass: 'contract_monthly' })),
     ],
   },
   {
     id: 'late_arrival_then_failure',
     events: [
-      ...['travel_edge_arrived', 'activity_completed', 'goal_cycle_completed'].map((type) => ({ type, budgetClass: 'inherited_pipeline' })),
+      ...['travel_edge_arrived', 'activity_completed'].map((type) => ({ type, budgetClass: 'inherited_pipeline' })),
       ...['contract_failed', 'contract_settled'].map((type) => ({ type, budgetClass: 'contract_monthly' })),
     ],
   },

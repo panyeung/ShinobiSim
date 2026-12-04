@@ -193,7 +193,7 @@ describe('M3 archive-backed month summary', () => {
       { type: 'skill_progressed', payload: { characterId: actor, activityId: activity, skillId: 'skill_m3_1', xpDelta: 1, xpTotal: 1 }, allowed: inherited },
       { type: 'travel_edge_arrived', payload: { characterId: actor, activityId: activity, edgeId: 'edge_m3_1', fromLocationId: 'shinobi-m3:province-p1', toLocationId: 'shinobi-m3:province-p2' }, allowed: inherited },
       { type: 'activity_completed', payload: { characterId: actor, activityId: activity, goalId: goal, outcome: 'completed' }, allowed: inherited },
-      { type: 'goal_cycle_completed', payload: { characterId: actor, templateGoalId: 'goal-template-route', completedGoalId: goal, nextGoalId: 'goal_m3_next', cycleIndex: 1 }, allowed: ['inherited_pipeline', 'contract_monthly', 'public_command'] },
+      { type: 'goal_cycle_completed', payload: { characterId: actor, templateGoalId: 'goal-template-route', completedGoalId: goal, nextGoalId: 'goal_m3_next', cycleIndex: 1 }, allowed: inherited },
       { type: 'relationship_changed', payload: { fromId: actor, toId: 'character_m3_other', before: zeroDimensions, after: zeroDimensions, causalEventIds: [] }, allowed: inherited },
       { type: 'relationship_effect_skipped', payload: { fromId: actor, toId: 'character_m3_other', dimensions: ['trust'], reason: 'RELATIONSHIP_CAP', sourceEventId: 'evt_000002' }, allowed: inherited },
       { type: 'education_started', payload: { activityId: 'activity_m3_teaching', teacherId: actor, learnerId: 'character_m3_learner', skillId: 'skill_m3_1', durationMonths: 1 }, allowed: publicCommand },

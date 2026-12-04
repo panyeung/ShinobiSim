@@ -484,7 +484,7 @@ const m3InheritedEventSchemas = [
   versionM2PayloadForM3(m2SkillProgressed, ['inherited_pipeline']),
   versionM2PayloadForM3(m2TravelEdgeArrived, ['inherited_pipeline']),
   versionM2PayloadForM3(m2ActivityCompleted, ['inherited_pipeline']),
-  versionM2PayloadForM3(m2GoalCycleCompleted, ['inherited_pipeline', 'contract_monthly', 'public_command']),
+  versionM2PayloadForM3(m2GoalCycleCompleted, ['inherited_pipeline']),
   versionM2PayloadForM3(m2RelationshipChanged, ['inherited_pipeline']),
   versionM2PayloadForM3(m2RelationshipSkipped, ['inherited_pipeline']),
   versionM2PayloadForM3(m2EducationStarted, ['public_command']),

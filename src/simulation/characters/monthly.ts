@@ -141,7 +141,7 @@ export function progressM1Activities(
     if (completion.kind === 'teach') {
       completeTeaching(state, content, completion, emit);
     } else if (completion.kind === 'm3-travel') {
-      completeM3BoundTravel(state, content, completion, emit);
+      completeM3BoundTravel(state, completion, emit);
     } else {
       completeIfReady(state, content, completion.character, completion.activity, completion.goal, emit);
     }
@@ -211,7 +211,6 @@ function progressM3BoundTravel(
 
 function completeM3BoundTravel(
   state: WorldState,
-  content: M1Content,
   completion: StagedM3TravelCompletion,
   emit: Emit,
 ): void {
@@ -225,34 +224,16 @@ function completeM3BoundTravel(
   }));
   state.activities = state.activities.filter((item) => item.activityId !== activity.activityId);
   character.activeActivityId = null;
-  emit(m1Event(state, character, 'goal_cycle_completed', completeM3BoundGoalCycle(state, character, goal, content)));
+  completeM3BoundGoal(character, goal);
 }
 
-export function completeM3BoundGoalCycle(
-  state: { readonly clock: { readonly monthIndex: number }; goals: Array<Goal | M3ReachProvinceGoal>; characters: Character[] },
+export function completeM3BoundGoal(
   character: Character,
   goal: M3ReachProvinceGoal,
-  content: M1Content,
-): { characterId: string; templateGoalId: string; completedGoalId: string; nextGoalId: string; cycleIndex: number } {
+): void {
   goal.status = 'completed';
   goal.progress = 1;
   character.goalIds = character.goalIds.filter((id) => id !== goal.goalId);
-  const replacement = state.goals
-    .filter((item): item is ImproveSkillGoal => item.actorId === character.characterId
-      && item.status === 'open' && item.kind === 'improve_skill')
-    .sort((left, right) => compareStableIds(left.goalId, right.goalId))[0];
-  if (!replacement) throw new Error('BOUND_TRAVEL_REPLACEMENT_GOAL_UNAVAILABLE');
-  const nextGoalId = deriveStableId('goal', `${character.characterId}|${replacement.templateGoalId}|${replacement.cycleIndex + 1}`);
-  const nextGoal = nextGoalFrom(replacement, nextGoalId, character, content, state.clock.monthIndex);
-  state.goals.push(nextGoal);
-  character.goalIds.push(nextGoalId);
-  return {
-    characterId: character.characterId,
-    templateGoalId: goal.templateGoalId,
-    completedGoalId: goal.goalId,
-    nextGoalId,
-    cycleIndex: goal.cycleIndex,
-  };
 }
 
 /** Applies the inherited M2 mortality and death-cleanup pass. */

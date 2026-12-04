@@ -576,7 +576,6 @@ describe('M2 to M3 persistence migration', () => {
     );
   });
 });
-
 describe('M2 portable migration source envelope', () => {
   function validPortableM2(seed: string): { registry: ReturnType<typeof createM3MapRegistry>; text: string } {
     const { registry, state } = m2World(seed);

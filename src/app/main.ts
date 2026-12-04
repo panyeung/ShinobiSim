@@ -163,12 +163,7 @@ function appendM3ModeControls(): void {
 }
 
 async function advanceM3(client: M3EngineClient): Promise<void> {
-  // shortcut: M3 advance is still merging; remove this guard when the worker method lands.
-  const advance = (client as { advance?: (policy: 'important-events') => Promise<unknown> }).advance;
-  if (typeof advance !== 'function') {
-    throw new Error('M3 advance is unavailable in this build');
-  }
-  await advance.call(client, 'important-events');
+  await client.advance('important-events');
 }
 
 function buildM3ViewOptions(): M3ViewOptions {

@@ -7,6 +7,7 @@ import {
   resolveM1Mortality,
   runM1IdleDecisions,
 } from '../../src/simulation/characters/monthly';
+import { executeCommand } from '../../src/simulation/core/engine';
 import { createM1Registry } from '../../src/simulation/core/registry';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World, createWorld } from '../../src/simulation/core/state';
@@ -85,6 +86,7 @@ describe('M3 monthly phase seam', () => {
         kind: 'travel', edgeIds: [edge.edgeId], currentLegIndex: 0, currentLegRemaining: edge.durationMonths,
         contractId: `contract_${edge.edgeId.replace(/[^a-z0-9]/gi, '_')}`,
       } as M3WorldState['activities'][number]);
+      const goalCount = state.goals.length;
       const mutable = state as unknown as WorldState;
       progressM1Activities(mutable, content, emitFor(mutable));
 
@@ -93,6 +95,10 @@ describe('M3 monthly phase seam', () => {
         expect(character.activeActivityId).toBeNull();
         expect(state.activities.some((activity) => activity.activityId === activityId)).toBe(false);
         expect(state.goals.find((goal) => goal.goalId === goalId)?.status).toBe('completed');
+        expect(state.goals).toHaveLength(goalCount);
+        expect(character.goalIds).not.toContain(goalId);
+        expect(state.events.some((event) => event.type === 'goal_cycle_completed'
+          && event.payload.completedGoalId === goalId)).toBe(false);
       } else {
         expect(character.locationId).toBe(edge.fromLocationId);
         expect(character.activeActivityId).toBe(activityId);
@@ -185,5 +191,26 @@ describe('M3 monthly phase seam', () => {
       expect(state.activities.some((activity) => activity.activityId === activityId)).toBe(false);
       expect(state.goals.find((goal) => goal.goalId === goalId)?.status).toBe('cancelled');
     }), { seed: 20261205, numRuns: 30 });
+  });
+
+  it('keeps the inherited M2 advance command transaction unchanged', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 5_000 }), (seed) => {
+      const registry = createM1Registry();
+      const state = createWorld({ seed: `m2-compat-${seed}`, registry });
+      const outcome = executeCommand(state, {
+        commandId: `m2-compat-advance-${seed}`,
+        actorId: state.controllerId,
+        expectedRevision: state.revision,
+        kind: 'advance',
+        payload: { months: 1, interruptionPolicy: 'none' },
+      });
+      expect(outcome.state).not.toBe(state);
+      expect(outcome.result).toMatchObject({ status: 'applied', monthsAdvanced: 1, monthsCompleted: 1 });
+      expect(outcome.state.revision).toBe(state.revision + 1);
+      if (outcome.result.status === 'applied') {
+        expect(outcome.result.events.every((event) =>
+          !('eventFormatVersion' in event) || Number(event.eventFormatVersion) !== 3)).toBe(true);
+      }
+    }), { seed: 20261221, numRuns: 10 });
   });
 });
