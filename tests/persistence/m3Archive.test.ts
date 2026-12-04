@@ -6,7 +6,7 @@ import { executeCommand } from '../../src/simulation/core/engine';
 import { hashCanonical } from '../../src/simulation/core/hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
-import { createM3World, createWorld } from '../../src/simulation/core/state';
+import { createM3World, createWorld, hashWorldState } from '../../src/simulation/core/state';
 import { commandIdSchema, m3ArchiveEventSchema, type M3WorldState, type WorldState } from '../../src/simulation/core/types';
 import {
   M3_MAX_ACTIVE_CONTRACTS,
@@ -130,6 +130,82 @@ function retargetContractFactsBoundary(text: string, boundary: number): string {
     events: history.events,
   });
   return JSON.stringify(archive);
+}
+
+/**
+ * Stores a migrated world whose history continues past the `world_migrated`
+ * marker with initialization events for characters the M2 save never recorded.
+ * This is the stored analogue of `migratedPortableWithPostMarkerEvents`.
+ */
+async function storedMigratedWithPostMarkerEvents(factory: IDBFactory, dbName: string, seed: string) {
+  const registry = createM3MapRegistry();
+  const created = createWorld({ seed, registry });
+  const advanced = executeCommand(created, {
+    commandId: `${seed}-advance`,
+    actorId: created.controllerId,
+    expectedRevision: created.revision,
+    kind: 'advance',
+    payload: { months: 1, interruptionPolicy: 'none' },
+  });
+  expect(advanced.result.status).toBe('applied');
+  const source = withUninitializedCharacters(advanced.state, 3);
+  const m2 = openSaveStore({ indexedDB: factory, dbName });
+  await m2.save(source);
+  m2.close();
+  const store = openM3SaveStore({ indexedDB: factory, dbName });
+  const result = await store.migrateStored(source.worldId, registry);
+  expect(result.state.origin).not.toBe('new');
+  expect(result.state.eventSequence).toBeGreaterThan(result.state.contractFactsStartSequence);
+  return { registry, store, result };
+}
+
+/**
+ * Rewrites the stored migrated head, header and state checksum so the fact
+ * boundary moves forward while every stored batch stays internally valid.
+ */
+async function retargetStoredContractFactsBoundary(
+  factory: IDBFactory,
+  dbName: string,
+  worldId: string,
+  boundary: number,
+): Promise<void> {
+  const database = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open(dbName);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(['worlds', 'objectiveArchives'], 'readwrite');
+      const worlds = transaction.objectStore('worlds');
+      const archives = transaction.objectStore('objectiveArchives');
+      const headRead = worlds.get(worldId);
+      headRead.onerror = () => reject(headRead.error);
+      headRead.onsuccess = () => {
+        const head = headRead.result as {
+          worldId: string;
+          archive: { state: M3WorldState; checksum: string };
+        };
+        expect(head.archive.state.origin).not.toBe('new');
+        const state = { ...head.archive.state, contractFactsStartSequence: boundary };
+        head.archive = {
+          ...head.archive,
+          state,
+          checksum: hashWorldState(state as unknown as Parameters<typeof hashWorldState>[0]),
+        };
+        worlds.put(head);
+        const headerRead = archives.get(worldId);
+        headerRead.onerror = () => reject(headerRead.error);
+        headerRead.onsuccess = () => {
+          archives.put({ ...(headerRead.result as Record<string, unknown>), contractFactsStartSequence: boundary });
+        };
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
 }
 
 function withArchivedContractFacts(base: M3WorldState): { state: M3WorldState; history: M3WorldState['events'] } {
@@ -582,6 +658,55 @@ describe('M3 durable archive and portable history', () => {
     expect(parsed.state.origin).toBe('new');
     expect(parsed.state.contractFactsStartSequence).toBe(1);
     expect(parsed.objectiveEvents[0]?.type).toBe('character_initialized');
+  });
+
+  it('[M3-PER-05] rejects a stored migrated archive whose fact boundary skips the migration marker', async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm3-archive-stored-post-marker-boundary';
+    const { registry, store, result } = await storedMigratedWithPostMarkerEvents(
+      factory,
+      dbName,
+      'm3-archive-stored-post-marker-boundary',
+    );
+    try {
+      const markerSequence = result.state.contractFactsStartSequence;
+      const history = await store.readArchivedObjectiveEvents(result.worldId, registry);
+      expect(history.find((event) => event.sequence === markerSequence)?.type).toBe('world_migrated');
+      expect((await store.loadM3(result.worldId, registry)).status).toBe('loaded');
+
+      await retargetStoredContractFactsBoundary(factory, dbName, result.worldId, markerSequence + 1);
+
+      expect(await store.loadM3(result.worldId, registry)).toMatchObject({ status: 'corrupt' });
+      await expect(store.readArchivedObjectiveEvents(result.worldId, registry))
+        .rejects.toBeInstanceOf(ArchiveError);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('[M3-PER-05] fast-check: rejects every stored migrated boundary that skips the marker', async () => {
+    const probeFactory = new IDBFactory();
+    const probe = await storedMigratedWithPostMarkerEvents(
+      probeFactory,
+      'm3-archive-stored-post-marker-property-probe',
+      'm3-archive-stored-post-marker-property-probe',
+    );
+    const span = probe.result.state.eventSequence - probe.result.state.contractFactsStartSequence;
+    probe.store.close();
+    expect(span).toBeGreaterThan(0);
+
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: span }), async (offset) => {
+      const factory = new IDBFactory();
+      const seed = `m3-archive-stored-post-marker-property-${offset}`;
+      const { registry, store, result } = await storedMigratedWithPostMarkerEvents(factory, seed, seed);
+      try {
+        const markerSequence = result.state.contractFactsStartSequence;
+        await retargetStoredContractFactsBoundary(factory, seed, result.worldId, markerSequence + offset);
+        expect(await store.loadM3(result.worldId, registry)).toMatchObject({ status: 'corrupt' });
+      } finally {
+        store.close();
+      }
+    }), { seed: 20261223, numRuns: 10 });
   });
 
   it('[M3-PER-03] keeps a migrated world idempotent after its target is saved and reopened', async () => {
