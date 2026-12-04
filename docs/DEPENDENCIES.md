@@ -47,13 +47,12 @@ property tests. No runtime or paid service is included. Sources: [fast-check pac
 [MIT license](https://github.com/dubzzz/fast-check/blob/main/LICENSE), and
 [property-testing introduction](https://fast-check.dev/docs/introduction/).
 
-## M3 map renderer research (not installed)
+## M3 map renderer
 
 The director selected Three.js for the web map. The official installation guide
 recommends the npm package with a build tool and explicitly documents Vite; this
 fits the existing local Vite build without a CDN or new UI framework. As checked
 on 2026-12-01, npm lists `three` 0.187.0 as MIT. TypeScript declarations are
-published separately as `@types/three`; npm lists 0.187.0 as MIT. Pin both versions and verify production bundle size and WebGL2 support in production Chromium when the isolated map implementation task is ready. Neither package
-is installed by this research step. Sources: [Three.js installation guide](https://threejs.org/manual/pages/installation.html),
+published separately as `@types/three`; npm lists 0.187.0 as MIT. Both exact versions are now installed (`three` runtime, `@types/three` development-only). Verify production bundle size and WebGL2 support in production Chromium during map integration. Sources: [Three.js installation guide](https://threejs.org/manual/pages/installation.html),
 [three package metadata](https://www.npmjs.com/package/three),
 [@types/three package metadata](https://www.npmjs.com/package/@types/three).

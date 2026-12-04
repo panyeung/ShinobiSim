@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
 import { createWorld } from '../../src/simulation/core/state';
+import { projectM3Map } from '../../src/simulation/core/queries';
 import { createM1Registry, createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createM3World } from '../../src/simulation/core/state';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
@@ -439,6 +440,33 @@ function makeEvictedLegacyBoundaryHistory(state: M3WorldState, legacySequence: n
 }
 
 describe('M3 schema-5 world state', () => {
+  it('projects a stable immutable map view regardless of state collection order', () => {
+    const registry = createM3MapRegistry();
+    const state = createM3World({ seed: 'map-projection-order', registry });
+    const expected = projectM3Map(state, registry);
+    fc.assert(fc.property(
+      fc.shuffledSubarray(state.characters, { minLength: state.characters.length, maxLength: state.characters.length }),
+      fc.shuffledSubarray(state.economy.accounts, { minLength: state.economy.accounts.length, maxLength: state.economy.accounts.length }),
+      fc.shuffledSubarray(state.politics.offices, { minLength: state.politics.offices.length, maxLength: state.politics.offices.length }),
+      fc.shuffledSubarray(state.politics.clanMemberships, { minLength: state.politics.clanMemberships.length, maxLength: state.politics.clanMemberships.length }),
+      (characters, accounts, offices, clanMemberships) => {
+        const shuffled = structuredClone(state);
+        shuffled.characters = characters;
+        shuffled.economy.accounts = accounts;
+        shuffled.politics.offices = offices;
+        shuffled.politics.clanMemberships = clanMemberships;
+        expect(projectM3Map(shuffled, registry)).toEqual(expected);
+      },
+    ), { seed: 20261203, numRuns: 64 });
+    expect(expected.provinces).toHaveLength(8);
+    expect(expected.routes).toHaveLength(18);
+    expect(expected.settlements).toHaveLength(6);
+    expect(expected.characters.filter(({ controlled }) => controlled)).toHaveLength(1);
+    expect(Object.isFrozen(expected)).toBe(true);
+    expect(Object.isFrozen(expected.settlements[0])).toBe(true);
+    expect(() => projectM3Map(state, createM1Registry())).toThrow('registry does not match');
+  });
+
   it('rejects generated duplicate directed relationship records', () => {
     const state = makeState(6) as M3WorldState;
     fc.assert(fc.property(
