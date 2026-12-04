@@ -53,6 +53,10 @@ const m2SourceEnvelopeSchema = z
   })
   .strict();
 
+const m2SourcePortableSchema = m2SourceEnvelopeSchema
+  .extend({ objectiveHistory: z.unknown() })
+  .strict();
+
 const m2SourceHistorySchema = z
   .object({
     formatVersion: z.literal(OBJECTIVE_ARCHIVE_FORMAT_VERSION),
@@ -296,25 +300,20 @@ export function parseM2PortableSource(text: string, options: { maxBytes?: number
     throw new ArchiveError('IMPORT_INVALID_JSON', 'Save is not valid JSON');
   }
   if (!isObject(raw)) throw new ArchiveError('IMPORT_INVALID_FORMAT', 'Save archive must be a JSON object');
-  const historyResult = m2SourceHistorySchema.safeParse(raw.objectiveHistory);
+  // Validate the whole portable envelope before projecting fields: a strict
+  // unknown-key check on selected fields would silently accept extra keys the
+  // frozen M2 `parsePortableArchive` rejects.
+  const portable = m2SourcePortableSchema.safeParse(raw);
+  if (!portable.success) {
+    throw new ArchiveError('IMPORT_INVALID_FORMAT', 'Save archive must be an accepted M2 v1 envelope');
+  }
+  const historyResult = m2SourceHistorySchema.safeParse(portable.data.objectiveHistory);
   if (!historyResult.success) {
     throw new ArchiveError('IMPORT_INVALID_FORMAT', 'Portable M2 history envelope is invalid');
   }
-  const envelope = m2SourceEnvelopeSchema.safeParse({
-    format: raw.format,
-    formatVersion: raw.formatVersion,
-    hashAlgorithm: raw.hashAlgorithm,
-    engineVersion: raw.engineVersion,
-    contentManifestHash: raw.contentManifestHash,
-    checksum: raw.checksum,
-    exportedAtEpochMs: raw.exportedAtEpochMs,
-    state: raw.state,
-  });
-  if (!envelope.success) {
-    throw new ArchiveError('IMPORT_INVALID_FORMAT', 'Save archive must be an accepted M2 v1 envelope');
-  }
-  const state = validateArchive(envelope.data);
-  if (hashWorldState(state) !== envelope.data.checksum) {
+  const envelope = portable.data;
+  const state = validateArchive(envelope);
+  if (hashWorldState(state) !== envelope.checksum) {
     throw new ArchiveError('IMPORT_CHECKSUM_MISMATCH', 'M2 source checksum does not match its state');
   }
   const history = historyResult.data;

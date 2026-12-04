@@ -9,9 +9,11 @@ import { createM3MapRegistry } from '../../src/simulation/core/registry';
 import { createWorld } from '../../src/simulation/core/state';
 import { worldEventSchema, type AnyWorldEvent, type WorldEvent, type WorldState } from '../../src/simulation/core/types';
 import {
+  ArchiveError,
   createM3PortableArchive,
   createPortableArchive,
   parseM3PortableArchive,
+  parsePortableArchive,
   serializeM3PortableArchive,
 } from '../../src/persistence/archive';
 import {
@@ -19,7 +21,7 @@ import {
   migrateM2SourceToM3,
   missingInitializationCharacters,
 } from '../../src/persistence/m3Migration';
-import { normalizeM2Source } from '../../src/persistence/m3Source';
+import { normalizeM2Source, parseM2PortableSource } from '../../src/persistence/m3Source';
 import { openM3SaveStore } from '../../src/persistence/m3Store';
 import { openSaveStore } from '../../src/persistence/store';
 import { failObjectStoreWrites, readRawRecord } from './m1TestStoreHelpers';
@@ -574,3 +576,35 @@ describe('M2 to M3 persistence migration', () => {
     );
   });
 });
+
+describe('M2 portable migration source envelope', () => {
+  function validPortableM2(seed: string): { registry: ReturnType<typeof createM3MapRegistry>; text: string } {
+    const { registry, state } = m2World(seed);
+    return { registry, text: JSON.stringify(createPortableArchive(state, 1_700_000_000_000, state.events)) };
+  }
+
+  it('[M3-PER-02] rejects an unexpected top-level field like the frozen M2 parser', () => {
+    const { text } = validPortableM2('m3-source-envelope-extra');
+    expect(() => parseM2PortableSource(text)).not.toThrow();
+    const tampered = JSON.stringify({ ...(JSON.parse(text) as Record<string, unknown>), unexpectedField: 'tampered' });
+    expect(() => parsePortableArchive(tampered)).toThrow(ArchiveError);
+    expect(() => parseM2PortableSource(tampered)).toThrow(ArchiveError);
+  });
+
+  it('[M3-PER-02] fast-check: rejects generated unknown top-level fields', () => {
+    const { text } = validPortableM2('m3-source-envelope-generated');
+    const portable = JSON.parse(text) as Record<string, unknown>;
+    const knownKeys = new Set(Object.keys(portable));
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 32 }).filter((key) => !knownKeys.has(key)),
+        (key) => {
+          const tampered = JSON.stringify({ ...portable, [key]: 'tampered' });
+          expect(() => parseM2PortableSource(tampered)).toThrow(ArchiveError);
+        },
+      ),
+      { seed: 20261221, numRuns: 50 },
+    );
+  });
+});
+
