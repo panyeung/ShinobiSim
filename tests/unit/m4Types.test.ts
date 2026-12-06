@@ -41,6 +41,30 @@ function combatAction(overrides: V4Event): V4Event {
   };
 }
 
+function resolvedEvent(payloadOverrides: V4Event): V4Event {
+  const payload: V4Event = {
+    encounterId,
+    roundCount: 1,
+    outcome: 'stalemate',
+    objectiveKind: 'defeat',
+    objectiveCharacterId: null,
+    escapedCharacterIds: [],
+    capturedCharacterIds: [],
+    deadCharacterIds: [],
+    ...payloadOverrides,
+  };
+  const ids = new Set(['character_a', 'character_b', 'character_c']);
+  for (const key of ['escapedCharacterIds', 'capturedCharacterIds', 'deadCharacterIds']) {
+    for (const id of payload[key] as string[]) ids.add(id);
+  }
+  if (payload.objectiveCharacterId !== null) ids.add(payload.objectiveCharacterId as string);
+  return v4Event({
+    type: 'combat_encounter_resolved',
+    participants: [...ids].sort().map((id) => ({ kind: 'character', id })),
+    payload,
+  });
+}
+
 function eventOfExactBytes(targetBytes: number): V4Event {
   const byteLength = (value: unknown): number => new TextEncoder().encode(canonicalJson(value)).byteLength;
   const participants = Array.from({ length: 32 }, (_, index) => ({
@@ -240,8 +264,8 @@ describe('M4 versioned event contract', () => {
         { kind: 'character', id: 'character_c' },
       ],
       payload: {
-        encounterId, roundCount: 8, outcome: 'objective_succeeded', objectiveKind: 'defeat',
-        objectiveCharacterId: null, escapedCharacterIds: ['character_a'],
+        encounterId, roundCount: 8, outcome: 'objective_succeeded', objectiveKind: 'escape',
+        objectiveCharacterId: 'character_a', escapedCharacterIds: ['character_a'],
         capturedCharacterIds: ['character_b'], deadCharacterIds: ['character_c'],
       },
     });
@@ -253,6 +277,217 @@ describe('M4 versioned event contract', () => {
     expect(m4ArchiveEventSchema.safeParse({
       ...resolved,
       payload: { ...(resolved.payload as V4Event), capturedCharacterIds: ['character_c', 'character_b'] },
+    }).success).toBe(false);
+  });
+
+  it('rejects sparring captures and impossible round action targets', () => {
+    const startedPayload = {
+      encounterId, provinceId, arenaId: 'shinobi-m4:arena-p4', mode: 'sparring',
+      objectiveKind: 'capture', objectiveCharacterId: 'character_c',
+      allyIds: ['character_a'], opponentIds: ['character_c'], initialDistance: 'middle',
+    };
+    const startedParticipants = [
+      { kind: 'character', id: 'character_a' },
+      { kind: 'character', id: 'character_c' },
+      { kind: 'province', id: provinceId },
+    ];
+    expect(m4ArchiveEventSchema.safeParse(v4Event({
+      type: 'combat_encounter_started', participants: startedParticipants, payload: startedPayload,
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(v4Event({
+      type: 'combat_encounter_started',
+      participants: startedParticipants,
+      payload: { ...startedPayload, objectiveKind: 'defeat', objectiveCharacterId: null },
+    })).success).toBe(true);
+
+    const round = (actions: V4Event[], participants: V4Event[]): V4Event => v4Event({
+      type: 'combat_round_resolved',
+      participants,
+      payload: { encounterId, roundIndex: 1, actions },
+    });
+    const assistWithoutTarget = combatAction({
+      actionId: 'assist', targetId: null, techniqueId: null, hit: null, damage: 0,
+      energyAfter: 500, targetVitalityAfter: 1,
+    });
+    expect(m4ArchiveEventSchema.safeParse(round(
+      [assistWithoutTarget], [{ kind: 'character', id: 'character_a' }],
+    )).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(round([
+      combatAction({
+        actionId: 'assist', targetId: 'character_b', techniqueId: null, hit: null, damage: 0,
+        energyAfter: 500, targetVitalityAfter: 1,
+      }),
+    ], [
+      { kind: 'character', id: 'character_a' },
+      { kind: 'character', id: 'character_b' },
+    ])).success).toBe(true);
+
+    for (const actionId of ['guard', 'retreat']) {
+      const action = combatAction({
+        actionId, targetId: 'character_c', techniqueId: null, hit: null, damage: 0, energyAfter: 500,
+      });
+      expect(m4ArchiveEventSchema.safeParse(round([action], [
+        { kind: 'character', id: 'character_a' },
+        { kind: 'character', id: 'character_c' },
+      ])).success).toBe(false);
+      expect(m4ArchiveEventSchema.safeParse(round([
+        { ...action, targetId: null },
+      ], [{ kind: 'character', id: 'character_a' }])).success).toBe(true);
+    }
+  });
+
+  it('rejects resolved outcomes that contradict the objective result lists', () => {
+    const escapeSucceeded = resolvedEvent({
+      objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded', escapedCharacterIds: ['character_b'],
+    });
+    expect(m4ArchiveEventSchema.safeParse(escapeSucceeded).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded', escapedCharacterIds: [],
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded', escapedCharacterIds: ['character_a'],
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+      outcome: 'objective_failed', escapedCharacterIds: ['character_b'],
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+      outcome: 'objective_failed', escapedCharacterIds: [],
+    })).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'defeat', outcome: 'objective_succeeded', escapedCharacterIds: ['character_a'],
+    })).success).toBe(false);
+
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'capture', objectiveCharacterId: 'character_c',
+      outcome: 'objective_succeeded', capturedCharacterIds: ['character_c'],
+    })).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'capture', objectiveCharacterId: 'character_c',
+      outcome: 'objective_succeeded', capturedCharacterIds: [],
+    })).success).toBe(false);
+
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded', capturedCharacterIds: ['character_b'],
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded', deadCharacterIds: ['character_b'],
+    })).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_succeeded',
+    })).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_failed', capturedCharacterIds: ['character_b'],
+    })).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_failed', deadCharacterIds: ['character_b'],
+    })).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+      objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+      outcome: 'objective_failed',
+    })).success).toBe(false);
+
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.constantFrom('character_a', 'character_b', 'character_c'), { minLength: 0, maxLength: 2 }),
+        (escaped) => {
+          const escapedCharacterIds = [...escaped].sort();
+          const valid = escapedCharacterIds.length === 1 && escapedCharacterIds[0] === 'character_b';
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+            outcome: 'objective_succeeded', escapedCharacterIds,
+          })).success).toBe(valid);
+        },
+      ),
+      { seed: 20261205, numRuns: 50 },
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom('objective_failed' as const, 'stalemate' as const),
+        fc.uniqueArray(fc.constantFrom('character_a', 'character_b', 'character_c'), { minLength: 1, maxLength: 2 }),
+        (outcome, escaped) => {
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind: 'escape', objectiveCharacterId: 'character_b',
+            outcome, escapedCharacterIds: [...escaped].sort(),
+          })).success).toBe(false);
+        },
+      ),
+      { seed: 20261205, numRuns: 50 },
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom('objective_failed' as const, 'stalemate' as const),
+        (outcome) => {
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind: 'capture', objectiveCharacterId: 'character_c',
+            outcome, capturedCharacterIds: ['character_c'],
+          })).success).toBe(false);
+        },
+      ),
+      { seed: 20261205, numRuns: 10 },
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom('capturedCharacterIds' as const, 'deadCharacterIds' as const),
+        (list) => {
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind: 'protect', objectiveCharacterId: 'character_b',
+            outcome: 'objective_succeeded', [list]: ['character_b'],
+          })).success).toBe(false);
+        },
+      ),
+      { seed: 20261205, numRuns: 10 },
+    );
+  });
+
+  it('validates v4 delegation_revoked while the frozen M3 schema stays strict', () => {
+    const payload = {
+      delegationId: 'delegation_a',
+      officeId: 'shinobi-m3:office-authority-s1',
+      grantorId: 'character_a',
+      delegateId: 'character_b',
+      permissions: ['combat.command:shinobi-m3:province-p1'],
+      expiresMonthIndex: null,
+      reason: 'explicit',
+    };
+    const revoked = v4Event({
+      type: 'delegation_revoked', budgetClass: 'public_command', participants: [], causalRefs: [], payload,
+    });
+    expect(m4ArchiveEventSchema.safeParse(revoked).success).toBe(true);
+    expect(m3ArchiveEventSchema.safeParse(revoked).success).toBe(false);
+
+    const deathRevoked = {
+      ...revoked,
+      budgetClass: 'politics_monthly',
+      payload: { ...payload, reason: 'death' },
+    };
+    expect(m4ArchiveEventSchema.safeParse(deathRevoked).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse({ ...deathRevoked, budgetClass: 'public_command' }).success).toBe(false);
+    expect(m3ArchiveEventSchema.safeParse(deathRevoked).success).toBe(false);
+
+    const v3Revoked = {
+      ...revoked,
+      eventFormatVersion: 3,
+      payload: { ...payload, permissions: ['account.spend:shinobi-m3:settlement-s1'] },
+    };
+    expect(m3ArchiveEventSchema.safeParse(v3Revoked).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse(v3Revoked).success).toBe(true);
+    expect(m3ArchiveEventSchema.safeParse({
+      ...v3Revoked,
+      payload: { ...v3Revoked.payload, permissions: ['combat.command:shinobi-m3:province-p1'] },
+    }).success).toBe(false);
+    expect(m4ArchiveEventSchema.safeParse({
+      ...v3Revoked,
+      payload: { ...v3Revoked.payload, permissions: ['combat.command:shinobi-m3:province-p1'] },
     }).success).toBe(false);
   });
 

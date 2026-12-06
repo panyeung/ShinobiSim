@@ -232,11 +232,17 @@ const m4CombatActionSchema = z.object({
     context.addIssue({ code: 'custom', path: ['distanceAfter'], message: 'Only advance records a distance' });
   }
   if (action.actionId === 'assist') {
+    if (action.targetId === null) {
+      context.addIssue({ code: 'custom', path: ['targetId'], message: 'assist requires a target' });
+    }
     if (action.targetVitalityAfter === null) {
       context.addIssue({ code: 'custom', path: ['targetVitalityAfter'], message: 'assist records the revived vitality' });
     }
   } else if (action.targetVitalityAfter !== null) {
     context.addIssue({ code: 'custom', path: ['targetVitalityAfter'], message: 'Only assist records target vitality' });
+  }
+  if ((action.actionId === 'guard' || action.actionId === 'retreat') && action.targetId !== null) {
+    context.addIssue({ code: 'custom', path: ['targetId'], message: 'guard and retreat do not take a target' });
   }
 });
 
@@ -265,6 +271,10 @@ const m4CombatEncounterStartedSchema = m4Event(z.literal('combat_encounter_start
         ? event.payload.opponentIds.includes(event.payload.objectiveCharacterId)
         : event.payload.allyIds.includes(event.payload.objectiveCharacterId)),
     { path: ['payload', 'objectiveCharacterId'], message: 'Capture targets an opponent; escape and protect target an ally' },
+  )
+  .refine(
+    (event) => event.payload.mode !== 'sparring' || event.payload.objectiveKind !== 'capture',
+    { path: ['payload', 'objectiveKind'], message: 'Sparring cannot target capture' },
   )
   .refine(
     (event) => hasExactRefs(event.participants, [
@@ -367,7 +377,26 @@ const m4CombatEncounterResolvedSchema = m4Event(z.literal('combat_encounter_reso
       && [...event.payload.escapedCharacterIds, ...event.payload.capturedCharacterIds, ...event.payload.deadCharacterIds]
         .every((id) => characterIds.has(id))
       && (event.payload.objectiveCharacterId === null || characterIds.has(event.payload.objectiveCharacterId));
-  }, { path: ['participants'], message: 'Participants must be the combatants named by the resolved event' });
+  }, { path: ['participants'], message: 'Participants must be the combatants named by the resolved event' })
+  .refine((event) => {
+    const { objectiveKind, objectiveCharacterId, outcome, escapedCharacterIds } = event.payload;
+    if (objectiveKind !== 'escape') return escapedCharacterIds.length === 0;
+    return outcome === 'objective_succeeded'
+      ? escapedCharacterIds.length === 1 && escapedCharacterIds[0] === objectiveCharacterId
+      : escapedCharacterIds.length === 0;
+  }, { path: ['payload', 'escapedCharacterIds'], message: 'Only the successful escape target may be recorded as escaped' })
+  .refine((event) => {
+    const { objectiveKind, objectiveCharacterId, outcome, capturedCharacterIds } = event.payload;
+    if (objectiveKind !== 'capture' || objectiveCharacterId === null) return true;
+    return capturedCharacterIds.includes(objectiveCharacterId) === (outcome === 'objective_succeeded');
+  }, { path: ['payload', 'capturedCharacterIds'], message: 'A capture target is captured exactly when the objective succeeds' })
+  .refine((event) => {
+    const { objectiveKind, objectiveCharacterId, outcome, capturedCharacterIds, deadCharacterIds } = event.payload;
+    if (objectiveKind !== 'protect' || objectiveCharacterId === null) return true;
+    const targetLost = capturedCharacterIds.includes(objectiveCharacterId)
+      || deadCharacterIds.includes(objectiveCharacterId);
+    return outcome === 'objective_succeeded' ? !targetLost : outcome === 'objective_failed' ? targetLost : true;
+  }, { path: ['payload', 'objectiveCharacterId'], message: 'A protect objective fails exactly when its target is captured or dead' });
 
 const m4InjuryRecoveredSchema = m4Event(z.literal('injury_recovered'), z.object({
   characterId: ID,
