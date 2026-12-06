@@ -14,7 +14,12 @@ import {
   type M4WorldUpgradedEvent,
 } from '../../src/simulation/core/m4Types';
 import { createM3World } from '../../src/simulation/core/state';
-import { m3ArchiveEventSchema, type M3WorldState } from '../../src/simulation/core/types';
+import {
+  M3_ENGINE_VERSION,
+  M3_SCHEMA_VERSION,
+  m3ArchiveEventSchema,
+  type M3WorldState,
+} from '../../src/simulation/core/types';
 import { ArchiveError, MAX_ARCHIVE_BYTES, SAVE_FORMAT, SAVE_FORMAT_VERSION } from '../../src/persistence/archive';
 import {
   M4_CONTENT_VERSION,
@@ -84,8 +89,52 @@ function sealHistory(body: Record<string, unknown>): M4PortableHistoryV3 {
   } as M4PortableHistoryV3;
 }
 
-function createFixture(seed = 'm4-archive'): Fixture {
-  const m3 = createM3World({ seed });
+function createFixture(
+  seed = 'm4-archive',
+  options: { readonly sourceFloorSequence?: number } = {},
+): Fixture {
+  const m3Base = createM3World({ seed });
+  const targetFloorSequence = options.sourceFloorSequence ?? m3Base.archiveFloorSequence;
+  if (targetFloorSequence > m3Base.eventSequence) {
+    throw new RangeError('Source archive floor cannot follow the source event head');
+  }
+  let m3 = m3Base;
+  if (targetFloorSequence > m3Base.archiveFloorSequence) {
+    // A compacted source needs a migrated origin: a new-world origin requires
+    // contract facts to start at sequence 1, which a floor gap rules out.
+    const sourceOrigin = `migrated:${'a'.repeat(64)}` as const;
+    const sourceWorldId = deriveStableId('world', canonicalJson([
+      M3_ENGINE_VERSION,
+      M3_SCHEMA_VERSION,
+      m3Base.content.hash,
+      m3Base.seed,
+      sourceOrigin,
+    ]));
+    const sourceControllerId = deriveStableId(
+      'player',
+      `${M3_ENGINE_VERSION}|${sourceWorldId}|controller|${m3Base.seed}`,
+    );
+    const sourceEvents = m3Base.events.filter(
+      (event) => event.sequence >= targetFloorSequence,
+    );
+    m3 = {
+      ...m3Base,
+      worldId: sourceWorldId,
+      controllerId: sourceControllerId,
+      origin: sourceOrigin,
+      archiveFloorSequence: targetFloorSequence,
+      legacyEventsUnavailable: targetFloorSequence - 1,
+      contractFactsStartSequence: Math.max(
+        m3Base.contractFactsStartSequence,
+        targetFloorSequence,
+      ),
+      events: sourceEvents,
+      diagnostics: {
+        ...m3Base.diagnostics,
+        eventsDropped: m3Base.eventSequence - sourceEvents.length,
+      },
+    } as M3WorldState;
+  }
   const markerSequence = m3.eventSequence + 1;
   const sourceArchiveFloorSequence = m3.archiveFloorSequence;
   const sourceLegacyEventsUnavailable = sourceArchiveFloorSequence - 1;
@@ -94,7 +143,6 @@ function createFixture(seed = 'm4-archive'): Fixture {
     sourceLegacyEventsUnavailable,
     m3.events,
   );
-  const targetOrigin = 'new' as const;
   const migrationId = computeM4MigrationId(
     m3.worldId,
     sourceArchiveFloorSequence,
@@ -102,6 +150,9 @@ function createFixture(seed = 'm4-archive'): Fixture {
     sourceHistoryDigest,
     m3.content.hash,
   );
+  const targetOrigin = targetFloorSequence > m3Base.archiveFloorSequence
+    ? (`migrated:${migrationId}` as const)
+    : ('new' as const);
   const worldId = deriveStableId('world', canonicalJson([
     M4_ENGINE_VERSION, M4_SCHEMA_VERSION, m3.content.hash, m3.seed, targetOrigin,
   ]));
@@ -136,7 +187,8 @@ function createFixture(seed = 'm4-archive'): Fixture {
     },
   }) as M4WorldUpgradedEvent;
   const events = [...m3.events, marker];
-  const currentMonthEvents = events.filter((event) => event.monthIndex === m3.clock.monthIndex);
+  const targetEvents = events.filter((event) => event.sequence >= targetFloorSequence);
+  const currentMonthEvents = targetEvents.filter((event) => event.monthIndex === m3.clock.monthIndex);
   const state = M4_SCHEMA.parse({
     ...m3,
     schemaVersion: M4_SCHEMA_VERSION,
@@ -144,9 +196,16 @@ function createFixture(seed = 'm4-archive'): Fixture {
     worldId,
     controllerId,
     origin: targetOrigin,
-    events,
+    archiveFloorSequence: targetFloorSequence,
+    legacyEventsUnavailable: targetFloorSequence - 1,
+    contractFactsStartSequence: Math.max(m3.contractFactsStartSequence, targetFloorSequence),
+    events: targetEvents,
     eventSequence: markerSequence,
     worldUpgradedSequence: markerSequence,
+    diagnostics: {
+      ...m3.diagnostics,
+      eventsDropped: markerSequence - targetEvents.length,
+    },
     healthByCharacterId: Object.fromEntries(m3.characters.map((character) => [character.characterId, {
       characterId: character.characterId,
       vitality: character.status === 'living' ? 1_000 : 0,
@@ -235,6 +294,294 @@ function injuryEvent(
       changes: [{ area: 'head', remainingRecoveryMonths: 0 }],
     },
   });
+}
+
+function codeOf(action: () => unknown): string | undefined {
+  try {
+    action();
+    return undefined;
+  } catch (error) {
+    return error instanceof ArchiveError ? error.code : undefined;
+  }
+}
+
+type MonthFixture = {
+  readonly state: M4WorldState;
+  readonly events: M4ArchiveEvent[];
+  readonly historyBody: Omit<M4PortableHistoryV3, 'checksum'>;
+  readonly headerBody: Omit<M4DurableHeaderV3, 'checksum'>;
+};
+
+function makeMonthFixture(
+  base: Fixture,
+  monthIndex: number,
+  drafts: readonly Record<string, unknown>[],
+  healthOverrides: Readonly<Record<string, Record<string, unknown>>> = {},
+): MonthFixture {
+  let sequence = base.state.eventSequence;
+  const added = drafts.map((draft) => {
+    sequence += 1;
+    return m4ArchiveEventSchema.parse({
+      eventFormatVersion: 4,
+      id: formatSequenceId('evt', sequence),
+      monthIndex,
+      sequence,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      commandExecutionId: null,
+      ...draft,
+    }) as M4ArchiveEvent;
+  });
+  const events = [...base.history.events, ...added];
+  const headSequence = sequence;
+  const retained = events.slice(Math.max(0, events.length - 1_200));
+  const monthEvents = events.filter((event) => event.monthIndex === monthIndex);
+  const healthByCharacterId = Object.fromEntries(base.state.characters.map((character) => {
+    const baseline = base.state.healthByCharacterId[character.characterId]!;
+    return [character.characterId, {
+      ...baseline,
+      ...(healthOverrides[character.characterId] ?? {}),
+      characterId: character.characterId,
+    }];
+  }));
+  const state = M4_SCHEMA.parse({
+    ...base.state,
+    clock: { monthIndex },
+    tickCount: monthIndex,
+    characters: base.state.characters.map((character) => ({
+      ...character,
+      ageMonths: monthIndex - character.birthMonthIndex,
+    })),
+    economy: {
+      ...base.state.economy,
+      ledgerCheckpoint: {
+        ...base.state.economy.ledgerCheckpoint,
+        throughMonthIndex: monthIndex >= 2 ? monthIndex - 2 : null,
+      },
+    },
+    events: retained,
+    eventSequence: headSequence,
+    diagnostics: {
+      ...base.state.diagnostics,
+      eventsDropped: base.state.diagnostics.eventsDropped + events.length - retained.length,
+    },
+    currentMonthEventCount: monthEvents.length,
+    currentMonthBirthCount: monthEvents.filter((event) => event.type === 'character_born').length,
+    currentMonthCommandExecutionIds: [...new Set(monthEvents.flatMap((event) =>
+      'commandExecutionId' in event && typeof event.commandExecutionId === 'string'
+        ? [event.commandExecutionId]
+        : []))].sort(compareStableIds),
+    currentMonthCombatEncounterCount: monthEvents.filter(
+      (event) => event.type === 'combat_encounter_started',
+    ).length,
+    healthByCharacterId,
+  }) as M4WorldState;
+
+  return {
+    state,
+    events,
+    historyBody: {
+      ...replaceChecksum(base.history),
+      headSequence,
+      events,
+    },
+    headerBody: {
+      ...replaceChecksum(base.header),
+      currentMonthIndex: monthIndex,
+      headSequence,
+      currentMonthEventCount: state.currentMonthEventCount,
+      currentMonthBirthCount: state.currentMonthBirthCount,
+      currentMonthCommandExecutionIds: [...state.currentMonthCommandExecutionIds],
+      currentMonthCombatEncounterCount: state.currentMonthCombatEncounterCount as 0 | 1,
+      currentMonthBudgetCounts: budgetCounts(events, monthIndex),
+    },
+  };
+}
+
+function sortedCharacterIds(fixture: Fixture): string[] {
+  return fixture.state.characters.map((character) => character.characterId as string).sort(compareStableIds);
+}
+
+const INJURY_RECOVERY_BY_LEVEL = [0, 2, 4, 8] as const;
+
+function injuryDraft(
+  characterId: string,
+  area: 'head' | 'torso' | 'arm' | 'leg' = 'head',
+  level: 1 | 2 | 3 = 1,
+): Record<string, unknown> {
+  return {
+    type: 'combat_injury_applied',
+    budgetClass: 'combat',
+    commandExecutionId: 'combat-command',
+    participants: [{ kind: 'character', id: characterId }],
+    payload: {
+      encounterId: 'encounter_000000000001',
+      characterId,
+      area,
+      level,
+      recoveryMonths: INJURY_RECOVERY_BY_LEVEL[level],
+      cumulativeDamage: level === 1 ? 250 : level === 2 ? 500 : 750,
+    },
+  };
+}
+
+function captureDraft(
+  captorCharacterId: string,
+  captiveCharacterId: string,
+  monthIndex: number,
+): Record<string, unknown> {
+  const [first, second] = [captorCharacterId, captiveCharacterId].sort(compareStableIds);
+  return {
+    type: 'combat_capture_created',
+    budgetClass: 'combat',
+    commandExecutionId: 'combat-command',
+    participants: [
+      { kind: 'character', id: first },
+      { kind: 'character', id: second },
+      { kind: 'province', id: 'shinobi-m1:location-hidden-leaf' },
+    ],
+    payload: {
+      encounterId: 'encounter_000000000001',
+      provinceId: 'shinobi-m1:location-hidden-leaf',
+      captorCharacterId,
+      captiveCharacterId,
+      capturedMonthIndex: monthIndex,
+    },
+  };
+}
+
+function escapeDraft(
+  captorCharacterId: string,
+  captiveCharacterId: string,
+  monthIndex: number,
+  succeeded: boolean,
+): Record<string, unknown> {
+  const [first, second] = [captorCharacterId, captiveCharacterId].sort(compareStableIds);
+  return {
+    type: succeeded ? 'captive_escape_succeeded' : 'captive_escape_failed',
+    monthIndex,
+    budgetClass: 'captivity',
+    commandExecutionId: 'captivity-command',
+    participants: [
+      { kind: 'character', id: first },
+      { kind: 'character', id: second },
+    ],
+    payload: {
+      captiveCharacterId,
+      captorCharacterId,
+      attemptKind: 'npc',
+      chanceBP: succeeded ? 10_000 : 500,
+      rollBP: succeeded ? null : 500,
+      attemptMonthIndex: monthIndex,
+    },
+  };
+}
+
+function releaseDraft(
+  captorCharacterId: string,
+  captiveCharacterId: string,
+  monthIndex: number,
+): Record<string, unknown> {
+  const [first, second] = [captorCharacterId, captiveCharacterId].sort(compareStableIds);
+  return {
+    type: 'captive_released',
+    monthIndex,
+    budgetClass: 'captivity',
+    commandExecutionId: 'captivity-command',
+    participants: [
+      { kind: 'character', id: first },
+      { kind: 'character', id: second },
+    ],
+    payload: {
+      captiveCharacterId,
+      captorCharacterId,
+      reason: 'authorized_command',
+      releaseMonthIndex: monthIndex,
+    },
+  };
+}
+
+function strikeDraft(
+  actorId: string,
+  targetId: string,
+  damage: number,
+  energyAfter: number,
+): Record<string, unknown> {
+  const [first, second] = [actorId, targetId].sort(compareStableIds);
+  return {
+    type: 'combat_round_resolved',
+    budgetClass: 'combat',
+    commandExecutionId: 'combat-command',
+    participants: [
+      { kind: 'character', id: first },
+      { kind: 'character', id: second },
+    ],
+    payload: {
+      encounterId: 'encounter_000000000001',
+      roundIndex: 1,
+      actions: [{
+        actorId,
+        targetId,
+        actionId: 'strike',
+        techniqueId: 'technique-test',
+        hit: true,
+        damage,
+        energyAfter,
+        targetVitalityAfter: null,
+        distanceAfter: null,
+      }],
+    },
+  };
+}
+
+function recoveryDraft(characterId: string, area = 'head'): Record<string, unknown> {
+  return {
+    type: 'injury_recovered',
+    budgetClass: 'health_monthly',
+    commandExecutionId: 'advance-command',
+    participants: [{ kind: 'character', id: characterId }],
+    payload: {
+      characterId,
+      changes: [{ area, remainingRecoveryMonths: 0 }],
+    },
+  };
+}
+
+function settlementDraft(): Record<string, unknown> {
+  return {
+    type: 'settlement_month_settled',
+    budgetClass: 'economy_monthly',
+    commandExecutionId: 'advance-command',
+    participants: [],
+    payload: {
+      settlementId: 'shinobi-m3:settlement-s1',
+      resources: [
+        { resourceId: 'shinobi-m3:resource-currency', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
+        { resourceId: 'shinobi-m3:resource-food', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
+        { resourceId: 'shinobi-m3:resource-materials', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
+      ],
+    },
+  };
+}
+
+function publicInitializationDraft(characterId: string): Record<string, unknown> {
+  return {
+    type: 'character_initialized',
+    budgetClass: 'public_command',
+    commandExecutionId: 'public-command',
+    participants: [],
+    payload: {
+      characterId,
+      templateId: 'template-foundation',
+      clanId: null,
+      officeMembershipOfficeIds: [],
+    },
+  };
+}
+
+function forgeHeader(body: Omit<M4DurableHeaderV3, 'checksum'>): M4DurableHeaderV3 {
+  return { ...body, checksum: m4DurableHeaderChecksum(body) } as M4DurableHeaderV3;
 }
 
 describe('M4 durable header and portable history format 3', () => {
@@ -392,85 +739,60 @@ describe('M4 durable header and portable history format 3', () => {
   });
 
   it('[M4-PER-06] accepts a marker evicted from the rolling state window but present in full history', () => {
-    const { state: baseState, history: baseHistory } = createFixture('m4-marker-evicted');
+    const { state: baseState, history: baseHistory, header: baseHeader } = createFixture('m4-marker-evicted');
     const characterId = baseState.characters[0]!.characterId;
-    const firstBulkSequence = baseState.eventSequence + 1;
-    const bulk = Array.from({ length: 1_200 }, (_, index) => injuryEvent(
-      firstBulkSequence + index,
-      1,
-      characterId,
-      'bulk-command',
-    ) as M4ArchiveEvent);
+    const finalMonth = 19;
+    const bulk: M4ArchiveEvent[] = [];
+    let sequence = baseState.eventSequence;
+    for (let month = 1; month <= finalMonth; month += 1) {
+      const monthCount = month < finalMonth ? 64 : 48;
+      for (let index = 0; index < monthCount; index += 1) {
+        sequence += 1;
+        bulk.push(injuryEvent(sequence, month, characterId, 'bulk-command') as M4ArchiveEvent);
+      }
+    }
     const events = [...baseHistory.events, ...bulk];
-    const headSequence = firstBulkSequence + bulk.length - 1;
+    const retained = events.slice(events.length - 1_200);
     const state = M4_SCHEMA.parse({
       ...baseState,
-      clock: { monthIndex: 1 },
-      tickCount: 1,
+      clock: { monthIndex: finalMonth },
+      tickCount: finalMonth,
       characters: baseState.characters.map((character) => ({
         ...character,
-        ageMonths: 1 - character.birthMonthIndex,
+        ageMonths: finalMonth - character.birthMonthIndex,
       })),
-      events: bulk,
-      eventSequence: headSequence,
+      economy: {
+        ...baseState.economy,
+        ledgerCheckpoint: {
+          ...baseState.economy.ledgerCheckpoint,
+          throughMonthIndex: finalMonth - 2,
+        },
+      },
+      events: retained,
+      eventSequence: sequence,
       diagnostics: {
         ...baseState.diagnostics,
-        eventsDropped: headSequence - bulk.length,
+        eventsDropped: sequence - retained.length,
       },
-      currentMonthEventCount: bulk.length,
+      currentMonthEventCount: retained.filter((event) => event.monthIndex === finalMonth).length,
       currentMonthBirthCount: 0,
-      currentMonthCommandExecutionIds: [...new Set(bulk.flatMap((event) =>
-        'commandExecutionId' in event && typeof event.commandExecutionId === 'string'
-          ? [event.commandExecutionId]
-          : []))].sort(compareStableIds),
+      currentMonthCommandExecutionIds: ['bulk-command'],
       currentMonthCombatEncounterCount: 0,
     }) as M4WorldState;
-    const marker = baseHistory.events.find((event) => event.type === 'world_upgraded')! as M4WorldUpgradedEvent;
     const history = createM4PortableHistoryV3({
-      formatVersion: M4_PORTABLE_HISTORY_FORMAT_VERSION,
-      worldId: state.worldId,
-      hashAlgorithm: HASH_ALGORITHM,
-      sourceWorldId: marker.payload.sourceWorldId,
-      sourceArchiveFloorSequence: marker.payload.sourceArchiveFloorSequence,
-      sourceLegacyEventsUnavailable: marker.payload.sourceLegacyEventsUnavailable,
-      sourceHistoryDigest: marker.payload.sourceHistoryDigest,
-      migrationId: marker.payload.migrationId,
-      worldUpgradedEventId: marker.id,
-      worldUpgradedSequence: state.worldUpgradedSequence,
-      archiveFloorSequence: state.archiveFloorSequence,
-      headSequence: state.eventSequence,
-      legacyEventsUnavailable: state.legacyEventsUnavailable,
-      contractFactsStartSequence: state.contractFactsStartSequence,
+      ...replaceChecksum(baseHistory),
+      headSequence: sequence,
       events,
     });
     const header = createM4DurableHeaderV3({
-      worldId: state.worldId,
-      formatVersion: 3,
-      engineVersion: M4_ENGINE_VERSION,
-      schemaVersion: M4_SCHEMA_VERSION,
-      hashAlgorithm: HASH_ALGORITHM,
-      seed: state.seed,
-      revision: state.revision,
-      origin: state.origin as M4DurableHeaderV3['origin'],
-      contentVersion: M4_CONTENT_VERSION,
-      contentHash: state.content.hash,
-      sourceWorldId: marker.payload.sourceWorldId,
-      sourceArchiveFloorSequence: marker.payload.sourceArchiveFloorSequence,
-      sourceLegacyEventsUnavailable: marker.payload.sourceLegacyEventsUnavailable,
-      sourceHistoryDigest: marker.payload.sourceHistoryDigest,
-      migrationId: marker.payload.migrationId,
-      worldUpgradedEventId: marker.id,
-      worldUpgradedSequence: state.worldUpgradedSequence,
-      archiveFloorSequence: state.archiveFloorSequence,
-      headSequence: state.eventSequence,
-      legacyEventsUnavailable: state.legacyEventsUnavailable,
-      contractFactsStartSequence: state.contractFactsStartSequence,
-      currentMonthIndex: state.clock.monthIndex,
+      ...replaceChecksum(baseHeader),
+      currentMonthIndex: finalMonth,
+      headSequence: sequence,
       currentMonthEventCount: state.currentMonthEventCount,
-      currentMonthBirthCount: state.currentMonthBirthCount,
-      currentMonthCommandExecutionIds: [...state.currentMonthCommandExecutionIds],
-      currentMonthCombatEncounterCount: state.currentMonthCombatEncounterCount as 0 | 1,
-      currentMonthBudgetCounts: budgetCounts(events, state.clock.monthIndex),
+      currentMonthBirthCount: 0,
+      currentMonthCommandExecutionIds: ['bulk-command'],
+      currentMonthCombatEncounterCount: 0,
+      currentMonthBudgetCounts: budgetCounts(events, finalMonth),
     });
 
     expect(state.events.some((event) => event.type === 'world_upgraded')).toBe(false);
@@ -618,5 +940,548 @@ describe('M4 checksum, metadata and version dispatch seams', () => {
         expect(() => validateM4PortableHistoryV3(tampered)).toThrow(ArchiveError);
       },
     ), { numRuns: 12 });
+  });
+});
+
+describe('M4 health projection from validated history', () => {
+  it('[M4-HEALTH-PROJ-01] rejects a fabricated injury that history does not project', () => {
+    const base = createFixture('m4-health-injury');
+    const characterId = base.state.characters[0]!.characterId;
+    const fixture = makeMonthFixture(base, 1, [injuryDraft(characterId)], {
+      [characterId]: { injuries: [{ area: 'torso', level: 2, remainingRecoveryMonths: 4 }] },
+    });
+    const history = createM4PortableHistoryV3(fixture.historyBody);
+    const header = createM4DurableHeaderV3(fixture.headerBody);
+
+    expect(() => validateM4ArchiveState(
+      fixture.state,
+      history,
+      { officeProvinceById: OFFICE_PROVINCES },
+      header,
+    )).toThrow(/health|projection|injur/i);
+  });
+
+  it('[M4-HEALTH-PROJ-02] accepts an injury projected from combat history', () => {
+    const base = createFixture('m4-health-injury-valid');
+    const characterId = base.state.characters[0]!.characterId;
+    const fixture = makeMonthFixture(base, 1, [injuryDraft(characterId)], {
+      [characterId]: { injuries: [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }] },
+    });
+    const history = createM4PortableHistoryV3(fixture.historyBody);
+    const header = createM4DurableHeaderV3(fixture.headerBody);
+
+    expect(() => validateM4ArchiveState(
+      fixture.state,
+      history,
+      { officeProvinceById: OFFICE_PROVINCES },
+      header,
+    )).not.toThrow();
+  });
+
+  it('[M4-HEALTH-PROJ-03] rejects fabricated captivity and escape timestamps', () => {
+    const base = createFixture('m4-health-captivity');
+    const [captiveId, captorId] = sortedCharacterIds(base);
+    const capture = makeMonthFixture(base, 1, [captureDraft(captorId!, captiveId!, 1)], {
+      [captiveId!]: {
+        captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+      },
+    });
+    const captureHistory = createM4PortableHistoryV3(capture.historyBody);
+    const captureHeader = createM4DurableHeaderV3(capture.headerBody);
+    expect(() => validateM4ArchiveState(
+      capture.state,
+      captureHistory,
+      { officeProvinceById: OFFICE_PROVINCES },
+      captureHeader,
+    )).not.toThrow();
+
+    const fabricated = M4_SCHEMA.parse({
+      ...capture.state,
+      healthByCharacterId: {
+        ...capture.state.healthByCharacterId,
+        [captiveId!]: {
+          ...capture.state.healthByCharacterId[captiveId!]!,
+          lastEscapeAttemptMonthIndex: 1,
+        },
+      },
+    }) as M4WorldState;
+    expect(() => validateM4ArchiveState(
+      fabricated,
+      captureHistory,
+      { officeProvinceById: OFFICE_PROVINCES },
+      captureHeader,
+    )).toThrow(/health|projection|captiv|escape/i);
+
+    const wrongExit = M4_SCHEMA.parse({
+      ...capture.state,
+      healthByCharacterId: {
+        ...capture.state.healthByCharacterId,
+        [captiveId!]: {
+          ...capture.state.healthByCharacterId[captiveId!]!,
+          lastCaptivityExitMonthIndex: 0,
+        },
+      },
+    }) as M4WorldState;
+    expect(() => validateM4ArchiveState(
+      wrongExit,
+      captureHistory,
+      { officeProvinceById: OFFICE_PROVINCES },
+      captureHeader,
+    )).toThrow(/health|projection|captiv|escape/i);
+
+    const capturedState = M4_SCHEMA.parse({
+      ...capture.state,
+      healthByCharacterId: {
+        ...capture.state.healthByCharacterId,
+        [captiveId!]: {
+          ...capture.state.healthByCharacterId[captiveId!]!,
+          captivity: null,
+        },
+      },
+    }) as M4WorldState;
+    expect(() => validateM4ArchiveState(
+      capturedState,
+      captureHistory,
+      { officeProvinceById: OFFICE_PROVINCES },
+      captureHeader,
+    )).toThrow(/health|projection|captiv|escape/i);
+
+    const uncaptured = makeMonthFixture(base, 1, [], {
+      [captiveId!]: {
+        captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+      },
+    });
+    expect(() => validateM4ArchiveState(
+      uncaptured.state,
+      createM4PortableHistoryV3(uncaptured.historyBody),
+      { officeProvinceById: OFFICE_PROVINCES },
+      createM4DurableHeaderV3(uncaptured.headerBody),
+    )).toThrow(/health|projection|captiv|escape/i);
+  });
+
+  it('[M4-HEALTH-PROJ-07] projects escape, release and failed escape lifecycles', () => {
+    const base = createFixture('m4-health-escape');
+    const [captiveId, captorId] = sortedCharacterIds(base);
+    const captureAtOne = { ...captureDraft(captorId!, captiveId!, 1), monthIndex: 1 };
+    const validate = (fixture: MonthFixture) => validateM4ArchiveState(
+      fixture.state,
+      createM4PortableHistoryV3(fixture.historyBody),
+      { officeProvinceById: OFFICE_PROVINCES },
+      createM4DurableHeaderV3(fixture.headerBody),
+    );
+
+    const escaped = makeMonthFixture(
+      base,
+      3,
+      [captureAtOne, escapeDraft(captorId!, captiveId!, 3, true)],
+      {
+        [captiveId!]: {
+          lastEscapeAttemptMonthIndex: 3,
+          lastCaptivityExitMonthIndex: 3,
+        },
+      },
+    );
+    expect(() => validate(escaped)).not.toThrow();
+    for (const override of [
+      { lastEscapeAttemptMonthIndex: 2 },
+      { lastCaptivityExitMonthIndex: 2 },
+    ]) {
+      const fabricated = M4_SCHEMA.parse({
+        ...escaped.state,
+        healthByCharacterId: {
+          ...escaped.state.healthByCharacterId,
+          [captiveId!]: {
+            ...escaped.state.healthByCharacterId[captiveId!]!,
+            ...override,
+          },
+        },
+      }) as M4WorldState;
+      expect(() => validateM4ArchiveState(
+        fabricated,
+        createM4PortableHistoryV3(escaped.historyBody),
+        { officeProvinceById: OFFICE_PROVINCES },
+        createM4DurableHeaderV3(escaped.headerBody),
+      )).toThrow(/health|projection|captiv|escape/i);
+    }
+
+    const released = makeMonthFixture(
+      base,
+      3,
+      [captureAtOne, releaseDraft(captorId!, captiveId!, 3)],
+      { [captiveId!]: { lastCaptivityExitMonthIndex: 3 } },
+    );
+    expect(() => validate(released)).not.toThrow();
+
+    const failed = makeMonthFixture(
+      base,
+      3,
+      [captureAtOne, escapeDraft(captorId!, captiveId!, 3, false)],
+      {
+        [captiveId!]: {
+          captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+          lastEscapeAttemptMonthIndex: 3,
+        },
+      },
+    );
+    expect(() => validate(failed)).not.toThrow();
+  });
+
+  it('[M4-HEALTH-PROJ-04] rejects fabricated vitality and energy after a combat round', () => {
+    const base = createFixture('m4-health-vitality');
+    const [actorId, targetId] = sortedCharacterIds(base);
+    const fixture = makeMonthFixture(base, 1, [strikeDraft(actorId!, targetId!, 200, 900)], {
+      [actorId!]: { energy: 900 },
+      [targetId!]: { vitality: 800 },
+    });
+    const history = createM4PortableHistoryV3(fixture.historyBody);
+    const header = createM4DurableHeaderV3(fixture.headerBody);
+    expect(() => validateM4ArchiveState(
+      fixture.state,
+      history,
+      { officeProvinceById: OFFICE_PROVINCES },
+      header,
+    )).not.toThrow();
+
+    for (const override of [{ vitality: 1_000 }, { energy: 1_000 }]) {
+      const fabricated = M4_SCHEMA.parse({
+        ...fixture.state,
+        healthByCharacterId: {
+          ...fixture.state.healthByCharacterId,
+          [override.vitality === undefined ? actorId! : targetId!]: {
+            ...fixture.state.healthByCharacterId[override.vitality === undefined ? actorId! : targetId!]!,
+            ...override,
+          },
+        },
+      }) as M4WorldState;
+      expect(() => validateM4ArchiveState(
+        fabricated,
+        history,
+        { officeProvinceById: OFFICE_PROVINCES },
+        header,
+      )).toThrow(/health|projection/i);
+    }
+  });
+
+  it('[M4-HEALTH-PROJ-05] generated damage and energy must match projected health', () => {
+    const base = createFixture('m4-health-property');
+    const [actorId, targetId] = sortedCharacterIds(base);
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 250 }),
+      fc.integer({ min: 0, max: 1_000 }),
+      (damage, energyAfter) => {
+        const fixture = makeMonthFixture(base, 1, [strikeDraft(actorId!, targetId!, damage, energyAfter)], {
+          [actorId!]: { energy: energyAfter },
+          [targetId!]: { vitality: 1_000 - damage },
+        });
+        const history = createM4PortableHistoryV3(fixture.historyBody);
+        const header = createM4DurableHeaderV3(fixture.headerBody);
+        expect(() => validateM4ArchiveState(
+          fixture.state,
+          history,
+          { officeProvinceById: OFFICE_PROVINCES },
+          header,
+        )).not.toThrow();
+
+        const fabricated = M4_SCHEMA.parse({
+          ...fixture.state,
+          healthByCharacterId: {
+            ...fixture.state.healthByCharacterId,
+            [targetId!]: {
+              ...fixture.state.healthByCharacterId[targetId!]!,
+              vitality: Math.min(1_000, 1_000 - damage + 1),
+            },
+          },
+        }) as M4WorldState;
+        expect(() => validateM4ArchiveState(
+          fabricated,
+          history,
+          { officeProvinceById: OFFICE_PROVINCES },
+          header,
+        )).toThrow(/health|projection/i);
+      },
+    ), { numRuns: 10 });
+  });
+
+  it('[M4-HEALTH-PROJ-08] generated injuries must match projected area and level', () => {
+    const base = createFixture('m4-health-injury-property');
+    const characterId = base.state.characters[0]!.characterId;
+    fc.assert(fc.property(
+      fc.constantFrom<'head' | 'torso' | 'arm' | 'leg'>('head', 'torso', 'arm', 'leg'),
+      fc.integer({ min: 1, max: 3 }),
+      (area, levelValue) => {
+        const level = levelValue as 1 | 2 | 3;
+        const recoveryMonths = INJURY_RECOVERY_BY_LEVEL[level];
+        const fixture = makeMonthFixture(base, 1, [injuryDraft(characterId, area, level)], {
+          [characterId]: { injuries: [{ area, level, remainingRecoveryMonths: recoveryMonths }] },
+        });
+        const history = createM4PortableHistoryV3(fixture.historyBody);
+        const header = createM4DurableHeaderV3(fixture.headerBody);
+        expect(() => validateM4ArchiveState(
+          fixture.state,
+          history,
+          { officeProvinceById: OFFICE_PROVINCES },
+          header,
+        )).not.toThrow();
+
+        const fabricated = M4_SCHEMA.parse({
+          ...fixture.state,
+          healthByCharacterId: {
+            ...fixture.state.healthByCharacterId,
+            [characterId]: {
+              ...fixture.state.healthByCharacterId[characterId]!,
+              injuries: [{
+                area,
+                level: (level % 3) + 1,
+                remainingRecoveryMonths: recoveryMonths,
+              }],
+            },
+          },
+        }) as M4WorldState;
+        expect(() => validateM4ArchiveState(
+          fabricated,
+          history,
+          { officeProvinceById: OFFICE_PROVINCES },
+          header,
+        )).toThrow(/health|projection|injur/i);
+      },
+    ), { numRuns: 10 });
+  });
+
+  it('[M4-HEALTH-PROJ-09] validates the post-marker projection across a source floor gap', () => {
+    const seed = 'm4-health-floor-gap';
+    const source = createFixture(seed);
+    // Drop every source event before the head: the M4 suffix is complete while
+    // the M3 prefix is unavailable.
+    const sourceFloorSequence = source.m3.eventSequence;
+    const base = createFixture(seed, { sourceFloorSequence });
+    expect(base.history.legacyEventsUnavailable).toBe(sourceFloorSequence - 1);
+    expect(base.history.legacyEventsUnavailable).toBeGreaterThan(0);
+    expect(base.history.events.some((event) => event.type === 'world_upgraded')).toBe(true);
+    expect(base.history.events.every((event) => event.sequence >= sourceFloorSequence)).toBe(true);
+
+    const characterId = base.state.characters[0]!.characterId;
+    const injury = { area: 'head', level: 1 as const, remainingRecoveryMonths: 2 };
+    const validate = (fixture: MonthFixture) => validateM4ArchiveState(
+      fixture.state,
+      createM4PortableHistoryV3(fixture.historyBody),
+      { officeProvinceById: OFFICE_PROVINCES },
+      createM4DurableHeaderV3(fixture.headerBody),
+    );
+
+    const valid = makeMonthFixture(base, 1, [injuryDraft(characterId)], {
+      [characterId]: { injuries: [injury] },
+    });
+    expect(() => validate(valid)).not.toThrow();
+
+    const archive = createM4PortableArchive(valid.state, 1_700_000_000_000, valid.events, {
+      officeProvinceById: OFFICE_PROVINCES,
+    });
+    const parsed = parseM4PortableArchive(
+      serializeM4PortableArchive(archive),
+      { officeProvinceById: OFFICE_PROVINCES },
+    );
+    expect(parsed.state.healthByCharacterId[characterId]!.injuries).toEqual([injury]);
+    expect(parsed.history.legacyEventsUnavailable).toBe(sourceFloorSequence - 1);
+
+    const forgedInjury = makeMonthFixture(base, 1, [], {
+      [characterId]: { injuries: [injury] },
+    });
+    expect(() => validate(forgedInjury)).toThrow(/health|projection|injur/i);
+
+    const [captiveId, captorId] = sortedCharacterIds(base);
+    const forgedCapture = makeMonthFixture(base, 1, [], {
+      [captiveId!]: {
+        captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+      },
+    });
+    expect(() => validate(forgedCapture)).toThrow(/health|projection|captiv/i);
+
+    const validCapture = makeMonthFixture(
+      base,
+      1,
+      [captureDraft(captorId!, captiveId!, 1)],
+      {
+        [captiveId!]: {
+          captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+        },
+      },
+    );
+    expect(() => validate(validCapture)).not.toThrow();
+  });
+
+  it('[M4-HEALTH-PROJ-06] round-trips non-empty injury and captivity history', () => {
+    const base = createFixture('m4-health-round-trip');
+    const [captiveId, captorId] = sortedCharacterIds(base);
+    const fixture = makeMonthFixture(
+      base,
+      1,
+      [injuryDraft(captiveId!), captureDraft(captorId!, captiveId!, 1)],
+      {
+        [captiveId!]: {
+          injuries: [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }],
+          captivity: { captorCharacterId: captorId!, capturedMonthIndex: 1 },
+        },
+      },
+    );
+    const archive = createM4PortableArchive(
+      fixture.state,
+      1_700_000_000_000,
+      fixture.events,
+      { officeProvinceById: OFFICE_PROVINCES },
+    );
+    const parsed = parseM4PortableArchive(
+      serializeM4PortableArchive(archive),
+      { officeProvinceById: OFFICE_PROVINCES },
+    );
+    const health = parsed.state.healthByCharacterId[captiveId!]!;
+    expect(health.injuries).toEqual([{ area: 'head', level: 1, remainingRecoveryMonths: 2 }]);
+    expect(health.captivity).toEqual({ captorCharacterId: captorId!, capturedMonthIndex: 1 });
+  });
+});
+
+
+describe('M4 per-class monthly budgets and imported size limits', () => {
+  it('[M4-BUDGET-CAP-01] accepts 64 health_monthly events and rejects 65', () => {
+    const base = createFixture('m4-budget-health');
+    const characterId = base.state.characters[0]!.characterId;
+    const boundary = makeMonthFixture(
+      base,
+      1,
+      Array.from({ length: 64 }, () => recoveryDraft(characterId)),
+    );
+    const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
+    const boundaryHeader = createM4DurableHeaderV3(boundary.headerBody);
+    expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
+
+    const over = makeMonthFixture(
+      base,
+      1,
+      Array.from({ length: 65 }, () => recoveryDraft(characterId)),
+    );
+    const forgedHistory = sealHistory(over.historyBody as unknown as Record<string, unknown>);
+    const forgedHeader = forgeHeader(over.headerBody);
+    expect(m4PortableHistoryChecksum(replaceChecksum(forgedHistory))).toBe(forgedHistory.checksum);
+    expect(() => validateM4PortableHistoryV3(forgedHistory, { header: forgedHeader }))
+      .toThrow(/health_monthly|class cap|budget/i);
+  });
+
+  it('[M4-BUDGET-CAP-02] accepts 6 economy_monthly events and rejects 7', () => {
+    const base = createFixture('m4-budget-economy');
+    const boundary = makeMonthFixture(
+      base,
+      1,
+      Array.from({ length: 6 }, () => settlementDraft()),
+    );
+    const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
+    const boundaryHeader = createM4DurableHeaderV3(boundary.headerBody);
+    expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
+
+    const over = makeMonthFixture(
+      base,
+      1,
+      Array.from({ length: 7 }, () => settlementDraft()),
+    );
+    expect(() => validateM4PortableHistoryV3(
+      sealHistory(over.historyBody as unknown as Record<string, unknown>),
+      { header: forgeHeader(over.headerBody) },
+    )).toThrow(/economy_monthly|class cap|budget/i);
+  });
+
+  it('[M4-BUDGET-CAP-03] enforces 315 public_command events without combat and 310 with it', () => {
+    const base = createFixture('m4-budget-public');
+    const characterId = base.state.characters[0]!.characterId;
+    const drafts = (count: number) => [
+      injuryDraft(characterId),
+      ...Array.from({ length: count }, () => publicInitializationDraft(characterId)),
+    ];
+    const plain = (count: number) =>
+      Array.from({ length: count }, () => publicInitializationDraft(characterId));
+
+    const plainBoundary = makeMonthFixture(base, 1, plain(315));
+    const plainHistory = createM4PortableHistoryV3(plainBoundary.historyBody);
+    const plainHeader = createM4DurableHeaderV3(plainBoundary.headerBody);
+    expect(plainHeader.currentMonthBudgetCounts.public_command).toBe(315);
+    expect(() => validateM4PortableHistoryV3(plainHistory, { header: plainHeader })).not.toThrow();
+    expect(() => validateM4PortableHistoryV3(
+      sealHistory(makeMonthFixture(base, 1, plain(316)).historyBody as unknown as Record<string, unknown>),
+    )).toThrow(/public_command|class cap|budget/i);
+
+    const boundary = makeMonthFixture(base, 1, drafts(310), {
+      [characterId]: { injuries: [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }] },
+    });
+    const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
+    const boundaryHeader = createM4DurableHeaderV3(boundary.headerBody);
+    expect(boundaryHeader.currentMonthBudgetCounts.public_command).toBe(310);
+    expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
+
+    const over = makeMonthFixture(base, 1, drafts(311));
+    expect(() => validateM4PortableHistoryV3(
+      sealHistory(over.historyBody as unknown as Record<string, unknown>),
+      { header: forgeHeader(over.headerBody) },
+    )).toThrow(/public_command|class cap|budget/i);
+  });
+
+  it('[M4-BUDGET-CAP-04] rejects a forged header whose class count exceeds its cap', () => {
+    const base = createFixture('m4-budget-header');
+    const fixture = makeMonthFixture(base, 1, []);
+    const body = {
+      ...fixture.headerBody,
+      currentMonthBudgetCounts: {
+        ...fixture.headerBody.currentMonthBudgetCounts,
+        health_monthly: 65,
+      },
+    };
+    expect(() => validateM4DurableHeaderV3(forgeHeader(body)))
+      .toThrow(/health_monthly|cap|budget/i);
+  });
+
+  it('[M4-PER-13] refuses portable export above the exact 8 MiB boundary without mutation', () => {
+    const source = {
+      format: SAVE_FORMAT,
+      formatVersion: SAVE_FORMAT_VERSION,
+      hashAlgorithm: HASH_ALGORITHM,
+      engineVersion: M4_ENGINE_VERSION,
+      contentManifestHash: `sha256:${'a'.repeat(64)}`,
+      checksum: `sha256:${'b'.repeat(64)}`,
+      exportedAtEpochMs: 0,
+      state: {},
+      objectiveHistory: {},
+      padding: '',
+    } as unknown as M4PortableArchive;
+
+    const baseBytes = new TextEncoder().encode(JSON.stringify(source)).byteLength;
+    const exact = {
+      ...source,
+      padding: 'x'.repeat(MAX_ARCHIVE_BYTES - baseBytes),
+    } as unknown as M4PortableArchive;
+    const exactText = serializeM4PortableArchive(exact);
+    expect(new TextEncoder().encode(exactText).byteLength).toBe(MAX_ARCHIVE_BYTES);
+
+    const over = {
+      ...exact,
+      padding: `${(exact as unknown as { padding: string }).padding}x`,
+    } as unknown as M4PortableArchive;
+    const before = JSON.stringify(over);
+    expect(codeOf(() => serializeM4PortableArchive(over))).toBe('EXPORT_TOO_LARGE');
+    expect(JSON.stringify(over)).toBe(before);
+  });
+
+  it('[M4-PER-14] enforces the 8 MiB import limit before JSON parsing', () => {
+    const { state, history } = createFixture('m4-import-size');
+    const archive = createM4PortableArchive(state, 1_700_000_000_000, history.events, {
+      officeProvinceById: OFFICE_PROVINCES,
+    });
+    const text = serializeM4PortableArchive(archive);
+    const bytes = new TextEncoder().encode(text).byteLength;
+    const exact = `${text}${' '.repeat(MAX_ARCHIVE_BYTES - bytes)}`;
+    expect(new TextEncoder().encode(exact).byteLength).toBe(MAX_ARCHIVE_BYTES);
+    expect(() => parseM4PortableArchive(exact, { officeProvinceById: OFFICE_PROVINCES })).not.toThrow();
+
+    expect(codeOf(() => parseM4PortableArchive(`${exact} `, {
+      officeProvinceById: OFFICE_PROVINCES,
+    }))).toBe('IMPORT_TOO_LARGE');
+    expect(codeOf(() => parseM4PortableArchive('x'.repeat(MAX_ARCHIVE_BYTES + 1), {
+      officeProvinceById: OFFICE_PROVINCES,
+    }))).toBe('IMPORT_TOO_LARGE');
   });
 });

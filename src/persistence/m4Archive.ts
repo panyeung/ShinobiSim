@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { MAX_MONTH_INDEX } from '../simulation/core/clock';
 import { HASH_VERSION, canonicalJson, hashCanonical, sha256Hex } from '../simulation/core/hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../simulation/core/ids';
+import {
+  M3_MAX_MIGRATION_EVENTS,
+  M3_MAX_MONTH_ZERO_EVENTS,
+} from '../simulation/core/m3Budget';
 import { createM4WorldStateSchema, type M4WorldState } from '../simulation/core/m4State';
 import {
   M4_ENGINE_VERSION,
@@ -56,6 +60,37 @@ const m4BudgetCountsSchema = z.object({
   captivity: SAFE_NON_NEGATIVE,
   health_monthly: SAFE_NON_NEGATIVE,
 }).strict();
+
+/**
+ * Frozen M4 per-month class matrix from `simulation/core/m4Budget.ts`.
+ * Ordinary classes reuse the frozen M3 caps verbatim, so no M3 rule changes:
+ * applying this matrix to a valid M3 prefix cannot reject it.
+ */
+const M4_MONTHLY_CLASS_CAPS = {
+  initialization: 256,
+  migration: M3_MAX_MIGRATION_EVENTS + 1,
+  inherited_pipeline: 322,
+  economy_monthly: 6,
+  contract_monthly: 240,
+  politics_monthly: 77,
+  public_command: 315,
+  combat: 22,
+  captivity: 128,
+  health_monthly: 64,
+} as const satisfies Record<M4BudgetClass, number>;
+
+const M4_MONTH_ZERO_PUBLIC_COMMAND_CAP = 320;
+const M4_ENCOUNTER_PUBLIC_COMMAND_CAP = 310;
+
+function monthlyClassCap(
+  budgetClass: M4BudgetClass,
+  monthIndex: number,
+  hasEncounter: boolean,
+): number {
+  if (budgetClass !== 'public_command') return M4_MONTHLY_CLASS_CAPS[budgetClass];
+  if (monthIndex === 0) return M4_MONTH_ZERO_PUBLIC_COMMAND_CAP;
+  return hasEncounter ? M4_ENCOUNTER_PUBLIC_COMMAND_CAP : M4_MONTHLY_CLASS_CAPS.public_command;
+}
 
 function isSortedUnique(values: readonly string[]): boolean {
   return values.every((value, index) => index === 0 || compareStableIds(values[index - 1]!, value) < 0);
@@ -261,6 +296,30 @@ function refineM4HeaderRelations(
       code: 'custom',
       path: ['worldId'],
       message: 'M4 world ID must derive from version, content, seed and origin',
+    });
+  }
+  const hasEncounter = header.currentMonthCombatEncounterCount > 0;
+  let budgetTotal = 0;
+  for (const budgetClass of M4_EVENT_BUDGET_CLASSES) {
+    const count = header.currentMonthBudgetCounts[budgetClass];
+    budgetTotal += count;
+    const cap = monthlyClassCap(budgetClass, header.currentMonthIndex, hasEncounter);
+    if (count > cap) {
+      context.addIssue({
+        code: 'custom',
+        path: ['currentMonthBudgetCounts', budgetClass],
+        message: `Current-month ${budgetClass} budget count ${count} exceeds its ${cap} cap`,
+      });
+    }
+  }
+  const totalCap = header.currentMonthIndex === 0
+    ? M3_MAX_MONTH_ZERO_EVENTS + 1
+    : M4_MONTH_EVENT_CAP;
+  if (budgetTotal > totalCap) {
+    context.addIssue({
+      code: 'custom',
+      path: ['currentMonthBudgetCounts'],
+      message: `Current-month budget total ${budgetTotal} exceeds the ${totalCap} cap`,
     });
   }
 }
@@ -587,6 +646,43 @@ function parseM4HistoryEvents(history: M4PortableHistoryV3Structure): ParsedM4Hi
   return { events: parsed, marker };
 }
 
+type MonthBudgetSummary = {
+  total: number;
+  readonly counts: Map<M4BudgetClass, number>;
+};
+
+function requireMonthlyBudgetCaps(events: readonly M4ArchiveEvent[]): void {
+  const months = new Map<number, MonthBudgetSummary>();
+  for (const event of events) {
+    const month = months.get(event.monthIndex) ?? { total: 0, counts: new Map<M4BudgetClass, number>() };
+    month.total += 1;
+    if ('budgetClass' in event && typeof event.budgetClass === 'string'
+      && (M4_EVENT_BUDGET_CLASSES as readonly string[]).includes(event.budgetClass)) {
+      const budgetClass = event.budgetClass as M4BudgetClass;
+      month.counts.set(budgetClass, (month.counts.get(budgetClass) ?? 0) + 1);
+    }
+    months.set(event.monthIndex, month);
+  }
+  for (const [monthIndex, summary] of months) {
+    const totalCap = monthIndex === 0 ? M3_MAX_MONTH_ZERO_EVENTS + 1 : M4_MONTH_EVENT_CAP;
+    if (summary.total > totalCap) {
+      throw invalidState(
+        `M4 month ${monthIndex} has ${summary.total} events; the cap is ${totalCap}`,
+      );
+    }
+    const hasEncounter = (summary.counts.get('combat') ?? 0) > 0;
+    for (const budgetClass of M4_EVENT_BUDGET_CLASSES) {
+      const count = summary.counts.get(budgetClass) ?? 0;
+      const cap = monthlyClassCap(budgetClass, monthIndex, hasEncounter);
+      if (count > cap) {
+        throw invalidState(
+          `M4 month ${monthIndex} has ${count} ${budgetClass} events; the class cap is ${cap}`,
+        );
+      }
+    }
+  }
+}
+
 function requireEqual(label: string, actual: unknown, expected: unknown): void {
   if (actual !== expected) {
     throw invalidState(`M4 ${label} mismatch: ${String(actual)} !== ${String(expected)}`);
@@ -707,6 +803,7 @@ export function validateM4PortableHistoryV3(
     throw checksumMismatch('M4 portable history checksum does not match its fields');
   }
   const { events, marker } = parseM4HistoryEvents(structure);
+  requireMonthlyBudgetCaps(events);
   if (options.header) {
     requireHeaderHistoryMatch(options.header, structure, marker);
     requireHeaderHistoryCounters(options.header, events);
@@ -720,6 +817,293 @@ export function createM4PortableHistoryV3(body: Omit<M4PortableHistoryV3, 'check
   const structure = parsed.data as unknown as Omit<M4PortableHistoryV3Structure, 'checksum'>;
   const checksum = m4PortableHistoryChecksum(structure);
   return validateM4PortableHistoryV3({ ...structure, checksum });
+}
+
+type ProjectedInjury = {
+  area: string;
+  level: number;
+  remainingRecoveryMonths: number;
+};
+
+type ProjectedHealth = {
+  characterId: string;
+  vitality: number;
+  energy: number;
+  injuries: ProjectedInjury[];
+  captivity: { captorCharacterId: string; capturedMonthIndex: number } | null;
+  lastEscapeAttemptMonthIndex: number | null;
+  lastCaptivityExitMonthIndex: number | null;
+  dead: boolean;
+};
+
+type ProjectedCombatAction = {
+  actorId: string;
+  targetId: string | null;
+  actionId: string;
+  damage: number;
+  energyAfter: number;
+  targetVitalityAfter: number | null;
+};
+
+/**
+ * The event was already accepted by the strict M4 union, so its payload is
+ * parsed. The union's bridge variant types `payload` as unknown, which prevents
+ * ordinary discriminated-union narrowing; read the validated payload here.
+ */
+function eventPayload<T>(event: M4ArchiveEvent): T {
+  return (event as { payload: unknown }).payload as T;
+}
+
+function makeProjectedHealth(characterId: string, alive: boolean): ProjectedHealth {
+  return {
+    characterId,
+    vitality: alive ? 1_000 : 0,
+    energy: alive ? 1_000 : 0,
+    injuries: [],
+    captivity: null,
+    lastEscapeAttemptMonthIndex: null,
+    lastCaptivityExitMonthIndex: null,
+    dead: !alive,
+  };
+}
+
+function sortProjectedInjuries(injuries: ProjectedInjury[]): void {
+  injuries.sort((left, right) => compareStableIds(left.area, right.area));
+}
+
+function applyMonthlyHealthRecovery(projected: Map<string, ProjectedHealth>): void {
+  for (const health of projected.values()) {
+    if (health.dead) continue;
+    health.vitality = Math.min(1_000, health.vitality + 50);
+    health.energy = Math.min(1_000, health.energy + 100);
+    health.injuries = health.injuries
+      .map((injury) => ({ ...injury, remainingRecoveryMonths: injury.remainingRecoveryMonths - 1 }))
+      .filter((injury) => injury.remainingRecoveryMonths > 0);
+  }
+}
+
+function applyProjectedHealthEvent(
+  projected: Map<string, ProjectedHealth>,
+  event: M4ArchiveEvent,
+): void {
+  switch (event.type) {
+    case 'character_initialized':
+    case 'character_born': {
+      const payload = eventPayload<{ characterId?: unknown }>(event);
+      if (typeof payload.characterId === 'string' && !projected.has(payload.characterId)) {
+        projected.set(payload.characterId, makeProjectedHealth(payload.characterId, true));
+      }
+      return;
+    }
+    case 'combat_round_resolved': {
+      const payload = eventPayload<{ actions?: readonly ProjectedCombatAction[] }>(event);
+      for (const action of payload.actions ?? []) {
+        const actor = projected.get(action.actorId);
+        if (actor && !actor.dead) actor.energy = action.energyAfter;
+        if (action.targetId === null) continue;
+        const target = projected.get(action.targetId);
+        if (!target || target.dead) continue;
+        if (action.actionId === 'assist') {
+          target.vitality = action.targetVitalityAfter ?? 1;
+        } else if (action.damage > 0) {
+          target.vitality = Math.max(0, target.vitality - action.damage);
+        }
+      }
+      return;
+    }
+    case 'combat_injury_applied': {
+      const payload = eventPayload<{
+        characterId: string;
+        area: string;
+        level: number;
+        recoveryMonths: number;
+      }>(event);
+      const health = projected.get(payload.characterId);
+      if (!health || health.dead) return;
+      const prior = health.injuries.find((injury) => injury.area === payload.area);
+      if (prior) {
+        prior.level = Math.max(prior.level, payload.level);
+        prior.remainingRecoveryMonths = Math.max(prior.remainingRecoveryMonths, payload.recoveryMonths);
+      } else if (health.injuries.length < 4) {
+        health.injuries.push({
+          area: payload.area,
+          level: payload.level,
+          remainingRecoveryMonths: payload.recoveryMonths,
+        });
+      }
+      sortProjectedInjuries(health.injuries);
+      return;
+    }
+    case 'injury_recovered': {
+      const payload = eventPayload<{
+        characterId: string;
+        changes?: readonly { area: string; remainingRecoveryMonths: number }[];
+      }>(event);
+      const health = projected.get(payload.characterId);
+      if (!health || health.dead) return;
+      for (const change of payload.changes ?? []) {
+        const injury = health.injuries.find((candidate) => candidate.area === change.area);
+        if (!injury) continue;
+        if (change.remainingRecoveryMonths === 0) {
+          health.injuries = health.injuries.filter((candidate) => candidate.area !== change.area);
+        } else {
+          injury.remainingRecoveryMonths = change.remainingRecoveryMonths;
+        }
+      }
+      return;
+    }
+    case 'combat_capture_created': {
+      const payload = eventPayload<{
+        captorCharacterId: string;
+        captiveCharacterId: string;
+        capturedMonthIndex: number;
+      }>(event);
+      const health = projected.get(payload.captiveCharacterId);
+      if (!health || health.dead) return;
+      health.captivity = {
+        captorCharacterId: payload.captorCharacterId,
+        capturedMonthIndex: payload.capturedMonthIndex,
+      };
+      return;
+    }
+    case 'captive_escape_succeeded': {
+      const payload = eventPayload<{
+        captiveCharacterId: string;
+        attemptMonthIndex: number;
+      }>(event);
+      const health = projected.get(payload.captiveCharacterId);
+      if (!health || health.dead) return;
+      health.lastEscapeAttemptMonthIndex = payload.attemptMonthIndex;
+      health.captivity = null;
+      health.lastCaptivityExitMonthIndex = payload.attemptMonthIndex;
+      return;
+    }
+    case 'captive_escape_failed': {
+      const payload = eventPayload<{
+        captiveCharacterId: string;
+        attemptMonthIndex: number;
+      }>(event);
+      const health = projected.get(payload.captiveCharacterId);
+      if (!health || health.dead) return;
+      health.lastEscapeAttemptMonthIndex = payload.attemptMonthIndex;
+      return;
+    }
+    case 'captive_released': {
+      const payload = eventPayload<{
+        captiveCharacterId: string;
+        releaseMonthIndex: number;
+      }>(event);
+      const health = projected.get(payload.captiveCharacterId);
+      if (!health || health.dead) return;
+      health.captivity = null;
+      health.lastCaptivityExitMonthIndex = payload.releaseMonthIndex;
+      return;
+    }
+    case 'character_died': {
+      const payload = eventPayload<{ characterId?: unknown }>(event);
+      if (typeof payload.characterId !== 'string') return;
+      const health = projected.get(payload.characterId);
+      if (!health) return;
+      health.vitality = 0;
+      health.energy = 0;
+      health.injuries = [];
+      health.captivity = null;
+      health.dead = true;
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+function projectHealthFromHistory(
+  history: M4PortableHistoryV3,
+  state: M4WorldState,
+): Map<string, ProjectedHealth> {
+  const markerIndex = history.events.findIndex(
+    (event) => event.type === 'world_upgraded' && event.sequence === history.worldUpgradedSequence,
+  );
+  if (markerIndex < 0) throw invalidState('M4 validated history is missing its marker');
+  const marker = history.events[markerIndex]!;
+  const deadBeforeMarker = new Set<string>();
+  const deadAfterMarker = new Set<string>();
+  for (const event of history.events) {
+    if (event.type !== 'character_died') continue;
+    const payload = eventPayload<{ characterId?: unknown }>(event);
+    if (typeof payload.characterId !== 'string') continue;
+    if (event.sequence < history.worldUpgradedSequence) {
+      deadBeforeMarker.add(payload.characterId);
+    } else {
+      deadAfterMarker.add(payload.characterId);
+    }
+  }
+
+  const projected = new Map<string, ProjectedHealth>();
+  for (const character of state.characters) {
+    // The migration baseline is deterministic: living characters start at
+    // 1000/1000 and deceased characters at 0/0. A character that is deceased
+    // now but has no post-marker death event was already deceased at the
+    // marker, which keeps this correct even when pre-floor events are gone.
+    const dead = deadBeforeMarker.has(character.characterId)
+      || (character.status !== 'living' && !deadAfterMarker.has(character.characterId));
+    projected.set(
+      character.characterId,
+      makeProjectedHealth(character.characterId, !dead),
+    );
+  }
+
+  let processedMonth = marker.monthIndex;
+  for (let index = markerIndex + 1; index < history.events.length; index += 1) {
+    const event = history.events[index]!;
+    if (event.monthIndex > processedMonth) {
+      for (let month = processedMonth + 1; month <= event.monthIndex; month += 1) {
+        applyMonthlyHealthRecovery(projected);
+      }
+      processedMonth = event.monthIndex;
+    }
+    applyProjectedHealthEvent(projected, event);
+  }
+  for (let month = processedMonth + 1; month <= state.clock.monthIndex; month += 1) {
+    applyMonthlyHealthRecovery(projected);
+  }
+  return projected;
+}
+
+function requireProjectedHealth(
+  history: M4PortableHistoryV3,
+  state: M4WorldState,
+): void {
+  const projected = projectHealthFromHistory(history, state);
+  for (const character of state.characters) {
+    const actual = state.healthByCharacterId[character.characterId];
+    const expected = projected.get(character.characterId);
+    if (!actual || !expected) {
+      throw invalidState(`M4 health projection is missing character ${character.characterId}`);
+    }
+    const actualBody = {
+      characterId: actual.characterId,
+      vitality: actual.vitality,
+      energy: actual.energy,
+      injuries: actual.injuries,
+      captivity: actual.captivity,
+      lastEscapeAttemptMonthIndex: actual.lastEscapeAttemptMonthIndex,
+      lastCaptivityExitMonthIndex: actual.lastCaptivityExitMonthIndex,
+    };
+    const expectedBody = {
+      characterId: expected.characterId,
+      vitality: expected.vitality,
+      energy: expected.energy,
+      injuries: expected.injuries,
+      captivity: expected.captivity,
+      lastEscapeAttemptMonthIndex: expected.lastEscapeAttemptMonthIndex,
+      lastCaptivityExitMonthIndex: expected.lastCaptivityExitMonthIndex,
+    };
+    if (hashCanonical(actualBody) !== hashCanonical(expectedBody)) {
+      throw invalidState(
+        `M4 health projection for ${character.characterId} does not match the schema-6 state`,
+      );
+    }
+  }
 }
 
 export function validateM4ArchiveState(
@@ -799,6 +1183,7 @@ export function validateM4ArchiveState(
       state.currentMonthCombatEncounterCount,
     );
   }
+  requireProjectedHealth(history, state);
   return state;
 }
 
