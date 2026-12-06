@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+
+import { resolveCombat } from '../../../src/simulation/combat';
+import type {
+  CombatCharacter,
+  CombatContent,
+  CombatInjury,
+  CombatMode,
+  CombatObjective,
+  ResolveCombatInput,
+  ResolveCombatResolved,
+} from '../../../src/simulation/combat';
+import { canonicalJson } from '../../../src/simulation/core/hash';
+import {
+  STRATEGIES,
+  character,
+  encounter,
+  expectSchemaValid,
+  health,
+} from './fixtures';
+import type { StrategyId } from './fixtures';
+
+const ALL_IDS = { ally: ['ally_a', 'ally_b'], enemy: ['enemy_a', 'enemy_b'] } as const;
+const AREAS = ['arm', 'head', 'leg', 'torso'] as const;
+const STRATEGY_IDS = Object.keys(STRATEGIES) as StrategyId[];
+
+function injuriesOf(entries: readonly (readonly [typeof AREAS[number], number, number])[]): CombatInjury[] {
+  const byArea = new Map<string, CombatInjury>();
+  for (const [area, level, recovery] of entries) {
+    if (!byArea.has(area)) {
+      byArea.set(area, { area, level: level as 1 | 2 | 3, remainingRecoveryMonths: recovery });
+    }
+  }
+  return [...byArea.values()].sort((left, right) => (left.area < right.area ? -1 : 1));
+}
+
+function buildInput(
+  mode: CombatMode,
+  objectiveKind: 'defeat' | 'escape' | 'capture' | 'protect',
+  allyCount: number,
+  enemyCount: number,
+  traits: readonly {
+    readonly strength: number;
+    readonly agility: number;
+    readonly focus: number;
+    readonly vitality: number;
+    readonly energy: number;
+    readonly xp: number;
+  }[],
+  injuryEntries: readonly (readonly [typeof AREAS[number], number, number])[],
+  strategyIds: readonly StrategyId[],
+  seed: string,
+): ResolveCombatInput {
+  const allyIds = ALL_IDS.ally.slice(0, allyCount);
+  const opponentIds = ALL_IDS.enemy.slice(0, enemyCount);
+  const ids = [...allyIds, ...opponentIds];
+  const objective: CombatObjective = objectiveKind === 'defeat'
+    ? { kind: 'defeat' }
+    : objectiveKind === 'capture'
+      ? { kind: 'capture', characterId: opponentIds[0]! }
+      : { kind: objectiveKind, characterId: allyIds[0]! };
+  const characters: CombatCharacter[] = ids.map((id, index) => {
+    const trait = traits[index % traits.length]!;
+    return character(id, {
+      attributes: { strength: trait.strength, agility: trait.agility, focus: trait.focus },
+      skills: { skill_blade: { xp: trait.xp } },
+      health: health({ vitality: trait.vitality, energy: trait.energy, injuries: injuriesOf(injuryEntries) }),
+    });
+  });
+  return encounter({
+    mode,
+    objective,
+    allyIds,
+    opponentIds,
+    characters,
+    strategyIdByCharacterId: Object.fromEntries(ids.map((id, index) => [id, strategyIds[index % strategyIds.length]!])),
+    seed,
+  });
+}
+
+function resolved(input: ResolveCombatInput): ResolveCombatResolved {
+  const result = resolveCombat(input);
+  if (result.status !== 'resolved') {
+    throw new Error(`Generated encounter rejected: ${result.code} ${result.detail}\n${canonicalJson(input)}`);
+  }
+  return result;
+}
+
+function assertEncounterInvariants(input: ResolveCombatInput, result: ResolveCombatResolved): void {
+  expect(result.encounterId).toMatch(/^encounter_[0-9a-f]{12}$/);
+  expect(result.roundCount).toBeGreaterThanOrEqual(1);
+  expect(result.roundCount).toBeLessThanOrEqual(8);
+  expect(['objective_succeeded', 'objective_failed', 'stalemate']).toContain(result.outcome);
+  expectSchemaValid(result.events, input.monthIndex);
+  expect(result.events.length).toBeLessThanOrEqual(22);
+  expect(result.events[0]?.type).toBe('combat_encounter_started');
+  expect(result.events.at(-1)?.type).toBe('combat_encounter_resolved');
+
+  const rounds = result.events.filter((event) => event.type === 'combat_round_resolved');
+  expect(rounds.map((round) => round.payload.roundIndex)).toEqual(
+    Array.from({ length: rounds.length }, (_, index) => index + 1),
+  );
+  expect(rounds.length).toBe(result.roundCount);
+
+  const captured = new Set<string>();
+  const dead = new Set<string>();
+  const escaped = new Set<string>();
+  for (const round of rounds) {
+    expect(round.payload.actions.length).toBeGreaterThanOrEqual(1);
+    expect(round.payload.actions.length).toBeLessThanOrEqual(6);
+    expect(new Set(round.payload.actions.map((action) => action.actorId)).size)
+      .toBe(round.payload.actions.length);
+    for (const action of round.payload.actions) {
+      expect(captured.has(action.actorId)).toBe(false);
+      expect(dead.has(action.actorId)).toBe(false);
+      expect(escaped.has(action.actorId)).toBe(false);
+      if (action.targetId !== null) {
+        expect(captured.has(action.targetId)).toBe(false);
+        expect(dead.has(action.targetId)).toBe(false);
+        expect(escaped.has(action.targetId)).toBe(false);
+      }
+      if (action.actionId === 'restrain' && action.targetId !== null) captured.add(action.targetId);
+      if (action.actionId === 'finish' && action.targetId !== null) dead.add(action.targetId);
+      if (action.actionId === 'retreat') escaped.add(action.actorId);
+    }
+  }
+
+  const resolvedEvent = result.events.at(-1);
+  if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+  expect(resolvedEvent.payload.capturedCharacterIds).toEqual([...captured].sort());
+  expect(resolvedEvent.payload.deadCharacterIds).toEqual([...dead].sort());
+  expect(resolvedEvent.payload.escapedCharacterIds).toEqual([...escaped].sort());
+  const listed = [
+    ...resolvedEvent.payload.capturedCharacterIds,
+    ...resolvedEvent.payload.deadCharacterIds,
+    ...resolvedEvent.payload.escapedCharacterIds,
+  ];
+  expect(new Set(listed).size).toBe(listed.length);
+  for (const ids of [
+    resolvedEvent.payload.capturedCharacterIds,
+    resolvedEvent.payload.deadCharacterIds,
+    resolvedEvent.payload.escapedCharacterIds,
+  ]) {
+    expect(ids).toEqual([...ids].sort());
+  }
+  if (input.mode === 'sparring') {
+    expect(resolvedEvent.payload.capturedCharacterIds).toEqual([]);
+    expect(resolvedEvent.payload.deadCharacterIds).toEqual([]);
+  }
+}
+
+const traitArb = fc.record({
+  strength: fc.integer({ min: 0, max: 10_000 }),
+  agility: fc.integer({ min: 0, max: 10_000 }),
+  focus: fc.integer({ min: 0, max: 10_000 }),
+  vitality: fc.integer({ min: 1, max: 1_000 }),
+  energy: fc.integer({ min: 0, max: 1_000 }),
+  xp: fc.integer({ min: 0, max: 5_000 }),
+});
+
+const injuriesArb = fc.array(
+  fc.tuple(fc.constantFrom(...AREAS), fc.integer({ min: 1, max: 3 }), fc.integer({ min: 1, max: 8 })),
+  { maxLength: 4 },
+);
+
+describe('combat resolver generated encounters', () => {
+  it('resolves generated hostile and sparring encounters with schema-valid bounded events', () => {
+    fc.assert(fc.property(
+      fc.constantFrom<CombatMode>('hostile', 'sparring'),
+      fc.constantFrom<'defeat' | 'escape' | 'capture' | 'protect'>('defeat', 'capture', 'escape', 'protect'),
+      fc.integer({ min: 1, max: 2 }),
+      fc.integer({ min: 1, max: 2 }),
+      fc.array(traitArb, { minLength: 4, maxLength: 4 }),
+      injuriesArb,
+      fc.array(fc.constantFrom(...STRATEGY_IDS), { minLength: 4, maxLength: 4 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2', 'seed-3', 'seed-4', 'seed-7'),
+      (mode, objectiveKind, allyCount, enemyCount, traits, injuries, strategyIds, seed) => {
+        fc.pre(mode !== 'sparring' || objectiveKind !== 'capture');
+        const input = buildInput(mode, objectiveKind, allyCount, enemyCount, traits, injuries, strategyIds, seed);
+        const before = structuredClone(input);
+        const result = resolved(input);
+        expect(input).toEqual(before);
+        assertEncounterInvariants(input, result);
+        expect(resolved(input)).toEqual(result);
+      },
+    ), { seed: 20261205, numRuns: 120 });
+  });
+
+  it('is invariant to roster, character and content array order', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 2 }),
+      fc.integer({ min: 1, max: 2 }),
+      fc.array(traitArb, { minLength: 4, maxLength: 4 }),
+      injuriesArb,
+      fc.array(fc.constantFrom(...STRATEGY_IDS), { minLength: 4, maxLength: 4 }),
+      fc.constantFrom<'defeat' | 'escape' | 'capture' | 'protect'>('defeat', 'capture', 'escape', 'protect'),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2', 'seed-7'),
+      (allyCount, enemyCount, traits, injuries, strategyIds, objectiveKind, seed) => {
+        const input = buildInput('hostile', objectiveKind, allyCount, enemyCount, traits, injuries, strategyIds, seed);
+        const permutedContent: CombatContent = {
+          arenas: [...input.content.arenas].reverse(),
+          techniques: [...input.content.techniques].reverse(),
+          strategies: [...input.content.strategies].reverse(),
+        };
+        const permuted: ResolveCombatInput = {
+          ...input,
+          allyIds: [...input.allyIds].reverse(),
+          opponentIds: [...input.opponentIds].reverse(),
+          characters: [...input.characters].reverse(),
+          ordersByCharacterId: Object.fromEntries(Object.entries(input.ordersByCharacterId).reverse()),
+          strategyIdByCharacterId: Object.fromEntries(Object.entries(input.strategyIdByCharacterId).reverse()),
+          content: permutedContent,
+        };
+        expect(canonicalJson(resolved(permuted))).toBe(canonicalJson(resolved(input)));
+      },
+    ), { seed: 20261206, numRuns: 120 });
+  });
+
+  it('consumes no RNG when generated orders never strike', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 2 }),
+      fc.integer({ min: 1, max: 2 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2'),
+      (allyCount, enemyCount, seed) => {
+        const traits = Array.from({ length: 4 }, () => ({
+          strength: 5000, agility: 5000, focus: 5000, vitality: 1000, energy: 1000, xp: 0,
+        }));
+        const input = buildInput('hostile', 'defeat', allyCount, enemyCount, traits, [], ['hold'], seed);
+        const result = resolved(input);
+        expect(result.rngAfter).toEqual(input.rng);
+        expect(result.outcome).toBe('stalemate');
+        expect(result.roundCount).toBe(8);
+      },
+    ), { seed: 20261207, numRuns: 20 });
+  });
+
+  it('keeps every participant alive when the mode is sparring', () => {
+    fc.assert(fc.property(
+      fc.array(traitArb, { minLength: 4, maxLength: 4 }),
+      fc.array(fc.constantFrom(...STRATEGY_IDS), { minLength: 4, maxLength: 4 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2'),
+      (traits, strategyIds, seed) => {
+        const input = buildInput('sparring', 'defeat', 2, 2, traits, [], strategyIds, seed);
+        const result = resolved(input);
+        expect(result.operations.deaths).toEqual([]);
+        expect(result.operations.captures).toEqual([]);
+        const resolvedEvent = result.events.at(-1);
+        if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+        expect(resolvedEvent.payload.deadCharacterIds).toEqual([]);
+        expect(resolvedEvent.payload.capturedCharacterIds).toEqual([]);
+        for (const injury of result.operations.injuries) {
+          expect(injury.level).toBe(1);
+          expect(injury.recoveryMonths).toBe(2);
+          expect(injury.cumulativeDamage).toBeLessThan(500);
+        }
+      },
+    ), { seed: 20261208, numRuns: 60 });
+  });
+});
