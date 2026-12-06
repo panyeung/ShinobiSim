@@ -591,6 +591,22 @@ describe('M4 versioned event contract', () => {
       ),
       { seed: 20261206, numRuns: 20 },
     );
+    fc.assert(
+      fc.property(
+        fc.constantFrom('shinobi-m3:clan-s1-s3', 'shinobi-m3:clan-s2-s4'),
+        fc.constantFrom('delegation_granted' as const, 'delegation_revoked' as const),
+        (clanId, type) => {
+          const participants = [
+            ...delegationParticipants.slice(0, 2),
+            { kind: 'clan' as const, id: clanId },
+            ...delegationParticipants.slice(2),
+          ];
+          const event = type === 'delegation_granted' ? validGrant : revoked;
+          expect(m4ArchiveEventSchema.safeParse({ ...event, participants }).success).toBe(false);
+        },
+      ),
+      { seed: 20261207, numRuns: 20 },
+    );
   });
 
   it('accepts strict health and captivity variants with cross-field invariants', () => {
