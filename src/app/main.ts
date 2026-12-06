@@ -2,7 +2,10 @@ import './styles.css';
 
 import { createEngineClient } from '../workers/engineClient';
 import { createM3EngineClient, type M3EngineClient } from '../workers/m3EngineClient';
+import { createM4EngineClient, type M4EngineClient } from '../workers/m4EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
+import { mountM4Playtest } from './m4Playtest';
+import type { M4WorldState } from '../simulation/core/m4State';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
@@ -21,13 +24,21 @@ const createApp = (): DiagnosticApp => new DiagnosticApp({
 let app: DiagnosticApp;
 
 let m3Client: M3EngineClient | null = null;
+let m4Client: M4EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
-let mode: 'm2' | 'm3' = 'm2';
+let disposeM4View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' = 'm2';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
+let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
 
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
   return m3Client;
+}
+
+function getM4Client(): M4EngineClient {
+  m4Client ??= createM4EngineClient();
+  return m4Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -128,6 +139,114 @@ function appendM3EntryControls(): void {
   root.append(section);
 }
 
+function appendM4EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card';
+  section.setAttribute('aria-labelledby', 'm4-entry-heading');
+  section.dataset.testid = 'm4-entry';
+  const heading = document.createElement('h2');
+  heading.id = 'm4-entry-heading';
+  heading.textContent = 'M4 combat playtest';
+  section.append(heading);
+
+  const seedLabel = document.createElement('label');
+  seedLabel.className = 'seed-field';
+  const seedInput = document.createElement('input');
+  seedInput.dataset.testid = 'm4-seed';
+  seedInput.type = 'text';
+  seedInput.value = 'm4-playtest';
+  seedInput.autocomplete = 'off';
+  seedLabel.append('Seed ', seedInput);
+  section.append(seedLabel);
+
+  const worldLabel = document.createElement('label');
+  worldLabel.className = 'seed-field';
+  const worldInput = document.createElement('input');
+  worldInput.dataset.testid = 'm4-world-id';
+  worldInput.type = 'text';
+  worldInput.value = lastM4WorldId;
+  worldInput.autocomplete = 'off';
+  worldLabel.append('M4 world id ', worldInput);
+  section.append(worldLabel);
+
+  const sourceLabel = document.createElement('label');
+  sourceLabel.className = 'seed-field';
+  const sourceInput = document.createElement('input');
+  sourceInput.dataset.testid = 'm4-source-world-id';
+  sourceInput.type = 'text';
+  sourceInput.autocomplete = 'off';
+  sourceLabel.append('M3 source world id ', sourceInput);
+  section.append(sourceLabel);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  const createButton = document.createElement('button');
+  createButton.dataset.testid = 'm4-create';
+  createButton.textContent = 'Create M4 world';
+  const loadButton = document.createElement('button');
+  loadButton.dataset.testid = 'm4-load';
+  loadButton.textContent = 'Open M4 world';
+  const migrateButton = document.createElement('button');
+  migrateButton.dataset.testid = 'm4-migrate';
+  migrateButton.textContent = 'Migrate stored M3 world';
+  buttons.append(createButton, loadButton, migrateButton);
+  section.append(buttons);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm4-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = 'Create an M4 world, reopen one, or migrate an existing M3 save.';
+  section.append(status);
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+  const enterM4 = async (action: () => Promise<M4WorldState>): Promise<void> => {
+    if (mode !== 'm2') return;
+    createButton.disabled = true;
+    loadButton.disabled = true;
+    migrateButton.disabled = true;
+    setStatus('Opening M4…', 'idle');
+    try {
+      const state = await action();
+      lastM4WorldId = state.worldId;
+      window.localStorage.setItem('shinobi:m4-world', lastM4WorldId);
+      mode = 'm4';
+      disposeApp();
+      root.replaceChildren();
+      disposeM4View = mountM4Playtest(root, getM4Client(), state, () => {
+        disposeM4View();
+        m4Client?.close();
+        m4Client = null;
+        mode = 'm2';
+        renderM2();
+      });
+    } catch (error) {
+      setStatus(`M4 is unavailable: ${error instanceof Error ? error.message : String(error)}`, 'bad');
+    } finally {
+      createButton.disabled = false;
+      loadButton.disabled = false;
+      migrateButton.disabled = false;
+    }
+  };
+
+  createButton.addEventListener('click', () => void enterM4(() => getM4Client().create(seedInput.value)));
+  loadButton.addEventListener('click', () => void enterM4(() => {
+    const worldId = worldInput.value.trim();
+    if (!worldId) throw new Error('enter a saved M4 world id');
+    return getM4Client().load(worldId);
+  }));
+  migrateButton.addEventListener('click', () => void enterM4(() => {
+    const worldId = sourceInput.value.trim();
+    if (!worldId) throw new Error('enter a stored M3 source world id');
+    return getM4Client().migrateStored(worldId);
+  }));
+  root.append(section);
+}
+
 function appendM3ModeControls(): void {
   const section = document.createElement('section');
   section.className = 'card';
@@ -178,11 +297,14 @@ function renderM2(): void {
   app = createApp();
   disposeApp = mountDiagnosticApp(root, app);
   appendM3EntryControls();
+  appendM4EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
   disposeApp();
   m3Client?.close();
+  disposeM4View();
+  m4Client?.close();
   store.close();
 });
 
