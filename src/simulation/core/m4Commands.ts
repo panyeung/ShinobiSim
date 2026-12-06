@@ -246,16 +246,27 @@ export const m4CommandSchema = z.discriminatedUnion('kind', [
 ]);
 export type M4PublicCommand = z.infer<typeof m4CommandSchema>;
 
+/** Maximum events a single command group may return: the frozen start_combat cascade cap. */
+export const M4_MAX_COMMAND_RESULT_EVENTS = 266;
+
 const m4RejectionCodeSchema = z.custom<M4RejectionCode>((code) =>
   typeof code === 'string' && (M4_REJECTION_CODES as readonly string[]).includes(code));
 
 const resultRevision = z.number().int().min(0);
-const resultEvents = z.array(m4ArchiveEventSchema);
+const resultEvents = z.array(m4ArchiveEventSchema)
+  .max(M4_MAX_COMMAND_RESULT_EVENTS)
+  .refine(
+    (events) => events.every((event) => event.type !== 'world_upgraded'),
+    'Command results never return the world_upgraded marker',
+  );
 
 /**
  * Strict runtime shape for every committed M4 command result. Each branch is
  * closed: duplicate and rejected never carry events, and rejected never
- * carries advance months.
+ * carries advance months. Every returned event is attributed to the command,
+ * the array stays within the start_combat cascade cap and never contains the
+ * world_upgraded marker, and an interrupted result's eventId must name its one
+ * character_died event.
  */
 export const m4CommandResultSchema = z.discriminatedUnion('status', [
   z.object({
@@ -287,7 +298,30 @@ export const m4CommandResultSchema = z.discriminatedUnion('status', [
     pauseReason: z.enum(['CONTROLLED_CHARACTER_DIED', 'FOCUSED_CHARACTER_DIED']),
     eventId: eventIdSchema,
   }).strict(),
-]);
+]).superRefine((result, context) => {
+  if (result.status === 'duplicate' || result.status === 'rejected') return;
+
+  result.events.forEach((event, index) => {
+    const executionId = 'commandExecutionId' in event ? event.commandExecutionId : undefined;
+    if (executionId !== result.commandId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['events', index, 'commandExecutionId'],
+        message: 'Command events must be attributed to the result command ID',
+      });
+    }
+  });
+
+  if (result.status !== 'interrupted') return;
+  const namedEvents = result.events.filter((event) => event.id === result.eventId);
+  if (namedEvents.length !== 1 || namedEvents[0]!.type !== 'character_died') {
+    context.addIssue({
+      code: 'custom',
+      path: ['eventId'],
+      message: 'Interrupted eventId must name exactly one character_died event in events',
+    });
+  }
+});
 
 /** Inferred from the runtime schema so the exported types cannot drift from it. */
 export type M4CommandResult = z.infer<typeof m4CommandResultSchema>;

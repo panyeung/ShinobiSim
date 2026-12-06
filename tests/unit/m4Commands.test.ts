@@ -7,6 +7,7 @@ import { compareStableIds } from '../../src/simulation/core/ids';
 import {
   M4_COMBAT_ACTION_IDS,
   M4_MAX_COMBAT_ORDERS,
+  M4_MAX_COMMAND_RESULT_EVENTS,
   M4_MAX_TEAM_SIZE,
   M4_ONLY_REJECTION_CODES,
   M4_REJECTION_CODES,
@@ -91,7 +92,7 @@ function setDelegation(permissions: string[]): Json {
 
 const resultEvent: Json = {
   eventFormatVersion: 4,
-  id: 'evt_000002',
+  id: 'evt_000004',
   monthIndex: 0,
   sequence: 2,
   participants: [{ kind: 'character', id: 'character_a' }],
@@ -103,12 +104,60 @@ const resultEvent: Json = {
   payload: { characterId: 'character_a', changes: [{ area: 'head', remainingRecoveryMonths: 0 }] },
 };
 
+const deathEvent: Json = {
+  eventFormatVersion: 4,
+  id: 'evt_000002',
+  monthIndex: 0,
+  sequence: 2,
+  participants: [{ kind: 'character', id: 'character_a' }],
+  causalRefs: [],
+  visibility: 'objective',
+  budgetClass: 'inherited_pipeline',
+  commandExecutionId: 'm4-command-1',
+  type: 'character_died',
+  payload: {
+    characterId: 'character_a',
+    deathMonthIndex: 0,
+    cause: 'combat',
+    cancelledGoalIds: [],
+    endedActivityIds: [],
+    wasFocused: true,
+  },
+};
+
+const markerEvent: Json = {
+  eventFormatVersion: 4,
+  id: 'evt_000003',
+  monthIndex: 0,
+  sequence: 1,
+  participants: [],
+  causalRefs: [],
+  visibility: 'objective',
+  budgetClass: 'migration',
+  commandExecutionId: null,
+  type: 'world_upgraded',
+  payload: {
+    sourceWorldId: 'world_000000000001',
+    sourceEngineVersion: '0.5.0',
+    sourceSchemaVersion: 5,
+    sourceArchiveFloorSequence: 1,
+    sourceLegacyEventsUnavailable: 0,
+    sourceHistoryDigest: 'a'.repeat(64),
+    targetEngineVersion: '0.6.0',
+    targetSchemaVersion: 6,
+    targetOrigin: 'new',
+    targetContentVersion: 'shinobi-m4@1.0.0',
+    targetContentHash: `sha256:${'b'.repeat(64)}`,
+    migrationId: 'c'.repeat(64),
+  },
+};
+
 const resultFixtures: Json[] = [
   { status: 'applied', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [] },
   { status: 'duplicate', commandId: 'm4-command-1', revision: 2, duplicate: true },
   { status: 'rejected', commandId: 'm4-command-1', revision: 2, code: 'INVALID_STATE', message: 'state' },
   {
-    status: 'interrupted', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
+    status: 'interrupted', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [deathEvent],
     pauseReason: 'CONTROLLED_CHARACTER_DIED', eventId: 'evt_000002',
   },
 ];
@@ -450,7 +499,7 @@ describe('M4 public command schemas', () => {
 
   it('accepts exact non-empty applied and interrupted event arrays and rejects malformed events', () => {
     const applied = { ...resultFixtures[0]!, events: [resultEvent] };
-    const interrupted = { ...resultFixtures[3]!, events: [resultEvent], eventId: 'evt_000002' };
+    const interrupted = { ...resultFixtures[3]!, events: [deathEvent], eventId: 'evt_000002' };
     for (const result of [applied, interrupted]) {
       const parsed = m4CommandResultSchema.safeParse(result);
       expect(parsed.success).toBe(true);
@@ -464,9 +513,17 @@ describe('M4 public command schemas', () => {
       { ...resultEvent, participants: [{ kind: 'character', id: 'character_b' }] },
     ];
     for (const event of malformedEvents) {
-      for (const base of [resultFixtures[0]!, resultFixtures[3]!]) {
-        expect(m4CommandResultSchema.safeParse({ ...base, events: [event] }).success).toBe(false);
-      }
+      expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: [event] }).success).toBe(false);
+    }
+
+    const malformedDeaths: Json[] = [
+      { ...deathEvent, sequence: 0 },
+      { ...deathEvent, payload: { ...deathEvent.payload as Json, cause: 'plague' } },
+      { ...deathEvent, participants: [{ kind: 'character', id: 'character_b' }] },
+      { ...deathEvent, payload: { ...deathEvent.payload as Json, deathMonthIndex: 1 } },
+    ];
+    for (const event of malformedDeaths) {
+      expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, events: [event] }).success).toBe(false);
     }
   });
 
@@ -483,6 +540,87 @@ describe('M4 public command schemas', () => {
       expect(m4CommandResultSchema.safeParse(result).success).toBe(true);
       expect(m4CommandResultSchema.parse(result)).toEqual(result);
     }
+  });
+
+  it('accepts an interrupted result whose eventId names its character_died event', () => {
+    const result = { ...resultFixtures[3]!, events: [deathEvent], eventId: deathEvent.id };
+    const parsed = m4CommandResultSchema.safeParse(result);
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data).toEqual(result);
+    expect(parsed.success && parsed.data.status).toBe('interrupted');
+  });
+
+  it('rejects an interrupted result whose eventId does not name exactly one character_died event', () => {
+    const base = resultFixtures[3]!;
+    const injury = { ...resultEvent, id: 'evt_000004' };
+
+    expect(m4CommandResultSchema.safeParse({ ...base, events: [injury], eventId: injury.id }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...base, events: [deathEvent], eventId: 'evt_999999' }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...base, events: [deathEvent, injury], eventId: injury.id }).success)
+      .toBe(false);
+
+    const duplicateDeath = { ...deathEvent, sequence: 3 };
+    expect(m4CommandResultSchema.safeParse({
+      ...base, events: [deathEvent, duplicateDeath], eventId: deathEvent.id,
+    }).success).toBe(false);
+  });
+
+  it('generates rejection for interrupted eventIds absent from the events array', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('CONTROLLED_CHARACTER_DIED', 'FOCUSED_CHARACTER_DIED'),
+      fc.stringMatching(/^evt_[0-9a-z]{6,32}$/),
+      (pauseReason, eventId) => {
+        fc.pre(eventId !== deathEvent.id);
+        expect(m4CommandResultSchema.safeParse({
+          ...resultFixtures[3]!, pauseReason, eventId, events: [deathEvent],
+        }).success).toBe(false);
+      },
+    ), { seed: 20261205, numRuns: 32 });
+  });
+
+  it('rejects the world_upgraded marker inside command result events', () => {
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: [resultEvent, markerEvent] }).success)
+      .toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, events: [deathEvent, markerEvent] }).success)
+      .toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, events: [markerEvent], eventId: markerEvent.id })
+      .success).toBe(false);
+  });
+
+  it('bounds command result events by the 266 start_combat cascade cap', () => {
+    expect(M4_MAX_COMMAND_RESULT_EVENTS).toBe(266);
+    const atCap = Array.from({ length: M4_MAX_COMMAND_RESULT_EVENTS }, () => resultEvent);
+    const overCap = [...atCap, resultEvent];
+
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: atCap }).success).toBe(true);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: overCap }).success).toBe(false);
+
+    const interruptedAtCap = { ...resultFixtures[3]!, events: [deathEvent, ...atCap.slice(1)] };
+    expect(interruptedAtCap.events).toHaveLength(M4_MAX_COMMAND_RESULT_EVENTS);
+    expect(m4CommandResultSchema.safeParse(interruptedAtCap).success).toBe(true);
+    expect(m4CommandResultSchema.safeParse({
+      ...resultFixtures[3]!, events: [deathEvent, ...atCap],
+    }).success).toBe(false);
+  });
+
+  it('attributes every returned command event to the result commandId', () => {
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: [resultEvent] }).success).toBe(true);
+    const foreign = { ...resultEvent, commandExecutionId: 'm4-command-2' };
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[0]!, events: [foreign] }).success).toBe(false);
+    const foreignDeath = { ...deathEvent, commandExecutionId: 'm4-command-2' };
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, events: [foreignDeath] }).success).toBe(false);
+  });
+
+  it('generates rejection for command events from another execution', () => {
+    fc.assert(fc.property(
+      fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9._:#-]{0,159}$/),
+      (otherCommandId) => {
+        fc.pre(otherCommandId !== 'm4-command-1');
+        expect(m4CommandResultSchema.safeParse({
+          ...resultFixtures[0]!, events: [{ ...resultEvent, commandExecutionId: otherCommandId }],
+        }).success).toBe(false);
+      },
+    ), { seed: 20261205, numRuns: 32 });
   });
 
   it('rejects every missing required field for each result variant exhaustively', () => {
