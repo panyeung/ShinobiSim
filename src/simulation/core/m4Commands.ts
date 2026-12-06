@@ -106,10 +106,15 @@ export const m4CombatOrderRuleSchema = z.object({
   condition: m4CombatOrderConditionSchema,
   actionId: z.enum(M4_COMBAT_ACTION_IDS),
   techniqueId: PAYLOAD_ID.nullable(),
-  targetId: actorIdSchema.nullable(),
 }).strict().superRefine((rule, context) => {
-  if ((rule.actionId === 'guard' || rule.actionId === 'retreat') && rule.targetId !== null) {
-    context.addIssue({ code: 'custom', path: ['targetId'], message: 'guard and retreat take no target' });
+  if (rule.actionId === 'strike') {
+    if (rule.techniqueId === null) {
+      context.addIssue({ code: 'custom', path: ['techniqueId'], message: 'Strike requires a technique' });
+    }
+    return;
+  }
+  if (rule.techniqueId !== null) {
+    context.addIssue({ code: 'custom', path: ['techniqueId'], message: 'Only strike may carry a technique' });
   }
 });
 export type M4CombatOrderRule = z.infer<typeof m4CombatOrderRuleSchema>;

@@ -14,6 +14,7 @@ import {
   attemptEscapeCommandSchema,
   m4CommandResultSchema,
   m4CommandSchema,
+  m4CombatOrderRuleSchema,
   releaseCaptiveCommandSchema,
   startCombatCommandSchema,
   type M4AppliedCommandResult,
@@ -34,7 +35,6 @@ const guardFallback = {
   condition: { kind: 'always' },
   actionId: 'guard',
   techniqueId: null,
-  targetId: null,
 };
 
 function startCombatPayload(overrides: Json = {}): Json {
@@ -257,8 +257,8 @@ describe('M4 public command schemas', () => {
       allyIds: ['character_001', 'character_002', 'player_001'],
       opponentIds: ['enemy_001', 'enemy_002', 'enemy_003'],
       ordersByCharacterId: {
-        character_002: [{ condition: { kind: 'energy_below', thresholdBP: 5000 }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic', targetId: 'enemy_001' }, guardFallback],
-        player_001: [{ condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'feint', techniqueId: null, targetId: 'enemy_002' }, guardFallback],
+        character_002: [{ condition: { kind: 'energy_below', thresholdBP: 5000 }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic' }, guardFallback],
+        player_001: [{ condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'feint', techniqueId: null }, guardFallback],
       },
     }) });
     const cases: Json[] = [
@@ -274,13 +274,13 @@ describe('M4 public command schemas', () => {
       }) }),
       startCombat({ payload: startCombatPayload({
         ordersByCharacterId: { player_001: [
-          { condition: { kind: 'energy_below', thresholdBP: 10_000 }, actionId: 'advance', techniqueId: null, targetId: 'enemy_001' },
-          { condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'assist', techniqueId: null, targetId: 'character_001' },
-          { condition: { kind: 'ally_incapacitated' }, actionId: 'restrain', techniqueId: null, targetId: 'enemy_001' },
-          { condition: { kind: 'target_exposed' }, actionId: 'finish', techniqueId: null, targetId: 'enemy_001' },
-          { condition: { kind: 'exit_open' }, actionId: 'retreat', techniqueId: null, targetId: null },
-          { condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic', targetId: 'enemy_001' },
-          { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null, targetId: null },
+          { condition: { kind: 'energy_below', thresholdBP: 10_000 }, actionId: 'advance', techniqueId: null },
+          { condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'assist', techniqueId: null },
+          { condition: { kind: 'ally_incapacitated' }, actionId: 'restrain', techniqueId: null },
+          { condition: { kind: 'target_exposed' }, actionId: 'finish', techniqueId: null },
+          { condition: { kind: 'exit_open' }, actionId: 'retreat', techniqueId: null },
+          { condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic' },
+          { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
           guardFallback,
         ] },
       }) }),
@@ -345,7 +345,11 @@ describe('M4 public command schemas', () => {
       expect(startCombatCommandSchema.safeParse(startCombat({
         payload: startCombatPayload({
           ordersByCharacterId: { player_001: [
-            { condition: { kind: 'always' }, actionId, techniqueId: null, targetId: null },
+            {
+              condition: { kind: 'always' },
+              actionId,
+              techniqueId: actionId === 'strike' ? 'shinobi-m4:technique-basic' : null,
+            },
             guardFallback,
           ] },
         }),
@@ -366,11 +370,56 @@ describe('M4 public command schemas', () => {
     }) }));
   });
 
+  it('shares the target-free CombatOrderRule shape with strike-only techniques', () => {
+    const rule = (overrides: Json): Json => ({
+      condition: { kind: 'always' }, actionId: 'guard', techniqueId: null, ...overrides,
+    });
+    const withRules = (rules: Json[]) => startCombat({
+      payload: startCombatPayload({ ordersByCharacterId: { player_001: [...rules, guardFallback] } }),
+    });
+
+    for (const actionId of M4_COMBAT_ACTION_IDS) {
+      const draft = rule({
+        actionId,
+        techniqueId: actionId === 'strike' ? 'shinobi-m4:technique-basic' : null,
+      });
+      expect(m4CombatOrderRuleSchema.safeParse(draft).success).toBe(true);
+      expect(startCombatCommandSchema.safeParse(withRules([draft])).success).toBe(true);
+    }
+
+    expect(m4CombatOrderRuleSchema.safeParse({ ...rule({}), targetId: 'enemy_001' }).success).toBe(false);
+    expect(startCombatCommandSchema.safeParse(withRules([rule({ targetId: 'enemy_001' })])).success).toBe(false);
+
+    expect(m4CombatOrderRuleSchema.safeParse(rule({ actionId: 'strike', techniqueId: null })).success).toBe(false);
+    expect(startCombatCommandSchema.safeParse(withRules([rule({ actionId: 'strike', techniqueId: null })])).success)
+      .toBe(false);
+    expect(m4CombatOrderRuleSchema.safeParse(rule({ actionId: 'strike', techniqueId: '' })).success).toBe(false);
+
+    for (const actionId of M4_COMBAT_ACTION_IDS) {
+      if (actionId === 'strike') continue;
+      expect(m4CombatOrderRuleSchema.safeParse(
+        rule({ actionId, techniqueId: 'shinobi-m4:technique-basic' }),
+      ).success).toBe(false);
+    }
+  });
+
+  it('generates target-free rules that reject techniques on non-strike actions', () => {
+    fc.assert(fc.property(
+      fc.constantFrom(...M4_COMBAT_ACTION_IDS),
+      fc.stringMatching(/^[a-z][a-z0-9:_-]{0,63}$/),
+      (actionId, techniqueId) => {
+        const draft = { condition: { kind: 'always' }, actionId, techniqueId };
+        expect(m4CombatOrderRuleSchema.safeParse(draft).success).toBe(actionId === 'strike');
+        expect(m4CombatOrderRuleSchema.safeParse({ ...draft, targetId: 'enemy_001' }).success).toBe(false);
+      },
+    ), { seed: 20261205, numRuns: 32 });
+  });
+
   it('rejects out-of-range order thresholds', () => {
     const withThreshold = (kind: 'energy_below' | 'vitality_below', thresholdBP: number) => startCombat({
       payload: startCombatPayload({
         ordersByCharacterId: { player_001: [
-          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null, targetId: null },
+          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null },
           guardFallback,
         ] },
       }),
@@ -674,7 +723,7 @@ describe('M4 public command schemas', () => {
     const withRoute = (kind: 'energy_below' | 'vitality_below', thresholdBP: number) => startCombat({
       payload: startCombatPayload({
         ordersByCharacterId: { player_001: [
-          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null, targetId: null },
+          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null },
           guardFallback,
         ] },
       }),
@@ -711,7 +760,7 @@ describe('M4 public command schemas', () => {
   it('accepts 1 through 8 orders ending in an unconditional guard fallback', () => {
     fc.assert(fc.property(fc.integer({ min: 1, max: M4_MAX_COMBAT_ORDERS }), (count) => {
       const rules: Json[] = Array.from({ length: count - 1 }, () => ({
-        condition: { kind: 'always' }, actionId: 'strike', techniqueId: null, targetId: 'enemy_001',
+        condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic',
       }));
       rules.push(guardFallback);
       const accepted = startCombat({ payload: startCombatPayload({ ordersByCharacterId: { player_001: rules } }) });
@@ -719,7 +768,7 @@ describe('M4 public command schemas', () => {
       const tooMany = startCombat({ payload: startCombatPayload({
         ordersByCharacterId: { player_001: [
           ...Array.from({ length: M4_MAX_COMBAT_ORDERS }, () => ({
-            condition: { kind: 'always' }, actionId: 'strike', techniqueId: null, targetId: 'enemy_001',
+            condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic',
           })),
           guardFallback,
         ] },
