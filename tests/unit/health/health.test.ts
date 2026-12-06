@@ -92,15 +92,16 @@ describe('M4 health reducers', () => {
     expect(escapeResult({ captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'player', captiveAgility: 10000, guards: 1, guardAgility: 0, monthIndex: 1, rollBP: 8999, lastAttemptMonthIndex: null }).success).toBe(true);
     expect(() => escapeResult({ captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'player', captiveAgility: 0, guards: 1, guardAgility: 0, monthIndex: 1, rollBP: 0, lastAttemptMonthIndex: 1 })).toThrow('ESCAPE_ALREADY_ATTEMPTED');
   });
-  it('accepts the full frozen roll range for guarded attempts', () => {
+  it('accepts the guarded roll domain 0..9999 and keeps the strict success comparison', () => {
     const guarded = { captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'npc' as const, captiveAgility: 5000, guards: 1, guardAgility: 5000, monthIndex: 3, lastAttemptMonthIndex: null };
-    fc.assert(fc.property(fc.integer({ min: 0, max: 10000 }), (rollBP) => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 9999 }), (rollBP) => {
       const result = escapeResult({ ...guarded, rollBP });
       expect(result.rollBP).toBe(rollBP);
       expect(result.success).toBe(rollBP < result.chanceBP);
       return true;
     }));
-    expect(escapeResult({ ...guarded, rollBP: 10000 })).toMatchObject({ success: false, chanceBP: 4000, rollBP: 10000 });
+    expect(escapeResult({ ...guarded, rollBP: 9999 })).toMatchObject({ success: false, chanceBP: 4000, rollBP: 9999 });
+    expect(() => escapeResult({ ...guarded, rollBP: 10000 })).toThrow('INVALID_ESCAPE_ROLL');
   });
   it('rejects malformed escape state without synthesizing IDs', () => {
     const valid = { captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'player' as const, captiveAgility: 5000, guards: 1, guardAgility: 5000, monthIndex: 2, rollBP: 5000, lastAttemptMonthIndex: null };
@@ -112,7 +113,7 @@ describe('M4 health reducers', () => {
       return true;
     }));
     for (const input of [
-      { ...valid, monthIndex: -1 }, { ...valid, monthIndex: 1.5 }, { ...valid, rollBP: -1 }, { ...valid, rollBP: 10001 },
+      { ...valid, monthIndex: -1 }, { ...valid, monthIndex: 1.5 }, { ...valid, rollBP: -1 }, { ...valid, rollBP: 10000 },
     ]) expect(() => escapeResult(input)).toThrow();
     expect(() => escapeResult({ ...valid, captorCharacterId: null, guards: 0, rollBP: null })).toThrow();
   });
