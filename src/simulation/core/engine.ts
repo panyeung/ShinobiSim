@@ -1691,3 +1691,16 @@ type M3WorldEventDraft = {
   readonly payload: object;
   readonly causalRefs?: readonly string[];
 };
+
+/**
+ * M4 engine seam. The cross-slice coordinator stays in this module; the
+ * schema-6 command and monthly transactions live in `m4Engine` and are
+ * re-exported here as the single public dispatch surface.
+ */
+export {
+  advanceM4Month,
+  executeM4Command,
+  type M4ArchiveBudgetContext,
+  type M4CommandOutcome,
+  type M4MonthlyOutcome,
+} from './m4Engine';
