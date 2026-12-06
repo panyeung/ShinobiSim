@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { calculateMasteryBP } from '../../../src/simulation/characters/training';
 import { RngStreams } from '../../../src/simulation/core/rng';
 import { resolveCombat } from '../../../src/simulation/combat';
-import type { ResolveCombatInput, ResolveCombatResolved } from '../../../src/simulation/combat';
+import type { CombatCharacter, ResolveCombatInput, ResolveCombatResolved } from '../../../src/simulation/combat';
 import {
   ARENA,
   ATTACK,
@@ -76,6 +76,32 @@ describe('combat resolver eligibility boundary', () => {
       expect(rejectedCode(input)).toBe('INVALID_STATE');
       expect(input).toEqual(before);
     }
+  });
+
+  it('rejects a missing skills record as INVALID_STATE instead of throwing', () => {
+    const missing = { ...character('ally_a'), skills: undefined } as unknown as CombatCharacter;
+    const input = encounter({
+      characters: [missing, character('enemy_a')],
+      ordersByCharacterId: { ally_a: ATTACK },
+      strategyIdByCharacterId: { enemy_a: 'hold' },
+    });
+    const before = structuredClone(input);
+    expect(rejectedCode(input)).toBe('INVALID_STATE');
+    expect(input).toEqual(before);
+  });
+
+  it('rejects a captivity exit month later than the encounter month', () => {
+    const input = encounter({
+      monthIndex: 7,
+      objective: { kind: 'capture', characterId: 'enemy_a' },
+      characters: [
+        sharp('ally_a'),
+        character('enemy_a', { health: health({ vitality: 1, lastCaptivityExitMonthIndex: 8 }) }),
+      ],
+      ordersByCharacterId: { ally_a: STRIKE_THEN_RESTRAIN },
+      strategyIdByCharacterId: { enemy_a: 'hold' },
+    });
+    expect(rejectedCode(input)).toBe('INVALID_STATE');
   });
 
   it('rejects invalid mode, objective, arena and roster content', () => {
@@ -491,6 +517,27 @@ describe('combat resolver damage, injuries and events', () => {
     expect(level1.operations.injuries).toEqual([
       { characterId: 'ally_a', area: 'torso', level: 1, recoveryMonths: 2, cumulativeDamage: 350 },
     ]);
+  });
+
+  it('never applies an injury to a character killed in the same encounter', () => {
+    const result = resolved(encounter({
+      allyIds: ['ally_a', 'ally_b'],
+      opponentIds: ['enemy_a', 'enemy_b'],
+      characters: [
+        sharp('ally_a'),
+        sharp('ally_b'),
+        character('enemy_a', { attributes: DULL, health: health({ vitality: 300 }) }),
+        character('enemy_b', { attributes: DULL }),
+      ],
+      ordersByCharacterId: { ally_a: ATTACK, ally_b: FINISH_THEN_STRIKE },
+      strategyIdByCharacterId: { enemy_a: 'hold', enemy_b: 'hold' },
+    }));
+    const resolvedEvent = result.events.find((event) => event.type === 'combat_encounter_resolved');
+    if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+    expect(resolvedEvent.payload.deadCharacterIds).toContain('enemy_a');
+    expect(result.operations.injuries.map((injury) => injury.characterId)).not.toContain('enemy_a');
+    expect(result.events.some((event) =>
+      event.type === 'combat_injury_applied' && event.payload.characterId === 'enemy_a')).toBe(false);
   });
 
   it('uses the first action area when the largest single hits tie', () => {

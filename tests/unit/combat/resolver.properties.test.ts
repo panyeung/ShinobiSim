@@ -13,6 +13,8 @@ import type {
 } from '../../../src/simulation/combat';
 import { canonicalJson } from '../../../src/simulation/core/hash';
 import {
+  ATTACK,
+  FINISH_THEN_STRIKE,
   STRATEGIES,
   character,
   encounter,
@@ -24,6 +26,8 @@ import type { StrategyId } from './fixtures';
 const ALL_IDS = { ally: ['ally_a', 'ally_b'], enemy: ['enemy_a', 'enemy_b'] } as const;
 const AREAS = ['arm', 'head', 'leg', 'torso'] as const;
 const STRATEGY_IDS = Object.keys(STRATEGIES) as StrategyId[];
+const SHARP = { strength: 5000, agility: 10_000, focus: 10_000 } as const;
+const DULL = { strength: 0, agility: 0, focus: 0 } as const;
 
 function injuriesOf(entries: readonly (readonly [typeof AREAS[number], number, number])[]): CombatInjury[] {
   const byArea = new Map<string, CombatInjury>();
@@ -148,6 +152,15 @@ function assertEncounterInvariants(input: ResolveCombatInput, result: ResolveCom
     expect(resolvedEvent.payload.capturedCharacterIds).toEqual([]);
     expect(resolvedEvent.payload.deadCharacterIds).toEqual([]);
   }
+  const deadIds = new Set(resolvedEvent.payload.deadCharacterIds);
+  for (const injury of result.operations.injuries) {
+    expect(deadIds.has(injury.characterId)).toBe(false);
+  }
+  for (const event of result.events) {
+    if (event.type === 'combat_injury_applied') {
+      expect(deadIds.has(event.payload.characterId)).toBe(false);
+    }
+  }
 }
 
 const traitArb = fc.record({
@@ -256,5 +269,78 @@ describe('combat resolver generated encounters', () => {
         }
       },
     ), { seed: 20261208, numRuns: 60 });
+  });
+
+  it('returns INVALID_STATE instead of throwing when the skills record is missing or malformed', () => {
+    fc.assert(fc.property(
+      fc.constantFrom<unknown>(undefined, null, 5, 'skill_blade', [], [{ xp: -1 }]),
+      (skills) => {
+        const input = encounter({
+          characters: [
+            { ...character('ally_a'), skills } as unknown as CombatCharacter,
+            character('enemy_a'),
+          ],
+          ordersByCharacterId: { ally_a: ATTACK },
+          strategyIdByCharacterId: { enemy_a: 'hold' },
+        });
+        expect(() => resolveCombat(input)).not.toThrow();
+        const result = resolveCombat(input);
+        expect(result.status).toBe('rejected');
+        if (result.status !== 'rejected') return;
+        expect(result.code).toBe('INVALID_STATE');
+      },
+    ), { seed: 20261209, numRuns: 30 });
+  });
+
+  it('rejects any captivity exit month later than the encounter month', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 2_000 }),
+      fc.integer({ min: 1, max: 24 }),
+      (monthIndex, offset) => {
+        const input = encounter({
+          monthIndex,
+          characters: [
+            character('ally_a'),
+            character('enemy_a', {
+              health: health({ lastCaptivityExitMonthIndex: monthIndex + offset }),
+            }),
+          ],
+          strategyIdByCharacterId: { ally_a: 'hold', enemy_a: 'hold' },
+        });
+        const result = resolveCombat(input);
+        expect(result.status).toBe('rejected');
+        if (result.status !== 'rejected') return;
+        expect(result.code).toBe('INVALID_STATE');
+      },
+    ), { seed: 20261210, numRuns: 80 });
+  });
+
+  it('never applies an injury to a character killed in the same encounter', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 250, max: 400 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2', 'seed-3'),
+      (vitality, seed) => {
+        const input = encounter({
+          seed,
+          allyIds: ['ally_a', 'ally_b'],
+          opponentIds: ['enemy_a', 'enemy_b'],
+          characters: [
+            character('ally_a', { attributes: SHARP }),
+            character('ally_b', { attributes: SHARP }),
+            character('enemy_a', { attributes: DULL, health: health({ vitality }) }),
+            character('enemy_b', { attributes: DULL }),
+          ],
+          ordersByCharacterId: { ally_a: ATTACK, ally_b: FINISH_THEN_STRIKE },
+          strategyIdByCharacterId: { enemy_a: 'hold', enemy_b: 'hold' },
+        });
+        const result = resolved(input);
+        const resolvedEvent = result.events.at(-1);
+        if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+        expect(resolvedEvent.payload.deadCharacterIds).toContain('enemy_a');
+        expect(result.operations.injuries.map((injury) => injury.characterId)).not.toContain('enemy_a');
+        expect(result.events.some((event) =>
+          event.type === 'combat_injury_applied' && event.payload.characterId === 'enemy_a')).toBe(false);
+      },
+    ), { seed: 20261211, numRuns: 40 });
   });
 });

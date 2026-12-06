@@ -48,7 +48,6 @@ const DISTANCE_STEP: Readonly<Record<CombatDistance, CombatDistance | null>> = {
 const ACTION_IDS: readonly CombatActionId[] = [
   'advance', 'assist', 'feint', 'finish', 'guard', 'restrain', 'retreat', 'strike',
 ];
-const EMPTY_OBJECT: Readonly<Record<string, never>> = {};
 
 class InvalidInput extends Error {
   constructor(
@@ -249,7 +248,11 @@ function indexContent(content: CombatContent, arenaId: string): ContentIndex {
   };
 }
 
-function assertParticipantState(character: CombatCharacter, arena: CombatArena): void {
+function assertParticipantState(
+  character: CombatCharacter,
+  arena: CombatArena,
+  monthIndex: number,
+): void {
   if (!isRecord(character) || !isNonEmptyString(character.characterId)) fail('Invalid character record');
   if (character.status !== 'living') fail(`${character.characterId} is not living`, 'INVALID_STATE');
   if (character.locationId !== arena.provinceId) {
@@ -267,7 +270,8 @@ function assertParticipantState(character: CombatCharacter, arena: CombatArena):
     fail(`Invalid escape month for ${character.characterId}`, 'INVALID_STATE');
   }
   if (health.lastCaptivityExitMonthIndex !== null
-    && !isMonthIndex(health.lastCaptivityExitMonthIndex)) {
+    && (!isMonthIndex(health.lastCaptivityExitMonthIndex)
+      || health.lastCaptivityExitMonthIndex > monthIndex)) {
     fail(`Invalid captivity exit month for ${character.characterId}`, 'INVALID_STATE');
   }
   if (!Array.isArray(health.injuries) || health.injuries.length > 4) {
@@ -289,7 +293,10 @@ function assertParticipantState(character: CombatCharacter, arena: CombatArena):
       fail(`Invalid ${attribute} for ${character.characterId}`, 'INVALID_STATE');
     }
   }
-  for (const skill of Object.values(character.skills ?? EMPTY_OBJECT)) {
+  if (!isRecord(character.skills)) {
+    fail(`Missing skills for ${character.characterId}`, 'INVALID_STATE');
+  }
+  for (const skill of Object.values(character.skills)) {
     if (!isRecord(skill) || !Number.isSafeInteger(skill.xp) || (skill.xp as number) < 0) {
       fail(`Invalid skill xp for ${character.characterId}`, 'INVALID_STATE');
     }
@@ -423,7 +430,7 @@ function resolveCombatInternal(input: ResolveCombatInput): ResolveCombatResult {
   const fighters: Fighter[] = roster.map((id) => {
     const character = byId.get(id);
     if (!character) fail(`Missing character record for ${id}`, 'INVALID_STATE');
-    assertParticipantState(character, arena);
+    assertParticipantState(character, arena, input.monthIndex);
     return {
       id,
       party: allyIds.includes(id) ? 'ally' : 'opponent',
@@ -809,7 +816,7 @@ function resolveCombatInternal(input: ResolveCombatInput): ResolveCombatResult {
 
   for (const fighter of stableSortedIds(fighters.map((entry) => entry.id))) {
     const state = fighterById.get(fighter) as Fighter;
-    if (state.cumulativeDamage < INJURY_STEP) continue;
+    if (state.dead || state.cumulativeDamage < INJURY_STEP) continue;
     const level = mode === 'sparring'
       ? 1
       : Math.min(MAX_INJURY_LEVEL, Math.floor(state.cumulativeDamage / INJURY_STEP)) as 1 | 2 | 3;
