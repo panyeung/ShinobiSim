@@ -475,6 +475,20 @@ describe('M4 versioned event contract', () => {
       ),
       { seed: 20261206, numRuns: 50 },
     );
+    fc.assert(
+      fc.property(
+        fc.constantFrom('escape' as const, 'capture' as const, 'protect' as const),
+        (objectiveKind) => {
+          const objectiveCharacterId = objectiveKind === 'capture' ? 'character_c' : 'character_b';
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind,
+            objectiveCharacterId,
+            outcome: 'stalemate',
+          })).success).toBe(true);
+        },
+      ),
+      { seed: 20261206, numRuns: 30 },
+    );
   });
 
   it('validates v4 delegation_revoked while the frozen M3 schema stays strict', () => {
@@ -542,6 +556,35 @@ describe('M4 versioned event contract', () => {
         },
       ),
       { seed: 20261206, numRuns: 100 },
+    );
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom(...delegationParticipants), { maxLength: 4 }),
+        (participants) => {
+          const exact = participants.length === delegationParticipants.length
+            && participants.every((participant, index) =>
+              participant.kind === delegationParticipants[index]!.kind
+              && participant.id === delegationParticipants[index]!.id);
+          expect(m4ArchiveEventSchema.safeParse({ ...validGrant, participants }).success).toBe(exact);
+        },
+      ),
+      { seed: 20261206, numRuns: 100 },
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom(
+          'account.spend:shinobi-m3:settlement-s1',
+          'contract.issue:shinobi-m3:settlement-s1',
+        ),
+        (permission) => {
+          expect(m4ArchiveEventSchema.safeParse({
+            ...validGrant,
+            participants: [],
+            payload: { ...grantPayload, permissions: [permission] },
+          }).success).toBe(false);
+        },
+      ),
+      { seed: 20261206, numRuns: 20 },
     );
   });
 
