@@ -194,10 +194,16 @@ export function mountM4Playtest(
   thresholdLabel.append(threshold);
   const hint = node('p', 'Use Ctrl/Cmd-click or Shift-click to select up to three fighters per side. The controlled fighter is always included as an ally. The last order is always guard.');
   hint.className = 'field-hint';
+  hint.id = 'm4-team-hint';
   const startCombat = node('button', 'Start encounter');
   startCombat.dataset.testid = 'm4-start-combat';
+  startCombat.setAttribute('aria-describedby', 'm4-combat-hint');
   const combatHint = node('p');
   combatHint.dataset.testid = 'm4-combat-hint';
+  combatHint.id = 'm4-combat-hint';
+  combatHint.setAttribute('aria-live', 'polite');
+  allyField.select.setAttribute('aria-describedby', hint.id);
+  opponentField.select.setAttribute('aria-describedby', hint.id);
   const outcome = node('p', 'No encounter resolved yet.');
   outcome.dataset.testid = 'm4-outcome';
   outcome.setAttribute('aria-live', 'polite');
@@ -296,9 +302,13 @@ export function mountM4Playtest(
     summary.append(node('h2', 'World'), node('p', `World ${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
     roster.replaceChildren(node('h2', 'Roster and health'));
     const table = node('table');
+    table.tabIndex = 0;
+    table.setAttribute('aria-label', 'Roster and health details; scroll horizontally if needed');
     const head = node('tr');
     for (const column of ['Character', 'Status', 'Province', 'Vitality', 'Energy', 'Injuries', 'Captivity']) {
-      head.append(node('th', column));
+      const heading = node('th', column);
+      heading.scope = 'col';
+      head.append(heading);
     }
     const thead = node('thead');
     thead.append(head);
@@ -412,9 +422,10 @@ export function mountM4Playtest(
   importFile.addEventListener('change', () => void run(async () => {
     const file = importFile.files?.[0];
     if (!file) return;
-    state = await client.importPortable(await file.text());
-    setStatus(root, `Portable world ${state.worldId} imported and validated.`, 'good');
+    const text = await file.text();
     importFile.value = '';
+    state = await client.importPortable(text);
+    setStatus(root, `Portable world ${state.worldId} imported and validated.`, 'good');
   }));
 
   back.addEventListener('click', onBack);
