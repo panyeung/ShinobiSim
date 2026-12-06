@@ -60,12 +60,12 @@ export function escapeResult(input: { captiveCharacterId: string; captorCharacte
   const chanceBP = input.guards === 0 ? 10000 : Math.max(500, Math.min(9000, 5000 + Math.floor((input.captiveAgility - input.guardAgility) / 2) - 1000));
   if (input.guards === 0 && input.rollBP !== null) throw new RangeError('INVALID_ESCAPE_ROLL');
   const rollBP = input.rollBP;
-  if (input.guards > 0 && (rollBP === null || !Number.isInteger(rollBP) || rollBP < 0 || rollBP > 9999)) throw new RangeError('INVALID_ESCAPE_ROLL');
+  if (input.guards > 0 && (rollBP === null || !Number.isInteger(rollBP) || rollBP < 0 || rollBP > 10000)) throw new RangeError('INVALID_ESCAPE_ROLL');
   const success = rollBP === null || rollBP < chanceBP;
   return { success, chanceBP, rollBP, event: { type: success ? 'captive_escape_succeeded' : 'captive_escape_failed', payload: { captiveCharacterId: input.captiveCharacterId, captorCharacterId: input.captorCharacterId, attemptKind: input.attemptKind, chanceBP, rollBP, attemptMonthIndex: input.monthIndex } } };
 }
 export function releaseCaptive(state: HealthState, reason: 'captor_died' | 'captor_captured' | 'authorized_command', monthIndex: number): { state: HealthState; event: HealthEventDraft | null } {
-  if (!state.captivity) return { state, event: null };
+  if (!state.captivity) throw new RangeError('NOT_CAPTIVE');
   const captorCharacterId = state.captivity.captorCharacterId;
   return { state: { ...state, captivity: null, lastCaptivityExitMonthIndex: monthIndex }, event: { type: 'captive_released', payload: { captiveCharacterId: state.characterId, captorCharacterId, reason, releaseMonthIndex: monthIndex } } };
 }
