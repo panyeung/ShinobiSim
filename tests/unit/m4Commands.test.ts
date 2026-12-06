@@ -9,7 +9,9 @@ import {
   M4_MAX_COMBAT_ORDERS,
   M4_MAX_TEAM_SIZE,
   M4_ONLY_REJECTION_CODES,
+  M4_REJECTION_CODES,
   attemptEscapeCommandSchema,
+  m4CommandResultSchema,
   m4CommandSchema,
   releaseCaptiveCommandSchema,
   startCombatCommandSchema,
@@ -81,6 +83,27 @@ function setDelegation(permissions: string[]): Json {
       expiresMonthIndex: 5,
     },
   };
+}
+
+const resultFixtures: Json[] = [
+  { status: 'applied', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [] },
+  { status: 'duplicate', commandId: 'm4-command-1', revision: 2, duplicate: true },
+  { status: 'rejected', commandId: 'm4-command-1', revision: 2, code: 'INVALID_STATE', message: 'state' },
+  {
+    status: 'interrupted', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
+    pauseReason: 'CONTROLLED_CHARACTER_DIED', eventId: 'evt_000002',
+  },
+];
+
+const resultKeysByStatus: Record<string, string[]> = {
+  applied: ['status', 'commandId', 'revision', 'duplicate', 'events'],
+  duplicate: ['status', 'commandId', 'revision', 'duplicate'],
+  rejected: ['status', 'commandId', 'revision', 'code', 'message'],
+  interrupted: ['status', 'commandId', 'revision', 'duplicate', 'events', 'pauseReason', 'eventId'],
+};
+
+function resultKeys(result: Json): string[] {
+  return resultKeysByStatus[result.status as string]!;
 }
 
 const m3Commands: Json[] = [
@@ -341,6 +364,79 @@ describe('M4 public command schemas', () => {
     };
     expect([applied.status, duplicate.status, rejected.status, interrupted.status])
       .toEqual(['applied', 'duplicate', 'rejected', 'interrupted']);
+  });
+
+  it('parses exactly the four strict M4 command result forms', () => {
+    for (const result of resultFixtures) {
+      const parsed = m4CommandResultSchema.safeParse(result);
+      expect(parsed.success).toBe(true);
+      expect(parsed.success && parsed.data).toEqual(result);
+      expect(Object.keys(m4CommandResultSchema.parse(result)).sort()).toEqual([...resultKeys(result)].sort());
+    }
+    const typed: M4CommandResult = m4CommandResultSchema.parse(resultFixtures[0]!);
+    expect(typed).toEqual(resultFixtures[0]);
+  });
+
+  it('rejects extra fields and wrong literal values on every M4 command result branch', () => {
+    fc.assert(fc.property(fc.stringMatching(/^[a-z]{1,10}$/), (extra) => {
+      for (const result of resultFixtures) {
+        if (resultKeys(result).includes(extra)) continue;
+        expect(m4CommandResultSchema.safeParse({ ...result, [extra]: true }).success).toBe(false);
+      }
+    }), { seed: 20261205, numRuns: 32 });
+
+    for (const unexpected of ['events', 'monthsAdvanced', 'monthsCompleted', 'monthsRequested']) {
+      expect(m4CommandResultSchema.safeParse({ ...resultFixtures[1]!, [unexpected]: [] }).success).toBe(false);
+      expect(m4CommandResultSchema.safeParse({ ...resultFixtures[2]!, [unexpected]: [] }).success).toBe(false);
+    }
+
+    const applied = resultFixtures[0]!;
+    expect(m4CommandResultSchema.safeParse({ ...applied, duplicate: true }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...applied, revision: -1 }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...applied, revision: 1.5 }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...applied, commandId: '' }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[1]!, duplicate: false }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[2]!, code: 'COMBAT_LOST' }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, pauseReason: 'NPC_DIED' }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, duplicate: true }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[3]!, eventId: 'not-an-event' }).success).toBe(false);
+    expect(m4CommandResultSchema.safeParse({ status: 'cancelled', commandId: 'm4-command-1', revision: 2 }).success)
+      .toBe(false);
+  });
+
+  it('rejects every missing M4 command result field and accepts keys absent from that branch', () => {
+    const allKeys = [...new Set(resultFixtures.flatMap((result) => resultKeys(result)))];
+    fc.assert(fc.property(fc.constantFrom(...allKeys), (field) => {
+      for (const result of resultFixtures) {
+        const candidate = { ...result };
+        delete candidate[field];
+        expect(m4CommandResultSchema.safeParse(candidate).success).toBe(!resultKeys(result).includes(field));
+      }
+    }), { seed: 20261205, numRuns: allKeys.length, examples: [['status'], ['events']] });
+  });
+
+  it('accepts only known M4 rejection codes, including the M4-only literal', () => {
+    expect(new Set(M4_REJECTION_CODES).size).toBe(M4_REJECTION_CODES.length);
+    for (const code of ['INVALID_STATE', 'OFFICE_PERMISSION_DENIED', 'MONTH_EVENT_BUDGET_EXCEEDED', 'DELIVERY_EXCEEDS_REMAINING']) {
+      expect(M4_REJECTION_CODES).toContain(code);
+    }
+    for (const code of M4_REJECTION_CODES) {
+      expect(m4CommandResultSchema.safeParse({ ...resultFixtures[2]!, code }).success).toBe(true);
+    }
+    expect(m4CommandResultSchema.safeParse({ ...resultFixtures[2]!, code: 'NOT_A_REJECTION_CODE' }).success).toBe(false);
+  });
+
+  it('rejects start_combat without interruptionPolicy and empty M4 permissions', () => {
+    fc.assert(fc.property(fc.constantFrom('none', 'important-events'), (interruptionPolicy) => {
+      expect(startCombatCommandSchema.safeParse(startCombat({
+        payload: startCombatPayload({ interruptionPolicy }),
+      })).success).toBe(true);
+    }), { seed: 20261205, numRuns: 2, examples: [['none'], ['important-events']] });
+
+    const payload = startCombatPayload();
+    delete payload.interruptionPolicy;
+    expect(m4CommandSchema.safeParse({ ...envelope, kind: 'start_combat', payload }).success).toBe(false);
+    expect(m4CommandSchema.safeParse(setDelegation([])).success).toBe(false);
   });
 
   it('exposes a typed M4 command union member', () => {

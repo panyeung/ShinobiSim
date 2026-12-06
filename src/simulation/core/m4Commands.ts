@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 import { MAX_MONTH_INDEX } from './clock';
 import { compareStableIds } from './ids';
-import type { M4ArchiveEvent } from './m4Types';
+import { m4ArchiveEventSchema, type M4ArchiveEvent } from './m4Types';
 import { type M3RejectionCode } from './commands';
-import { actorIdSchema, commandIdSchema, m3ResourceIdSchema } from './types';
+import { actorIdSchema, commandIdSchema, eventIdSchema, m3ResourceIdSchema } from './types';
 
 /** Maximum characters on either side of one M4 encounter. */
 export const M4_MAX_TEAM_SIZE = 3;
@@ -13,6 +13,61 @@ export const M4_MAX_COMBAT_ORDERS = 8;
 /** Rejection literals introduced by M4 without widening the frozen M3 union. */
 export const M4_ONLY_REJECTION_CODES = ['INVALID_STATE'] as const;
 export type M4RejectionCode = M3RejectionCode | (typeof M4_ONLY_REJECTION_CODES)[number];
+
+/**
+ * The frozen M3 rejection literals as data. A complete record forces every
+ * M3RejectionCode member to appear without editing the frozen union.
+ */
+const M3_REJECTION_CODE_MAP = {
+  INVALID_COMMAND: true,
+  STALE_REVISION: true,
+  UNAUTHORIZED_ACTOR: true,
+  COMMAND_ID_REUSED: true,
+  CALENDAR_OVERFLOW: true,
+  INVARIANT_VIOLATION: true,
+  BUSY: true,
+  INTERNAL_ERROR: true,
+  UNKNOWN_CHARACTER: true,
+  UNKNOWN_TEMPLATE: true,
+  UNKNOWN_LOCATION: true,
+  LOCATION_NOT_ALLOWED: true,
+  INVALID_PARENTAGE: true,
+  PARENT_DECEASED: true,
+  PARENT_TOO_YOUNG: true,
+  CHARACTER_CAP: true,
+  BIRTH_MONTH_CAP: true,
+  CHARACTER_DECEASED: true,
+  ACTORS_NOT_DISTINCT: true,
+  CHARACTER_BUSY: true,
+  CHARACTERS_NOT_COLOCATED: true,
+  UNKNOWN_SKILL: true,
+  TEACHER_SKILL_UNREGISTERED: true,
+  TEACHER_SKILL_BELOW_THRESHOLD: true,
+  LEARNER_SKILL_UNREGISTERED: true,
+  LEARNER_GOAL_MISSING: true,
+  FOCUS_TARGET_DECEASED: true,
+  FOCUS_ALREADY_SET: true,
+  LIVING_CHARACTER_CAP: true,
+  ACTIVE_CONTRACT_CAP: true,
+  ACTIVE_DELEGATION_CAP: true,
+  GOAL_CAPACITY: true,
+  NO_REWARD_ACCOUNT: true,
+  DELIVERY_ID_REUSED: true,
+  CONTROLLED_ACTOR_MISMATCH: true,
+  OFFICE_PERMISSION_DENIED: true,
+  CONTRACT_ALREADY_TERMINAL: true,
+  MONTH_EVENT_BUDGET_EXCEEDED: true,
+  BUDGET_HISTORY_INCOMPLETE: true,
+  LEDGER_MONTH_BUDGET_EXCEEDED: true,
+  PUBLIC_COMMAND_BUDGET_EXCEEDED: true,
+  DELIVERY_EXCEEDS_REMAINING: true,
+} as const satisfies Record<M3RejectionCode, true>;
+
+/** Every rejection literal a strict M4 command result may carry. */
+export const M4_REJECTION_CODES: readonly M4RejectionCode[] = [
+  ...(Object.keys(M3_REJECTION_CODE_MAP) as M3RejectionCode[]),
+  ...M4_ONLY_REJECTION_CODES,
+];
 
 export const M4_COMBAT_ACTION_IDS = [
   'advance', 'assist', 'feint', 'finish', 'guard', 'restrain', 'retreat', 'strike',
@@ -229,3 +284,46 @@ export type M4CommandResult =
   | M4DuplicateCommandResult
   | M4RejectedCommandResult
   | M4InterruptedCommandResult;
+
+const m4RejectionCodeSchema = z.custom<M4RejectionCode>((code) =>
+  typeof code === 'string' && (M4_REJECTION_CODES as readonly string[]).includes(code));
+
+const resultRevision = z.number().int().min(0);
+const resultEvents = z.array(m4ArchiveEventSchema);
+
+/**
+ * Strict runtime shape for every committed M4 command result. Each branch is
+ * closed: duplicate and rejected never carry events, and rejected never
+ * carries advance months.
+ */
+export const m4CommandResultSchema: z.ZodType<M4CommandResult> = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('applied'),
+    commandId: commandIdSchema,
+    revision: resultRevision,
+    duplicate: z.literal(false),
+    events: resultEvents,
+  }).strict(),
+  z.object({
+    status: z.literal('duplicate'),
+    commandId: commandIdSchema,
+    revision: resultRevision,
+    duplicate: z.literal(true),
+  }).strict(),
+  z.object({
+    status: z.literal('rejected'),
+    commandId: commandIdSchema,
+    revision: resultRevision,
+    code: m4RejectionCodeSchema,
+    message: z.string(),
+  }).strict(),
+  z.object({
+    status: z.literal('interrupted'),
+    commandId: commandIdSchema,
+    revision: resultRevision,
+    duplicate: z.literal(false),
+    events: resultEvents,
+    pauseReason: z.enum(['CONTROLLED_CHARACTER_DIED', 'FOCUSED_CHARACTER_DIED']),
+    eventId: eventIdSchema,
+  }).strict(),
+]);
