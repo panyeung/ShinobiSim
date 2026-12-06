@@ -294,9 +294,9 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 |---|---|---|
 | M0 | Repository, engine command contract, seeded RNG, calendar, registry, worker, save/import/export, CI | Same seed hash; atomic save recovery; headless and browser smoke tests |
 | M1 | Character attributes, goals, utility/FSM, training, travel, aging, inspector | NPCs independently choose and finish activities; explain decisions; no dead actors |
-| M2 | Relationships, parentage, genetics, education, mortality, succession, archive | **Current status:** Accepted by the director on 2026-12-01 and merged to `main` as `4641804`. **Acceptance conditions:** Satisfied, including M0/M1 regression and migrations, independent QA, production Chromium smoke, three-generation headless report, archive recovery/export checks, and director review. Explicit birth commands defer fertility to M5; no eligible heir returns to observer mode. See `docs/M2_DESIGN.md#acceptance-boundary` and `docs/M2_TEST_PLAN.md`. M3 is the next stage and awaits authorization. |
-| M3 | Eight-province map, settlements, clans, offices, economy, contracts, diplomacy | Travel and contract loop; resource conservation; role-gated orders; leadership changes |
-| M4 | Foundational techniques, duels/squads, conditional orders, injuries, recovery | Reproducible combat; counterplay; persistent injuries; retreat/capture/death outcomes |
+| M2 | Relationships, parentage, genetics, education, mortality, succession, archive | **Current status:** Accepted by the director on 2026-12-01 and merged to `main` as `4641804`. **Acceptance conditions:** Satisfied, including M0/M1 regression and migrations, independent QA, production Chromium smoke, three-generation headless report, archive recovery/export checks, and director review. Explicit birth commands defer fertility to M5; no eligible heir returns to observer mode. See `docs/M2_DESIGN.md#acceptance-boundary` and `docs/M2_TEST_PLAN.md`. M3 has since been accepted; M4 design is under review. |
+| M3 | Eight-province map, settlements, clans, offices, economy, contracts, diplomacy | Accepted by the director after integration and browser playtest; see `ROADMAP.md` and `docs/M3_TEST_PLAN.md`. |
+| M4 | Combat basics, duels/squads, conditional orders, injuries and recovery | Development authorized; shared-contract freeze review and implementation evidence pending. See [COMBAT_DESIGN.md](COMBAT_DESIGN.md) and [M4_TEST_PLAN.md](docs/M4_TEST_PLAN.md). |
 | M5 | Integrated playable miniature world, responsive UI, history, sandbox settings | Manual three-generation campaign; multiple seeds; save/load and mobile validation |
 | M6 | Modular institutions, village founding, nations, war, expanded research and economy | Emergent political change; war costs and peace; knowledge invention and loss |
 | M7 | Ruins, artifacts, creatures, contracts, spiritual realms and rare breakthroughs | Persistent provenance and autonomous supernatural actors; bounded power escalation |
@@ -405,7 +405,7 @@ These are not contradictions of the approved design. Resolve during the relevant
 | Genetics | Polygenic plus special bloodlines; exact probabilities and awakening rules open | M2 |
 | Succession | Eligible legacy characters approved; voluntary retirement and no-heir fallback proposed | M2 |
 | Balance | Population, lifespan, power ranks, training and resource rates provisional | M1–M5 |
-| Combat | Round mechanics, energy costs, morale and tactical thresholds provisional | M4 |
+| Combat | M4 round, energy, command, injury and budget contract in [COMBAT_DESIGN.md](COMBAT_DESIGN.md) | Development authorized; shared contract frozen 2026-12-05; implementation pending |
 | World scale | MVP and full-world counts are targets, not measured capacity | M3–M5 |
 | Performance | 200 ms monthly tick and 30 s prehistory targets unbenchmarked | M0–M5 |
 | Historical fast mode | Approximation policy and replay compatibility need validation | M5–M8 |

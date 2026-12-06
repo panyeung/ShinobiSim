@@ -183,3 +183,121 @@ Strict M3 command payloads are: `start_travel{actingCharacterId,contractId}`; `c
 `src/simulation/core/commands.ts` exports these payloads through the strict `m3CommandSchema` and `M3PublicCommand` type, separate from the schema-4 command union. `commandFingerprint` accepts both versions and retains the same intent fields. Engine dispatch, rejection handling and archive-backed counter enforcement remain unwired.
 
 The selected new-world office/roster IDs and complete holder templates are recorded in versioned content and independently reviewed; wiring them into world creation remains shared-owner work. The later-birth office/clan inheritance rule is selected and specified above. The M2 migration office mapping remains transaction-time stable character-ID to office-ID assignment; it does not use the birth-membership rule.
+
+## M4 schema 6 shared contract (frozen 2026-12-05; implementation pending)
+
+M4 uses engine `0.6.0`, world schema `6`, event format `4`, durable header/history format `3`, and keeps portable outer format `1` and the 8 MiB export refusal. The schema-4 M2 and schema-5 M3 validators remain separate and unchanged. Every M4 world, including a fresh world, has exactly one v4 `world_upgraded` marker after the complete frozen M3 archive-event union (format-less, formats 1, 2 and 3) and before all other v4 events. `worldUpgradedSequence` in state, durable header and portable history pins the marker's positive sequence. The complete available archive must contain exactly one `world_upgraded` at that sequence; no v4 event may precede it, and all later events are v4. The rolling `state.events` window validates only its retained sequence range against this boundary and does not require the marker to remain in the window. M4 rejects a missing, duplicate, misplaced or wrong-version marker in complete history. Source M3 events remain byte-identical. `sourceHistoryDigest` is lowercase SHA-256 hex over canonical JSON `{archiveFloorSequence,legacyEventsUnavailable,events}` for the validated available range only; it does not claim unavailable history before the floor. `migrationId` is lowercase SHA-256 hex over canonical JSON `[sourceWorldId,sourceArchiveFloorSequence,sourceLegacyEventsUnavailable,sourceHistoryDigest,targetContentHash]`, exactly 64 lowercase hex characters. A migrated target uses `targetOrigin='migrated:'+migrationId`; a fresh target uses `targetOrigin='new'`. The target `worldId` is `deriveStableId('world', canonicalJson([M4_ENGINE_VERSION, M4_SCHEMA_VERSION, targetContent.hash, seed, targetOrigin]))`. Repeated identical inputs are idempotent; changed source range or target content conflicts. Fresh M4 creation uses a private M3 bootstrap: `sourceWorldId`, source floor/unavailable count and `sourceHistoryDigest` are computed from that ephemeral bootstrap's available M3 archive range; `migrationId` is computed by the same formula but is not included in fresh `origin`, which remains exactly `new`. The intermediate schema-5 state is never exposed to commands, workers, UI, or persistence.
+
+The schema-6 state is the validated M3 world shape plus the following fields and version changes:
+
+| Field | Schema bound | Invariant |
+|---|---|---|
+| `healthByCharacterId` | exactly one entry for every character record | Key equals `HealthState.characterId`; includes living and deceased characters. Every reference resolves; captor and captive differ. |
+| `worldUpgradedSequence` | positive safe integer | Pins the sole `world_upgraded` sequence in complete durable/portable history; the rolling state event window may no longer contain that event. |
+| M4 office/delegation permission validation | closed union `account.spend:<settlementId> \| contract.issue:<settlementId> \| combat.command:<provinceId>`; sorted, unique, max 2 per delegation | M4 office combat permission is derived from its pinned `officeId → combatProvinceId` authority map; each delegation must be a subset of its source office's permissions, and every delegated `combat.command:<provinceId>` must equal that office's mapped province. The schema-6 validator receives the pinned map explicitly. M2/M3 permission schemas remain unchanged. |
+| `currentMonthEventCount` | integer `0..1,200` | Equals the number of retained events whose month equals `clock.monthIndex`; M4 rolling event window is at most 1,200. |
+| `currentMonthCommandExecutionIds` | sorted unique, max 64 | Rebuilt from event groups across v3 and v4; includes public combat/escape/release commands and the month's advance execution. |
+| `currentMonthCombatEncounterCount` | integer `0..1` | Equals current-month `combat_encounter_started` events and resets only on advance. |
+| `eventSequence` / `events` | existing safe sequence bounds / max 1,200 retained | Frozen M3 archive-event prefix and v4 suffix are contiguous and validated with their version-specific schemas. |
+| `character.deathCause` | `null | 'age' | 'combat'` | M4 v4 `character_died` agrees with the character record. M2/M3 still accept only their frozen `null | 'age'` schema. |
+
+```ts
+type InjuryArea = 'head' | 'torso' | 'arm' | 'leg';
+type Injury = { area: InjuryArea; level: 1 | 2 | 3; remainingRecoveryMonths: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 };
+type Captivity = { captorCharacterId: ActorId; capturedMonthIndex: number };
+type HealthState = {
+  characterId: ActorId;
+  vitality: number; // integer 0..1000
+  energy: number; // integer 0..1000
+  injuries: Injury[]; // max 4, unique by area, sorted by area ID
+  captivity: Captivity | null;
+  lastEscapeAttemptMonthIndex: number | null;
+  lastCaptivityExitMonthIndex: number | null;
+};
+```
+
+Non-null month indices are integers from zero through the current month. Active `captivity.capturedMonthIndex` must be greater than `(lastCaptivityExitMonthIndex ?? -1)`. An active captor is alive, not captured, and differs from the captive; capture-time province is validated from encounter facts, not inferred from a later location. For `combat_injury_applied`, `recoveryMonths` is exactly 2/4/8 for injury level 1/2/3; later `remainingRecoveryMonths` decrements independently. Deceased characters have vitality/energy zero, no active captivity, and no current injuries. Health-derived attribute penalties never write to the base character attributes. Initial upgraded living characters receive vitality/energy 1000; deceased characters receive zero; other health fields initialize empty/null. `healthByCharacterId` is state owned by `src/simulation/health/`; only the engine commits health operations with character, contract, politics, and event changes.
+
+### M4 commands
+
+Every M4 command retains the existing strict command envelope `{commandId,actorId,expectedRevision,kind,payload}`; `worldId` remains in the worker operation that selects the loaded world, not in the command. Schema-4/5 command schemas and fingerprints remain frozen. The M4 schema adds these strict payloads:
+
+| Kind | Payload | Authorization / result |
+|---|---|---|
+| `start_combat` | `{arenaId, mode, objective, allyIds, opponentIds, ordersByCharacterId, interruptionPolicy:'none'|'important-events'}`. `mode` is `sparring|hostile`; objective is exactly `{kind:'defeat'}` or `{kind:'escape'|'capture'|'protect',characterId}`; team ID arrays are unique, stable-ID sorted, 1–3 each and mutually disjoint; each supplied rule list has 1–8 closed-schema rules and ends in unconditional `guard`. | Envelope `actorId` is the living controlled character and appears in allies. Arena province must equal every participant's current province. Opponent strategies are content-defined. Orders may cover the controlled character; overriding a teammate requires current `combat.command:<provinceId>`. At most one encounter per month. Rejection leaves state, RNG, counters, archive and revision unchanged. |
+| `attempt_escape` | `{captiveCharacterId}` | Envelope `actorId` must equal the living captive and current controller; current captivity must exist. One attempt result per captive per month. |
+| `release_captive` | `{captiveCharacterId}` | Living controlled envelope actor is required and must share the captive's current province, and must be the active captor or hold current `combat.command:<provinceId>`. Releases exactly one captive per command. |
+
+Rule conditions are closed values `energy_below{thresholdBP}`, `vitality_below{thresholdBP}`, `ally_incapacitated`, `target_exposed`, `exit_open`, and `always`; thresholds are integers `0..10,000`. Actions use the closed R2 action and technique IDs; arbitrary scripts/strings are rejected. Each order list is bounded to eight. `OFFICE_PERMISSION_DENIED`, `INVALID_COMMAND`, `INVALID_STATE`, `MONTH_EVENT_BUDGET_EXCEEDED`, and the existing execution/revision rejections remain atomic; M4-only rejection literals are defined alongside the M4 command union before implementation, without widening M3's union.
+
+`M4CommandResult` is the strict union: applied `{status:'applied',commandId,revision,duplicate:false,events}`, duplicate `{status:'duplicate',commandId,revision,duplicate:true}`, rejected `{status:'rejected',commandId,revision,code,message}`, or interrupted `{status:'interrupted',commandId,revision,duplicate:false,events,pauseReason,eventId}`. `pauseReason` is `CONTROLLED_CHARACTER_DIED|FOCUSED_CHARACTER_DIED`. The engine first commits the complete command transaction; for `start_combat`, interruption occurs only when payload `interruptionPolicy` is `important-events`; a dead controlled character takes precedence over a dead focused character, and the matching `character_died` event ID is returned. With `none`, the committed result is applied. Duplicate retries return the duplicate shape and never recommit. Reject outcomes never carry a partial revision or event list. The M4 worker protocol and UI preserve this result instead of coercing it to the M3 command union.
+
+### M4 event envelope and payload registry
+
+Every new event has `eventFormatVersion:4`, contiguous event ID/sequence, current `monthIndex`, closed `type`, canonical sorted `EntityRef[]` participants (max 32), causal event IDs (max 64), objective visibility, one budget class, nullable command execution ID, and a strict variant payload. Full canonical UTF-8 JSON is limited to 4,096 bytes. Existing M3 payloads are revalidated by the versioned M4 variant schema without mutation; `delegation_granted.permissions` and `delegation_revoked.permissions` additionally accept the M4 scoped permission union, sorted/unique/max two, and must map to the office settlement's P1–P6 province. v4 `character_died.cause` is `age|combat`; all other M3 payload fields and budget classes stay unchanged. M2/M3 readers reject v4 and `cause:'combat'`.
+
+| New v4 variant | Strict payload | Budget class | Additional invariant |
+|---|---|---|---|
+| `world_upgraded` | `{sourceWorldId,sourceEngineVersion:'0.5.0',sourceSchemaVersion:5,sourceArchiveFloorSequence,sourceLegacyEventsUnavailable,sourceHistoryDigest,targetEngineVersion:'0.6.0',targetSchemaVersion:6,targetOrigin,targetContentVersion,targetContentHash,migrationId}` | `migration` | Exactly one in every M4 world; first v4 event; migrationId is 64 lowercase hex and targetOrigin is `new` or `migrated:<migrationId>`; digest covers available range and pinned floor/unavailable count; marker identity matches durable header. |
+| `combat_encounter_started` | `{encounterId,provinceId,arenaId,mode,objectiveKind,objectiveCharacterId,allyIds,opponentIds,initialDistance}` | `combat` | Team arrays each contain 1–3 unique stable IDs and are disjoint; province equals arena and all member locations; target ID is null only for defeat, otherwise it is in participants and equals command objective. |
+| `combat_round_resolved` | `{encounterId,roundIndex,actions[]}` | `combat` | Rounds are contiguous 1–8; 1–6 actions; each has actor, nullable target, action/technique IDs, nullable hit, damage 0–250, energyAfter 0–1000, nullable targetVitalityAfter (non-null only for assist), and nullable distanceAfter (non-null only for advance, equal to the updated actor-target pair distance; null for all other actions). |
+| `combat_injury_applied` | `{encounterId,characterId,area,level,recoveryMonths,cumulativeDamage}` | `combat` | One per injured participant per encounter; same-area state merges by max level and recovery duration; recoveryMonths is exactly 2/4/8 for level 1/2/3. |
+| `combat_capture_created` | `{encounterId,provinceId,captorCharacterId,captiveCharacterId,capturedMonthIndex}` | `combat` | Province equals started event; both characters were there at capture; captive cannot be captured twice in one encounter or twice in one month after exit. |
+| `combat_encounter_resolved` | `{encounterId,roundCount,outcome,objectiveKind,objectiveCharacterId,escapedCharacterIds,capturedCharacterIds,deadCharacterIds}` | `combat` | `roundCount` is 1–8; outcome is `objective_succeeded|objective_failed|stalemate`; three sorted result lists are mutually exclusive; released captives remain in captured list and never re-enter. |
+| `injury_recovered` | `{characterId,changes:[{area,remainingRecoveryMonths}]}` | `health_monthly` | 1–4 sorted unique areas; each value is integer 0–7, zero means removed; only injury changes emit this event. |
+| `captive_escape_succeeded` / `captive_escape_failed` | `{captiveCharacterId,captorCharacterId,attemptKind,chanceBP,rollBP,attemptMonthIndex}` | `captivity` | Captor is non-null and resolvable historically; attempt kind `player|npc`; zero guards means chance 10000 and null roll. |
+| `captive_released` | `{captiveCharacterId,captorCharacterId,reason,releaseMonthIndex}` | `captivity` | Reason `captor_died|captor_captured|authorized_command`; captor may be historically dead. |
+
+All month fields in event payloads equal their envelope month and are not future-dated. Participant refs must match payload IDs. The complete M4 union contains all frozen M3 event variants with the same strict payloads/classes, the listed v4 variants, and the v4 death variant. No unlisted variant or budget class is accepted.
+
+### M4 budgets and durable history
+
+M4 does not modify `m3Budget.ts`; it introduces M4-only caps and the following monthly class matrix. Producer-to-class mapping is strict: the upgrade marker is `migration`; each `start_combat` command emits encounter events as `combat` and any death cascade retains `inherited_pipeline`, `politics_monthly`, `contract_monthly` and `captivity` as applicable; player `attempt_escape` and `release_captive` events are `captivity` but their command IDs consume public execution slots; NPC escape results are `captivity`; injury recovery is `health_monthly`; ordinary public commands retain their M3 class. One command group may therefore carry multiple classes, and every event is charged exactly once to its own class.
+
+| Class / source | Monthly cap |
+|---|---:|
+| `inherited_pipeline` | 322 |
+| `economy_monthly` | 6 |
+| `contract_monthly` | 240 |
+| `politics_monthly` | 77 |
+| `public_command` | 315 without encounter; at most 310 in encounter month |
+| `combat` | 22; one encounter |
+| `captivity` | 128 (64 escape outcomes + 64 releases) |
+| `health_monthly` | 64 |
+| total hard ceiling / event window / current-month count | 1,200 |
+
+The conservative encounter-month envelope is 1,169 (`322+6+240+77+310+22+128+64`); no-encounter arithmetic envelope is 1,152; independently summed class caps are 1,174. These are guard ceilings, not claims all maxima are jointly reachable. A `start_combat` command group may emit at most 266 events including shared death cascades (`22 combat + 7 inherited + 77 politics + 96 contracts + 64 captivity`); it consumes one of 63 non-advance execution slots. Every emitted event still counts against its own class. Any per-class, total, command, monthly encounter, or archive limit failure rejects the entire staged operation. Events from a battle death keep the M3 class and linked contract ID.
+
+The durable M4 header and portable-history inner format are version 3. Their strict records are:
+
+```ts
+type Sha256Hex = string; // exactly 64 lowercase hexadecimal characters
+type PrefixedSha256 = `sha256:${Sha256Hex}`;
+type M4BudgetClass = 'initialization' | 'migration' | 'inherited_pipeline' | 'economy_monthly' | 'contract_monthly' | 'politics_monthly' | 'public_command' | 'combat' | 'captivity' | 'health_monthly';
+type M4DurableHeaderV3 = {
+  worldId: WorldId; formatVersion: 3; engineVersion: '0.6.0'; schemaVersion: 6;
+  hashAlgorithm: 'canonical-json-sha256-v1';
+  seed: string; revision: number; origin: 'new' | `migrated:${Sha256Hex}`;
+  contentVersion: 'shinobi-m4@1.0.0'; contentHash: PrefixedSha256;
+  sourceWorldId: WorldId; sourceArchiveFloorSequence: number; sourceLegacyEventsUnavailable: number;
+  sourceHistoryDigest: Sha256Hex; migrationId: Sha256Hex; worldUpgradedEventId: EventId; worldUpgradedSequence: number;
+  archiveFloorSequence: number; headSequence: number; legacyEventsUnavailable: number;
+  contractFactsStartSequence: number; currentMonthIndex: number;
+  currentMonthEventCount: number; currentMonthBirthCount: number;
+  currentMonthCommandExecutionIds: string[]; currentMonthCombatEncounterCount: 0 | 1;
+  currentMonthBudgetCounts: Record<M4BudgetClass, number>; checksum: PrefixedSha256;
+};
+type M4PortableHistoryV3 = {
+  formatVersion: 3; worldId: WorldId; hashAlgorithm: 'canonical-json-sha256-v1'; sourceWorldId: WorldId;
+  sourceArchiveFloorSequence: number; sourceLegacyEventsUnavailable: number;
+  sourceHistoryDigest: Sha256Hex; migrationId: Sha256Hex; worldUpgradedEventId: EventId; worldUpgradedSequence: number;
+  archiveFloorSequence: number; headSequence: number; legacyEventsUnavailable: number;
+  contractFactsStartSequence: number; events: M4ArchiveEvent[]; checksum: PrefixedSha256;
+};
+```
+
+All numeric fields are non-negative safe integers except floors, `contractFactsStartSequence`, and `worldUpgradedSequence`, which are positive; `worldUpgradedSequence <= headSequence`; `seed` is a non-empty string of 1–128 code units. `sourceArchiveFloorSequence <= archiveFloorSequence <= headSequence + 1`; `sourceLegacyEventsUnavailable = sourceArchiveFloorSequence - 1`, and target `legacyEventsUnavailable = archiveFloorSequence - 1`. Event sequences are contiguous from `archiveFloorSequence` through `headSequence`; execution IDs are sorted, unique and at most 64. `worldUpgradedEventId` equals the event ID at `worldUpgradedSequence`; the complete available history contains exactly one such event there. Header, history, marker, state boundary, origin, world ID and content manifest metadata must agree exactly. Each checksum covers every preceding field using the pinned `hashAlgorithm`. Portable outer format 1 is dispatched first; `state.schemaVersion=5` requires nested history format 2 and the frozen M3 reader, while `state.schemaVersion=6` requires nested history format 3 and the M4 reader. The M3 reader explicitly rejects schema 6/history 3 and remains unchanged. The portable outer envelope carries the version-matched state, target content hash and checksummed history. Compaction preserves the complete available M3 archive-event range plus M4 event order; it never rewrites or truncates source M3 history. Portable exports over 8 MiB fail with `EXPORT_TOO_LARGE` and leave the source intact. On load/import, execution groups, class counts, encounter count, event count, injury/captivity projection and migration identity are recomputed from validated available history and compared with state/header counters. A source with unavailable events before its declared floor is not treated as complete; the marker records that gap and migration does not infer missing events.
+
+M4 content is a new `shinobi-m4` pack version `1.0.0`; existing `shinobi-m3` definitions and their hashes are unchanged. Each `m4_arena` is the strict record `{arenaId,provinceId,initialDistance,exits,hitModifierBP}`; `exits` has 1–4 unique `{exitId,open}` records. It defines exactly eight arenas `shinobi-m4:arena-p1`..`arena-p8`, one per approved province: P1=`shinobi-m1:location-hidden-leaf`, P2=`shinobi-m1:location-river-crossing`, P3=`shinobi-m1:location-training-ground`, and P4–P8=`shinobi-m3:province-p4`..`province-p8`. Initial content sets `initialDistance:'middle'`, `exits:[{exitId:'main',open:true}]`, and `hitModifierBP:0` for each. Its other closed definition kinds are `m4_technique` (`allowedDistances` is a non-empty unique subset of `close|middle|far`; `energyCost:0..1000`; `skillId`; `hitModifierBP:-10000..10000`; `damageType:blunt|cutting|piercing`; `injuryArea`; `targetRuleId:hostile_living|hostile_incapacitated|ally_incapacitated|self|none`; sorted unique `counterTechniqueIds`), `m4_combat_strategy` (the same bounded `CombatOrderRule[]` as commands), and `m4_office_authority` (`officeId`, `combatProvinceId`). Exactly six authority overlays map S1–S6 offices to P1–P6 and must satisfy `combatProvinceId ===` the pinned province of that office's M3 settlement; this equality is validated when binding M4 content. The overlay derives `combat.command:<provinceId>` without changing M3 office permission fields. Arena IDs, content IDs and references resolve within the pinned M4 manifest; changes to any M4 pack definition change `content.hash` and world identity. `start_combat` rejects unless every participant's current location equals the selected arena province.
+
+OpenCode2 independently reviewed the shared contract on 2026-12-05 and found no blocker in the frozen M3 prefix/M4 suffix gate, target identity and origin, floor-aware digest, v4 command/result contract, format-3 records, province authority mapping, or 1,169/1,200 budget envelope. This freezes the schema contract only; it does not claim executable schemas, real producer reachability, persistence integration, worst-case 8 MiB behavior, or runtime acceptance. Those remain implementation and playtest gates in `docs/M4_TEST_PLAN.md`.

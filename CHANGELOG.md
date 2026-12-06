@@ -1,5 +1,11 @@
 # Changelog
 
+## M4 开发授权（2026-12-05）
+
+- 新增有界单挑/小队战斗、条件命令、伤势、恢复、俘获和死亡的设计与验收提案。
+- 冻结共享状态/事件字段、v3/v4 历史门控、省级委托权限、死亡级联、月度预算类与验收边界；没有修改运行时 schema 或内容注册表。
+- 总监已授权 M4 开发；OpenCode2 于 2026-12-05 独立复核并通过共享契约。合法状态下的实际最大 producer 组合、持久化往返、8 MiB 最坏包和浏览器试玩仍待实现验收；目前没有 M4 运行时实现或测试证据。
+
 ## M0 foundation (accepted 2026-11-28; unreleased)
 
 - Added strict TypeScript/Vite project, Vitest suite and ESLint gate.
