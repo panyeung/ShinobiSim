@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "smoke:headless": "tsx tools/headless-smoke.ts",
     "smoke:browser": "npm run build && node tools/browser-smoke.mjs",
+    "smoke:m4": "npm run build && tsx tools/m4-browser-smoke.mts",
     "baseline:m1": "tsx tools/m1-performance-baseline.ts",
     "baseline:m2": "tsx tools/m2-performance-baseline.ts",
     "report:m1:npc": "tsx tools/m1-npc-distribution.ts",

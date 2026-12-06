@@ -1,0 +1,1076 @@
+{
+  "samplePlan": "10 fixed world seeds x 1000 matches for each 1v1 and 3v3; 250 per objective; hostile basic aggressor policy except objective-specific order examples",
+  "createdAtUtc": "2026-12-06T23:39:23.191Z",
+  "samples": [
+    {
+      "seed": "m4-balance-fixed-0",
+      "lowRoster": [
+        "character_16e32551ee67",
+        "character_72da56c9cffd",
+        "character_efea55b34846"
+      ],
+      "highRoster": [
+        "character_025b22bc455c",
+        "character_b50558701358",
+        "character_5c2fd3396869"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 273,
+          "highWins": 48,
+          "stalemates": 679,
+          "lowWinRateAmongDecisions": 0.8505,
+          "lowWinRateWilson95": [
+            0.8073,
+            0.8853
+          ],
+          "meanRounds": 6.242,
+          "eightRoundRate": 0.742,
+          "injuriesPerMatch": 1.489,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 677.6,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0201,
+          "objectives": {
+            "defeat": {
+              "lowWins": 11,
+              "highWins": 29,
+              "stalemates": 210,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 12,
+              "highWins": 0,
+              "stalemates": 238,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 19,
+              "stalemates": 231,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.117,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1583.8,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0079,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-1",
+      "lowRoster": [
+        "character_58d223c1e943",
+        "character_e2d1b46635b7",
+        "character_9cb36a30fcff"
+      ],
+      "highRoster": [
+        "character_e1e5e9631952",
+        "character_7c738b4e90cc",
+        "character_86e5d7cf23c1"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 251,
+          "highWins": 259,
+          "stalemates": 490,
+          "lowWinRateAmongDecisions": 0.4922,
+          "lowWinRateWilson95": [
+            0.449,
+            0.5354
+          ],
+          "meanRounds": 6.17,
+          "eightRoundRate": 0.67,
+          "injuriesPerMatch": 1.468,
+          "capturesPerMatch": 0.036,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 657.1,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0209,
+          "objectives": {
+            "defeat": {
+              "lowWins": 1,
+              "highWins": 113,
+              "stalemates": 136,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 36,
+              "stalemates": 214,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 110,
+              "stalemates": 140,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 2.943,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1829.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0079,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-2",
+      "lowRoster": [
+        "character_5bf8c0d872ea",
+        "character_bdbb6bcee93f",
+        "character_5a4685e884f6"
+      ],
+      "highRoster": [
+        "character_e347a9f73bec",
+        "character_561e71495c6c",
+        "character_f9347af85c5d"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 1.444,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 672.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.02,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 2.817,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1612.8,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0077,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-3",
+      "lowRoster": [
+        "character_d1c64c94cade",
+        "character_9bc78ceaee95",
+        "character_3ec50f278404"
+      ],
+      "highRoster": [
+        "character_f89d2f9c0fcb",
+        "character_1cad03e4612e",
+        "character_8f19320c483e"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 257,
+          "stalemates": 493,
+          "lowWinRateAmongDecisions": 0.4931,
+          "lowWinRateWilson95": [
+            0.4498,
+            0.5365
+          ],
+          "meanRounds": 6.169,
+          "eightRoundRate": 0.669,
+          "injuriesPerMatch": 1.376,
+          "capturesPerMatch": 0.046,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 637.1,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0209,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 105,
+              "stalemates": 145,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 46,
+              "stalemates": 204,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 106,
+              "stalemates": 144,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 30,
+          "stalemates": 720,
+          "lowWinRateAmongDecisions": 0.8929,
+          "lowWinRateWilson95": [
+            0.8512,
+            0.9239
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.11,
+          "capturesPerMatch": 0.007,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1773,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0082,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 9,
+              "stalemates": 241,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 7,
+              "stalemates": 243,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 14,
+              "stalemates": 236,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-4",
+      "lowRoster": [
+        "character_491e2cae2e09",
+        "character_67da1c8c0a8e",
+        "character_83c8bb991280"
+      ],
+      "highRoster": [
+        "character_3ec1042a5fb9",
+        "character_f1383e5d28da",
+        "character_ec6125911037"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 257,
+          "highWins": 175,
+          "stalemates": 568,
+          "lowWinRateAmongDecisions": 0.5949,
+          "lowWinRateWilson95": [
+            0.548,
+            0.6402
+          ],
+          "meanRounds": 6.204,
+          "eightRoundRate": 0.704,
+          "injuriesPerMatch": 1.492,
+          "capturesPerMatch": 0.024,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 653.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0206,
+          "objectives": {
+            "defeat": {
+              "lowWins": 1,
+              "highWins": 76,
+              "stalemates": 173,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 6,
+              "highWins": 24,
+              "stalemates": 220,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 75,
+              "stalemates": 175,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.076,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1787.7,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0081,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-5",
+      "lowRoster": [
+        "character_b8a7926769d8",
+        "character_47c39b0ecf31",
+        "character_5a96557cf7cd"
+      ],
+      "highRoster": [
+        "character_65f59a479b7c",
+        "character_a860b498c0fc",
+        "character_198b540d3b2c"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 254,
+          "highWins": 45,
+          "stalemates": 701,
+          "lowWinRateAmongDecisions": 0.8495,
+          "lowWinRateWilson95": [
+            0.8046,
+            0.8856
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 1.484,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 670.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0201,
+          "objectives": {
+            "defeat": {
+              "lowWins": 1,
+              "highWins": 27,
+              "stalemates": 222,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 3,
+              "highWins": 0,
+              "stalemates": 247,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 18,
+              "stalemates": 232,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.092,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1580.8,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0079,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-6",
+      "lowRoster": [
+        "character_1974378cd7ed",
+        "character_8959600c1e53",
+        "character_b35390c6bbec"
+      ],
+      "highRoster": [
+        "character_2ad4ce1227f1",
+        "character_9cc874adc809",
+        "character_53616d016758"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 200,
+          "stalemates": 550,
+          "lowWinRateAmongDecisions": 0.5556,
+          "lowWinRateWilson95": [
+            0.5094,
+            0.6008
+          ],
+          "meanRounds": 6.19,
+          "eightRoundRate": 0.69,
+          "injuriesPerMatch": 1.405,
+          "capturesPerMatch": 0.033,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 638.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0207,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 87,
+              "stalemates": 163,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 33,
+              "stalemates": 217,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 80,
+              "stalemates": 170,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.122,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1577.8,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0079,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-7",
+      "lowRoster": [
+        "character_6272eed2f8f8",
+        "character_f6d14c14184b",
+        "character_0a6e592e2f3b"
+      ],
+      "highRoster": [
+        "character_9d66b2fb4fce",
+        "character_bcca22a68d47",
+        "character_d80f003cbf65"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 252,
+          "highWins": 219,
+          "stalemates": 529,
+          "lowWinRateAmongDecisions": 0.535,
+          "lowWinRateWilson95": [
+            0.4899,
+            0.5796
+          ],
+          "meanRounds": 6.174,
+          "eightRoundRate": 0.674,
+          "injuriesPerMatch": 1.474,
+          "capturesPerMatch": 0.028,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 639.6,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0208,
+          "objectives": {
+            "defeat": {
+              "lowWins": 1,
+              "highWins": 106,
+              "stalemates": 143,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 1,
+              "highWins": 28,
+              "stalemates": 221,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 85,
+              "stalemates": 165,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 7,
+          "stalemates": 743,
+          "lowWinRateAmongDecisions": 0.9728,
+          "lowWinRateWilson95": [
+            0.9449,
+            0.9867
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.024,
+          "capturesPerMatch": 0.001,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1547.3,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.008,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 3,
+              "stalemates": 247,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 1,
+              "stalemates": 249,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 3,
+              "stalemates": 247,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-8",
+      "lowRoster": [
+        "character_6a5683e0d40a",
+        "character_93c2f5ed3a80",
+        "character_b1337cefb3a0"
+      ],
+      "highRoster": [
+        "character_4febdb4b0685",
+        "character_b151336e563e",
+        "character_e885f96b85b7"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 169,
+          "stalemates": 581,
+          "lowWinRateAmongDecisions": 0.5967,
+          "lowWinRateWilson95": [
+            0.549,
+            0.6425
+          ],
+          "meanRounds": 6.192,
+          "eightRoundRate": 0.692,
+          "injuriesPerMatch": 1.415,
+          "capturesPerMatch": 0.018,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 669.8,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0206,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 75,
+              "stalemates": 175,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 18,
+              "stalemates": 232,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 76,
+              "stalemates": 174,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 4,
+          "stalemates": 746,
+          "lowWinRateAmongDecisions": 0.9843,
+          "lowWinRateWilson95": [
+            0.9602,
+            0.9939
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 3.126,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1550.1,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.008,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 4,
+              "stalemates": 246,
+              "matches": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "m4-balance-fixed-9",
+      "lowRoster": [
+        "character_a40a9f3edf68",
+        "character_f29008c1084d",
+        "character_5e74cf155b60"
+      ],
+      "highRoster": [
+        "character_c687a868092c",
+        "character_3b4b0986a563",
+        "character_f598ad927a97"
+      ],
+      "bySize": {
+        "1": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 1.456,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 661.5,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.02,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        },
+        "3": {
+          "matches": 1000,
+          "lowWins": 250,
+          "highWins": 0,
+          "stalemates": 750,
+          "lowWinRateAmongDecisions": 1,
+          "lowWinRateWilson95": [
+            0.9849,
+            1
+          ],
+          "meanRounds": 6.25,
+          "eightRoundRate": 0.75,
+          "injuriesPerMatch": 2.889,
+          "capturesPerMatch": 0,
+          "escapesPerMatch": 0.25,
+          "deathsPerMatch": 0,
+          "energySpentPerMatch": 1586.4,
+          "retreatActionsPerMatch": 0.25,
+          "retreatActionRate": 0.0079,
+          "objectives": {
+            "defeat": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "capture": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            },
+            "escape": {
+              "lowWins": 250,
+              "highWins": 0,
+              "stalemates": 0,
+              "matches": 250
+            },
+            "protect": {
+              "lowWins": 0,
+              "highWins": 0,
+              "stalemates": 250,
+              "matches": 250
+            }
+          }
+        }
+      }
+    }
+  ]
+}
