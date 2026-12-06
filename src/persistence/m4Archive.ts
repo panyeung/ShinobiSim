@@ -4,6 +4,11 @@ import { MAX_MONTH_INDEX } from '../simulation/core/clock';
 import { HASH_VERSION, canonicalJson, hashCanonical, sha256Hex } from '../simulation/core/hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from '../simulation/core/ids';
 import {
+  M4_MAX_COMBAT_COMMAND_EVENTS,
+  M4_MAX_ORDINARY_COMMAND_EVENTS,
+  M4_PUBLIC_COMMAND_EXECUTION_CAP,
+} from '../simulation/core/m4Budget';
+import {
   M3_MAX_MIGRATION_EVENTS,
   M3_MAX_MONTH_ZERO_EVENTS,
 } from '../simulation/core/m3Budget';
@@ -683,6 +688,47 @@ function requireMonthlyBudgetCaps(events: readonly M4ArchiveEvent[]): void {
   }
 }
 
+function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[]): void {
+  const months = new Map<number, Map<string, { count: number; combat: boolean; advance: boolean; captivity: boolean }>>();
+  for (const event of events) {
+    const budgetClass = 'budgetClass' in event ? event.budgetClass as M4BudgetClass : null;
+    if (budgetClass === 'initialization' && event.monthIndex !== 0) {
+      throw invalidState('M4 initialization events are only valid in month zero');
+    }
+    const executionId = 'commandExecutionId' in event ? event.commandExecutionId : null;
+    if (typeof executionId !== 'string') continue;
+    const groups = months.get(event.monthIndex) ?? new Map();
+    const group = groups.get(executionId) ?? { count: 0, combat: false, advance: false, captivity: false };
+    group.count += 1;
+    group.combat ||= budgetClass === 'combat';
+    group.advance ||= event.type === 'month_advanced'
+      || budgetClass === 'economy_monthly'
+      || budgetClass === 'health_monthly';
+    group.captivity ||= budgetClass === 'captivity';
+    groups.set(executionId, group);
+    months.set(event.monthIndex, groups);
+  }
+  for (const [monthIndex, groups] of months) {
+    if (groups.size > 64) {
+      throw invalidState(`M4 month ${monthIndex} has ${groups.size} command execution IDs; the cap is 64`);
+    }
+    const nonAdvanceCount = [...groups.values()].filter((group) => !group.advance).length;
+    const nonAdvanceCap = monthIndex === 0 ? M4_PUBLIC_COMMAND_EXECUTION_CAP : M4_PUBLIC_COMMAND_EXECUTION_CAP - 1;
+    if (nonAdvanceCount > nonAdvanceCap) {
+      throw invalidState(`M4 month ${monthIndex} has ${nonAdvanceCount} non-advance command execution IDs; the cap is ${nonAdvanceCap}`);
+    }
+    for (const [executionId, group] of groups) {
+      const cap = group.combat ? M4_MAX_COMBAT_COMMAND_EVENTS
+        : group.advance ? Number.MAX_SAFE_INTEGER
+          : group.captivity ? 1
+            : M4_MAX_ORDINARY_COMMAND_EVENTS;
+      if (group.count > cap) {
+        throw invalidState(`M4 command ${executionId} has ${group.count} events; the execution cap is ${cap}`);
+      }
+    }
+  }
+}
+
 function requireEqual(label: string, actual: unknown, expected: unknown): void {
   if (actual !== expected) {
     throw invalidState(`M4 ${label} mismatch: ${String(actual)} !== ${String(expected)}`);
@@ -804,6 +850,7 @@ export function validateM4PortableHistoryV3(
   }
   const { events, marker } = parseM4HistoryEvents(structure);
   requireMonthlyBudgetCaps(events);
+  requireExecutionBudgetCaps(events);
   if (options.header) {
     requireHeaderHistoryMatch(options.header, structure, marker);
     requireHeaderHistoryCounters(options.header, events);

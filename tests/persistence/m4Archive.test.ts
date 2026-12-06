@@ -565,11 +565,11 @@ function settlementDraft(): Record<string, unknown> {
   };
 }
 
-function publicInitializationDraft(characterId: string): Record<string, unknown> {
+function publicInitializationDraft(characterId: string, commandExecutionId = 'public-command'): Record<string, unknown> {
   return {
     type: 'character_initialized',
     budgetClass: 'public_command',
-    commandExecutionId: 'public-command',
+    commandExecutionId,
     participants: [],
     payload: {
       characterId,
@@ -1341,6 +1341,71 @@ describe('M4 health projection from validated history', () => {
 
 
 describe('M4 per-class monthly budgets and imported size limits', () => {
+  it('rejects ordinary command event groups over five across generated histories', () => {
+    fc.assert(fc.property(fc.integer({ min: 6, max: 12 }), (count) => {
+      const base = createFixture('m4-archive-command-group');
+      const characterId = base.state.characters[0]!.characterId;
+      const fixture = makeMonthFixture(
+        base,
+        1,
+        Array.from({ length: count }, () => publicInitializationDraft(characterId)),
+      );
+      const history = sealHistory(fixture.historyBody as unknown as Record<string, unknown>);
+      expect(() => validateM4PortableHistoryV3(history)).toThrow(/execution|command|budget/i);
+    }), { seed: 20261206, numRuns: 8 });
+  });
+
+  it('rejects over-cap non-advance execution IDs in historical months', () => {
+    const base = createFixture('m4-archive-historical-executions');
+    const characterId = base.state.characters[0]!.characterId;
+    const historyWithExecutionCount = (count: number) => {
+      const added = Array.from({ length: count }, (_, index) => m4ArchiveEventSchema.parse({
+        eventFormatVersion: 4,
+        id: formatSequenceId('evt', base.history.headSequence + index + 1),
+        monthIndex: 1,
+        sequence: base.history.headSequence + index + 1,
+        participants: [],
+        causalRefs: [],
+        visibility: 'objective',
+        budgetClass: 'public_command',
+        commandExecutionId: `historical-${index}`,
+        type: 'character_initialized',
+        payload: {
+          characterId,
+          templateId: 'template-foundation',
+          clanId: null,
+          officeMembershipOfficeIds: [],
+        },
+      }) as M4ArchiveEvent);
+      return sealHistory({
+        ...replaceChecksum(base.history),
+        headSequence: base.history.headSequence + added.length,
+        events: [...base.history.events, ...added],
+      } as unknown as Record<string, unknown>);
+    };
+    fc.assert(fc.property(fc.integer({ min: 64, max: 68 }), (count) => {
+      expect(() => validateM4PortableHistoryV3(historyWithExecutionCount(count)))
+        .toThrow(/execution|command|budget/i);
+    }), { seed: 20261208, numRuns: 5 });
+    for (const count of [64, 65]) {
+      expect(() => validateM4PortableHistoryV3(historyWithExecutionCount(count)))
+        .toThrow(/execution|command|budget/i);
+    }
+  });
+
+  it('rejects initialization-class events outside month zero across generated months', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 12 }), (monthIndex) => {
+      const base = createFixture('m4-archive-late-initialization');
+      const characterId = base.state.characters[0]!.characterId;
+      const history = sealHistory(makeMonthFixture(base, monthIndex, [{
+        ...publicInitializationDraft(characterId),
+        budgetClass: 'initialization',
+        commandExecutionId: null,
+      }]).historyBody as unknown as Record<string, unknown>);
+      expect(() => validateM4PortableHistoryV3(history)).toThrow(/initialization|month|budget/i);
+    }), { seed: 20261209, numRuns: 8 });
+  });
+
   it('[M4-BUDGET-CAP-01] accepts 64 health_monthly events and rejects 65', () => {
     const base = createFixture('m4-budget-health');
     const characterId = base.state.characters[0]!.characterId;
@@ -1392,21 +1457,35 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
     const characterId = base.state.characters[0]!.characterId;
     const drafts = (count: number) => [
       injuryDraft(characterId),
-      ...Array.from({ length: count }, () => publicInitializationDraft(characterId)),
+      ...Array.from({ length: count }, (_, index) => publicInitializationDraft(characterId, `public-${Math.floor(index / 5) % 62}`)),
     ];
     const plain = (count: number) =>
-      Array.from({ length: count }, () => publicInitializationDraft(characterId));
+      Array.from({ length: count }, (_, index) => publicInitializationDraft(characterId, `public-${Math.floor(index / 5)}`));
 
-    const plainBoundary = makeMonthFixture(base, 1, plain(315));
+    const plainBoundary = makeMonthFixture(base, 1, [...plain(315), ...Array.from({ length: 6 }, () => settlementDraft())]);
     const plainHistory = createM4PortableHistoryV3(plainBoundary.historyBody);
     const plainHeader = createM4DurableHeaderV3(plainBoundary.headerBody);
     expect(plainHeader.currentMonthBudgetCounts.public_command).toBe(315);
     expect(() => validateM4PortableHistoryV3(plainHistory, { header: plainHeader })).not.toThrow();
+    const overflowEvent = m4ArchiveEventSchema.parse({
+      ...publicInitializationDraft(characterId, 'public-62'),
+      eventFormatVersion: 4,
+      id: formatSequenceId('evt', plainHistory.headSequence + 1),
+      monthIndex: 1,
+      sequence: plainHistory.headSequence + 1,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+    }) as M4ArchiveEvent;
     expect(() => validateM4PortableHistoryV3(
-      sealHistory(makeMonthFixture(base, 1, plain(316)).historyBody as unknown as Record<string, unknown>),
-    )).toThrow(/public_command|class cap|budget/i);
+      sealHistory({
+        ...replaceChecksum(plainHistory),
+        headSequence: plainHistory.headSequence + 1,
+        events: [...plainHistory.events, overflowEvent],
+      } as unknown as Record<string, unknown>),
+    )).toThrow(/public_command|class cap|execution|budget/i);
 
-    const boundary = makeMonthFixture(base, 1, drafts(310), {
+    const boundary = makeMonthFixture(base, 1, [...drafts(310), ...Array.from({ length: 6 }, () => settlementDraft())], {
       [characterId]: { injuries: [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }] },
     });
     const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
@@ -1414,7 +1493,7 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
     expect(boundaryHeader.currentMonthBudgetCounts.public_command).toBe(310);
     expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
 
-    const over = makeMonthFixture(base, 1, drafts(311));
+    const over = makeMonthFixture(base, 1, [...drafts(311), ...Array.from({ length: 6 }, () => settlementDraft())]);
     expect(() => validateM4PortableHistoryV3(
       sealHistory(over.historyBody as unknown as Record<string, unknown>),
       { header: forgeHeader(over.headerBody) },
