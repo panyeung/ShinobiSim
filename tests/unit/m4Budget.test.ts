@@ -25,9 +25,6 @@ describe('M4 event budget', () => {
     ];
     expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions })).toEqual({ ok: true });
     expect(emissions).toHaveLength(1169);
-    const migrationMonth = [...emissions.slice(0, -1), item('migration', 'migration', null)];
-    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 31, emissions: migrationMonth })).toEqual({ ok: true });
-    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 32, emissions: migrationMonth })).toMatchObject({ ok: false });
     expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: [...emissions, item('health_monthly', 'advance', 'advance')] })).toMatchObject({ ok: false });
   });
 
@@ -69,15 +66,69 @@ describe('M4 event budget', () => {
     expect(checkM4EventBudget({
       monthIndex: 1,
       historyComplete: true,
-      unclassifiedLegacyEvents: 97,
-      emissions: [...migrationRows, ...monthOpen()],
+      unclassifiedLegacyEvents: 31,
+      emissions: migrationRows,
     })).toEqual({ ok: true });
     expect(checkM4EventBudget({
       monthIndex: 1,
       historyComplete: true,
-      unclassifiedLegacyEvents: 97,
-      emissions: [...migrationRows, item('migration', 'migration', null), ...monthOpen()],
+      unclassifiedLegacyEvents: 31,
+      emissions: [...migrationRows, item('migration', 'migration', null)],
     })).toMatchObject({ ok: false });
+
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 34 }),
+      fc.integer({ min: 0, max: 97 }),
+      (migrationCount, legacyCount) => {
+        expect(checkM4EventBudget({
+          monthIndex: 1,
+          historyComplete: true,
+          unclassifiedLegacyEvents: legacyCount,
+          emissions: Array.from({ length: migrationCount }, () => item('migration', 'migration', null)),
+        })).toEqual({ ok: true });
+      },
+    ), { seed: 20261207, numRuns: 100 });
+  });
+
+  it('accepts 64 total execution IDs and rejects a 65th', () => {
+    const sixtyThreePublicCommands = Array.from({ length: 315 }, (_, i) =>
+      item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`));
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: [...sixtyThreePublicCommands, ...monthOpen()],
+    })).toEqual({ ok: true });
+
+    const sixtyFourPublicCommands = Array.from({ length: 315 }, (_, i) =>
+      item('public_command', 'ordinary_command', `cmd_${i < 300 ? Math.floor(i / 5) : 60 + Math.floor((i - 300) / 4)}`));
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: [...sixtyFourPublicCommands, ...monthOpen()],
+    })).toMatchObject({ ok: false, code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED' });
+  });
+
+  it('accepts the 310 public-event combat ceiling and rejects 311', () => {
+    const combatMonth = (publicCount: number): M4BudgetEmission[] => [
+      ...monthOpen(),
+      ...Array.from({ length: publicCount }, (_, i) =>
+        item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`)),
+      item('combat', 'combat_command', 'combat'),
+    ];
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: combatMonth(310),
+    })).toEqual({ ok: true });
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: combatMonth(311),
+    })).toMatchObject({ ok: false, code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED' });
   });
 
   it('caps unclassified legacy events at the frozen M3 allowance and requires a migration marker', () => {
@@ -87,20 +138,20 @@ describe('M4 event budget', () => {
         monthIndex: 1,
         historyComplete: true,
         unclassifiedLegacyEvents: count,
-        emissions: [...migrationRows, ...monthOpen()],
+        emissions: migrationRows,
       })).toEqual({ ok: true });
     }), { seed: 20261206, numRuns: 100 });
     expect(checkM4EventBudget({
       monthIndex: 1,
       historyComplete: true,
       unclassifiedLegacyEvents: 98,
-      emissions: [item('migration', 'migration', null), ...monthOpen()],
+      emissions: [item('migration', 'migration', null)],
     })).toMatchObject({ ok: false });
     expect(checkM4EventBudget({
       monthIndex: 1,
       historyComplete: true,
       unclassifiedLegacyEvents: 97,
-      emissions: monthOpen(),
+      emissions: [],
     })).toMatchObject({ ok: false });
   });
 
