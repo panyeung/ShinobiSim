@@ -1,0 +1,456 @@
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+
+import { commandFingerprint, commandSchema, m3CommandSchema } from '../../src/simulation/core/commands';
+import { hashCanonical } from '../../src/simulation/core/hash';
+import { compareStableIds } from '../../src/simulation/core/ids';
+import {
+  M4_COMBAT_ACTION_IDS,
+  M4_MAX_COMBAT_ORDERS,
+  M4_MAX_TEAM_SIZE,
+  M4_ONLY_REJECTION_CODES,
+  attemptEscapeCommandSchema,
+  m4CommandSchema,
+  releaseCaptiveCommandSchema,
+  startCombatCommandSchema,
+  type M4CommandResult,
+  type M4PublicCommand,
+} from '../../src/simulation/core/m4Commands';
+
+type Json = Record<string, unknown>;
+
+const envelope = { commandId: 'm4-command-1', actorId: 'player_001', expectedRevision: 0 };
+const setFocusFingerprint = 'sha256:a84058e2267bbeda1dd9ed78b9061b9ef0bb3c3bd413eb9700ac56859b0e5b85';
+const focusedSetFocusFingerprint = 'sha256:be76f9ba54524e98fa35e1aa13146c99824bfd639ddeb3c652bbebb4a1dfca43';
+
+const guardFallback = {
+  condition: { kind: 'always' },
+  actionId: 'guard',
+  techniqueId: null,
+  targetId: null,
+};
+
+function startCombatPayload(overrides: Json = {}): Json {
+  return {
+    arenaId: 'shinobi-m4:arena-p1',
+    mode: 'hostile',
+    objective: { kind: 'defeat' },
+    allyIds: ['player_001'],
+    opponentIds: ['enemy_001'],
+    ordersByCharacterId: { player_001: [guardFallback] },
+    interruptionPolicy: 'none',
+    ...overrides,
+  };
+}
+
+function startCombat(overrides: Json = {}): Json {
+  return { ...envelope, kind: 'start_combat', payload: startCombatPayload(), ...overrides };
+}
+
+function attemptEscape(overrides: Json = {}): Json {
+  return {
+    commandId: 'm4-escape-1',
+    actorId: 'captive_001',
+    expectedRevision: 3,
+    kind: 'attempt_escape',
+    payload: { captiveCharacterId: 'captive_001' },
+    ...overrides,
+  };
+}
+
+function releaseCaptive(overrides: Json = {}): Json {
+  return {
+    commandId: 'm4-release-1',
+    actorId: 'player_001',
+    expectedRevision: 3,
+    kind: 'release_captive',
+    payload: { captiveCharacterId: 'captive_001' },
+    ...overrides,
+  };
+}
+
+function setDelegation(permissions: string[]): Json {
+  return {
+    ...envelope,
+    kind: 'set_delegation',
+    payload: {
+      actingCharacterId: 'character_001',
+      officeId: 'office_001',
+      delegateId: 'character_002',
+      permissions,
+      expiresMonthIndex: 5,
+    },
+  };
+}
+
+const m3Commands: Json[] = [
+  { ...envelope, kind: 'start_travel', payload: { actingCharacterId: 'character_001', contractId: 'contract_001' } },
+  { ...envelope, kind: 'create_contract', payload: {
+    actingCharacterId: 'character_001', issuerAccountId: 'account_001',
+    objective: { kind: 'reach_province', targetProvinceId: 'province_001' },
+    deadlineMonthIndex: 12, rewardResourceId: 'shinobi-m3:resource-food', rewardQuantity: 5,
+  } },
+  { ...envelope, kind: 'create_contract', payload: {
+    actingCharacterId: 'character_001', issuerAccountId: 'account_001',
+    objective: { kind: 'deliver_resource', resourceId: 'shinobi-m3:resource-food', quantity: 5, destinationAccountId: 'account_002' },
+    deadlineMonthIndex: 12, rewardResourceId: 'shinobi-m3:resource-currency', rewardQuantity: 2,
+  } },
+  { ...envelope, kind: 'accept_contract', payload: { actingCharacterId: 'character_001', contractId: 'contract_001' } },
+  { ...envelope, kind: 'transfer_resources', payload: {
+    actingCharacterId: 'character_001', sourceAccountId: 'account_001', destinationAccountId: 'account_002',
+    resourceId: 'shinobi-m3:resource-food', quantity: 5,
+  } },
+  { ...envelope, kind: 'transfer_resources', payload: {
+    actingCharacterId: 'character_001', sourceAccountId: 'account_001', destinationAccountId: 'account_002',
+    resourceId: 'shinobi-m3:resource-food', quantity: 5, contractId: 'contract_001', deliveryId: 'delivery_001',
+  } },
+  { ...envelope, kind: 'cancel_contract', payload: { actingCharacterId: 'character_001', contractId: 'contract_001' } },
+  setDelegation(['account.spend:shinobi-m3:settlement-s1']),
+  { ...envelope, kind: 'revoke_delegation', payload: { actingCharacterId: 'character_001', delegationId: 'delegation_001' } },
+];
+
+describe('M4 public command schemas', () => {
+  it('accepts every frozen M3 public command shape unchanged', () => {
+    for (const command of m3Commands) {
+      const m4 = m4CommandSchema.safeParse(command);
+      const m3 = m3CommandSchema.safeParse(command);
+      expect(m3.success).toBe(true);
+      expect(m4.success).toBe(true);
+      expect(m4.success && m4.data).toEqual(m3.success && m3.data);
+    }
+  });
+
+  it('widens only the delegation permission union for M4', () => {
+    const combatOnly = setDelegation(['combat.command:shinobi-m3:province-p1']);
+    const m4Only = setDelegation([
+      'account.spend:shinobi-m3:settlement-s1',
+      'combat.command:shinobi-m3:province-p1',
+    ]);
+    expect(m4CommandSchema.safeParse(combatOnly).success).toBe(true);
+    expect(m4CommandSchema.safeParse(m4Only).success).toBe(true);
+    expect(m3CommandSchema.safeParse(combatOnly).success).toBe(false);
+    expect(m3CommandSchema.safeParse(m4Only).success).toBe(false);
+
+    expect(m4CommandSchema.safeParse(setDelegation([
+      'account.spend:shinobi-m3:settlement-s1',
+      'combat.command:shinobi-m3:province-p1',
+      'contract.issue:shinobi-m3:settlement-s1',
+    ])).success).toBe(false);
+    expect(m4CommandSchema.safeParse(setDelegation([
+      'combat.command:shinobi-m3:province-p1',
+      'account.spend:shinobi-m3:settlement-s1',
+    ])).success).toBe(false);
+    expect(m4CommandSchema.safeParse(setDelegation([
+      'account.spend:shinobi-m3:settlement-s1',
+      'account.spend:shinobi-m3:settlement-s1',
+    ])).success).toBe(false);
+    expect(m4CommandSchema.safeParse(setDelegation(['trade.route:shinobi-m3:province-p1'])).success).toBe(false);
+  });
+
+  it('accepts exact start_combat forms for every objective, mode and team size', () => {
+    const squad = startCombat({ payload: startCombatPayload({
+      allyIds: ['character_001', 'character_002', 'player_001'],
+      opponentIds: ['enemy_001', 'enemy_002', 'enemy_003'],
+      ordersByCharacterId: {
+        character_002: [{ condition: { kind: 'energy_below', thresholdBP: 5000 }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic', targetId: 'enemy_001' }, guardFallback],
+        player_001: [{ condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'feint', techniqueId: null, targetId: 'enemy_002' }, guardFallback],
+      },
+    }) });
+    const cases: Json[] = [
+      startCombat(),
+      squad,
+      startCombat({ payload: startCombatPayload({ mode: 'sparring' }) }),
+      startCombat({ payload: startCombatPayload({ objective: { kind: 'escape', characterId: 'player_001' } }) }),
+      startCombat({ payload: startCombatPayload({ objective: { kind: 'capture', characterId: 'enemy_001' } }) }),
+      startCombat({ payload: startCombatPayload({ objective: { kind: 'protect', characterId: 'player_001' } }) }),
+      startCombat({ payload: startCombatPayload({
+        ordersByCharacterId: {},
+        interruptionPolicy: 'important-events',
+      }) }),
+      startCombat({ payload: startCombatPayload({
+        ordersByCharacterId: { player_001: [
+          { condition: { kind: 'energy_below', thresholdBP: 10_000 }, actionId: 'advance', techniqueId: null, targetId: 'enemy_001' },
+          { condition: { kind: 'vitality_below', thresholdBP: 0 }, actionId: 'assist', techniqueId: null, targetId: 'character_001' },
+          { condition: { kind: 'ally_incapacitated' }, actionId: 'restrain', techniqueId: null, targetId: 'enemy_001' },
+          { condition: { kind: 'target_exposed' }, actionId: 'finish', techniqueId: null, targetId: 'enemy_001' },
+          { condition: { kind: 'exit_open' }, actionId: 'retreat', techniqueId: null, targetId: null },
+          { condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic', targetId: 'enemy_001' },
+          { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null, targetId: null },
+          guardFallback,
+        ] },
+      }) }),
+    ];
+    for (const command of cases) {
+      expect(m4CommandSchema.safeParse(command).success).toBe(true);
+      expect(m4CommandSchema.parse(command)).toEqual(command);
+    }
+  });
+
+  it('rejects malformed start_combat envelopes, teams and objectives', () => {
+    const reject = (command: Json) => expect(startCombatCommandSchema.safeParse(command).success).toBe(false);
+
+    reject(startCombat({ extra: true }));
+    reject({ ...startCombat(), payload: undefined });
+    reject({ ...startCombat(), expectedRevision: -1 });
+    reject({ ...startCombat(), expectedRevision: 1.5 });
+    expect(startCombatCommandSchema.safeParse({ ...startCombat(), payload: startCombatPayload({ extra: true }) }).success)
+      .toBe(false);
+
+    const maxTeam = Array.from({ length: M4_MAX_TEAM_SIZE }, (_, index) => `character_00${index + 1}`);
+
+    reject(startCombat({ payload: startCombatPayload({ allyIds: [] }) }));
+    reject(startCombat({ payload: startCombatPayload({ allyIds: ['player_001', 'player_001'] }) }));
+    reject(startCombat({ payload: startCombatPayload({ allyIds: ['player_001', 'character_001'] }) }));
+    reject(startCombat({ payload: startCombatPayload({ allyIds: [...maxTeam, 'player_001'] }) }));
+    reject(startCombat({ payload: startCombatPayload({ opponentIds: [] }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      opponentIds: ['enemy_001', 'enemy_002', 'enemy_003', 'enemy_004'],
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      allyIds: ['character_001', 'player_001'],
+      opponentIds: ['character_001'],
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({ allyIds: ['character_001'] }) }));
+
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'defeat', characterId: 'enemy_001' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'capture' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'capture', characterId: 'player_001' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'escape', characterId: 'enemy_001' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'protect', characterId: 'enemy_001' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ objective: { kind: 'destroy' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ mode: 'sparring', objective: { kind: 'capture', characterId: 'enemy_001' } }) }));
+    reject(startCombat({ payload: startCombatPayload({ mode: 'duel' }) }));
+    reject(startCombat({ payload: startCombatPayload({ interruptionPolicy: 'always' }) }));
+
+    reject(startCombat({ payload: startCombatPayload({ ordersByCharacterId: { enemy_001: [guardFallback] } }) }));
+    reject(startCombat({ payload: startCombatPayload({ ordersByCharacterId: { player_001: [] } }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: Array.from({ length: M4_MAX_COMBAT_ORDERS + 1 }, () => guardFallback) },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, condition: { kind: 'energy_below', thresholdBP: 100 }, actionId: 'guard' }] },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, actionId: 'strike' }] },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, targetId: 'enemy_001' }] },
+    }) }));
+    for (const actionId of M4_COMBAT_ACTION_IDS) {
+      expect(startCombatCommandSchema.safeParse(startCombat({
+        payload: startCombatPayload({
+          ordersByCharacterId: { player_001: [
+            { condition: { kind: 'always' }, actionId, techniqueId: null, targetId: null },
+            guardFallback,
+          ] },
+        }),
+      })).success).toBe(true);
+    }
+
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, actionId: 'cast_spell' }] },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, condition: { kind: 'always', thresholdBP: 1 } }] },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, condition: { kind: 'enemy_weak' } }] },
+    }) }));
+    reject(startCombat({ payload: startCombatPayload({
+      ordersByCharacterId: { player_001: [{ ...guardFallback, extraRuleField: true }] },
+    }) }));
+  });
+
+  it('rejects out-of-range order thresholds', () => {
+    const withThreshold = (kind: 'energy_below' | 'vitality_below', thresholdBP: number) => startCombat({
+      payload: startCombatPayload({
+        ordersByCharacterId: { player_001: [
+          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null, targetId: null },
+          guardFallback,
+        ] },
+      }),
+    });
+    for (const kind of ['energy_below', 'vitality_below'] as const) {
+      for (const thresholdBP of [-1, 10_001, 1.5, Number.MAX_SAFE_INTEGER]) {
+        expect(startCombatCommandSchema.safeParse(withThreshold(kind, thresholdBP)).success).toBe(false);
+      }
+    }
+  });
+
+  it('accepts malformed-free attempt_escape and release_captive only', () => {
+    expect(m4CommandSchema.safeParse(attemptEscape()).success).toBe(true);
+    expect(m4CommandSchema.safeParse(releaseCaptive()).success).toBe(true);
+    expect(m4CommandSchema.parse(attemptEscape())).toEqual(attemptEscape());
+
+    expect(attemptEscapeCommandSchema.safeParse(attemptEscape({ extra: true })).success).toBe(false);
+    expect(attemptEscapeCommandSchema.safeParse(attemptEscape({ payload: { captiveCharacterId: 'captive_001', extra: 1 } })).success)
+      .toBe(false);
+    expect(attemptEscapeCommandSchema.safeParse(attemptEscape({ payload: {} })).success).toBe(false);
+    expect(attemptEscapeCommandSchema.safeParse(attemptEscape({ actorId: 'player_001' })).success).toBe(false);
+    expect(attemptEscapeCommandSchema.safeParse(attemptEscape({ payload: { captiveCharacterId: 'Captive_001' } })).success)
+      .toBe(false);
+
+    expect(releaseCaptiveCommandSchema.safeParse(releaseCaptive({ payload: null })).success).toBe(false);
+    expect(releaseCaptiveCommandSchema.safeParse(releaseCaptive({ payload: { captiveCharacterId: 'captive_001', extra: 1 } })).success)
+      .toBe(false);
+    expect(releaseCaptiveCommandSchema.safeParse(releaseCaptive({ extra: true })).success).toBe(false);
+  });
+
+  it('does not widen the frozen M2 or M3 command unions', () => {
+    expect(m3CommandSchema.safeParse(startCombat()).success).toBe(false);
+    expect(m3CommandSchema.safeParse(attemptEscape()).success).toBe(false);
+    expect(m3CommandSchema.safeParse(releaseCaptive()).success).toBe(false);
+    expect(commandSchema.safeParse(startCombat()).success).toBe(false);
+    expect(commandSchema.safeParse(attemptEscape()).success).toBe(false);
+    expect(commandSchema.safeParse(releaseCaptive()).success).toBe(false);
+  });
+
+  it('keeps the frozen M2 set_focus schema and fingerprint intact', () => {
+    const command = commandSchema.parse({
+      commandId: 'm3-focus-1', actorId: 'controller_001', expectedRevision: 4,
+      kind: 'set_focus', payload: { characterId: null },
+    });
+    expect(commandFingerprint(command)).toBe(setFocusFingerprint);
+    expect(commandFingerprint({ ...command, expectedRevision: 97 })).toBe(setFocusFingerprint);
+    expect(commandFingerprint(command)).toBe(hashCanonical({
+      actorId: command.actorId, kind: command.kind, payload: command.payload,
+    }));
+
+    const focused = commandSchema.parse({
+      commandId: 'm3-focus-2', actorId: 'controller_001', expectedRevision: 4,
+      kind: 'set_focus', payload: { characterId: 'character_001' },
+    });
+    expect(commandFingerprint(focused)).toBe(focusedSetFocusFingerprint);
+    expect(commandSchema.safeParse({ ...focused, payload: { characterId: 'character_001', extra: 1 } }).success).toBe(false);
+  });
+
+  it('defines the strict M4 command result union and M4-only rejection literals', () => {
+    expect(M4_ONLY_REJECTION_CODES).toEqual(['INVALID_STATE']);
+    const applied: M4CommandResult = {
+      status: 'applied', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
+    };
+    const duplicate: M4CommandResult = {
+      status: 'duplicate', commandId: 'm4-command-1', revision: 2, duplicate: true,
+    };
+    const rejected: M4CommandResult = {
+      status: 'rejected', commandId: 'm4-command-1', revision: 2, code: 'INVALID_STATE', message: 'state',
+    };
+    const interrupted: M4CommandResult = {
+      status: 'interrupted', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
+      pauseReason: 'CONTROLLED_CHARACTER_DIED', eventId: 'evt_000002',
+    };
+    expect([applied.status, duplicate.status, rejected.status, interrupted.status])
+      .toEqual(['applied', 'duplicate', 'rejected', 'interrupted']);
+  });
+
+  it('exposes a typed M4 command union member', () => {
+    const command: M4PublicCommand = m4CommandSchema.parse(startCombat());
+    expect(command.kind).toBe('start_combat');
+  });
+
+  it('generates thresholds inside 0..10000 and rejects values outside it', () => {
+    const withRoute = (kind: 'energy_below' | 'vitality_below', thresholdBP: number) => startCombat({
+      payload: startCombatPayload({
+        ordersByCharacterId: { player_001: [
+          { condition: { kind, thresholdBP }, actionId: 'guard', techniqueId: null, targetId: null },
+          guardFallback,
+        ] },
+      }),
+    });
+    fc.assert(fc.property(fc.integer({ min: 0, max: 10_000 }), (thresholdBP) => {
+      for (const kind of ['energy_below', 'vitality_below'] as const) {
+        expect(startCombatCommandSchema.safeParse(withRoute(kind, thresholdBP)).success).toBe(true);
+      }
+      const outside = thresholdBP % 2 === 0 ? -1 - thresholdBP : 10_001 + thresholdBP;
+      expect(startCombatCommandSchema.safeParse(withRoute('energy_below', outside)).success).toBe(false);
+    }), { seed: 20261205, numRuns: 64 });
+  });
+
+  it('accepts only stable-ID sorted team arrays across generated permutations', () => {
+    fc.assert(fc.property(fc.boolean(), (reversed) => {
+      const allyIds = reversed ? ['player_001', 'character_001'] : ['character_001', 'player_001'];
+      const opponentIds = reversed ? ['enemy_002', 'enemy_001'] : ['enemy_001', 'enemy_002'];
+      const command = startCombat({ payload: startCombatPayload({ allyIds, opponentIds }) });
+      expect(startCombatCommandSchema.safeParse(command).success).toBe(!reversed);
+    }), { seed: 20261205, numRuns: 20, examples: [[true], [false]] });
+
+    for (const duplicate of [
+      ['player_001', 'player_001'],
+      ['character_001', 'character_001'],
+      ['enemy_001', 'enemy_001'],
+    ]) {
+      const command = duplicate[0]!.startsWith('enemy')
+        ? startCombat({ payload: startCombatPayload({ opponentIds: duplicate }) })
+        : startCombat({ payload: startCombatPayload({ allyIds: duplicate }) });
+      expect(startCombatCommandSchema.safeParse(command).success).toBe(false);
+    }
+  });
+
+  it('accepts 1 through 8 orders ending in an unconditional guard fallback', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: M4_MAX_COMBAT_ORDERS }), (count) => {
+      const rules: Json[] = Array.from({ length: count - 1 }, () => ({
+        condition: { kind: 'always' }, actionId: 'strike', techniqueId: null, targetId: 'enemy_001',
+      }));
+      rules.push(guardFallback);
+      const accepted = startCombat({ payload: startCombatPayload({ ordersByCharacterId: { player_001: rules } }) });
+      expect(startCombatCommandSchema.safeParse(accepted).success).toBe(true);
+      const tooMany = startCombat({ payload: startCombatPayload({
+        ordersByCharacterId: { player_001: [
+          ...Array.from({ length: M4_MAX_COMBAT_ORDERS }, () => ({
+            condition: { kind: 'always' }, actionId: 'strike', techniqueId: null, targetId: 'enemy_001',
+          })),
+          guardFallback,
+        ] },
+      }) });
+      expect(startCombatCommandSchema.safeParse(tooMany).success).toBe(false);
+    }), { seed: 20261205, numRuns: 16, examples: [[1], [M4_MAX_COMBAT_ORDERS]] });
+  });
+
+  it('accepts exactly the sorted unique two-permission M4 delegation subsets', () => {
+    const permissionPool = [
+      'account.spend:shinobi-m3:settlement-s1',
+      'combat.command:shinobi-m3:province-p1',
+      'contract.issue:shinobi-m3:settlement-s1',
+    ];
+    fc.assert(fc.property(
+      fc.uniqueArray(fc.integer({ min: 0, max: permissionPool.length - 1 }), { minLength: 2, maxLength: 2 }),
+      ([first, second]) => {
+        const sorted = [permissionPool[first]!, permissionPool[second]!].sort(compareStableIds);
+        expect(m4CommandSchema.safeParse(setDelegation(sorted)).success).toBe(true);
+        expect(m3CommandSchema.safeParse(setDelegation(sorted)).success)
+          .toBe(sorted.every((permission) => !permission.startsWith('combat.command:')));
+        expect(m4CommandSchema.safeParse(setDelegation([...sorted].reverse())).success).toBe(false);
+      },
+    ), { seed: 20261205, numRuns: 24 });
+  });
+
+  it('keeps M4 parsing in step with M3 for every M3-valid generated quantity', () => {
+    const transfer = m3Commands[4]!;
+    const transferPayload = transfer.payload as Json;
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 1_000_000_000 }),
+      fc.integer({ min: 0, max: 500 }),
+      (quantity, expectedRevision) => {
+        const command = { ...transfer, expectedRevision, payload: { ...transferPayload, quantity } };
+        expect(m4CommandSchema.safeParse(command).success).toBe(m3CommandSchema.safeParse(command).success);
+      },
+    ), { seed: 20261205, numRuns: 48 });
+  });
+
+  it('rejects unknown outer and payload fields for every new command kind', () => {
+    const outerKeys = new Set(Object.keys(startCombat()));
+    const payloadKeys = new Set(Object.keys(startCombatPayload()));
+    fc.assert(fc.property(fc.stringMatching(/^[a-z]{1,8}$/), (extra) => {
+      if (!outerKeys.has(extra)) {
+        expect(m4CommandSchema.safeParse({ ...startCombat(), [extra]: true }).success).toBe(false);
+        expect(m4CommandSchema.safeParse({ ...attemptEscape(), [extra]: true }).success).toBe(false);
+        expect(m4CommandSchema.safeParse({ ...releaseCaptive(), [extra]: true }).success).toBe(false);
+      }
+      if (!payloadKeys.has(extra)) {
+        expect(m4CommandSchema.safeParse(startCombat({
+          payload: startCombatPayload({ [extra]: true }),
+        })).success).toBe(false);
+      }
+    }), { seed: 20261205, numRuns: 32 });
+  });
+});
