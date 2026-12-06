@@ -193,11 +193,13 @@ const m4BridgeVariantSchema = z.object({
   payload: z.unknown(),
 }).strict().superRefine((event, context) => {
   checkEnvelope(event, context, M3_EVENT_BUDGET_CLASSES);
-  if (event.type === 'character_died') {
+  if (event.type === 'character_died'
+    || event.type === 'delegation_granted'
+    || event.type === 'delegation_revoked') {
     context.addIssue({
       code: 'custom',
       path: ['type'],
-      message: 'v4 character_died must use the widened v4 death schema',
+      message: 'This v4 variant must use its dedicated strict schema',
     });
     return;
   }
@@ -396,7 +398,13 @@ const m4CombatEncounterResolvedSchema = m4Event(z.literal('combat_encounter_reso
     const targetLost = capturedCharacterIds.includes(objectiveCharacterId)
       || deadCharacterIds.includes(objectiveCharacterId);
     return outcome === 'objective_succeeded' ? !targetLost : outcome === 'objective_failed' ? targetLost : true;
-  }, { path: ['payload', 'objectiveCharacterId'], message: 'A protect objective fails exactly when its target is captured or dead' });
+  }, { path: ['payload', 'objectiveCharacterId'], message: 'A protect objective fails exactly when its target is captured or dead' })
+  .refine((event) => {
+    const { objectiveKind, objectiveCharacterId, outcome, capturedCharacterIds, deadCharacterIds } = event.payload;
+    if (outcome !== 'stalemate' || objectiveKind === 'defeat' || objectiveCharacterId === null) return true;
+    return !capturedCharacterIds.includes(objectiveCharacterId)
+      && !deadCharacterIds.includes(objectiveCharacterId);
+  }, { path: ['payload', 'objectiveCharacterId'], message: 'A lost non-defeat target resolves before stalemate' });
 
 const m4InjuryRecoveredSchema = m4Event(z.literal('injury_recovered'), z.object({
   characterId: ID,
@@ -508,6 +516,14 @@ const m4DelegationGrantedSchema = m4Event(
   z.literal('delegation_granted'),
   z.object(m4DelegationBase).strict(),
   ['public_command'],
+).refine(
+  (event) => hasExactRefs(event.participants, [
+    { kind: 'office', id: event.payload.officeId },
+    characterRef(event.payload.grantorId),
+    characterRef(event.payload.delegateId),
+    { kind: 'delegation', id: event.payload.delegationId },
+  ]),
+  { path: ['participants'], message: 'Participants must be the office, grantor, delegate and delegation exactly' },
 );
 
 const m4DelegationRevokedSchema = m4Event(z.literal('delegation_revoked'), z.object({
@@ -516,6 +532,14 @@ const m4DelegationRevokedSchema = m4Event(z.literal('delegation_revoked'), z.obj
 }).strict(), ['public_command', 'politics_monthly']).refine(
   (event) => event.budgetClass === (event.payload.reason === 'explicit' ? 'public_command' : 'politics_monthly'),
   { path: ['budgetClass'], message: 'Delegation revocation class must match its trigger' },
+).refine(
+  (event) => hasExactRefs(event.participants, [
+    { kind: 'office', id: event.payload.officeId },
+    characterRef(event.payload.grantorId),
+    characterRef(event.payload.delegateId),
+    { kind: 'delegation', id: event.payload.delegationId },
+  ]),
+  { path: ['participants'], message: 'Participants must be the office, grantor, delegate and delegation exactly' },
 );
 
 const m4NewEventSchemas = [

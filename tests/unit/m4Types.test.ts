@@ -8,6 +8,12 @@ import { canonicalJson } from '../../src/simulation/core/hash';
 const sha = 'a'.repeat(64);
 const encounterId = 'encounter_000000000000';
 const provinceId = 'shinobi-m3:province-p4';
+const delegationParticipants = [
+  { kind: 'character', id: 'character_a' },
+  { kind: 'character', id: 'character_b' },
+  { kind: 'delegation', id: 'delegation_a' },
+  { kind: 'office', id: 'shinobi-m3:office-authority-s1' },
+] as const;
 
 type V4Event = Record<string, unknown>;
 
@@ -447,6 +453,28 @@ describe('M4 versioned event contract', () => {
       ),
       { seed: 20261205, numRuns: 10 },
     );
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom(
+          ['escape', 'capturedCharacterIds'],
+          ['escape', 'deadCharacterIds'],
+          ['capture', 'deadCharacterIds'],
+          ['protect', 'capturedCharacterIds'],
+          ['protect', 'deadCharacterIds'],
+        ) as fc.Arbitrary<[ 'escape' | 'capture' | 'protect', 'capturedCharacterIds' | 'deadCharacterIds' ]>,
+        ([objectiveKind, lossList]) => {
+          const objectiveCharacterId = objectiveKind === 'capture' ? 'character_c' : 'character_b';
+          expect(m4ArchiveEventSchema.safeParse(resolvedEvent({
+            objectiveKind,
+            objectiveCharacterId,
+            outcome: 'stalemate',
+            [lossList]: [objectiveCharacterId],
+          })).success).toBe(false);
+        },
+      ),
+      { seed: 20261206, numRuns: 50 },
+    );
   });
 
   it('validates v4 delegation_revoked while the frozen M3 schema stays strict', () => {
@@ -460,7 +488,7 @@ describe('M4 versioned event contract', () => {
       reason: 'explicit',
     };
     const revoked = v4Event({
-      type: 'delegation_revoked', budgetClass: 'public_command', participants: [], causalRefs: [], payload,
+      type: 'delegation_revoked', budgetClass: 'public_command', participants: delegationParticipants, causalRefs: [], payload,
     });
     expect(m4ArchiveEventSchema.safeParse(revoked).success).toBe(true);
     expect(m3ArchiveEventSchema.safeParse(revoked).success).toBe(false);
@@ -489,6 +517,32 @@ describe('M4 versioned event contract', () => {
       ...v3Revoked,
       payload: { ...v3Revoked.payload, permissions: ['combat.command:shinobi-m3:province-p1'] },
     }).success).toBe(false);
+
+    const grantPayload = { ...payload };
+    delete (grantPayload as { reason?: string }).reason;
+    const validGrant = v4Event({
+      type: 'delegation_granted',
+      budgetClass: 'public_command',
+      participants: delegationParticipants,
+      payload: grantPayload,
+    });
+    expect(m4ArchiveEventSchema.safeParse(validGrant).success).toBe(true);
+    expect(m4ArchiveEventSchema.safeParse({ ...validGrant, participants: [] }).success).toBe(false);
+
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom(...delegationParticipants), { maxLength: 4 }),
+        (participants) => {
+          const canonicalExpected = delegationParticipants;
+          const exact = participants.length === canonicalExpected.length
+            && participants.every((participant, index) =>
+              participant.kind === canonicalExpected[index]!.kind
+              && participant.id === canonicalExpected[index]!.id);
+          expect(m4ArchiveEventSchema.safeParse({ ...revoked, participants }).success).toBe(exact);
+        },
+      ),
+      { seed: 20261206, numRuns: 100 },
+    );
   });
 
   it('accepts strict health and captivity variants with cross-field invariants', () => {
@@ -618,7 +672,7 @@ describe('M4 versioned event contract', () => {
     const delegation = v4Event({
       type: 'delegation_granted',
       budgetClass: 'public_command',
-      participants: [],
+      participants: delegationParticipants,
       payload: {
         delegationId: 'delegation_a', officeId: 'shinobi-m3:office-authority-s1',
         grantorId: 'character_a', delegateId: 'character_b',
