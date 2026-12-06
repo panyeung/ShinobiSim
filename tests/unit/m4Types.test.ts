@@ -14,6 +14,10 @@ const delegationParticipants = [
   { kind: 'delegation', id: 'delegation_a' },
   { kind: 'office', id: 'shinobi-m3:office-authority-s1' },
 ] as const;
+const delegationParticipantCandidates = [
+  ...delegationParticipants,
+  { kind: 'clan', id: 'shinobi-m3:clan-s1-s3' },
+] as const;
 
 type V4Event = Record<string, unknown>;
 
@@ -545,7 +549,7 @@ describe('M4 versioned event contract', () => {
 
     fc.assert(
       fc.property(
-        fc.array(fc.constantFrom(...delegationParticipants), { maxLength: 4 }),
+        fc.array(fc.constantFrom(...delegationParticipantCandidates), { maxLength: 5 }),
         (participants) => {
           const canonicalExpected = delegationParticipants;
           const exact = participants.length === canonicalExpected.length
@@ -559,7 +563,7 @@ describe('M4 versioned event contract', () => {
     );
     fc.assert(
       fc.property(
-        fc.array(fc.constantFrom(...delegationParticipants), { maxLength: 4 }),
+        fc.array(fc.constantFrom(...delegationParticipantCandidates), { maxLength: 5 }),
         (participants) => {
           const exact = participants.length === delegationParticipants.length
             && participants.every((participant, index) =>
@@ -576,12 +580,13 @@ describe('M4 versioned event contract', () => {
           'account.spend:shinobi-m3:settlement-s1',
           'contract.issue:shinobi-m3:settlement-s1',
         ),
-        (permission) => {
-          expect(m4ArchiveEventSchema.safeParse({
-            ...validGrant,
-            participants: [],
-            payload: { ...grantPayload, permissions: [permission] },
-          }).success).toBe(false);
+        fc.constantFrom('delegation_granted' as const, 'delegation_revoked' as const),
+        (permission, type) => {
+          const payloadWithM3Permission = { ...grantPayload, permissions: [permission] };
+          const event = type === 'delegation_granted'
+            ? { ...validGrant, participants: [], payload: payloadWithM3Permission }
+            : { ...revoked, participants: [], payload: { ...payloadWithM3Permission, reason: 'explicit' } };
+          expect(m4ArchiveEventSchema.safeParse(event).success).toBe(false);
         },
       ),
       { seed: 20261206, numRuns: 20 },
