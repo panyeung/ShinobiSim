@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+
+import { checkM4EventBudget, type M4BudgetEmission } from '../../src/simulation/core/m4Budget';
+
+const item = (budgetClass: M4BudgetEmission['budgetClass'], source: M4BudgetEmission['source'], commandExecutionId: string | null, contractId: string | null = null, settlementId: string | null = null): M4BudgetEmission => ({
+  budgetClass, source, commandExecutionId, contractId, settlementId,
+});
+const monthOpen = (): M4BudgetEmission[] => [
+  item('inherited_pipeline', 'advance', 'advance'),
+  ...Array.from({ length: 6 }, (_, i) => item('economy_monthly', 'advance', 'advance', null, `settlement_${i}`)),
+];
+
+describe('M4 event budget', () => {
+  it('accepts a maximum encounter-month class envelope and rejects one more than a class cap', () => {
+    const emissions: M4BudgetEmission[] = [
+      ...Array.from({ length: 322 }, () => item('inherited_pipeline', 'advance', 'advance')),
+      ...Array.from({ length: 6 }, (_, i) => item('economy_monthly', 'advance', 'advance', null, `settlement_${i}`)),
+      ...Array.from({ length: 240 }, (_, i) => item('contract_monthly', 'advance', 'advance', `contract_${Math.floor(i / 5)}`)),
+      ...Array.from({ length: 77 }, () => item('politics_monthly', 'advance', 'advance')),
+      ...Array.from({ length: 310 }, (_, i) => item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`)),
+      ...Array.from({ length: 22 }, () => item('combat', 'combat_command', 'combat')),
+      ...Array.from({ length: 128 }, () => item('captivity', 'advance', 'advance')),
+      ...Array.from({ length: 64 }, () => item('health_monthly', 'advance', 'advance')),
+    ];
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions })).toEqual({ ok: true });
+    expect(emissions).toHaveLength(1169);
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 31, emissions })).toEqual({ ok: true });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 32, emissions })).toMatchObject({ ok: false });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: [...emissions, item('health_monthly', 'advance', 'advance')] })).toMatchObject({ ok: false });
+  });
+
+  it('keeps the 64 execution cap, combat cascade cap, and no-encounter public cap distinct', () => {
+    const ordinary = [
+      ...Array.from({ length: 315 }, (_, i) => item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`)),
+      ...monthOpen(),
+    ];
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: ordinary })).toEqual({ ok: true });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: [...ordinary, item('combat', 'combat_command', 'combat')] })).toMatchObject({ ok: false });
+    const cascade: M4BudgetEmission[] = [
+      ...monthOpen(),
+      ...Array.from({ length: 22 }, () => item('combat', 'combat_command', 'combat')),
+      ...Array.from({ length: 7 }, () => item('inherited_pipeline', 'combat_command', 'combat')),
+      ...Array.from({ length: 77 }, () => item('politics_monthly', 'combat_command', 'combat')),
+      ...Array.from({ length: 96 }, (_, i) => item('contract_monthly', 'combat_command', 'combat', `contract_${Math.floor(i / 2)}`)),
+      ...Array.from({ length: 64 }, () => item('captivity', 'combat_command', 'combat')),
+    ];
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: cascade })).toEqual({ ok: true });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: [...cascade, item('captivity', 'combat_command', 'combat')] })).toMatchObject({ ok: false });
+  });
+
+  it('preserves the M3 month-zero public-event envelope when appending the upgrade marker', () => {
+    const monthZero = [
+      ...Array.from({ length: 320 }, (_, i) => item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`)),
+      item('migration', 'migration', null),
+    ];
+    expect(checkM4EventBudget({ monthIndex: 0, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: monthZero })).toEqual({ ok: true });
+    expect(checkM4EventBudget({
+      monthIndex: 0,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: [...monthZero, item('public_command', 'ordinary_command', 'cmd_63')],
+    })).toMatchObject({ ok: false, code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED' });
+  });
+
+  it('enforces the ordinary command boundary for generated event counts', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 5 }), (count) => {
+      const result = checkM4EventBudget({
+        monthIndex: 1,
+        historyComplete: true,
+        unclassifiedLegacyEvents: 0,
+        emissions: [...monthOpen(), ...Array.from({ length: count }, () => item('public_command', 'ordinary_command', 'cmd'))],
+      });
+      expect(result).toEqual({ ok: true });
+      expect(checkM4EventBudget({
+        monthIndex: 1,
+        historyComplete: true,
+        unclassifiedLegacyEvents: 0,
+        emissions: [...monthOpen(), ...Array.from({ length: 6 }, () => item('public_command', 'ordinary_command', 'cmd'))],
+      })).toMatchObject({ ok: false, code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED' });
+    }), { seed: 20261205, numRuns: 100 });
+  });
+
+  it('fails closed when the archive is incomplete or legacy count is malformed', () => {
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: false, unclassifiedLegacyEvents: 0, emissions: [] })).toMatchObject({ ok: false });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: -1, emissions: [] })).toMatchObject({ ok: false });
+  });
+});
