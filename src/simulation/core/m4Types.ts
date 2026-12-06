@@ -419,7 +419,7 @@ const m4CaptiveEscapePayload = z.object({
   captorCharacterId: ID,
   attemptKind: z.enum(['player', 'npc']),
   chanceBP: z.number().int().min(0).max(10_000),
-  rollBP: z.number().int().min(0).max(10_000).nullable(),
+  rollBP: z.number().int().min(0).max(9_999).nullable(),
   attemptMonthIndex: z.number().int().min(0).max(MAX_MONTH_INDEX),
 }).strict().refine(
   (payload) => payload.captorCharacterId !== payload.captiveCharacterId,

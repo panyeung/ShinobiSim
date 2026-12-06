@@ -549,18 +549,18 @@ describe('M4 versioned event contract', () => {
       ...escaped,
       type: 'captive_escape_failed',
       payload: { ...(escaped.payload as V4Event), chanceBP: 9000, rollBP: 10000 },
-    }).success).toBe(true);
+    }).success).toBe(false);
     expect(m4ArchiveEventSchema.safeParse({
       ...escaped,
-      payload: { ...(escaped.payload as V4Event), chanceBP: 9000, rollBP: 10000 },
+      payload: { ...(escaped.payload as V4Event), chanceBP: 10000, rollBP: 9999 },
     }).success).toBe(false);
     fc.assert(
-      fc.property(fc.integer({ min: 500, max: 9000 }), (chanceBP) => {
+      fc.property(fc.integer({ min: 0, max: 10000 }), (chanceBP) => {
         expect(m4ArchiveEventSchema.safeParse({
           ...escaped,
           type: 'captive_escape_failed',
           payload: { ...(escaped.payload as V4Event), chanceBP, rollBP: 10000 },
-        }).success).toBe(true);
+        }).success).toBe(false);
       }),
       { seed: 20261205, numRuns: 100 },
     );
