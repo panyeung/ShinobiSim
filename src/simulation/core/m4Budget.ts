@@ -1,3 +1,5 @@
+import { M3_MAX_MIGRATION_EVENTS, M3_MAX_MONTH_ZERO_EVENTS } from './m3Budget';
+
 export type M4BudgetClass = 'initialization' | 'migration' | 'inherited_pipeline' | 'economy_monthly'
   | 'contract_monthly' | 'politics_monthly' | 'public_command' | 'combat' | 'captivity' | 'health_monthly';
 
@@ -18,10 +20,13 @@ export const M4_MONTH_EVENT_CAP = 1_200;
 export const M4_PUBLIC_COMMAND_EXECUTION_CAP = 64;
 export const M4_MAX_ORDINARY_COMMAND_EVENTS = 5;
 export const M4_MAX_COMBAT_COMMAND_EVENTS = 266;
+const M4_MAX_UNCLASSIFIED_LEGACY_EVENTS = 97;
+const M4_MIGRATION_CLASS_CAP = M3_MAX_MIGRATION_EVENTS + 1;
+const M4_MONTH_ZERO_EVENT_CAP = M3_MAX_MONTH_ZERO_EVENTS + 1;
 
 const CLASS_CAPS: Readonly<Record<M4BudgetClass, number>> = {
   initialization: 256,
-  migration: 1,
+  migration: M4_MIGRATION_CLASS_CAP,
   inherited_pipeline: 322,
   economy_monthly: 6,
   contract_monthly: 240,
@@ -64,7 +69,8 @@ export function checkM4EventBudget(input: {
   if (!Number.isSafeInteger(input.monthIndex) || input.monthIndex < 0 || !Array.isArray(input.emissions)) {
     return reject('MONTH_EVENT_BUDGET_EXCEEDED');
   }
-  if (!Number.isSafeInteger(input.unclassifiedLegacyEvents) || input.unclassifiedLegacyEvents < 0) {
+  if (!Number.isSafeInteger(input.unclassifiedLegacyEvents) || input.unclassifiedLegacyEvents < 0
+    || input.unclassifiedLegacyEvents > M4_MAX_UNCLASSIFIED_LEGACY_EVENTS) {
     return reject('MONTH_EVENT_BUDGET_EXCEEDED');
   }
 
@@ -113,6 +119,9 @@ export function checkM4EventBudget(input: {
 
     const nextClassCount = (counts.get(budgetClass) ?? 0) + 1;
     counts.set(budgetClass, nextClassCount);
+    if (input.monthIndex === 0 && !['initialization', 'migration', 'public_command'].includes(budgetClass)) {
+      return reject('MONTH_EVENT_BUDGET_EXCEEDED');
+    }
     const classCap = budgetClass === 'public_command' && input.monthIndex === 0 ? 320 : CLASS_CAPS[budgetClass];
     if (nextClassCount > classCap) return reject(budgetClass === 'public_command' ? 'PUBLIC_COMMAND_BUDGET_EXCEEDED' : 'MONTH_EVENT_BUDGET_EXCEEDED');
     if (source === 'combat_command') combatExecutionIds.add(emission.commandExecutionId!);
@@ -138,6 +147,12 @@ export function checkM4EventBudget(input: {
   const publicEventCap = input.monthIndex === 0 ? 320 : combatExecutionIds.size > 0 ? 310 : 315;
   if (publicCount > publicEventCap) return reject('PUBLIC_COMMAND_BUDGET_EXCEEDED');
   if (input.emissions.length + input.unclassifiedLegacyEvents > M4_MONTH_EVENT_CAP) return reject('MONTH_EVENT_BUDGET_EXCEEDED');
+  if (input.monthIndex === 0 && input.emissions.length + input.unclassifiedLegacyEvents > M4_MONTH_ZERO_EVENT_CAP) {
+    return reject('MONTH_EVENT_BUDGET_EXCEEDED');
+  }
+  if (input.unclassifiedLegacyEvents > 0 && (counts.get('migration') ?? 0) === 0) {
+    return reject('MONTH_EVENT_BUDGET_EXCEEDED');
+  }
 
   const executions = [...sourceByExecution.values()];
   const advanceCount = executions.filter((source) => source === 'advance').length;

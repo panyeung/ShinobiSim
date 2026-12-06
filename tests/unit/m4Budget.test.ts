@@ -25,8 +25,9 @@ describe('M4 event budget', () => {
     ];
     expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions })).toEqual({ ok: true });
     expect(emissions).toHaveLength(1169);
-    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 31, emissions })).toEqual({ ok: true });
-    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 32, emissions })).toMatchObject({ ok: false });
+    const migrationMonth = [...emissions.slice(0, -1), item('migration', 'migration', null)];
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 31, emissions: migrationMonth })).toEqual({ ok: true });
+    expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 32, emissions: migrationMonth })).toMatchObject({ ok: false });
     expect(checkM4EventBudget({ monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: [...emissions, item('health_monthly', 'advance', 'advance')] })).toMatchObject({ ok: false });
   });
 
@@ -59,8 +60,83 @@ describe('M4 event budget', () => {
       monthIndex: 0,
       historyComplete: true,
       unclassifiedLegacyEvents: 0,
-      emissions: [...monthZero, item('public_command', 'ordinary_command', 'cmd_63')],
+      emissions: [...monthZero, item('public_command', 'ordinary_command', 'cmd_64')],
     })).toMatchObject({ ok: false, code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED' });
+  });
+
+  it('accepts the full M3 migration-class allowance plus the M4 marker and rejects one more', () => {
+    const migrationRows = Array.from({ length: 34 }, () => item('migration', 'migration', null));
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 97,
+      emissions: [...migrationRows, ...monthOpen()],
+    })).toEqual({ ok: true });
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 97,
+      emissions: [...migrationRows, item('migration', 'migration', null), ...monthOpen()],
+    })).toMatchObject({ ok: false });
+  });
+
+  it('caps unclassified legacy events at the frozen M3 allowance and requires a migration marker', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 97 }), (count) => {
+      const migrationRows = [item('migration', 'migration', null)];
+      expect(checkM4EventBudget({
+        monthIndex: 1,
+        historyComplete: true,
+        unclassifiedLegacyEvents: count,
+        emissions: [...migrationRows, ...monthOpen()],
+      })).toEqual({ ok: true });
+    }), { seed: 20261206, numRuns: 100 });
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 98,
+      emissions: [item('migration', 'migration', null), ...monthOpen()],
+    })).toMatchObject({ ok: false });
+    expect(checkM4EventBudget({
+      monthIndex: 1,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 97,
+      emissions: monthOpen(),
+    })).toMatchObject({ ok: false });
+  });
+
+  it('rejects M4 combat and captivity producers in month zero', () => {
+    for (const emission of [
+      item('combat', 'combat_command', 'combat'),
+      item('captivity', 'captivity_command', 'capture'),
+      item('health_monthly', 'advance', 'advance'),
+    ]) {
+      expect(checkM4EventBudget({
+        monthIndex: 0,
+        historyComplete: true,
+        unclassifiedLegacyEvents: 0,
+        emissions: [emission],
+      })).toMatchObject({ ok: false });
+    }
+  });
+
+  it('caps the month-zero M3 prefix plus the single M4 upgrade marker at 577 events', () => {
+    const sourceMonth = [
+      ...Array.from({ length: 256 }, () => item('initialization', 'initialization', null)),
+      ...Array.from({ length: 320 }, (_, i) => item('public_command', 'ordinary_command', `cmd_${Math.floor(i / 5)}`)),
+      item('migration', 'migration', null),
+    ];
+    expect(checkM4EventBudget({
+      monthIndex: 0,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 0,
+      emissions: sourceMonth,
+    })).toEqual({ ok: true });
+    expect(checkM4EventBudget({
+      monthIndex: 0,
+      historyComplete: true,
+      unclassifiedLegacyEvents: 1,
+      emissions: sourceMonth,
+    })).toMatchObject({ ok: false });
   });
 
   it('enforces the ordinary command boundary for generated event counts', () => {
