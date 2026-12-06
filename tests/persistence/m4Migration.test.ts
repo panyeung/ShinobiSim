@@ -153,15 +153,17 @@ function modifiedContentPack(): ContentPack {
 }
 
 /**
- * Builds a valid M3 descent whose complete available history is longer than
- * the M4 1,200-event window, spread over two months so no single month breaks
- * the M4 month cap.
+ * Builds a valid M3 descent whose history exceeds the M4 window while staying
+ * within the frozen per-month and per-command event budgets.
  */
 function longHistorySource(state: M3WorldState): { readonly state: M3WorldState; readonly events: AnyWorldEvent[] } {
   const childId = state.characters[0]!.characterId;
   const history: AnyWorldEvent[] = [...state.events];
   let sequence = state.eventSequence;
+  const paddingByMonth = new Map<number, number>();
   const appendPad = (monthIndex: number): void => {
+    const paddingIndex = paddingByMonth.get(monthIndex) ?? 0;
+    paddingByMonth.set(monthIndex, paddingIndex + 1);
     sequence += 1;
     history.push(m3ArchiveEventSchema.parse({
       eventFormatVersion: 3,
@@ -172,38 +174,45 @@ function longHistorySource(state: M3WorldState): { readonly state: M3WorldState;
       causalRefs: [],
       visibility: 'objective',
       budgetClass: 'public_command',
-      commandExecutionId: 'cmd-padding',
+      commandExecutionId: `cmd-padding-${monthIndex}-${Math.floor(paddingIndex / 5)}`,
       type: 'parentage_established',
       payload: { childCharacterId: childId, biologicalParentIds: [], socialParentIds: [] },
     }));
   };
-  while (history.length < 700) appendPad(0);
-  sequence += 1;
-  history.push(m3ArchiveEventSchema.parse({
-    eventFormatVersion: 3,
-    id: formatSequenceId('evt', sequence),
-    monthIndex: 1,
-    sequence,
-    participants: [],
-    causalRefs: [],
-    visibility: 'objective',
-    budgetClass: 'inherited_pipeline',
-    commandExecutionId: 'cmd-month',
-    type: 'month_advanced',
-    payload: { year: 1, month: 2, pulse: 1 },
-  }));
-  while (history.length < 1_301) appendPad(1);
+  const appendAdvance = (monthIndex: number): void => {
+    sequence += 1;
+    history.push(m3ArchiveEventSchema.parse({
+      eventFormatVersion: 3,
+      id: formatSequenceId('evt', sequence),
+      monthIndex,
+      sequence,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'inherited_pipeline',
+      commandExecutionId: `cmd-advance-${monthIndex}`,
+      type: 'month_advanced',
+      payload: { year: 1, month: monthIndex + 1, pulse: monthIndex },
+    }));
+  };
+  while (history.filter((event) => event.monthIndex === 0).length < 320) appendPad(0);
+  const monthTargets = [316, 316, 316, 33];
+  for (const [offset, targetCount] of monthTargets.entries()) {
+    const monthIndex = offset + 1;
+    appendAdvance(monthIndex);
+    while (history.filter((event) => event.monthIndex === monthIndex).length < targetCount) appendPad(monthIndex);
+  }
 
   const candidate = structuredClone(state) as M3WorldState;
-  candidate.clock.monthIndex = 1;
-  candidate.tickCount = 1;
+  candidate.clock.monthIndex = 4;
+  candidate.tickCount = 4;
   for (const character of candidate.characters) {
-    character.ageMonths = 1 - character.birthMonthIndex;
+    character.ageMonths = candidate.clock.monthIndex - character.birthMonthIndex;
   }
   const retained = history.slice(-1_000);
   candidate.eventSequence = history.length;
   candidate.events = retained as M3WorldState['events'];
-  const monthEvents = retained.filter((event) => event.monthIndex === 1);
+  const monthEvents = retained.filter((event) => event.monthIndex === candidate.clock.monthIndex);
   candidate.currentMonthEventCount = monthEvents.length;
   candidate.currentMonthBirthCount = 0;
   candidate.currentMonthCommandExecutionIds = [...new Set(monthEvents.flatMap((event) =>
@@ -211,6 +220,12 @@ function longHistorySource(state: M3WorldState): { readonly state: M3WorldState;
       ? [event.commandExecutionId]
       : []))].sort(compareStableIds);
   candidate.diagnostics.eventsDropped = history.length - retained.length;
+  candidate.economy.ledger = [];
+  candidate.economy.ledgerCheckpoint = {
+    throughMonthIndex: candidate.clock.monthIndex - 2,
+    throughSequence: candidate.economy.ledgerSequence,
+    balancesByAccountId: Object.fromEntries(candidate.economy.accounts.map((account) => [account.accountId, account.balance])),
+  };
   return { state: m3WorldStateSchema.parse(candidate), events: history };
 }
 
