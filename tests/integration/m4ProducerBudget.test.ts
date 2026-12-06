@@ -25,7 +25,7 @@ describe('M4 real producer budget experiment', () => {
     for (let run = 0; run < 8; run += 1) {
       const seed = `m4-real-producer-budget-6ec98d9-${run}`;
       const store = openM4SaveStore({ indexedDB, dbName: `m4-real-producer-budget-${run}` });
-      const service = new M4EngineService(store, registry);
+      const service = new M4EngineService({ store, registry });
       try {
       const state = createM4World({ seed, registry });
       await store.save(state, state.events, registry, { expectedPreviousRevision: null });
