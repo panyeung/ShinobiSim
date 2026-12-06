@@ -616,7 +616,7 @@ const skillMapSchema = z.record(ID, z.object({ xp: z.number().int().nonnegative(
   if (Object.keys(skills).length > 16) context.addIssue({ code: 'custom', message: 'a character can have at most 16 skills' });
 });
 
-export const characterSchema = z.object({
+export const characterObjectSchema = z.object({
   characterId: actorIdSchema,
   templateId: ID,
   controller: z.literal('ai'),
@@ -642,14 +642,21 @@ export const characterSchema = z.object({
     z.number().int().min(0).max(15000),
     z.number().int().min(0).max(15000),
   ])),
-}).strict().superRefine((character, context) => {
+}).strict();
+
+export function refineCharacterGoals(
+  character: { readonly status: 'living' | 'deceased'; readonly goalIds: readonly string[] },
+  context: z.RefinementCtx,
+): void {
   if (character.status === 'living' && (character.goalIds.length < 2 || character.goalIds.length > MAX_GOALS_PER_CHARACTER)) {
     context.addIssue({ code: 'custom', path: ['goalIds'], message: 'a living character must have 2 to 8 open goals' });
   }
   if (character.status === 'deceased' && character.goalIds.length !== 0) {
     context.addIssue({ code: 'custom', path: ['goalIds'], message: 'a deceased character must have no open goals' });
   }
-});
+}
+
+export const characterSchema = characterObjectSchema.superRefine(refineCharacterGoals);
 
 const trainingGoalSchema = z.object({
   goalId: ID,
@@ -753,7 +760,7 @@ const m3LedgerEntrySchema = z.object({
   contractId: ID.nullable(),
   commandExecutionId: commandIdSchema.nullable(),
 }).strict();
-const m3PoliticsSchema = z.object({
+export const m3PoliticsSchema = z.object({
   controlledCharacterId: actorIdSchema.nullable(),
   provinceControlById: z.record(ID, ID.nullable()),
   settlementAuthorityById: z.record(ID, ID),
@@ -787,7 +794,7 @@ const m3ActiveContractSchema = z.object({
 }).strict().refine((contract) => (contract.status === 'open') === (contract.recipientCharacterId === null)
   && (contract.status === 'open') === (contract.recipientRewardAccountId === null), 'Contract acceptance fields must match status');
 
-const M3_REACH_PROVINCE_GOAL = z.object({
+export const M3_REACH_PROVINCE_GOAL = z.object({
   goalId: ID,
   templateGoalId: ID,
   actorId: actorIdSchema,
@@ -800,7 +807,7 @@ const M3_REACH_PROVINCE_GOAL = z.object({
   createdMonthIndex: z.number().int().min(0).max(MAX_MONTH_INDEX),
   waitMonths: z.number().int().min(0).max(1_000_000),
 }).strict();
-const M3_BOUND_TRAVEL_ACTIVITY = z.object({
+export const M3_BOUND_TRAVEL_ACTIVITY = z.object({
   activityId: ID,
   actorId: actorIdSchema,
   goalId: ID,
@@ -849,10 +856,19 @@ const worldStateObjectSchema = z.object({
   migrationSource: migrationSourceSchema.optional(),
 }).strict();
 
-type WorldStateReferenceFields = Pick<z.infer<typeof worldStateObjectSchema>,
-  'characters' | 'relationships' | 'memories' | 'mentorLinks' | 'completedTeachings'>;
+export type RefinementCharacter = Omit<Character, 'deathCause'>;
+export type RefinementGoal = z.infer<typeof goalSchema> | z.infer<typeof M3_REACH_PROVINCE_GOAL>;
+export type RefinementActivity = z.infer<typeof activitySchema> | z.infer<typeof M3_BOUND_TRAVEL_ACTIVITY>;
 
-function refineWorldStateReferences(state: WorldStateReferenceFields, ctx: z.RefinementCtx): void {
+type WorldStateReferenceFields = {
+  readonly characters: readonly RefinementCharacter[];
+  readonly relationships: readonly z.infer<typeof relationshipSchema>[];
+  readonly memories: readonly z.infer<typeof memorySchema>[];
+  readonly mentorLinks: readonly z.infer<typeof mentorLinkSchema>[];
+  readonly completedTeachings: readonly z.infer<typeof completedTeachingSchema>[];
+};
+
+export function refineWorldStateReferences(state: WorldStateReferenceFields, ctx: z.RefinementCtx): void {
   const characterIds = new Set(state.characters.map((character) => character.characterId));
   state.relationships.forEach((edge, index) => {
     for (const [field, endpoint] of [['fromId', edge.fromId], ['toId', edge.toId]] as const) {
@@ -888,8 +904,12 @@ function refineWorldStateReferences(state: WorldStateReferenceFields, ctx: z.Ref
   });
 }
 
-function refineM3ParentageReferences(
-  state: { clock: { monthIndex: number }; characters: z.infer<typeof characterSchema>[]; parentage: z.infer<typeof parentageSchema>[] },
+export function refineM3ParentageReferences(
+  state: {
+    readonly clock: { monthIndex: number };
+    readonly characters: readonly RefinementCharacter[];
+    readonly parentage: readonly z.infer<typeof parentageSchema>[];
+  },
   context: z.RefinementCtx,
 ): void {
   const characterIds = new Set(state.characters.map((character) => character.characterId));
@@ -940,13 +960,13 @@ function refineM3ParentageReferences(
   }
 }
 
-function refineM3InheritedHistory(
+export function refineM3InheritedHistory(
   state: {
-    clock: { monthIndex: number };
-    relationships: z.infer<typeof relationshipSchema>[];
-    memories: z.infer<typeof memorySchema>[];
-    mentorLinks: z.infer<typeof mentorLinkSchema>[];
-    completedTeachings: z.infer<typeof completedTeachingSchema>[];
+    readonly clock: { monthIndex: number };
+    readonly relationships: readonly z.infer<typeof relationshipSchema>[];
+    readonly memories: readonly z.infer<typeof memorySchema>[];
+    readonly mentorLinks: readonly z.infer<typeof mentorLinkSchema>[];
+    readonly completedTeachings: readonly z.infer<typeof completedTeachingSchema>[];
   },
   context: z.RefinementCtx,
 ): void {
@@ -978,11 +998,11 @@ function refineM3InheritedHistory(
   });
 }
 
-function refineM3GoalActivityReferences(
+export function refineM3GoalActivityReferences(
   state: {
-    characters: z.infer<typeof characterSchema>[];
-    goals: (z.infer<typeof goalSchema> | z.infer<typeof M3_REACH_PROVINCE_GOAL>)[];
-    activities: (z.infer<typeof activitySchema> | z.infer<typeof M3_BOUND_TRAVEL_ACTIVITY>)[];
+    readonly characters: readonly RefinementCharacter[];
+    readonly goals: readonly RefinementGoal[];
+    readonly activities: readonly RefinementActivity[];
   },
   context: z.RefinementCtx,
 ): void {
@@ -1057,14 +1077,20 @@ function refineM3GoalActivityReferences(
 
 export const worldStateSchema = worldStateObjectSchema.superRefine(refineWorldStateReferences);
 
-function refineM3PoliticsReferences(
+export type M3PoliticsRefinementOptions = {
+  /** M4 callers supply the pinned office-to-combat-province overlay; M3 omits it. */
+  readonly officeProvinceById?: ReadonlyMap<string, string>;
+};
+
+export function refineM3PoliticsReferences(
   state: {
-    clock: { monthIndex: number };
-    characters: z.infer<typeof characterSchema>[];
-    politics: z.infer<typeof m3PoliticsSchema>;
-    economy: { settlements: z.infer<typeof m3SettlementSchema>[] };
+    readonly clock: { monthIndex: number };
+    readonly characters: readonly RefinementCharacter[];
+    readonly politics: z.infer<typeof m3PoliticsSchema>;
+    readonly economy: { readonly settlements: readonly z.infer<typeof m3SettlementSchema>[] };
   },
   context: z.RefinementCtx,
+  options?: M3PoliticsRefinementOptions,
 ): void {
   const characterById = new Map(state.characters.map((character) => [character.characterId, character]));
   const clanIds = new Set(state.politics.clans.map((clan) => clan.clanId));
@@ -1156,13 +1182,17 @@ function refineM3PoliticsReferences(
       `account.spend:${office.settlementId}`,
       `contract.issue:${office.settlementId}`,
     ]) : new Set<string>();
+    if (office && options?.officeProvinceById) {
+      const combatProvinceId = options.officeProvinceById.get(office.officeId);
+      if (combatProvinceId !== undefined) allowed.add(`combat.command:${combatProvinceId}`);
+    }
     if (!hasUnique(delegation.permissions) || delegation.permissions.some((permission) => !allowed.has(permission))) {
       addIssue(['politics', 'delegations', index, 'permissions'], 'delegation permissions must be unique and within its office settlement scope');
     }
   });
 }
 
-export const m3WorldStateSchema = worldStateObjectSchema.extend({
+export const m3WorldStateObjectSchema = worldStateObjectSchema.extend({
   schemaVersion: z.literal(M3_SCHEMA_VERSION),
   engineVersion: z.literal(M3_ENGINE_VERSION),
   events: z.array(m3ArchiveEventSchema).max(MAX_EVENTS),
@@ -1195,7 +1225,45 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
     (ids) => ids.every((id, index) => index === 0 || compareStableIds(ids[index - 1]!, id) < 0),
     'Command execution IDs must be unique and sorted by stable ID',
   ),
-}).superRefine((state, context) => {
+});
+
+export type M3WorldStateObject = z.infer<typeof m3WorldStateObjectSchema>;
+
+export type RefinementEvent = {
+  readonly eventFormatVersion?: number | undefined;
+  readonly id: string;
+  readonly monthIndex: number;
+  readonly sequence: number;
+  readonly type: string;
+  readonly commandExecutionId?: string | null | undefined;
+};
+
+export type WorldStateRefinementInput<E extends RefinementEvent> = Omit<
+  M3WorldStateObject,
+  'events' | 'characters' | 'schemaVersion' | 'engineVersion'
+> & {
+  readonly schemaVersion: number;
+  readonly engineVersion: string;
+  readonly events: readonly E[];
+  readonly characters: readonly RefinementCharacter[];
+};
+
+export type M3WorldStateRefinementOptions = {
+  /** M4 passes its larger rolling window; M3 keeps the frozen 1,000-event cap. */
+  readonly maxEvents?: number;
+  /** Whether an event at or after the contract fact boundary uses an allowed format. */
+  readonly isAllowedHistoricalEvent?: (event: RefinementEvent) => boolean;
+  /** Whether the event's command execution id counts toward the current month. */
+  readonly countsCommandExecution?: (event: RefinementEvent) => boolean;
+  /** M4 callers supply the pinned office-to-combat-province overlay; M3 omits it. */
+  readonly officeProvinceById?: ReadonlyMap<string, string>;
+};
+
+export function refineM3WorldState<E extends RefinementEvent>(
+  state: WorldStateRefinementInput<E>,
+  context: z.RefinementCtx,
+  options: M3WorldStateRefinementOptions = {},
+): void {
   refineWorldStateReferences(state, context);
   refineM3ParentageReferences(state, context);
   refineM3InheritedHistory(state, context);
@@ -1216,7 +1284,7 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
     }
     mentorPairs.add(pair);
   });
-  refineM3PoliticsReferences(state, context);
+  refineM3PoliticsReferences(state, context, { officeProvinceById: options.officeProvinceById });
   if (state.tickCount !== state.clock.monthIndex) {
     context.addIssue({ code: 'custom', path: ['tickCount'], message: 'Tick count must match the M3 month index' });
   }
@@ -1240,10 +1308,11 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
     context.addIssue({ code: 'custom', path: ['contractFactsStartSequence'], message: 'New-world contract facts start at the first initialization event' });
   }
   const firstRetainedSequence = state.eventSequence - state.events.length + 1;
+  const isAllowedHistoricalEvent = options.isAllowedHistoricalEvent
+    ?? ((event: RefinementEvent) => event.eventFormatVersion === 3);
   let previousEventMonth = -1;
   for (const [index, event] of state.events.entries()) {
-    if (event.sequence >= state.contractFactsStartSequence
-      && (!('eventFormatVersion' in event) || event.eventFormatVersion !== 3)) {
+    if (event.sequence >= state.contractFactsStartSequence && !isAllowedHistoricalEvent(event)) {
       context.addIssue({ code: 'custom', path: ['events', index], message: 'M2 events cannot follow the M3 fact boundary' });
     }
     if (event.sequence !== firstRetainedSequence + index) {
@@ -1261,7 +1330,7 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
     context.addIssue({ code: 'custom', path: ['legacyEventsUnavailable'], message: 'Unavailable legacy history must match the archive floor' });
   }
   const availableEvents = Math.max(0, state.eventSequence - state.archiveFloorSequence + 1);
-  const expectedRetainedEvents = Math.min(availableEvents, MAX_EVENTS);
+  const expectedRetainedEvents = Math.min(availableEvents, options.maxEvents ?? MAX_EVENTS);
   if (state.events.length !== expectedRetainedEvents
     || state.events.length + state.diagnostics.eventsDropped !== state.eventSequence) {
     context.addIssue({ code: 'custom', path: ['events'], message: 'Retained event window and dropped count must match the event head' });
@@ -1280,8 +1349,10 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
   if (state.currentMonthBirthCount !== retainedBirthCount) {
     context.addIssue({ code: 'custom', path: ['currentMonthBirthCount'], message: 'Current-month birth count must match its complete retained month' });
   }
+  const countsCommandExecution = options.countsCommandExecution
+    ?? ((event: RefinementEvent) => event.eventFormatVersion === 3);
   const visibleCommandIds = new Set(retainedCurrentMonthEvents.flatMap((event) =>
-    'eventFormatVersion' in event && event.eventFormatVersion === 3 && event.commandExecutionId !== null
+    countsCommandExecution(event) && event.commandExecutionId != null
       ? [event.commandExecutionId]
       : []));
   const expectedCommandIds = [...visibleCommandIds].sort(compareStableIds);
@@ -1513,6 +1584,10 @@ export const m3WorldStateSchema = worldStateObjectSchema.extend({
   if (state.controllerId !== expectedControllerId) {
     context.addIssue({ code: 'custom', path: ['controllerId'], message: 'Controller ID must derive from M3 world ID and seed' });
   }
+}
+
+export const m3WorldStateSchema = m3WorldStateObjectSchema.superRefine((state, context) => {
+  refineM3WorldState(state, context);
 });
 
 export type Character = z.infer<typeof characterSchema>;
