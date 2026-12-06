@@ -275,6 +275,11 @@ export function m4Content(registry: ContentRegistry = createM4Registry()): M4Con
     if (arenaById.has(arena.arenaId)) throw new Error(`Duplicate M4 arena: ${arena.arenaId}`);
     arenaById.set(arena.arenaId, arena);
   }
+  const map = registry.m3Map();
+  const suppliedProvinceIds = new Set(map.provinceIds);
+  const suppliedLocationIds = new Set(
+    (registry.m1Content()?.locations ?? []).map(({ locationId }) => locationId),
+  );
   const frozenArenas = new Map<string, M4Arena>();
   for (const [index, provinceId] of M4_ARENA_PROVINCE_IDS.entries()) {
     const arenaId = ARENA_IDS[index]!;
@@ -284,6 +289,12 @@ export function m4Content(registry: ContentRegistry = createM4Registry()): M4Con
     }
     if (arena.provinceId !== provinceId) {
       throw new Error(`M4 arena ${arenaId} must map to province ${provinceId}`);
+    }
+    if (!suppliedProvinceIds.has(arena.provinceId)) {
+      throw new Error(`M4 arena ${arenaId} province ${arena.provinceId} is missing from the supplied M3 map`);
+    }
+    if (!suppliedLocationIds.has(arena.provinceId)) {
+      throw new Error(`M4 arena ${arenaId} province ${arena.provinceId} is missing from the supplied M1 locations`);
     }
     if (arena.initialDistance !== 'middle') {
       throw new Error(`M4 arena ${arenaId} must start at middle distance`);
@@ -364,7 +375,6 @@ export function m4Content(registry: ContentRegistry = createM4Registry()): M4Con
     overlayByOffice.set(overlay.data.officeId, overlay);
   }
 
-  const map = registry.m3Map();
   const combatProvinceByOffice = new Map<string, string>();
   for (const [index, office] of map.offices.entries()) {
     const overlay = overlayByOffice.get(office.officeId);

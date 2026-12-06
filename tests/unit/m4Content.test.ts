@@ -6,6 +6,7 @@ import {
   createM3MapRegistry,
   type ContentPack,
   type JsonValue,
+  type M3MapContent,
 } from '../../src/simulation/core/registry';
 import {
   M4_ARENA_PROVINCE_IDS,
@@ -113,6 +114,24 @@ function boundContent(pack: ContentPack) {
 
 function m4Definitions(pack: ContentPack) {
   return pack.definitions.filter((definition) => definition.id.startsWith(`${M4_CONTENT_PACK_ID}:`));
+}
+
+/** Supplies a deliberately inconsistent M3 projection without editing M3 content. */
+function registryWithM3Map(
+  registry: ContentRegistry,
+  update: (map: M3MapContent) => M3MapContent,
+): ContentRegistry {
+  class M3MapOverrideRegistry extends ContentRegistry {
+    constructor() {
+      super(packsOf(registry));
+    }
+
+    override m3Map(): M3MapContent {
+      return update(super.m3Map());
+    }
+  }
+
+  return new M3MapOverrideRegistry();
 }
 
 describe('M4 content pack composition', () => {
@@ -237,6 +256,16 @@ describe('M4 arenas', () => {
       expect(Object.isFrozen(arena.exits[0])).toBe(true);
     }), { seed: 20261205, numRuns: 24 });
     expect(() => content.arena('shinobi-m4:arena-p9')).toThrow(/unknown m4 arena/i);
+  });
+
+  it('rejects an arena province missing from the supplied M3 map projection', () => {
+    const droppedProvinceId = 'shinobi-m3:province-p8';
+    const registry = registryWithM3Map(createM4Registry(), (map) => ({
+      ...map,
+      provinceIds: map.provinceIds.filter((provinceId) => provinceId !== droppedProvinceId),
+    }));
+
+    expect(() => m4Content(registry)).toThrow(new RegExp(`province-p8.*supplied|supplied.*province-p8`, 'i'));
   });
 
   it('rejects a renamed, missing, duplicated, misplaced or malformed arena', () => {
