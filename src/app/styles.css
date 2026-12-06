@@ -418,6 +418,75 @@ kbd {
   margin-top: 1.5rem;
 }
 
+.m4-combat {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.m4-combat label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.m4-combat [hidden] {
+  display: none;
+}
+
+.m4-combat select,
+.m4-combat input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  background: #0b0e12;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.m4-combat select[multiple] {
+  min-height: 6rem;
+}
+
+.m4-combat .field-hint,
+.m4-combat [data-testid="m4-outcome"] {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.m4-roster table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 0.72rem;
+}
+
+.m4-event-log [data-testid="m4-events"] {
+  max-height: 14rem;
+  overflow: auto;
+  padding-left: 1.5rem;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .m4-combat {
+    padding: 0.75rem;
+  }
+
+  .m4-combat button,
+  .m4-event-log button,
+  .m4-world-controls button {
+    width: 100%;
+  }
+}
+
 .m3-header {
   display: grid;
   gap: 0.5rem;

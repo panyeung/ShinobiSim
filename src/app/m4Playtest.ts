@@ -1,8 +1,59 @@
-import { deriveStableId } from '../simulation/core/ids';
-import { m4CommandSchema } from '../simulation/core/m4Commands';
+import { deriveStableId, compareStableIds } from '../simulation/core/ids';
+import {
+  M4_COMBAT_ACTION_IDS,
+  M4_MAX_TEAM_SIZE,
+  m4CommandSchema,
+  type M4CombatOrderCondition,
+  type M4PublicCommand,
+} from '../simulation/core/m4Commands';
 import { M4_CONTENT_PACK } from '../simulation/core/m4Content';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M4EngineClient } from '../workers/m4EngineClient';
+
+export interface M4CombatCommandInput {
+  readonly state: M4WorldState;
+  readonly commandId: string;
+  readonly allyIds: readonly string[];
+  readonly opponentIds: readonly string[];
+  readonly mode: 'sparring' | 'hostile';
+  readonly objective: { readonly kind: 'defeat' }
+    | { readonly kind: 'escape' | 'capture' | 'protect'; readonly characterId: string };
+  readonly rule: {
+    readonly condition: M4CombatOrderCondition;
+    readonly actionId: (typeof M4_COMBAT_ACTION_IDS)[number];
+  };
+}
+
+export function buildM4CombatCommand(input: M4CombatCommandInput): M4PublicCommand {
+  const actorId = input.state.politics.controlledCharacterId;
+  if (actorId === null) throw new Error('M4 combat requires a controlled character');
+  const actor = input.state.characters.find((character) => character.characterId === actorId);
+  const arenaId = arenas().find((arena) => arena.provinceId === actor?.locationId)?.id;
+  if (!arenaId) throw new Error(`No M4 arena is defined for ${actor?.locationId ?? 'the controlled character'}`);
+  const allyIds = [...new Set([...input.allyIds, actorId])].sort(compareStableIds);
+  const opponentIds = [...new Set(input.opponentIds)].sort(compareStableIds);
+  const techniqueId = input.rule.actionId === 'strike' ? 'shinobi-m4:technique-basic-strike' : null;
+  return m4CommandSchema.parse({
+    commandId: input.commandId,
+    actorId,
+    expectedRevision: input.state.revision,
+    kind: 'start_combat',
+    payload: {
+      arenaId,
+      mode: input.mode,
+      objective: input.objective,
+      allyIds,
+      opponentIds,
+      ordersByCharacterId: {
+        [actorId]: [
+          { condition: input.rule.condition, actionId: input.rule.actionId, techniqueId },
+          { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
+        ],
+      },
+      interruptionPolicy: 'important-events',
+    },
+  });
+}
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
@@ -16,6 +67,17 @@ function selectField(labelText: string, testId: string): { readonly label: HTMLL
   select.dataset.testid = testId;
   label.append(select);
   return { label, select };
+}
+
+function multiSelectField(labelText: string, testId: string): { readonly label: HTMLLabelElement; readonly select: HTMLSelectElement } {
+  const field = selectField(labelText, testId);
+  field.select.multiple = true;
+  field.select.size = 4;
+  return field;
+}
+
+function selectedValues(select: HTMLSelectElement): string[] {
+  return [...select.selectedOptions].map((option) => option.value);
 }
 
 function setStatus(root: HTMLElement, text: string, tone: 'idle' | 'good' | 'bad'): void {
@@ -49,12 +111,19 @@ export function mountM4Playtest(
   root.append(header);
 
   const toolbar = node('section');
-  toolbar.className = 'card';
+  toolbar.className = 'card m4-world-controls';
   toolbar.setAttribute('aria-label', 'M4 world controls');
   const advance = node('button', 'Advance one month');
   advance.dataset.testid = 'm4-advance';
   const exportButton = node('button', 'Export portable save');
   exportButton.dataset.testid = 'm4-export';
+  const importButton = node('button', 'Import portable save');
+  importButton.dataset.testid = 'm4-import';
+  const importFile = node('input');
+  importFile.type = 'file';
+  importFile.accept = 'application/json,.json';
+  importFile.hidden = true;
+  importFile.dataset.testid = 'm4-import-file';
   const back = node('button', 'Return to M2');
   back.dataset.testid = 'm4-back';
   const status = node('p');
@@ -62,7 +131,7 @@ export function mountM4Playtest(
   status.dataset.tone = 'good';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  toolbar.append(advance, exportButton, back, status);
+  toolbar.append(advance, exportButton, importButton, importFile, back, status);
   root.append(toolbar);
 
   const summary = node('section');
@@ -71,15 +140,19 @@ export function mountM4Playtest(
   root.append(summary);
 
   const combat = node('section');
-  combat.className = 'card';
+  combat.className = 'card m4-combat';
   combat.setAttribute('aria-labelledby', 'm4-combat-heading');
-  combat.append(node('h2', 'Start a 1v1 encounter'));
+  combat.append(node('h2', 'Configure encounter'));
   combat.lastElementChild!.id = 'm4-combat-heading';
-  const [arenaField, actorField, opponentField, modeField] = [
-    selectField('Arena', 'm4-arena'),
-    selectField('Controlled fighter', 'm4-actor'),
-    selectField('Opponent', 'm4-opponent'),
+  const [arenaField, allyField, opponentField, modeField, objectiveField, targetField, conditionField, actionField] = [
+    selectField('Arena / province', 'm4-arena'),
+    multiSelectField('Allies (controlled fighter is required)', 'm4-allies'),
+    multiSelectField('Opponents', 'm4-opponents'),
     selectField('Mode', 'm4-mode'),
+    selectField('Objective', 'm4-objective'),
+    selectField('Objective character', 'm4-objective-target'),
+    selectField('First order condition', 'm4-condition'),
+    selectField('First order action', 'm4-action'),
   ];
   for (const arena of arenas()) {
     const option = node('option', `${arena.id} · ${arena.provinceId}`);
@@ -91,53 +164,133 @@ export function mountM4Playtest(
     option.value = mode;
     modeField.select.append(option);
   }
+  for (const [value, label] of [
+    ['defeat', 'Defeat opponents'], ['escape', 'Escape with an ally'],
+    ['capture', 'Capture an opponent'], ['protect', 'Protect an ally'],
+  ]) {
+    const option = node('option', label);
+    option.value = value;
+    objectiveField.select.append(option);
+  }
+  for (const value of ['always', 'energy_below', 'vitality_below', 'ally_incapacitated', 'target_exposed', 'exit_open'] as const) {
+    const option = node('option', value.replaceAll('_', ' '));
+    option.value = value;
+    conditionField.select.append(option);
+  }
+  for (const value of M4_COMBAT_ACTION_IDS) {
+    const option = node('option', value);
+    option.value = value;
+    actionField.select.append(option);
+  }
+  actionField.select.value = 'strike';
+  const threshold = node('input');
+  threshold.type = 'number';
+  threshold.min = '0';
+  threshold.max = '10000';
+  threshold.step = '1';
+  threshold.value = '4000';
+  threshold.dataset.testid = 'm4-condition-threshold';
+  const thresholdLabel = node('label', 'Threshold basis points ');
+  thresholdLabel.append(threshold);
+  const hint = node('p', 'Use Ctrl/Cmd-click or Shift-click to select up to three fighters per side. The controlled fighter is always included as an ally. The last order is always guard.');
+  hint.className = 'field-hint';
   const startCombat = node('button', 'Start encounter');
   startCombat.dataset.testid = 'm4-start-combat';
-  const combatHint = node('p', 'Choose an opponent who shares the controlled fighter’s province. A strike uses the pinned basic technique.');
-  combat.append(arenaField.label, actorField.label, opponentField.label, modeField.label, startCombat, combatHint);
+  const combatHint = node('p');
+  combatHint.dataset.testid = 'm4-combat-hint';
+  const outcome = node('p', 'No encounter resolved yet.');
+  outcome.dataset.testid = 'm4-outcome';
+  outcome.setAttribute('aria-live', 'polite');
+  combat.append(arenaField.label, allyField.label, opponentField.label, modeField.label,
+    objectiveField.label, targetField.label, conditionField.label, thresholdLabel, actionField.label,
+    hint, startCombat, combatHint, outcome);
   root.append(combat);
 
   const roster = node('section');
-  roster.className = 'card';
+  roster.className = 'card m4-roster';
   roster.append(node('h2', 'Roster and health'));
   roster.dataset.testid = 'm4-roster';
   root.append(roster);
 
   const events = node('section');
-  events.className = 'card';
+  events.className = 'card m4-event-log';
   events.append(node('h2', 'Recent events'));
   const eventList = node('ol');
   eventList.dataset.testid = 'm4-events';
+  eventList.setAttribute('aria-label', 'Recent M4 events, newest first');
   events.append(eventList);
   root.append(events);
 
   const selectedActorId = (): string => state.politics.controlledCharacterId ?? '';
+  const coLocatedAvailable = () => {
+    const actor = state.characters.find((character) => character.characterId === selectedActorId());
+    return state.characters.filter((character) => character.status === 'living'
+      && character.locationId === actor?.locationId && character.activeActivityId === null
+      && state.healthByCharacterId[character.characterId]?.captivity === null);
+  };
+  const refreshTargetOptions = (): void => {
+    const kind = objectiveField.select.value;
+    const source = kind === 'capture' ? selectedValues(opponentField.select)
+      : kind === 'escape' || kind === 'protect' ? selectedValues(allyField.select) : [];
+    const previous = targetField.select.value;
+    targetField.select.replaceChildren();
+    for (const id of source) {
+      const option = node('option', id);
+      option.value = id;
+      targetField.select.append(option);
+    }
+    if (source.includes(previous)) targetField.select.value = previous;
+    targetField.label.hidden = kind === 'defeat';
+    targetField.select.disabled = kind === 'defeat' || source.length === 0;
+  };
   const refreshControls = (): void => {
     const actor = state.characters.find((character) => character.characterId === selectedActorId());
-    actorField.select.replaceChildren();
-    if (actor) {
-      const option = node('option', `${actor.characterId} (${actor.status})`);
-      option.value = actor.characterId;
-      actorField.select.append(option);
+    const previousAllies = selectedValues(allyField.select);
+    const previousOpponents = selectedValues(opponentField.select);
+    const available = coLocatedAvailable();
+    allyField.select.replaceChildren();
+    for (const character of available) {
+      const option = node('option', `${character.characterId}${character.characterId === selectedActorId() ? ' (controlled)' : ''}`);
+      option.value = character.characterId;
+      option.selected = character.characterId === selectedActorId() || previousAllies.includes(character.characterId);
+      allyField.select.append(option);
     }
-    const opponents = state.characters.filter((character) => character.status === 'living'
-      && character.characterId !== selectedActorId() && character.locationId === actor?.locationId
-      && character.activeActivityId === null);
+    const allyIds = selectedValues(allyField.select);
+    const allySet = new Set(allyIds);
+    const opponentCandidates = available.filter((character) => !allySet.has(character.characterId));
     opponentField.select.replaceChildren();
-    for (const opponent of opponents) {
-      const option = node('option', opponent.characterId);
-      option.value = opponent.characterId;
+    for (const character of opponentCandidates) {
+      const option = node('option', character.characterId);
+      option.value = character.characterId;
+      option.selected = previousOpponents.length > 0
+        ? previousOpponents.includes(character.characterId)
+        : character === opponentCandidates[0];
       opponentField.select.append(option);
     }
-    opponentField.select.disabled = opponents.length === 0;
-    startCombat.disabled = busy || !actor || actor.status !== 'living' || opponents.length === 0;
+    allyField.select.disabled = busy || available.length === 0;
+    opponentField.select.disabled = busy || opponentCandidates.length === 0;
+    for (const field of [modeField.select, objectiveField.select, conditionField.select, actionField.select]) field.disabled = busy;
+    threshold.disabled = busy || !['energy_below', 'vitality_below'].includes(conditionField.select.value);
+    const opponentIds = selectedValues(opponentField.select);
+    refreshTargetOptions();
+    const teamsValid = allyIds.length >= 1 && allyIds.length <= M4_MAX_TEAM_SIZE
+      && opponentIds.length >= 1 && opponentIds.length <= M4_MAX_TEAM_SIZE;
+    const sparringCapture = modeField.select.value === 'sparring' && objectiveField.select.value === 'capture';
+    const encounterUsed = state.currentMonthCombatEncounterCount === 1;
+    const needsTarget = objectiveField.select.value !== 'defeat';
+    startCombat.disabled = busy || actor?.status !== 'living' || !teamsValid || sparringCapture || encounterUsed
+      || (needsTarget && !targetField.select.value);
     arenaField.select.value = arenas().find((arena) => arena.provinceId === actor?.locationId)?.id ?? '';
+    arenaField.select.disabled = true;
     if (!arenaField.select.value) startCombat.disabled = true;
-    combatHint.textContent = opponents.length === 0
-      ? `No available living opponent is currently in ${actor?.locationId ?? 'the controlled fighter’s province'}. Advance a month or reopen a world with co-located characters.`
-      : 'Choose an opponent who shares the controlled fighter’s province. A strike uses the pinned basic technique.';
+    combatHint.textContent = actor?.status !== 'living' ? 'Unavailable: the controlled character is not living.'
+      : encounterUsed ? 'Unavailable: this month already has its one combat encounter.'
+        : available.length < 2 ? `Unavailable: no second living, unoccupied character is in ${actor.locationId}.`
+          : !teamsValid ? `Select 1-${M4_MAX_TEAM_SIZE} allies and 1-${M4_MAX_TEAM_SIZE} opponents. Teams must be disjoint.`
+          : sparringCapture ? 'Capture objectives require hostile mode.'
+            : needsTarget && !targetField.select.value ? 'Choose an objective character from the selected team.'
+              : 'Ready. All fighters must remain in the displayed province.';
   };
-
   const render = (): void => {
     summary.replaceChildren();
     summary.append(node('h2', 'World'), node('p', `World ${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
@@ -169,7 +322,17 @@ export function mountM4Playtest(
     roster.append(table);
     eventList.replaceChildren();
     for (const event of [...state.events].slice(-12).reverse()) {
-      eventList.append(node('li', `M${event.monthIndex} · ${event.type}`));
+      eventList.append(node('li', `#${event.sequence} · M${event.monthIndex} · ${event.type}`));
+    }
+    outcome.textContent = 'No encounter resolved yet.';
+    const resolved = [...state.events].reverse().find((event) => event.type === 'combat_encounter_resolved');
+    if (resolved?.type === 'combat_encounter_resolved') {
+      const payload = resolved.payload;
+      const distances = state.events.flatMap((event) => event.type === 'combat_round_resolved'
+        && event.payload.encounterId === payload.encounterId
+        ? event.payload.actions.filter((action) => action.distanceAfter !== null)
+          .map((action) => `R${event.payload.roundIndex}: ${action.distanceAfter}`) : []);
+      outcome.textContent = `${payload.outcome} · ${payload.objectiveKind} · ${payload.roundCount} rounds · distances ${distances.join(', ') || 'unchanged'} · captured ${payload.capturedCharacterIds.join(', ') || 'none'} · escaped ${payload.escapedCharacterIds.join(', ') || 'none'} · dead ${payload.deadCharacterIds.join(', ') || 'none'}`;
     }
     refreshControls();
   };
@@ -179,6 +342,7 @@ export function mountM4Playtest(
     busy = true;
     advance.disabled = true;
     exportButton.disabled = true;
+    importButton.disabled = true;
     setStatus(root, 'Saving M4 transaction…', 'idle');
     refreshControls();
     try {
@@ -190,6 +354,7 @@ export function mountM4Playtest(
       busy = false;
       advance.disabled = false;
       exportButton.disabled = false;
+      importButton.disabled = false;
       refreshControls();
     }
   };
@@ -204,39 +369,34 @@ export function mountM4Playtest(
         : `Month ${outcome.result.monthIndex} committed.`, outcome.result.status === 'rejected' ? 'bad' : 'good');
   }));
 
+  for (const select of [allyField.select, opponentField.select, modeField.select, objectiveField.select, conditionField.select, actionField.select]) {
+    select.addEventListener('change', refreshControls);
+  }
+  threshold.addEventListener('input', refreshControls);
+
   startCombat.addEventListener('click', () => void run(async () => {
-    const actorId = actorField.select.value;
-    const opponentId = opponentField.select.value;
+    const kind = objectiveField.select.value;
+    const objective: M4CombatCommandInput['objective'] = kind === 'escape' || kind === 'capture' || kind === 'protect'
+      ? { kind, characterId: targetField.select.value }
+      : { kind: 'defeat' };
+    const conditionKind = conditionField.select.value as M4CombatOrderCondition['kind'];
+    const condition: M4CombatOrderCondition = conditionKind === 'energy_below' || conditionKind === 'vitality_below'
+      ? { kind: conditionKind, thresholdBP: Number(threshold.value) }
+      : { kind: conditionKind };
     const commandId = deriveStableId('cmd', `m4-playtest|${state.worldId}|${state.revision}|${Date.now()}`);
-    const command = m4CommandSchema.parse({
-      commandId,
-      actorId,
-      expectedRevision: state.revision,
-      kind: 'start_combat',
-      payload: {
-        arenaId: arenaField.select.value,
-        mode: modeField.select.value as 'sparring' | 'hostile',
-        objective: { kind: 'defeat' },
-        allyIds: [actorId],
-        opponentIds: [opponentId],
-        ordersByCharacterId: {
-          [actorId]: [
-            { condition: { kind: 'always' }, actionId: 'strike', techniqueId: 'shinobi-m4:technique-basic-strike' },
-            { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
-          ],
-        },
-        interruptionPolicy: 'important-events',
-      },
+    const command = buildM4CombatCommand({
+      state, commandId, allyIds: selectedValues(allyField.select), opponentIds: selectedValues(opponentField.select),
+      mode: modeField.select.value as 'sparring' | 'hostile', objective,
+      rule: { condition, actionId: actionField.select.value as (typeof M4_COMBAT_ACTION_IDS)[number] },
     });
-    const result = await client.execute(command);
+    const result = await client.execute(m4CommandSchema.parse(command));
     const query = await client.query({ kind: 'snapshot' });
     if (query.kind === 'snapshot') state = query.value.state;
     setStatus(root, result.status === 'applied' || result.status === 'interrupted'
-      ? `${result.status}: ${result.events.length} combat and cascade events committed.`
+      ? `${result.status}: ${result.events.length} encounter and cascade events committed.`
       : result.status === 'rejected' ? `Combat rejected: ${result.code} · ${result.message}` : 'Duplicate command replayed.',
     result.status === 'rejected' ? 'bad' : 'good');
   }));
-
   exportButton.addEventListener('click', () => void run(async () => {
     const text = await client.exportPortable(state.worldId);
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -246,6 +406,15 @@ export function mountM4Playtest(
     link.click();
     URL.revokeObjectURL(url);
     setStatus(root, 'Validated M4 save exported.', 'good');
+  }));
+
+  importButton.addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', () => void run(async () => {
+    const file = importFile.files?.[0];
+    if (!file) return;
+    state = await client.importPortable(await file.text());
+    setStatus(root, `Portable world ${state.worldId} imported and validated.`, 'good');
+    importFile.value = '';
   }));
 
   back.addEventListener('click', onBack);
