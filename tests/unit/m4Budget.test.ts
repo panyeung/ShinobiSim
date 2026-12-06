@@ -79,15 +79,35 @@ describe('M4 event budget', () => {
     fc.assert(fc.property(
       fc.integer({ min: 1, max: 34 }),
       fc.integer({ min: 0, max: 97 }),
-      (migrationCount, legacyCount) => {
+      fc.boolean(),
+      (migrationCount, legacyCount, includesCompletedMonth) => {
+        const emissions = [
+          ...Array.from({ length: migrationCount }, () => item('migration', 'migration', null)),
+          ...(includesCompletedMonth ? monthOpen() : []),
+        ];
         expect(checkM4EventBudget({
           monthIndex: 1,
           historyComplete: true,
           unclassifiedLegacyEvents: legacyCount,
-          emissions: Array.from({ length: migrationCount }, () => item('migration', 'migration', null)),
+          emissions,
         })).toEqual({ ok: true });
       },
     ), { seed: 20261207, numRuns: 100 });
+  });
+
+  it('reserves one of 64 execution IDs for advance during a migration month', () => {
+    fc.assert(fc.property(fc.integer({ min: 63, max: 64 }), (count) => {
+      const emissions = [
+        item('migration', 'migration', null),
+        ...Array.from({ length: count }, (_, i) => item('public_command', 'ordinary_command', `cmd_${i}`)),
+      ];
+      expect(checkM4EventBudget({
+        monthIndex: 1,
+        historyComplete: true,
+        unclassifiedLegacyEvents: 0,
+        emissions,
+      }).ok).toBe(count === 63);
+    }), { seed: 20261208, numRuns: 20 });
   });
 
   it('accepts 64 total execution IDs and rejects a 65th', () => {

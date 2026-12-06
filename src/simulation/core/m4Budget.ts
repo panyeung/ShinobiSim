@@ -157,14 +157,15 @@ export function checkM4EventBudget(input: {
   const executions = [...sourceByExecution.values()];
   const advanceCount = executions.filter((source) => source === 'advance').length;
   const migrationMonth = input.monthIndex > 0 && (counts.get('migration') ?? 0) > 0;
-  if ((input.monthIndex === 0 && advanceCount !== 0)
-    || (migrationMonth && advanceCount !== 0)
+  if (advanceCount > 1
+    || (input.monthIndex === 0 && advanceCount !== 0)
     || (input.monthIndex > 0 && !migrationMonth && advanceCount !== 1)) {
     return reject('MONTH_EVENT_BUDGET_EXCEEDED');
   }
   if (advanceCount === 1 && settlementIds.size !== 6) return reject('MONTH_EVENT_BUDGET_EXCEEDED');
-  if (sourceByExecution.size > M4_PUBLIC_COMMAND_EXECUTION_CAP
-    || executions.filter((source) => source !== 'advance').length > M4_PUBLIC_COMMAND_EXECUTION_CAP - advanceCount) {
+  const nonAdvanceExecutionCap = input.monthIndex === 0 ? M4_PUBLIC_COMMAND_EXECUTION_CAP : M4_PUBLIC_COMMAND_EXECUTION_CAP - 1;
+  if (sourceByExecution.size > nonAdvanceExecutionCap + advanceCount
+    || executions.filter((source) => source !== 'advance').length > nonAdvanceExecutionCap) {
     return reject('PUBLIC_COMMAND_BUDGET_EXCEEDED');
   }
   return { ok: true };
