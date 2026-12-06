@@ -1,5 +1,5 @@
 # Stage-gated roadmap
-No fixed deadlines. Each stage requires independent QA and director acceptance before the next stage. Every stage delivers a runnable browser build or, for M0, a minimal diagnostic interface. Numeric proposals remain provisional until explicitly approved for their stage.
+No fixed deadlines. Each stage requires independent QA and director acceptance before the next stage. Every stage delivers a runnable browser build or, for M0, a minimal diagnostic interface. Numeric proposals remain provisional until explicitly approved for their stage. Current stage status: [STATUS.md](STATUS.md).
 
 | Stage | Deliverables | Acceptance gate |
 |---|---|---|

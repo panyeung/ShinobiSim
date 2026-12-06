@@ -1,0 +1,36 @@
+﻿1003	AGENTS.md
+1255	ARCHITECTURE.md
+20116	CHANGELOG.md
+32812	COMBAT_DESIGN.md
+58294	DATA_SCHEMA.md
+2770	DECISIONS.md
+1070	docs/DEPENDENCIES.md
+22782	docs/M0_TEST_PLAN.md
+8113	docs/M0.md
+40242	docs/M1_DESIGN.md
+25584	docs/M1_TEST_PLAN.md
+56925	docs/M2_DESIGN.md
+19792	docs/M2_PLAYTEST.md
+56523	docs/M2_TEST_PLAN.md
+149281	docs/M3_DESIGN.md
+18589	docs/M3_SOURCE_AUDIT.md
+96007	docs/M3_TEST_PLAN.md
+16969	docs/M4_TEST_PLAN.md
+9130	docs/superpowers/plans/2026-11-28-m1-character-simulation.md
+6565	docs/superpowers/plans/2026-12-03-m3-integration.md
+7969	docs/superpowers/plans/2026-12-05-m4-combat.md
+5804	GAME_DESIGN.md
+5038	manual test/README.md
+795	MASTER_DESIGN.md
+1594	MODDING.md
+3044	NPC_AI.md
+43153	OPEN_QUESTIONS.md
+2712	PERSISTENCE.md
+921	README.md
+3959	ROADMAP.md
+3430	SIMULATION_RULES.md
+737	STATUS.md
+2977	TESTING.md
+2500	UI_UX_DESIGN.md
+1625	WORLD_GENERATION.md
+docs:check passed (35 Markdown files, 31 decisions, local links, README scripts)

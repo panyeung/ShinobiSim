@@ -5,6 +5,7 @@
 - 新增有界单挑/小队战斗、条件命令、伤势、恢复、俘获和死亡的设计与验收提案。
 - 冻结共享状态/事件字段、v3/v4 历史门控、省级委托权限、死亡级联、月度预算类与验收边界；M2/M3 schema 和内容包保持冻结，M4 使用独立扩展。
 - 总监已授权 M4 开发；OpenCode2 于 2026-12-05 独立复核并通过共享契约。事件、schema-6 状态、预算、健康与纯战斗 resolver 已有阶段性实现和定向测试；engine、durable/portable persistence、worker、正常应用 UI、实际最大 producer 组合、8 MiB 最坏包和浏览器试玩仍待集成验收。
+- Documentation audit added `docs:check` for local links, unique Markdown content, the 31 decision rows, and README script names; CI runs it. Agent guidance and current status now have single concise entry points.
 
 ## M0 foundation (accepted 2026-11-28; unreleased)
 
@@ -127,7 +128,7 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0�
   records a 13,173,755-byte portable envelope, refused under the approved
   8 MiB limit.
 
-## M3 design decisions (updated 2026-12-02; not implemented)
+## M3 design decisions and integration history (updated 2026-12-04)
 
 - Added shared pure rules for deterministic birth-affiliation selection and month-aligned ledger compaction, with generated parent selection/balance reconciliation properties and exact suffix-boundary regressions. Cross-slice birth rollback and persistence round trips remain integration work; this does not freeze the M3 contract.
 - Schema 5 now checks parentage references, goal/activity cross-references and activity ownership, unique child records, biological acyclicity, history month bounds and the per-character memory cap, as well as cross-slice office holders and active memberships, settlement-office mappings, unique directed relationships and mentor links, unique membership and delegation keys, one active clan per character, living delegation parties, and settlement-scoped permissions. M3 portable validation also checks memory references against typed character participants while schema-4 M2 keeps string participants. Generated regressions cover parentage and history bounds, duplicate relation records, contract facts created after a month marker, invalid memory ownership, politics inconsistencies, birth-affiliation selection and ledger checkpoint compaction; five focused M3 shared-layer suites cover the schema, archive, map, rules and budget seams. Engine/store/app integration remains unverified.
@@ -151,4 +152,4 @@ Consolidated 31 approved interview decisions, proposed technical contracts, M0�
 
 - Integrated the approved M3 engine phases, worker service, normal application entry, persistence, economy, politics, contract/UI and map paths. Full automation passed 56 files / 626 tests, including the durable-content-manifest property. `npm run lint`, build, headless smoke and the M2 normal-entry browser smoke passed.
 - Automated Google Chrome 158.0.8127.107 Playwright run exercised a normal-entry M3 world, issuer self-acceptance denial, NPC delivery, contract travel and settlement, resource changes, currency conservation and save/reopen. Screenshots and exact replay steps are in `manual test/`; this is not director/human acceptance.
-- Remaining gates: director acceptance, ten-seed 1,800-month run, performance measurements, browser verification of unauthorized office debit, keyboard-only/mobile/other-browser coverage, and hardware WebGL2 testing. Vite reports the main JS chunk above its 500 kB advisory threshold.
+- At this checkpoint, before later director acceptance, the remaining gates were a ten-seed 1,800-month run, performance measurements, browser verification of unauthorized office debit, keyboard-only/mobile/other-browser coverage, and hardware WebGL2 testing. Vite reported the main JS chunk above its 500 kB advisory threshold.

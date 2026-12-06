@@ -1,6 +1,6 @@
 # M4 验收测试计划提案
 
-状态：2026-12-05 M4 开发已获授权；共享 schema/命令/事件/权限/预算/迁移契约已由 OpenCode2 独立复核并冻结。M4 的事件、schema-6 状态、预算、健康和纯战斗 resolver 已有阶段性实现与定向测试；engine、durable/portable persistence、worker、正常应用 UI 和端到端浏览器试玩仍未接通或验收。本文列出剩余实现和验收门槛。M3 已获总监验收；其历史证据与尚未覆盖的设备/长跑范围见本计划的 M3 回归基线和 `docs/M3_TEST_PLAN.md`。
+项目阶段状态与集成缺口见 [STATUS.md](../STATUS.md)。本文件只定义 M4 验收标准、场景和结果记录；M3 回归证据见 `docs/M3_TEST_PLAN.md`。
 
 ## 必须保留的回归
 
@@ -63,4 +63,4 @@ M4 必须运行全部 M0–M3 单元、集成、持久化和应用回归。M2/M3
 - `[assumption][judgment]` 玩家与 NPC 使用相同战斗数值且无隐藏优势；多种子报告给总监判断。
 - `[assumption][judgment]` 技术与策略只使用受校验数据，不支持自由脚本；M4-ORDER-01 验证闭合 schema。
 
-平衡阈值仍 unresolved：独立分析和试玩后由总监设定胜率、伤势、俘获、逃脱和死亡率区间。边界检查计数：9类适用且 resolved，2类 dismissed，平衡阈值1项 unresolved；`judgment` 3项、`backstop` 0项。当前没有 M4 实现或运行证据。
+平衡阈值仍 unresolved：独立分析和试玩后由总监设定胜率、伤势、俘获、逃脱和死亡率区间。边界检查计数：9类适用且 resolved，2类 dismissed，平衡阈值1项 unresolved；`judgment` 3项、`backstop` 0项。纯事件、schema-6 状态、预算、健康与战斗模块已有定向测试；engine、持久化、worker、应用 UI、生产构建、端到端试玩、最大 producer 组合及 8 MiB 最坏档案仍需集成验收。

@@ -1,0 +1,70 @@
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import process from 'node:process';
+
+const root = process.cwd();
+const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')) as {
+  scripts: Record<string, string>;
+};
+const failures: string[] = [];
+const inventory: { file: string; bytes: number }[] = [];
+
+async function walk(directory: string): Promise<void> {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (['.git', 'node_modules', 'dist', 'artifacts'].includes(entry.name)) continue;
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) await walk(absolute);
+    else if (/\.(md|mdc)$/i.test(entry.name)) {
+      inventory.push({ file: path.relative(root, absolute).replaceAll('\\', '/'), bytes: (await stat(absolute)).size });
+    }
+  }
+}
+
+await walk(root);
+inventory.sort((a, b) => a.file.localeCompare(b.file));
+
+const seenDocuments = new Map<string, string>();
+for (const { file } of inventory) {
+  const digest = createHash('sha256').update(await readFile(path.join(root, file))).digest('hex');
+  const prior = seenDocuments.get(digest);
+  if (prior) failures.push(`${file}: duplicates ${prior}`);
+  else seenDocuments.set(digest, file);
+}
+
+for (const { file } of inventory) {
+  const source = await readFile(path.join(root, file), 'utf8');
+  for (const [, rawTarget] of source.matchAll(/!?(?:\[[^\]]*\])\(([^)]+)\)/g)) {
+    const target = rawTarget.trim().split(/\s+/u, 1)[0]?.replaceAll('%20', ' ');
+    if (!target || /^(?:https?:|mailto:|#|data:)/iu.test(target)) continue;
+    const relative = target.split('#', 1)[0]?.split('?', 1)[0];
+    if (!relative) continue;
+    const resolved = path.resolve(path.dirname(path.join(root, file)), relative);
+    try {
+      await stat(resolved);
+    } catch {
+      failures.push(`${file}: broken local link ${target}`);
+    }
+  }
+}
+
+const decisions = await readFile(path.join(root, 'DECISIONS.md'), 'utf8');
+const decisionIds = [...decisions.matchAll(/^\| D(\d{2}) \|/gmu)].map((match) => match[1]);
+if (decisionIds.length !== 31 || new Set(decisionIds).size !== 31) {
+  failures.push(`DECISIONS.md: expected 31 unique decision rows, found ${decisionIds.length}`);
+}
+
+const readme = await readFile(path.join(root, 'README.md'), 'utf8');
+for (const [, script] of readme.matchAll(/\bnpm run ([\w:-]+)/gu)) {
+  if (!(script in packageJson.scripts)) failures.push(`README.md: npm script does not exist: ${script}`);
+}
+
+if (process.argv.includes('--inventory')) {
+  for (const entry of inventory) process.stdout.write(`${entry.bytes}\t${entry.file}\n`);
+}
+if (failures.length > 0) {
+  process.stderr.write(`${failures.join('\n')}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`docs:check passed (${inventory.length} Markdown files, 31 decisions, local links, README scripts)\n`);
+}
