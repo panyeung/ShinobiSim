@@ -10,22 +10,33 @@ export type HealthEventDraft =
   | { type: 'captive_escape_succeeded' | 'captive_escape_failed'; payload: { captiveCharacterId: string; captorCharacterId: string; attemptKind: 'player' | 'npc'; chanceBP: number; rollBP: number | null; attemptMonthIndex: number } }
   | { type: 'captive_released'; payload: { captiveCharacterId: string; captorCharacterId: string; reason: 'captor_died' | 'captor_captured' | 'authorized_command'; releaseMonthIndex: number } };
 const areas: InjuryArea[] = ['head', 'torso', 'arm', 'leg'];
+const recoveryByLevel: Readonly<Record<Injury['level'], number>> = { 1: 2, 2: 4, 3: 8 };
 const penalty = (level: number) => level === 1 ? 500 : level === 2 ? 1000 : 2000;
+const isInjuryArea = (value: unknown): value is InjuryArea => typeof value === 'string' && (areas as readonly string[]).includes(value);
+const isInjuryLevel = (value: unknown): value is Injury['level'] => value === 1 || value === 2 || value === 3;
+function isValidInjury(value: unknown, fresh: boolean): value is Injury {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Partial<Injury>;
+  if (!isInjuryArea(candidate.area) || !isInjuryLevel(candidate.level)) return false;
+  const months = candidate.remainingRecoveryMonths;
+  if (typeof months !== 'number' || !Number.isInteger(months) || months < 1 || months > 8) return false;
+  return !fresh || months === recoveryByLevel[candidate.level];
+}
 
 export function effectiveAttribute(base: number, injuries: Injury[], attribute: 'focus' | 'strength' | 'agility'): number {
   const matched = injuries.filter((i) => attribute === (i.area === 'head' ? 'focus' : i.area === 'leg' ? 'agility' : 'strength'));
   return Math.max(0, base - matched.reduce((sum, injury) => sum + penalty(injury.level), 0));
 }
 export function aggregateInjury(injuries: Injury[], incoming: Injury): Injury[] {
-  const recoveryByLevel = { 1: 2, 2: 4, 3: 8 };
-  if (incoming.remainingRecoveryMonths !== recoveryByLevel[incoming.level]
-    || injuries.some((injury, index) => injury.remainingRecoveryMonths !== recoveryByLevel[injury.level]
-      || injuries.some((other, otherIndex) => otherIndex !== index && other.area === injury.area))) {
+  if (!Array.isArray(injuries) || injuries.length > areas.length
+    || !isValidInjury(incoming, true)
+    || !injuries.every((injury) => isValidInjury(injury, false))
+    || new Set(injuries.map((injury) => injury.area)).size !== injuries.length) {
     throw new RangeError('INVALID_INJURY_STATE');
   }
   const prior = injuries.find((i) => i.area === incoming.area);
   const next = prior ? injuries.map((i) => i.area === incoming.area ? { ...i, level: Math.max(i.level, incoming.level) as Injury['level'], remainingRecoveryMonths: Math.max(i.remainingRecoveryMonths, incoming.remainingRecoveryMonths) } : i) : [...injuries, incoming];
-  if (next.length > 4) throw new RangeError('TOO_MANY_INJURIES');
+  if (next.length > areas.length) throw new RangeError('TOO_MANY_INJURIES');
   return next.sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
 }
 export function recoverHealth(state: HealthState, alive: boolean): { state: HealthState; event: HealthEventDraft | null } {

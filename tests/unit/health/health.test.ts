@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { aggregateInjury, effectiveAttribute, escapeResult, recoverHealth, releaseCaptive, type HealthState, type Injury } from '../../../src/simulation/health/health';
+import { aggregateInjury, effectiveAttribute, escapeResult, recoverHealth, releaseCaptive, type HealthState, type Injury, type InjuryArea } from '../../../src/simulation/health/health';
 
 const base: HealthState = { characterId: 'captive', vitality: 900, energy: 800, injuries: [], captivity: { captorCharacterId: 'captor', capturedMonthIndex: 0 }, lastEscapeAttemptMonthIndex: null, lastCaptivityExitMonthIndex: null };
 describe('M4 health reducers', () => {
@@ -17,6 +17,57 @@ describe('M4 health reducers', () => {
       expect(() => aggregateInjury([], { area: 'head', level: 1, remainingRecoveryMonths: months })).toThrow(); return true;
     }));
     expect(() => aggregateInjury([{ area: 'head', level: 1, remainingRecoveryMonths: 2 }, { area: 'head', level: 2, remainingRecoveryMonths: 4 }], { area: 'leg', level: 1, remainingRecoveryMonths: 2 })).toThrow();
+  });
+  it('merges a valid recovering injury with a new same-area injury without rejecting it', () => {
+    const recovering: Injury[] = [{ area: 'head', level: 1, remainingRecoveryMonths: 1 }];
+    expect(aggregateInjury(recovering, { area: 'head', level: 2, remainingRecoveryMonths: 4 })).toEqual([{ area: 'head', level: 2, remainingRecoveryMonths: 4 }]);
+    expect(aggregateInjury([{ area: 'leg', level: 3, remainingRecoveryMonths: 7 }], { area: 'leg', level: 1, remainingRecoveryMonths: 2 })).toEqual([{ area: 'leg', level: 3, remainingRecoveryMonths: 7 }]);
+    expect(recovering).toEqual([{ area: 'head', level: 1, remainingRecoveryMonths: 1 }]);
+  });
+  it('produces sorted unique valid injuries for any schema-valid recovering set and fresh injury', () => {
+    const areaOrder: InjuryArea[] = ['head', 'torso', 'arm', 'leg'];
+    const area = fc.constantFrom(...areaOrder);
+    const level = fc.constantFrom<Injury['level']>(1, 2, 3);
+    const fullRecovery = (value: Injury['level']) => value === 1 ? 2 : value === 2 ? 4 : 8;
+    fc.assert(fc.property(
+      fc.uniqueArray(fc.record({ area, level, remainingRecoveryMonths: fc.integer({ min: 1, max: 8 }) }), { maxLength: 4, selector: (injury) => injury.area }),
+      fc.record({ area, level }).map(({ area: incomingArea, level: incomingLevel }) => ({ area: incomingArea, level: incomingLevel, remainingRecoveryMonths: fullRecovery(incomingLevel) })),
+      (injuries, incoming) => {
+        const prior = injuries.find((injury) => injury.area === incoming.area);
+        const snapshot = JSON.stringify({ injuries, incoming });
+        const result = aggregateInjury(injuries, incoming);
+        expect(JSON.stringify({ injuries, incoming })).toBe(snapshot);
+        expect(result).toHaveLength(injuries.length + (prior ? 0 : 1));
+        expect(result.map((injury) => injury.area)).toEqual([...result.map((injury) => injury.area)].sort((left, right) => areaOrder.indexOf(left) - areaOrder.indexOf(right)));
+        expect(new Set(result.map((injury) => injury.area)).size).toBe(result.length);
+        for (const before of injuries.filter((injury) => injury.area !== incoming.area)) {
+          expect(result.find((injury) => injury.area === before.area)).toEqual(before);
+        }
+        const merged = result.find((injury) => injury.area === incoming.area)!;
+        expect(merged.level).toBe(Math.max(prior?.level ?? 0, incoming.level));
+        expect(merged.remainingRecoveryMonths).toBe(Math.max(prior?.remainingRecoveryMonths ?? 0, incoming.remainingRecoveryMonths));
+        for (const injury of result) {
+          expect([1, 2, 3]).toContain(injury.level);
+          expect(injury.remainingRecoveryMonths).toBeGreaterThanOrEqual(1);
+          expect(injury.remainingRecoveryMonths).toBeLessThanOrEqual(8);
+        }
+        return true;
+      },
+    ));
+  });
+  it('rejects malformed injuries and inputs without mutating them', () => {
+    const existing: Injury[] = [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }];
+    const incoming: Injury = { area: 'leg', level: 1, remainingRecoveryMonths: 2 };
+    const snapshot = JSON.stringify({ existing, incoming });
+    fc.assert(fc.property(fc.integer({ min: -5, max: 20 }).filter((months) => months < 1 || months > 8), (months) => {
+      expect(() => aggregateInjury([{ area: 'head', level: 1, remainingRecoveryMonths: months }], incoming)).toThrow('INVALID_INJURY_STATE');
+      return true;
+    }));
+    expect(() => aggregateInjury([{ area: 'head', level: 4 as Injury['level'], remainingRecoveryMonths: 4 }], incoming)).toThrow('INVALID_INJURY_STATE');
+    expect(() => aggregateInjury([{ area: 'neck' as InjuryArea, level: 1, remainingRecoveryMonths: 2 }], incoming)).toThrow('INVALID_INJURY_STATE');
+    expect(() => aggregateInjury([{ area: 'head', level: 1, remainingRecoveryMonths: 2 }, { area: 'head', level: 1, remainingRecoveryMonths: 1 }], incoming)).toThrow('INVALID_INJURY_STATE');
+    expect(() => aggregateInjury(existing, { area: 'head', level: 1, remainingRecoveryMonths: 1 })).toThrow('INVALID_INJURY_STATE');
+    expect(JSON.stringify({ existing, incoming })).toBe(snapshot);
   });
   it('recovers health, clears death injuries without event, and keeps inputs unchanged', () => {
     const injured = { ...base, injuries: [{ area: 'leg' as const, level: 1 as const, remainingRecoveryMonths: 1 }] };
