@@ -46,12 +46,14 @@ export type M4CombatOrderCondition =
   | { readonly kind: 'exit_open' }
   | { readonly kind: 'always' };
 
+/**
+ * Content strategy rule. It matches the combat resolver's target-free
+ * `CombatOrderRule`; player commands add a runtime target separately.
+ */
 export interface M4CombatOrderRule {
   readonly condition: M4CombatOrderCondition;
   readonly actionId: M4CombatActionId;
   readonly techniqueId: string | null;
-  /** Content strategies leave this null; the engine selects targets at runtime. */
-  readonly targetId: string | null;
 }
 
 const combatOrderConditionSchema = z.discriminatedUnion('kind', [
@@ -67,7 +69,6 @@ const combatOrderRuleSchema = z.object({
   condition: combatOrderConditionSchema,
   actionId: z.enum(M4_COMBAT_ACTION_IDS),
   techniqueId: definitionIdSchema.nullable(),
-  targetId: z.string().min(1).max(64).nullable(),
 }).strict().superRefine((rule, context) => {
   if (rule.actionId === 'strike') {
     if (rule.techniqueId === null) {
@@ -75,9 +76,6 @@ const combatOrderRuleSchema = z.object({
     }
   } else if (rule.techniqueId !== null) {
     context.addIssue({ code: 'custom', path: ['techniqueId'], message: 'only strike carries a technique' });
-  }
-  if ((rule.actionId === 'guard' || rule.actionId === 'retreat') && rule.targetId !== null) {
-    context.addIssue({ code: 'custom', path: ['targetId'], message: 'guard and retreat take no target' });
   }
 });
 
@@ -127,17 +125,7 @@ const techniqueDataSchema = z.object({
 const strategyDataSchema = z.object({
   strategyId: definitionIdSchema,
   rules: combatOrderRulesSchema,
-}).strict().superRefine((strategy, context) => {
-  strategy.rules.forEach((rule, index) => {
-    if (rule.targetId !== null) {
-      context.addIssue({
-        code: 'custom',
-        path: ['rules', index, 'targetId'],
-        message: 'combat strategies must not name a runtime target',
-      });
-    }
-  });
-});
+}).strict();
 
 const officeAuthorityDataSchema = z.object({
   officeId: definitionIdSchema,
@@ -208,8 +196,8 @@ export const M4_CONTENT_PACK: ContentPack = deepFreeze({
     definition(BASIC_STRATEGY_ID, 'm4_combat_strategy', {
       strategyId: BASIC_STRATEGY_ID,
       rules: [
-        { condition: { kind: 'always' }, actionId: 'strike', techniqueId: BASIC_STRIKE_ID, targetId: null },
-        { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null, targetId: null },
+        { condition: { kind: 'always' }, actionId: 'strike', techniqueId: BASIC_STRIKE_ID },
+        { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
       ],
     }),
     ...OFFICE_IDS.map((officeId, index) => definition(

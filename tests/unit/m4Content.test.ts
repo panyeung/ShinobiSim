@@ -24,6 +24,25 @@ const OFFICE_IDS = Array.from({ length: 6 }, (_, index) => `shinobi-m3:office-au
 const BASIC_STRIKE_ID = 'shinobi-m4:technique-basic-strike';
 const BASIC_STRATEGY_ID = 'shinobi-m4:strategy-basic-aggressor';
 
+/** Independent literal oracle; do not derive this from production constants. */
+const EXPECTED_ARENA_PROVINCES = [
+  'shinobi-m1:location-hidden-leaf',
+  'shinobi-m1:location-river-crossing',
+  'shinobi-m1:location-training-ground',
+  'shinobi-m3:province-p4',
+  'shinobi-m3:province-p5',
+  'shinobi-m3:province-p6',
+  'shinobi-m3:province-p7',
+  'shinobi-m3:province-p8',
+] as const;
+
+const PINNED_BASE_PACK_HASHES = {
+  core: 'sha256:15ef3c96c6b6cddd33ae6cc7befacc669b5219a71b881cc46d692b30ed533199',
+  'shinobi-m1': 'sha256:198f31fd4dc3dff186914a6305a75ff392ac4d1bdf846160f563eda2568a70a7',
+  'shinobi-m3': 'sha256:02d09654fb681810ea72ec6a25c5bf2d8a3b7f16e3660e4bd72401def23ed3f8',
+} as const;
+const PINNED_M3_MANIFEST_HASH = 'sha256:72e3c33f76de1d466de805cc3c30ac66e20d30291c9c2ca30395e2afe5c7a672';
+
 function rewriteStrategyRules(
   data: JsonValue,
   update: (rule: M4CombatOrderRule) => M4CombatOrderRule,
@@ -31,6 +50,19 @@ function rewriteStrategyRules(
   const record = data as Record<string, JsonValue>;
   const rules = (record.rules as unknown as M4CombatOrderRule[]).map(update);
   return { ...record, rules: rules as unknown as JsonValue } as JsonValue;
+}
+
+function addStrategyRuleField(
+  data: JsonValue,
+  field: string,
+  value: JsonValue,
+): JsonValue {
+  const record = data as Record<string, JsonValue>;
+  const rules = record.rules as unknown as Record<string, JsonValue>[];
+  return {
+    ...record,
+    rules: rules.map((rule) => ({ ...rule, [field]: value })) as unknown as JsonValue,
+  } as JsonValue;
 }
 
 function replaceDefinition(
@@ -93,11 +125,16 @@ describe('M4 content pack composition', () => {
     expect(M4_CONTENT_PACK.id).toBe('shinobi-m4');
     expect(M4_CONTENT_PACK.version).toBe('1.0.0');
     expect(M4_CONTENT_VERSION).toBe('1.0.0');
+    expect(m3Manifest.packs.map(({ id, hash }) => [id, hash]))
+      .toEqual(Object.entries(PINNED_BASE_PACK_HASHES));
+    expect(m3Manifest.hash).toBe(PINNED_M3_MANIFEST_HASH);
     expect(combinedManifest.packs.map(({ id }) => id)).toEqual([
       'core', 'shinobi-m1', 'shinobi-m3', 'shinobi-m4',
     ]);
     for (const basePack of m3Manifest.packs) {
       expect(combinedManifest.packs.find(({ id }) => id === basePack.id)).toEqual(basePack);
+      expect(combinedManifest.packs.find(({ id }) => id === basePack.id)?.hash)
+        .toBe(PINNED_BASE_PACK_HASHES[basePack.id as keyof typeof PINNED_BASE_PACK_HASHES]);
     }
     expect(combinedManifest.packs.find(({ id }) => id === M4_CONTENT_PACK_ID)?.version)
       .toBe(M4_CONTENT_VERSION);
@@ -166,8 +203,19 @@ describe('M4 content pack composition', () => {
 describe('M4 arenas', () => {
   it('defines exactly the eight approved arena-to-province mappings', () => {
     const content = m4Content();
+    const pinned = createM3MapRegistry();
+    const pinnedLocations = pinned.m1Content()!.locations.map(({ locationId }) => locationId);
+    const pinnedProvinceIds = pinned.m3Map().provinceIds;
 
-    expect(new Set(M4_ARENA_PROVINCE_IDS).size).toBe(8);
+    expect([...M4_ARENA_PROVINCE_IDS]).toEqual([...EXPECTED_ARENA_PROVINCES]);
+    expect(new Set(EXPECTED_ARENA_PROVINCES).size).toBe(8);
+    expect(ARENA_IDS.map((arenaId) => ({
+      arenaId,
+      provinceId: content.arena(arenaId).provinceId,
+    }))).toEqual(EXPECTED_ARENA_PROVINCES.map((provinceId, index) => ({
+      arenaId: `shinobi-m4:arena-p${index + 1}`,
+      provinceId,
+    })));
     expect(content.arena(ARENA_IDS[0]!)).toEqual({
       arenaId: 'shinobi-m4:arena-p1',
       provinceId: 'shinobi-m1:location-hidden-leaf',
@@ -178,7 +226,9 @@ describe('M4 arenas', () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 7 }), (index) => {
       const arena = content.arena(ARENA_IDS[index]!);
       expect(arena.arenaId).toBe(ARENA_IDS[index]);
-      expect(arena.provinceId).toBe(M4_ARENA_PROVINCE_IDS[index]);
+      expect(arena.provinceId).toBe(EXPECTED_ARENA_PROVINCES[index]);
+      expect(pinnedLocations).toContain(arena.provinceId);
+      expect(pinnedProvinceIds).toContain(arena.provinceId);
       expect(arena.initialDistance).toBe('middle');
       expect(arena.exits).toEqual([{ exitId: 'main', open: true }]);
       expect(arena.hitModifierBP).toBe(0);
@@ -186,8 +236,6 @@ describe('M4 arenas', () => {
       expect(Object.isFrozen(arena.exits)).toBe(true);
       expect(Object.isFrozen(arena.exits[0])).toBe(true);
     }), { seed: 20261205, numRuns: 24 });
-    const provinceIds = createM4Registry().m1Content()!.locations.map(({ locationId }) => locationId);
-    for (const provinceId of M4_ARENA_PROVINCE_IDS) expect(provinceIds).toContain(provinceId);
     expect(() => content.arena('shinobi-m4:arena-p9')).toThrow(/unknown m4 arena/i);
   });
 
@@ -295,10 +343,9 @@ describe('M4 techniques and NPC strategy', () => {
       condition: { kind: 'always' },
       actionId: 'guard',
       techniqueId: null,
-      targetId: null,
     });
     for (const rule of strategy.rules) {
-      expect(rule.targetId).toBeNull();
+      expect(Object.keys(rule).sort()).toEqual(['actionId', 'condition', 'techniqueId']);
       if (rule.actionId === 'strike') {
         expect(rule.techniqueId).not.toBeNull();
         expect(techniqueIds.has(rule.techniqueId!)).toBe(true);
@@ -390,12 +437,13 @@ describe('M4 techniques and NPC strategy', () => {
         : rule));
     expect(() => boundContent(unknownStrategyTechnique)).toThrow(/technique/i);
 
+    const nullTargetField = replaceDefinitionData(M4_CONTENT_PACK, BASIC_STRATEGY_ID, (data) =>
+      addStrategyRuleField(data, 'targetId', null));
+    expect(() => boundContent(nullTargetField)).toThrow(/targetId|unrecognized|target/i);
+
     const targetedStrategy = replaceDefinitionData(M4_CONTENT_PACK, BASIC_STRATEGY_ID, (data) =>
-      rewriteStrategyRules(data, (rule) => ({
-        ...rule,
-        targetId: 'shinobi-m1:character-sakura',
-      })));
-    expect(() => boundContent(targetedStrategy)).toThrow(/target/i);
+      addStrategyRuleField(data, 'targetId', 'shinobi-m1:character-sakura'));
+    expect(() => boundContent(targetedStrategy)).toThrow(/targetId|unrecognized|target/i);
   });
 });
 
@@ -414,7 +462,7 @@ describe('M4 office combat authority overlays', () => {
       const settlement = map.settlements.find(({ settlementId }) => settlementId === office.settlementId)!;
       const province = content.combatProvinceByOffice(officeId);
       expect(province).toBe(settlement.provinceId);
-      expect(province).toBe(M4_ARENA_PROVINCE_IDS[index]);
+      expect(province).toBe(EXPECTED_ARENA_PROVINCES[index]);
       expect(`combat.command:${province}`).toBe(`combat.command:${settlement.provinceId}`);
     }), { seed: 20261205, numRuns: 24 });
     expect(content.combatProvinceByOffice('shinobi-m3:office-authority-s7')).toBeNull();
