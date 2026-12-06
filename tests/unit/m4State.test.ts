@@ -136,6 +136,32 @@ function v4Advance(executionId = 'exec-m4-advance', overrides: Record<string, un
   };
 }
 
+function v4Death(
+  state: M4WorldState,
+  characterId: string,
+  cause: 'age' | 'combat' = 'age',
+  monthIndex = state.clock.monthIndex,
+): Record<string, unknown> {
+  return {
+    eventFormatVersion: 4,
+    monthIndex,
+    participants: [{ kind: 'character', id: characterId }],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'inherited_pipeline',
+    commandExecutionId: 'exec-m4-death',
+    type: 'character_died',
+    payload: {
+      characterId,
+      deathMonthIndex: monthIndex,
+      cause,
+      cancelledGoalIds: [],
+      endedActivityIds: [],
+      wasFocused: false,
+    },
+  };
+}
+
 function combatStarted(state: M4WorldState, overrides: Record<string, unknown> = {}): Record<string, unknown> {
   const ally = state.characters[0]!.characterId;
   const opponent = state.characters[1]!.characterId;
@@ -301,6 +327,47 @@ describe('M4 schema-6 world state', () => {
       ...openHealth(state, 1),
       captivity: { captorCharacterId: state.characters[0]!.characterId, capturedMonthIndex: 0 },
     })).success).toBe(false);
+  });
+
+  it('requires a retained v4 death event to agree with the character record', () => {
+    const state = withDeceased(baseState(), 1);
+    const characterId = state.characters[1]!.characterId;
+
+    const agreed = appendEvents(state, [v4Death(state, characterId, 'age')]);
+    expect(parse(agreed).success).toBe(true);
+
+    const combatState = withDeceased(baseState(), 1);
+    const combatRecord = mutate(combatState, {
+      characters: combatState.characters.map((character, index) =>
+        index === 1 ? { ...character, deathCause: 'combat' as const } : character),
+    });
+    expect(parse(appendEvents(combatRecord, [v4Death(combatRecord, combatRecord.characters[1]!.characterId, 'combat')])).success).toBe(true);
+
+    // The record stays living while a retained v4 event claims it died.
+    const living = baseState();
+    expect(parse(appendEvents(living, [v4Death(living, living.characters[1]!.characterId, 'age')])).success).toBe(false);
+
+    // The retained event and the record disagree on the cause.
+    expect(parse(appendEvents(state, [v4Death(state, characterId, 'combat')])).success).toBe(false);
+
+    // The retained event has a death month the deceased record does not.
+    const missingMonth = mutate(state, {
+      characters: state.characters.map((character, index) =>
+        index === 1 ? { ...character, deathMonthIndex: null } : character),
+    });
+    expect(parse(appendEvents(missingMonth, [v4Death(missingMonth, characterId, 'age')])).success).toBe(false);
+
+    // A retained death event must name a character record that exists.
+    const unknown = baseState();
+    expect(parse(appendEvents(unknown, [v4Death(unknown, 'character_unknown', 'age')])).success).toBe(false);
+  });
+
+  it('accepts a deceased record whose death event is no longer in the retained window', () => {
+    const state = withDeceased(baseState(), 1);
+    const characterId = state.characters[1]!.characterId;
+    expect(state.events.some((event) => event.type === 'character_died'
+      && event.payload.characterId === characterId)).toBe(false);
+    expect(parse(state).success).toBe(true);
   });
 
   it('validates active captivity liveness, self-reference and month ordering', () => {
@@ -565,5 +632,22 @@ describe('M4 schema-6 world state', () => {
         expect(parse(setHealth(state, 0, { ...openHealth(state, 0), energy: value })).success).toBe(false);
       },
     ), { seed: 20261205, numRuns: 40 });
+  });
+
+  it('ties a retained v4 death event to the recorded death cause across generated causes', () => {
+    const state = withDeceased(baseState(), 1);
+    const characterId = state.characters[1]!.characterId;
+    fc.assert(fc.property(
+      fc.constantFrom('age' as const, 'combat' as const),
+      fc.constantFrom('age' as const, 'combat' as const),
+      (eventCause, recordCause) => {
+        const withEvent = appendEvents(state, [v4Death(state, characterId, eventCause)]);
+        const withRecordCause = mutate(withEvent, {
+          characters: withEvent.characters.map((character, index) =>
+            index === 1 ? { ...character, deathCause: recordCause } : character),
+        });
+        expect(parse(withRecordCause).success).toBe(eventCause === recordCause);
+      },
+    ), { seed: 20261205, numRuns: 8 });
   });
 });

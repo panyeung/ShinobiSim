@@ -228,6 +228,51 @@ function refineM4Counters(state: M4WorldStateObject, context: z.RefinementCtx): 
   }
 }
 
+type M4DeathEventPayload = {
+  readonly characterId: string;
+  readonly deathMonthIndex: number;
+  readonly cause: 'age' | 'combat';
+};
+
+function isRetainedV4DeathEvent(event: M4ArchiveEvent): boolean {
+  const candidate = event as { readonly eventFormatVersion?: number | undefined; readonly type: string };
+  return candidate.eventFormatVersion === 4 && candidate.type === 'character_died';
+}
+
+/**
+ * A retained v4 death event proves the character died at that month and cause.
+ * The converse is deliberately not enforced: retention is by count, so a
+ * deceased record whose death event has been evicted (or whose history is
+ * migrated and truncated) is accepted without a retained event.
+ */
+function refineM4DeathConsistency(state: M4WorldStateObject, context: z.RefinementCtx): void {
+  const characterById = new Map<string, (typeof state.characters)[number]>(
+    state.characters.map((character) => [character.characterId as string, character]),
+  );
+  state.events.forEach((event, index) => {
+    if (!isRetainedV4DeathEvent(event)) return;
+    const payload = (event as { readonly payload: M4DeathEventPayload }).payload;
+    const character = characterById.get(payload.characterId);
+    if (character === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['events', index, 'payload', 'characterId'],
+        message: 'A retained v4 death event must name a known character record',
+      });
+      return;
+    }
+    if (character.status !== 'deceased'
+      || character.deathMonthIndex !== payload.deathMonthIndex
+      || character.deathCause !== payload.cause) {
+      context.addIssue({
+        code: 'custom',
+        path: ['events', index, 'payload', 'characterId'],
+        message: 'A retained v4 death event must agree with the character death state',
+      });
+    }
+  });
+}
+
 export type M4WorldStateRefinementOptions = {
   /** Pinned `officeId -> combatProvinceId` authority overlay from M4 content. */
   readonly officeProvinceById: Readonly<Record<string, string>>;
@@ -253,5 +298,6 @@ export function createM4WorldStateSchema(officeProvinceById: Readonly<Record<str
     refineM4Boundary(state, context);
     refineM4Health(state, context);
     refineM4Counters(state, context);
+    refineM4DeathConsistency(state, context);
   });
 }
