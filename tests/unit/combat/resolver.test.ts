@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { calculateMasteryBP } from '../../../src/simulation/characters/training';
 import { RngStreams } from '../../../src/simulation/core/rng';
 import { resolveCombat } from '../../../src/simulation/combat';
-import type { CombatCharacter, ResolveCombatInput, ResolveCombatResolved } from '../../../src/simulation/combat';
+import type { CombatCharacter, CombatOrderRule, ResolveCombatInput, ResolveCombatResolved } from '../../../src/simulation/combat';
 import {
   ARENA,
   ATTACK,
   FINISH_THEN_STRIKE,
   HOLD,
   PROVINCE,
+  RESTRAIN_FIRST_STRIKE,
+  RETREAT_THEN_GUARD,
   STRIKE_THEN_FINISH,
   STRIKE_THEN_RESTRAIN,
   arena,
@@ -104,6 +106,25 @@ describe('combat resolver eligibility boundary', () => {
     expect(rejectedCode(input)).toBe('INVALID_STATE');
   });
 
+  it('rejects an escape attempt month later than the encounter month without touching state or RNG', () => {
+    const input = encounter({
+      monthIndex: 7,
+      objective: { kind: 'escape', characterId: 'ally_a' },
+      characters: [
+        character('ally_a', { health: health({ lastEscapeAttemptMonthIndex: 8 }) }),
+        character('enemy_a'),
+      ],
+      ordersByCharacterId: { ally_a: RETREAT_THEN_GUARD },
+      strategyIdByCharacterId: { enemy_a: 'hold' },
+    });
+    const before = structuredClone(input);
+    const result = resolveCombat(input);
+    expect(result.status).toBe('rejected');
+    if (result.status !== 'rejected') return;
+    expect(result.code).toBe('INVALID_STATE');
+    expect(input).toEqual(before);
+  });
+
   it('rejects invalid mode, objective, arena and roster content', () => {
     const base = content();
     expect(rejectedCode(encounter({ mode: 'sparring', objective: { kind: 'capture', characterId: 'enemy_a' } }))).toBe('INVALID_COMMAND');
@@ -149,6 +170,22 @@ describe('combat resolver eligibility boundary', () => {
     expect(input).toEqual(before);
     expect(result.rngAfter).toEqual(input.rng);
     expect(result.events).toHaveLength(10);
+  });
+
+  it('accepts a legal 3v3 encounter with schema-valid bounded events', () => {
+    const allyIds = ['ally_a', 'ally_b', 'ally_c'];
+    const opponentIds = ['enemy_a', 'enemy_b', 'enemy_c'];
+    const input = encounter({ allyIds, opponentIds });
+    const before = structuredClone(input);
+    const result = resolved(input);
+    const started = result.events[0];
+    if (started?.type !== 'combat_encounter_started') throw new Error('missing started event');
+    expect(started.payload.allyIds).toEqual(allyIds);
+    expect(started.payload.opponentIds).toEqual(opponentIds);
+    expect(result.roundCount).toBe(8);
+    expect(result.outcome).toBe('stalemate');
+    expect(input).toEqual(before);
+    expectSchemaValid(result.events, input.monthIndex);
   });
 });
 
@@ -200,6 +237,32 @@ describe('combat resolver orders and action legality', () => {
     });
     const result = resolved(input);
     expect(roundActions(result, 1)[0]).toMatchObject({ actionId: 'strike', techniqueId: 'tech_basic' });
+  });
+
+  it('accepts eight ordered rules and runs the first available one before the guard fallback', () => {
+    const eight = [
+      rule({ kind: 'always' }, 'strike', 'tech_heavy'),
+      rule({ kind: 'always' }, 'assist'),
+      rule({ kind: 'always' }, 'restrain'),
+      rule({ kind: 'always' }, 'finish'),
+      rule({ kind: 'always' }, 'retreat'),
+      rule({ kind: 'always' }, 'feint'),
+      rule({ kind: 'always' }, 'advance'),
+      rule({ kind: 'always' }, 'guard'),
+    ] satisfies CombatOrderRule[];
+    const input = encounter({
+      characters: [
+        character('ally_a', { health: health({ energy: 0 }) }),
+        character('enemy_a', { attributes: DULL }),
+      ],
+      ordersByCharacterId: { ally_a: eight },
+      strategyIdByCharacterId: { enemy_a: 'hold' },
+    });
+    const result = resolved(input);
+    expect(roundActions(result, 1).find((action) => action.actorId === 'ally_a')).toMatchObject({
+      actionId: 'feint',
+      targetId: 'enemy_a',
+    });
   });
 
   it('maps thresholds to basis points and compares strictly below', () => {
@@ -401,6 +464,45 @@ describe('combat resolver outcomes', () => {
     }));
     expect(deathFirst.outcome).toBe('objective_failed');
     expect(deathFirst.operations.deaths).toEqual([{ characterId: 'enemy_a', cause: 'combat' }]);
+  });
+
+  it('reaches the five-capture maximum in a legal 3v3 where one captor stays free', () => {
+    const ids = ['ally_a', 'ally_b', 'ally_c', 'enemy_a', 'enemy_b', 'enemy_c'];
+    const vitality: Record<string, number> = {
+      ally_a: 100, ally_b: 100, ally_c: 1_000,
+      enemy_a: 100, enemy_b: 100, enemy_c: 100,
+    };
+    const agility: Record<string, number> = {
+      enemy_a: 10_000, ally_a: 9_500, enemy_b: 9_000,
+      ally_b: 8_500, enemy_c: 8_000, ally_c: 7_500,
+    };
+    const focus: Record<string, number> = {
+      ally_a: 0, ally_b: 0, ally_c: 10_000,
+      enemy_a: 10_000, enemy_b: 10_000, enemy_c: 0,
+    };
+    const orders = Object.fromEntries(ids.map((id) => [id, RESTRAIN_FIRST_STRIKE]));
+    const result = resolved(encounter({
+      seed: 's0',
+      allyIds: ['ally_a', 'ally_b', 'ally_c'],
+      opponentIds: ['enemy_a', 'enemy_b', 'enemy_c'],
+      objective: { kind: 'capture', characterId: 'enemy_c' },
+      characters: ids.map((id) => character(id, {
+        attributes: { strength: 5000, agility: agility[id]!, focus: focus[id]! },
+        skills: { skill_blade: { xp: 1000 } },
+        health: health({ vitality: vitality[id]! }),
+      })),
+      ordersByCharacterId: orders,
+      strategyIdByCharacterId: Object.fromEntries(ids.map((id) => [id, 'hold' as const])),
+    }));
+    expect(result.outcome).toBe('objective_succeeded');
+    expect(result.operations.deaths).toEqual([]);
+    expect(result.operations.captures).toHaveLength(5);
+    expect(new Set(result.operations.captures.map((capture) => capture.captiveCharacterId)).size).toBe(5);
+    const resolvedEvent = result.events.at(-1);
+    if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+    expect(resolvedEvent.payload.capturedCharacterIds).toEqual([
+      'ally_a', 'ally_b', 'enemy_a', 'enemy_b', 'enemy_c',
+    ]);
   });
 
   it('fails protect when the protectee dies and succeeds when all opponents are out', () => {

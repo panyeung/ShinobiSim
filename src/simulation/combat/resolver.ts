@@ -266,7 +266,8 @@ function assertParticipantState(
   }
   if (health.captivity !== null) fail(`${character.characterId} is captive`, 'INVALID_STATE');
   if (health.lastEscapeAttemptMonthIndex !== null
-    && !isMonthIndex(health.lastEscapeAttemptMonthIndex)) {
+    && (!isMonthIndex(health.lastEscapeAttemptMonthIndex)
+      || health.lastEscapeAttemptMonthIndex > monthIndex)) {
     fail(`Invalid escape month for ${character.characterId}`, 'INVALID_STATE');
   }
   if (health.lastCaptivityExitMonthIndex !== null

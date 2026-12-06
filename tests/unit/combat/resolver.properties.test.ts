@@ -23,7 +23,10 @@ import {
 } from './fixtures';
 import type { StrategyId } from './fixtures';
 
-const ALL_IDS = { ally: ['ally_a', 'ally_b'], enemy: ['enemy_a', 'enemy_b'] } as const;
+const ALL_IDS = {
+  ally: ['ally_a', 'ally_b', 'ally_c'],
+  enemy: ['enemy_a', 'enemy_b', 'enemy_c'],
+} as const;
 const AREAS = ['arm', 'head', 'leg', 'torso'] as const;
 const STRATEGY_IDS = Object.keys(STRATEGIES) as StrategyId[];
 const SHARP = { strength: 5000, agility: 10_000, focus: 10_000 } as const;
@@ -132,6 +135,10 @@ function assertEncounterInvariants(input: ResolveCombatInput, result: ResolveCom
 
   const resolvedEvent = result.events.at(-1);
   if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+  expect(captured.size).toBeLessThanOrEqual(6);
+  expect(captured.size).toBe(result.operations.captures.length);
+  expect(new Set(result.operations.captures.map((capture) => capture.captiveCharacterId)).size)
+    .toBe(result.operations.captures.length);
   expect(resolvedEvent.payload.capturedCharacterIds).toEqual([...captured].sort());
   expect(resolvedEvent.payload.deadCharacterIds).toEqual([...dead].sort());
   expect(resolvedEvent.payload.escapedCharacterIds).toEqual([...escaped].sort());
@@ -177,7 +184,45 @@ const injuriesArb = fc.array(
   { maxLength: 4 },
 );
 
+const LEGAL_MODE_OBJECTIVES = fc.constantFrom(
+  { mode: 'hostile' as const, objectiveKind: 'defeat' as const },
+  { mode: 'hostile' as const, objectiveKind: 'capture' as const },
+  { mode: 'hostile' as const, objectiveKind: 'escape' as const },
+  { mode: 'hostile' as const, objectiveKind: 'protect' as const },
+  { mode: 'sparring' as const, objectiveKind: 'defeat' as const },
+  { mode: 'sparring' as const, objectiveKind: 'escape' as const },
+  { mode: 'sparring' as const, objectiveKind: 'protect' as const },
+);
+
 describe('combat resolver generated encounters', () => {
+  it('produces identical output for 1000 generated legal encounters', () => {
+    fc.assert(fc.property(
+      LEGAL_MODE_OBJECTIVES,
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 1, max: 3 }),
+      fc.array(traitArb, { minLength: 6, maxLength: 6 }),
+      injuriesArb,
+      fc.array(fc.constantFrom(...STRATEGY_IDS), { minLength: 6, maxLength: 6 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2', 'seed-3', 'seed-4', 'seed-7'),
+      (modeObjective, allyCount, enemyCount, traits, injuries, strategyIds, seed) => {
+        const input = buildInput(
+          modeObjective.mode,
+          modeObjective.objectiveKind,
+          allyCount,
+          enemyCount,
+          traits,
+          injuries,
+          strategyIds,
+          seed,
+        );
+        const before = structuredClone(input);
+        const first = resolved(input);
+        expect(input).toEqual(before);
+        expect(canonicalJson(resolved(input))).toBe(canonicalJson(first));
+      },
+    ), { seed: 20261213, numRuns: 1_000 });
+  });
+
   it('resolves generated hostile and sparring encounters with schema-valid bounded events', () => {
     fc.assert(fc.property(
       fc.constantFrom<CombatMode>('hostile', 'sparring'),
@@ -313,6 +358,31 @@ describe('combat resolver generated encounters', () => {
         expect(result.code).toBe('INVALID_STATE');
       },
     ), { seed: 20261210, numRuns: 80 });
+  });
+
+  it('rejects any escape attempt month later than the encounter month without mutating input', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 2_000 }),
+      fc.integer({ min: 1, max: 24 }),
+      (monthIndex, offset) => {
+        const input = encounter({
+          monthIndex,
+          characters: [
+            character('ally_a', {
+              health: health({ lastEscapeAttemptMonthIndex: monthIndex + offset }),
+            }),
+            character('enemy_a'),
+          ],
+          strategyIdByCharacterId: { ally_a: 'hold', enemy_a: 'hold' },
+        });
+        const before = structuredClone(input);
+        const result = resolveCombat(input);
+        expect(result.status).toBe('rejected');
+        if (result.status !== 'rejected') return;
+        expect(result.code).toBe('INVALID_STATE');
+        expect(input).toEqual(before);
+      },
+    ), { seed: 20261212, numRuns: 80 });
   });
 
   it('never applies an injury to a character killed in the same encounter', () => {

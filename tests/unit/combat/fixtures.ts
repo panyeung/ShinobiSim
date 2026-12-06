@@ -98,6 +98,10 @@ export const STRIKE_THEN_RESTRAIN: readonly CombatOrderRule[] = [
   rule({ kind: 'always' }, 'restrain'),
   ...HOLD,
 ];
+export const RESTRAIN_FIRST_STRIKE: readonly CombatOrderRule[] = [
+  rule({ kind: 'always' }, 'restrain'),
+  ...ATTACK,
+];
 
 export const STRATEGIES = {
   hold: HOLD,
