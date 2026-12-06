@@ -15,8 +15,12 @@ import {
   m4CommandSchema,
   releaseCaptiveCommandSchema,
   startCombatCommandSchema,
+  type M4AppliedCommandResult,
   type M4CommandResult,
+  type M4DuplicateCommandResult,
+  type M4InterruptedCommandResult,
   type M4PublicCommand,
+  type M4RejectedCommandResult,
 } from '../../src/simulation/core/m4Commands';
 
 type Json = Record<string, unknown>;
@@ -85,6 +89,20 @@ function setDelegation(permissions: string[]): Json {
   };
 }
 
+const resultEvent: Json = {
+  eventFormatVersion: 4,
+  id: 'evt_000002',
+  monthIndex: 0,
+  sequence: 2,
+  participants: [{ kind: 'character', id: 'character_a' }],
+  causalRefs: [],
+  visibility: 'objective',
+  budgetClass: 'health_monthly',
+  commandExecutionId: 'm4-command-1',
+  type: 'injury_recovered',
+  payload: { characterId: 'character_a', changes: [{ area: 'head', remainingRecoveryMonths: 0 }] },
+};
+
 const resultFixtures: Json[] = [
   { status: 'applied', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [] },
   { status: 'duplicate', commandId: 'm4-command-1', revision: 2, duplicate: true },
@@ -105,6 +123,21 @@ const resultKeysByStatus: Record<string, string[]> = {
 function resultKeys(result: Json): string[] {
   return resultKeysByStatus[result.status as string]!;
 }
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+
+// Compile-time drift guard. If the runtime schema gains, drops or renames a
+// field on any branch, one of these stops typechecking.
+const resultKeyGuard: [
+  Equal<keyof M4AppliedCommandResult, 'status' | 'commandId' | 'revision' | 'duplicate' | 'events'>,
+  Equal<keyof M4DuplicateCommandResult, 'status' | 'commandId' | 'revision' | 'duplicate'>,
+  Equal<keyof M4RejectedCommandResult, 'status' | 'commandId' | 'revision' | 'code' | 'message'>,
+  Equal<
+    keyof M4InterruptedCommandResult,
+    'status' | 'commandId' | 'revision' | 'duplicate' | 'events' | 'pauseReason' | 'eventId'
+  >,
+  Equal<M4CommandResult['status'], 'applied' | 'duplicate' | 'rejected' | 'interrupted'>,
+] = [true, true, true, true, true];
 
 const m3Commands: Json[] = [
   { ...envelope, kind: 'start_travel', payload: { actingCharacterId: 'character_001', contractId: 'contract_001' } },
@@ -349,21 +382,21 @@ describe('M4 public command schemas', () => {
 
   it('defines the strict M4 command result union and M4-only rejection literals', () => {
     expect(M4_ONLY_REJECTION_CODES).toEqual(['INVALID_STATE']);
-    const applied: M4CommandResult = {
-      status: 'applied', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
-    };
-    const duplicate: M4CommandResult = {
-      status: 'duplicate', commandId: 'm4-command-1', revision: 2, duplicate: true,
-    };
-    const rejected: M4CommandResult = {
-      status: 'rejected', commandId: 'm4-command-1', revision: 2, code: 'INVALID_STATE', message: 'state',
-    };
-    const interrupted: M4CommandResult = {
-      status: 'interrupted', commandId: 'm4-command-1', revision: 2, duplicate: false, events: [],
-      pauseReason: 'CONTROLLED_CHARACTER_DIED', eventId: 'evt_000002',
-    };
-    expect([applied.status, duplicate.status, rejected.status, interrupted.status])
-      .toEqual(['applied', 'duplicate', 'rejected', 'interrupted']);
+    const results = resultFixtures.map((fixture) => m4CommandResultSchema.parse(fixture));
+    expect(results.map((result) => result.status)).toEqual(['applied', 'duplicate', 'rejected', 'interrupted']);
+
+    const typed: M4CommandResult = results[0]!;
+    if (typed.status !== 'applied') throw new Error('expected an applied result');
+    expect(typed.duplicate).toBe(false);
+    const duplicate = results[1]!;
+    if (duplicate.status !== 'duplicate') throw new Error('expected a duplicate result');
+    expect(duplicate.duplicate).toBe(true);
+    const rejected = results[2]!;
+    if (rejected.status !== 'rejected') throw new Error('expected a rejected result');
+    expect(rejected.code).toBe('INVALID_STATE');
+    const interrupted = results[3]!;
+    if (interrupted.status !== 'interrupted') throw new Error('expected an interrupted result');
+    expect(interrupted.pauseReason).toBe('CONTROLLED_CHARACTER_DIED');
   });
 
   it('parses exactly the four strict M4 command result forms', () => {
@@ -413,6 +446,61 @@ describe('M4 public command schemas', () => {
         expect(m4CommandResultSchema.safeParse(candidate).success).toBe(!resultKeys(result).includes(field));
       }
     }), { seed: 20261205, numRuns: allKeys.length, examples: [['status'], ['events']] });
+  });
+
+  it('accepts exact non-empty applied and interrupted event arrays and rejects malformed events', () => {
+    const applied = { ...resultFixtures[0]!, events: [resultEvent] };
+    const interrupted = { ...resultFixtures[3]!, events: [resultEvent], eventId: 'evt_000002' };
+    for (const result of [applied, interrupted]) {
+      const parsed = m4CommandResultSchema.safeParse(result);
+      expect(parsed.success).toBe(true);
+      expect(parsed.success && parsed.data).toEqual(result);
+    }
+
+    const malformedEvents: Json[] = [
+      { ...resultEvent, sequence: 0 },
+      { ...resultEvent, eventFormatVersion: 3 },
+      { ...resultEvent, payload: { characterId: 'character_a', changes: [] } },
+      { ...resultEvent, participants: [{ kind: 'character', id: 'character_b' }] },
+    ];
+    for (const event of malformedEvents) {
+      for (const base of [resultFixtures[0]!, resultFixtures[3]!]) {
+        expect(m4CommandResultSchema.safeParse({ ...base, events: [event] }).success).toBe(false);
+      }
+    }
+  });
+
+  it('rejects events on duplicate and rejected results explicitly', () => {
+    for (const result of [resultFixtures[1]!, resultFixtures[2]!]) {
+      expect(m4CommandResultSchema.safeParse({ ...result, events: [] }).success).toBe(false);
+      expect(m4CommandResultSchema.safeParse({ ...result, events: [resultEvent] }).success).toBe(false);
+    }
+  });
+
+  it('accepts both interruption pause reasons explicitly', () => {
+    for (const pauseReason of ['CONTROLLED_CHARACTER_DIED', 'FOCUSED_CHARACTER_DIED']) {
+      const result = { ...resultFixtures[3]!, pauseReason };
+      expect(m4CommandResultSchema.safeParse(result).success).toBe(true);
+      expect(m4CommandResultSchema.parse(result)).toEqual(result);
+    }
+  });
+
+  it('rejects every missing required field for each result variant exhaustively', () => {
+    for (const result of resultFixtures) {
+      for (const field of resultKeys(result)) {
+        const candidate = { ...result };
+        delete candidate[field];
+        expect([result.status, field, m4CommandResultSchema.safeParse(candidate).success])
+          .toEqual([result.status, field, false]);
+      }
+    }
+  });
+
+  it('keeps the exported result types pinned to the runtime schema', () => {
+    expect(resultKeyGuard).toEqual([true, true, true, true, true]);
+    // @ts-expect-error -- the union has exactly four statuses
+    const unknownStatus: M4CommandResult['status'] = 'cancelled';
+    expect(unknownStatus).toBe('cancelled');
   });
 
   it('accepts only known M4 rejection codes, including the M4-only literal', () => {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { MAX_MONTH_INDEX } from './clock';
 import { compareStableIds } from './ids';
-import { m4ArchiveEventSchema, type M4ArchiveEvent } from './m4Types';
+import { m4ArchiveEventSchema } from './m4Types';
 import { type M3RejectionCode } from './commands';
 import { actorIdSchema, commandIdSchema, eventIdSchema, m3ResourceIdSchema } from './types';
 
@@ -246,45 +246,6 @@ export const m4CommandSchema = z.discriminatedUnion('kind', [
 ]);
 export type M4PublicCommand = z.infer<typeof m4CommandSchema>;
 
-export interface M4AppliedCommandResult {
-  readonly status: 'applied';
-  readonly commandId: string;
-  readonly revision: number;
-  readonly duplicate: false;
-  readonly events: M4ArchiveEvent[];
-}
-
-export interface M4DuplicateCommandResult {
-  readonly status: 'duplicate';
-  readonly commandId: string;
-  readonly revision: number;
-  readonly duplicate: true;
-}
-
-export interface M4RejectedCommandResult {
-  readonly status: 'rejected';
-  readonly commandId: string;
-  readonly revision: number;
-  readonly code: M4RejectionCode;
-  readonly message: string;
-}
-
-export interface M4InterruptedCommandResult {
-  readonly status: 'interrupted';
-  readonly commandId: string;
-  readonly revision: number;
-  readonly duplicate: false;
-  readonly events: M4ArchiveEvent[];
-  readonly pauseReason: 'CONTROLLED_CHARACTER_DIED' | 'FOCUSED_CHARACTER_DIED';
-  readonly eventId: string;
-}
-
-export type M4CommandResult =
-  | M4AppliedCommandResult
-  | M4DuplicateCommandResult
-  | M4RejectedCommandResult
-  | M4InterruptedCommandResult;
-
 const m4RejectionCodeSchema = z.custom<M4RejectionCode>((code) =>
   typeof code === 'string' && (M4_REJECTION_CODES as readonly string[]).includes(code));
 
@@ -296,7 +257,7 @@ const resultEvents = z.array(m4ArchiveEventSchema);
  * closed: duplicate and rejected never carry events, and rejected never
  * carries advance months.
  */
-export const m4CommandResultSchema: z.ZodType<M4CommandResult> = z.discriminatedUnion('status', [
+export const m4CommandResultSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('applied'),
     commandId: commandIdSchema,
@@ -327,3 +288,10 @@ export const m4CommandResultSchema: z.ZodType<M4CommandResult> = z.discriminated
     eventId: eventIdSchema,
   }).strict(),
 ]);
+
+/** Inferred from the runtime schema so the exported types cannot drift from it. */
+export type M4CommandResult = z.infer<typeof m4CommandResultSchema>;
+export type M4AppliedCommandResult = Extract<M4CommandResult, { status: 'applied' }>;
+export type M4DuplicateCommandResult = Extract<M4CommandResult, { status: 'duplicate' }>;
+export type M4RejectedCommandResult = Extract<M4CommandResult, { status: 'rejected' }>;
+export type M4InterruptedCommandResult = Extract<M4CommandResult, { status: 'interrupted' }>;
