@@ -18,6 +18,7 @@ import {
   STRATEGIES,
   character,
   encounter,
+  expectOperationsAndFinalHealth,
   expectSchemaValid,
   health,
 } from './fixtures';
@@ -170,6 +171,87 @@ function assertEncounterInvariants(input: ResolveCombatInput, result: ResolveCom
   }
 }
 
+function assertUniqueRefs(refs: readonly { readonly kind: string; readonly id: string }[]): void {
+  const keys = refs.map((ref) => `${ref.kind}\u0000${ref.id}`);
+  expect(new Set(keys).size).toBe(keys.length);
+}
+
+function assertParticipantConsistency(input: ResolveCombatInput, result: ResolveCombatResolved): void {
+  const roster = [...input.allyIds, ...input.opponentIds];
+  const rosterSet = new Set(roster);
+  expect(rosterSet.size).toBe(roster.length);
+  expect(input.allyIds.some((id) => input.opponentIds.includes(id))).toBe(false);
+
+  const started = result.events[0];
+  if (started?.type !== 'combat_encounter_started') throw new Error('missing started event');
+  expect(new Set(started.payload.allyIds).size).toBe(started.payload.allyIds.length);
+  expect(new Set(started.payload.opponentIds).size).toBe(started.payload.opponentIds.length);
+  expect(started.payload.allyIds.some((id) => started.payload.opponentIds.includes(id))).toBe(false);
+  expect([...started.payload.allyIds].sort()).toEqual([...input.allyIds].sort());
+  expect([...started.payload.opponentIds].sort()).toEqual([...input.opponentIds].sort());
+  assertUniqueRefs(started.participants);
+  expect(new Set(started.participants.filter((ref) => ref.kind === 'character').map((ref) => ref.id)))
+    .toEqual(rosterSet);
+
+  for (const event of result.events) {
+    assertUniqueRefs(event.participants);
+    if (event.type === 'combat_round_resolved') {
+      const actors = event.payload.actions.map((action) => action.actorId);
+      expect(new Set(actors).size).toBe(actors.length);
+      for (const action of event.payload.actions) {
+        expect(rosterSet.has(action.actorId)).toBe(true);
+        if (action.targetId !== null) expect(rosterSet.has(action.targetId)).toBe(true);
+      }
+      const named = new Set(event.payload.actions.flatMap((action) =>
+        action.targetId === null ? [action.actorId] : [action.actorId, action.targetId]));
+      expect(new Set(event.participants.filter((ref) => ref.kind === 'character').map((ref) => ref.id)))
+        .toEqual(named);
+    }
+    if (event.type === 'combat_capture_created') {
+      expect(rosterSet.has(event.payload.captorCharacterId)).toBe(true);
+      expect(rosterSet.has(event.payload.captiveCharacterId)).toBe(true);
+      expect(event.payload.captorCharacterId).not.toBe(event.payload.captiveCharacterId);
+      expect(event.payload.provinceId).toBe(result.provinceId);
+      expect(event.payload.capturedMonthIndex).toBe(input.monthIndex);
+    }
+    if (event.type === 'combat_injury_applied') {
+      expect(rosterSet.has(event.payload.characterId)).toBe(true);
+    }
+  }
+
+  const resolvedEvent = result.events.at(-1);
+  if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
+  expect(new Set(resolvedEvent.participants.filter((ref) => ref.kind === 'character').map((ref) => ref.id)))
+    .toEqual(rosterSet);
+  const listed = [
+    ...resolvedEvent.payload.escapedCharacterIds,
+    ...resolvedEvent.payload.capturedCharacterIds,
+    ...resolvedEvent.payload.deadCharacterIds,
+  ];
+  for (const id of listed) expect(rosterSet.has(id)).toBe(true);
+  expect(new Set(listed).size).toBe(listed.length);
+  for (const ids of [
+    resolvedEvent.payload.escapedCharacterIds,
+    resolvedEvent.payload.capturedCharacterIds,
+    resolvedEvent.payload.deadCharacterIds,
+  ]) {
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([...ids].sort());
+  }
+
+  const captured = new Set(resolvedEvent.payload.capturedCharacterIds);
+  const dead = new Set(resolvedEvent.payload.deadCharacterIds);
+  const escaped = new Set(resolvedEvent.payload.escapedCharacterIds);
+  expect([...captured].some((id) => dead.has(id) || escaped.has(id))).toBe(false);
+  expect([...dead].some((id) => escaped.has(id))).toBe(false);
+  expect(result.operations.captures.length).toBe(captured.size);
+  expect(result.operations.captures.length).toBeLessThanOrEqual(6);
+  expect(new Set(result.operations.captures.map((capture) => capture.captiveCharacterId)).size)
+    .toBe(result.operations.captures.length);
+  expect(result.roundCount).toBeGreaterThanOrEqual(1);
+  expect(result.roundCount).toBeLessThanOrEqual(8);
+}
+
 const traitArb = fc.record({
   strength: fc.integer({ min: 0, max: 10_000 }),
   agility: fc.integer({ min: 0, max: 10_000 }),
@@ -221,6 +303,32 @@ describe('combat resolver generated encounters', () => {
         expect(canonicalJson(resolved(input))).toBe(canonicalJson(first));
       },
     ), { seed: 20261213, numRuns: 1_000 });
+  });
+
+  it('keeps legal 3v3 encounters schema-valid with consistent participants and disjoint results', () => {
+    fc.assert(fc.property(
+      LEGAL_MODE_OBJECTIVES,
+      fc.array(traitArb, { minLength: 6, maxLength: 6 }),
+      injuriesArb,
+      fc.array(fc.constantFrom(...STRATEGY_IDS), { minLength: 6, maxLength: 6 }),
+      fc.constantFrom('seed-0', 'seed-1', 'seed-2', 'seed-3', 'seed-4', 'seed-7'),
+      (modeObjective, traits, injuries, strategyIds, seed) => {
+        const input = buildInput(
+          modeObjective.mode,
+          modeObjective.objectiveKind,
+          3,
+          3,
+          traits,
+          injuries,
+          strategyIds,
+          seed,
+        );
+        const result = resolved(input);
+        assertEncounterInvariants(input, result);
+        assertParticipantConsistency(input, result);
+        expectOperationsAndFinalHealth(input, result);
+      },
+    ), { seed: 20261214, numRuns: 150 });
   });
 
   it('resolves generated hostile and sparring encounters with schema-valid bounded events', () => {
@@ -360,29 +468,44 @@ describe('combat resolver generated encounters', () => {
     ), { seed: 20261210, numRuns: 80 });
   });
 
-  it('rejects any escape attempt month later than the encounter month without mutating input', () => {
+  it('accepts null, past and current escape months and rejects future months atomically', () => {
     fc.assert(fc.property(
+      fc.constantFrom('null', 'past', 'current', 'future'),
       fc.integer({ min: 0, max: 2_000 }),
       fc.integer({ min: 1, max: 24 }),
-      (monthIndex, offset) => {
+      (kind, monthIndex, offset) => {
+        fc.pre(kind !== 'past' || monthIndex >= offset);
+        const lastEscapeAttemptMonthIndex = kind === 'null'
+          ? null
+          : kind === 'past'
+            ? monthIndex - offset
+            : kind === 'current'
+              ? monthIndex
+              : monthIndex + offset;
         const input = encounter({
           monthIndex,
           characters: [
-            character('ally_a', {
-              health: health({ lastEscapeAttemptMonthIndex: monthIndex + offset }),
-            }),
+            character('ally_a', { health: health({ lastEscapeAttemptMonthIndex }) }),
             character('enemy_a'),
           ],
           strategyIdByCharacterId: { ally_a: 'hold', enemy_a: 'hold' },
         });
         const before = structuredClone(input);
         const result = resolveCombat(input);
-        expect(result.status).toBe('rejected');
-        if (result.status !== 'rejected') return;
-        expect(result.code).toBe('INVALID_STATE');
+        if (kind === 'future') {
+          expect(result.status).toBe('rejected');
+          if (result.status !== 'rejected') return;
+          expect(result.code).toBe('INVALID_STATE');
+          expect(result).not.toHaveProperty('rngAfter');
+          expect(input).toEqual(before);
+          return;
+        }
+        expect(result.status).toBe('resolved');
+        if (result.status !== 'resolved') return;
         expect(input).toEqual(before);
+        expect(result.rngAfter).toEqual(input.rng);
       },
-    ), { seed: 20261212, numRuns: 80 });
+    ), { seed: 20261215, numRuns: 120 });
   });
 
   it('never applies an injury to a character killed in the same encounter', () => {

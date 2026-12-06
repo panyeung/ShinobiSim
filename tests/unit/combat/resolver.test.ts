@@ -18,6 +18,7 @@ import {
   character,
   content,
   encounter,
+  expectOperationsAndFinalHealth,
   expectSchemaValid,
   health,
   rule,
@@ -480,8 +481,7 @@ describe('combat resolver outcomes', () => {
       ally_a: 0, ally_b: 0, ally_c: 10_000,
       enemy_a: 10_000, enemy_b: 10_000, enemy_c: 0,
     };
-    const orders = Object.fromEntries(ids.map((id) => [id, RESTRAIN_FIRST_STRIKE]));
-    const result = resolved(encounter({
+    const input = encounter({
       seed: 's0',
       allyIds: ['ally_a', 'ally_b', 'ally_c'],
       opponentIds: ['enemy_a', 'enemy_b', 'enemy_c'],
@@ -491,18 +491,31 @@ describe('combat resolver outcomes', () => {
         skills: { skill_blade: { xp: 1000 } },
         health: health({ vitality: vitality[id]! }),
       })),
-      ordersByCharacterId: orders,
+      ordersByCharacterId: Object.fromEntries(ids.map((id) => [id, RESTRAIN_FIRST_STRIKE])),
       strategyIdByCharacterId: Object.fromEntries(ids.map((id) => [id, 'hold' as const])),
-    }));
+    });
+    const result = resolved(input);
+    expectSchemaValid(result.events, input.monthIndex);
     expect(result.outcome).toBe('objective_succeeded');
     expect(result.operations.deaths).toEqual([]);
     expect(result.operations.captures).toHaveLength(5);
-    expect(new Set(result.operations.captures.map((capture) => capture.captiveCharacterId)).size).toBe(5);
+    const capturedIds = result.operations.captures.map((capture) => capture.captiveCharacterId);
+    expect(new Set(capturedIds).size).toBe(5);
     const resolvedEvent = result.events.at(-1);
     if (resolvedEvent?.type !== 'combat_encounter_resolved') throw new Error('missing resolved event');
     expect(resolvedEvent.payload.capturedCharacterIds).toEqual([
       'ally_a', 'ally_b', 'enemy_a', 'enemy_b', 'enemy_c',
     ]);
+
+    const finalHealth = expectOperationsAndFinalHealth(input, result);
+    expect(finalHealth.size).toBe(6);
+    for (const capture of result.operations.captures) {
+      expect(capture.capturedMonthIndex).toBe(input.monthIndex);
+      expect(capture.provinceId).toBe(PROVINCE);
+      expect(capture.captorCharacterId).not.toBe(capture.captiveCharacterId);
+    }
+    const captorIds = new Set(result.operations.captures.map((capture) => capture.captorCharacterId));
+    expect(captorIds.size).toBeLessThanOrEqual(5);
   });
 
   it('fails protect when the protectee dies and succeeds when all opponents are out', () => {
