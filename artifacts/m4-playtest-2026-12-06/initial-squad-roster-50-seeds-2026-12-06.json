@@ -1,0 +1,809 @@
+{
+  "method": "Create M4 worlds and count living, idle, healthy, non-captive characters by province before any public command or month advance.",
+  "seedCount": 50,
+  "maxCoLocatedIdle": 1,
+  "maxAtControlledProvince": 1,
+  "seedsWithSquadRoster": 0,
+  "results": [
+    {
+      "seed": "m4-initial-roster-0",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-1",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-2",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-3",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-4",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-5",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-6",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-7",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-8",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-9",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-10",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-11",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-12",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-13",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-14",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-15",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-16",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-17",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-18",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-19",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-20",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-21",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-22",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-23",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-24",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-25",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-26",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-27",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-28",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-29",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-30",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-31",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-32",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-33",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-34",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-35",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-36",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-37",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-38",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-39",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-40",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-41",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-42",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-43",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-44",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-45",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-46",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-47",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-48",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    },
+    {
+      "seed": "m4-initial-roster-49",
+      "monthIndex": 0,
+      "living": 6,
+      "idleLiving": 6,
+      "maxCoLocatedIdle": 1,
+      "idleAtControlledProvince": 1,
+      "provinceCounts": {
+        "shinobi-m1:location-hidden-leaf": 1,
+        "shinobi-m1:location-river-crossing": 1,
+        "shinobi-m1:location-training-ground": 1,
+        "shinobi-m3:province-p4": 1,
+        "shinobi-m3:province-p5": 1,
+        "shinobi-m3:province-p6": 1
+      }
+    }
+  ]
+}
