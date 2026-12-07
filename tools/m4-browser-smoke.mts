@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { join } from 'node:path';
 
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { IDBFactory } from 'fake-indexeddb';
@@ -92,6 +93,18 @@ async function choose(page: Page, testId: string, values: string | string[]): Pr
   await page.locator(`[data-testid="${testId}"]`).selectOption(values);
 }
 
+async function chooseByKeyboard(page: Page, testId: string, value: string): Promise<void> {
+  const select = page.locator(`[data-testid="${testId}"]`);
+  const options = await select.locator('option').evaluateAll((elements) => elements.map((element) => (element as HTMLOptionElement).value));
+  const targetIndex = options.indexOf(value);
+  assert(targetIndex >= 0, `Keyboard choice ${value} is unavailable in ${testId}`);
+  await select.focus();
+  await select.press('Home');
+  for (let index = 0; index < targetIndex; index += 1) await select.press('ArrowDown');
+  await select.press('Enter');
+  assert(await select.inputValue() === value, `Keyboard selection failed for ${testId}: ${value}`);
+}
+
 async function openM4Entry(page: Page): Promise<void> {
   if (await page.locator('[data-testid="m4-entry"]').count()) return;
   await page.locator('[data-testid="m4-back"]').click();
@@ -108,7 +121,9 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
     buffer: Buffer.from(fixture.text),
   });
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '').includes('imported and validated'));
-  await choose(page, 'm4-mode', 'hostile');
+  await chooseByKeyboard(page, 'm4-mode', 'hostile');
+  await chooseByKeyboard(page, 'm4-condition', 'always');
+  await chooseByKeyboard(page, 'm4-action', 'strike');
   await choose(page, 'm4-allies', fixture.allyIds);
   await choose(page, 'm4-opponents', fixture.opponentIds);
   await page.locator('[data-testid="m4-start-combat"]').waitFor({ state: 'visible' });
@@ -193,17 +208,43 @@ async function main(): Promise<void> {
       && event.payload?.characterId === accepted?.payload?.recipientCharacterId
       && event.payload?.kind === 'travel' && event.payload?.targetId === destinationProvinceId);
     assert(accepted && travelStarted, 'Exported history should link NPC acceptance to travel toward the selected province');
+    const recipientCharacterId = accepted.payload?.recipientCharacterId;
+    assert(typeof recipientCharacterId === 'string', 'Travel contract acceptance should identify its NPC recipient');
     assert(events.some((event) => event.type === 'activity_completed'
       && event.payload?.activityId === travelStarted.payload?.activityId), 'Exported history should include completion of that travel activity');
     assert(events.some((event) => event.type === 'contract_settled'
       && event.payload?.contractId === accepted.payload?.contractId && event.payload?.outcome === 'completed'),
     'Exported history should include completion of that travel contract');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      'Fresh travel UI overflows horizontally at the narrow viewport');
+    assert(await page.getByTestId('m4-events').getAttribute('aria-label') === 'Recent M4 events, newest first',
+      'M4 event history should have an accessible label');
+    await choose(page, 'm4-opponents', recipientCharacterId);
+    const teams = await page.evaluate(() => Object.fromEntries(['m4-allies', 'm4-opponents'].map((testId) => {
+      const select = document.querySelector(`[data-testid="${testId}"]`) as HTMLSelectElement;
+      return [testId, [...select.selectedOptions].map((option) => option.value)];
+    }))) as Record<string, string[]>;
+    assert(!teams['m4-allies']!.some((characterId) => teams['m4-opponents']!.includes(characterId)),
+      'Fresh encounter UI must keep the ally and opponent rosters disjoint');
+    assert(teams['m4-opponents']!.includes(recipientCharacterId),
+      'Fresh duel must include the NPC who completed the travel contract');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await writeFile(join(root, `artifacts/m4-playtest-2026-12-06/${worldId}-04-fresh-travel-mobile.png`),
+      await page.screenshot({ fullPage: true }), { flag: 'wx' });
     await choose(page, 'm4-mode', 'hostile');
     assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
       'Fresh M4 world should reach a duel after contract travel');
     await page.locator('[data-testid="m4-start-combat"]').click();
     await page.waitForFunction(() => /^(applied|interrupted):/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
     await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      'Fresh duel UI overflows horizontally at the narrow viewport');
+    const freshRoster = await page.getByTestId('m4-roster').textContent() ?? '';
+    for (const field of ['Province', 'Vitality', 'Energy', 'Injuries']) {
+      assert(freshRoster.includes(field), `Fresh roster should expose ${field}`);
+    }
+    await writeFile(join(root, `artifacts/m4-playtest-2026-12-06/${worldId}-05-fresh-duel-mobile.png`),
+      await page.screenshot({ fullPage: true }), { flag: 'wx' });
     console.log('M4 fresh create -> NPC contract travel -> duel PASS');
 
     await openM4Entry(page);
