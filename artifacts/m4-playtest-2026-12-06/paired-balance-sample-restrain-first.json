@@ -1,5 +1,6 @@
 {
   "method": "paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed; no tuning threshold",
+  "captureOrder": "restrain-first",
   "worldSeeds": 10,
   "pairsPerSeedObjective": 250,
   "mirroredPairs": 20000,
@@ -19,7 +20,20 @@
         0.0423
       ],
       "objectiveSuccessRateAmongDecisions": 0.5,
-      "meanRounds": 7.926
+      "meanRounds": 7.926,
+      "actionsPerMatch": {
+        "strike": 15.603
+      },
+      "strikeHitRate": 0.6505,
+      "damagePerMatch": 1382,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 691,
+        "opposingTeam": 691
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.128,
+        "opposingTeam": 0.128
+      }
     },
     "1v1/capture": {
       "mirroredPairs": 2500,
@@ -35,7 +49,21 @@
         0.0478
       ],
       "objectiveSuccessRateAmongDecisions": 0.2282,
-      "meanRounds": 7.963
+      "meanRounds": 7.963,
+      "actionsPerMatch": {
+        "strike": 15.608,
+        "restrain": 0.037
+      },
+      "strikeHitRate": 0.6518,
+      "damagePerMatch": 1384.6,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 692.3,
+        "opposingTeam": 692.3
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.126,
+        "opposingTeam": 0.126
+      }
     },
     "1v1/escape": {
       "mirroredPairs": 2500,
@@ -51,7 +79,21 @@
         0.5139
       ],
       "objectiveSuccessRateAmongDecisions": 1,
-      "meanRounds": 1
+      "meanRounds": 1,
+      "actionsPerMatch": {
+        "strike": 0.5,
+        "retreat": 1
+      },
+      "strikeHitRate": 0.7328,
+      "damagePerMatch": 53.8,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 53.8,
+        "opposingTeam": 0
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0,
+        "opposingTeam": 0
+      }
     },
     "1v1/protect": {
       "mirroredPairs": 2500,
@@ -67,7 +109,21 @@
         0.0378
       ],
       "objectiveSuccessRateAmongDecisions": 1,
-      "meanRounds": 7.956
+      "meanRounds": 7.956,
+      "actionsPerMatch": {
+        "strike": 15.572,
+        "guard": 0.044
+      },
+      "strikeHitRate": 0.6505,
+      "damagePerMatch": 1378.8,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 689.4,
+        "opposingTeam": 689.4
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.13,
+        "opposingTeam": 0.13
+      }
     },
     "3v3/defeat": {
       "mirroredPairs": 2500,
@@ -83,23 +139,50 @@
         0.0803
       ],
       "objectiveSuccessRateAmongDecisions": 0.5,
-      "meanRounds": 8
+      "meanRounds": 8,
+      "actionsPerMatch": {
+        "strike": 39.666
+      },
+      "strikeHitRate": 0.6594,
+      "damagePerMatch": 3523.7,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 1761.9,
+        "opposingTeam": 1761.9
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 1.24,
+        "opposingTeam": 1.24
+      }
     },
     "3v3/capture": {
       "mirroredPairs": 2500,
       "matches": 5000,
-      "lowWins": 0,
-      "highWins": 19,
-      "objectiveSuccesses": 5,
-      "objectiveFailures": 14,
-      "stalemates": 4981,
-      "lowWinRateAmongDecisions": 0,
+      "lowWins": 2006,
+      "highWins": 2506,
+      "objectiveSuccesses": 4500,
+      "objectiveFailures": 12,
+      "stalemates": 488,
+      "lowWinRateAmongDecisions": 0.4446,
       "lowWinRateWilson95": [
-        0,
-        0.1682
+        0.4301,
+        0.4591
       ],
-      "objectiveSuccessRateAmongDecisions": 0.2632,
-      "meanRounds": 8
+      "objectiveSuccessRateAmongDecisions": 0.9973,
+      "meanRounds": 5.267,
+      "actionsPerMatch": {
+        "strike": 26.109,
+        "restrain": 0.9
+      },
+      "strikeHitRate": 0.6589,
+      "damagePerMatch": 2314.2,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 1262.5,
+        "opposingTeam": 1051.8
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.69,
+        "opposingTeam": 0.932
+      }
     },
     "3v3/escape": {
       "mirroredPairs": 2500,
@@ -115,7 +198,21 @@
         0.5139
       ],
       "objectiveSuccessRateAmongDecisions": 1,
-      "meanRounds": 1
+      "meanRounds": 1,
+      "actionsPerMatch": {
+        "strike": 2.7,
+        "retreat": 1
+      },
+      "strikeHitRate": 0.6924,
+      "damagePerMatch": 250.9,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 154.9,
+        "opposingTeam": 96
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0,
+        "opposingTeam": 0
+      }
     },
     "3v3/protect": {
       "mirroredPairs": 2500,
@@ -131,7 +228,21 @@
         0.2991
       ],
       "objectiveSuccessRateAmongDecisions": 1,
-      "meanRounds": 8
+      "meanRounds": 8,
+      "actionsPerMatch": {
+        "strike": 39.612,
+        "guard": 0.002
+      },
+      "strikeHitRate": 0.6605,
+      "damagePerMatch": 3524.3,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 1762.2,
+        "opposingTeam": 1762.2
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 1.241,
+        "opposingTeam": 1.241
+      }
     }
   },
   "perSeed": [

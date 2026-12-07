@@ -17,9 +17,14 @@ const content: CombatContent = {
   techniques: pack.techniques(),
   strategies: [pack.strategy('shinobi-m4:strategy-basic-aggressor')],
 };
-const attackCapture: readonly CombatOrderRule[] = [
+const strikeFirstCaptureRules: readonly CombatOrderRule[] = [
   { condition: { kind: 'always' }, actionId: 'strike', techniqueId },
   { condition: { kind: 'always' }, actionId: 'restrain', techniqueId: null },
+  { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
+];
+const restrainFirstCaptureRules: readonly CombatOrderRule[] = [
+  { condition: { kind: 'always' }, actionId: 'restrain', techniqueId: null },
+  { condition: { kind: 'always' }, actionId: 'strike', techniqueId },
   { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
 ];
 const escapeRules: readonly CombatOrderRule[] = [
@@ -31,6 +36,17 @@ const objectives = ['defeat', 'capture', 'escape', 'protect'] as const;
 const teamSizes = [1, 3] as const;
 const trialsPerSeedObjective = 250;
 const sampleCount = 10 * teamSizes.length * objectives.length * trialsPerSeedObjective;
+let outputPath: string | undefined;
+let captureOrder: 'strike-first' | 'restrain-first' = 'strike-first';
+for (let index = 2; index < process.argv.length; index += 1) {
+  const argument = process.argv[index];
+  if (argument === '--output' && process.argv[index + 1]) outputPath = process.argv[++index];
+  else if (argument === '--capture-order' && ['strike-first', 'restrain-first'].includes(process.argv[index + 1] ?? '')) {
+    captureOrder = process.argv[++index] as typeof captureOrder;
+  } else throw new Error('Usage: npx tsx tools/m4-paired-balance-sample.mts [--capture-order strike-first|restrain-first] [--output path]');
+}
+if (!outputPath) throw new Error('Pass --output with a new path; existing sample artifacts are never overwritten');
+const captureRules = captureOrder === 'strike-first' ? strikeFirstCaptureRules : restrainFirstCaptureRules;
 
 function combatant(source: M4WorldState['characters'][number], id: string): CombatCharacter {
   return {
@@ -76,7 +92,7 @@ function runMatch(seed: string, low: readonly M4WorldState['characters'][number]
   else objective = { kind: objectiveKind, characterId: allyIds[0]! };
   const ordersByCharacterId: Record<string, readonly CombatOrderRule[]> = {};
   if (objectiveKind === 'capture') {
-    for (const id of allyIds) ordersByCharacterId[id] = attackCapture;
+    for (const id of allyIds) ordersByCharacterId[id] = captureRules;
   } else if (objectiveKind === 'escape') {
     ordersByCharacterId[allyIds[0]!] = escapeRules;
   }
@@ -99,10 +115,31 @@ function runMatch(seed: string, low: readonly M4WorldState['characters'][number]
     rng: RngStreams.fromSeed(`m4-paired-rng-${seed}-${size}-${objectiveKind}-${trial}`, ['combat.actions']).snapshot(),
   });
   if (result.status !== 'resolved') throw new Error(`Rejected ${seed}/${size}/${objectiveKind}/${trial}: ${result.detail}`);
-  return { lowAsAllies, outcome: result.outcome, roundCount: result.roundCount };
+  const actionCounts: Record<string, number> = {};
+  let strikeAttempts = 0;
+  let strikeHits = 0;
+  let strikeDamage = 0;
+  let damageToAllies = 0;
+  let damageToOpponents = 0;
+  for (const event of result.events) {
+    if (event.type !== 'combat_round_resolved') continue;
+    for (const action of event.payload.actions) {
+      actionCounts[action.actionId] = (actionCounts[action.actionId] ?? 0) + 1;
+      if (action.actionId === 'strike') {
+        strikeAttempts += 1;
+        if (action.hit) strikeHits += 1;
+        strikeDamage += action.damage;
+        if (allyIds.includes(action.targetId ?? '')) damageToAllies += action.damage;
+        else damageToOpponents += action.damage;
+      }
+    }
+  }
+  const incapacitatedAllies = result.operations.vitalityEnergy.filter((entry) => allyIds.includes(entry.characterId) && entry.vitality === 0).length;
+  const incapacitatedOpponents = result.operations.vitalityEnergy.filter((entry) => opponentIds.includes(entry.characterId) && entry.vitality === 0).length;
+  return { lowAsAllies, outcome: result.outcome, roundCount: result.roundCount, actionCounts, strikeAttempts, strikeHits, strikeDamage, damageToAllies, damageToOpponents, incapacitatedAllies, incapacitatedOpponents };
 }
 
-const totals = new Map<string, { lowWins: number; highWins: number; objectiveSuccesses: number; objectiveFailures: number; stalemates: number; rounds: number; pairs: number }>();
+const totals = new Map<string, { lowWins: number; highWins: number; objectiveSuccesses: number; objectiveFailures: number; stalemates: number; rounds: number; pairs: number; actionCounts: Record<string, number>; strikeAttempts: number; strikeHits: number; strikeDamage: number; damageToAllies: number; damageToOpponents: number; incapacitatedAllies: number; incapacitatedOpponents: number }>();
 const perSeed: Array<Record<string, unknown>> = [];
 for (let seedIndex = 0; seedIndex < 10; seedIndex += 1) {
   const state = createM4World({ seed: `m4-balanced-fixed-${seedIndex}`, registry });
@@ -116,12 +153,22 @@ for (let seedIndex = 0; seedIndex < 10; seedIndex += 1) {
   for (const size of teamSizes) {
     for (const objective of objectives) {
       const key = `${size}v${size}/${objective}`;
-      const stats = totals.get(key) ?? { lowWins: 0, highWins: 0, objectiveSuccesses: 0, objectiveFailures: 0, stalemates: 0, rounds: 0, pairs: 0 };
+      const stats = totals.get(key) ?? { lowWins: 0, highWins: 0, objectiveSuccesses: 0, objectiveFailures: 0, stalemates: 0, rounds: 0, pairs: 0, actionCounts: {}, strikeAttempts: 0, strikeHits: 0, strikeDamage: 0, damageToAllies: 0, damageToOpponents: 0, incapacitatedAllies: 0, incapacitatedOpponents: 0 };
       for (let trial = 0; trial < trialsPerSeedObjective; trial += 1) {
         const lowOwner = runMatch(state.seed, low, high, size, objective, true, trial);
         const highOwner = runMatch(state.seed, low, high, size, objective, false, trial);
         for (const match of [lowOwner, highOwner]) {
           stats.rounds += match.roundCount;
+          for (const [actionId, count] of Object.entries(match.actionCounts)) {
+            stats.actionCounts[actionId] = (stats.actionCounts[actionId] ?? 0) + count;
+          }
+          stats.strikeAttempts += match.strikeAttempts;
+          stats.strikeHits += match.strikeHits;
+          stats.strikeDamage += match.strikeDamage;
+          stats.damageToAllies += match.damageToAllies;
+          stats.damageToOpponents += match.damageToOpponents;
+          stats.incapacitatedAllies += match.incapacitatedAllies;
+          stats.incapacitatedOpponents += match.incapacitatedOpponents;
           if (match.outcome === 'stalemate') stats.stalemates += 1;
           else {
             const alliesWon = match.outcome === 'objective_succeeded';
@@ -155,6 +202,17 @@ const results = Object.fromEntries([...totals].map(([key, stats]) => {
     lowWinRateWilson95: wilson95(stats.lowWins, decisions),
     objectiveSuccessRateAmongDecisions: Number((stats.objectiveSuccesses / Math.max(1, decisions)).toFixed(4)),
     meanRounds: Number((stats.rounds / matches).toFixed(3)),
+    actionsPerMatch: Object.fromEntries(Object.entries(stats.actionCounts).map(([actionId, count]) => [actionId, Number((count / matches).toFixed(3))])),
+    strikeHitRate: Number((stats.strikeHits / Math.max(1, stats.strikeAttempts)).toFixed(4)),
+    damagePerMatch: Number((stats.strikeDamage / matches).toFixed(1)),
+    damageReceivedPerMatch: {
+      objectiveOwner: Number((stats.damageToAllies / matches).toFixed(1)),
+      opposingTeam: Number((stats.damageToOpponents / matches).toFixed(1)),
+    },
+    incapacitatedPerMatch: {
+      objectiveOwner: Number((stats.incapacitatedAllies / matches).toFixed(3)),
+      opposingTeam: Number((stats.incapacitatedOpponents / matches).toFixed(3)),
+    },
   }];
 }));
 assert.equal([...totals.values()].reduce((sum, stats) => sum + stats.pairs, 0), sampleCount);
@@ -162,6 +220,7 @@ assert.equal(Object.values(results).reduce((sum, row) => sum + row.matches, 0), 
 
 const output = {
   method: 'paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed; no tuning threshold',
+  captureOrder,
   worldSeeds: 10,
   pairsPerSeedObjective: trialsPerSeedObjective,
   mirroredPairs: sampleCount,
@@ -169,7 +228,6 @@ const output = {
   results,
   perSeed,
 };
-const outputPath = 'artifacts/m4-playtest-2026-12-06/paired-balance-sample-2026-12-06-v2.json';
 const fd = openSync(outputPath, 'wx');
 try {
   writeFileSync(fd, `${JSON.stringify(output, null, 2)}\n`);
