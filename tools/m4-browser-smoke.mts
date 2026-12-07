@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 
 import { chromium, type Browser, type Page } from 'playwright-core';
@@ -144,18 +145,73 @@ async function main(): Promise<void> {
 
     await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-smoke-${Date.now()}`);
     await page.locator('[data-testid="m4-create"]').click();
-    await page.locator('[data-testid="m4-summary"]').getByText(/month 0 · revision 0/).waitFor();
+    await page.locator('[data-testid="m4-summary"]').getByText(/month 0.*revision 0/).waitFor();
     const initialSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const worldId = initialSummary.match(/World (world_[a-f0-9]+) ·/)?.[1];
+    const worldId = initialSummary.match(/World (world_[a-f0-9]+)/)?.[1];
     assert(worldId, 'Created M4 world id was not visible');
-    await page.locator('[data-testid="m4-advance"]').click();
-    await page.locator('[data-testid="m4-summary"]').getByText(/month 1 · revision 1/).waitFor();
+    await page.locator('[data-testid="m4-travel-to-province"]').waitFor({ state: 'visible' });
+    assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
+      'Fresh M4 world must expose normal contract travel controls');
+
+    assert(await page.locator('[data-testid="m4-travel-to-province"]').isEnabled(),
+      `Fresh M4 travel action should be enabled: ${await page.locator('section[aria-labelledby="m4-travel-heading"]').textContent()}`);
+    const destinationProvinceId = await page.getByTestId('m4-travel-destination').inputValue();
+    await page.locator('[data-testid="m4-travel-to-province"]').click();
+    await page.waitForFunction(() => {
+      const status = document.querySelector('[data-testid="m4-status"]');
+      return status?.textContent?.startsWith('Travel contract posted') || status?.getAttribute('data-tone') === 'bad';
+    });
+    assert((await page.locator('[data-testid="m4-status"]').textContent())?.startsWith('Travel contract posted'),
+      `Travel contract failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
+    let travelArrived = false;
+    for (let month = 0; month < 12; month += 1) {
+      if (await page.locator('[data-testid="m4-opponents"] option').count() > 0) {
+        travelArrived = true;
+        break;
+      }
+      const before = await page.locator('[data-testid="m4-summary"]').textContent();
+      await page.locator('[data-testid="m4-advance"]').click();
+      await page.waitForFunction((previous) => document.querySelector('[data-testid="m4-summary"]')?.textContent !== previous
+        || document.querySelector('[data-testid="m4-status"]')?.getAttribute('data-tone') === 'bad',
+        before, { timeout: 30_000 });
+      assert(await page.locator('[data-testid="m4-status"]').getAttribute('data-tone') !== 'bad',
+        `Monthly advance failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
+    }
+    assert(travelArrived || await page.locator('[data-testid="m4-opponents"] option').count() > 0,
+      'Normal M4 contract travel did not bring a character to the controlled province within 12 months');
+    const exportPromise = page.waitForEvent('download');
+    await page.getByTestId('m4-export').click();
+    const travelExport = await exportPromise;
+    const exportPath = await travelExport.path();
+    assert(exportPath, 'Travel smoke export should produce a file');
+    const exportedArchive = JSON.parse(await readFile(exportPath, 'utf8')) as {
+      objectiveHistory?: { events?: Array<{ type?: string; payload?: Record<string, unknown> }> };
+    };
+    const events = exportedArchive.objectiveHistory?.events ?? [];
+    const accepted = events.find((event) => event.type === 'contract_accepted' && event.payload?.contractId);
+    const travelStarted = events.find((event) => event.type === 'activity_started'
+      && event.payload?.characterId === accepted?.payload?.recipientCharacterId
+      && event.payload?.kind === 'travel' && event.payload?.targetId === destinationProvinceId);
+    assert(accepted && travelStarted, 'Exported history should link NPC acceptance to travel toward the selected province');
+    assert(events.some((event) => event.type === 'activity_completed'
+      && event.payload?.activityId === travelStarted.payload?.activityId), 'Exported history should include completion of that travel activity');
+    assert(events.some((event) => event.type === 'contract_settled'
+      && event.payload?.contractId === accepted.payload?.contractId && event.payload?.outcome === 'completed'),
+    'Exported history should include completion of that travel contract');
+    await choose(page, 'm4-mode', 'hostile');
+    assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
+      'Fresh M4 world should reach a duel after contract travel');
+    await page.locator('[data-testid="m4-start-combat"]').click();
+    await page.waitForFunction(() => /^(applied|interrupted):/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
+    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    console.log('M4 fresh create -> NPC contract travel -> duel PASS');
+
     await openM4Entry(page);
     await page.reload({ waitUntil: 'load' });
     await page.locator('[data-testid="m4-world-id"]').fill(worldId);
     await page.locator('[data-testid="m4-load"]').click();
-    await page.locator('[data-testid="m4-summary"]').getByText(/month 1 · revision 1/).waitFor();
-    console.log('M4 create → advance → reload → reopen PASS');
+    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    console.log('M4 create -> travel -> combat -> reload -> reopen PASS');
 
     await openM4Entry(page);
     await importFixture(page, await archiveFixture(`m4-browser-duel-${Date.now()}`, 1));
@@ -164,7 +220,7 @@ async function main(): Promise<void> {
     await importFixture(page, await archiveFixture(`m4-browser-squad-${Date.now()}`, 3));
     console.log('M4 hostile squad UI PASS');
     assert(errors.length === 0, `Browser errors: ${errors.join(' | ')}`);
-    console.log('M4 browser smoke PASS (automated production build; staged portable combat fixtures)');
+    console.log('M4 browser smoke PASS (fresh contract-travel duel; staged portable duel/squad fixtures)');
     await context.close();
   } finally {
     await browser?.close();

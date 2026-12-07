@@ -1673,8 +1673,6 @@ export function advanceM4Month(input: {
     const focusedAtStart = draft.focusCharacterId;
     const idleAtStart = new Set(draft.characters.filter((character) => character.status === 'living'
       && character.activeActivityId === null && character.characterId !== controlledAtStart).map((character) => character.characterId));
-    const activityContracts = new Map(draft.activities.filter((activity) => 'contractId' in activity)
-      .map((activity) => [activity.activityId, (activity as { contractId: string }).contractId]));
     draft.clock.monthIndex = monthIndex;
     draft.tickCount += 1;
     for (const character of draft.characters) character.ageMonths = monthIndex - character.birthMonthIndex;
@@ -1685,11 +1683,8 @@ export function advanceM4Month(input: {
 
     const emitInherited = (raw: MonthlyEventInput): WorldEvent => {
       const event = raw as unknown as { type: string; participants: readonly string[]; causalRefs?: readonly string[]; payload: object };
-      const activityId = 'activityId' in event.payload && typeof event.payload.activityId === 'string'
-        ? event.payload.activityId : null;
-      const contractId = activityId ? activityContracts.get(activityId) ?? null : null;
       return push(event.type, 'inherited_pipeline', event.participants.map(cref), event.payload,
-        contractId, null, event.causalRefs ?? []) as unknown as WorldEvent;
+        null, null, event.causalRefs ?? []) as unknown as WorldEvent;
     };
     progressM1Activities(mutable, content, emitInherited);
 
@@ -1937,7 +1932,6 @@ export function advanceM4Month(input: {
           kind: 'travel', edgeIds: [...request.edgeIds], currentLegIndex: 0, currentLegRemaining: firstEdge.durationMonths,
           contractId: contract.contractId,
         } as unknown as M4WorldState['activities'][number]);
-        activityContracts.set(activityId, contract.contractId);
         push('activity_started', 'contract_monthly', [cref(recipient.characterId), kref(contract.contractId),
           { kind: 'province', id: request.targetProvinceId }], {
           characterId: recipient.characterId, goalId, activityId, kind: 'travel', targetId: request.targetProvinceId,

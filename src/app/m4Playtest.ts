@@ -134,6 +134,19 @@ export function mountM4Playtest(
   toolbar.append(advance, exportButton, importButton, importFile, back, status);
   root.append(toolbar);
 
+  const travel = node('section');
+  travel.className = 'card';
+  travel.setAttribute('aria-labelledby', 'm4-travel-heading');
+  const travelHeading = node('h2', 'Contract travel');
+  travelHeading.id = 'm4-travel-heading';
+  const destinationField = selectField('Destination province', 'm4-travel-destination');
+  const sendTravel = node('button', 'Post travel contract');
+  sendTravel.dataset.testid = 'm4-travel-to-province';
+  const travelHint = node('p', 'The controlled character posts a reach-province contract. Monthly NPC assignment may send an eligible character; advance months to resolve travel.');
+  travelHint.setAttribute('aria-live', 'polite');
+  travel.append(travelHeading, destinationField.label, sendTravel, travelHint);
+  root.append(travel);
+
   const summary = node('section');
   summary.className = 'card';
   summary.dataset.testid = 'm4-summary';
@@ -297,6 +310,28 @@ export function mountM4Playtest(
             : needsTarget && !targetField.select.value ? 'Choose an objective character from the selected team.'
               : 'Ready. All fighters must remain in the displayed province.';
   };
+  const refreshTravel = (): void => {
+    const actor = state.characters.find((character) => character.characterId === selectedActorId());
+    const previousDestination = destinationField.select.value;
+    destinationField.select.replaceChildren();
+    for (const arena of arenas()) {
+      const option = node('option', arena.provinceId);
+      option.value = arena.provinceId;
+      destinationField.select.append(option);
+    }
+    if ([...destinationField.select.options].some((option) => option.value === previousDestination)) {
+      destinationField.select.value = previousDestination;
+    } else if (actor && [...destinationField.select.options].some((option) => option.value === actor.locationId)) {
+      destinationField.select.value = actor.locationId;
+    }
+    const issuerOffice = state.politics.offices.find((office) => office.holderId === actor?.characterId);
+    const issuerAccount = state.economy.accounts.find((account) => account.kind === 'settlement'
+      && account.settlementId === issuerOffice?.settlementId && account.resourceId === 'shinobi-m3:resource-currency');
+    sendTravel.disabled = busy || !issuerAccount || !destinationField.select.value;
+    destinationField.select.disabled = busy;
+    travelHint.textContent = !issuerAccount ? 'Unavailable: the controlled character needs an office currency account to issue a contract.'
+      : 'The controlled character posts the contract. Monthly NPC assignment determines which eligible character accepts it.';
+  };
   const render = (): void => {
     summary.replaceChildren();
     summary.append(node('h2', 'World'), node('p', `World ${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
@@ -345,6 +380,7 @@ export function mountM4Playtest(
       outcome.textContent = `${payload.outcome} · ${payload.objectiveKind} · ${payload.roundCount} rounds · distances ${distances.join(', ') || 'unchanged'} · captured ${payload.capturedCharacterIds.join(', ') || 'none'} · escaped ${payload.escapedCharacterIds.join(', ') || 'none'} · dead ${payload.deadCharacterIds.join(', ') || 'none'}`;
     }
     refreshControls();
+    refreshTravel();
   };
 
   const run = async (action: () => Promise<void>): Promise<void> => {
@@ -366,6 +402,7 @@ export function mountM4Playtest(
       exportButton.disabled = false;
       importButton.disabled = false;
       refreshControls();
+      refreshTravel();
     }
   };
 
@@ -373,11 +410,48 @@ export function mountM4Playtest(
     const outcome = await client.advance('important-events');
     state = outcome.state;
     setStatus(root, outcome.result.status === 'rejected'
-      ? `Month rejected: ${outcome.result.code}`
+      ? `Month rejected: ${outcome.result.code} · ${outcome.result.message}`
       : outcome.result.status === 'interrupted'
         ? `Month ${outcome.result.monthIndex} committed; paused for ${outcome.result.pauseReason}`
         : `Month ${outcome.result.monthIndex} committed.`, outcome.result.status === 'rejected' ? 'bad' : 'good');
   }));
+
+  const postTravelContract = async (payload: Record<string, unknown>): Promise<M4WorldState> => {
+    const actorId = state.politics.controlledCharacterId;
+    if (!actorId) throw new Error('M4 travel requires a controlled character');
+    const command = m4CommandSchema.parse({
+      commandId: deriveStableId('cmd', `m4-ui-travel|${state.worldId}|${state.revision}`),
+      actorId,
+      expectedRevision: state.revision,
+      kind: 'create_contract',
+      payload,
+    });
+    const result = await client.execute(command);
+    if (result.status !== 'applied') {
+      throw new Error(result.status === 'rejected' ? `Travel rejected: ${result.code} · ${result.message}` : 'Travel command unexpectedly replayed as a duplicate');
+    }
+    const query = await client.query({ kind: 'snapshot' });
+    if (query.kind !== 'snapshot') throw new Error('Could not refresh the M4 world after travel command');
+    return query.value.state;
+  };
+  sendTravel.addEventListener('click', () => void run(async () => {
+    const actorId = state.politics.controlledCharacterId;
+    const destinationProvinceId = destinationField.select.value;
+    const office = state.politics.offices.find((candidate) => candidate.holderId === actorId);
+    const issuerAccount = state.economy.accounts.find((account) => account.kind === 'settlement'
+      && account.settlementId === office?.settlementId && account.resourceId === 'shinobi-m3:resource-currency');
+    if (!actorId || !office || !issuerAccount) throw new Error('The controlled character cannot issue a travel contract');
+    state = await postTravelContract({
+      actingCharacterId: actorId,
+      issuerAccountId: issuerAccount.accountId,
+      objective: { kind: 'reach_province', targetProvinceId: destinationProvinceId },
+      deadlineMonthIndex: state.clock.monthIndex + 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+    });
+    setStatus(root, `Travel contract posted for ${destinationProvinceId}. Advance months for NPC assignment and arrival.`, 'good');
+  }));
+  destinationField.select.addEventListener('change', refreshTravel);
 
   for (const select of [allyField.select, opponentField.select, modeField.select, objectiveField.select, conditionField.select, actionField.select]) {
     select.addEventListener('change', refreshControls);

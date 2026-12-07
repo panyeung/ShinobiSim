@@ -121,7 +121,11 @@ function nextArchive(state: M4WorldState): M4ArchiveBudgetContext {
   return {
     worldId: state.worldId,
     headRevision: state.revision,
-    contractFactsById: {},
+    contractFactsById: Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    }])),
     budget: {
       monthIndex,
       targetMonthStatus: 'next',
@@ -777,5 +781,59 @@ describe('M4 shared budget boundaries', () => {
           && outcome.state.revision === state.revision + 1;
       },
     ), { numRuns: 3 });
+  });
+
+  it('completes assigned M4 contract travel without rejecting the arrival month (property)', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('m4-npc-travel-a', 'm4-npc-travel-b', 'm4-npc-travel-c'),
+      fc.integer({ min: 1, max: 2 }),
+      (seed, rewardQuantity) => {
+        let state = m4World(seed);
+        const actorId = state.politics.controlledCharacterId;
+        if (!actorId) return false;
+        const office = state.politics.offices.find((candidate) => candidate.holderId === actorId);
+        const issuerAccount = state.economy.accounts.find((account) => account.kind === 'settlement'
+          && account.settlementId === office?.settlementId && account.resourceId === 'shinobi-m3:resource-currency');
+        if (!office || !issuerAccount) return false;
+        const created = executeM4Command(state, {
+          commandId: 'cmd-m4-npc-travel-create', actorId, expectedRevision: state.revision, kind: 'create_contract',
+          payload: {
+            actingCharacterId: actorId, issuerAccountId: issuerAccount.accountId,
+            objective: { kind: 'reach_province', targetProvinceId: state.characters.find((character) => character.characterId === actorId)!.locationId },
+            deadlineMonthIndex: 12, rewardResourceId: 'shinobi-m3:resource-currency', rewardQuantity,
+          },
+        }, currentArchive(state));
+        if (created.result.status !== 'applied') return false;
+        state = created.state;
+        const travelContractId = state.contracts.find((contract) => contract.issuerCharacterId === actorId
+          && contract.objective.kind === 'reach_province')?.contractId;
+        if (!travelContractId) return false;
+        const destinationProvinceId = state.characters.find((character) => character.characterId === actorId)!.locationId;
+        let recipientCharacterId: string | null = null;
+        let activityId: string | null = null;
+        let arrivalObserved = false;
+        let completed = false;
+        for (let month = 0; month < 12; month += 1) {
+          const advanced = advanceM4Month({ state, archive: nextArchive(state), interruptionPolicy: 'none' });
+          if (advanced.result.status === 'rejected') throw new Error(`NPC travel month ${month + 1} rejected: ${advanced.result.code} · ${advanced.result.message}`);
+          for (const event of advanced.result.events) {
+            if (event.type === 'contract_accepted' && event.payload.contractId === travelContractId) {
+              recipientCharacterId = event.payload.recipientCharacterId;
+            } else if (event.type === 'activity_started' && event.payload.characterId === recipientCharacterId
+              && event.payload.kind === 'travel' && event.payload.targetId === destinationProvinceId) {
+              activityId = event.payload.activityId;
+            } else if (event.type === 'activity_completed' && event.payload.activityId === activityId) {
+              arrivalObserved = true;
+            }
+          }
+          completed ||= advanced.result.events.some((event) => event.type === 'contract_settled'
+            && event.payload.contractId === travelContractId && event.payload.outcome === 'completed');
+          state = advanced.state;
+          if (completed) break;
+        }
+        return completed && recipientCharacterId !== null && activityId !== null && arrivalObserved
+          && state.characters.find((character) => character.characterId === recipientCharacterId)?.locationId === destinationProvinceId;
+      },
+    ), { numRuns: 12 });
   });
 });
