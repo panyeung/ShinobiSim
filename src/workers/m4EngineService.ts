@@ -16,7 +16,7 @@ import { openM3SaveStore } from '../persistence/m3Store';
 import { createM3MapRegistry, type ContentRegistry } from '../simulation/core/registry';
 import { hashWorldState } from '../simulation/core/state';
 import { createM4World, migrateM3WorldToM4 } from '../persistence/m4Migration';
-import { openM4SaveStore, type M4SaveStore } from '../persistence/m4Store';
+import { M4SaveConflictError, openM4SaveStore, type M4SaveStore } from '../persistence/m4Store';
 import type { M4EngineQuery, M4EngineQueryResult, M4WorkerOperation, M4WorkerValue } from './m4Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
 
@@ -152,9 +152,9 @@ export class M4EngineService {
   create(seed: string): Promise<M4WorldState> {
     return this.serializeMutation(async () => {
       const state = createM4World({ seed, registry: this.registry });
-      await this.store.save(state, state.events, this.registry, { expectedPreviousRevision: null });
-      this.state = state;
-      return structuredClone(state);
+      const stored = await this.saveNewWorldOrLoadExisting(state, state.events);
+      this.state = stored;
+      return structuredClone(stored);
     });
   }
 
@@ -173,9 +173,9 @@ export class M4EngineService {
       if (loaded.status !== 'loaded') throw new Error(`M3 migration source is ${loaded.status}`);
       const events = await this.m3Store.readArchivedObjectiveEvents(sourceWorldId, M3_REGISTRY);
       const migration = migrateM3WorldToM4(loaded.state, events, { registry: this.registry });
-      await this.store.save(migration.state, migration.history.events, this.registry, { expectedPreviousRevision: null });
-      this.state = migration.state;
-      return structuredClone(migration.state);
+      const stored = await this.saveNewWorldOrLoadExisting(migration.state, migration.history.events);
+      this.state = stored;
+      return structuredClone(stored);
     });
   }
 
@@ -250,6 +250,21 @@ export class M4EngineService {
   private requireWorld(): M4WorldState {
     if (!this.state) throw new Error('Create or load an M4 world before using the engine');
     return this.state;
+  }
+
+  private async saveNewWorldOrLoadExisting(
+    state: M4WorldState,
+    events: readonly M4ArchiveEvent[],
+  ): Promise<M4WorldState> {
+    try {
+      await this.store.save(state, events, this.registry, { expectedPreviousRevision: null });
+      return state;
+    } catch (error) {
+      if (!(error instanceof M4SaveConflictError)) throw error;
+      const existing = await this.store.loadM4(state.worldId, this.registry);
+      if (!existing) throw error;
+      return existing.state;
+    }
   }
 
   private serializeMutation<T>(mutation: () => Promise<T>): Promise<T> {

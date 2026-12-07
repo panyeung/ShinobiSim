@@ -252,7 +252,15 @@ class IndexedDbM4SaveStore {
 
   async installPortableArchive(text: string, registry: ContentRegistry): Promise<M4WorldState> {
     const contents = parseM4PortableArchive(text, validationOptions(registry));
-    await this.save(contents.state, contents.objectiveEvents, registry, { expectedPreviousRevision: null });
+    try {
+      await this.save(contents.state, contents.objectiveEvents, registry, { expectedPreviousRevision: null });
+    } catch (error) {
+      if (!(error instanceof M4SaveConflictError)) throw error;
+      const existing = await this.loadM4(contents.state.worldId, registry);
+      if (!existing || hashCanonical(existing.state) !== hashCanonical(contents.state)
+        || hashCanonical(existing.history.events) !== hashCanonical(contents.objectiveEvents)) throw error;
+      return existing.state;
+    }
     return contents.state;
   }
 
