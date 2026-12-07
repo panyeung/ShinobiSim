@@ -1,0 +1,2301 @@
+{
+  "method": "fresh createM4World; issue five public reach-province contracts to the controlled character province; advance 30 real M4 months; count living, idle, non-captive characters at that province",
+  "seeds": 12,
+  "contractsPerSeed": 5,
+  "months": 30,
+  "results": [
+    {
+      "seed": "m4-natural-squad-0",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-1",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-2",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-3",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-4",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-5",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-6",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-7",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-8",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-9",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-10",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-11",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 5,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3
+        }
+      ]
+    }
+  ],
+  "anyNatural3v3Window": false
+}
