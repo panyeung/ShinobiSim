@@ -120,7 +120,22 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
     mimeType: 'application/json',
     buffer: Buffer.from(fixture.text),
   });
-  await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '').includes('imported and validated'));
+  await page.waitForFunction(() => document.querySelector('[data-testid="m4-status"]')?.getAttribute('data-tone') === 'idle');
+  try {
+    await page.waitForFunction(() => ['good', 'bad'].includes(
+      document.querySelector('[data-testid="m4-status"]')?.getAttribute('data-tone') ?? '',
+    ), { timeout: 5000 });
+  } catch {
+    const details = await page.locator('[data-testid="m4-status"]').evaluate((element) => ({
+      text: element.textContent,
+      tone: element.getAttribute('data-tone'),
+      importDisabled: document.querySelector<HTMLButtonElement>('[data-testid="m4-import"]')?.disabled,
+      fileCount: document.querySelector<HTMLInputElement>('[data-testid="m4-import-file"]')?.files?.length,
+    }));
+    throw new Error(`Portable import did not settle: ${JSON.stringify(details)}`);
+  }
+  assert((await page.locator('[data-testid="m4-status"]').textContent())?.includes('已导入并验证便携存档'),
+    `Portable import failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
   await chooseByKeyboard(page, 'm4-mode', 'hostile');
   await chooseByKeyboard(page, 'm4-condition', 'always');
   await chooseByKeyboard(page, 'm4-action', 'strike');
@@ -129,13 +144,13 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   await page.locator('[data-testid="m4-start-combat"]').waitFor({ state: 'visible' });
   assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(), 'Encounter should be enabled');
   await page.locator('[data-testid="m4-start-combat"]').click();
-  await page.waitForFunction(() => /^(applied|interrupted|Combat rejected|Duplicate)/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
+  await page.waitForFunction(() => /^(已提交：|战斗命令被拒绝：|重复命令)/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
   const commandStatus = await page.locator('[data-testid="m4-status"]').textContent() ?? '';
-  assert(/^(applied|interrupted):/.test(commandStatus), `Combat command did not commit: ${commandStatus}`);
+  assert(/^已提交：\d+ 条遭遇及级联事件。$/.test(commandStatus), `Combat command did not commit: ${commandStatus}`);
   await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'M4 layout overflows horizontally');
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-start-combat"]') as HTMLButtonElement | null)?.disabled === true);
-  await page.waitForFunction(() => (document.querySelector('[data-testid="m4-combat-hint"]')?.textContent ?? '').includes('already has its one combat encounter'));
+  await page.waitForFunction(() => (document.querySelector('[data-testid="m4-combat-hint"]')?.textContent ?? '').includes('遭遇次数已用完'));
 }
 
 async function main(): Promise<void> {
@@ -171,7 +186,7 @@ async function main(): Promise<void> {
 
     await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-smoke-${Date.now()}`);
     await page.locator('[data-testid="m4-create"]').click();
-    await page.locator('[data-testid="m4-summary"]').getByText(/month 0.*revision 0/).waitFor();
+    await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
     const initialSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
     const worldId = initialSummary.match(/(world_[a-f0-9]+)/)?.[1];
     assert(worldId, 'Created M4 world id was not visible');
@@ -179,10 +194,10 @@ async function main(): Promise<void> {
     assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
       'Fresh M4 world must expose normal contract travel controls');
     assert(await page.getByTestId('m4-attempt-escape').isDisabled()
-      && (await page.getByTestId('m4-escape-hint').textContent())?.includes('not a captive'),
+      && (await page.getByTestId('m4-escape-hint').textContent())?.includes('俘虏'),
     'Fresh controlled character should see why player escape is unavailable');
     assert(await page.getByTestId('m4-release-captive').isDisabled()
-      && (await page.getByTestId('m4-release-hint').textContent())?.includes('no co-located captive'),
+      && (await page.getByTestId('m4-release-hint').textContent())?.includes('没有与'),
     'Fresh controlled character should see why captive release is unavailable');
 
     assert(await page.locator('[data-testid="m4-travel-to-province"]').isEnabled(),
@@ -191,9 +206,9 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-travel-to-province"]').click();
     await page.waitForFunction(() => {
       const status = document.querySelector('[data-testid="m4-status"]');
-      return status?.textContent?.startsWith('Travel contract posted') || status?.getAttribute('data-tone') === 'bad';
+      return status?.textContent?.startsWith('已发布前往') || status?.getAttribute('data-tone') === 'bad';
     });
-    assert((await page.locator('[data-testid="m4-status"]').textContent())?.startsWith('Travel contract posted'),
+    assert((await page.locator('[data-testid="m4-status"]').textContent())?.startsWith('已发布前往'),
       `Travel contract failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
     let travelArrived = false;
     for (let month = 0; month < 12; month += 1) {
@@ -234,7 +249,7 @@ async function main(): Promise<void> {
     'Exported history should include completion of that travel contract');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'Fresh travel UI overflows horizontally at the narrow viewport');
-    assert(await page.getByTestId('m4-events').getAttribute('aria-label') === 'Recent M4 events, newest first',
+    assert(await page.getByTestId('m4-events').getAttribute('aria-label') === 'M4 近期事件，按时间倒序',
       'M4 event history should have an accessible label');
     await choose(page, 'm4-opponents', recipientCharacterId);
     const teams = await page.evaluate(() => Object.fromEntries(['m4-allies', 'm4-opponents'].map((testId) => {
@@ -252,12 +267,12 @@ async function main(): Promise<void> {
     assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
       'Fresh M4 world should reach a duel after contract travel');
     await page.locator('[data-testid="m4-start-combat"]').click();
-    await page.waitForFunction(() => /^(applied|interrupted):/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
+    await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '').startsWith('已提交：'));
     await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'Fresh duel UI overflows horizontally at the narrow viewport');
     const freshRoster = await page.getByTestId('m4-roster').textContent() ?? '';
-    for (const field of ['Province', 'Vitality', 'Energy', 'Injuries']) {
+    for (const field of ['省份', '生命值', '精力', '伤势']) {
       assert(freshRoster.includes(field), `Fresh roster should expose ${field}`);
     }
     await writeFile(join(artifactDirectory, `${worldId}-05-fresh-duel-mobile.png`),
@@ -275,13 +290,13 @@ async function main(): Promise<void> {
     const naturalSquadSeed = `m4-natural-squad-ui-${Date.now()}`;
     await page.locator('[data-testid="m4-seed"]').fill(naturalSquadSeed);
     await page.locator('[data-testid="m4-create"]').click();
-    await page.locator('[data-testid="m4-summary"]').getByText(/month 0.*revision 0/).waitFor();
+    await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
     const naturalWorldSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
     const naturalWorldId = naturalWorldSummary.match(/(world_[a-f0-9]+)/)?.[1];
     assert(naturalWorldId, 'Natural squad world id was not visible');
     const controlledRow = await page.getByTestId('m4-roster').locator('tbody tr').evaluateAll((elements) => {
       const rows = elements as HTMLTableRowElement[];
-      const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('controlled'));
+      const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('受控'));
       return row ? {
         characterId: row.cells[0]?.textContent?.split(' ')[0] ?? '',
         provinceId: row.cells[2]?.textContent?.trim() ?? '',
@@ -292,7 +307,7 @@ async function main(): Promise<void> {
     for (let contract = 0; contract < 5; contract += 1) {
       await page.locator('[data-testid="m4-travel-to-province"]').click();
       await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '')
-        .startsWith('Travel contract posted'));
+        .startsWith('已发布前往'));
       await page.waitForFunction(() => (document.querySelector('[data-testid="m4-travel-to-province"]') as HTMLButtonElement | null)?.disabled === false);
     }
     let naturalAllies = await page.getByTestId('m4-allies').locator('option').allTextContents();

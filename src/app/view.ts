@@ -8,6 +8,7 @@ import type { M3CommandResult } from '../simulation/core/engine';
 import { derivePoliticsAuthority, isDelegationActive, officeScopedPermissions } from '../simulation/politics/authority';
 import type { PoliticsAuthority } from '../simulation/politics/types';
 import type { M3EngineQuery, M3EngineQueryResult } from '../workers/m3Protocol';
+import { localizeUiDom, localizeUiText } from './localization';
 import type { DiagnosticApp, DiagnosticState, StatusTone } from './diagnosticApp';
 import {
   mountMapRenderer,
@@ -608,6 +609,7 @@ export function mountDiagnosticApp(
       item.textContent = entry.text;
       logList.append(item);
     }
+    localizeUiDom(root);
   };
 
   const unsubscribe = app.subscribe(render);
@@ -1157,8 +1159,8 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
   let disposed = false;
 
   const setStatus = (tone: StatusTone, text: string): void => {
-    state.status = { tone, text };
-    status.textContent = text;
+    state.status = { tone, text: localizeUiText(text) };
+    status.textContent = localizeUiText(text);
     status.dataset.tone = tone;
     options.onStatus?.({ tone, text });
   };
@@ -1416,6 +1418,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     renderAccounts();
     renderContracts();
     syncCommandForms();
+    localizeUiDom(view);
   };
 
   const syncCommandForms = (): void => {

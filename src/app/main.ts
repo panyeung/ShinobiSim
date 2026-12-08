@@ -9,6 +9,7 @@ import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
 import { createM3ViewActions, mountDiagnosticApp, type M3ViewOptions } from './view';
+import { localizeUiDom, localizeUiText } from './localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -43,7 +44,7 @@ async function getM4Client(): Promise<M4EngineClient> {
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
   const status = root.querySelector<HTMLElement>('[data-testid="m3-entry-status"]');
   if (!status) return;
-  status.textContent = text;
+  status.textContent = localizeUiText(text);
   status.dataset.tone = tone;
 }
 
@@ -136,6 +137,7 @@ function appendM3EntryControls(): void {
   });
 
   root.append(section);
+  localizeUiDom(section);
 }
 
 function appendM4EntryControls(): void {
@@ -200,7 +202,7 @@ function appendM4EntryControls(): void {
   section.append(status);
 
   const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
-    status.textContent = text;
+    status.textContent = localizeUiText(text);
     status.dataset.tone = tone;
   };
   const enterM4 = async (action: () => Promise<M4WorldState>): Promise<void> => {
@@ -245,6 +247,7 @@ function appendM4EntryControls(): void {
     return getM4Client().then((client) => client.migrateStored(worldId));
   }));
   root.append(section);
+  localizeUiDom(section);
 }
 
 function appendM3ModeControls(): void {
@@ -278,6 +281,7 @@ function appendM3ModeControls(): void {
   buttons.append(back);
   section.append(buttons);
   root.append(section);
+  localizeUiDom(section);
 }
 
 async function advanceM3(client: M3EngineClient): Promise<void> {

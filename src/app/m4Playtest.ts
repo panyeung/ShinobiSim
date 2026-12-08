@@ -10,6 +10,7 @@ import { M4_CONTENT_PACK } from '../simulation/core/m4Content';
 import { derivePoliticsAuthority } from '../simulation/politics/authority';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M4EngineClient } from '../workers/m4EngineClient';
+import { localizeUiDom, localizeUiText } from './localization';
 
 export interface M4CombatCommandInput {
   readonly state: M4WorldState;
@@ -96,7 +97,7 @@ export function canReleaseM4Captive(state: M4WorldState, captiveCharacterId: str
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
-  if (text !== undefined) element.textContent = text;
+  if (text !== undefined) element.textContent = localizeUiText(text);
   return element;
 }
 
@@ -122,7 +123,7 @@ function selectedValues(select: HTMLSelectElement): string[] {
 function setStatus(root: HTMLElement, text: string, tone: 'idle' | 'good' | 'bad'): void {
   const status = root.querySelector<HTMLElement>('[data-testid="m4-status"]');
   if (!status) return;
-  status.textContent = text;
+  status.textContent = localizeUiText(text);
   status.dataset.tone = tone;
 }
 
@@ -367,6 +368,7 @@ export function mountM4Playtest(
           : sparringCapture ? 'Capture objectives require hostile mode.'
             : needsTarget && !targetField.select.value ? 'Choose an objective character from the selected team.'
               : 'Ready. All fighters must remain in the displayed province.';
+    localizeUiDom(root);
   };
   const refreshTravel = (): void => {
     const actor = state.characters.find((character) => character.characterId === selectedActorId());
@@ -389,6 +391,7 @@ export function mountM4Playtest(
     destinationField.select.disabled = busy;
     travelHint.textContent = !issuerAccount ? 'Unavailable: the controlled character needs an office currency account to issue a contract.'
       : 'The controlled character posts the contract. Monthly NPC assignment determines which eligible character accepts it.';
+    localizeUiDom(root);
   };
   const refreshCaptivityActions = (): void => {
     const actorId = selectedActorId();
@@ -416,6 +419,7 @@ export function mountM4Playtest(
     releaseHint.textContent = releaseable.length > 0
       ? 'Only co-located captives you may release are listed.'
       : 'Unavailable: no co-located captive is held by you or covered by your combat authority.';
+    localizeUiDom(root);
   };
   const render = (): void => {
     summary.replaceChildren();
@@ -467,6 +471,7 @@ export function mountM4Playtest(
     refreshControls();
     refreshTravel();
     refreshCaptivityActions();
+    localizeUiDom(root);
   };
 
   const run = async (action: () => Promise<void>): Promise<void> => {

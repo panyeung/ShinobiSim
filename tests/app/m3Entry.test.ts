@@ -266,7 +266,7 @@ describe('M3 browser entry', () => {
     await flushMicrotasks();
 
     const status = root.findByTestId('m3-entry-status')!;
-    expect(status.textContent).toContain('M3 is unavailable: worker offline');
+    expect(status.textContent).toContain('M3 暂不可用：worker offline');
     expect(h.mountCalls).toHaveLength(1);
     expect(storage.get('shinobi:m3-world')).toBeUndefined();
   });
