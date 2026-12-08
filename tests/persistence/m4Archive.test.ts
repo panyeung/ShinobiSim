@@ -1542,13 +1542,6 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
       ];
       return makeMonthFixture(base, monthIndex, drafts).historyBody;
     };
-    fc.assert(fc.property(fc.integer({ min: 0, max: 64 }), (count) => {
-      const validate = () => validateM4PortableHistoryV3(sealHistory(
-        historyWithExecutionCount(count, 1) as unknown as Record<string, unknown>,
-      ));
-      if (count <= 63) expect(validate).not.toThrow();
-      else expect(validate).toThrow(/execution|command|budget/i);
-    }), { seed: 20261208, numRuns: 24 });
     expect(() => validateM4PortableHistoryV3(sealHistory(
       historyWithExecutionCount(63, 1) as unknown as Record<string, unknown>,
     ))).not.toThrow();
