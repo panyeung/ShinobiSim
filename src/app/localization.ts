@@ -453,6 +453,7 @@ export function localizeInjury(area: InjuryArea, level: number, remainingMonths:
 }
 
 const exact: Readonly<Record<string, string>> = {
+  'M4 is unavailable: M4 worker failed': 'M4 暂不可用：M4 工作线程失败',
   'Ready. Create a world to begin.': '已就绪。创建一个世界开始游戏。',
   'No timeline selected.': '尚未选择时间线。',
   'No saved worlds yet.': '尚无已保存的世界。',
@@ -493,6 +494,7 @@ const exact: Readonly<Record<string, string>> = {
 };
 
 const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^M4 is unavailable: No stored M4 world exists for (.+)$/, 'M4 暂不可用：没有找到已保存的 M4 世界 $1。'],
   [/^Requires account\.spend authority over a settlement (.+) account\.$/, '需要对聚落 $1 账户拥有 account.spend 权限。'],
   [/^No M4 arena is defined for (.+)$/, '位置 $1 没有可用的 M4 竞技场。'],
   [/^3D map failed to mount: (.+)\. Use the accessible map list\.$/, '3D 地图加载失败：$1。请使用可访问的地图列表。'],

@@ -122,6 +122,10 @@ describe('Chinese game UI localization', () => {
   it('localizes dynamic M4 status while retaining IDs', () => {
     expect(localizeUiText('Portable world world_abc imported and validated.'))
       .toBe('已导入并验证便携存档 world_abc。');
+    expect(localizeUiText('M4 is unavailable: No stored M4 world exists for world_abc'))
+      .toBe('M4 暂不可用：没有找到已保存的 M4 世界 world_abc。');
+    expect(localizeUiText('M4 is unavailable: M4 worker failed'))
+      .toBe('M4 暂不可用：M4 工作线程失败');
     expect(localizeUiText('Travel contract posted for shinobi-m4:province-p1. Advance months for NPC assignment and arrival.'))
       .toBe('已发布前往 shinobi-m4:province-p1 的行程契约。推进月份以等待 NPC 接受并抵达。');
     expect(localizeUiText('Unavailable: this month already has its one combat encounter.'))
