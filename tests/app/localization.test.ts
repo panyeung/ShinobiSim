@@ -41,6 +41,42 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('Create M4 world')).toBe('创建 M4 世界');
     expect(localizeUiText('Create M3 world')).toBe('创建 M3 世界');
     expect(localizeUiText('M4 world controls')).toBe('M4 世界控制');
+    expect(localizeUiText('Load')).toBe('加载');
+    expect(localizeUiText('No map projection is loaded.')).toBe('尚未加载地图投影。');
+    expect(localizeUiText('3D map unavailable in this browser; use the accessible map list.'))
+      .toBe('此浏览器无法显示 3D 地图；请使用可访问的地图列表。');
+    expect(localizeUiText('3D map unavailable; use the accessible map list.'))
+      .toBe('无法显示 3D 地图；请使用可访问的地图列表。');
+    const untranslatedUi = [
+      ['A different M1 world already uses this identity; the M0 source is preserved.', '另一个 M1 世界已使用此身份；M0 来源档案已保留。'],
+      ['Another tab owns this timeline; close or switch it before migration.', '当前时间线由另一个标签页占用；请先关闭或切换该标签页。'],
+      ['Timeline locking is unavailable in this browser; migration is disabled.', '此浏览器不支持时间线锁定，已禁用迁移。'],
+      ['This save uses an unsupported engine or schema; raw export is unverified and migration is unavailable.', '此存档使用不受支持的引擎或架构；原始导出未经验证，且无法迁移。'],
+      ['M0 archive failed integrity validation; raw export is unverified and migration is unavailable.', 'M0 存档完整性校验失败；原始导出未经验证，且无法迁移。'],
+      ['This character is already the inspection focus.', '该角色已是当前检查焦点。'],
+      ['This contract is already accepted.', '该契约已被接取。'],
+      ['The issuing character cannot accept its own contract.', '契约发布者不能接取自己的契约。'],
+      ['Requires a free travel-goal slot.', '需要一个空闲的行程目标槽位。'],
+      ['Travel applies only to reach-province contracts.', '行程仅适用于“抵达省份”契约。'],
+      ['Travel requires an accepted, bound contract. Accept this contract first.', '开始行程前，契约必须已接取并绑定给当前角色。请先接取契约。'],
+      ['Requires an open bound travel goal.', '需要一个仍开放的绑定行程目标。'],
+      ['Another command is in progress.', '另一条命令正在处理中。'],
+      ['Reach a province', '抵达省份'],
+      ['no controlling clan', '未控制任何忍者集团'],
+      ['VACANT; no authority', '空缺；无权限'],
+      ['Accepted the contract.', '已接取契约。'],
+      ['Started contract-bound travel.', '已开始契约行程。'],
+      ['Choose a settlement destination account for the delivery resource.', '请选择用于交付资源的聚落目标账户。'],
+      ['Choose a target province for the travel contract.', '请选择行程契约的目标省份。'],
+      ['Choose a settlement source account.', '请选择聚落来源账户。'],
+      ['Choose a different settlement destination account for the same resource.', '请选择使用相同资源、但不同于来源账户的聚落目标账户。'],
+      ['M3 view unavailable: storage error', 'M3 界面暂不可用：storage error'],
+      ['No M4 arena is defined for location-p1', '位置 location-p1 没有可用的 M4 竞技场。'],
+      ['3D map failed to mount: renderer error. Use the accessible map list.', '3D 地图加载失败：renderer error。请使用可访问的地图列表。'],
+      ['3D map update failed: renderer error. Use the accessible map list.', '3D 地图更新失败：renderer error。请使用可访问的地图列表。'],
+      ['Requires account.spend authority over a settlement currency account.', '需要对聚落 currency 账户拥有 account.spend 权限。'],
+    ] as const;
+    for (const [source, expected] of untranslatedUi) expect(localizeUiText(source)).toBe(expected);
     expect(localizeUiText('Roster and health details; use left and right arrow keys to scroll horizontally'))
       .toBe('角色与健康详情；可用左右方向键横向滚动');
     expect(localizeUiText('Roster DEBUG / OMNISCIENT')).toBe('角色名册 调试 / 全知');
