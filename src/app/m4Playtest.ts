@@ -10,7 +10,13 @@ import { M4_CONTENT_PACK } from '../simulation/core/m4Content';
 import { derivePoliticsAuthority } from '../simulation/politics/authority';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M4EngineClient } from '../workers/m4EngineClient';
-import { localizeEventType, localizeUiDom, localizeUiText } from './localization';
+import {
+  localizeCharacterLabel,
+  localizeEventType,
+  localizeProvinceId,
+  localizeUiDom,
+  localizeUiText,
+} from './localization';
 
 export interface M4CombatCommandInput {
   readonly state: M4WorldState;
@@ -226,8 +232,8 @@ export function mountM4Playtest(
     selectField('First order condition', 'm4-condition'),
     selectField('First order action', 'm4-action'),
   ];
-  for (const arena of arenas()) {
-    const option = node('option', `${arena.id} · ${arena.provinceId}`);
+  for (const [index, arena] of arenas().entries()) {
+    const option = node('option', `竞技场 ${index + 1} · ${localizeProvinceId(arena.provinceId)}`);
     option.value = arena.id;
     arenaField.select.append(option);
   }
@@ -300,6 +306,10 @@ export function mountM4Playtest(
   root.append(events);
 
   const selectedActorId = (): string => state.politics.controlledCharacterId ?? '';
+  const characterLabel = (characterId: string): string => {
+    const character = state.characters.find((item) => item.characterId === characterId);
+    return character ? localizeCharacterLabel(characterId, character.templateId) : '未知角色';
+  };
   const coLocatedAvailable = () => {
     const actor = state.characters.find((character) => character.characterId === selectedActorId());
     return state.characters.filter((character) => character.status === 'living'
@@ -313,7 +323,7 @@ export function mountM4Playtest(
     const previous = targetField.select.value;
     targetField.select.replaceChildren();
     for (const id of source) {
-      const option = node('option', id);
+      const option = node('option', characterLabel(id));
       option.value = id;
       targetField.select.append(option);
     }
@@ -328,7 +338,7 @@ export function mountM4Playtest(
     const available = coLocatedAvailable();
     allyField.select.replaceChildren();
     for (const character of available) {
-      const option = node('option', `${character.characterId}${character.characterId === selectedActorId() ? ' (controlled)' : ''}`);
+      const option = node('option', `${characterLabel(character.characterId)}${character.characterId === selectedActorId() ? ' (controlled)' : ''}`);
       option.value = character.characterId;
       option.selected = character.characterId === selectedActorId() || previousAllies.includes(character.characterId);
       allyField.select.append(option);
@@ -338,7 +348,7 @@ export function mountM4Playtest(
     const opponentCandidates = available.filter((character) => !allySet.has(character.characterId));
     opponentField.select.replaceChildren();
     for (const character of opponentCandidates) {
-      const option = node('option', character.characterId);
+      const option = node('option', characterLabel(character.characterId));
       option.value = character.characterId;
       option.selected = previousOpponents.length > 0
         ? previousOpponents.includes(character.characterId)
@@ -363,7 +373,7 @@ export function mountM4Playtest(
     if (!arenaField.select.value) startCombat.disabled = true;
     combatHint.textContent = actor?.status !== 'living' ? 'Unavailable: the controlled character is not living.'
       : encounterUsed ? 'Unavailable: this month already has its one combat encounter.'
-        : available.length < 2 ? `Unavailable: no second living, unoccupied character is in ${actor.locationId}.`
+        : available.length < 2 ? `Unavailable: no second living, unoccupied character is in ${localizeProvinceId(actor.locationId)}.`
           : !teamsValid ? `Select 1-${M4_MAX_TEAM_SIZE} allies and 1-${M4_MAX_TEAM_SIZE} opponents. Teams must be disjoint.`
           : sparringCapture ? 'Capture objectives require hostile mode.'
             : needsTarget && !targetField.select.value ? 'Choose an objective character from the selected team.'
@@ -375,7 +385,7 @@ export function mountM4Playtest(
     const previousDestination = destinationField.select.value;
     destinationField.select.replaceChildren();
     for (const arena of arenas()) {
-      const option = node('option', arena.provinceId);
+      const option = node('option', localizeProvinceId(arena.provinceId));
       option.value = arena.provinceId;
       destinationField.select.append(option);
     }
@@ -409,7 +419,7 @@ export function mountM4Playtest(
       && canReleaseM4Captive(state, character.characterId));
     releaseField.select.replaceChildren();
     for (const character of releaseable) {
-      const option = node('option', character.characterId);
+      const option = node('option', characterLabel(character.characterId));
       option.value = character.characterId;
       releaseField.select.append(option);
     }
@@ -441,14 +451,16 @@ export function mountM4Playtest(
     for (const character of state.characters) {
       const health = state.healthByCharacterId[character.characterId]!;
       const row = node('tr');
+      row.dataset.characterId = character.characterId;
+      row.dataset.provinceId = character.locationId;
       for (const value of [
-        character.characterId + (character.characterId === state.politics.controlledCharacterId ? ' · controlled' : ''),
+        localizeUiText(characterLabel(character.characterId) + (character.characterId === state.politics.controlledCharacterId ? ' · controlled' : '')),
         character.status,
-        character.locationId,
+        localizeProvinceId(character.locationId),
         String(health.vitality),
         String(health.energy),
         health.injuries.map((injury) => `${injury.area} L${injury.level} (${injury.remainingRecoveryMonths}m)`).join(', ') || 'none',
-        health.captivity?.captorCharacterId ?? 'none',
+        health.captivity ? characterLabel(health.captivity.captorCharacterId) : 'none',
       ]) row.append(node('td', value));
       body.append(row);
     }
@@ -466,7 +478,7 @@ export function mountM4Playtest(
         && event.payload.encounterId === payload.encounterId
         ? event.payload.actions.filter((action) => action.distanceAfter !== null)
           .map((action) => `R${event.payload.roundIndex}: ${action.distanceAfter}`) : []);
-      outcome.textContent = `${payload.outcome} · ${payload.objectiveKind} · ${payload.roundCount} rounds · distances ${distances.join(', ') || 'unchanged'} · captured ${payload.capturedCharacterIds.join(', ') || 'none'} · escaped ${payload.escapedCharacterIds.join(', ') || 'none'} · dead ${payload.deadCharacterIds.join(', ') || 'none'}`;
+      outcome.textContent = localizeUiText(`${payload.outcome} · ${payload.objectiveKind} · ${payload.roundCount} rounds · distances ${distances.join(', ') || 'unchanged'} · captured ${payload.capturedCharacterIds.map(characterLabel).join(', ') || 'none'} · escaped ${payload.escapedCharacterIds.map(characterLabel).join(', ') || 'none'} · dead ${payload.deadCharacterIds.map(characterLabel).join(', ') || 'none'}`);
     }
     refreshControls();
     refreshTravel();
@@ -564,7 +576,7 @@ export function mountM4Playtest(
       rewardResourceId: 'shinobi-m3:resource-currency',
       rewardQuantity: 1,
     });
-    setStatus(root, `Travel contract posted for ${destinationProvinceId}. Advance months for NPC assignment and arrival.`, 'good');
+    setStatus(root, `Travel contract posted for ${localizeProvinceId(destinationProvinceId)}. Advance months for NPC assignment and arrival.`, 'good');
   }));
   destinationField.select.addEventListener('change', refreshTravel);
 

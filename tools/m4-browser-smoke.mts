@@ -247,6 +247,14 @@ async function main(): Promise<void> {
     assert(events.some((event) => event.type === 'contract_settled'
       && event.payload?.contractId === accepted.payload?.contractId && event.payload?.outcome === 'completed'),
     'Exported history should include completion of that travel contract');
+    const visibleEntityLabels = await page.locator(
+      '[data-testid="m4-arena"] option, [data-testid="m4-travel-destination"] option, [data-testid="m4-allies"] option, [data-testid="m4-opponents"] option',
+    ).allTextContents();
+    assert(visibleEntityLabels.some((label) => label.includes('隐叶村'))
+      && visibleEntityLabels.some((label) => label.includes('竞技场')),
+    'M4 entity choices should show localized province and arena names');
+    assert(!visibleEntityLabels.some((label) => /shinobi-m[134]:|character_[a-f0-9]+/i.test(label)),
+      'M4 entity choices should not expose raw content or character IDs');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'Fresh travel UI overflows horizontally at the narrow viewport');
     assert(await page.getByTestId('m4-events').getAttribute('aria-label') === 'M4 近期事件，按时间倒序',
@@ -298,8 +306,8 @@ async function main(): Promise<void> {
       const rows = elements as HTMLTableRowElement[];
       const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('受控'));
       return row ? {
-        characterId: row.cells[0]?.textContent?.split(' ')[0] ?? '',
-        provinceId: row.cells[2]?.textContent?.trim() ?? '',
+        characterId: row.dataset.characterId ?? '',
+        provinceId: row.dataset.provinceId ?? '',
       } : null;
     });
     assert(controlledRow?.characterId && controlledRow.provinceId, 'Natural squad world has no controlled province');

@@ -347,6 +347,37 @@ const eventTypeLabels: Readonly<Record<string, string>> = {
   captive_released: '俘虏释放',
 };
 
+const provinceLabels: Readonly<Record<string, string>> = {
+  'shinobi-m1:location-hidden-leaf': '隐叶村',
+  'shinobi-m1:location-river-crossing': '河畔渡口',
+  'shinobi-m1:location-training-ground': '训练场',
+  'shinobi-m3:province-p4': '第4省',
+  'shinobi-m3:province-p5': '第5省',
+  'shinobi-m3:province-p6': '第6省',
+  'shinobi-m3:province-p7': '第7省',
+  'shinobi-m3:province-p8': '第8省',
+};
+
+const characterTemplateLabels: Readonly<Record<string, string>> = {
+  'shinobi-m1:character-sakura': '樱',
+  'shinobi-m1:character-ren': '莲',
+  'shinobi-m1:character-taro': '太郎',
+  'shinobi-m3:character-holder-s1': '第1席位持有者',
+  'shinobi-m3:character-holder-s2': '第2席位持有者',
+  'shinobi-m3:character-holder-s3': '第3席位持有者',
+  'shinobi-m3:character-holder-s4': '第4席位持有者',
+  'shinobi-m3:character-holder-s5': '第5席位持有者',
+  'shinobi-m3:character-holder-s6': '第6席位持有者',
+};
+
+export function localizeProvinceId(id: string): string {
+  return provinceLabels[id] ?? `未知省份 · ${id.slice(-6)}`;
+}
+
+export function localizeCharacterLabel(characterId: string, templateId: string): string {
+  return `${characterTemplateLabels[templateId] ?? '角色'} · ${characterId.slice(-6)}`;
+}
+
 export function localizeEventType(type: string): string {
   return eventTypeLabels[type] ?? type;
 }

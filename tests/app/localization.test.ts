@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { localizeEventType, localizeUiText } from '../../src/app/localization';
+import {
+  localizeCharacterLabel,
+  localizeEventType,
+  localizeProvinceId,
+  localizeUiText,
+} from '../../src/app/localization';
 
 describe('Chinese game UI localization', () => {
   it('localizes known event labels while preserving unknown event identifiers', () => {
@@ -9,6 +14,14 @@ describe('Chinese game UI localization', () => {
     expect(localizeEventType('injury_recovered')).toBe('伤势恢复');
     expect(localizeEventType('settlement_month_settled')).toBe('聚落月度结算');
     expect(localizeEventType('future_event_type')).toBe('future_event_type');
+  });
+
+  it('shows localized province and character labels without exposing full content IDs', () => {
+    expect(localizeProvinceId('shinobi-m1:location-hidden-leaf')).toBe('隐叶村');
+    expect(localizeProvinceId('shinobi-m3:province-p8')).toBe('第8省');
+    expect(localizeProvinceId('unknown:province')).toBe('未知省份 · ovince');
+    expect(localizeCharacterLabel('character_123456', 'shinobi-m1:character-sakura')).toBe('樱 · 123456');
+    expect(localizeCharacterLabel('character_abcdef', 'unknown:template')).toBe('角色 · abcdef');
   });
 
   it('localizes launcher, M2, M3 and M4 labels and messages', () => {
