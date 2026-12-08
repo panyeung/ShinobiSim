@@ -292,6 +292,12 @@ async function main(): Promise<void> {
     await writeFile(join(artifactDirectory, `${worldId}-04-fresh-travel-mobile.png`),
       await page.screenshot({ fullPage: true }), { flag: 'wx' });
     await choose(page, 'm4-mode', 'hostile');
+    await choose(page, 'm4-objective', 'capture');
+    const objectiveTargetLabel = page.getByTestId('m4-objective-target').locator('xpath=..');
+    assert(await objectiveTargetLabel.isVisible()
+      && (await objectiveTargetLabel.textContent())?.includes('目标角色'),
+    'M4 capture target field should display its Chinese label');
+    await choose(page, 'm4-objective', 'defeat');
     assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
       'Fresh M4 world should reach a duel after contract travel');
     await page.locator('[data-testid="m4-start-combat"]').click();
