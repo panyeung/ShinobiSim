@@ -5,6 +5,7 @@ import {
   localizeEventType,
   localizeInjury,
   localizeProvinceId,
+  localizeRejection,
   localizeUiText,
 } from '../../src/app/localization';
 
@@ -88,5 +89,12 @@ describe('Chinese game UI localization', () => {
       .toBe('暂不可用：本月的遭遇次数已用完。');
     expect(localizeUiText('applied: 12 encounter and cascade events committed.'))
       .toBe('已提交：12 条遭遇及级联事件。');
+  });
+
+  it('localizes rejection summaries while retaining diagnostic codes', () => {
+    expect(localizeRejection('INVALID_COMMAND')).toBe('命令参数无效（INVALID_COMMAND）');
+    expect(localizeRejection('OFFICE_PERMISSION_DENIED')).toBe('缺少职位或委托授权（OFFICE_PERMISSION_DENIED）');
+    expect(localizeRejection('MONTH_EVENT_BUDGET_EXCEEDED')).toBe('本月事件预算已满（MONTH_EVENT_BUDGET_EXCEEDED）');
+    expect(localizeRejection('INVALID_STATE')).toBe('当前世界状态不支持此操作（INVALID_STATE）');
   });
 });

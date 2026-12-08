@@ -15,6 +15,7 @@ import {
   localizeEventType,
   localizeInjury,
   localizeProvinceId,
+  localizeRejection,
   localizeUiDom,
   localizeUiText,
 } from './localization';
@@ -523,7 +524,7 @@ export function mountM4Playtest(
     if (query.kind === 'snapshot') state = query.value.state;
     setStatus(root, result.status === 'applied'
       ? `${kind === 'attempt_escape' ? 'Escape attempt' : 'Captive release'} committed.`
-      : result.status === 'rejected' ? `${kind === 'attempt_escape' ? 'Escape attempt' : 'Captive release'} rejected: ${result.code} · ${result.message}`
+      : result.status === 'rejected' ? `${kind === 'attempt_escape' ? 'Escape attempt' : 'Captive release'} rejected: ${localizeRejection(result.code)}`
         : 'Duplicate command replayed.', result.status === 'rejected' ? 'bad' : 'good');
   };
   attemptEscape.addEventListener('click', () => void run(async () => {
@@ -538,7 +539,7 @@ export function mountM4Playtest(
     const outcome = await client.advance('important-events');
     state = outcome.state;
     setStatus(root, outcome.result.status === 'rejected'
-      ? `Month rejected: ${outcome.result.code} · ${outcome.result.message}`
+      ? `Month rejected: ${localizeRejection(outcome.result.code)}`
       : outcome.result.status === 'interrupted'
         ? `Month ${outcome.result.monthIndex} committed; paused for ${outcome.result.pauseReason}`
         : `Month ${outcome.result.monthIndex} committed.`, outcome.result.status === 'rejected' ? 'bad' : 'good');
@@ -556,7 +557,7 @@ export function mountM4Playtest(
     });
     const result = await client.execute(command);
     if (result.status !== 'applied') {
-      throw new Error(result.status === 'rejected' ? `Travel rejected: ${result.code} · ${result.message}` : 'Travel command unexpectedly replayed as a duplicate');
+      throw new Error(result.status === 'rejected' ? `Travel rejected: ${localizeRejection(result.code)}` : 'Travel command unexpectedly replayed as a duplicate');
     }
     const query = await client.query({ kind: 'snapshot' });
     if (query.kind !== 'snapshot') throw new Error('Could not refresh the M4 world after travel command');
@@ -606,7 +607,7 @@ export function mountM4Playtest(
     if (query.kind === 'snapshot') state = query.value.state;
     setStatus(root, result.status === 'applied' || result.status === 'interrupted'
       ? `${result.status}: ${result.events.length} encounter and cascade events committed.`
-      : result.status === 'rejected' ? `Combat rejected: ${result.code} · ${result.message}` : 'Duplicate command replayed.',
+      : result.status === 'rejected' ? `Combat rejected: ${localizeRejection(result.code)}` : 'Duplicate command replayed.',
     result.status === 'rejected' ? 'bad' : 'good');
   }));
   exportButton.addEventListener('click', () => void run(async () => {

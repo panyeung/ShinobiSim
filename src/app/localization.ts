@@ -1,4 +1,55 @@
 import type { InjuryArea } from '../simulation/health/health';
+import type { M4RejectionCode } from '../simulation/core/m4Commands';
+
+const rejectionLabels: Record<M4RejectionCode, string> = {
+  INVALID_COMMAND: '命令参数无效',
+  STALE_REVISION: '世界数据已更新，请刷新后重试',
+  UNAUTHORIZED_ACTOR: '当前角色无权执行此操作',
+  COMMAND_ID_REUSED: '命令编号已被其他操作使用',
+  CALENDAR_OVERFLOW: '日历已达到可推进上限',
+  INVARIANT_VIOLATION: '世界状态校验未通过',
+  BUSY: '系统正在处理其他操作',
+  INTERNAL_ERROR: '发生内部错误',
+  UNKNOWN_CHARACTER: '找不到该角色',
+  UNKNOWN_TEMPLATE: '找不到该角色模板',
+  UNKNOWN_LOCATION: '找不到该地点',
+  LOCATION_NOT_ALLOWED: '该地点不可用',
+  INVALID_PARENTAGE: '亲属关系无效',
+  PARENT_DECEASED: '已故角色不能成为父母',
+  PARENT_TOO_YOUNG: '该角色年龄不足，不能成为父母',
+  CHARACTER_CAP: '角色数量已达上限',
+  BIRTH_MONTH_CAP: '本月诞生人数已达上限',
+  CHARACTER_DECEASED: '已故角色不能执行此操作',
+  ACTORS_NOT_DISTINCT: '执行者必须是不同角色',
+  CHARACTER_BUSY: '该角色正在进行其他活动',
+  CHARACTERS_NOT_COLOCATED: '相关角色必须位于同一省份',
+  UNKNOWN_SKILL: '找不到该技能',
+  TEACHER_SKILL_UNREGISTERED: '教师尚未掌握此技能',
+  TEACHER_SKILL_BELOW_THRESHOLD: '教师的技能等级不足',
+  LEARNER_SKILL_UNREGISTERED: '学员尚未登记此技能',
+  LEARNER_GOAL_MISSING: '学员没有对应目标',
+  FOCUS_TARGET_DECEASED: '不能将已故角色设为焦点',
+  FOCUS_ALREADY_SET: '该角色已经是焦点',
+  LIVING_CHARACTER_CAP: '在世角色数量已达上限',
+  ACTIVE_CONTRACT_CAP: '进行中的契约数量已达上限',
+  ACTIVE_DELEGATION_CAP: '有效委托数量已达上限',
+  GOAL_CAPACITY: '角色无法再接收更多目标',
+  NO_REWARD_ACCOUNT: '找不到可用的奖励账户',
+  DELIVERY_ID_REUSED: '交付编号已被使用',
+  CONTROLLED_ACTOR_MISMATCH: '必须由当前受控角色执行',
+  OFFICE_PERMISSION_DENIED: '缺少职位或委托授权',
+  CONTRACT_ALREADY_TERMINAL: '该契约已经结束',
+  MONTH_EVENT_BUDGET_EXCEEDED: '本月事件预算已满',
+  BUDGET_HISTORY_INCOMPLETE: '预算历史记录不完整',
+  LEDGER_MONTH_BUDGET_EXCEEDED: '本月账本预算已满',
+  PUBLIC_COMMAND_BUDGET_EXCEEDED: '本月公开命令次数已达上限',
+  DELIVERY_EXCEEDS_REMAINING: '交付数量超过剩余需求',
+  INVALID_STATE: '当前世界状态不支持此操作',
+};
+
+export function localizeRejection(code: M4RejectionCode): string {
+  return `${rejectionLabels[code]}（${code}）`;
+}
 
 const phrases: ReadonlyArray<readonly [string, string]> = [
   ['M1 autonomous character simulation · debug/omniscient inspector', 'M1 自主角色模拟 · 调试/全知视角'],
