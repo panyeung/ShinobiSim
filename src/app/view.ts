@@ -356,7 +356,7 @@ export function mountDiagnosticApp(
     button('save').disabled = busy || !summary || readOnly;
     button('export').disabled = busy || !summary;
     button('load-latest').disabled = busy || state.savedWorlds.length === 0;
-    button('choose-import').disabled = busy;
+    element<HTMLButtonElement>(root, 'choose-import').disabled = busy;
     fileInput.disabled = busy;
     migrateImportButton.hidden = !state.pendingLegacyArchiveText;
     migrateImportButton.disabled = busy || readOnly;

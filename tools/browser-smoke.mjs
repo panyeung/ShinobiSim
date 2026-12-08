@@ -635,7 +635,7 @@ async function main() {
     assert((await statusControl.getAttribute('role')) === 'status', 'status is not exposed semantically');
     assert((await text(page, '[data-testid="status"]')).length > 0, 'status has no text independent of color');
     assert(
-      (await text(page, '[data-testid="debug-omniscient-label"]')).toLowerCase().includes('debug'),
+      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('调试'),
       'objective inspector did not show its debug/omniscient label',
     );
     assert(
@@ -757,7 +757,7 @@ async function main() {
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="status"]', (value) => value.includes('TEACHER_SKILL_BELOW_THRESHOLD'));
     assert(
-      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('DEBUG / OMNISCIENT'),
+      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('调试 / 全知'),
       'M2 inspector lost its DEBUG / OMNISCIENT label',
     );
     console.log('PASS M2 family, focus, teaching and keyboard inspector');
