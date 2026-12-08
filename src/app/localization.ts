@@ -443,8 +443,33 @@ const resourceLabels: Readonly<Record<string, string>> = {
   'shinobi-m3:resource-currency': '货币',
 };
 
+const settlementLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  Array.from({ length: 6 }, (_, index) => [`shinobi-m3:settlement-s${index + 1}`, `第${index + 1}聚落`]),
+);
+
+const officeLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  Array.from({ length: 6 }, (_, index) => [`shinobi-m3:office-authority-s${index + 1}`, `第${index + 1}职位`]),
+);
+
+const clanLabels: Readonly<Record<string, string>> = {
+  'shinobi-m3:clan-s1-s3': '第一忍者集团',
+  'shinobi-m3:clan-s4-s6': '第二忍者集团',
+};
+
 export function localizeResourceId(id: string): string {
   return resourceLabels[id] ?? id;
+}
+
+export function localizeSettlementId(id: string): string {
+  return settlementLabels[id] ?? id;
+}
+
+export function localizeOfficeId(id: string): string {
+  return officeLabels[id] ?? id;
+}
+
+export function localizeClanId(id: string): string {
+  return clanLabels[id] ?? id;
 }
 
 const characterTemplateLabels: Readonly<Record<string, string>> = {

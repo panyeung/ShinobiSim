@@ -8,7 +8,17 @@ import type { M3CommandResult } from '../simulation/core/engine';
 import { derivePoliticsAuthority, isDelegationActive, officeScopedPermissions } from '../simulation/politics/authority';
 import type { PoliticsAuthority } from '../simulation/politics/types';
 import type { M3EngineQuery, M3EngineQueryResult } from '../workers/m3Protocol';
-import { localizeEventType, localizeProvinceId, localizeResourceId, localizeUiDom, localizeUiText } from './localization';
+import {
+  localizeCharacterLabel,
+  localizeClanId,
+  localizeEventType,
+  localizeOfficeId,
+  localizeProvinceId,
+  localizeResourceId,
+  localizeSettlementId,
+  localizeUiDom,
+  localizeUiText,
+} from './localization';
 import type { DiagnosticApp, DiagnosticState, StatusTone } from './diagnosticApp';
 import {
   mountMapRenderer,
@@ -1222,17 +1232,18 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     if (selection.kind === 'province') {
       const province = map.provinces.find((item) => item.provinceId === selection.entityId);
       if (province) {
-        line = `Province ${province.displayKey} · ${province.provinceId} · ${province.controlledByClanId ?? 'no controlling clan'} · settlements ${map.settlements.filter((item) => item.provinceId === province.provinceId).map((item) => item.settlementId).join(', ') || 'none'}`;
+        line = `Province ${localizeProvinceId(province.provinceId)} · ${province.provinceId} · ${province.controlledByClanId ? localizeClanId(province.controlledByClanId) : 'no controlling clan'} · settlements ${map.settlements.filter((item) => item.provinceId === province.provinceId).map((item) => localizeSettlementId(item.settlementId)).join(', ') || 'none'}`;
       }
     } else if (selection.kind === 'settlement') {
       const settlement = map.settlements.find((item) => item.settlementId === selection.entityId);
       if (settlement) {
-        line = `Settlement ${settlement.settlementId} · ${settlement.provinceId} · population ${settlement.population} · office ${settlement.authorityOfficeId} · holder ${settlement.officeHolderCharacterId ?? 'vacant'}`;
+        line = `Settlement ${localizeSettlementId(settlement.settlementId)} · ${localizeProvinceId(settlement.provinceId)} · population ${settlement.population} · office ${localizeOfficeId(settlement.authorityOfficeId)} · holder ${settlement.officeHolderCharacterId ? localizeCharacterLabel(settlement.officeHolderCharacterId, state.world?.characters.find((item) => item.characterId === settlement.officeHolderCharacterId)?.templateId ?? '') : 'vacant'}`;
       }
     } else {
       const character = map.characters.find((item) => item.characterId === selection.entityId);
       if (character) {
-        line = `Character ${character.characterId} · ${character.status} · ${character.provinceId} · clan ${character.clanId ?? 'none'}${character.controlled ? ' · controlled' : ''}`;
+        const templateId = state.world?.characters.find((item) => item.characterId === character.characterId)?.templateId ?? '';
+        line = `Character ${localizeCharacterLabel(character.characterId, templateId)} · ${character.status} · ${localizeProvinceId(character.provinceId)} · clan ${character.clanId ? localizeClanId(character.clanId) : 'none'}${character.controlled ? ' · controlled' : ''}`;
       }
     }
     if (line === null) {
@@ -1254,9 +1265,9 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       return;
     }
     const entries: Array<readonly [MapSelection['kind'], string, string]> = [
-      ...map.provinces.map((province) => ['province', province.provinceId, `Province ${province.displayKey} · ${province.provinceId}${province.controlledByClanId ? ` · ${province.controlledByClanId}` : ''}`] as const),
-      ...map.settlements.map((settlement) => ['settlement', settlement.settlementId, `Settlement ${settlement.settlementId} · population ${settlement.population} · ${settlement.officeHolderCharacterId ?? 'vacant office'}`] as const),
-      ...map.characters.map((character) => ['character', character.characterId, `Character ${character.characterId} · ${character.status}${character.controlled ? ' · controlled' : ''} · ${character.provinceId}`] as const),
+      ...map.provinces.map((province) => ['province', province.provinceId, `Province ${localizeProvinceId(province.provinceId)} · ${province.provinceId}${province.controlledByClanId ? ` · ${localizeClanId(province.controlledByClanId)}` : ''}`] as const),
+      ...map.settlements.map((settlement) => ['settlement', settlement.settlementId, `Settlement ${localizeSettlementId(settlement.settlementId)} · population ${settlement.population} · ${settlement.officeHolderCharacterId ? localizeCharacterLabel(settlement.officeHolderCharacterId, state.world?.characters.find((item) => item.characterId === settlement.officeHolderCharacterId)?.templateId ?? '') : 'vacant office'}`] as const),
+      ...map.characters.map((character) => ['character', character.characterId, `Character ${localizeCharacterLabel(character.characterId, state.world?.characters.find((item) => item.characterId === character.characterId)?.templateId ?? '')} · ${character.status}${character.controlled ? ' · controlled' : ''} · ${localizeProvinceId(character.provinceId)}`] as const),
     ];
     for (const [kind, id, label] of entries) {
       const item = button(doc, `m3-map-${kind}-${id}`, label);
@@ -1317,17 +1328,17 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       .filter((membership) => membership.status === 'active')
       .map((membership) => [membership.characterId, membership.clanId]));
     for (const character of [...world.characters].sort((left, right) => compareStableIds(left.characterId, right.characterId))) {
-      item(rosterList, `m3-roster-${character.characterId}`, `${character.characterId} · ${character.status} · ${character.locationId} · clan ${clanByCharacter.get(character.characterId) ?? 'none'} · ${character.goalIds.length} goals${character.characterId === world.politics.controlledCharacterId ? ' · CONTROLLED' : ''}`);
+      item(rosterList, `m3-roster-${character.characterId}`, `${localizeCharacterLabel(character.characterId, character.templateId)} · ${character.status} · ${localizeProvinceId(character.locationId)} · clan ${clanByCharacter.has(character.characterId) ? localizeClanId(clanByCharacter.get(character.characterId)!) : 'none'} · ${character.goalIds.length} goals${character.characterId === world.politics.controlledCharacterId ? ' · CONTROLLED' : ''}`);
     }
     for (const office of [...world.politics.offices].sort((left, right) => compareStableIds(left.officeId, right.officeId))) {
-      item(officeList, `m3-office-${office.officeId}`, `${office.officeId} · ${office.settlementId} · ${office.holderId ? `holder ${office.holderId}` : 'VACANT; no authority'} · permissions ${officeScopedPermissions(office).join(', ')}`);
+      item(officeList, `m3-office-${office.officeId}`, `${localizeOfficeId(office.officeId)} · ${localizeSettlementId(office.settlementId)} · ${office.holderId ? `holder ${localizeCharacterLabel(office.holderId, world.characters.find((character) => character.characterId === office.holderId)?.templateId ?? '')}` : 'VACANT; no authority'} · permissions ${officeScopedPermissions(office).join(', ')}`);
     }
     if (world.politics.delegations.length === 0) {
       delegationList.append(span(doc, 'No delegations.'));
       return;
     }
     for (const delegation of [...world.politics.delegations].sort((left, right) => compareStableIds(left.delegationId, right.delegationId))) {
-      item(delegationList, `m3-delegation-${delegation.delegationId}`, `${delegation.delegationId} · ${delegation.officeId} · ${delegation.grantorId} → ${delegation.delegateId} · ${delegation.permissions.join(', ')} · expires ${delegation.expiresMonthIndex === null ? 'never' : formatCalendar(delegation.expiresMonthIndex)}${isDelegationActive(delegation, world.clock.monthIndex) ? '' : ' · EXPIRED'}`);
+      item(delegationList, `m3-delegation-${delegation.delegationId}`, `${delegation.delegationId} · ${localizeOfficeId(delegation.officeId)} · ${localizeCharacterLabel(delegation.grantorId, world.characters.find((character) => character.characterId === delegation.grantorId)?.templateId ?? '')} → ${localizeCharacterLabel(delegation.delegateId, world.characters.find((character) => character.characterId === delegation.delegateId)?.templateId ?? '')} · ${delegation.permissions.join(', ')} · expires ${delegation.expiresMonthIndex === null ? 'never' : formatCalendar(delegation.expiresMonthIndex)}${isDelegationActive(delegation, world.clock.monthIndex) ? '' : ' · EXPIRED'}`);
     }
   };
 
@@ -1360,7 +1371,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     };
     for (const settlement of [...world.economy.settlements].sort((left, right) => compareStableIds(left.settlementId, right.settlementId))) {
       block(
-        `${settlement.settlementId} · ${settlement.provinceId} · population ${settlement.population}`,
+        `${localizeSettlementId(settlement.settlementId)} · ${localizeProvinceId(settlement.provinceId)} · population ${settlement.population}`,
         bySettlement.get(settlement.settlementId) ?? [],
       );
     }
@@ -1437,7 +1448,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     setOptions(contractTarget, world && state.map
       ? [...state.map.provinces]
         .sort((left, right) => compareStableIds(left.provinceId, right.provinceId))
-        .map((province) => [province.provinceId, `${province.displayKey} · ${province.provinceId}`] as const)
+        .map((province) => [province.provinceId, localizeProvinceId(province.provinceId)] as const)
       : []);
     const resources = world
       ? [...new Set(settlementAccounts(world).map((account) => account.resourceId))].sort(compareStableIds)
@@ -1446,7 +1457,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     setOptions(contractDestination, world
       ? settlementAccounts(world)
         .filter((account) => account.resourceId === contractResource.value && account.accountId !== contractIssuer.value)
-        .map((account) => [account.accountId, `${account.settlementId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
+        .map((account) => [account.accountId, `${localizeSettlementId(account.settlementId)} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
       : []);
     if (world) {
       const minDeadline = world.clock.monthIndex;
@@ -1474,7 +1485,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     setOptions(transferDestination, source
       ? settlementAccounts(world!)
         .filter((account) => account.resourceId === source.resourceId && account.accountId !== source.accountId)
-        .map((account) => [account.accountId, `${account.settlementId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
+        .map((account) => [account.accountId, `${localizeSettlementId(account.settlementId)} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
       : []);
     transferSource.disabled = formLocked;
     transferDestination.disabled = formLocked;
@@ -1486,7 +1497,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         .filter((office) => office.holderId === world.politics.controlledCharacterId)
         .sort((left, right) => compareStableIds(left.officeId, right.officeId))
       : [];
-    setOptions(delegationOffice, heldOffices.map((office) => [office.officeId, `${office.officeId} · ${office.settlementId}`] as const));
+    setOptions(delegationOffice, heldOffices.map((office) => [office.officeId, `${localizeOfficeId(office.officeId)} · ${localizeSettlementId(office.settlementId)}`] as const));
     setOptions(delegationDelegate, world
       ? world.characters
         .filter((character) => character.status === 'living' && character.characterId !== world.politics.controlledCharacterId)

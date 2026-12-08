@@ -7,7 +7,10 @@ import {
   localizeInjury,
   localizeProvinceId,
   localizeRejection,
+  localizeClanId,
+  localizeOfficeId,
   localizeResourceId,
+  localizeSettlementId,
   localizeUiText,
 } from '../../src/app/localization';
 
@@ -40,6 +43,16 @@ describe('Chinese game UI localization', () => {
     expect(localizeResourceId('shinobi-m3:resource-materials')).toBe('材料');
     expect(localizeResourceId('shinobi-m3:resource-currency')).toBe('货币');
     expect(localizeResourceId('custom:resource')).toBe('custom:resource');
+  });
+
+  it('localizes M3 settlement, office and clan labels while preserving unknown IDs', () => {
+    expect(localizeSettlementId('shinobi-m3:settlement-s1')).toBe('第1聚落');
+    expect(localizeSettlementId('shinobi-m3:settlement-s6')).toBe('第6聚落');
+    expect(localizeOfficeId('shinobi-m3:office-authority-s1')).toBe('第1职位');
+    expect(localizeOfficeId('shinobi-m3:office-authority-s6')).toBe('第6职位');
+    expect(localizeClanId('shinobi-m3:clan-s1-s3')).toBe('第一忍者集团');
+    expect(localizeClanId('shinobi-m3:clan-s4-s6')).toBe('第二忍者集团');
+    expect(localizeSettlementId('custom:settlement')).toBe('custom:settlement');
   });
 
   it('localizes launcher, M2, M3 and M4 labels and messages', () => {
