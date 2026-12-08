@@ -527,7 +527,7 @@ async function main() {
     assert(await corruptMigration.count() === 0, 'corrupt M0 archive exposed migration controls');
     assert(
       (await text(corruptRow, '.action-reason')) ===
-        'M0 archive failed integrity validation; raw export is unverified and migration is unavailable.',
+        'M0 存档完整性校验失败；原始导出未经验证，且无法迁移。',
       'corrupt archive did not expose the exact migration-unavailable reason',
     );
     assert(
@@ -574,7 +574,7 @@ async function main() {
     assert(lockedReasonId, 'disabled locked migration has no accessible reason');
     assert(
       (await text(page, `#${lockedReasonId}`)) ===
-        'Another tab owns this timeline; close or switch it before migration.',
+        '当前时间线由另一个标签页占用；请先关闭或切换该标签页。',
       'source-lock migration reason differs from the contract',
     );
     assert(await legacyRow.locator('[data-action="export-legacy"]').isEnabled(), 'source lock disabled legacy export');
@@ -614,7 +614,7 @@ async function main() {
     assert(conflictReasonId, 'disabled conflicting migration has no accessible reason');
     assert(
       (await text(page, `#${conflictReasonId}`)) ===
-        'A different M1 world already uses this identity; the M0 source is preserved.',
+        '另一个 M1 世界已使用此身份；M0 来源档案已保留。',
       'target-conflict migration reason differs from the contract',
     );
     assert(
