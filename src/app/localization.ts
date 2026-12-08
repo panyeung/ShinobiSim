@@ -37,6 +37,13 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['Capture objectives require hostile mode.', '俘获目标需要选择敌对模式。'],
   ['Choose an objective character from the selected team.', '请从已选队伍中指定目标角色。'],
   ['Ready. All fighters must remain in the displayed province.', '已就绪。所有战士必须位于当前显示的省份。'],
+  ['Saving M4 transaction…', '正在保存 M4 操作…'],
+  ['Download M4 portable save', '下载 M4 便携存档'],
+  ['M4 travel requires a controlled character', 'M4 行程需要受控角色'],
+  ['No M4 arena is defined for the controlled character', '受控角色所在省份没有可用的 M4 竞技场'],
+  ['The controlled character cannot issue a travel contract', '受控角色无法发布行程契约'],
+  ['Travel command unexpectedly replayed as a duplicate', '行程命令意外地作为重复命令重放'],
+  ['Could not refresh the M4 world after travel command', '行程命令完成后无法刷新 M4 世界'],
   ['Unavailable: the controlled character needs an office currency account to issue a contract.', '受控角色需要职位对应的货币账户才能发布契约。'],
   ['Enter a valid destination and issue the travel contract.', '选择有效目的地并发布行程契约。'],
   ['Fresh M4 world should expose normal contract travel controls', '新建 M4 世界应显示普通契约行程控件'],
@@ -408,6 +415,8 @@ const exact: Readonly<Record<string, string>> = {
 };
 
 const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^Select 1-(\d+) allies and 1-(\d+) opponents\. Teams must be disjoint\.$/, '请选择 $1 名友方和 $2 名敌方角色；双方不能重复。'],
+  [/^Travel rejected: ([^ ·]+) · (.+)$/, '行程被拒绝：$1 · $2'],
   [/^(applied|interrupted): (\d+) encounter and cascade events committed\.$/, '已提交：$2 条遭遇及级联事件。'],
   [/^age at month (\d+)$/, '于第 $1 月因年迈去世'],
   [/^Deceased at month (\d+); a deceased character cannot be focused\.$/, '该角色已于第 $1 月去世，已故角色不能设为焦点。'],
