@@ -158,6 +158,8 @@ describe('Chinese game UI localization', () => {
   });
 
   it('localizes dynamic M4 status while retaining IDs', () => {
+    expect(localizeUiText('Select 1-3 allies and 1-3 opponents. Teams must be disjoint.'))
+      .toBe('请选择 1-3 名友方和 1-3 名敌方角色；双方不能重复。');
     expect(localizeUiText('Portable world world_abc imported and validated.'))
       .toBe('已导入并验证便携存档 world_abc。');
     expect(localizeUiText('M4 is unavailable: No stored M4 world exists for world_abc'))

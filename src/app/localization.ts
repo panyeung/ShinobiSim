@@ -549,7 +549,7 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
   [/^3D map failed to mount: (.+)\. Use the accessible map list\.$/, '3D 地图加载失败：$1。请使用可访问的地图列表。'],
   [/^3D map update failed: (.+)\. Use the accessible map list\.$/, '3D 地图更新失败：$1。请使用可访问的地图列表。'],
   [/^M3 view unavailable: (.+)$/, 'M3 界面暂不可用：$1'],
-  [/^Select 1-(\d+) allies and 1-(\d+) opponents\. Teams must be disjoint\.$/, '请选择 $1 名友方和 $2 名敌方角色；双方不能重复。'],
+  [/^Select 1-(\d+) allies and 1-(\d+) opponents\. Teams must be disjoint\.$/, '请选择 1-$1 名友方和 1-$2 名敌方角色；双方不能重复。'],
   [/^Travel rejected: ([^ ·]+) · (.+)$/, '行程被拒绝：$1 · $2'],
   [/^(applied|interrupted): (\d+) encounter and cascade events committed\.$/, '已提交：$2 条遭遇及级联事件。'],
   [/^age at month (\d+)$/, '于第 $1 月因年迈去世'],
