@@ -8,26 +8,11 @@ import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
 import { chromium } from 'playwright-core';
 
+import { findBrowser } from './chrome-path.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.SMOKE_PORT ?? 4176);
 const url = `http://127.0.0.1:${port}/`;
-
-const candidates = [
-  process.env.CHROME_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].filter(Boolean);
-
-function findBrowser() {
-  return candidates.find((candidate) => existsSync(candidate));
-}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);

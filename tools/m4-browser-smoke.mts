@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { IDBFactory } from 'fake-indexeddb';
 
+import { findBrowser } from './chrome-path.mjs';
 import { createM4PortableArchive, serializeM4PortableArchive } from '../src/persistence/m4Archive';
 import { openM3SaveStore } from '../src/persistence/m3Store';
 import { createM4Registry, m4Content } from '../src/simulation/core/m4Content';
@@ -14,7 +15,6 @@ import type { M4WorldState } from '../src/simulation/core/m4State';
 import { M4EngineService } from '../src/workers/m4EngineService';
 
 const root = process.cwd();
-const browserPath = process.env.CHROME_PATH ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const baseUrl = 'http://127.0.0.1';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -166,6 +166,8 @@ async function main(): Promise<void> {
   const errors: string[] = [];
   try {
     await waitForPreview(url);
+    const browserPath = findBrowser();
+    assert(browserPath, 'Chrome or Edge was not found; set CHROME_PATH to its executable.');
     browser = await chromium.launch({
       executablePath: browserPath,
       headless: process.env.M4_HEADLESS !== '0',
