@@ -95,6 +95,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['Opponents', '敌方'],
   ['Mode', '模式'],
   ['Objective', '目标'],
+  ['Objective character', '目标角色'],
   ['First order condition', '首条指令条件'],
   ['Threshold basis points', '阈值（基点）'],
   ['First order action', '首条指令动作'],

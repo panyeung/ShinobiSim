@@ -65,6 +65,7 @@ describe('Chinese game UI localization', () => {
       .toBe('推进可在月份提交边界取消。存档使用经过校验的 IndexedDB 归档，并保留上一版本检查点。 ');
     expect(localizeUiText('World')).toBe('世界');
     expect(localizeUiText('Defeat opponents')).toBe('击败对手');
+    expect(localizeUiText('Objective character')).toBe('目标角色');
     expect(localizeUiText('Unavailable: the controlled character is not a captive.'))
       .toBe('当前受控角色并非俘虏，无法尝试逃脱。');
   });
