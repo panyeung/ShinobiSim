@@ -18,6 +18,8 @@ function budgetClassOf(event: M4ArchiveEvent): string {
 
 describe('M4 real producer budget experiment', () => {
   it('measures real producers from a schema-validated staged 3v3 setup', async () => {
+    const runCount = Number(process.env.M4_PRODUCER_BUDGET_RUNS ?? 50);
+    expect(Number.isSafeInteger(runCount) && runCount > 0).toBe(true);
     const indexedDB = new IDBFactory();
     vi.stubGlobal('indexedDB', indexedDB);
     const registry = createM4Registry();
@@ -31,7 +33,7 @@ describe('M4 real producer budget experiment', () => {
       combatMonthClassTotals: Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0])) as Record<string, number>,
       followingMonthClassTotals: Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0])) as Record<string, number>,
     };
-    for (let run = 0; run < 50; run += 1) {
+    for (let run = 0; run < runCount; run += 1) {
       const seed = `m4-real-producer-budget-6ec98d9-${run}`;
       const store = openM4SaveStore({ indexedDB, dbName: `m4-real-producer-budget-${run}` });
       const service = new M4EngineService({ store, registry });
@@ -153,9 +155,9 @@ describe('M4 real producer budget experiment', () => {
       totalEscapeResults,
       maxima,
     }));
-    expect(samples).toHaveLength(50);
+    expect(samples).toHaveLength(runCount);
     expect(totalCaptures).toBeGreaterThan(0);
     expect(totalInjuryRecoveries).toBeGreaterThan(0);
     expect(totalEscapeResults).toBeGreaterThan(0);
-  }, 180_000);
+  }, Math.max(180_000, Number(process.env.M4_PRODUCER_BUDGET_RUNS ?? 50) * 3_000));
 });

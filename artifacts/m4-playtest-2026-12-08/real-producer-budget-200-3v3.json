@@ -1,0 +1,34 @@
+{
+  "experiment": "M4 real producer staged 3v3 budget sample",
+  "simulationRevision": "c44e49fd433545cb98f1bc37ef7a2bf24e480679",
+  "runs": 200,
+  "seedPrefix": "m4-real-producer-budget-6ec98d9-",
+  "seedRuns": "0..199",
+  "reproduction": "PowerShell: $env:M4_PRODUCER_BUDGET_RUNS='200'; npx vitest run tests/integration/m4ProducerBudget.test.ts --maxWorkers=1 --silent=false",
+  "method": "Each run creates a fresh M4 world, saves and reloads through M4EngineService and IndexedDB, advances one month, fixture-co-locates a staged 3v3 roster, commits a real combat command, reloads validated history, then advances and reloads one following month.",
+  "totals": {
+    "combatCaptures": 284,
+    "injuryRecoveries": 944,
+    "escapeResults": 284
+  },
+  "observedMaxima": {
+    "combatMonthEvents": 35,
+    "followingMonthEvents": 25,
+    "combatMonthClassTotals": {
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "combat": 18
+    },
+    "followingMonthClassTotals": {
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "captivity": 2,
+      "health_monthly": 6
+    }
+  },
+  "limits": [
+    "Fixture-only co-location; this is not a natural-roster sample.",
+    "Per-class maxima may occur in different seeds or months.",
+    "This producer combination sample does not prove the maximum legal event combination or the 1169/1200 envelope."
+  ]
+}
