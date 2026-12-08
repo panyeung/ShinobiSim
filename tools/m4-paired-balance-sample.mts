@@ -29,7 +29,7 @@ const escapeRules: readonly CombatOrderRule[] = [
 ];
 const objectives = ['defeat', 'capture', 'escape', 'protect'] as const;
 const teamSizes = [1, 3] as const;
-const trialsPerSeedObjective = 250;
+const trialsPerSeedObjective = 500;
 const sampleCount = 10 * teamSizes.length * objectives.length * trialsPerSeedObjective;
 let outputPath: string | undefined;
 let captureOrder: 'strike-first' | 'restrain-first' = 'strike-first';
@@ -131,7 +131,17 @@ function runMatch(seed: string, low: readonly M4WorldState['characters'][number]
   let strikeDamage = 0;
   let damageToAllies = 0;
   let damageToOpponents = 0;
+  let injuryEvents = 0;
+  let captureEvents = 0;
+  let deathEvents = 0;
+  let escapedCharacters = 0;
   for (const event of result.events) {
+    if (event.type === 'combat_injury_applied') injuryEvents += 1;
+    else if (event.type === 'combat_capture_created') captureEvents += 1;
+    else if (event.type === 'combat_encounter_resolved') {
+      deathEvents += event.payload.deadCharacterIds.length;
+      escapedCharacters += event.payload.escapedCharacterIds.length;
+    }
     if (event.type !== 'combat_round_resolved') continue;
     for (const action of event.payload.actions) {
       actionCounts[action.actionId] = (actionCounts[action.actionId] ?? 0) + 1;
@@ -146,10 +156,10 @@ function runMatch(seed: string, low: readonly M4WorldState['characters'][number]
   }
   const incapacitatedAllies = result.operations.vitalityEnergy.filter((entry) => allyIds.includes(entry.characterId) && entry.vitality === 0).length;
   const incapacitatedOpponents = result.operations.vitalityEnergy.filter((entry) => opponentIds.includes(entry.characterId) && entry.vitality === 0).length;
-  return { lowAsAllies, outcome: result.outcome, roundCount: result.roundCount, actionCounts, strikeAttempts, strikeHits, strikeDamage, damageToAllies, damageToOpponents, incapacitatedAllies, incapacitatedOpponents };
+  return { lowAsAllies, outcome: result.outcome, roundCount: result.roundCount, actionCounts, strikeAttempts, strikeHits, strikeDamage, damageToAllies, damageToOpponents, incapacitatedAllies, incapacitatedOpponents, injuryEvents, captureEvents, deathEvents, escapedCharacters };
 }
 
-const totals = new Map<string, { lowWins: number; highWins: number; objectiveSuccesses: number; objectiveFailures: number; stalemates: number; rounds: number; pairs: number; actionCounts: Record<string, number>; strikeAttempts: number; strikeHits: number; strikeDamage: number; damageToAllies: number; damageToOpponents: number; incapacitatedAllies: number; incapacitatedOpponents: number }>();
+const totals = new Map<string, { lowWins: number; highWins: number; objectiveSuccesses: number; objectiveFailures: number; stalemates: number; rounds: number; pairs: number; actionCounts: Record<string, number>; strikeAttempts: number; strikeHits: number; strikeDamage: number; damageToAllies: number; damageToOpponents: number; incapacitatedAllies: number; incapacitatedOpponents: number; injuryEvents: number; captureEvents: number; deathEvents: number; escapedCharacters: number }>();
 const perSeed: Array<Record<string, unknown>> = [];
 for (let seedIndex = seedOffset; seedIndex < seedOffset + 10; seedIndex += 1) {
   const state = createM4World({ seed: `m4-balanced-fixed-${seedIndex}`, registry });
@@ -163,7 +173,7 @@ for (let seedIndex = seedOffset; seedIndex < seedOffset + 10; seedIndex += 1) {
   for (const size of teamSizes) {
     for (const objective of objectives) {
       const key = `${size}v${size}/${objective}`;
-      const stats = totals.get(key) ?? { lowWins: 0, highWins: 0, objectiveSuccesses: 0, objectiveFailures: 0, stalemates: 0, rounds: 0, pairs: 0, actionCounts: {}, strikeAttempts: 0, strikeHits: 0, strikeDamage: 0, damageToAllies: 0, damageToOpponents: 0, incapacitatedAllies: 0, incapacitatedOpponents: 0 };
+      const stats = totals.get(key) ?? { lowWins: 0, highWins: 0, objectiveSuccesses: 0, objectiveFailures: 0, stalemates: 0, rounds: 0, pairs: 0, actionCounts: {}, strikeAttempts: 0, strikeHits: 0, strikeDamage: 0, damageToAllies: 0, damageToOpponents: 0, incapacitatedAllies: 0, incapacitatedOpponents: 0, injuryEvents: 0, captureEvents: 0, deathEvents: 0, escapedCharacters: 0 };
       for (let trial = 0; trial < trialsPerSeedObjective; trial += 1) {
         const lowOwner = runMatch(state.seed, low, high, size, objective, true, trial);
         const highOwner = runMatch(state.seed, low, high, size, objective, false, trial);
@@ -179,6 +189,10 @@ for (let seedIndex = seedOffset; seedIndex < seedOffset + 10; seedIndex += 1) {
           stats.damageToOpponents += match.damageToOpponents;
           stats.incapacitatedAllies += match.incapacitatedAllies;
           stats.incapacitatedOpponents += match.incapacitatedOpponents;
+          stats.injuryEvents += match.injuryEvents;
+          stats.captureEvents += match.captureEvents;
+          stats.deathEvents += match.deathEvents;
+          stats.escapedCharacters += match.escapedCharacters;
           if (match.outcome === 'stalemate') stats.stalemates += 1;
           else {
             const alliesWon = match.outcome === 'objective_succeeded';
@@ -223,6 +237,10 @@ const results = Object.fromEntries([...totals].map(([key, stats]) => {
       objectiveOwner: Number((stats.incapacitatedAllies / matches).toFixed(3)),
       opposingTeam: Number((stats.incapacitatedOpponents / matches).toFixed(3)),
     },
+    injuryEventsPerMatch: Number((stats.injuryEvents / matches).toFixed(3)),
+    captureEventsPerMatch: Number((stats.captureEvents / matches).toFixed(3)),
+    deathEventsPerMatch: Number((stats.deathEvents / matches).toFixed(3)),
+    escapedCharactersPerMatch: Number((stats.escapedCharacters / matches).toFixed(3)),
   }];
 }));
 assert.equal([...totals.values()].reduce((sum, stats) => sum + stats.pairs, 0), sampleCount);

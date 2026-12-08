@@ -1,0 +1,754 @@
+{
+  "method": "paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed; no tuning threshold",
+  "captureOrder": "strike-first",
+  "finishFirst": false,
+  "seedOffset": 30,
+  "worldSeeds": 10,
+  "pairsPerSeedObjective": 500,
+  "mirroredPairs": 40000,
+  "matches": 80000,
+  "results": {
+    "1v1/defeat": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 1356,
+      "highWins": 8480,
+      "objectiveSuccesses": 4918,
+      "objectiveFailures": 4918,
+      "stalemates": 164,
+      "lowWinRateAmongDecisions": 0.1379,
+      "lowWinRateWilson95": [
+        0.1312,
+        0.1448
+      ],
+      "objectiveSuccessRateAmongDecisions": 0.5,
+      "meanRounds": 5.204,
+      "actionsPerMatch": {
+        "strike": 9.56
+      },
+      "strikeHitRate": 0.6615,
+      "damagePerMatch": 1568.6,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 784.3,
+        "opposingTeam": 784.3
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.492,
+        "opposingTeam": 0.492
+      },
+      "injuryEventsPerMatch": 1.866,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    },
+    "1v1/capture": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 1373,
+      "highWins": 8280,
+      "objectiveSuccesses": 4738,
+      "objectiveFailures": 4915,
+      "stalemates": 347,
+      "lowWinRateAmongDecisions": 0.1422,
+      "lowWinRateWilson95": [
+        0.1354,
+        0.1493
+      ],
+      "objectiveSuccessRateAmongDecisions": 0.4908,
+      "meanRounds": 5.686,
+      "actionsPerMatch": {
+        "strike": 9.582,
+        "restrain": 0.474
+      },
+      "strikeHitRate": 0.658,
+      "damagePerMatch": 1563.9,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 782,
+        "opposingTeam": 782
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.491,
+        "opposingTeam": 0.491
+      },
+      "injuryEventsPerMatch": 1.865,
+      "captureEventsPerMatch": 0.474,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    },
+    "1v1/escape": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 5000,
+      "highWins": 5000,
+      "objectiveSuccesses": 10000,
+      "objectiveFailures": 0,
+      "stalemates": 0,
+      "lowWinRateAmongDecisions": 0.5,
+      "lowWinRateWilson95": [
+        0.4902,
+        0.5098
+      ],
+      "objectiveSuccessRateAmongDecisions": 1,
+      "meanRounds": 1,
+      "actionsPerMatch": {
+        "strike": 0.5,
+        "retreat": 1
+      },
+      "strikeHitRate": 0.7374,
+      "damagePerMatch": 92.1,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 92.1,
+        "opposingTeam": 0
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0,
+        "opposingTeam": 0
+      },
+      "injuryEventsPerMatch": 0.335,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 1
+    },
+    "1v1/protect": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 688,
+      "highWins": 4230,
+      "objectiveSuccesses": 4918,
+      "objectiveFailures": 0,
+      "stalemates": 5082,
+      "lowWinRateAmongDecisions": 0.1399,
+      "lowWinRateWilson95": [
+        0.1305,
+        0.1499
+      ],
+      "objectiveSuccessRateAmongDecisions": 1,
+      "meanRounds": 6.612,
+      "actionsPerMatch": {
+        "strike": 9.6,
+        "guard": 1.388
+      },
+      "strikeHitRate": 0.6573,
+      "damagePerMatch": 1565.3,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 782.6,
+        "opposingTeam": 782.6
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0.492,
+        "opposingTeam": 0.492
+      },
+      "injuryEventsPerMatch": 1.861,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    },
+    "3v3/defeat": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 302,
+      "highWins": 6096,
+      "objectiveSuccesses": 3199,
+      "objectiveFailures": 3199,
+      "stalemates": 3602,
+      "lowWinRateAmongDecisions": 0.0472,
+      "lowWinRateWilson95": [
+        0.0423,
+        0.0527
+      ],
+      "objectiveSuccessRateAmongDecisions": 0.5,
+      "meanRounds": 7.099,
+      "actionsPerMatch": {
+        "strike": 29.266
+      },
+      "strikeHitRate": 0.6548,
+      "damagePerMatch": 4743.8,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 2371.9,
+        "opposingTeam": 2371.9
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 1.828,
+        "opposingTeam": 1.828
+      },
+      "injuryEventsPerMatch": 4.696,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    },
+    "3v3/capture": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 279,
+      "highWins": 5726,
+      "objectiveSuccesses": 2800,
+      "objectiveFailures": 3205,
+      "stalemates": 3995,
+      "lowWinRateAmongDecisions": 0.0465,
+      "lowWinRateWilson95": [
+        0.0414,
+        0.0521
+      ],
+      "objectiveSuccessRateAmongDecisions": 0.4663,
+      "meanRounds": 7.207,
+      "actionsPerMatch": {
+        "strike": 29.251,
+        "restrain": 0.28
+      },
+      "strikeHitRate": 0.6542,
+      "damagePerMatch": 4737.4,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 2368.7,
+        "opposingTeam": 2368.7
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 1.829,
+        "opposingTeam": 1.829
+      },
+      "injuryEventsPerMatch": 4.692,
+      "captureEventsPerMatch": 0.28,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    },
+    "3v3/escape": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 5000,
+      "highWins": 5000,
+      "objectiveSuccesses": 10000,
+      "objectiveFailures": 0,
+      "stalemates": 0,
+      "lowWinRateAmongDecisions": 0.5,
+      "lowWinRateWilson95": [
+        0.4902,
+        0.5098
+      ],
+      "objectiveSuccessRateAmongDecisions": 1,
+      "meanRounds": 1,
+      "actionsPerMatch": {
+        "strike": 2.4,
+        "retreat": 1
+      },
+      "strikeHitRate": 0.6828,
+      "damagePerMatch": 406.4,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 268.3,
+        "opposingTeam": 138
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 0,
+        "opposingTeam": 0
+      },
+      "injuryEventsPerMatch": 0.771,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 1
+    },
+    "3v3/protect": {
+      "mirroredPairs": 5000,
+      "matches": 10000,
+      "lowWins": 157,
+      "highWins": 3044,
+      "objectiveSuccesses": 3201,
+      "objectiveFailures": 0,
+      "stalemates": 6799,
+      "lowWinRateAmongDecisions": 0.049,
+      "lowWinRateWilson95": [
+        0.0421,
+        0.0571
+      ],
+      "objectiveSuccessRateAmongDecisions": 1,
+      "meanRounds": 7.562,
+      "actionsPerMatch": {
+        "strike": 29.382,
+        "guard": 1.288
+      },
+      "strikeHitRate": 0.6526,
+      "damagePerMatch": 4747.1,
+      "damageReceivedPerMatch": {
+        "objectiveOwner": 2373.6,
+        "opposingTeam": 2373.6
+      },
+      "incapacitatedPerMatch": {
+        "objectiveOwner": 1.83,
+        "opposingTeam": 1.83
+      },
+      "injuryEventsPerMatch": 4.692,
+      "captureEventsPerMatch": 0,
+      "deathEventsPerMatch": 0,
+      "escapedCharactersPerMatch": 0
+    }
+  },
+  "perSeed": [
+    {
+      "seed": "m4-balanced-fixed-30",
+      "lowRoster": [
+        "character_4a10ad1789f3",
+        "character_2ef9c6e7e2d2",
+        "character_8e167eed5900"
+      ],
+      "highRoster": [
+        "character_b4a3314f5bc5",
+        "character_c3c3ddb4b4b6",
+        "character_7ce2dc9ba24e"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-31",
+      "lowRoster": [
+        "character_e29541f3f0dd",
+        "character_385fd536c32b",
+        "character_64a82536c1f6"
+      ],
+      "highRoster": [
+        "character_1eeeb9730ac1",
+        "character_24e433b20807",
+        "character_1c7d288934f6"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-32",
+      "lowRoster": [
+        "character_bdb73e6bb98c",
+        "character_21140b58e06c",
+        "character_ef31bf1a0d41"
+      ],
+      "highRoster": [
+        "character_0aa764b7a950",
+        "character_96709219070b",
+        "character_224999657270"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-33",
+      "lowRoster": [
+        "character_925452a775be",
+        "character_ebdeba5e82ff",
+        "character_9727bf7f109f"
+      ],
+      "highRoster": [
+        "character_f2b997cc4b07",
+        "character_a9d37a1e13a0",
+        "character_5a2c5e8a2a6e"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-34",
+      "lowRoster": [
+        "character_52bcb43a40b5",
+        "character_67bb55d2e381",
+        "character_c3a8b680d783"
+      ],
+      "highRoster": [
+        "character_e92a28118dae",
+        "character_a479cfe82476",
+        "character_5a5735f8c0e2"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-35",
+      "lowRoster": [
+        "character_5e38073d39c9",
+        "character_87503ed3db0c",
+        "character_5f6806db830b"
+      ],
+      "highRoster": [
+        "character_6b9a0638a2ea",
+        "character_145ad5d0aab1",
+        "character_7e0a314eb9d6"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-36",
+      "lowRoster": [
+        "character_f58a55dea93f",
+        "character_15e25082d569",
+        "character_beb499957318"
+      ],
+      "highRoster": [
+        "character_070dadd4a3a0",
+        "character_8d72ac63bffc",
+        "character_d1111c57f882"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-37",
+      "lowRoster": [
+        "character_d5739ba16fe3",
+        "character_fcfae016654b",
+        "character_e6cced562cf0"
+      ],
+      "highRoster": [
+        "character_b31af8e627e4",
+        "character_6fe0a9de151b",
+        "character_746cff6d8db4"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-38",
+      "lowRoster": [
+        "character_ac980fd44d31",
+        "character_709445229594",
+        "character_4ba9667cb5a4"
+      ],
+      "highRoster": [
+        "character_673e4026bf1a",
+        "character_3ca14ee66a8d",
+        "character_4c6860faea93"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    },
+    {
+      "seed": "m4-balanced-fixed-39",
+      "lowRoster": [
+        "character_84b30b24eb19",
+        "character_be8dabaabed2",
+        "character_f379aa7d2a74"
+      ],
+      "highRoster": [
+        "character_37be423476c0",
+        "character_4d878ad20ba8",
+        "character_432c3f002279"
+      ],
+      "results": [
+        {
+          "key": "1v1/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/capture",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/escape",
+          "pairs": 500
+        },
+        {
+          "key": "1v1/protect",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/defeat",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/capture",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/escape",
+          "pairs": 500
+        },
+        {
+          "key": "3v3/protect",
+          "pairs": 500
+        }
+      ]
+    }
+  ]
+}
