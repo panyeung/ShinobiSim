@@ -53,9 +53,11 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('Created a child from shinobi-m1:character-sakura.'))
       .toBe('已从 shinobi-m1:character-sakura 创建子代。');
     expect(localizeUiText('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months'))
-      .toBe('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。');
+      .toBe('已暂停（焦点角色死亡）：已完成 1/3 个月。');
     expect(localizeUiText('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months. Resume to continue.'))
-      .toBe('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。点击“继续”恢复。');
+      .toBe('已暂停（焦点角色死亡）：已完成 1/3 个月。点击“继续”恢复。');
+    expect(localizeUiText('Month 3 committed; paused for CONTROLLED_CHARACTER_DIED'))
+      .toBe('第 3 月已结算；因受控角色死亡暂停。');
     expect(localizeUiText('Timeline locking is unavailable in this browser. This tab is read-only so two tabs cannot write the same world.'))
       .toBe('此浏览器不支持时间线锁定。当前标签页为只读状态，避免多个标签页同时写入同一世界。');
     expect(localizeUiText('age at month 1')).toBe('于第 1 月因年迈去世');

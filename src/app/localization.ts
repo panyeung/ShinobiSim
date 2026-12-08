@@ -433,7 +433,7 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
   [/^Captive release rejected: (.+)$/, '释放俘虏被拒绝：$1'],
   [/^Duplicate command replayed\.$/, '重复命令已返回既有结果。'],
   [/^Month rejected: (.+)$/, '本月结算被拒绝：$1'],
-  [/^Month (\d+) committed; paused for (.+)$/, '第 $1 月已结算；因 $2 暂停。'],
+  [/^Month (\d+) committed; paused for (.+)$/, '第 $1 月已结算；因$2暂停。'],
   [/^Month (\d+) committed\.$/, '第 $1 月已结算。'],
   [/^Validated M4 save exported\.$/, '已验证并导出 M4 存档。'],
   [/^Combat rejected: (.+)$/, '战斗命令被拒绝：$1'],
@@ -466,7 +466,11 @@ export function localizeUiText(text: string): string {
   if (noOpponent) return `暂不可用：所在省份没有第二名在世且空闲的角色：${noOpponent[1]}。`;
   if (text.startsWith('Unavailable: ')) return `暂不可用：${localizeUiText(text.slice(13))}`;
   for (const [pattern, replacement] of dynamic) {
-    if (pattern.test(text)) return text.replace(pattern, replacement);
+    if (pattern.test(text)) {
+      return text.replace(pattern, replacement)
+        .replaceAll('FOCUSED_CHARACTER_DIED', '焦点角色死亡')
+        .replaceAll('CONTROLLED_CHARACTER_DIED', '受控角色死亡');
+    }
   }
   let result = text.replace(/\s+/g, ' ');
   for (const [source, target] of orderedPhrases) result = result.replaceAll(source, target);
