@@ -126,7 +126,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['Recent events', '近期事件'],
   ['Recent M4 events, newest first', 'M4 近期事件，按时间倒序'],
   ['Recent M3 events, newest first', 'M3 近期事件，按时间倒序'],
-  ['Roster and health details; scroll horizontally if needed', '角色与健康详情；需要时可横向滚动'],
+  ['Roster and health details; use left and right arrow keys to scroll horizontally', '角色与健康详情；可用左右方向键横向滚动'],
   ['Roster and health', '角色与健康'],
   ['Configure encounter', '设置遭遇'],
   ['Captivity actions', '俘虏操作'],

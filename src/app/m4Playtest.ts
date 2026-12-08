@@ -439,7 +439,12 @@ export function mountM4Playtest(
     roster.replaceChildren(node('h2', 'Roster and health'));
     const table = node('table');
     table.tabIndex = 0;
-    table.setAttribute('aria-label', 'Roster and health details; scroll horizontally if needed');
+    table.setAttribute('aria-label', 'Roster and health details; use left and right arrow keys to scroll horizontally');
+    table.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      table.scrollLeft += event.key === 'ArrowRight' ? 120 : -120;
+    });
     const head = node('tr');
     for (const column of ['Character', 'Status', 'Province', 'Vitality', 'Energy', 'Injuries', 'Captivity']) {
       const heading = node('th', column);

@@ -313,11 +313,16 @@ async function main(): Promise<void> {
     const rosterScroll = await rosterTable.evaluate((table) => {
       const element = table as HTMLTableElement;
       const maxScrollLeft = element.scrollWidth - element.clientWidth;
-      element.scrollLeft = maxScrollLeft;
-      return { maxScrollLeft, scrollLeft: element.scrollLeft };
+      element.scrollLeft = 0;
+      return maxScrollLeft;
     });
-    assert(rosterScroll.maxScrollLeft > 0 && rosterScroll.scrollLeft === rosterScroll.maxScrollLeft,
-      'M4 roster must expose all health columns through horizontal scrolling on mobile');
+    await rosterTable.focus();
+    await rosterTable.press('ArrowRight');
+    const keyboardScrollLeft = await rosterTable.evaluate((table) => (table as HTMLTableElement).scrollLeft);
+    await rosterTable.press('ArrowLeft');
+    const keyboardScrollBackLeft = await rosterTable.evaluate((table) => (table as HTMLTableElement).scrollLeft);
+    assert(rosterScroll > 0 && keyboardScrollLeft > 0 && keyboardScrollBackLeft < keyboardScrollLeft,
+      `M4 roster keyboard scroll failed (max=${rosterScroll}, scrollLeft=${keyboardScrollLeft})`);
     await writeFile(join(artifactDirectory, `${worldId}-05-fresh-duel-mobile.png`),
       await page.screenshot({ fullPage: true }), { flag: 'wx' });
     console.log('M4 fresh create -> NPC contract travel -> duel PASS');
