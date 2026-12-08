@@ -317,9 +317,36 @@ function makeMonthFixture(
   monthIndex: number,
   drafts: readonly Record<string, unknown>[],
   healthOverrides: Readonly<Record<string, Record<string, unknown>>> = {},
+  options: { readonly omitAdvance?: boolean } = {},
 ): MonthFixture {
   let sequence = base.state.eventSequence;
-  const added = drafts.map((draft) => {
+  const priorMonthDrafts: Record<string, unknown>[] = [];
+  for (let priorMonth = base.marker.monthIndex + 1; priorMonth < monthIndex; priorMonth += 1) {
+    const executionId = `fixture-advance-${priorMonth}`;
+    priorMonthDrafts.push({ ...monthAdvancedDraft(priorMonth, executionId), monthIndex: priorMonth });
+    for (let settlement = 1; settlement <= 6; settlement += 1) {
+      priorMonthDrafts.push({
+        ...settlementDraft(`shinobi-m3:settlement-s${settlement}`),
+        commandExecutionId: executionId,
+        monthIndex: priorMonth,
+      });
+    }
+  }
+  const monthDrafts = [...drafts];
+  if (monthIndex > base.marker.monthIndex) {
+    if (!options.omitAdvance && !monthDrafts.some((draft) => draft.type === 'month_advanced')) {
+      monthDrafts.unshift(monthAdvancedDraft(monthIndex));
+    }
+    if (!monthDrafts.some((draft) => draft.budgetClass === 'economy_monthly')) {
+      monthDrafts.push(...Array.from({ length: 6 }, (_, index) =>
+        settlementDraft(`shinobi-m3:settlement-s${index + 1}`)));
+    }
+  }
+  const orderedDrafts = [...priorMonthDrafts, ...monthDrafts]
+    .map((draft, index) => ({ draft, index, eventMonth: typeof draft.monthIndex === 'number' ? draft.monthIndex : monthIndex }))
+    .sort((left, right) => left.eventMonth - right.eventMonth || left.index - right.index)
+    .map(({ draft }) => draft);
+  const added = orderedDrafts.map((draft) => {
     sequence += 1;
     return m4ArchiveEventSchema.parse({
       eventFormatVersion: 4,
@@ -548,20 +575,29 @@ function recoveryDraft(characterId: string, area = 'head'): Record<string, unkno
   };
 }
 
-function settlementDraft(): Record<string, unknown> {
+function settlementDraft(settlementId = 'shinobi-m3:settlement-s1'): Record<string, unknown> {
   return {
     type: 'settlement_month_settled',
     budgetClass: 'economy_monthly',
     commandExecutionId: 'advance-command',
     participants: [],
     payload: {
-      settlementId: 'shinobi-m3:settlement-s1',
+      settlementId,
       resources: [
         { resourceId: 'shinobi-m3:resource-currency', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
         { resourceId: 'shinobi-m3:resource-food', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
         { resourceId: 'shinobi-m3:resource-materials', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 0 },
       ],
     },
+  };
+}
+
+function monthAdvancedDraft(monthIndex = 1, commandExecutionId = 'advance-command'): Record<string, unknown> {
+  return {
+    type: 'month_advanced',
+    budgetClass: 'inherited_pipeline',
+    commandExecutionId,
+    payload: { year: Math.floor(monthIndex / 12) + 1, month: (monthIndex % 12) + 1, pulse: 0 },
   };
 }
 
@@ -745,13 +781,43 @@ describe('M4 durable header and portable history format 3', () => {
     const bulk: M4ArchiveEvent[] = [];
     let sequence = baseState.eventSequence;
     for (let month = 1; month <= finalMonth; month += 1) {
+      const monthlyExecutionId = `bulk-advance-${month}`;
+      const append = (draft: Record<string, unknown>) => {
+        sequence += 1;
+        bulk.push(m4ArchiveEventSchema.parse({
+          eventFormatVersion: 4,
+          id: formatSequenceId('evt', sequence),
+          monthIndex: month,
+          sequence,
+          participants: [],
+          causalRefs: [],
+          visibility: 'objective',
+          ...draft,
+        }) as M4ArchiveEvent);
+      };
+      append(monthAdvancedDraft(month, monthlyExecutionId));
+      for (let settlement = 1; settlement <= 6; settlement += 1) {
+        append({ ...settlementDraft(`shinobi-m3:settlement-s${settlement}`), commandExecutionId: monthlyExecutionId });
+      }
       const monthCount = month < finalMonth ? 64 : 48;
       for (let index = 0; index < monthCount; index += 1) {
         sequence += 1;
-        bulk.push(injuryEvent(sequence, month, characterId, 'bulk-command') as M4ArchiveEvent);
+        bulk.push(injuryEvent(sequence, month, characterId, monthlyExecutionId) as M4ArchiveEvent);
       }
     }
-    const events = [...baseHistory.events, ...bulk];
+    const sourceEvents = [...baseHistory.events, ...bulk];
+    const events = sourceEvents.map((event, index) => {
+      if (!('eventFormatVersion' in event) || event.eventFormatVersion !== 4 || event.type === 'world_upgraded') {
+        return event;
+      }
+      const referenceCount = index % 64 === 0 ? 64 : 4;
+      return m4ArchiveEventSchema.parse({
+        ...event,
+        causalRefs: sourceEvents.slice(Math.max(0, index - referenceCount), index)
+          .map((prior) => prior.id)
+          .sort(compareStableIds),
+      }) as M4ArchiveEvent;
+    });
     const retained = events.slice(events.length - 1_200);
     const state = M4_SCHEMA.parse({
       ...baseState,
@@ -776,7 +842,7 @@ describe('M4 durable header and portable history format 3', () => {
       },
       currentMonthEventCount: retained.filter((event) => event.monthIndex === finalMonth).length,
       currentMonthBirthCount: 0,
-      currentMonthCommandExecutionIds: ['bulk-command'],
+      currentMonthCommandExecutionIds: [`bulk-advance-${finalMonth}`],
       currentMonthCombatEncounterCount: 0,
     }) as M4WorldState;
     const history = createM4PortableHistoryV3({
@@ -790,7 +856,7 @@ describe('M4 durable header and portable history format 3', () => {
       headSequence: sequence,
       currentMonthEventCount: state.currentMonthEventCount,
       currentMonthBirthCount: 0,
-      currentMonthCommandExecutionIds: ['bulk-command'],
+      currentMonthCommandExecutionIds: [`bulk-advance-${finalMonth}`],
       currentMonthCombatEncounterCount: 0,
       currentMonthBudgetCounts: budgetCounts(events, finalMonth),
     });
@@ -800,7 +866,58 @@ describe('M4 durable header and portable history format 3', () => {
     const validated = validateM4PortableHistoryV3(history, { header });
     expect(validateM4ArchiveState(state, validated, { officeProvinceById: OFFICE_PROVINCES }, header))
       .toMatchObject({ worldId: state.worldId, eventSequence: state.eventSequence });
-  }, 30_000);
+
+    const currencyAccounts = state.economy.accounts.filter((account) =>
+      account.kind === 'settlement' && account.resourceId === 'shinobi-m3:resource-currency');
+    expect(currencyAccounts.length).toBeGreaterThanOrEqual(2);
+    const [firstAccount, secondAccount] = currencyAccounts as [typeof currencyAccounts[number], typeof currencyAccounts[number]];
+    const ledger = Array.from({ length: 936 }, (_, index) => {
+      const monthIndex = index < 468 ? 18 : 19;
+      const monthOffset = index % 468;
+      const isCredit = monthOffset % 2 === 0;
+      const pairIndex = Math.floor(monthOffset / 2);
+      const forward = pairIndex % 2 === 0;
+      const accountId = isCredit === forward ? firstAccount!.accountId : secondAccount!.accountId;
+      return {
+        entryId: formatSequenceId('ledger', index + 1),
+        monthIndex,
+        accountId,
+        resourceId: 'shinobi-m3:resource-currency',
+        delta: isCredit ? 1 : -1,
+        reason: 'public_transfer' as const,
+        counterpartyAccountId: accountId === firstAccount!.accountId ? secondAccount!.accountId : firstAccount!.accountId,
+        contractId: null,
+        commandExecutionId: `size-boundary-transfer-${monthIndex}-${pairIndex}`,
+      };
+    });
+    const maxLedgerState = M4_SCHEMA.parse({
+      ...state,
+      economy: {
+        ...state.economy,
+        ledgerCheckpoint: { ...state.economy.ledgerCheckpoint, throughMonthIndex: 17, throughSequence: 0 },
+        ledger,
+        ledgerSequence: 936,
+      },
+    });
+    expect(maxLedgerState.events).toHaveLength(1_200);
+    expect(maxLedgerState.economy.ledger).toHaveLength(936);
+    let portableBytes: number | null = null;
+    try {
+      const archive = createM4PortableArchive(maxLedgerState, 1_700_000_000_000, events, {
+        officeProvinceById: OFFICE_PROVINCES,
+      });
+      const serialized = serializeM4PortableArchive(archive);
+      portableBytes = new TextEncoder().encode(serialized).byteLength;
+      const reopened = parseM4PortableArchive(serialized, { officeProvinceById: OFFICE_PROVINCES });
+      expect(reopened.state.events).toHaveLength(1_200);
+      expect(reopened.state.economy.ledger).toHaveLength(936);
+      expect(reopened.history.events).toHaveLength(events.length);
+    } catch (error) {
+      if (!(error instanceof ArchiveError) || error.code !== 'EXPORT_TOO_LARGE') throw error;
+    }
+    expect(portableBytes).not.toBeNull();
+    expect(portableBytes!).toBeLessThanOrEqual(MAX_ARCHIVE_BYTES);
+  }, 60_000);
 });
 
 describe('M4 checksum, metadata and version dispatch seams', () => {
@@ -1341,6 +1458,63 @@ describe('M4 health projection from validated history', () => {
 
 
 describe('M4 per-class monthly budgets and imported size limits', () => {
+  it('rejects public-command events attributed to a monthly advance execution', () => {
+    const base = createFixture('m4-archive-advance-class-attribution');
+    const characterId = base.state.characters[0]!.characterId;
+    fc.assert(fc.property(fc.integer({ min: 1, max: 5 }), (count) => {
+      const invalid = makeMonthFixture(base, 1, [
+        monthAdvancedDraft(1, 'advance-with-public'),
+        ...Array.from({ length: 6 }, (_, index) => ({
+          ...settlementDraft(`shinobi-m3:settlement-s${index + 1}`),
+          commandExecutionId: 'advance-with-public',
+        })),
+        ...Array.from({ length: count }, () => publicInitializationDraft(characterId, 'advance-with-public')),
+      ]);
+      expect(() => validateM4PortableHistoryV3(sealHistory(
+        invalid.historyBody as unknown as Record<string, unknown>,
+      ))).toThrow(/execution|command|budget/i);
+    }), { seed: 20261207, numRuns: 8 });
+  });
+
+  it('requires each post-migration month to have one advance and six distinct settlements', () => {
+    const base = createFixture('m4-archive-advance-execution');
+    const settlementIds = Array.from({ length: 6 }, (_, index) => `shinobi-m3:settlement-s${index + 1}`);
+    const valid = makeMonthFixture(base, 1, [
+      monthAdvancedDraft(1),
+      ...settlementIds.map((settlementId) => settlementDraft(settlementId)),
+    ]);
+    expect(() => validateM4PortableHistoryV3(createM4PortableHistoryV3(valid.historyBody))).not.toThrow();
+
+    const missingAdvance = makeMonthFixture(base, 1, settlementIds.map((settlementId) => settlementDraft(settlementId)), {}, {
+      omitAdvance: true,
+    });
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      missingAdvance.historyBody as unknown as Record<string, unknown>,
+    ))).toThrow(/advance|month|budget/i);
+    const duplicateSettlementIds = [...settlementIds];
+    duplicateSettlementIds[0] = duplicateSettlementIds[1]!;
+    const duplicateSettlements = makeMonthFixture(base, 1, [
+      monthAdvancedDraft(1),
+      ...duplicateSettlementIds.map((settlementId) => settlementDraft(settlementId)),
+    ]);
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      duplicateSettlements.historyBody as unknown as Record<string, unknown>,
+    ))).toThrow(/settlement|advance|budget/i);
+
+    fc.assert(fc.property(fc.boolean(), fc.integer({ min: 0, max: 5 }), (omitAdvance, duplicateIndex) => {
+      const ids = [...settlementIds];
+      if (!omitAdvance) ids[duplicateIndex] = ids[(duplicateIndex + 1) % ids.length]!;
+      const drafts = [
+        ...(omitAdvance ? [] : [monthAdvancedDraft()]),
+        ...ids.map((settlementId) => settlementDraft(settlementId)),
+      ];
+      const invalid = makeMonthFixture(base, 1, drafts, {}, { omitAdvance });
+      expect(() => validateM4PortableHistoryV3(sealHistory(
+        invalid.historyBody as unknown as Record<string, unknown>,
+      ))).toThrow(/advance|settlement|month|budget/i);
+    }), { seed: 20261210, numRuns: 24 });
+  });
+
   it('rejects ordinary command event groups over five across generated histories', () => {
     fc.assert(fc.property(fc.integer({ min: 6, max: 12 }), (count) => {
       const base = createFixture('m4-archive-command-group');
@@ -1355,42 +1529,38 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
     }), { seed: 20261206, numRuns: 8 });
   });
 
-  it('rejects over-cap non-advance execution IDs in historical months', () => {
+  it('enforces non-advance execution-ID boundaries in month zero and advanced months', () => {
     const base = createFixture('m4-archive-historical-executions');
     const characterId = base.state.characters[0]!.characterId;
-    const historyWithExecutionCount = (count: number) => {
-      const added = Array.from({ length: count }, (_, index) => m4ArchiveEventSchema.parse({
-        eventFormatVersion: 4,
-        id: formatSequenceId('evt', base.history.headSequence + index + 1),
-        monthIndex: 1,
-        sequence: base.history.headSequence + index + 1,
-        participants: [],
-        causalRefs: [],
-        visibility: 'objective',
-        budgetClass: 'public_command',
-        commandExecutionId: `historical-${index}`,
-        type: 'character_initialized',
-        payload: {
-          characterId,
-          templateId: 'template-foundation',
-          clanId: null,
-          officeMembershipOfficeIds: [],
-        },
-      }) as M4ArchiveEvent);
-      return sealHistory({
-        ...replaceChecksum(base.history),
-        headSequence: base.history.headSequence + added.length,
-        events: [...base.history.events, ...added],
-      } as unknown as Record<string, unknown>);
+    const historyWithExecutionCount = (count: number, monthIndex: 0 | 1) => {
+      const drafts = [
+        ...(monthIndex === 1 ? [
+          monthAdvancedDraft(1),
+          ...Array.from({ length: 6 }, (_, index) => settlementDraft(`shinobi-m3:settlement-s${index + 1}`)),
+        ] : []),
+        ...Array.from({ length: count }, (_, index) => publicInitializationDraft(characterId, `historical-${index}`)),
+      ];
+      return makeMonthFixture(base, monthIndex, drafts).historyBody;
     };
-    fc.assert(fc.property(fc.integer({ min: 64, max: 68 }), (count) => {
-      expect(() => validateM4PortableHistoryV3(historyWithExecutionCount(count)))
-        .toThrow(/execution|command|budget/i);
-    }), { seed: 20261208, numRuns: 5 });
-    for (const count of [64, 65]) {
-      expect(() => validateM4PortableHistoryV3(historyWithExecutionCount(count)))
-        .toThrow(/execution|command|budget/i);
-    }
+    fc.assert(fc.property(fc.integer({ min: 0, max: 64 }), (count) => {
+      const validate = () => validateM4PortableHistoryV3(sealHistory(
+        historyWithExecutionCount(count, 1) as unknown as Record<string, unknown>,
+      ));
+      if (count <= 63) expect(validate).not.toThrow();
+      else expect(validate).toThrow(/execution|command|budget/i);
+    }), { seed: 20261208, numRuns: 24 });
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      historyWithExecutionCount(63, 1) as unknown as Record<string, unknown>,
+    ))).not.toThrow();
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      historyWithExecutionCount(64, 1) as unknown as Record<string, unknown>,
+    ))).toThrow(/execution|command|budget/i);
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      historyWithExecutionCount(64, 0) as unknown as Record<string, unknown>,
+    ))).not.toThrow();
+    expect(() => validateM4PortableHistoryV3(sealHistory(
+      historyWithExecutionCount(65, 0) as unknown as Record<string, unknown>,
+    ))).toThrow(/execution|command|budget/i);
   });
 
   it('rejects initialization-class events outside month zero across generated months', () => {
@@ -1432,20 +1602,14 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
 
   it('[M4-BUDGET-CAP-02] accepts 6 economy_monthly events and rejects 7', () => {
     const base = createFixture('m4-budget-economy');
-    const boundary = makeMonthFixture(
-      base,
-      1,
-      Array.from({ length: 6 }, () => settlementDraft()),
-    );
+    const settlements = (count: number) => Array.from({ length: count }, (_, index) =>
+      settlementDraft(`shinobi-m3:settlement-s${index + 1}`));
+    const boundary = makeMonthFixture(base, 1, settlements(6));
     const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
     const boundaryHeader = createM4DurableHeaderV3(boundary.headerBody);
     expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
 
-    const over = makeMonthFixture(
-      base,
-      1,
-      Array.from({ length: 7 }, () => settlementDraft()),
-    );
+    const over = makeMonthFixture(base, 1, settlements(7));
     expect(() => validateM4PortableHistoryV3(
       sealHistory(over.historyBody as unknown as Record<string, unknown>),
       { header: forgeHeader(over.headerBody) },
@@ -1462,7 +1626,8 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
     const plain = (count: number) =>
       Array.from({ length: count }, (_, index) => publicInitializationDraft(characterId, `public-${Math.floor(index / 5)}`));
 
-    const plainBoundary = makeMonthFixture(base, 1, [...plain(315), ...Array.from({ length: 6 }, () => settlementDraft())]);
+    const settlements = Array.from({ length: 6 }, (_, index) => settlementDraft(`shinobi-m3:settlement-s${index + 1}`));
+    const plainBoundary = makeMonthFixture(base, 1, [...plain(315), ...settlements]);
     const plainHistory = createM4PortableHistoryV3(plainBoundary.historyBody);
     const plainHeader = createM4DurableHeaderV3(plainBoundary.headerBody);
     expect(plainHeader.currentMonthBudgetCounts.public_command).toBe(315);
@@ -1485,7 +1650,7 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
       } as unknown as Record<string, unknown>),
     )).toThrow(/public_command|class cap|execution|budget/i);
 
-    const boundary = makeMonthFixture(base, 1, [...drafts(310), ...Array.from({ length: 6 }, () => settlementDraft())], {
+    const boundary = makeMonthFixture(base, 1, [...drafts(310), ...settlements], {
       [characterId]: { injuries: [{ area: 'head', level: 1, remainingRecoveryMonths: 2 }] },
     });
     const boundaryHistory = createM4PortableHistoryV3(boundary.historyBody);
@@ -1493,12 +1658,12 @@ describe('M4 per-class monthly budgets and imported size limits', () => {
     expect(boundaryHeader.currentMonthBudgetCounts.public_command).toBe(310);
     expect(() => validateM4PortableHistoryV3(boundaryHistory, { header: boundaryHeader })).not.toThrow();
 
-    const over = makeMonthFixture(base, 1, [...drafts(311), ...Array.from({ length: 6 }, () => settlementDraft())]);
+    const over = makeMonthFixture(base, 1, [...drafts(311), ...settlements]);
     expect(() => validateM4PortableHistoryV3(
       sealHistory(over.historyBody as unknown as Record<string, unknown>),
       { header: forgeHeader(over.headerBody) },
     )).toThrow(/public_command|class cap|budget/i);
-  });
+  }, 15_000);
 
   it('[M4-BUDGET-CAP-04] rejects a forged header whose class count exceeds its cap', () => {
     const base = createFixture('m4-budget-header');

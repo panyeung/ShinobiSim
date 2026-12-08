@@ -37,7 +37,7 @@ const CLASS_CAPS: Readonly<Record<M4BudgetClass, number>> = {
   health_monthly: 64,
 };
 
-const SOURCE_CLASSES: Readonly<Record<M4BudgetSource, readonly M4BudgetClass[]>> = {
+const M4_BUDGET_SOURCE_CLASSES: Readonly<Record<M4BudgetSource, readonly M4BudgetClass[]>> = {
   ordinary_command: ['public_command'],
   combat_command: ['combat', 'inherited_pipeline', 'politics_monthly', 'contract_monthly', 'captivity'],
   captivity_command: ['captivity'],
@@ -46,12 +46,16 @@ const SOURCE_CLASSES: Readonly<Record<M4BudgetSource, readonly M4BudgetClass[]>>
   migration: ['migration'],
 };
 
+export function isM4BudgetClassAllowedForSource(source: M4BudgetSource, budgetClass: M4BudgetClass): boolean {
+  return M4_BUDGET_SOURCE_CLASSES[source].includes(budgetClass);
+}
+
 function isBudgetClass(value: unknown): value is M4BudgetClass {
   return typeof value === 'string' && Object.hasOwn(CLASS_CAPS, value);
 }
 
 function isBudgetSource(value: unknown): value is M4BudgetSource {
-  return typeof value === 'string' && Object.hasOwn(SOURCE_CLASSES, value);
+  return typeof value === 'string' && Object.hasOwn(M4_BUDGET_SOURCE_CLASSES, value);
 }
 
 function reject(code: M4BudgetFailure): M4BudgetResult {
@@ -88,7 +92,7 @@ export function checkM4EventBudget(input: {
     if (emission === null || typeof emission !== 'object'
       || !isBudgetClass(budgetClass)
       || !isBudgetSource(source)
-      || !SOURCE_CLASSES[source].includes(budgetClass)) {
+      || !isM4BudgetClassAllowedForSource(source, budgetClass)) {
       return reject('MONTH_EVENT_BUDGET_EXCEEDED');
     }
     if (source === 'initialization' || source === 'migration') {

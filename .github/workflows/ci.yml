@@ -28,3 +28,5 @@ jobs:
       - run: npm run smoke:headless
       - name: Browser smoke (installed Chrome)
         run: npm run smoke:browser
+      - name: M4 browser smoke
+        run: npm run smoke:m4

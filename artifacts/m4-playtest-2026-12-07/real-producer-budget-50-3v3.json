@@ -1,0 +1,26 @@
+{
+  "method": "50 deterministic seeds; createM4World, advance once, stage a valid 3v3 roster at one arena province, execute combat through M4EngineService, reload through IndexedDB/archive validation, then advance and reload again",
+  "seedPrefix": "m4-real-producer-budget-6ec98d9-",
+  "runs": 50,
+  "aggregate": {
+    "captures": 52,
+    "injuryRecoveries": 191,
+    "escapeResults": 52
+  },
+  "observedMaxima": {
+    "combatMonthEvents": 33,
+    "combatMonthMaxByBudgetClass": {
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "combat": 16
+    },
+    "followingMonthEvents": 23,
+    "followingMonthMaxByBudgetClass": {
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "captivity": 2,
+      "health_monthly": 4
+    }
+  },
+  "interpretation": "Empirical staged-producer sample only; it does not prove the 1169 monthly envelope or natural fresh-world 3v3 formation."
+}

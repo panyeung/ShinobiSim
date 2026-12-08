@@ -1,5 +1,7 @@
 # M3 integration implementation plan
 
+Status: **Archived completed plan; M3 is accepted.** The unchecked boxes preserve the original task plan and are not current work status. See `docs/M3_TEST_PLAN.md` for evidence and accepted gaps.
+
 > **For agentic workers:** Follow the current `docs/M3_TEST_PLAN.md` work-package ownership and use test-first changes. The Codex lead owns integration; independent QA does not edit implementation.
 
 **Goal:** Run the frozen M3 command and monthly contracts through the normal worker and application entry, then verify the approved play loop in a real browser.

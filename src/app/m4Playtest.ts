@@ -334,7 +334,7 @@ export function mountM4Playtest(
   };
   const render = (): void => {
     summary.replaceChildren();
-    summary.append(node('h2', 'World'), node('p', `World ${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
+    summary.append(node('h2', 'World'), node('p', `${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
     roster.replaceChildren(node('h2', 'Roster and health'));
     const table = node('table');
     table.tabIndex = 0;

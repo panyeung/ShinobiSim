@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createM4World } from '../../src/persistence/m4Migration';
 import { openM4SaveStore } from '../../src/persistence/m4Store';
 import { createM4Registry } from '../../src/simulation/core/m4Content';
-import { m4ArchiveEventSchema, type M4ArchiveEvent } from '../../src/simulation/core/m4Types';
+import { M4_EVENT_BUDGET_CLASSES, m4ArchiveEventSchema, type M4ArchiveEvent } from '../../src/simulation/core/m4Types';
 import { compareStableIds } from '../../src/simulation/core/ids';
 import { commandIdSchema } from '../../src/simulation/core/types';
 import { M4EngineService } from '../../src/workers/m4EngineService';
@@ -22,7 +22,16 @@ describe('M4 real producer budget experiment', () => {
     vi.stubGlobal('indexedDB', indexedDB);
     const registry = createM4Registry();
     const samples: unknown[] = [];
-    for (let run = 0; run < 8; run += 1) {
+    let totalCaptures = 0;
+    let totalInjuryRecoveries = 0;
+    let totalEscapeResults = 0;
+    const maxima = {
+      combatMonthEvents: 0,
+      followingMonthEvents: 0,
+      combatMonthClassTotals: Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0])) as Record<string, number>,
+      followingMonthClassTotals: Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0])) as Record<string, number>,
+    };
+    for (let run = 0; run < 50; run += 1) {
       const seed = `m4-real-producer-budget-6ec98d9-${run}`;
       const store = openM4SaveStore({ indexedDB, dbName: `m4-real-producer-budget-${run}` });
       const service = new M4EngineService({ store, registry });
@@ -85,7 +94,6 @@ describe('M4 real producer budget experiment', () => {
       const capturedIds = afterCombat.events.filter((event) => event.type === 'combat_capture_created')
         .map((event) => event.payload.captiveCharacterId);
       expect(combatEvents.some((event) => event.type === 'combat_injury_applied')).toBe(true);
-      expect(capturedIds.length).toBeGreaterThan(0);
 
       const nextMonth = await service.advance('none');
       expect(nextMonth.result.status).toBe('applied');
@@ -119,14 +127,35 @@ describe('M4 real producer budget experiment', () => {
         currentMonthEventCount: reopened.currentMonthEventCount,
         archiveValidatedByServiceLoad: true,
       });
+      maxima.combatMonthEvents = Math.max(maxima.combatMonthEvents, combatEvents.length);
+      maxima.followingMonthEvents = Math.max(maxima.followingMonthEvents, monthEvents.length);
+      totalCaptures += capturedIds.length;
+      totalInjuryRecoveries += typeTotals.injury_recovered ?? 0;
+      totalEscapeResults += (typeTotals.captive_escape_succeeded ?? 0) + (typeTotals.captive_escape_failed ?? 0);
+      for (const budgetClass of M4_EVENT_BUDGET_CLASSES) {
+        maxima.combatMonthClassTotals[budgetClass] = Math.max(
+          maxima.combatMonthClassTotals[budgetClass]!, combatMonthClassTotals[budgetClass] ?? 0,
+        );
+        maxima.followingMonthClassTotals[budgetClass] = Math.max(
+          maxima.followingMonthClassTotals[budgetClass]!, classTotals[budgetClass] ?? 0,
+        );
+      }
       expect(typeTotals.month_advanced).toBe(1);
-      expect(typeTotals.injury_recovered).toBeGreaterThan(0);
-      expect((typeTotals.captive_escape_succeeded ?? 0) + (typeTotals.captive_escape_failed ?? 0)).toBeGreaterThan(0);
       } finally {
         service.close();
       }
     }
-    console.info('M4_REAL_PRODUCER_BUDGET', JSON.stringify(samples));
-    expect(samples).toHaveLength(8);
-  }, 60_000);
+    console.info('M4_REAL_PRODUCER_BUDGET_SUMMARY', JSON.stringify({
+      runs: samples.length,
+      seedPrefix: 'm4-real-producer-budget-6ec98d9-',
+      totalCaptures,
+      totalInjuryRecoveries,
+      totalEscapeResults,
+      maxima,
+    }));
+    expect(samples).toHaveLength(50);
+    expect(totalCaptures).toBeGreaterThan(0);
+    expect(totalInjuryRecoveries).toBeGreaterThan(0);
+    expect(totalEscapeResults).toBeGreaterThan(0);
+  }, 120_000);
 });

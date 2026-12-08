@@ -23,7 +23,7 @@
     "baseline:m2": "tsx tools/m2-performance-baseline.ts",
     "report:m1:npc": "tsx tools/m1-npc-distribution.ts",
     "docs:check": "tsx tools/check-docs.ts",
-    "check": "npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless"
+    "check": "npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",

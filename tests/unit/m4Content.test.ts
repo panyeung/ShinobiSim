@@ -388,7 +388,7 @@ describe('M4 techniques and NPC strategy', () => {
     expect(() => content.strategy('shinobi-m4:strategy-missing')).toThrow(/unknown m4 strategy/i);
   });
 
-  it('accepts a counter relationship when both techniques resolve', () => {
+  it('rejects a valid counter relationship until the resolver can execute counters', () => {
     const withCounter = replaceDefinition(
       packWithExtraDefinition(M4_CONTENT_PACK, {
         id: 'shinobi-m4:technique-basic-block',
@@ -402,7 +402,7 @@ describe('M4 techniques and NPC strategy', () => {
           hitModifierBP: 0,
           damageType: 'blunt',
           injuryArea: 'arm',
-          targetRuleId: 'self',
+          targetRuleId: 'hostile_living',
           counterTechniqueIds: [BASIC_STRIKE_ID],
         },
       }),
@@ -416,9 +416,38 @@ describe('M4 techniques and NPC strategy', () => {
       }),
     );
 
-    const content = boundContent(withCounter);
-    expect(content.techniques().find(({ techniqueId }) => techniqueId === BASIC_STRIKE_ID)
-      ?.counterTechniqueIds).toEqual(['shinobi-m4:technique-basic-block']);
+    expect(() => boundContent(withCounter)).toThrow(/unsupported counters/i);
+  });
+
+  it('rejects well-formed technique metadata that the resolver does not execute', () => {
+    const unsupported = [
+      { targetRuleId: 'ally_incapacitated' },
+      { targetRuleId: 'self' },
+      { targetRuleId: 'none' },
+      { damageType: 'cutting' },
+      { damageType: 'piercing' },
+      { counterTechniqueIds: [BASIC_STRIKE_ID] },
+    ] as const;
+
+    const expectUnsupported = (patch: (typeof unsupported)[number]) => {
+      const pack = replaceDefinitionData(M4_CONTENT_PACK, BASIC_STRIKE_ID, (data) => ({
+        ...(data as Record<string, JsonValue>),
+        ...patch,
+      }) as JsonValue);
+      expect(() => boundContent(pack)).toThrow(/unsupported/i);
+    };
+    for (const patch of unsupported) expectUnsupported(patch);
+    fc.assert(fc.property(fc.constantFrom(...unsupported), expectUnsupported), { numRuns: 30 });
+  });
+
+  it('accepts the implemented incapacitated-hostile target rule', () => {
+    const pack = replaceDefinitionData(M4_CONTENT_PACK, BASIC_STRIKE_ID, (data) => ({
+      ...(data as Record<string, JsonValue>),
+      targetRuleId: 'hostile_incapacitated',
+    }) as JsonValue);
+
+    expect(boundContent(pack).techniques().find(({ techniqueId }) => techniqueId === BASIC_STRIKE_ID)
+      ?.targetRuleId).toBe('hostile_incapacitated');
   });
 
   it('rejects malformed techniques, unresolved references and malformed strategies', () => {

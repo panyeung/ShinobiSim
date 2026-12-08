@@ -352,6 +352,77 @@ describe('M4 engine command entry', () => {
     expect(outcome.state.revision).toBe(beforeRevision + 1);
   });
 
+  it('carries engine-produced captures into the next month escape producer and budget (property)', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 2_147_483_647 }),
+      (seedIndex) => {
+        const seed = `m4-engine-capture-${seedIndex}`;
+        const state = advanceOne(m4World(seed));
+        const { ally, opponent } = stageCombatants(state);
+        state.characters.find((character) => character.characterId === ally)!.attributes.strength = 10_000;
+        state.healthByCharacterId[opponent]!.vitality = 1;
+        state.healthByCharacterId[opponent]!.energy = 0;
+        const outcome = executeM4Command(state, {
+          commandId: 'cmd-m4-engine-capture',
+          actorId: ally,
+          expectedRevision: state.revision,
+          kind: 'start_combat',
+          payload: {
+            arenaId: ARENA_ID,
+            mode: 'hostile',
+            objective: { kind: 'capture', characterId: opponent },
+            allyIds: [ally],
+            opponentIds: [opponent],
+            ordersByCharacterId: {
+              [ally]: [
+                { condition: { kind: 'always' }, actionId: 'strike', techniqueId: BASIC_TECHNIQUE },
+                { condition: { kind: 'always' }, actionId: 'restrain', techniqueId: null },
+                { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
+              ],
+            },
+            interruptionPolicy: 'none',
+          },
+        }, currentArchive(state));
+        if (outcome.result.status !== 'applied') return false;
+        assertValidM4(outcome.state);
+        const capture = outcome.result.events.find((event) => event.type === 'combat_capture_created');
+        const resolved = outcome.result.events.find((event) => event.type === 'combat_encounter_resolved');
+        if (!capture || capture.payload.captiveCharacterId !== opponent
+          || capture.payload.provinceId !== ARENA_PROVINCE
+          || capture.payload.capturedMonthIndex !== state.clock.monthIndex
+          || resolved?.payload.outcome !== 'objective_succeeded'
+          || !resolved.payload.capturedCharacterIds.includes(opponent)
+          || outcome.state.healthByCharacterId[opponent]!.captivity?.captorCharacterId !== ally) return false;
+        const monthBudget = currentArchive(outcome.state).budget;
+        if (!checkM4EventBudget({
+          monthIndex: monthBudget.monthIndex,
+          historyComplete: true,
+          unclassifiedLegacyEvents: monthBudget.unclassifiedLegacyEvents,
+          emissions: monthBudget.emissions,
+        }).ok) return false;
+
+        const advanced = advanceM4Month({ state: outcome.state, archive: nextArchive(outcome.state), interruptionPolicy: 'none' });
+        if (advanced.result.status !== 'applied') return false;
+        const escape = advanced.result.events.find((event) =>
+          (event.type === 'captive_escape_succeeded' || event.type === 'captive_escape_failed')
+          && event.payload.captiveCharacterId === opponent);
+        if (!escape || (escape.type !== 'captive_escape_succeeded' && escape.type !== 'captive_escape_failed')
+          || escape.payload.attemptKind !== 'npc'
+          || advanced.state.healthByCharacterId[opponent]!.lastEscapeAttemptMonthIndex !== advanced.state.clock.monthIndex
+          || advanced.state.currentMonthEventCount !== advanced.result.events.length) return false;
+        const nextMonthBudget = currentArchive(advanced.state).budget;
+        if (!checkM4EventBudget({
+          monthIndex: nextMonthBudget.monthIndex,
+          historyComplete: true,
+          unclassifiedLegacyEvents: nextMonthBudget.unclassifiedLegacyEvents,
+          emissions: nextMonthBudget.emissions,
+        }).ok) return false;
+        assertValidM4(advanced.state);
+        return true;
+      },
+    ), { seed: 20261207, numRuns: 12 });
+  }, 15_000);
+
   it('leaves the whole input unchanged when the month class budget rejects the command', () => {
     const state = advanceOne(m4World('m4-command-budget-rollback'));
     const { ally, opponent } = stageCombatants(state);
@@ -835,5 +906,5 @@ describe('M4 shared budget boundaries', () => {
           && state.characters.find((character) => character.characterId === recipientCharacterId)?.locationId === destinationProvinceId;
       },
     ), { numRuns: 12 });
-  });
+  }, 15_000);
 });

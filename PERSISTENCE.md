@@ -1,8 +1,8 @@
 # Persistence and alternate timelines
-Local IndexedDB primary. Store world metadata, active state, historical archive, snapshots, command journal, content manifest and branch metadata. Browser storage may be evicted; request persistent storage where supported and provide portable backups. No guarantee of permanent browser storage.
+Local IndexedDB is primary. Store world metadata, active state, historical archive, snapshots, command-idempotency records, content manifest and branch metadata. The current command log supports idempotency; it is not a replayable command journal. Browser storage may be evicted; request persistent storage where supported and provide portable backups. No guarantee of permanent browser storage.
 
 ## Commit protocol
-Validate command and expected revision; write state/events/journal/checksum in one transaction; update head only on success. Keep previous valid recovery checkpoint. On startup validate schema, checksum and references; offer recovery without overwriting damaged source. One writer per timeline. Autosave at committed boundaries; manual export available.
+Validate command and expected revision; write state/events/idempotency record/checksum in one transaction; update head only on success. Keep previous valid recovery checkpoint. On startup validate schema, checksum and references; offer recovery without overwriting damaged source. One writer per timeline. Autosave at committed boundaries; manual export available.
 
 ## Archive
 M0/M1 currently use a portable JSON envelope with format/hash/engine versions,
@@ -12,7 +12,7 @@ unknown engine/schema tuple is reported as incompatible before current-state
 parsing. Unsupported archives do not receive M0 migration controls.
 
 ## History and branching
-Periodic snapshots (proposed every ten years) plus major generational/era checkpoints. Snapshot retention configurable. Branch from recoverable revision, share immutable ancestor records and copy-on-write subsequent state. Original branch never changes. Replay between snapshots only with compatible rules and complete command journal. Historical encyclopedia alone is insufficient for playable reconstruction. Store lineage and fork revision. Export full world, single branch or scenario with required dependencies.
+Periodic snapshots (proposed every ten years) plus major generational/era checkpoints. Snapshot retention configurable. Branching and replay are future capabilities: they require compatible rules and a complete replay log, which the current idempotency record does not provide. Historical encyclopedia alone is insufficient for playable reconstruction. Store lineage and fork revision. Export full world, single branch or scenario with required dependencies.
 
 ## Staging
 M0 storage uses IndexedDB version 1. M1 upgrades to version 2 by adding only

@@ -7,6 +7,8 @@ import {
   M4_MAX_COMBAT_COMMAND_EVENTS,
   M4_MAX_ORDINARY_COMMAND_EVENTS,
   M4_PUBLIC_COMMAND_EXECUTION_CAP,
+  isM4BudgetClassAllowedForSource,
+  type M4BudgetSource,
 } from '../simulation/core/m4Budget';
 import {
   M3_MAX_MIGRATION_EVENTS,
@@ -688,8 +690,16 @@ function requireMonthlyBudgetCaps(events: readonly M4ArchiveEvent[]): void {
   }
 }
 
-function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[]): void {
-  const months = new Map<number, Map<string, { count: number; combat: boolean; advance: boolean; captivity: boolean }>>();
+function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[], marker: M4WorldUpgradedEvent): void {
+  const months = new Map<number, Map<string, {
+    count: number;
+    combat: boolean;
+    advance: boolean;
+    captivity: boolean;
+    m4Advance: boolean;
+    m4Classes: Set<M4BudgetClass>;
+  }>>();
+  const m4AdvanceByMonth = new Map<number, { executionId: string; settlementIds: Set<string> }>();
   for (const event of events) {
     const budgetClass = 'budgetClass' in event ? event.budgetClass as M4BudgetClass : null;
     if (budgetClass === 'initialization' && event.monthIndex !== 0) {
@@ -698,15 +708,33 @@ function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[]): void {
     const executionId = 'commandExecutionId' in event ? event.commandExecutionId : null;
     if (typeof executionId !== 'string') continue;
     const groups = months.get(event.monthIndex) ?? new Map();
-    const group = groups.get(executionId) ?? { count: 0, combat: false, advance: false, captivity: false };
+    const group = groups.get(executionId) ?? {
+      count: 0, combat: false, advance: false, captivity: false, m4Advance: false,
+      m4Classes: new Set<M4BudgetClass>(),
+    };
     group.count += 1;
     group.combat ||= budgetClass === 'combat';
-    group.advance ||= event.type === 'month_advanced'
-      || budgetClass === 'economy_monthly'
-      || budgetClass === 'health_monthly';
+    group.advance ||= event.type === 'month_advanced';
     group.captivity ||= budgetClass === 'captivity';
+    if (event.sequence > marker.sequence && 'eventFormatVersion' in event
+      && event.eventFormatVersion === 4 && budgetClass !== null) {
+      group.m4Classes.add(budgetClass);
+      group.m4Advance ||= event.type === 'month_advanced';
+    }
     groups.set(executionId, group);
     months.set(event.monthIndex, groups);
+
+    if (event.sequence > marker.sequence && event.monthIndex > marker.monthIndex) {
+      if (event.type === 'month_advanced') {
+        if (m4AdvanceByMonth.has(event.monthIndex)) {
+          throw invalidState(`M4 month ${event.monthIndex} has more than one month_advanced event`);
+        }
+        m4AdvanceByMonth.set(event.monthIndex, { executionId, settlementIds: new Set() });
+      } else if (event.type === 'settlement_month_settled') {
+        const advance = m4AdvanceByMonth.get(event.monthIndex);
+        if (advance && advance.executionId === executionId) advance.settlementIds.add(event.payload.settlementId);
+      }
+    }
   }
   for (const [monthIndex, groups] of months) {
     if (groups.size > 64) {
@@ -718,6 +746,16 @@ function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[]): void {
       throw invalidState(`M4 month ${monthIndex} has ${nonAdvanceCount} non-advance command execution IDs; the cap is ${nonAdvanceCap}`);
     }
     for (const [executionId, group] of groups) {
+      if (group.m4Classes.size > 0) {
+        const source: M4BudgetSource | null = group.m4Advance ? 'advance'
+          : group.m4Classes.has('combat') ? 'combat_command'
+            : group.m4Classes.has('captivity') ? 'captivity_command'
+              : group.m4Classes.has('public_command') ? 'ordinary_command' : null;
+        if (source === null || [...group.m4Classes].some((budgetClass) =>
+          !isM4BudgetClassAllowedForSource(source, budgetClass))) {
+          throw invalidState(`M4 command ${executionId} mixes event classes from different execution sources`);
+        }
+      }
       const cap = group.combat ? M4_MAX_COMBAT_COMMAND_EVENTS
         : group.advance ? Number.MAX_SAFE_INTEGER
           : group.captivity ? 1
@@ -725,6 +763,15 @@ function requireExecutionBudgetCaps(events: readonly M4ArchiveEvent[]): void {
       if (group.count > cap) {
         throw invalidState(`M4 command ${executionId} has ${group.count} events; the execution cap is ${cap}`);
       }
+    }
+  }
+  const lastM4Month = Math.max(marker.monthIndex, ...events
+    .filter((event) => event.sequence > marker.sequence)
+    .map((event) => event.monthIndex));
+  for (let monthIndex = marker.monthIndex + 1; monthIndex <= lastM4Month; monthIndex += 1) {
+    const advance = m4AdvanceByMonth.get(monthIndex);
+    if (!advance || advance.settlementIds.size !== 6) {
+      throw invalidState(`M4 month ${monthIndex} must contain one advance and six distinct settlement events`);
     }
   }
 }
@@ -850,7 +897,7 @@ export function validateM4PortableHistoryV3(
   }
   const { events, marker } = parseM4HistoryEvents(structure);
   requireMonthlyBudgetCaps(events);
-  requireExecutionBudgetCaps(events);
+  requireExecutionBudgetCaps(events, marker);
   if (options.header) {
     requireHeaderHistoryMatch(options.header, structure, marker);
     requireHeaderHistoryCounters(options.header, events);

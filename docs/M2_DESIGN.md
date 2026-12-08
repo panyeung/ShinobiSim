@@ -152,4 +152,4 @@ The project already uses Zod, deterministic RNG, stable IDs, canonical hashes, I
 
 ## Acceptance boundary
 
-M2 acceptance conditions were satisfied and the director accepted the playable observer-mode handoff on 2026-12-01. PR #1 merged to `main` as `4641804`. Mobile, non-Chromium, offline-after-caching and screen-reader support remain disclosed gaps inherited from M1 and were not verified for M2. M3 is the next stage; its work awaits authorization.
+M2 acceptance conditions were satisfied and the director accepted the playable observer-mode handoff on 2026-12-01. PR #1 merged to `main` as `4641804`. Mobile, non-Chromium, offline-after-caching and screen-reader support remain disclosed gaps inherited from M1 and were not verified for M2. At this historical M2 handoff, M3 awaited authorization; M3 was later authorized and accepted as recorded in `docs/M3_TEST_PLAN.md`.

@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-07",
+  "scope": "single-event schema probe, not a portable archive or producer run",
+  "schema": "m4ArchiveEventSchema combat_round_resolved",
+  "search": {
+    "actionIds": ["guard", "strike"],
+    "actionCount": "1..6",
+    "causalRefCount": "0..64",
+    "participantIdLength": 64,
+    "commandExecutionIdLength": 160,
+    "monthIndex": 119987,
+    "sequence": 9007199254740991
+  },
+  "largestAcceptedCandidate": {
+    "canonicalUtf8Bytes": 4095,
+    "actionId": "guard",
+    "actions": 6,
+    "participants": 6,
+    "causalRefs": 44
+  },
+  "limitations": [
+    "The search did not enumerate every M4 event variant or action combination.",
+    "The event passed the event schema only; its references and encounter chronology were not validated in an archive.",
+    "This does not establish a maximum legal portable archive size or real producer reachability."
+  ]
+}

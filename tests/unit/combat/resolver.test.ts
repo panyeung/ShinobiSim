@@ -298,7 +298,7 @@ describe('combat resolver orders and action legality', () => {
     });
     const result = resolved(input);
     const first = roundActions(result, 1).find((action) => action.actorId === 'ally_a')!;
-    const baseDamage = 75 + Math.floor(5000 / 100) + Math.floor(calculateMasteryBP(1000) / 100);
+    const baseDamage = 200 + Math.floor(5000 / 100) + Math.floor(calculateMasteryBP(1000) / 100);
     expect(first.hit).toBe(true);
     expect(first.damage).toBe(baseDamage - 75);
     const second = roundActions(result, 2).find((action) => action.actorId === 'ally_a')!;
@@ -437,7 +437,7 @@ describe('combat resolver outcomes', () => {
       strategyIdByCharacterId: { ally_a: 'attack', enemy_a: 'hold' },
     }));
     expect(success.outcome).toBe('objective_succeeded');
-    expect(success.roundCount).toBe(6);
+    expect(success.roundCount).toBe(4);
 
     const failure = resolved(encounter({
       characters: [character('ally_a', { attributes: DULL, health: health({ vitality: 1 }) }), sharp('enemy_a')],
@@ -455,7 +455,7 @@ describe('combat resolver outcomes', () => {
       strategyIdByCharacterId: { enemy_a: 'hold' },
     }));
     expect(success.outcome).toBe('objective_succeeded');
-    expect(success.roundCount).toBe(7);
+    expect(success.roundCount).toBe(5);
 
     const deathFirst = resolved(encounter({
       objective: { kind: 'capture', characterId: 'enemy_a' },
@@ -584,20 +584,23 @@ describe('combat resolver damage, injuries and events', () => {
   it('applies the mastery conversion and damage bounds to strikes', () => {
     const unskilled = resolved(encounter({
       characters: [
-        character('ally_a', { attributes: { strength: 5000, agility: 10000, focus: 10000 }, skills: {} }),
+        character('ally_a', { attributes: { strength: 0, agility: 10000, focus: 10000 }, skills: {} }),
         character('enemy_a', { attributes: DULL }),
       ],
       strategyIdByCharacterId: { ally_a: 'attack', enemy_a: 'hold' },
     }));
     const skilled = resolved(encounter({
       characters: [
-        sharp('ally_a'),
+        character('ally_a', {
+          attributes: { strength: 0, agility: 10000, focus: 10000 },
+          skills: { skill_blade: { xp: 1000 } },
+        }),
         character('enemy_a', { attributes: DULL }),
       ],
       strategyIdByCharacterId: { ally_a: 'attack', enemy_a: 'hold' },
     }));
-    expect(roundActions(unskilled, 1)[0]!.damage).toBe(75 + 50 + 0);
-    expect(roundActions(skilled, 1)[0]!.damage).toBe(75 + 50 + 50);
+    expect(roundActions(unskilled, 1)[0]!.damage).toBe(200);
+    expect(roundActions(skilled, 1)[0]!.damage).toBe(250);
   });
 
   it('records one injury per character at the cumulative 250/500/750 level', () => {
@@ -606,7 +609,7 @@ describe('combat resolver damage, injuries and events', () => {
       strategyIdByCharacterId: { ally_a: 'attack', enemy_a: 'hold' },
     }));
     expect(level3.operations.injuries).toEqual([
-      { characterId: 'enemy_a', area: 'torso', level: 3, recoveryMonths: 8, cumulativeDamage: 1050 },
+      { characterId: 'enemy_a', area: 'torso', level: 3, recoveryMonths: 8, cumulativeDamage: 1_000 },
     ]);
 
     const level2 = resolved(encounter({
@@ -630,7 +633,7 @@ describe('combat resolver damage, injuries and events', () => {
       strategyIdByCharacterId: { ally_a: 'hold', enemy_a: 'attack' },
     }));
     expect(level1.operations.injuries).toEqual([
-      { characterId: 'ally_a', area: 'torso', level: 1, recoveryMonths: 2, cumulativeDamage: 350 },
+      { characterId: 'ally_a', area: 'torso', level: 2, recoveryMonths: 4, cumulativeDamage: 500 },
     ]);
   });
 
@@ -673,7 +676,7 @@ describe('combat resolver damage, injuries and events', () => {
         enemy_b: ATTACK,
       },
     }));
-    expect(result.operations.injuries[0]).toMatchObject({ characterId: 'ally_a', area: 'head', level: 1 });
+    expect(result.operations.injuries[0]).toMatchObject({ characterId: 'ally_a', area: 'head', level: 2 });
   });
 
   it('caps sparring injuries at level one and never kills or captures', () => {

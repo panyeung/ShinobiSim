@@ -527,8 +527,9 @@ mobile and non-Chromium browser coverage, offline reload after caching (no
 service worker exists), and manual accessibility acceptance. Performance
 measurements establish a baseline at the M1 roster/graph load; no target is
 claimed until measured. Multiple fixed seeds report distributions, not just
-one successful run. M1 passed; M2 has not started and requires separate
-director authorization.
+one successful run. At the M1 acceptance checkpoint, M1 had passed and M2
+had not started; M2 was later approved on 2026-11-29. Current stage status is
+recorded in `STATUS.md`.
 
 ## M1 acceptance points
 

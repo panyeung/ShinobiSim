@@ -690,7 +690,7 @@ function resolveCombatInternal(input: ResolveCombatInput): ResolveCombatResult {
         if (hit) {
           const mastery = calculateMasteryBP(actor.skills[plan.technique.skillId]?.xp ?? 0);
           damage = Math.min(250, Math.max(50,
-            75
+            200
             + Math.floor(effectiveAttribute(actor, 'strength') / 100)
             + Math.floor(mastery / 100)
             - (guarded ? GUARD_REDUCTION : 0)));

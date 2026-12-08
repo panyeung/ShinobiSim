@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 
@@ -139,6 +139,8 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
 }
 
 async function main(): Promise<void> {
+  const artifactDirectory = join(root, 'artifacts/m4-playtest-2026-12-07');
+  await mkdir(artifactDirectory, { recursive: true });
   const port = Number(process.env.SMOKE_PORT ?? await freePort());
   const url = `${baseUrl}:${port}/`;
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], {
@@ -149,9 +151,18 @@ async function main(): Promise<void> {
   const errors: string[] = [];
   try {
     await waitForPreview(url);
-    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+    browser = await chromium.launch({
+      executablePath: browserPath,
+      headless: process.env.M4_HEADLESS !== '0',
+      args: ['--disable-webgl'],
+    });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
+    const webglAvailable = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      return Boolean(canvas.getContext('webgl') || canvas.getContext('webgl2'));
+    });
+    assert(!webglAvailable, 'M4 smoke must exercise the UI without WebGL');
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text());
@@ -162,7 +173,7 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-create"]').click();
     await page.locator('[data-testid="m4-summary"]').getByText(/month 0.*revision 0/).waitFor();
     const initialSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const worldId = initialSummary.match(/World (world_[a-f0-9]+)/)?.[1];
+    const worldId = initialSummary.match(/(world_[a-f0-9]+)/)?.[1];
     assert(worldId, 'Created M4 world id was not visible');
     await page.locator('[data-testid="m4-travel-to-province"]').waitFor({ state: 'visible' });
     assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
@@ -229,7 +240,7 @@ async function main(): Promise<void> {
     assert(teams['m4-opponents']!.includes(recipientCharacterId),
       'Fresh duel must include the NPC who completed the travel contract');
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await writeFile(join(root, `artifacts/m4-playtest-2026-12-06/${worldId}-04-fresh-travel-mobile.png`),
+    await writeFile(join(artifactDirectory, `${worldId}-04-fresh-travel-mobile.png`),
       await page.screenshot({ fullPage: true }), { flag: 'wx' });
     await choose(page, 'm4-mode', 'hostile');
     assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
@@ -243,7 +254,7 @@ async function main(): Promise<void> {
     for (const field of ['Province', 'Vitality', 'Energy', 'Injuries']) {
       assert(freshRoster.includes(field), `Fresh roster should expose ${field}`);
     }
-    await writeFile(join(root, `artifacts/m4-playtest-2026-12-06/${worldId}-05-fresh-duel-mobile.png`),
+    await writeFile(join(artifactDirectory, `${worldId}-05-fresh-duel-mobile.png`),
       await page.screenshot({ fullPage: true }), { flag: 'wx' });
     console.log('M4 fresh create -> NPC contract travel -> duel PASS');
 
@@ -255,13 +266,74 @@ async function main(): Promise<void> {
     console.log('M4 create -> travel -> combat -> reload -> reopen PASS');
 
     await openM4Entry(page);
+    const naturalSquadSeed = `m4-natural-squad-ui-${Date.now()}`;
+    await page.locator('[data-testid="m4-seed"]').fill(naturalSquadSeed);
+    await page.locator('[data-testid="m4-create"]').click();
+    await page.locator('[data-testid="m4-summary"]').getByText(/month 0.*revision 0/).waitFor();
+    const naturalWorldSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
+    const naturalWorldId = naturalWorldSummary.match(/(world_[a-f0-9]+)/)?.[1];
+    assert(naturalWorldId, 'Natural squad world id was not visible');
+    const controlledRow = await page.getByTestId('m4-roster').locator('tbody tr').evaluateAll((elements) => {
+      const rows = elements as HTMLTableRowElement[];
+      const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('controlled'));
+      return row ? {
+        characterId: row.cells[0]?.textContent?.split(' ')[0] ?? '',
+        provinceId: row.cells[2]?.textContent?.trim() ?? '',
+      } : null;
+    });
+    assert(controlledRow?.characterId && controlledRow.provinceId, 'Natural squad world has no controlled province');
+    await choose(page, 'm4-travel-destination', controlledRow.provinceId);
+    for (let contract = 0; contract < 5; contract += 1) {
+      await page.locator('[data-testid="m4-travel-to-province"]').click();
+      await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '')
+        .startsWith('Travel contract posted'));
+      await page.waitForFunction(() => (document.querySelector('[data-testid="m4-travel-to-province"]') as HTMLButtonElement | null)?.disabled === false);
+    }
+    let naturalAllies = await page.getByTestId('m4-allies').locator('option').allTextContents();
+    for (let month = 0; month < 30 && naturalAllies.length < 4; month += 1) {
+      const before = await page.locator('[data-testid="m4-summary"]').textContent();
+      await page.locator('[data-testid="m4-advance"]').click();
+      await page.waitForFunction((previous) => document.querySelector('[data-testid="m4-summary"]')?.textContent !== previous,
+        before, { timeout: 30_000 });
+      assert(await page.locator('[data-testid="m4-status"]').getAttribute('data-tone') !== 'bad',
+        `Natural squad advance failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
+      naturalAllies = await page.getByTestId('m4-allies').locator('option').allTextContents();
+    }
+    assert(naturalAllies.length >= 4, 'Fresh-world route did not gather four available fighters at the controlled province');
+    const naturalAllyOptions = await page.getByTestId('m4-allies').locator('option').evaluateAll((options) => options.map((option) => ({
+      id: (option as HTMLOptionElement).value,
+      label: option.textContent ?? '',
+    })));
+    const otherAllies = naturalAllyOptions.filter((option) => option.id !== controlledRow.characterId);
+    assert(otherAllies.length >= 3, 'Fresh-world route has fewer than three additional eligible fighters');
+    const chosenAllies = [controlledRow.characterId, otherAllies[0]!.id];
+    const chosenOpponents = otherAllies.slice(1, 3).map((option) => option.id);
+    await choose(page, 'm4-allies', chosenAllies);
+    await choose(page, 'm4-opponents', chosenOpponents);
+    const selectedNaturalAllies = await page.getByTestId('m4-allies').locator('option:checked')
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    const selectedNaturalOpponents = await page.getByTestId('m4-opponents').locator('option:checked')
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    assert(!selectedNaturalAllies.some((characterId) => selectedNaturalOpponents.includes(characterId)),
+      'Natural squad UI must keep selected allies and opponents disjoint');
+    await choose(page, 'm4-mode', 'hostile');
+    assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
+      `Fresh-world squad is not available: ${await page.getByTestId('m4-combat-hint').textContent()}`);
+    await page.locator('[data-testid="m4-start-combat"]').click();
+    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    const naturalSquadScreenshot = join(artifactDirectory,
+      `${naturalWorldId}-${Date.now()}-fresh-squad-mobile.png`);
+    await writeFile(naturalSquadScreenshot, await page.screenshot({ fullPage: true }), { flag: 'wx' });
+    console.log(`M4 fresh create -> five travel contracts -> natural 2v2 squad PASS (${naturalSquadSeed})`);
+
+    await openM4Entry(page);
     await importFixture(page, await archiveFixture(`m4-browser-duel-${Date.now()}`, 1));
     console.log('M4 hostile duel UI PASS');
     await openM4Entry(page);
     await importFixture(page, await archiveFixture(`m4-browser-squad-${Date.now()}`, 3));
     console.log('M4 hostile squad UI PASS');
     assert(errors.length === 0, `Browser errors: ${errors.join(' | ')}`);
-    console.log('M4 browser smoke PASS (fresh contract-travel duel; staged portable duel/squad fixtures)');
+    console.log('M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures)');
     await context.close();
   } finally {
     await browser?.close();

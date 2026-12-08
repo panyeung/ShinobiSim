@@ -12,11 +12,6 @@ const registry = createM4Registry();
 const pack = m4Content(registry);
 const arena = pack.arena('shinobi-m4:arena-p1');
 const techniqueId = 'shinobi-m4:technique-basic-strike';
-const content: CombatContent = {
-  arenas: [arena],
-  techniques: pack.techniques(),
-  strategies: [pack.strategy('shinobi-m4:strategy-basic-aggressor')],
-};
 const strikeFirstCaptureRules: readonly CombatOrderRule[] = [
   { condition: { kind: 'always' }, actionId: 'strike', techniqueId },
   { condition: { kind: 'always' }, actionId: 'restrain', techniqueId: null },
@@ -38,15 +33,30 @@ const trialsPerSeedObjective = 250;
 const sampleCount = 10 * teamSizes.length * objectives.length * trialsPerSeedObjective;
 let outputPath: string | undefined;
 let captureOrder: 'strike-first' | 'restrain-first' = 'strike-first';
+let finishFirst = false;
+let seedOffset = 0;
 for (let index = 2; index < process.argv.length; index += 1) {
   const argument = process.argv[index];
   if (argument === '--output' && process.argv[index + 1]) outputPath = process.argv[++index];
   else if (argument === '--capture-order' && ['strike-first', 'restrain-first'].includes(process.argv[index + 1] ?? '')) {
     captureOrder = process.argv[++index] as typeof captureOrder;
-  } else throw new Error('Usage: npx tsx tools/m4-paired-balance-sample.mts [--capture-order strike-first|restrain-first] [--output path]');
+  } else if (argument === '--finish-first') finishFirst = true;
+  else if (argument === '--seed-offset' && process.argv[index + 1]) {
+    seedOffset = Number(process.argv[++index]);
+    if (!Number.isSafeInteger(seedOffset) || seedOffset < 0) throw new Error('--seed-offset must be a non-negative safe integer');
+  } else throw new Error('Usage: npx tsx tools/m4-paired-balance-sample.mts [--capture-order strike-first|restrain-first] [--finish-first] [--seed-offset N] [--output path]');
 }
 if (!outputPath) throw new Error('Pass --output with a new path; existing sample artifacts are never overwritten');
 const captureRules = captureOrder === 'strike-first' ? strikeFirstCaptureRules : restrainFirstCaptureRules;
+const basicStrategy = pack.strategy('shinobi-m4:strategy-basic-aggressor');
+const testedStrategy = finishFirst
+  ? { ...basicStrategy, rules: [{ condition: { kind: 'always' as const }, actionId: 'finish' as const, techniqueId: null }, ...basicStrategy.rules] }
+  : basicStrategy;
+const content: CombatContent = {
+  arenas: [arena],
+  techniques: pack.techniques(),
+  strategies: [testedStrategy],
+};
 
 function combatant(source: M4WorldState['characters'][number], id: string): CombatCharacter {
   return {
@@ -141,7 +151,7 @@ function runMatch(seed: string, low: readonly M4WorldState['characters'][number]
 
 const totals = new Map<string, { lowWins: number; highWins: number; objectiveSuccesses: number; objectiveFailures: number; stalemates: number; rounds: number; pairs: number; actionCounts: Record<string, number>; strikeAttempts: number; strikeHits: number; strikeDamage: number; damageToAllies: number; damageToOpponents: number; incapacitatedAllies: number; incapacitatedOpponents: number }>();
 const perSeed: Array<Record<string, unknown>> = [];
-for (let seedIndex = 0; seedIndex < 10; seedIndex += 1) {
+for (let seedIndex = seedOffset; seedIndex < seedOffset + 10; seedIndex += 1) {
   const state = createM4World({ seed: `m4-balanced-fixed-${seedIndex}`, registry });
   const ranked = state.characters.filter((character) => character.status === 'living').sort((left, right) => {
     const score = (character: typeof left) => character.attributes.strength + character.attributes.agility + character.attributes.focus;
@@ -221,6 +231,8 @@ assert.equal(Object.values(results).reduce((sum, row) => sum + row.matches, 0), 
 const output = {
   method: 'paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed; no tuning threshold',
   captureOrder,
+  finishFirst,
+  seedOffset,
   worldSeeds: 10,
   pairsPerSeedObjective: trialsPerSeedObjective,
   mirroredPairs: sampleCount,

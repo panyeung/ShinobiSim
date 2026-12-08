@@ -1,0 +1,2343 @@
+{
+  "method": "fresh createM4World; issue 12 public reach-province contracts to the controlled character province; advance 60 real M4 months; count living, idle, non-captive characters at that province",
+  "seeds": 1,
+  "contractsPerSeed": 12,
+  "months": 60,
+  "budgetEvidence": {
+    "checkedBudgetSnapshotCount": 61,
+    "uniqueSeedMonthCount": 61,
+    "method": "After setup, each monthly advance, and combat, rebuild archived M4 emissions and require checkM4EventBudget acceptance before recording a budget snapshot.",
+    "maxMonthlyEvents": 33,
+    "maxMonthlyExecutions": 12,
+    "maxByClass": {
+      "initialization": 6,
+      "migration": 1,
+      "inherited_pipeline": 12,
+      "economy_monthly": 6,
+      "contract_monthly": 23,
+      "politics_monthly": 0,
+      "public_command": 12,
+      "combat": 0,
+      "captivity": 0,
+      "health_monthly": 0
+    },
+    "peakBudgetSnapshots": [
+      {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 3,
+        "eventCount": 33,
+        "executionCount": 1,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 4,
+          "economy_monthly": 6,
+          "contract_monthly": 23,
+          "politics_monthly": 0,
+          "public_command": 0,
+          "combat": 0,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      }
+    ],
+    "perClassPeakExamples": {
+      "initialization": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 6
+      },
+      "migration": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 1
+      },
+      "inherited_pipeline": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 9,
+        "eventCount": 18,
+        "executionCount": 1,
+        "count": 12
+      },
+      "economy_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 17,
+        "executionCount": 1,
+        "count": 6
+      },
+      "contract_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 3,
+        "eventCount": 33,
+        "executionCount": 1,
+        "count": 23
+      },
+      "politics_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 0
+      },
+      "public_command": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 12
+      },
+      "combat": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 0
+      },
+      "captivity": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 0
+      },
+      "health_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 19,
+        "executionCount": 12,
+        "count": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "seed": "m4-natural-squad-0",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 12,
+      "recipients": 12,
+      "maxEligibleAtDestination": 4,
+      "maxLivingAtDestination": 6,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 0,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 19,
+          "executionCount": 12,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 12,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 1,
+            "economy_monthly": 6,
+            "contract_monthly": 10,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 2,
+          "eventCount": 9,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 3,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 3,
+          "eventCount": 33,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 4,
+            "economy_monthly": 6,
+            "contract_monthly": 23,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 4,
+          "eventCount": 13,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 5,
+            "economy_monthly": 6,
+            "contract_monthly": 2,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 5,
+          "eventCount": 15,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 7,
+            "economy_monthly": 6,
+            "contract_monthly": 2,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 6,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 9,
+            "economy_monthly": 6,
+            "contract_monthly": 2,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 7,
+          "eventCount": 19,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 2,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 8,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 9,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 10,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 11,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 12,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 13,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 14,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 15,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 16,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 17,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 18,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 19,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 20,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 21,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 22,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 23,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 24,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 25,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 26,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 27,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 28,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 29,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 30,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 31,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 32,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 33,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 34,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 35,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 36,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 37,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 38,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 39,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 40,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 41,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 42,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 43,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 44,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 45,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 46,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 47,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 48,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 49,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 50,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 51,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 52,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 53,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 54,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 55,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 56,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 57,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 58,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 59,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 60,
+          "eventCount": 18,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 12,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        },
+        {
+          "month": 2,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        },
+        {
+          "month": 3,
+          "living": 2,
+          "eligible": 2,
+          "active": 0,
+          "activeCharacters": []
+        },
+        {
+          "month": 4,
+          "living": 3,
+          "eligible": 2,
+          "active": 1,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 5,
+          "living": 4,
+          "eligible": 3,
+          "active": 1,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 6,
+          "living": 5,
+          "eligible": 3,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 7,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 8,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 9,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 10,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 11,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 12,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 13,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 14,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 15,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 16,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 17,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 18,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 19,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 20,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 21,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 22,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 23,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 24,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 25,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 26,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 27,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 28,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 29,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 30,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 31,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 32,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 33,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 34,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 35,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 36,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 37,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 38,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 39,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 40,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 41,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 42,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 43,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 44,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 45,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 46,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 47,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 48,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 49,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 50,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 51,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 52,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 53,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 54,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 55,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 56,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 57,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 58,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 59,
+          "living": 6,
+          "eligible": 4,
+          "active": 2,
+          "activeCharacters": [
+            {
+              "characterId": "character_0de5f61a3cb2",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_9b1fd8fd6592",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        },
+        {
+          "month": 60,
+          "living": 6,
+          "eligible": 3,
+          "active": 3,
+          "activeCharacters": [
+            {
+              "characterId": "character_bf44f6095d53",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_18f929d6c7a4",
+              "activityKind": "train",
+              "contractId": null
+            },
+            {
+              "characterId": "character_8a2bcebc8c19",
+              "activityKind": "train",
+              "contractId": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "anyNatural3v3Window": false
+}

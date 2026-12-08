@@ -12,7 +12,7 @@ const inventory: { file: string; bytes: number }[] = [];
 
 async function walk(directory: string): Promise<void> {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (['.git', 'node_modules', 'dist', 'artifacts'].includes(entry.name)) continue;
+    if (['.git', 'node_modules', 'dist'].includes(entry.name)) continue;
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) await walk(absolute);
     else if (/\.(md|mdc)$/i.test(entry.name)) {
@@ -22,17 +22,18 @@ async function walk(directory: string): Promise<void> {
 }
 
 await walk(root);
-inventory.sort((a, b) => a.file.localeCompare(b.file));
+inventory.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
+const validationInventory = inventory.filter(({ file }) => !file.startsWith('artifacts/'));
 
 const seenDocuments = new Map<string, string>();
-for (const { file } of inventory) {
+for (const { file } of validationInventory) {
   const digest = createHash('sha256').update(await readFile(path.join(root, file))).digest('hex');
   const prior = seenDocuments.get(digest);
   if (prior) failures.push(`${file}: duplicates ${prior}`);
   else seenDocuments.set(digest, file);
 }
 
-for (const { file } of inventory) {
+for (const { file } of validationInventory) {
   const source = await readFile(path.join(root, file), 'utf8');
   for (const [, rawTarget] of source.matchAll(/!?(?:\[[^\]]*\])\(([^)]+)\)/g)) {
     const target = rawTarget.trim().split(/\s+/u, 1)[0]?.replaceAll('%20', ' ');
@@ -66,5 +67,5 @@ if (failures.length > 0) {
   process.stderr.write(`${failures.join('\n')}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`docs:check passed (${inventory.length} Markdown files, 31 decisions, local links, README scripts)\n`);
+  process.stdout.write(`docs:check passed (${validationInventory.length} Markdown files, 31 decisions, local links, README scripts)\n`);
 }

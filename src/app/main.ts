@@ -2,9 +2,8 @@ import './styles.css';
 
 import { createEngineClient } from '../workers/engineClient';
 import { createM3EngineClient, type M3EngineClient } from '../workers/m3EngineClient';
-import { createM4EngineClient, type M4EngineClient } from '../workers/m4EngineClient';
+import type { M4EngineClient } from '../workers/m4EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
-import { mountM4Playtest } from './m4Playtest';
 import type { M4WorldState } from '../simulation/core/m4State';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
@@ -36,8 +35,8 @@ function getM3Client(): M3EngineClient {
   return m3Client;
 }
 
-function getM4Client(): M4EngineClient {
-  m4Client ??= createM4EngineClient();
+async function getM4Client(): Promise<M4EngineClient> {
+  m4Client ??= (await import('../workers/m4EngineClient')).createM4EngineClient();
   return m4Client;
 }
 
@@ -212,12 +211,13 @@ function appendM4EntryControls(): void {
     setStatus('Opening M4…', 'idle');
     try {
       const state = await action();
+      const { mountM4Playtest } = await import('./m4Playtest');
       lastM4WorldId = state.worldId;
       window.localStorage.setItem('shinobi:m4-world', lastM4WorldId);
       mode = 'm4';
       disposeApp();
       root.replaceChildren();
-      disposeM4View = mountM4Playtest(root, getM4Client(), state, () => {
+      disposeM4View = mountM4Playtest(root, await getM4Client(), state, () => {
         disposeM4View();
         m4Client?.close();
         m4Client = null;
@@ -233,16 +233,16 @@ function appendM4EntryControls(): void {
     }
   };
 
-  createButton.addEventListener('click', () => void enterM4(() => getM4Client().create(seedInput.value)));
+  createButton.addEventListener('click', () => void enterM4(async () => (await getM4Client()).create(seedInput.value)));
   loadButton.addEventListener('click', () => void enterM4(() => {
     const worldId = worldInput.value.trim();
     if (!worldId) throw new Error('enter a saved M4 world id');
-    return getM4Client().load(worldId);
+    return getM4Client().then((client) => client.load(worldId));
   }));
   migrateButton.addEventListener('click', () => void enterM4(() => {
     const worldId = sourceInput.value.trim();
     if (!worldId) throw new Error('enter a stored M3 source world id');
-    return getM4Client().migrateStored(worldId);
+    return getM4Client().then((client) => client.migrateStored(worldId));
   }));
   root.append(section);
 }

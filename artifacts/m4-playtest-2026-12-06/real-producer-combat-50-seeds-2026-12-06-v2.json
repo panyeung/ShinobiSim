@@ -1,0 +1,4530 @@
+{
+  "method": "fresh createM4World; issue 5 public reach-province contracts to the controlled character province; advance 1 real M4 months; count living, idle, non-captive characters at that province",
+  "seeds": 50,
+  "contractsPerSeed": 5,
+  "months": 1,
+  "budgetEvidence": {
+    "checkedBudgetSnapshotCount": 150,
+    "uniqueSeedMonthCount": 100,
+    "method": "After setup, each monthly advance, and combat, rebuild archived M4 emissions and require checkM4EventBudget acceptance before recording a budget snapshot.",
+    "maxMonthlyEvents": 34,
+    "maxMonthlyExecutions": 7,
+    "maxByClass": {
+      "initialization": 6,
+      "migration": 1,
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "contract_monthly": 0,
+      "politics_monthly": 0,
+      "public_command": 5,
+      "combat": 12,
+      "captivity": 0,
+      "health_monthly": 0
+    },
+    "peakBudgetSnapshots": [
+      {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-2",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-3",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-5",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-6",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-7",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-8",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-10",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-11",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-12",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-13",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-14",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-15",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-16",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-17",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-18",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-19",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-20",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-21",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-22",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-23",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-24",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-25",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-26",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-27",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-28",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-29",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-30",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-31",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-32",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-33",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-34",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-35",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-36",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-37",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-38",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-39",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-40",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-41",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-42",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-43",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-44",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-46",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-47",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-48",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      },
+      {
+        "seed": "m4-natural-squad-49",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      }
+    ],
+    "perClassPeakExamples": {
+      "initialization": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 6
+      },
+      "migration": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 1
+      },
+      "inherited_pipeline": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 17,
+        "executionCount": 1,
+        "count": 11
+      },
+      "economy_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 17,
+        "executionCount": 1,
+        "count": 6
+      },
+      "contract_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "politics_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "public_command": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 5
+      },
+      "combat": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "count": 12
+      },
+      "captivity": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "health_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "seed": "m4-natural-squad-0",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-1",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 11,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 33,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 11,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-2",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-3",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-4",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 11,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 33,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 11,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-5",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-6",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-7",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-8",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-9",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 11,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 33,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 11,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-10",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-11",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-12",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-13",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-14",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-15",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-16",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-17",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-18",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-19",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-20",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-21",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-22",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-23",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-24",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-25",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-26",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-27",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-28",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-29",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-30",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-31",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-32",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-33",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-34",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-35",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-36",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-37",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-38",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-39",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-40",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-41",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-42",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-43",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-44",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-45",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 11,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 33,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 11,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-46",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-47",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-48",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    },
+    {
+      "seed": "m4-natural-squad-49",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    }
+  ],
+  "anyNatural3v3Window": false
+}

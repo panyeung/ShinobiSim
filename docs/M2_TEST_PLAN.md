@@ -115,7 +115,7 @@ Every expectation below cites the corresponding approved M2 design section. Valu
 
 ## Required evidence packet
 
-The M2 handoff records the accepted design revision, exact commit, OS/CPU/memory/browser/Node/npm versions, exact gate commands, test totals, seeds, elapsed times, headless per-seed JSON, performance artifact, migration/source checksums, OpenCode2 self-check, independent Codex verdict, director play notes, known gaps, and proposed M3 scope. Every skipped check names why it was skipped. The director accepted M2 on 2026-12-01; M3 work awaits authorization.
+The M2 handoff records the accepted design revision, exact commit, OS/CPU/memory/browser/Node/npm versions, exact gate commands, test totals, seeds, elapsed times, headless per-seed JSON, performance artifact, migration/source checksums, OpenCode2 self-check, independent Codex verdict, director play notes, known gaps, and proposed M3 scope. Every skipped check names why it was skipped. The director accepted M2 on 2026-12-01; at that historical checkpoint M3 awaited authorization and was later authorized and accepted as recorded in `docs/M3_TEST_PLAN.md`.
 
 ### Versioned M2 rules content expected-red/green evidence (2026-11-30)
 

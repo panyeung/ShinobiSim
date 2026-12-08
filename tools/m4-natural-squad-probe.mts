@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 
 import { createM4World } from '../src/persistence/m4Migration';
 import { compareStableIds, deriveStableId } from '../src/simulation/core/ids';
-import { m4ArchiveEventSchema, type M4ArchiveEvent, type M4BudgetClass } from '../src/simulation/core/m4Types';
-import { createM4Registry } from '../src/simulation/core/m4Content';
+import { M4_EVENT_BUDGET_CLASSES, m4ArchiveEventSchema, type M4ArchiveEvent, type M4BudgetClass } from '../src/simulation/core/m4Types';
+import { M4_ARENA_PROVINCE_IDS, createM4Registry, m4Content } from '../src/simulation/core/m4Content';
 import type { M4WorldState } from '../src/simulation/core/m4State';
-import type { M4BudgetEmission, M4BudgetSource } from '../src/simulation/core/m4Budget';
+import { checkM4EventBudget, type M4BudgetEmission, type M4BudgetSource } from '../src/simulation/core/m4Budget';
 import { advanceM4Month, executeM4Command, type M4ArchiveBudgetContext } from '../src/simulation/core/engine';
 
 const registry = createM4Registry();
@@ -23,16 +23,24 @@ function positiveInteger(name: string, fallback: number): number {
   return value;
 }
 if (args.length % 2 !== 0 || args.some((arg, index) => index % 2 === 0
-  && !['--output', '--seeds', '--contracts', '--months'].includes(arg))) {
-  throw new Error('Usage: npx tsx tools/m4-natural-squad-probe.mts --output new-path.json [--seeds N --contracts N --months N]');
+  && !['--output', '--seeds', '--contracts', '--months', '--combat-encounter'].includes(arg))) {
+  throw new Error('Usage: npx tsx tools/m4-natural-squad-probe.mts --output new-path.json [--seeds N --contracts N --months N --combat-encounter 0|1]');
 }
 const outputPath = option('--output');
-if (!outputPath) throw new Error('Usage: npx tsx tools/m4-natural-squad-probe.mts --output new-path.json [--seeds N --contracts N --months N]');
+if (!outputPath) throw new Error('Usage: npx tsx tools/m4-natural-squad-probe.mts --output new-path.json [--seeds N --contracts N --months N --combat-encounter 0|1]');
 const seeds = positiveInteger('--seeds', 12);
 const contractsPerSeed = positiveInteger('--contracts', 5);
 const months = positiveInteger('--months', 30);
+const combatEncounter = option('--combat-encounter') ?? '0';
+if (combatEncounter !== '0' && combatEncounter !== '1') throw new Error('--combat-encounter must be 0 or 1');
 
 function contractIdOf(event: M4ArchiveEvent): string | null {
+  const participant = 'participants' in event
+    ? event.participants.find((candidate) => typeof candidate === 'object'
+      && candidate !== null && 'kind' in candidate && candidate.kind === 'contract') : undefined;
+  if (participant && typeof participant === 'object' && 'id' in participant && typeof participant.id === 'string') {
+    return participant.id;
+  }
   return 'contractId' in event.payload
     ? String(event.payload.contractId) : null;
 }
@@ -113,6 +121,25 @@ function nextArchive(state: M4WorldState): M4ArchiveBudgetContext {
   };
 }
 
+function monthlyBudgetProfile(state: M4WorldState) {
+  const { budget } = currentArchive(state);
+  const checked = checkM4EventBudget({
+    monthIndex: budget.monthIndex,
+    historyComplete: true,
+    unclassifiedLegacyEvents: budget.unclassifiedLegacyEvents,
+    emissions: budget.emissions,
+  });
+  assert.equal(checked.ok, true, `Month ${budget.monthIndex} failed the real producer budget guard: ${JSON.stringify(checked)}`);
+  const counts = Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0])) as Record<M4BudgetClass, number>;
+  for (const emission of budget.emissions) counts[emission.budgetClass] += 1;
+  return {
+    monthIndex: budget.monthIndex,
+    eventCount: budget.emissions.length + budget.unclassifiedLegacyEvents,
+    executionCount: new Set(budget.emissions.flatMap(({ commandExecutionId }) => commandExecutionId === null ? [] : [commandExecutionId])).size,
+    counts,
+  };
+}
+
 function runSeed(seedIndex: number) {
   let state = createM4World({ seed: `m4-natural-squad-${seedIndex}`, registry });
   const actorId = state.politics.controlledCharacterId;
@@ -148,6 +175,7 @@ function runSeed(seedIndex: number) {
     travelContractIds.push(created.payload.contractId);
   }
 
+  const budgetTimeline = [monthlyBudgetProfile(state)];
   let maxEligibleAtDestination = 0;
   let maxLivingAtDestination = 0;
   let firstSixMonth: number | null = null;
@@ -170,6 +198,7 @@ function runSeed(seedIndex: number) {
     const next = advanceM4Month({ state, archive: nextArchive(state), interruptionPolicy: 'none' });
     if (next.result.status !== 'applied') throw new Error(`Seed ${seedIndex} month ${index + 1} rejected: ${next.result.status === 'rejected' ? next.result.code : next.result.status}`);
     state = next.state;
+    budgetTimeline.push(monthlyBudgetProfile(state));
     const current = counts();
     maxEligibleAtDestination = Math.max(maxEligibleAtDestination, current.eligible);
     maxLivingAtDestination = Math.max(maxLivingAtDestination, current.living);
@@ -189,6 +218,74 @@ function runSeed(seedIndex: number) {
         }),
     });
   }
+  let combatEvents = 0;
+  if (combatEncounter === '1') {
+    const combatContent = m4Content(registry);
+    const officeProvinceId = combatContent.combatProvinceByOffice(office.officeId);
+    const arenaIndex = M4_ARENA_PROVINCE_IDS.indexOf(officeProvinceId as (typeof M4_ARENA_PROVINCE_IDS)[number]);
+    if (arenaIndex < 0) throw new Error(`Seed ${seedIndex} controlled office has no combat arena`);
+    const technique = combatContent.techniques()[0];
+    if (!technique) throw new Error('M4 content has no strike technique');
+    for (let index = 0; index < 5; index += 1) {
+      const commandId = deriveStableId('cmd', `m4-budget-combat-public|${seedIndex}|${index}`);
+      const result = executeM4Command(state, {
+        commandId,
+        actorId,
+        expectedRevision: state.revision,
+        kind: 'create_contract',
+        payload: {
+          actingCharacterId: actorId,
+          issuerAccountId: issuerAccount.accountId,
+          objective: { kind: 'reach_province', targetProvinceId: officeProvinceId! },
+          deadlineMonthIndex: state.clock.monthIndex + 12,
+          rewardResourceId: 'shinobi-m3:resource-currency',
+          rewardQuantity: 1,
+        },
+      }, currentArchive(state));
+      if (result.result.status !== 'applied') throw new Error(`Seed ${seedIndex} public command rejected: ${result.result.status}`);
+      state = result.state;
+    }
+    const allyId = state.politics.controlledCharacterId;
+    if (!allyId) throw new Error(`Seed ${seedIndex} has no controlled combatant`);
+    const opponent = state.characters.filter((character) => character.status === 'living'
+      && character.characterId !== allyId
+      && state.healthByCharacterId[character.characterId]?.vitality > 0
+      && state.healthByCharacterId[character.characterId]?.captivity === null)
+      .sort((left, right) => compareStableIds(left.characterId, right.characterId))[0];
+    if (!opponent) throw new Error(`Seed ${seedIndex} has no eligible combat opponent`);
+    const participantIds = new Set([allyId, opponent.characterId]);
+    state = {
+      ...state,
+      activities: state.activities.filter((activity) => !participantIds.has(activity.actorId)),
+      characters: state.characters.map((character) => participantIds.has(character.characterId)
+        ? { ...character, locationId: officeProvinceId!, activeActivityId: null }
+        : character),
+    };
+    const result = executeM4Command(state, {
+      commandId: deriveStableId('cmd', `m4-budget-combat-encounter|${seedIndex}`),
+      actorId: allyId,
+      expectedRevision: state.revision,
+      kind: 'start_combat',
+      payload: {
+        arenaId: `shinobi-m4:arena-p${arenaIndex + 1}`,
+        mode: 'hostile',
+        objective: { kind: 'defeat' },
+        allyIds: [allyId],
+        opponentIds: [opponent.characterId],
+        ordersByCharacterId: {
+          [allyId]: [
+            { condition: { kind: 'always' }, actionId: 'strike', techniqueId: technique.techniqueId },
+            { condition: { kind: 'always' }, actionId: 'guard', techniqueId: null },
+          ],
+        },
+        interruptionPolicy: 'none',
+      },
+    }, currentArchive(state));
+    if (result.result.status !== 'applied') throw new Error(`Seed ${seedIndex} combat rejected: ${result.result.status}`);
+    state = result.state;
+    combatEvents = result.result.events.length;
+    budgetTimeline.push(monthlyBudgetProfile(state));
+  }
   return {
     seed: state.seed,
     destinationProvinceId,
@@ -198,21 +295,51 @@ function runSeed(seedIndex: number) {
     maxEligibleAtDestination,
     maxLivingAtDestination,
     firstMonthWithSixEligible: firstSixMonth,
+    combatEvents,
+    budgetTimeline,
     timeline,
   };
 }
 
 const results = Array.from({ length: seeds }, (_, index) => runSeed(index));
 assert.equal(results.length, seeds);
+const budgetProfiles = results.flatMap(({ budgetTimeline }) => budgetTimeline);
+const budgetProfilesWithSeed = results.flatMap(({ seed, budgetTimeline }) => budgetTimeline.map((profile) => ({ seed, ...profile })));
+const uniqueSeedMonthCount = new Set(budgetProfilesWithSeed.map(({ seed, monthIndex }) => `${seed}:${monthIndex}`)).size;
+const maxMonthlyEvents = Math.max(...budgetProfiles.map(({ eventCount }) => eventCount));
+const maxMonthlyExecutions = Math.max(...budgetProfiles.map(({ executionCount }) => executionCount));
+const maxByClass = Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass,
+  Math.max(...budgetProfiles.map(({ counts }) => counts[budgetClass]))]));
 const output = {
   method: `fresh createM4World; issue ${contractsPerSeed} public reach-province contracts to the controlled character province; advance ${months} real M4 months; count living, idle, non-captive characters at that province`,
   seeds,
   contractsPerSeed,
   months,
+  budgetEvidence: {
+    checkedBudgetSnapshotCount: budgetProfiles.length,
+    uniqueSeedMonthCount,
+    method: 'After setup, each monthly advance, and combat, rebuild archived M4 emissions and require checkM4EventBudget acceptance before recording a budget snapshot.',
+    maxMonthlyEvents,
+    maxMonthlyExecutions,
+    maxByClass,
+    peakBudgetSnapshots: budgetProfilesWithSeed.filter(({ eventCount }) => eventCount === maxMonthlyEvents),
+    perClassPeakExamples: Object.fromEntries(M4_EVENT_BUDGET_CLASSES.map((budgetClass) => {
+      const example = budgetProfilesWithSeed.find(({ counts }) => counts[budgetClass] === maxByClass[budgetClass]);
+      return [budgetClass, example ? {
+        seed: example.seed,
+        monthIndex: example.monthIndex,
+        eventCount: example.eventCount,
+        executionCount: example.executionCount,
+        count: maxByClass[budgetClass],
+      } : null];
+    })),
+  },
   results,
   anyNatural3v3Window: results.some((result) => result.firstMonthWithSixEligible !== null),
 };
 const fd = openSync(outputPath, 'wx');
 try { writeFileSync(fd, `${JSON.stringify(output, null, 2)}\n`); } finally { closeSync(fd); }
 process.stdout.write(JSON.stringify({ outputPath, anyNatural3v3Window: output.anyNatural3v3Window,
+  budgetEvidence: { checkedBudgetSnapshotCount: output.budgetEvidence.checkedBudgetSnapshotCount,
+    uniqueSeedMonthCount, maxMonthlyEvents, maxMonthlyExecutions, maxByClass },
   seeds: results.map(({ seed, maxEligibleAtDestination, maxLivingAtDestination, firstMonthWithSixEligible }) => ({ seed, maxEligibleAtDestination, maxLivingAtDestination, firstMonthWithSixEligible })) }, null, 2) + '\n');

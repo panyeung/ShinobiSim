@@ -1,6 +1,6 @@
 # M1 Character Simulation Implementation Plan
 
-Status: **Completed; the director accepted M1 on 2026-11-29. See `docs/M1_TEST_PLAN.md` for QA evidence and accepted gaps.**
+Status: **Archived completed plan; the director accepted M1 on 2026-11-29.** The unchecked boxes preserve the original task plan and are not current work status. See `docs/M1_TEST_PLAN.md` for QA evidence and accepted gaps.
 
 > **For agentic workers:** Use the approved M1 contract and keep the test-first gate. Each task ends with its named tests and a reviewable commit.
 

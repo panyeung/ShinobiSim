@@ -320,18 +320,21 @@ export function m4Content(registry: ContentRegistry = createM4Registry()): M4Con
     .sort((left, right) => compareStableIds(left.techniqueId, right.techniqueId));
   if (techniques.length === 0) throw new Error('M4 content requires at least one technique');
   const techniqueById = new Map<string, M4Technique>();
+  // shortcut: target variants, non-blunt effects and counters lack resolver semantics; extend R2/R4 before accepting them.
   for (const technique of techniques) {
     if (techniqueById.has(technique.techniqueId)) {
       throw new Error(`Duplicate M4 technique: ${technique.techniqueId}`);
     }
-    techniqueById.set(technique.techniqueId, technique);
-  }
-  for (const technique of techniques) {
-    for (const counterId of technique.counterTechniqueIds) {
-      if (!techniqueById.has(counterId)) {
-        throw new Error(`M4 technique ${technique.techniqueId} counter ${counterId} does not resolve`);
-      }
+    if (technique.targetRuleId !== 'hostile_living' && technique.targetRuleId !== 'hostile_incapacitated') {
+      throw new Error(`M4 technique ${technique.techniqueId} uses an unsupported target rule`);
     }
+    if (technique.damageType !== 'blunt') {
+      throw new Error(`M4 technique ${technique.techniqueId} uses an unsupported damage type`);
+    }
+    if (technique.counterTechniqueIds.length > 0) {
+      throw new Error(`M4 technique ${technique.techniqueId} uses unsupported counters`);
+    }
+    techniqueById.set(technique.techniqueId, technique);
   }
   const frozenTechniques = deepFreeze(techniques) as readonly M4Technique[];
 

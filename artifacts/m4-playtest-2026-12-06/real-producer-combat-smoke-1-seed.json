@@ -1,0 +1,190 @@
+{
+  "method": "fresh createM4World; issue 5 public reach-province contracts to the controlled character province; advance 1 real M4 months; count living, idle, non-captive characters at that province",
+  "seeds": 1,
+  "contractsPerSeed": 5,
+  "months": 1,
+  "budgetEvidence": {
+    "checkedMonthCount": 3,
+    "method": "For every month, rebuild real M4 archive emissions and require checkM4EventBudget acceptance before recording producer/class counts.",
+    "maxMonthlyEvents": 34,
+    "maxMonthlyExecutions": 7,
+    "maxByClass": {
+      "initialization": 6,
+      "migration": 1,
+      "inherited_pipeline": 11,
+      "economy_monthly": 6,
+      "contract_monthly": 0,
+      "politics_monthly": 0,
+      "public_command": 5,
+      "combat": 12,
+      "captivity": 0,
+      "health_monthly": 0
+    },
+    "peakMonths": [
+      {
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "counts": {
+          "initialization": 0,
+          "migration": 0,
+          "inherited_pipeline": 11,
+          "economy_monthly": 6,
+          "contract_monthly": 0,
+          "politics_monthly": 0,
+          "public_command": 5,
+          "combat": 12,
+          "captivity": 0,
+          "health_monthly": 0
+        }
+      }
+    ],
+    "perClassPeakExamples": {
+      "initialization": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 6
+      },
+      "migration": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 1
+      },
+      "inherited_pipeline": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 17,
+        "executionCount": 1,
+        "count": 11
+      },
+      "economy_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 17,
+        "executionCount": 1,
+        "count": 6
+      },
+      "contract_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "politics_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "public_command": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 5
+      },
+      "combat": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 1,
+        "eventCount": 34,
+        "executionCount": 7,
+        "count": 12
+      },
+      "captivity": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      },
+      "health_monthly": {
+        "seed": "m4-natural-squad-0",
+        "monthIndex": 0,
+        "eventCount": 12,
+        "executionCount": 5,
+        "count": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "seed": "m4-natural-squad-0",
+      "destinationProvinceId": "shinobi-m1:location-hidden-leaf",
+      "postedContracts": 5,
+      "recipients": 0,
+      "maxEligibleAtDestination": 1,
+      "maxLivingAtDestination": 1,
+      "firstMonthWithSixEligible": null,
+      "combatEvents": 12,
+      "budgetTimeline": [
+        {
+          "monthIndex": 0,
+          "eventCount": 12,
+          "executionCount": 5,
+          "counts": {
+            "initialization": 6,
+            "migration": 1,
+            "inherited_pipeline": 0,
+            "economy_monthly": 0,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 17,
+          "executionCount": 1,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 0,
+            "combat": 0,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        },
+        {
+          "monthIndex": 1,
+          "eventCount": 34,
+          "executionCount": 7,
+          "counts": {
+            "initialization": 0,
+            "migration": 0,
+            "inherited_pipeline": 11,
+            "economy_monthly": 6,
+            "contract_monthly": 0,
+            "politics_monthly": 0,
+            "public_command": 5,
+            "combat": 12,
+            "captivity": 0,
+            "health_monthly": 0
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "month": 1,
+          "living": 1,
+          "eligible": 1,
+          "active": 0,
+          "activeCharacters": []
+        }
+      ]
+    }
+  ],
+  "anyNatural3v3Window": false
+}
