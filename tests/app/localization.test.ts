@@ -108,8 +108,20 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('World')).toBe('世界');
     expect(localizeUiText('Defeat opponents')).toBe('击败对手');
     expect(localizeUiText('Objective character')).toBe('目标角色');
+    expect(localizeUiText('Controlled character')).toBe('受控角色');
+    expect(localizeUiText('Delivery resource')).toBe('交付资源');
+    expect(localizeUiText('Delivery quantity')).toBe('交付数量');
+    expect(localizeUiText('Issuer account')).toBe('发布者账户');
+    expect(localizeUiText('Target province')).toBe('目标省份');
+    expect(localizeUiText('Escrow accounts')).toBe('托管账户');
+    expect(localizeUiText('Transfer')).toBe('转移');
+    expect(localizeUiText('Settlement shinobi-m3:settlement-s1 · population 42 · vacant office'))
+      .toBe('聚落 shinobi-m3:settlement-s1 · 人口 42 · 职位空缺');
     expect(localizeUiText('Unavailable: the controlled character is not a captive.'))
       .toBe('当前受控角色并非俘虏，无法尝试逃脱。');
+    expect(localizeUiText('Escape attempt rejected: NOT_CAPTIVE（NOT_CAPTIVE）'))
+      .toBe('逃脱尝试被拒绝：NOT_CAPTIVE（NOT_CAPTIVE）');
+    expect(localizeUiText('Captive release committed.')).toBe('俘虏已释放。');
   });
 
   it('localizes dynamic status while preserving stable IDs and event identifiers', () => {
