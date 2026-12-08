@@ -40,7 +40,7 @@ M4 必须运行全部 M0–M3 单元、集成、持久化和应用回归。M2/M3
 
 ## 发布门槛
 
-冻结 M4 状态 schema、命令、事件目录、权限/委托扩展、迁移格式和预算边界，并通过独立审查后才允许依赖这些契约的实现工作合入。M4 开发已授权；当前工作树已通过全量 Vitest、类型检查、lint、build、M0 headless smoke 和 headed Edge M4 smoke。M4 smoke 完成 fresh create→travel→duel、重载恢复、五份正常旅行合约后自然形成并提交的2v2，以及导入的duel/3v3。自动化、静态审查与人工试玩分别报告。总监接受前不标记 M4 完成或开始 M5。
+冻结 M4 状态 schema、命令、事件目录、权限/委托扩展、迁移格式和预算边界，并通过独立审查后才允许依赖这些契约的实现工作合入。M4 开发已授权；当前工作树已通过全量 Vitest、类型检查、lint、build、M0 headless smoke 和 headed Edge M4 smoke。M4 smoke 完成 fresh create→travel→duel、重载恢复、五份正常旅行合约后自然形成并提交的2v2，以及导入同省布阵存档后由 UI 配置并实际启动的duel/3v3。自动化、静态审查与人工试玩分别报告。总监接受前不标记 M4 完成或开始 M5。
 
 ## 规格边界检查
 
