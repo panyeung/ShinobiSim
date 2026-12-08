@@ -246,10 +246,40 @@ const results = Object.fromEntries([...totals].map(([key, stats]) => {
 assert.equal([...totals.values()].reduce((sum, stats) => sum + stats.pairs, 0), sampleCount);
 assert.equal(Object.values(results).reduce((sum, row) => sum + row.matches, 0), sampleCount * 2);
 
+const getStats = (size: number, objective: typeof objectives[number]) => totals.get(`${size}v${size}/${objective}`)!;
+const balanceGateChecks = captureOrder === 'strike-first' && !finishFirst ? [
+  ...teamSizes.flatMap((size) => objectives.map((objective) => {
+    const stats = getStats(size, objective);
+    return { name: `${size}v${size}/${objective} stalemate rate`, passed: stats.stalemates / (stats.pairs * 2) <= (size === 1 ? 0.55 : 0.75) };
+  })),
+  ...teamSizes.map((size) => {
+    const stats = getStats(size, 'capture');
+    return { name: `${size}v${size} capture success among decisions`, passed: stats.objectiveSuccesses / (stats.objectiveSuccesses + stats.objectiveFailures) >= 0.4 };
+  }),
+  ...teamSizes.map((size) => {
+    const stats = getStats(size, 'protect');
+    return { name: `${size}v${size} protect failure rate`, passed: stats.objectiveFailures / (stats.pairs * 2) <= 0.02 };
+  }),
+  ...teamSizes.map((size) => ({
+    name: `${size}v${size} injury events per match`,
+    passed: objectives.every((objective) => {
+      const stats = getStats(size, objective);
+      return stats.injuryEvents / (stats.pairs * 2) <= (size === 1 ? 2.25 : 5.25);
+    }),
+  })),
+  { name: 'non-finish death rate', passed: [...totals.values()].reduce((sum, stats) => sum + stats.deathEvents, 0) / (sampleCount * 2) <= 0.01 },
+  ...teamSizes.map((size) => {
+    const stats = getStats(size, 'escape');
+    return { name: `${size}v${size} valid escape success`, passed: stats.objectiveSuccesses / (stats.objectiveSuccesses + stats.objectiveFailures) >= 0.99 };
+  }),
+] : [];
+if (balanceGateChecks.length > 0) assert.ok(balanceGateChecks.every((check) => check.passed), `Balance gates failed: ${balanceGateChecks.filter((check) => !check.passed).map((check) => check.name).join(', ')}`);
+
 const output = {
-  method: 'paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed; no tuning threshold',
+  method: 'paired roster-side swap; fixed world seed, objective, policy, trial and combat RNG seed',
   captureOrder,
   finishFirst,
+  balanceGateChecks: balanceGateChecks.length > 0 ? balanceGateChecks : null,
   seedOffset,
   worldSeeds: 10,
   pairsPerSeedObjective: trialsPerSeedObjective,
