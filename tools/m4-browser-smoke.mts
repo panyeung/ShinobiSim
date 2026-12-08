@@ -309,6 +309,15 @@ async function main(): Promise<void> {
     for (const field of ['省份', '生命值', '精力', '伤势']) {
       assert(freshRoster.includes(field), `Fresh roster should expose ${field}`);
     }
+    const rosterTable = page.getByTestId('m4-roster').locator('table');
+    const rosterScroll = await rosterTable.evaluate((table) => {
+      const element = table as HTMLTableElement;
+      const maxScrollLeft = element.scrollWidth - element.clientWidth;
+      element.scrollLeft = maxScrollLeft;
+      return { maxScrollLeft, scrollLeft: element.scrollLeft };
+    });
+    assert(rosterScroll.maxScrollLeft > 0 && rosterScroll.scrollLeft === rosterScroll.maxScrollLeft,
+      'M4 roster must expose all health columns through horizontal scrolling on mobile');
     await writeFile(join(artifactDirectory, `${worldId}-05-fresh-duel-mobile.png`),
       await page.screenshot({ fullPage: true }), { flag: 'wx' });
     console.log('M4 fresh create -> NPC contract travel -> duel PASS');
