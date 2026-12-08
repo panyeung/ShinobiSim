@@ -122,6 +122,11 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('Escape attempt rejected: NOT_CAPTIVE（NOT_CAPTIVE）'))
       .toBe('逃脱尝试被拒绝：NOT_CAPTIVE（NOT_CAPTIVE）');
     expect(localizeUiText('Captive release committed.')).toBe('俘虏已释放。');
+    expect(localizeUiText('enter a saved M3 world id')).toBe('请输入已保存的 M3 世界 ID');
+    expect(localizeUiText('enter a saved M4 world id')).toBe('请输入已保存的 M4 世界 ID');
+    expect(localizeUiText('enter a stored M3 source world id')).toBe('请输入已存储的 M3 来源世界 ID');
+    expect(localizeUiText('M4 combat requires a controlled character')).toBe('M4 战斗需要先选择受控角色');
+    expect(localizeUiText('M4 captivity actions require a controlled character')).toBe('M4 俘虏操作需要先选择受控角色');
   });
 
   it('localizes dynamic status while preserving stable IDs and event identifiers', () => {
