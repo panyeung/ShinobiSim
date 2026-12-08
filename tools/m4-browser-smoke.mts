@@ -136,6 +136,12 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   }
   assert((await page.locator('[data-testid="m4-status"]').textContent())?.includes('已导入并验证便携存档'),
     `Portable import failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
+  const provinceLabels = ['隐叶村', '河畔渡口', '训练场', '第4省', '第5省', '第6省', '第7省', '第8省'];
+  const travelLabels = await page.getByTestId('m4-travel-destination').locator('option').allTextContents();
+  const arenaLabels = await page.getByTestId('m4-arena').locator('option').allTextContents();
+  assert(JSON.stringify(travelLabels) === JSON.stringify(provinceLabels), `Travel provinces are not localized: ${travelLabels.join(', ')}`);
+  assert(JSON.stringify(arenaLabels) === JSON.stringify(provinceLabels.map((label, index) => `竞技场 ${index + 1} · ${label}`)),
+    `Arena provinces are not localized: ${arenaLabels.join(', ')}`);
   const chineseCombatOptions = [
     ['m4-mode', ['切磋', '敌对']],
     ['m4-objective', ['击败对手', '与队友一同逃脱', '俘获对手', '保护队友']],
