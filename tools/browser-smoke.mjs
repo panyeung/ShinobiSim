@@ -778,7 +778,7 @@ async function main() {
     await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已保存修订版 0'));
     await page.fill('[data-testid="months"]', '3');
     await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。点击“继续”恢复。'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已暂停（焦点角色死亡）：已完成 1/3 个月。点击“继续”恢复。'));
     assert(await page.isEnabled('[data-testid="resume"]'), 'focused-death pause did not expose Resume');
     assert(await page.isDisabled('[data-testid="advance"]'), 'new advance was enabled during a paused request');
     assert(await text(page, '[data-testid="summary-revision"]') === '1', 'focused-death pause did not durably commit exactly one month');
