@@ -71,6 +71,13 @@ header h1 {
   font: inherit;
 }
 
+.import-picker > span:last-of-type {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;

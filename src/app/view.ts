@@ -36,9 +36,11 @@ const TEMPLATE = `
       <button data-action="cancel" data-testid="cancel">Cancel</button>
       <button data-action="save" data-testid="save">Save</button>
       <button data-action="export" data-testid="export">Export</button>
-      <label class="seed-field">Import
-        <input id="import" data-testid="import" type="file" accept="application/json,.json" />
-      </label>
+      <div class="seed-field import-picker"><span>Import</span>
+        <button id="choose-import" data-testid="choose-import" type="button">Choose save file</button>
+        <span id="import-file-name" data-testid="import-file-name">No file chosen</span>
+        <input id="import" data-testid="import" type="file" accept="application/json,.json" hidden />
+      </div>
       <button data-action="migrate-import" data-testid="migrate-import" hidden>Migrate imported archive</button>
     </div>
     <p class="status" data-testid="status" data-tone="idle" role="status" aria-live="polite"></p>
@@ -265,6 +267,7 @@ export function mountDiagnosticApp(
   const onImport = (): void => {
     const file = fileInput.files?.[0];
     if (!file) return;
+    element<HTMLElement>(root, 'import-file-name').textContent = file.name;
     fileInput.value = '';
     void app.importFile(file);
   };
@@ -302,6 +305,7 @@ export function mountDiagnosticApp(
   button('load-latest').addEventListener('click', onLoadLatest);
   button('export').addEventListener('click', () => void onExport());
   fileInput.addEventListener('change', () => void onImport());
+  element<HTMLButtonElement>(root, 'choose-import').addEventListener('click', () => fileInput.click());
   migrateImportButton.addEventListener('click', onMigrateImport);
   clearFocusButton.addEventListener('click', onClearFocus);
   createBirthButton.addEventListener('click', onCreateBirth);
@@ -352,6 +356,7 @@ export function mountDiagnosticApp(
     button('save').disabled = busy || !summary || readOnly;
     button('export').disabled = busy || !summary;
     button('load-latest').disabled = busy || state.savedWorlds.length === 0;
+    button('choose-import').disabled = busy;
     fileInput.disabled = busy;
     migrateImportButton.hidden = !state.pendingLegacyArchiveText;
     migrateImportButton.disabled = busy || readOnly;

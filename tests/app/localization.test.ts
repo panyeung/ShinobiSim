@@ -39,6 +39,9 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('Create M4 world')).toBe('创建 M4 世界');
     expect(localizeUiText('Create M3 world')).toBe('创建 M3 世界');
     expect(localizeUiText('M4 world controls')).toBe('M4 世界控制');
+    expect(localizeUiText('Roster DEBUG / OMNISCIENT')).toBe('角色名册 调试 / 全知');
+    expect(localizeUiText('Choose save file')).toBe('选择存档文件');
+    expect(localizeUiText('No file chosen')).toBe('尚未选择文件');
     expect(localizeUiText('objective_succeeded · defeat · 5 rounds · distances unchanged · captured none · escaped none · dead none'))
       .toBe('目标达成 · 击败 · 5 回合 · 距离未变化 · 俘获：无 · 逃脱：无 · 死亡：无');
     expect(localizeUiText('Unavailable: no second living, unoccupied character is in shinobi-m1:location-hidden-leaf.'))

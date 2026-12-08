@@ -198,6 +198,11 @@ async function main(): Promise<void> {
       if (message.type() === 'error') errors.push(message.text());
     });
     await page.goto(url, { waitUntil: 'load' });
+    assert(await page.getByTestId('choose-import').textContent() === '选择存档文件'
+      && await page.getByTestId('import-file-name').textContent() === '尚未选择文件',
+    'Top-level archive picker should use the game Chinese labels');
+    assert((await page.locator('#roster-heading').textContent())?.includes('调试 / 全知'),
+      'Omniscient roster label should be localized');
 
     await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-smoke-${Date.now()}`);
     await page.locator('[data-testid="m4-create"]').click();
