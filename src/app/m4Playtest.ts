@@ -7,6 +7,7 @@ import {
   type M4PublicCommand,
 } from '../simulation/core/m4Commands';
 import { M4_CONTENT_PACK } from '../simulation/core/m4Content';
+import { derivePoliticsAuthority } from '../simulation/politics/authority';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M4EngineClient } from '../workers/m4EngineClient';
 
@@ -53,6 +54,44 @@ export function buildM4CombatCommand(input: M4CombatCommandInput): M4PublicComma
       interruptionPolicy: 'important-events',
     },
   });
+}
+
+export function buildM4CaptivityCommand(input: {
+  readonly state: M4WorldState;
+  readonly commandId: string;
+  readonly kind: 'attempt_escape' | 'release_captive';
+  readonly captiveCharacterId: string;
+}): M4PublicCommand {
+  const actorId = input.state.politics.controlledCharacterId;
+  if (actorId === null) throw new Error('M4 captivity actions require a controlled character');
+  return m4CommandSchema.parse({
+    commandId: input.commandId,
+    actorId,
+    expectedRevision: input.state.revision,
+    kind: input.kind,
+    payload: { captiveCharacterId: input.captiveCharacterId },
+  });
+}
+
+export function canReleaseM4Captive(state: M4WorldState, captiveCharacterId: string): boolean {
+  const actorId = state.politics.controlledCharacterId;
+  const actor = state.characters.find((character) => character.characterId === actorId);
+  const captive = state.characters.find((character) => character.characterId === captiveCharacterId);
+  const captivity = state.healthByCharacterId[captiveCharacterId]?.captivity;
+  if (!actorId || actor?.status !== 'living' || !captive || !captivity || actor.locationId !== captive.locationId) return false;
+  if (captivity.captorCharacterId === actorId) return true;
+  const hasOfficeAuthority = state.politics.offices.some((office) => office.holderId === actorId
+    && M4_CONTENT_PACK.definitions.some((entry) => entry.kind === 'm4_office_authority'
+      && (entry.data as { officeId: string }).officeId === office.officeId
+      && (entry.data as { combatProvinceId: string }).combatProvinceId === captive.locationId));
+  const authority = derivePoliticsAuthority({
+    politics: state.politics,
+    characters: state.characters,
+    characterId: actorId,
+    monthIndex: state.clock.monthIndex,
+  });
+  return hasOfficeAuthority
+    || authority.permissions.includes(`combat.command:${captive.locationId}`);
 }
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {
@@ -146,6 +185,25 @@ export function mountM4Playtest(
   travelHint.setAttribute('aria-live', 'polite');
   travel.append(travelHeading, destinationField.label, sendTravel, travelHint);
   root.append(travel);
+
+  const captivityActions = node('section');
+  captivityActions.className = 'card';
+  captivityActions.setAttribute('aria-labelledby', 'm4-captivity-heading');
+  const captivityHeading = node('h2', 'Captivity actions');
+  captivityHeading.id = 'm4-captivity-heading';
+  const attemptEscape = node('button', 'Attempt escape');
+  attemptEscape.dataset.testid = 'm4-attempt-escape';
+  const escapeHint = node('p');
+  escapeHint.dataset.testid = 'm4-escape-hint';
+  escapeHint.setAttribute('aria-live', 'polite');
+  const releaseField = selectField('Captive to release', 'm4-release-target');
+  const releaseCaptive = node('button', 'Release captive');
+  releaseCaptive.dataset.testid = 'm4-release-captive';
+  const releaseHint = node('p');
+  releaseHint.dataset.testid = 'm4-release-hint';
+  releaseHint.setAttribute('aria-live', 'polite');
+  captivityActions.append(captivityHeading, attemptEscape, escapeHint, releaseField.label, releaseCaptive, releaseHint);
+  root.append(captivityActions);
 
   const summary = node('section');
   summary.className = 'card';
@@ -332,6 +390,33 @@ export function mountM4Playtest(
     travelHint.textContent = !issuerAccount ? 'Unavailable: the controlled character needs an office currency account to issue a contract.'
       : 'The controlled character posts the contract. Monthly NPC assignment determines which eligible character accepts it.';
   };
+  const refreshCaptivityActions = (): void => {
+    const actorId = selectedActorId();
+    const actorHealth = state.healthByCharacterId[actorId];
+    const actorCaptivity = actorHealth?.captivity ?? null;
+    const attempted = actorHealth?.lastEscapeAttemptMonthIndex === state.clock.monthIndex;
+    attemptEscape.disabled = busy || actorCaptivity === null || attempted;
+    escapeHint.textContent = actorCaptivity === null
+      ? 'Unavailable: the controlled character is not a captive.'
+      : attempted ? 'Unavailable: this captive already attempted escape this month.'
+        : 'The controlled captive may attempt escape once this month.';
+
+    const previous = releaseField.select.value;
+    const releaseable = state.characters.filter((character) => state.healthByCharacterId[character.characterId]?.captivity !== null
+      && canReleaseM4Captive(state, character.characterId));
+    releaseField.select.replaceChildren();
+    for (const character of releaseable) {
+      const option = node('option', character.characterId);
+      option.value = character.characterId;
+      releaseField.select.append(option);
+    }
+    if (releaseable.some((character) => character.characterId === previous)) releaseField.select.value = previous;
+    releaseField.select.disabled = busy || releaseable.length === 0;
+    releaseCaptive.disabled = busy || releaseable.length === 0;
+    releaseHint.textContent = releaseable.length > 0
+      ? 'Only co-located captives you may release are listed.'
+      : 'Unavailable: no co-located captive is held by you or covered by your combat authority.';
+  };
   const render = (): void => {
     summary.replaceChildren();
     summary.append(node('h2', 'World'), node('p', `${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
@@ -381,6 +466,7 @@ export function mountM4Playtest(
     }
     refreshControls();
     refreshTravel();
+    refreshCaptivityActions();
   };
 
   const run = async (action: () => Promise<void>): Promise<void> => {
@@ -403,8 +489,32 @@ export function mountM4Playtest(
       importButton.disabled = false;
       refreshControls();
       refreshTravel();
+      refreshCaptivityActions();
     }
   };
+
+  const executeCaptivityCommand = async (kind: 'attempt_escape' | 'release_captive', captiveCharacterId: string): Promise<void> => {
+    const command = buildM4CaptivityCommand({
+      state,
+      commandId: deriveStableId('cmd', `m4-playtest|${state.worldId}|${state.revision}|${kind}|${captiveCharacterId}`),
+      kind,
+      captiveCharacterId,
+    });
+    const result = await client.execute(command);
+    const query = await client.query({ kind: 'snapshot' });
+    if (query.kind === 'snapshot') state = query.value.state;
+    setStatus(root, result.status === 'applied'
+      ? `${kind === 'attempt_escape' ? 'Escape attempt' : 'Captive release'} committed.`
+      : result.status === 'rejected' ? `${kind === 'attempt_escape' ? 'Escape attempt' : 'Captive release'} rejected: ${result.code} · ${result.message}`
+        : 'Duplicate command replayed.', result.status === 'rejected' ? 'bad' : 'good');
+  };
+  attemptEscape.addEventListener('click', () => void run(async () => {
+    await executeCaptivityCommand('attempt_escape', selectedActorId());
+  }));
+  releaseCaptive.addEventListener('click', () => void run(async () => {
+    await executeCaptivityCommand('release_captive', releaseField.select.value);
+  }));
+  releaseField.select.addEventListener('change', refreshCaptivityActions);
 
   advance.addEventListener('click', () => void run(async () => {
     const outcome = await client.advance('important-events');

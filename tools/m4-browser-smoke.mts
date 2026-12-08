@@ -178,6 +178,12 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-travel-to-province"]').waitFor({ state: 'visible' });
     assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
       'Fresh M4 world must expose normal contract travel controls');
+    assert(await page.getByTestId('m4-attempt-escape').isDisabled()
+      && (await page.getByTestId('m4-escape-hint').textContent())?.includes('not a captive'),
+    'Fresh controlled character should see why player escape is unavailable');
+    assert(await page.getByTestId('m4-release-captive').isDisabled()
+      && (await page.getByTestId('m4-release-hint').textContent())?.includes('no co-located captive'),
+    'Fresh controlled character should see why captive release is unavailable');
 
     assert(await page.locator('[data-testid="m4-travel-to-province"]').isEnabled(),
       `Fresh M4 travel action should be enabled: ${await page.locator('section[aria-labelledby="m4-travel-heading"]').textContent()}`);

@@ -1,10 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createM4Registry } from '../../src/simulation/core/m4Content';
+import { createM4Registry, M4_CONTENT_PACK } from '../../src/simulation/core/m4Content';
 import { m4CommandSchema } from '../../src/simulation/core/m4Commands';
 import { createM4World } from '../../src/persistence/m4Migration';
-import { buildM4CombatCommand } from '../../src/app/m4Playtest';
+import { buildM4CaptivityCommand, buildM4CombatCommand, canReleaseM4Captive } from '../../src/app/m4Playtest';
 
 const registry = createM4Registry();
 
@@ -35,6 +35,53 @@ function commandFor(
 }
 
 describe('M4 playtest command builder', () => {
+  it('builds strict player escape and authorized release commands for the selected captive', () => {
+    const state = testState();
+    const actorId = state.politics.controlledCharacterId!;
+    const captiveId = state.characters.find(({ characterId }) => characterId !== actorId)!.characterId;
+
+    const escape = buildM4CaptivityCommand({ state, commandId: 'cmd_m4_ui_escape', kind: 'attempt_escape', captiveCharacterId: actorId });
+    expect(escape).toEqual({
+      commandId: 'cmd_m4_ui_escape', actorId, expectedRevision: state.revision,
+      kind: 'attempt_escape', payload: { captiveCharacterId: actorId },
+    });
+    state.politics.controlledCharacterId = captiveId;
+    const release = buildM4CaptivityCommand({ state, commandId: 'cmd_m4_ui_release', kind: 'release_captive', captiveCharacterId: actorId });
+    expect(release).toEqual({
+      commandId: 'cmd_m4_ui_release', actorId: captiveId, expectedRevision: state.revision,
+      kind: 'release_captive', payload: { captiveCharacterId: actorId },
+    });
+    expect(m4CommandSchema.parse(escape)).toEqual(escape);
+    expect(m4CommandSchema.parse(release)).toEqual(release);
+  });
+
+  it('allows release only for a co-located captor or combat authority', () => {
+    const state = testState();
+    const controllerId = state.politics.controlledCharacterId!;
+    const [captive, captor] = state.characters.filter(({ characterId }) => characterId !== controllerId);
+    if (!captive || !captor) throw new Error('expected a fresh M4 roster');
+    const controller = state.characters.find(({ characterId }) => characterId === controllerId)!;
+    const overlay = M4_CONTENT_PACK.definitions.find((entry) => entry.kind === 'm4_office_authority'
+      && (entry.data as { officeId: string }).officeId === state.politics.offices.find(({ holderId }) => holderId === controllerId)?.officeId);
+    if (!overlay || overlay.kind !== 'm4_office_authority') throw new Error('controlled office has no M4 authority overlay');
+    const combatProvinceId = (overlay.data as { combatProvinceId: string }).combatProvinceId;
+    captive.locationId = controller.locationId;
+    captor.locationId = controller.locationId;
+    state.healthByCharacterId[captive.characterId]!.captivity = {
+      captorCharacterId: captor.characterId,
+      capturedMonthIndex: state.clock.monthIndex,
+    };
+    expect(canReleaseM4Captive(state, captive.characterId)).toBe(true);
+    state.politics.controlledCharacterId = captor.characterId;
+    expect(canReleaseM4Captive(state, captive.characterId)).toBe(true);
+    state.politics.controlledCharacterId = controllerId;
+    controller.locationId = 'shinobi-m1:location-river-crossing';
+    expect(canReleaseM4Captive(state, captive.characterId)).toBe(false);
+    controller.locationId = combatProvinceId;
+    captive.locationId = combatProvinceId;
+    expect(canReleaseM4Captive(state, captive.characterId)).toBe(true);
+  });
+
   it('creates a canonical duel command with a keyboard-configured strategy and guard fallback', () => {
     const state = testState();
     const controlled = state.politics.controlledCharacterId!;

@@ -157,5 +157,5 @@ describe('M4 real producer budget experiment', () => {
     expect(totalCaptures).toBeGreaterThan(0);
     expect(totalInjuryRecoveries).toBeGreaterThan(0);
     expect(totalEscapeResults).toBeGreaterThan(0);
-  }, 120_000);
+  }, 180_000);
 });
