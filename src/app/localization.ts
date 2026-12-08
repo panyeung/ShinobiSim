@@ -378,7 +378,11 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['revision', '修订版'],
 ];
 
-const orderedPhrases = [...phrases].sort(([left], [right]) => right.length - left.length);
+const orderedPhrases = [...phrases].sort(([left], [right]) => right.length - left.length).map(([source, target]) => {
+  const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`${/^[A-Za-z0-9_]/.test(source) ? '\\b' : ''}${escaped}${/[A-Za-z0-9_]$/.test(source) ? '\\b' : ''}`, 'g');
+  return [pattern, target] as const;
+});
 
 const eventTypeLabels: Readonly<Record<string, string>> = {
   month_advanced: '月份推进',
@@ -541,6 +545,43 @@ const exact: Readonly<Record<string, string>> = {
   'Choose a target province for the travel contract.': '请选择行程契约的目标省份。',
   'Choose a settlement source account.': '请选择聚落来源账户。',
   'Choose a different settlement destination account for the same resource.': '请选择使用相同资源、但不同于来源账户的聚落目标账户。',
+  'Writable: this tab owns the active timeline.': '可写：当前标签页拥有此时间线。',
+  'Read-only: another tab owns the active timeline.': '只读：另一个标签页正在使用当前时间线。',
+  'Read-only: timeline locking is unavailable in this browser.': '只读：此浏览器不支持时间线锁定。',
+  'Paused: choose Resume to continue the paused request.': '已暂停：选择“继续”以恢复本次推进。',
+  'Living; no death record': '在世；无死亡记录',
+  'Focused by the observer': '观察者指定的焦点',
+  'Observer mode; no character focused': '观察者模式；未聚焦角色',
+  'Load an M3 world before issuing commands.': '请先加载 M3 世界，再发布命令。',
+  'M2 imports start in observer mode; public commands need a living controlled character.': 'M2 导入存档以观察者模式开始；执行公开命令前需要指定在世受控角色。',
+  'The controlled character is missing or deceased; no public command can act.': '受控角色不存在或已故，无法执行公开命令。',
+  'Requires an authority office the controlled character currently holds.': '需要受控角色当前持有的职位权限。',
+  'Only the contract recipient can start this travel.': '只有契约接取者可以开始此行程。',
+  'The controlled character is already busy.': '受控角色正在进行其他活动。',
+  'The contract deadline has passed.': '契约已过截止日期。',
+  'Delegate office authority': '委托职位权限',
+  'Expiry month (blank for never)': '到期月份（留空表示永不过期）',
+  'Loading the M3 world…': '正在加载 M3 世界…',
+  'open to any recipient': '开放给任意接取者',
+  'Load an M3 world before advancing.': '推进前请先加载 M3 世界。',
+  'Resource: choose a source account.': '资源：请选择来源账户。',
+  'Refreshing the M3 world…': '正在刷新 M3 世界…',
+  'Choose a settlement issuer account.': '请选择聚落发布者账户。',
+  'Reward quantity must be a whole number from 1 to 1,000,000,000.': '奖励数量必须是 1 至 1,000,000,000 之间的整数。',
+  'Delivery quantity must be a whole number from 1 to 1,000,000,000.': '交付数量必须是 1 至 1,000,000,000 之间的整数。',
+  'The delivery destination must differ from the issuer account.': '交付目标账户必须与发布者账户不同。',
+  'Created the contract.': '契约已创建。',
+  'Transfer quantity must be a whole number from 1 to 1,000,000,000.': '转移数量必须是 1 至 1,000,000,000 之间的整数。',
+  'Choose at least one settlement-scoped permission to delegate.': '请至少选择一项可委托的聚落范围权限。',
+  'Running the injected advance callback…': '正在执行月份推进回调…',
+  'Advance callback finished; refreshed the M3 view.': '月份推进完成，M3 界面已刷新。',
+  'No living controlled character; public commands stay disabled.': '受控角色不在世，公开命令已禁用。',
+  'Advance is injected by the integration layer; this view never advances the engine itself.': '月份推进由集成层提供；此界面不会自行推进引擎。',
+  'Only an office the controlled character holds can be delegated.': '只能委托受控角色当前持有的职位权限。',
+  'The delegate must be a different living character.': '受托人必须是另一名在世角色。',
+  'Unavailable: the controlled character is not living.': '受控角色不在世，无法开始战斗。',
+  'Unavailable: the controlled character needs an office currency account to issue a contract.': '受控角色需要职位对应的货币账户才能发布契约。',
+  'Unavailable: this captive already attempted escape this month.': '这名俘虏本月已尝试逃脱。',
 };
 
 const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
@@ -607,7 +648,7 @@ export function localizeUiText(text: string): string {
     }
   }
   let result = text.replace(/\s+/g, ' ');
-  for (const [source, target] of orderedPhrases) result = result.replaceAll(source, target);
+  for (const [pattern, target] of orderedPhrases) result = result.replace(pattern, target);
   return result;
 }
 
