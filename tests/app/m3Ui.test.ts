@@ -8,6 +8,7 @@ import {
   type M3ViewOptions,
   type M3ViewStatusNotice,
 } from '../../src/app/view';
+import { localizeResourceId } from '../../src/app/localization';
 import type { MapRendererHandle } from '../../src/app/mapRenderer';
 import { executeM3Command, type M3ArchiveBudgetContext, type M3CommandResult } from '../../src/simulation/core/engine';
 import { projectM3Map } from '../../src/simulation/core/queries';
@@ -462,6 +463,8 @@ describe('M3 public view', () => {
     const settlementAccount = fixture.openWorld.economy.accounts.find((account) => account.kind === 'settlement' && account.settlementId === office.settlementId)!;
     expect(findByTestId(harness.root, `m3-account-${settlementAccount.accountId}`)!.textContent)
       .toContain(`balance ${settlementAccount.balance}`);
+    expect(findByTestId(harness.root, `m3-account-${settlementAccount.accountId}`)!.textContent)
+      .toContain(localizeResourceId(settlementAccount.resourceId));
 
     expect(harness.root.textContent).not.toContain('Not loaded');
     harness.dispose();
@@ -644,8 +647,9 @@ describe('M3 public view', () => {
     const destination = findByTestId(harness.root, 'm3-transfer-destination') as unknown as FakeSelect;
     expect(source.options.length).toBeGreaterThan(0);
     expect(destination.options.length).toBeGreaterThan(0);
-    const resourceId = findByTestId(harness.root, 'm3-transfer-resource')!.textContent
-      .match(/Resource: ([^.\s]+)/)![1]!;
+    const resourceId = fixture.openWorld.economy.accounts.find((account) => account.accountId === source.value)!.resourceId;
+    expect(findByTestId(harness.root, 'm3-transfer-resource')!.textContent)
+      .toContain(localizeResourceId(resourceId));
     (findByTestId(harness.root, 'm3-transfer-quantity') as unknown as FakeInput).value = '2';
 
     findByTestId(harness.root, 'm3-transfer-controls')!.dispatch('submit');

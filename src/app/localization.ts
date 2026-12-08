@@ -437,6 +437,16 @@ const provinceLabels: Readonly<Record<string, string>> = {
   'shinobi-m3:province-p8': '第8省',
 };
 
+const resourceLabels: Readonly<Record<string, string>> = {
+  'shinobi-m3:resource-food': '食物',
+  'shinobi-m3:resource-materials': '材料',
+  'shinobi-m3:resource-currency': '货币',
+};
+
+export function localizeResourceId(id: string): string {
+  return resourceLabels[id] ?? id;
+}
+
 const characterTemplateLabels: Readonly<Record<string, string>> = {
   'shinobi-m1:character-sakura': '樱',
   'shinobi-m1:character-ren': '莲',

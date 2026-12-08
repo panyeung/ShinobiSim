@@ -7,6 +7,7 @@ import {
   localizeInjury,
   localizeProvinceId,
   localizeRejection,
+  localizeResourceId,
   localizeUiText,
 } from '../../src/app/localization';
 
@@ -32,6 +33,13 @@ describe('Chinese game UI localization', () => {
     expect(localizeProvinceId('unknown:province')).toBe('未知省份 · ovince');
     expect(localizeCharacterLabel('character_123456', 'shinobi-m1:character-sakura')).toBe('樱 · 123456');
     expect(localizeCharacterLabel('character_abcdef', 'unknown:template')).toBe('角色 · abcdef');
+  });
+
+  it('localizes built-in economy resources and preserves unknown IDs', () => {
+    expect(localizeResourceId('shinobi-m3:resource-food')).toBe('食物');
+    expect(localizeResourceId('shinobi-m3:resource-materials')).toBe('材料');
+    expect(localizeResourceId('shinobi-m3:resource-currency')).toBe('货币');
+    expect(localizeResourceId('custom:resource')).toBe('custom:resource');
   });
 
   it('localizes launcher, M2, M3 and M4 labels and messages', () => {

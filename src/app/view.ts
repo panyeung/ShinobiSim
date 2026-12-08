@@ -8,7 +8,7 @@ import type { M3CommandResult } from '../simulation/core/engine';
 import { derivePoliticsAuthority, isDelegationActive, officeScopedPermissions } from '../simulation/politics/authority';
 import type { PoliticsAuthority } from '../simulation/politics/types';
 import type { M3EngineQuery, M3EngineQueryResult } from '../workers/m3Protocol';
-import { localizeEventType, localizeUiDom, localizeUiText } from './localization';
+import { localizeEventType, localizeProvinceId, localizeResourceId, localizeUiDom, localizeUiText } from './localization';
 import type { DiagnosticApp, DiagnosticState, StatusTone } from './diagnosticApp';
 import {
   mountMapRenderer,
@@ -1351,8 +1351,8 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
         const node = make(doc, 'li');
         node.dataset.testid = `m3-account-${account.accountId}`;
         node.textContent = account.kind === 'settlement'
-          ? `${account.accountId} · ${account.resourceId} · balance ${account.balance}`
-          : `${account.accountId} · contract ${account.contractId} · ${account.resourceId} · balance ${account.balance}`;
+          ? `${account.accountId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`
+          : `${account.accountId} · contract ${account.contractId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`;
         list.append(node);
       }
       wrapper.append(label, list);
@@ -1371,8 +1371,8 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
   };
 
   const objectiveLabel = (contract: M3Contract): string => contract.objective.kind === 'reach_province'
-    ? `reach ${contract.objective.targetProvinceId}`
-    : `deliver ${contract.objective.quantity} ${contract.objective.resourceId} to ${contract.objective.destinationAccountId}`;
+    ? `前往 ${localizeProvinceId(contract.objective.targetProvinceId)}`
+    : `交付 ${contract.objective.quantity} ${localizeResourceId(contract.objective.resourceId)} 至 ${contract.objective.destinationAccountId}`;
 
   const renderContracts = (): void => {
     contractsList.replaceChildren();
@@ -1389,7 +1389,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
       const item = make(doc, 'li');
       item.dataset.testid = `m3-contract-${contract.contractId}`;
       const summary = make(doc, 'p', undefined, 'm3-contract-summary');
-      summary.textContent = `${contract.contractId} · ${contract.status} · ${objectiveLabel(contract)} · reward ${contract.rewardQuantity} ${contract.rewardResourceId} · deadline ${formatCalendar(contract.deadlineMonthIndex)} · issuer ${contract.issuerCharacterId} · ${contract.recipientCharacterId ? `recipient ${contract.recipientCharacterId}` : 'open to any recipient'} · delivered ${contract.deliveredQuantity}`;
+      summary.textContent = `${contract.contractId} · ${contract.status} · ${objectiveLabel(contract)} · reward ${contract.rewardQuantity} ${localizeResourceId(contract.rewardResourceId)} · deadline ${formatCalendar(contract.deadlineMonthIndex)} · issuer ${contract.issuerCharacterId} · ${contract.recipientCharacterId ? `recipient ${contract.recipientCharacterId}` : 'open to any recipient'} · delivered ${contract.deliveredQuantity}`;
       const controls = make(doc, 'div', undefined, 'buttons');
       const accept = button(doc, `m3-accept-${contract.contractId}`, 'Accept contract');
       const acceptState = acceptAvailability(world, contract);
@@ -1431,7 +1431,7 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     const formLocked = state.busy || !world;
 
     const issuerAccounts = world ? accountsWithPermission(world, 'contract.issue:') : [];
-    setOptions(contractIssuer, issuerAccounts.map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const));
+    setOptions(contractIssuer, issuerAccounts.map((account) => [account.accountId, `${account.settlementId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const));
     const issuer = issuerAccounts.find((account) => account.accountId === contractIssuer.value) ?? null;
     rewardResource.textContent = issuer?.resourceId ?? 'No issuer account';
     setOptions(contractTarget, world && state.map
@@ -1442,11 +1442,11 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     const resources = world
       ? [...new Set(settlementAccounts(world).map((account) => account.resourceId))].sort(compareStableIds)
       : [];
-    setOptions(contractResource, resources.map((resourceId) => [resourceId, resourceId] as const));
+    setOptions(contractResource, resources.map((resourceId) => [resourceId, localizeResourceId(resourceId)] as const));
     setOptions(contractDestination, world
       ? settlementAccounts(world)
         .filter((account) => account.resourceId === contractResource.value && account.accountId !== contractIssuer.value)
-        .map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const)
+        .map((account) => [account.accountId, `${account.settlementId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
       : []);
     if (world) {
       const minDeadline = world.clock.monthIndex;
@@ -1469,12 +1469,12 @@ export function mountM3View(root: HTMLElement, options: M3ViewOptions): () => vo
     setOptions(transferSource, sourceAccounts.map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const));
     const source = sourceAccounts.find((account) => account.accountId === transferSource.value) ?? null;
     transferResourceLine.textContent = source
-      ? `Resource: ${source.resourceId}. Destination accounts share this resource.`
+      ? `Resource: ${localizeResourceId(source.resourceId)}. Destination accounts share this resource.`
       : 'Resource: choose a source account.';
     setOptions(transferDestination, source
       ? settlementAccounts(world!)
         .filter((account) => account.resourceId === source.resourceId && account.accountId !== source.accountId)
-        .map((account) => [account.accountId, `${account.settlementId} · ${account.resourceId} · balance ${account.balance}`] as const)
+        .map((account) => [account.accountId, `${account.settlementId} · ${localizeResourceId(account.resourceId)} · balance ${account.balance}`] as const)
       : []);
     transferSource.disabled = formLocked;
     transferDestination.disabled = formLocked;
