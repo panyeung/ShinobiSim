@@ -167,7 +167,11 @@ describe('Chinese game UI localization', () => {
     expect(localizeUiText('M4 is unavailable: M4 worker failed'))
       .toBe('M4 暂不可用：M4 工作线程失败');
     expect(localizeUiText('Travel contract posted for shinobi-m4:province-p1. Advance months for NPC assignment and arrival.'))
-      .toBe('已发布前往 shinobi-m4:province-p1 的行程契约。推进月份以等待 NPC 接受并抵达。');
+      .toBe('已发布前往 shinobi-m4:province-p1 的行程契约。推进月份以等待非玩家角色调度并抵达。');
+    expect(localizeUiText('The controlled character posts a reach-province contract. Monthly NPC assignment may send an eligible character; advance months to resolve travel.'))
+      .toBe('由受控角色发布前往目标省份的契约。每月非玩家角色调度可能派出符合条件的角色；推进月份以完成行程。');
+    expect(localizeUiText('The controlled character posts the contract. Monthly NPC assignment determines which eligible character accepts it.'))
+      .toBe('由受控角色发布契约。每月非玩家角色调度决定由哪位符合条件的角色接取。');
     expect(localizeUiText('Unavailable: this month already has its one combat encounter.'))
       .toBe('暂不可用：本月的遭遇次数已用完。');
     expect(localizeUiText('applied: 12 encounter and cascade events committed.'))
