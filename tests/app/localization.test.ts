@@ -33,7 +33,7 @@ describe('Chinese game UI localization', () => {
   it('shows localized province and character labels without exposing full content IDs', () => {
     expect(localizeProvinceId('shinobi-m1:location-hidden-leaf')).toBe('隐叶村');
     expect(localizeProvinceId('shinobi-m3:province-p8')).toBe('第8省');
-    expect(localizeProvinceId('unknown:province')).toBe('未知省份 · ovince');
+    expect(localizeProvinceId('unknown:province')).toBe('未知省份');
     expect(localizeCharacterLabel('character_123456', 'shinobi-m1:character-sakura')).toBe('樱 · 123456');
     expect(localizeCharacterLabel('character_abcdef', 'unknown:template')).toBe('角色 · abcdef');
   });

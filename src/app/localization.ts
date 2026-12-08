@@ -486,7 +486,7 @@ const characterTemplateLabels: Readonly<Record<string, string>> = {
 };
 
 export function localizeProvinceId(id: string): string {
-  return provinceLabels[id] ?? `未知省份 · ${id.slice(-6)}`;
+  return provinceLabels[id] ?? '未知省份';
 }
 
 export function localizeCharacterLabel(characterId: string, templateId: string): string {
