@@ -48,7 +48,7 @@ async function waitForPreview(url: string): Promise<void> {
   throw new Error(`Vite preview did not start at ${url}`);
 }
 
-async function archiveFixture(seed: string, teamSize: 1 | 3): Promise<{ text: string; allyIds: string[]; opponentIds: string[] }> {
+async function archiveFixture(seed: string, teamSize: 1 | 3): Promise<{ text: string; allyIds: string[]; opponentIds: string[]; worldId: string }> {
   const registry = createM4Registry();
   const content = m4Content(registry);
   const arena = content.arena('shinobi-m4:arena-p1');
@@ -86,7 +86,7 @@ async function archiveFixture(seed: string, teamSize: 1 | 3): Promise<{ text: st
     return [officeId, content.combatProvinceByOffice(officeId)];
   }).filter((entry): entry is [string, string] => entry[1] !== null));
   const archive = createM4PortableArchive(state, 0, state.events, { officeProvinceById });
-  return { text: serializeM4PortableArchive(archive), allyIds, opponentIds };
+  return { text: serializeM4PortableArchive(archive), allyIds, opponentIds, worldId: state.worldId };
 }
 
 async function choose(page: Page, testId: string, values: string | string[]): Promise<void> {
@@ -111,7 +111,7 @@ async function openM4Entry(page: Page): Promise<void> {
   await page.locator('[data-testid="m4-entry"]').waitFor({ state: 'visible' });
 }
 
-async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof archiveFixture>>): Promise<void> {
+async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof archiveFixture>>): Promise<string> {
   await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-import-${Date.now()}`);
   await page.locator('[data-testid="m4-create"]').click();
   await page.locator('[data-testid="m4-summary"]').waitFor({ state: 'visible' });
@@ -170,6 +170,7 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'M4 layout overflows horizontally');
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-start-combat"]') as HTMLButtonElement | null)?.disabled === true);
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-combat-hint"]')?.textContent ?? '').includes('遭遇次数已用完'));
+  return fixture.worldId;
 }
 
 async function main(): Promise<void> {
@@ -405,10 +406,23 @@ async function main(): Promise<void> {
     await importFixture(page, await archiveFixture(`m4-browser-duel-${Date.now()}`, 1));
     console.log('M4 hostile duel UI PASS');
     await openM4Entry(page);
-    await importFixture(page, await archiveFixture(`m4-browser-squad-${Date.now()}`, 3));
+    const importedSquadWorldId = await importFixture(page, await archiveFixture(`m4-browser-squad-${Date.now()}`, 3));
     console.log('M4 hostile squad UI PASS');
+    await openM4Entry(page);
+    await page.reload({ waitUntil: 'load' });
+    await page.locator('[data-testid="m4-world-id"]').fill(importedSquadWorldId);
+    await page.locator('[data-testid="m4-load"]').click();
+    await page.locator('[data-testid="m4-summary"]').waitFor({ state: 'visible' });
+    assert((await page.locator('[data-testid="m4-summary"]').textContent())?.includes(importedSquadWorldId),
+      'Reopened portable archive summary does not identify the imported world');
+    const reopenedOutcome = await page.getByTestId('m4-outcome').textContent() ?? '';
+    assert(reopenedOutcome.length > 0 && !reopenedOutcome.includes('No encounter resolved yet.'),
+      'Reopened portable archive did not restore the combat outcome');
+    assert(await page.getByTestId('m4-roster').locator('tbody tr').count() >= 6,
+      'Reopened portable 3v3 archive did not restore the roster');
+    console.log('M4 imported portable squad -> reload -> reopen PASS');
     assert(errors.length === 0, `Browser errors: ${errors.join(' | ')}`);
-    console.log('M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures)');
+    console.log('M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)');
     await context.close();
   } finally {
     await browser?.close();
