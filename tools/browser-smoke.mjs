@@ -170,14 +170,14 @@ async function runDeterminismContext(browser, label, seed, frozenEpochMs) {
 
     await page.fill('[data-testid="months"]', '12');
     await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 12 months.');
+    await waitForText(page, '[data-testid="status"]', (value) => value === '已推进 12 个月。');
     await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '12');
-    await waitForText(page, '[data-testid="progress-label"]', (value) => value === 'Idle');
+    await waitForText(page, '[data-testid="progress-label"]', (value) => value === '空闲');
     const stateHash = await text(page, '[data-testid="summary-hash"]');
     assert(stateHash.startsWith('sha256:'), `${label} did not expose a canonical state hash`);
 
     await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('Saved revision 12'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('已保存修订版 12'));
 
     const durable = await page.evaluate(async (targetWorldId) => {
       const database = await new Promise((resolve, reject) => {
@@ -324,7 +324,7 @@ async function main() {
     console.log(`PASS advance revision=12 hash=${hashAt12} (Ctrl+Enter)`);
 
     await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('Saved revision 12'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.includes('已保存修订版 12'));
     console.log('PASS save revision=12');
 
     const downloadPromise = page.waitForEvent('download');
@@ -338,7 +338,7 @@ async function main() {
 
     await page.fill('[data-testid="months"]', '60');
     await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="progress-label"]', (value) => /^[1-9]\d* \/ 60 months$/.test(value));
+    await waitForText(page, '[data-testid="progress-label"]', (value) => /^[1-9]\d* \/ 60 个月$/.test(value));
 
     // [UI-04] Conflicting controls are disabled while cancellation stays available.
     assert(
@@ -356,7 +356,7 @@ async function main() {
     const cancelStatus = await waitForText(
       page,
       '[data-testid="status"]',
-      (value) => value.startsWith('Cancelled after'),
+      (value) => value.startsWith('已取消：'),
     );
     const revisionAfterCancel = await waitForText(
       page,
@@ -366,7 +366,7 @@ async function main() {
     const hashAfterCancel = await text(page, '[data-testid="summary-hash"]');
     console.log(`PASS cancel ${cancelStatus} revision=${revisionAfterCancel}`);
 
-    await waitForText(page, '[data-testid="progress-label"]', (value) => value === 'Idle');
+    await waitForText(page, '[data-testid="progress-label"]', (value) => value === '空闲');
     assert(
       await page.isEnabled('[data-testid="advance"]'),
       'advance did not re-enable after cancellation',
@@ -381,7 +381,7 @@ async function main() {
     // still proves the manual path reports the committed revision.
     await page.click('[data-testid="save"]');
     await waitForText(page, '[data-testid="status"]', (value) =>
-      value.includes(`Saved revision ${revisionAfterCancel}`),
+      value.includes(`已保存修订版 ${revisionAfterCancel}`),
     );
     console.log(`PASS save revision=${revisionAfterCancel}`);
 
@@ -405,7 +405,7 @@ async function main() {
       await importPage.goto(url, { waitUntil: 'load' });
       await importPage.locator('[data-testid="create"]').waitFor({ state: 'visible' });
       await importPage.setInputFiles('[data-testid="import"]', exportPath);
-      await waitForText(importPage, '[data-testid="status"]', (value) => value.startsWith('Imported'));
+      await waitForText(importPage, '[data-testid="status"]', (value) => value.startsWith('已导入'));
       const hashAfterImport = await waitForText(
         importPage,
         '[data-testid="summary-hash"]',
@@ -417,7 +417,7 @@ async function main() {
     }
 
     await page.click('[data-testid="load-latest"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Loaded'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已加载'));
     const hashAfterLoad = await waitForText(
       page,
       '[data-testid="summary-hash"]',
@@ -465,7 +465,7 @@ async function main() {
     await unsupportedPage.click('[data-testid="load-latest"]');
     await waitForText(unsupportedPage, '[data-testid="summary-world"]', (value) => value === worldId);
     await waitForText(unsupportedPage, '[data-testid="status"]', (value) =>
-      value.includes('locking is unavailable'),
+      value.includes('此浏览器不支持时间线锁定'),
     );
     assert(
       await unsupportedPage.isDisabled('[data-testid="advance"]'),
@@ -605,7 +605,7 @@ async function main() {
     const migrateFocusStyle = await migrateButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
     assert(migrateFocusStyle !== 'none', 'migration control has no visible keyboard focus');
     await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Migrated'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已将'));
     const migratedWorldId = await waitForText(
       page,
       '[data-testid="summary-world"]',
@@ -645,7 +645,7 @@ async function main() {
     await focusByKeyboard(page, `[data-testid="character-roster"] [data-character-id="${inspectedCharacterId}"]`);
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(inspectedCharacterId));
-    assert(await text(page, '[data-testid="focus-state"]') === 'Observer mode', 'inspecting a character changed observer focus');
+    assert(await text(page, '[data-testid="focus-state"]') === '观察者模式', 'inspecting a character changed observer focus');
     const statusControl = page.locator('[data-testid="status"]');
     assert((await statusControl.getAttribute('role')) === 'status', 'status is not exposed semantically');
     assert((await text(page, '[data-testid="status"]')).length > 0, 'status has no text independent of color');
@@ -688,7 +688,7 @@ async function main() {
     assert(reducedMotionRule, 'reduced-motion CSS behavior is missing');
     // [M2-UI-01/02] Focus can be assigned and returned to observer mode. Birth
     // is an explicit keyboard action and its family evidence appears in the inspector.
-    const livingRow = page.locator('[data-testid^="roster-"]').filter({ hasText: 'living' }).first();
+    const livingRow = page.locator('[data-testid^="roster-"]').filter({ hasText: '在世' }).first();
     const livingRowId = await livingRow.getAttribute('data-testid');
     const parentId = livingRowId?.slice('roster-'.length);
     const rowParts = ((await livingRow.locator('span').first().textContent()) ?? '').split(' · ');
@@ -713,10 +713,10 @@ async function main() {
     ), { seed: 20261130, numRuns: 12 });
     await focusByKeyboard(page, `[data-testid="roster-${parentId}"] [data-action="focus-character"]`);
     await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="focus-state"]', (value) => value === `Focused: ${parentId}`);
+    await waitForText(page, '[data-testid="focus-state"]', (value) => value === `当前焦点： ${parentId}`);
     await focusByKeyboard(page, '[data-testid="clear-focus"]');
     await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="focus-state"]', (value) => value === 'Observer mode');
+    await waitForText(page, '[data-testid="focus-state"]', (value) => value === '观察者模式');
 
     const birthOptions = [
       { templateId: 'shinobi-m1:character-sakura', locationIds: ['shinobi-m1:location-hidden-leaf'] },
@@ -746,7 +746,7 @@ async function main() {
     const priorRosterCount = priorRosterIds.length;
     await focusByKeyboard(page, '[data-testid="create-birth"]');
     await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Created a child from'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已从'));
     await page.waitForFunction((count) => globalThis.document.querySelectorAll('[data-testid^="roster-"]').length === count + 1, priorRosterCount);
     const childId = await page.locator('[data-testid^="roster-"]').evaluateAll((rows, previousIds) =>
       rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? '')
@@ -757,7 +757,7 @@ async function main() {
     await page.keyboard.press('Enter');
     await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(parentId));
     assert(
-      (await text(page, '[data-testid="inspector-history"]')).includes('character_born'),
+      (await text(page, '[data-testid="inspector-history"]')).includes('角色诞生'),
       'birth was missing from the character objective history',
     );
 
@@ -788,22 +788,22 @@ async function main() {
     assert(fixtureBuild.status === 0, `focused-death fixture failed: ${fixtureBuild.stderr || fixtureBuild.stdout}`);
     const focusedDeathId = JSON.parse(readFileSync(deathFixturePath, 'utf8')).state.focusCharacterId;
     await page.setInputFiles('[data-testid="import"]', deathFixturePath);
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Imported'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已导入'));
     await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('Saved revision 0'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已保存修订版 0'));
     await page.fill('[data-testid="months"]', '3');
     await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months'));
+    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。点击“继续”恢复。'));
     assert(await page.isEnabled('[data-testid="resume"]'), 'focused-death pause did not expose Resume');
     assert(await page.isDisabled('[data-testid="advance"]'), 'new advance was enabled during a paused request');
     assert(await text(page, '[data-testid="summary-revision"]') === '1', 'focused-death pause did not durably commit exactly one month');
     const deceasedRow = page.locator(`[data-testid="roster-${focusedDeathId}"]`);
-    assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('deceased'), 'death was not visible in the roster');
+    assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('已故'), 'death was not visible in the roster');
     assert(await deceasedRow.locator('[data-action="focus-character"]').count() === 0, 'deceased character still had a focus action');
-    assert((await text(page, '[data-testid="character-inspector"]')).includes('age at month 1'), 'deceased inspector omitted the death record');
+    assert((await text(page, '[data-testid="character-inspector"]')).includes('因年迈去世'), 'deceased inspector omitted the death record');
     await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-paused.png'), fullPage: true });
     await page.click('[data-testid="resume"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value === 'Advanced 3 months.');
+    await waitForText(page, '[data-testid="status"]', (value) => value === '已推进 3 个月。');
     assert(await text(page, '[data-testid="summary-revision"]') === '3', 'resume did not complete only the two remaining months');
     await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-resumed.png'), fullPage: true });
     console.log('PASS M2 focused-death pause and explicit resume');

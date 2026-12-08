@@ -35,6 +35,21 @@ describe('Chinese game UI localization', () => {
       .toBe('目标达成 · 击败 · 5 回合 · 距离未变化 · 俘获：无 · 逃脱：无 · 死亡：无');
     expect(localizeUiText('Unavailable: no second living, unoccupied character is in shinobi-m1:location-hidden-leaf.'))
       .toBe('暂不可用：所在省份没有第二名在世且空闲的角色：shinobi-m1:location-hidden-leaf。');
+    expect(localizeUiText('Saved revision 12.')).toBe('已保存修订版 12。');
+    expect(localizeUiText('Saved revision 12. Previous head kept as a checkpoint.'))
+      .toBe('已保存修订版 12。上一版本已保留为检查点。');
+    expect(localizeUiText('Autosaved revision 13.')).toBe('已自动保存修订版 13。');
+    expect(localizeUiText('Created a child from shinobi-m1:character-sakura.'))
+      .toBe('已从 shinobi-m1:character-sakura 创建子代。');
+    expect(localizeUiText('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months'))
+      .toBe('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。');
+    expect(localizeUiText('Paused: FOCUSED_CHARACTER_DIED after 1 of 3 months. Resume to continue.'))
+      .toBe('已暂停（FOCUSED_CHARACTER_DIED）：已完成 1/3 个月。点击“继续”恢复。');
+    expect(localizeUiText('Timeline locking is unavailable in this browser. This tab is read-only so two tabs cannot write the same world.'))
+      .toBe('此浏览器不支持时间线锁定。当前标签页为只读状态，避免多个标签页同时写入同一世界。');
+    expect(localizeUiText('age at month 1')).toBe('于第 1 月因年迈去世');
+    expect(localizeUiText('Deceased at month 1; a deceased character cannot be focused.'))
+      .toBe('该角色已于第 1 月去世，已故角色不能设为焦点。');
     expect(localizeUiText('Advance is cancellable at committed\n    month boundaries. Saves use validated\n    IndexedDB archives with previous-head checkpoints. '))
       .toBe('推进可在月份提交边界取消。存档使用经过校验的 IndexedDB 归档，并保留上一版本检查点。 ');
     expect(localizeUiText('World')).toBe('世界');
