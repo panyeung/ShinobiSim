@@ -313,7 +313,7 @@ async function main(): Promise<void> {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'Fresh duel UI overflows horizontally at the narrow viewport');
     const freshRoster = await page.getByTestId('m4-roster').textContent() ?? '';
-    for (const field of ['省份', '生命值', '精力', '伤势']) {
+    for (const field of ['省份', '活动', '生命值', '精力', '伤势']) {
       assert(freshRoster.includes(field), `Fresh roster should expose ${field}`);
     }
     const rosterTable = page.getByTestId('m4-roster').locator('table');
@@ -376,6 +376,8 @@ async function main(): Promise<void> {
       naturalAllies = await page.getByTestId('m4-allies').locator('option').allTextContents();
     }
     assert(naturalAllies.length >= 4, 'Fresh-world route did not gather four available fighters at the controlled province');
+    const naturalRoster = await page.getByTestId('m4-roster').textContent() ?? '';
+    assert(naturalRoster.includes('训练中'), 'Natural roster should explain that busy characters are training');
     const naturalAllyOptions = await page.getByTestId('m4-allies').locator('option').evaluateAll((options) => options.map((option) => ({
       id: (option as HTMLOptionElement).value,
       label: option.textContent ?? '',

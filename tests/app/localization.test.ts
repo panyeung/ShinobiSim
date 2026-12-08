@@ -100,6 +100,8 @@ describe('Chinese game UI localization', () => {
     for (const [source, expected] of untranslatedUi) expect(localizeUiText(source)).toBe(expected);
     expect(localizeUiText('Roster and health details; use left and right arrow keys to scroll horizontally'))
       .toBe('角色与健康详情；可用左右方向键横向滚动');
+    expect(localizeUiText('Roster, activity, and health details; use left and right arrow keys to scroll horizontally'))
+      .toBe('角色、活动与健康详情；可用左右方向键横向滚动');
     expect(localizeUiText('Roster DEBUG / OMNISCIENT')).toBe('角色名册 调试 / 全知');
     expect(localizeUiText('Choose save file')).toBe('选择存档文件');
     expect(localizeUiText('No file chosen')).toBe('尚未选择文件');

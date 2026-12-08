@@ -439,14 +439,14 @@ export function mountM4Playtest(
     roster.replaceChildren(node('h2', 'Roster and health'));
     const table = node('table');
     table.tabIndex = 0;
-    table.setAttribute('aria-label', 'Roster and health details; use left and right arrow keys to scroll horizontally');
+    table.setAttribute('aria-label', 'Roster, activity, and health details; use left and right arrow keys to scroll horizontally');
     table.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
       table.scrollLeft += event.key === 'ArrowRight' ? 120 : -120;
     });
     const head = node('tr');
-    for (const column of ['Character', 'Status', 'Province', 'Vitality', 'Energy', 'Injuries', 'Captivity']) {
+    for (const column of ['Character', 'Status', 'Province', 'Activity', 'Vitality', 'Energy', 'Injuries', 'Captivity']) {
       const heading = node('th', column);
       heading.scope = 'col';
       head.append(heading);
@@ -457,6 +457,10 @@ export function mountM4Playtest(
     const body = node('tbody');
     for (const character of state.characters) {
       const health = state.healthByCharacterId[character.characterId]!;
+      const activity = state.activities.find(({ activityId }) => activityId === character.activeActivityId);
+      const activityLabel = activity
+        ? ({ train: '训练中', travel: '行程中', teach: '教学中' } as const)[activity.kind]
+        : character.activeActivityId === null ? '无' : '未知';
       const row = node('tr');
       row.dataset.characterId = character.characterId;
       row.dataset.provinceId = character.locationId;
@@ -464,6 +468,7 @@ export function mountM4Playtest(
         localizeUiText(characterLabel(character.characterId) + (character.characterId === state.politics.controlledCharacterId ? ' · controlled' : '')),
         character.status,
         localizeProvinceId(character.locationId),
+        activityLabel,
         String(health.vitality),
         String(health.energy),
         health.injuries.map((injury) => localizeInjury(injury.area, injury.level, injury.remainingRecoveryMonths)).join('、') || 'none',
