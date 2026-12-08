@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { M4_REJECTION_CODES } from '../../src/simulation/core/m4Commands';
 
 import {
   localizeCharacterLabel,
@@ -96,5 +97,13 @@ describe('Chinese game UI localization', () => {
     expect(localizeRejection('OFFICE_PERMISSION_DENIED')).toBe('缺少职位或委托授权（OFFICE_PERMISSION_DENIED）');
     expect(localizeRejection('MONTH_EVENT_BUDGET_EXCEEDED')).toBe('本月事件预算已满（MONTH_EVENT_BUDGET_EXCEEDED）');
     expect(localizeRejection('INVALID_STATE')).toBe('当前世界状态不支持此操作（INVALID_STATE）');
+  });
+
+  it('localizes every M4 rejection code in Simplified Chinese', () => {
+    for (const code of M4_REJECTION_CODES) {
+      const label = localizeRejection(code);
+      expect(label).toContain(`（${code}）`);
+      expect(label).toMatch(/[\u3400-\u9fff]/);
+    }
   });
 });
