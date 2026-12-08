@@ -64,11 +64,11 @@ M4 必须运行全部 M0–M3 单元、集成、持久化和应用回归。M2/M3
 - `[assumption][judgment]` 玩家与 NPC 使用相同战斗数值且无隐藏优势；多种子报告给总监判断。
 - `[assumption][judgment]` 技术与策略只使用受校验数据，不支持自由脚本；M4-ORDER-01 验证闭合 schema。
 
-平衡阈值仍 unresolved：独立分析和试玩后由总监设定胜率、伤势、俘获、逃脱和死亡率区间。边界检查计数：9类适用且 resolved，2类 dismissed，平衡阈值1项 unresolved；`judgment` 3项、`backstop` 0项。事件、schema-6 状态、预算、健康、战斗、engine、持久化、worker、应用 UI、迁移、保存重开、便携往返及 8 MiB 拒绝均有实现和自动化验证；headed Edge smoke 覆盖新建 duel、自然形成的2v2及导入3v3。另有50种子真实 `M4EngineService`/IndexedDB staged 3v3样本通过，覆盖战斗俘获、伤势、重载、恢复与逃脱；样本最高为33条战斗月事件和23条次月事件（详见 `STATUS.md` 与 `artifacts/m4-playtest-2026-12-07/real-producer-budget-50-3v3.json`）。该抽样不能证明实际 producer 组合最大值不超过1169/1200。自然3v3探测另运行100个fresh seeds、每个12个常规旅行合约及30次真实月结：未观察到自然3v3窗口，最多4名可参战且空闲的同省角色；3,100个不同seed-month预算快照均通过，最大33事件/12次执行。该样本只描述该路线，不证明自然3v3不可能或1169包络可达（重现及原始结果见 `STATUS.md` 和 `artifacts/m4-playtest-2026-12-07/natural-squad-100seeds-12contracts-30months.json`）。导入的3v3不能替代自然形成证据。平衡阈值、实际最坏合法归档体积和总监接受仍待定。
+平衡阈值仍 unresolved：独立分析和试玩后由总监设定胜率、伤势、俘获、逃脱和死亡率区间。边界检查计数：9类适用且 resolved，2类 dismissed，平衡阈值1项 unresolved；`judgment` 3项、`backstop` 0项。事件、schema-6 状态、预算、健康、战斗、engine、持久化、worker、应用 UI、迁移、保存重开、便携往返及 8 MiB 拒绝均有实现和自动化验证；headed Edge smoke 覆盖新建 duel、自然形成的2v2及导入3v3。另有50种子真实 `M4EngineService`/IndexedDB staged 3v3样本通过，覆盖战斗俘获、伤势、重载、恢复与逃脱；样本最高为33条战斗月事件和23条次月事件（详见 `STATUS.md` 与 `artifacts/m4-playtest-2026-12-07/real-producer-budget-50-3v3.json`）。该抽样不能证明实际 producer 组合最大值不超过1169/1200。自然3v3探测另运行100个fresh seeds、每个12个常规旅行合约及30次真实月结：未观察到自然3v3窗口，最多4名可参战且空闲的同省角色；3,100个不同seed-month预算快照均通过，最大33事件/12次执行。该样本只描述该路线，不证明自然3v3不可能或1169包络可达（重现及原始结果见 `STATUS.md` 和 `artifacts/m4-playtest-2026-12-07/natural-squad-100seeds-12contracts-30months.json`）。portable history 保留 archive floor 至 head 的完整事件流，archive floor 不随 state 的1,200条滚动窗口推进，因此没有有限的 lifetime 最大历史体积。便携导入和导出按序列化后的 UTF-8 字节数执行8 MiB硬上限，超限明确拒绝；现有1,471,982字节合成样本不是最大值。平衡阈值和总监接受仍待定。
 
 伤害基值临时选为200。独立holdout seeds 10–19 对75/175/190/195/200/210/250各运行40,000场配对模拟；base200的3v3 defeat/capture/protect平局率为47.76%/51.52%/72.96%。另在不重叠的seeds 20–29上仅复测base200，完成40,000场配对模拟，3v3平局率为40.92%/46.58%/70.60%，较前一组分别低6.84、4.94、2.36个百分点。此次复测没有推翻200作为临时比较值；protect平局仍高，伤势、俘获、逃脱和死亡率阈值尚未确定，因此不构成平衡验收。新样本见 `artifacts/m4-playtest-2026-12-08/damage-200-holdout-seeds-20-29.json`。base200的50种子producer重跑通过，观察最大35条战斗月事件、25条次月事件；这仍不是最坏合法组合证明，见 `STATUS.md`。
 
 
 ### 便携归档体积压力样本
 
-已成功导出并重导入一个 schema-valid 合成归档：滚动窗口保留1,200条事件、完整历史1,340条事件、ledger 936条，UTF-8体积为1,471,982字节。ledger 是边界夹具，不代表真实 producer 可达；事件 payload 也未取最大值，因此 producer 可达性和最大合法 payload 组合仍未证明。
+已成功导出并重导入一个 schema-valid 合成归档：滚动窗口保留1,200条事件、完整历史1,340条事件、ledger 936条，UTF-8体积为1,471,982字节。ledger 是边界夹具，不代表真实 producer 可达；事件 payload 也未取最大值。完整历史没有 lifetime 事件数上限，所以不存在有限的“最大合法归档”；测试验证导出和导入在8 MiB边界拒绝超限输入。此样本只用于测量该事件/ledger组合，不声称接近字节上限。
