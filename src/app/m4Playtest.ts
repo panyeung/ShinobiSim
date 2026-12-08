@@ -13,6 +13,7 @@ import type { M4EngineClient } from '../workers/m4EngineClient';
 import {
   localizeCharacterLabel,
   localizeEventType,
+  localizeInjury,
   localizeProvinceId,
   localizeUiDom,
   localizeUiText,
@@ -459,7 +460,7 @@ export function mountM4Playtest(
         localizeProvinceId(character.locationId),
         String(health.vitality),
         String(health.energy),
-        health.injuries.map((injury) => `${injury.area} L${injury.level} (${injury.remainingRecoveryMonths}m)`).join(', ') || 'none',
+        health.injuries.map((injury) => localizeInjury(injury.area, injury.level, injury.remainingRecoveryMonths)).join('、') || 'none',
         health.captivity ? characterLabel(health.captivity.captorCharacterId) : 'none',
       ]) row.append(node('td', value));
       body.append(row);
@@ -477,8 +478,8 @@ export function mountM4Playtest(
       const distances = state.events.flatMap((event) => event.type === 'combat_round_resolved'
         && event.payload.encounterId === payload.encounterId
         ? event.payload.actions.filter((action) => action.distanceAfter !== null)
-          .map((action) => `R${event.payload.roundIndex}: ${action.distanceAfter}`) : []);
-      outcome.textContent = localizeUiText(`${payload.outcome} · ${payload.objectiveKind} · ${payload.roundCount} rounds · distances ${distances.join(', ') || 'unchanged'} · captured ${payload.capturedCharacterIds.map(characterLabel).join(', ') || 'none'} · escaped ${payload.escapedCharacterIds.map(characterLabel).join(', ') || 'none'} · dead ${payload.deadCharacterIds.map(characterLabel).join(', ') || 'none'}`);
+          .map((action) => `第${event.payload.roundIndex}回合：${action.distanceAfter}`) : []);
+      outcome.textContent = `${localizeUiText(payload.outcome)} · ${localizeUiText(payload.objectiveKind)} · ${payload.roundCount}回合 · 距离：${distances.join('、') || '未变化'} · 俘获：${payload.capturedCharacterIds.map(characterLabel).join('、') || '无'} · 逃脱：${payload.escapedCharacterIds.map(characterLabel).join('、') || '无'} · 死亡：${payload.deadCharacterIds.map(characterLabel).join('、') || '无'}`;
     }
     refreshControls();
     refreshTravel();

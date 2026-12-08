@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   localizeCharacterLabel,
   localizeEventType,
+  localizeInjury,
   localizeProvinceId,
   localizeUiText,
 } from '../../src/app/localization';
@@ -14,6 +15,13 @@ describe('Chinese game UI localization', () => {
     expect(localizeEventType('injury_recovered')).toBe('伤势恢复');
     expect(localizeEventType('settlement_month_settled')).toBe('聚落月度结算');
     expect(localizeEventType('future_event_type')).toBe('future_event_type');
+  });
+
+  it('formats every M4 injury area and recovery duration in Chinese', () => {
+    expect(localizeInjury('head', 1, 2)).toBe('头部 1级（剩余2个月）');
+    expect(localizeInjury('torso', 2, 4)).toBe('躯干 2级（剩余4个月）');
+    expect(localizeInjury('arm', 3, 8)).toBe('手臂 3级（剩余8个月）');
+    expect(localizeInjury('leg', 1, 1)).toBe('腿部 1级（剩余1个月）');
   });
 
   it('shows localized province and character labels without exposing full content IDs', () => {

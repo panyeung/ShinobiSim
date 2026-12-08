@@ -136,6 +136,16 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   }
   assert((await page.locator('[data-testid="m4-status"]').textContent())?.includes('已导入并验证便携存档'),
     `Portable import failed: ${await page.locator('[data-testid="m4-status"]').textContent()}`);
+  const chineseCombatOptions = [
+    ['m4-mode', ['切磋', '敌对']],
+    ['m4-objective', ['击败对手', '与队友一同逃脱', '俘获对手', '保护队友']],
+    ['m4-condition', ['始终', '精力低于阈值', '生命值低于阈值', '队友失能', '目标破绽暴露', '出口开放']],
+    ['m4-action', ['接近', '协助', '佯攻', '终结', '防御', '制服', '撤退', '攻击']],
+  ] as const;
+  for (const [testId, expected] of chineseCombatOptions) {
+    const actual = await page.getByTestId(testId).locator('option').allTextContents();
+    assert(JSON.stringify(actual) === JSON.stringify(expected), `${testId} options are not fully localized: ${actual.join(', ')}`);
+  }
   await chooseByKeyboard(page, 'm4-mode', 'hostile');
   await chooseByKeyboard(page, 'm4-condition', 'always');
   await chooseByKeyboard(page, 'm4-action', 'strike');
@@ -147,6 +157,9 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   await page.waitForFunction(() => /^(已提交：|战斗命令被拒绝：|重复命令)/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
   const commandStatus = await page.locator('[data-testid="m4-status"]').textContent() ?? '';
   assert(/^已提交：\d+ 条遭遇及级联事件。$/.test(commandStatus), `Combat command did not commit: ${commandStatus}`);
+  const outcomeText = await page.getByTestId('m4-outcome').textContent() ?? '';
+  assert(/\d+回合 · 距离：/.test(outcomeText) && !/\b(rounds|distances|captured|escaped|dead|R\d+:)\b/.test(outcomeText),
+    `Combat summary is not fully localized: ${outcomeText}`);
   await page.getByTestId('m4-events').getByText(/战斗结束/).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'M4 layout overflows horizontally');
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-start-combat"]') as HTMLButtonElement | null)?.disabled === true);

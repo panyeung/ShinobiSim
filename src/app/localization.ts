@@ -1,3 +1,5 @@
+import type { InjuryArea } from '../simulation/health/health';
+
 const phrases: ReadonlyArray<readonly [string, string]> = [
   ['M1 autonomous character simulation · debug/omniscient inspector', 'M1 自主角色模拟 · 调试/全知视角'],
   ['Combat, health, monthly recovery, and archive playtest', '战斗、健康、月度恢复与存档试玩'],
@@ -381,6 +383,11 @@ export function localizeCharacterLabel(characterId: string, templateId: string):
 
 export function localizeEventType(type: string): string {
   return eventTypeLabels[type] ?? type;
+}
+
+export function localizeInjury(area: InjuryArea, level: number, remainingMonths: number): string {
+  const labels: Readonly<Record<InjuryArea, string>> = { head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' };
+  return `${labels[area]} ${level}级（剩余${remainingMonths}个月）`;
 }
 
 const exact: Readonly<Record<string, string>> = {
