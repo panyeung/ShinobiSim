@@ -147,7 +147,7 @@ async function importFixture(page: Page, fixture: Awaited<ReturnType<typeof arch
   await page.waitForFunction(() => /^(已提交：|战斗命令被拒绝：|重复命令)/.test(document.querySelector('[data-testid="m4-status"]')?.textContent ?? ''));
   const commandStatus = await page.locator('[data-testid="m4-status"]').textContent() ?? '';
   assert(/^已提交：\d+ 条遭遇及级联事件。$/.test(commandStatus), `Combat command did not commit: ${commandStatus}`);
-  await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+  await page.getByTestId('m4-events').getByText(/战斗结束/).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'M4 layout overflows horizontally');
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-start-combat"]') as HTMLButtonElement | null)?.disabled === true);
   await page.waitForFunction(() => (document.querySelector('[data-testid="m4-combat-hint"]')?.textContent ?? '').includes('遭遇次数已用完'));
@@ -268,7 +268,7 @@ async function main(): Promise<void> {
       'Fresh M4 world should reach a duel after contract travel');
     await page.locator('[data-testid="m4-start-combat"]').click();
     await page.waitForFunction(() => (document.querySelector('[data-testid="m4-status"]')?.textContent ?? '').startsWith('已提交：'));
-    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    await page.getByTestId('m4-events').getByText(/战斗结束/).waitFor();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'Fresh duel UI overflows horizontally at the narrow viewport');
     const freshRoster = await page.getByTestId('m4-roster').textContent() ?? '';
@@ -283,7 +283,7 @@ async function main(): Promise<void> {
     await page.reload({ waitUntil: 'load' });
     await page.locator('[data-testid="m4-world-id"]').fill(worldId);
     await page.locator('[data-testid="m4-load"]').click();
-    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    await page.getByTestId('m4-events').getByText(/战斗结束/).waitFor();
     console.log('M4 create -> travel -> combat -> reload -> reopen PASS');
 
     await openM4Entry(page);
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
     assert(await page.locator('[data-testid="m4-start-combat"]').isEnabled(),
       `Fresh-world squad is not available: ${await page.getByTestId('m4-combat-hint').textContent()}`);
     await page.locator('[data-testid="m4-start-combat"]').click();
-    await page.getByTestId('m4-events').getByText(/combat_encounter_resolved/).waitFor();
+    await page.getByTestId('m4-events').getByText(/战斗结束/).waitFor();
     const naturalSquadScreenshot = join(artifactDirectory,
       `${naturalWorldId}-${Date.now()}-fresh-squad-mobile.png`);
     await writeFile(naturalSquadScreenshot, await page.screenshot({ fullPage: true }), { flag: 'wx' });

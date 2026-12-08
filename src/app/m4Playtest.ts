@@ -10,7 +10,7 @@ import { M4_CONTENT_PACK } from '../simulation/core/m4Content';
 import { derivePoliticsAuthority } from '../simulation/politics/authority';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M4EngineClient } from '../workers/m4EngineClient';
-import { localizeUiDom, localizeUiText } from './localization';
+import { localizeEventType, localizeUiDom, localizeUiText } from './localization';
 
 export interface M4CombatCommandInput {
   readonly state: M4WorldState;
@@ -456,7 +456,7 @@ export function mountM4Playtest(
     roster.append(table);
     eventList.replaceChildren();
     for (const event of [...state.events].slice(-12).reverse()) {
-      eventList.append(node('li', `#${event.sequence} · M${event.monthIndex} · ${event.type}`));
+      eventList.append(node('li', `#${event.sequence} · M${event.monthIndex} · ${localizeEventType(event.type)}`));
     }
     outcome.textContent = 'No encounter resolved yet.';
     const resolved = [...state.events].reverse().find((event) => event.type === 'combat_encounter_resolved');

@@ -1,13 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import { localizeUiText } from '../../src/app/localization';
+import { localizeEventType, localizeUiText } from '../../src/app/localization';
 
 describe('Chinese game UI localization', () => {
+  it('localizes known event labels while preserving unknown event identifiers', () => {
+    expect(localizeEventType('activity_started')).toBe('活动开始');
+    expect(localizeEventType('combat_encounter_resolved')).toBe('战斗结束');
+    expect(localizeEventType('injury_recovered')).toBe('伤势恢复');
+    expect(localizeEventType('settlement_month_settled')).toBe('聚落月度结算');
+    expect(localizeEventType('future_event_type')).toBe('future_event_type');
+  });
+
   it('localizes launcher, M2, M3 and M4 labels and messages', () => {
     expect(localizeUiText('Create world')).toBe('创建世界');
     expect(localizeUiText('M3 public playtest')).toBe('M3 公开试玩');
     expect(localizeUiText('M4 combat playtest')).toBe('M4 战斗试玩');
     expect(localizeUiText('Create M4 world')).toBe('创建 M4 世界');
+    expect(localizeUiText('Create M3 world')).toBe('创建 M3 世界');
+    expect(localizeUiText('M4 world controls')).toBe('M4 世界控制');
+    expect(localizeUiText('objective_succeeded · defeat · 5 rounds · distances unchanged · captured none · escaped none · dead none'))
+      .toBe('目标达成 · 击败 · 5 回合 · 距离未变化 · 俘获：无 · 逃脱：无 · 死亡：无');
+    expect(localizeUiText('Unavailable: no second living, unoccupied character is in shinobi-m1:location-hidden-leaf.'))
+      .toBe('暂不可用：所在省份没有第二名在世且空闲的角色：shinobi-m1:location-hidden-leaf。');
+    expect(localizeUiText('Advance is cancellable at committed\n    month boundaries. Saves use validated\n    IndexedDB archives with previous-head checkpoints. '))
+      .toBe('推进可在月份提交边界取消。存档使用经过校验的 IndexedDB 归档，并保留上一版本检查点。 ');
     expect(localizeUiText('World')).toBe('世界');
     expect(localizeUiText('Defeat opponents')).toBe('击败对手');
     expect(localizeUiText('Unavailable: the controlled character is not a captive.'))

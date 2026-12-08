@@ -7,6 +7,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['The controlled character posts the contract. Monthly NPC assignment determines which eligible character accepts it.', '由受控角色发布契约。每月 NPC 分配决定由哪位符合条件的角色接取。'],
   ['Use Ctrl/Cmd-click or Shift-click to select up to three fighters per side. The controlled fighter is always included as an ally. The last order is always guard.', '使用 Ctrl/Cmd+单击或 Shift+单击，每方最多选择三名战士。受控角色始终作为友方参战，最后一条指令固定为防御。'],
   ['Advance is cancellable at committed month boundaries. Saves use validated IndexedDB archives with previous-head checkpoints.', '推进可在月份提交边界取消。存档使用经过校验的 IndexedDB 归档，并保留上一版本检查点。'],
+  ['Saves use validated IndexedDB archives with previous-head checkpoints.', '存档使用经过校验的 IndexedDB 归档，并保留上一版本检查点。'],
   ['advances from the seed field. The character inspector exposes objective debug evidence.', '可在种子输入框中推进。角色检查器会显示目标调试信息。'],
   ['No co-located captive is held by you or covered by your combat authority.', '没有与你同省、且由你看守或处于你战斗权限范围内的俘虏。'],
   ['Unavailable: no co-located captive is held by you or covered by your combat authority.', '当前没有与你同省且可由你释放的俘虏。'],
@@ -89,6 +90,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['First order action', '首条指令动作'],
   ['Start encounter', '开始遭遇'],
   ['Start M3 world', '创建 M3 世界'],
+  ['Create M3 world', '创建 M3 世界'],
   ['Open M3 world', '打开 M3 世界'],
   ['Create M4 world', '创建 M4 世界'],
   ['Open M4 world', '打开 M4 世界'],
@@ -96,6 +98,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['Migrate imported archive', '迁移导入的归档'],
   ['Create world', '创建世界'],
   ['World controls', '世界控制'],
+  ['M4 world controls', 'M4 世界控制'],
   ['Seed', '种子'],
   ['Months', '月数'],
   ['Advance', '推进'],
@@ -267,6 +270,10 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['M3 query returned an unexpected snapshot result', 'M3 查询返回了意外的快照结果'],
   ['M3 query returned an unexpected map result', 'M3 查询返回了意外的地图结果'],
   ['No encounter resolved yet.', '尚未结算遭遇。'],
+  ['captured ', '俘获：'],
+  ['escaped ', '逃脱：'],
+  ['dead ', '死亡：'],
+  ['none', '无'],
   ['objective_succeeded', '目标达成'],
   ['objective_failed', '目标失败'],
   ['stalemate', '平局'],
@@ -292,6 +299,57 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const orderedPhrases = [...phrases].sort(([left], [right]) => right.length - left.length);
+
+const eventTypeLabels: Readonly<Record<string, string>> = {
+  month_advanced: '月份推进',
+  character_initialized: '角色初始化',
+  goal_selected: '目标选择',
+  activity_started: '活动开始',
+  skill_progressed: '技能进展',
+  travel_edge_arrived: '行程抵达',
+  activity_completed: '活动完成',
+  goal_cycle_completed: '目标周期完成',
+  world_migrated: '世界迁移',
+  world_upgraded: '世界升级',
+  character_born: '角色诞生',
+  parentage_established: '亲属关系建立',
+  relationship_changed: '关系变化',
+  relationship_effect_skipped: '关系效果跳过',
+  education_started: '教育开始',
+  education_progressed: '教育进展',
+  education_completed: '教育完成',
+  mentor_link_skipped: '导师关系跳过',
+  character_died: '角色死亡',
+  activity_interrupted: '活动中断',
+  legacy_focus_changed: '焦点角色变更',
+  contract_created: '契约创建',
+  contract_accepted: '契约接受',
+  contract_completed: '契约完成',
+  contract_cancelled: '契约取消',
+  contract_failed: '契约失败',
+  contract_settled: '契约结算',
+  contract_delivery_progressed: '契约交付进展',
+  settlement_month_settled: '聚落月度结算',
+  resources_transferred: '资源转移',
+  controlled_character_changed: '受控角色变更',
+  office_vacated: '职位空缺',
+  office_filled: '职位任命',
+  delegation_granted: '委托授权',
+  delegation_revoked: '委托撤销',
+  combat_encounter_started: '战斗开始',
+  combat_round_resolved: '回合结算',
+  combat_injury_applied: '战斗受伤',
+  combat_capture_created: '俘虏形成',
+  combat_encounter_resolved: '战斗结束',
+  injury_recovered: '伤势恢复',
+  captive_escape_succeeded: '俘虏逃脱成功',
+  captive_escape_failed: '俘虏逃脱失败',
+  captive_released: '俘虏释放',
+};
+
+export function localizeEventType(type: string): string {
+  return eventTypeLabels[type] ?? type;
+}
 
 const exact: Readonly<Record<string, string>> = {
   'Ready. Create a world to begin.': '已就绪。创建一个世界开始游戏。',
@@ -343,11 +401,13 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
 export function localizeUiText(text: string): string {
   const match = exact[text];
   if (match) return match;
+  const noOpponent = /^Unavailable: no second living, unoccupied character is in (.+)\.$/.exec(text);
+  if (noOpponent) return `暂不可用：所在省份没有第二名在世且空闲的角色：${noOpponent[1]}。`;
   if (text.startsWith('Unavailable: ')) return `暂不可用：${localizeUiText(text.slice(13))}`;
   for (const [pattern, replacement] of dynamic) {
     if (pattern.test(text)) return text.replace(pattern, replacement);
   }
-  let result = text;
+  let result = text.replace(/\s+/g, ' ');
   for (const [source, target] of orderedPhrases) result = result.replaceAll(source, target);
   return result;
 }

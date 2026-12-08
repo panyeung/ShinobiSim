@@ -8,7 +8,7 @@ import type { M3CommandResult } from '../simulation/core/engine';
 import { derivePoliticsAuthority, isDelegationActive, officeScopedPermissions } from '../simulation/politics/authority';
 import type { PoliticsAuthority } from '../simulation/politics/types';
 import type { M3EngineQuery, M3EngineQueryResult } from '../workers/m3Protocol';
-import { localizeUiDom, localizeUiText } from './localization';
+import { localizeEventType, localizeUiDom, localizeUiText } from './localization';
 import type { DiagnosticApp, DiagnosticState, StatusTone } from './diagnosticApp';
 import {
   mountMapRenderer,
@@ -573,7 +573,7 @@ export function mountDiagnosticApp(
       for (const event of [...view.history].reverse()) {
         const item = document.createElement('li');
         const participants = (event as { participants?: readonly string[] }).participants;
-        item.textContent = `#${event.sequence} · month ${event.monthIndex} · ${event.type}${participants?.length ? ` · ${participants.join(', ')}` : ''}`;
+        item.textContent = `#${event.sequence} · month ${event.monthIndex} · ${localizeEventType(event.type)}${participants?.length ? ` · ${participants.join(', ')}` : ''}`;
         historyList.append(item);
       }
       inspector.append(facts, historyHeading, historyList);
@@ -597,7 +597,7 @@ export function mountDiagnosticApp(
         ? `Year ${event.payload.year}, Month ${event.payload.month}`
         : `Month ${event.monthIndex}`;
       const pulse = 'pulse' in event.payload ? ` · pulse ${event.payload.pulse}` : '';
-      item.textContent = `#${event.sequence} · ${calendar} · ${event.type}${pulse}`;
+      item.textContent = `#${event.sequence} · ${calendar} · ${localizeEventType(event.type)}${pulse}`;
       eventList.append(item);
     }
 
