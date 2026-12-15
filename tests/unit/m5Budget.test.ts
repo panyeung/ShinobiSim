@@ -221,17 +221,29 @@ describe('M5 command event-group caps', () => {
     }
   });
 
-  it('accepts the 270-event combat cascade and rejects a 271st event', () => {
+  const combatCascade = (counts: {
+    readonly combat: number;
+    readonly inherited: number;
+    readonly politics: number;
+    readonly contracts: number;
+    readonly captivity: number;
+    readonly clanLeadership: number;
+  }): M5BudgetEmission[] => [
+    ...Array.from({ length: counts.combat }, () => item('combat', 'combat_command', 'combat')),
+    ...Array.from({ length: counts.inherited }, () => item('inherited_pipeline', 'combat_command', 'combat')),
+    ...Array.from({ length: counts.politics }, () => item('politics_monthly', 'combat_command', 'combat')),
+    ...Array.from({ length: counts.contracts }, (_, index) =>
+      item('contract_monthly', 'combat_command', 'combat', `contract_${Math.floor(index / 2)}`)),
+    ...Array.from({ length: counts.captivity }, () => item('captivity', 'combat_command', 'combat')),
+    ...Array.from({ length: counts.clanLeadership }, () => item('clan_leadership', 'combat_command', 'combat')),
+  ];
+
+  it('accepts the 334-event combat cascade at 128 captivity and rejects a 335th event', () => {
     const cascade: M5BudgetEmission[] = [
       ...monthOpen(),
-      ...Array.from({ length: 22 }, () => item('combat', 'combat_command', 'combat')),
-      ...Array.from({ length: 7 }, () => item('inherited_pipeline', 'combat_command', 'combat')),
-      ...Array.from({ length: 77 }, () => item('politics_monthly', 'combat_command', 'combat')),
-      ...Array.from({ length: 96 }, (_, index) =>
-        item('contract_monthly', 'combat_command', 'combat', `contract_${Math.floor(index / 2)}`)),
-      ...Array.from({ length: 64 }, () => item('captivity', 'combat_command', 'combat')),
-      ...Array.from({ length: 4 }, () => item('clan_leadership', 'combat_command', 'combat')),
+      ...combatCascade({ combat: 22, inherited: 7, politics: 77, contracts: 96, captivity: 128, clanLeadership: 4 }),
     ];
+    expect(M5_MAX_COMBAT_COMMAND_EVENTS).toBe(334);
     expect(cascade.length).toBe(M5_MAX_COMBAT_COMMAND_EVENTS + monthOpen().length);
     expect(checkM5EventBudget({
       monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0, emissions: cascade,
@@ -240,6 +252,25 @@ describe('M5 command event-group caps', () => {
       monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0,
       emissions: [...cascade, item('captivity', 'combat_command', 'combat')],
     })).toMatchObject({ ok: false });
+  });
+
+  it('accepts every legal 3v3 cascade within the 128-living component caps', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 22 }),
+      fc.integer({ min: 0, max: 7 }),
+      fc.integer({ min: 0, max: 77 }),
+      fc.integer({ min: 0, max: 96 }),
+      fc.integer({ min: 0, max: 128 }),
+      fc.integer({ min: 0, max: 4 }),
+      (combat, inherited, politics, contracts, captivity, clanLeadership) => {
+        const cascade = combatCascade({ combat, inherited, politics, contracts, captivity, clanLeadership });
+        expect(cascade.length).toBeLessThanOrEqual(M5_MAX_COMBAT_COMMAND_EVENTS);
+        expect(checkM5EventBudget({
+          monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0,
+          emissions: [...monthOpen(), ...cascade],
+        })).toEqual({ ok: true });
+      },
+    ), { seed: 20261215, numRuns: 50 });
   });
 
   it('enforces exactly 64 execution IDs and reserves one for advance', () => {

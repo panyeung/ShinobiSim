@@ -4,6 +4,7 @@ import { MAX_MONTH_INDEX } from './clock';
 import { canonicalJson } from './hash';
 import type { HASH_VERSION } from './hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
+import { M3_MAX_MIGRATION_EVENTS } from './m3Budget';
 import {
   MAX_BIRTHS_PER_MONTH,
   MAX_MEMORIES_PER_CHARACTER,
@@ -74,7 +75,8 @@ export const M5_MAX_INITIALIZATION_EVENTS = 512;
 export const M5_MAX_PUBLIC_COMMAND_EXECUTIONS = 64;
 export const M5_MAX_PUBLIC_COMMAND_EVENTS = 5;
 export const M5_MAX_MONTHLY_CONTRACT_EVENTS = 5;
-export const M5_MAX_MIGRATION_EVENTS = 35;
+/** M3 migration max 33 + copied v4 world_upgraded marker 1 + v5 world_upgraded marker 1 = 35. */
+export const M5_MAX_MIGRATION_EVENTS = M3_MAX_MIGRATION_EVENTS + 1 + 1;
 export const M5_MAX_UNCLASSIFIED_LEGACY_EVENTS = 97;
 export const M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS = 1_200;
 export const M5_MONTH_ZERO_ENVELOPE = 832;
@@ -99,7 +101,8 @@ export const M5_ENCOUNTER_MONTH_ENVELOPE = M5_INDEPENDENT_CLASS_CAP_SUM
   - M5_PUBLIC_COMMAND_CAP + M5_PUBLIC_COMMAND_ENCOUNTER_CAP;
 export const M5_NO_ENCOUNTER_MONTH_ENVELOPE = M5_INDEPENDENT_CLASS_CAP_SUM - M5_COMBAT_CAP;
 export const M5_MAX_ORDINARY_COMMAND_EVENTS = 5;
-export const M5_MAX_COMBAT_COMMAND_EVENTS = 22 + 7 + 77 + 96 + 64 + 4;
+/** 22 combat + 7 inherited + 77 politics + 96 contract + 128 captivity (living cap) + 4 clan_leadership = 334. */
+export const M5_MAX_COMBAT_COMMAND_EVENTS = 22 + 7 + 77 + 96 + M5_MAX_LIVING_CHARACTERS + 4;
 export const M5_MAX_CAPTIVITY_COMMAND_EVENTS = 1;
 export const M5_MAX_PLAYER_ACTION_COMMAND_EVENTS = 1;
 export const M5_MAX_SANDBOX_COMMAND_EVENTS = 1;
@@ -580,7 +583,7 @@ export const m5ClanSchema = z.object({
 export type M5Clan = z.infer<typeof m5ClanSchema>;
 
 export const m5PoliticsSchema = m4PoliticsSchema.extend({
-  clans: z.array(m5ClanSchema).max(M5_MAX_CLANS),
+  clans: z.array(m5ClanSchema).min(2).max(M5_MAX_CLANS),
   clanMemberships: z.array(z.object({
     clanId: ID,
     characterId: actorIdSchema,
@@ -1240,6 +1243,20 @@ function refineM5DeathConsistency(state: M5WorldStateObject, context: z.Refineme
   });
 }
 
+function refineM5Clans(state: M5WorldStateObject, context: z.RefinementCtx): void {
+  const expectedIds = [...(state.origin === 'new' ? M5_CLAN_IDS : M5_M3_CLAN_IDS)].sort(compareStableIds);
+  const actualIds = state.politics.clans.map((clan) => clan.clanId).sort(compareStableIds);
+  if (actualIds.length !== expectedIds.length || actualIds.some((id, index) => id !== expectedIds[index])) {
+    context.addIssue({
+      code: 'custom',
+      path: ['politics', 'clans'],
+      message: state.origin === 'new'
+        ? 'A fresh M5 world must have exactly the 4 frozen M5 clan IDs'
+        : 'A migrated M5 world must keep exactly the 2 frozen M3 clan IDs',
+    });
+  }
+}
+
 function refineM5ClanLeaders(state: M5WorldStateObject, context: z.RefinementCtx): void {
   const characterById = new Map(state.characters.map((character) => [character.characterId, character]));
   state.politics.clans.forEach((clan, index) => {
@@ -1276,6 +1293,7 @@ export function createM5WorldStateSchema(officeProvinceById: Readonly<Record<str
     refineM3PoliticsReferences(state, context, {
       officeProvinceById: new Map(Object.entries(officeProvinceById)),
     });
+    refineM5Clans(state, context);
     refineM5ClanLeaders(state, context);
     refineM5History(state, context);
     refineM5Boundary(state, context);

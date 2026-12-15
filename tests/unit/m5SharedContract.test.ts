@@ -9,6 +9,8 @@ import {
   M5_BLOODLINE_IDS,
   M5_CLAN_COUNT,
   M5_CLAN_IDS,
+  M5_M3_CLAN_IDS,
+  M5_NEW_CLAN_IDS,
   M5_CONTENT_PACK_VERSION,
   M5_CONTENT_VERSION,
   M5_CONTROLLED_CHARACTER_TEMPLATE_ID,
@@ -137,10 +139,17 @@ function upgradeM4ToM5(m4: M4WorldState, origin: 'new' | `migrated:${string}` = 
     list.push(membership.characterId);
     activeClanByCharacter.set(membership.clanId, list);
   }
-  const clans = m4.politics.clans.map((clan) => {
+  const migratedClans = m4.politics.clans.map((clan) => {
     const members = [...(activeClanByCharacter.get(clan.clanId) ?? [])].sort(compareStableIds);
     return { clanId: clan.clanId, leaderCharacterId: members[0] ?? null };
   });
+  const clans = origin === 'new'
+    ? [
+      ...migratedClans,
+      { clanId: M5_NEW_CLAN_IDS[0], leaderCharacterId: null },
+      { clanId: M5_NEW_CLAN_IDS[1], leaderCharacterId: null },
+    ]
+    : migratedClans;
   const fullEvents = [...m4.events, marker] as unknown as M5WorldState['events'];
   const currentMonth = fullEvents.filter((event) => event.monthIndex === m4.clock.monthIndex);
   const executionIds = [...new Set(currentMonth.flatMap((event) => {
@@ -442,27 +451,79 @@ describe('M5 world state schema 7', () => {
     expect(schema.safeParse({ ...baseState, sandbox: { ...baseState.sandbox, extra: true } }).success).toBe(false);
   });
 
-  it('allows null bloodline/profession and 2 migrated clans, enforcing leader membership', () => {
-    expect(baseState.politics.clans).toHaveLength(2);
+  it('enforces 2-4 clans correlated to origin and clan-leader active membership', () => {
+    const migratedId = 'd'.repeat(64);
+    const migrated = upgradeM4ToM5(createM4World({ seed: 'm5-migrated-fixture' }), `migrated:${migratedId}`);
+    expect(baseState.origin).toBe('new');
+    expect(baseState.politics.clans).toHaveLength(4);
+    expect(baseState.politics.clans.map((clan) => clan.clanId).sort(compareStableIds))
+      .toEqual([...M5_CLAN_IDS].sort(compareStableIds));
+    expect(migrated.origin).toBe(`migrated:${migratedId}`);
+    expect(migrated.politics.clans.map((clan) => clan.clanId).sort(compareStableIds))
+      .toEqual([...M5_M3_CLAN_IDS].sort(compareStableIds));
     expect(baseState.characters.every((character) => character.bloodlineId === null && character.professionId === null)).toBe(true);
     expect(schema.safeParse(baseState).success).toBe(true);
+    expect(schema.safeParse(migrated).success).toBe(true);
 
-    const clans = baseState.politics.clans.map((clan, index) => index === 0
+    const withClans = (state: M5WorldState, clans: M5WorldState['politics']['clans']): M5WorldState => ({
+      ...state,
+      politics: { ...state.politics, clans },
+    });
+    const freshClan = (clanId: string) => ({ clanId, leaderCharacterId: null });
+    const m3Clans = baseState.politics.clans
+      .filter((clan) => (M5_M3_CLAN_IDS as readonly string[]).includes(clan.clanId));
+
+    expect(schema.safeParse(withClans(baseState, [])).success).toBe(false);
+    expect(schema.safeParse(withClans(baseState, [freshClan(M5_CLAN_IDS[0])])).success).toBe(false);
+    expect(schema.safeParse(withClans(migrated, [])).success).toBe(false);
+    expect(schema.safeParse(withClans(migrated, [migrated.politics.clans[0]!])).success).toBe(false);
+
+    expect(schema.safeParse(withClans(baseState, m3Clans)).success).toBe(false);
+    expect(schema.safeParse(withClans(baseState, [
+      ...m3Clans,
+      freshClan(M5_NEW_CLAN_IDS[0]),
+      freshClan('shinobi-m5:clan-3'),
+    ])).success).toBe(false);
+    expect(schema.safeParse(withClans(migrated, [
+      ...migrated.politics.clans,
+      freshClan(M5_NEW_CLAN_IDS[0]),
+      freshClan(M5_NEW_CLAN_IDS[1]),
+    ])).success).toBe(false);
+    expect(schema.safeParse(withClans(migrated, [
+      migrated.politics.clans[0]!,
+      freshClan(M5_NEW_CLAN_IDS[0]),
+    ])).success).toBe(false);
+    expect(schema.safeParse(withClans(baseState, [
+      ...m3Clans,
+      freshClan(M5_NEW_CLAN_IDS[0]),
+      freshClan(M5_NEW_CLAN_IDS[1]),
+      freshClan('shinobi-m5:clan-3'),
+    ])).success).toBe(false);
+
+    const wrongLeader = baseState.politics.clans.map((clan, index) => index === 0
       ? { ...clan, leaderCharacterId: baseState.characters[3]!.characterId }
       : clan);
-    expect(schema.safeParse({ ...baseState, politics: { ...baseState.politics, clans } }).success).toBe(false);
-
-    const fourth = [
-      ...baseState.politics.clans,
-      { clanId: 'shinobi-m5:clan-1', leaderCharacterId: null },
-      { clanId: 'shinobi-m5:clan-2', leaderCharacterId: null },
-    ];
-    expect(schema.safeParse({ ...baseState, politics: { ...baseState.politics, clans: fourth } }).success).toBe(true);
-    expect(schema.safeParse({
-      ...baseState,
-      politics: { ...baseState.politics, clans: [...fourth, { clanId: 'shinobi-m5:clan-3', leaderCharacterId: null }] },
-    }).success).toBe(false);
+    expect(schema.safeParse(withClans(baseState, wrongLeader)).success).toBe(false);
     expect(m5ClanSchema.safeParse({ clanId: 'shinobi-m5:clan-1', leaderCharacterId: null }).success).toBe(true);
+
+    fc.assert(fc.property(
+      fc.array(fc.constantFrom(...M5_CLAN_IDS, 'shinobi-m5:clan-3'), { maxLength: M5_MAX_CLANS + 1 }),
+      (ids) => {
+        const sorted = [...ids].sort(compareStableIds);
+        const expected = [...M5_CLAN_IDS].sort(compareStableIds);
+        const valid = sorted.length === expected.length && sorted.every((id, index) => id === expected[index]);
+        expect(schema.safeParse(withClans(baseState, ids.map(freshClan))).success).toBe(valid);
+      },
+    ), { seed: 20261215, numRuns: 30 });
+    fc.assert(fc.property(
+      fc.array(fc.constantFrom(...M5_CLAN_IDS), { maxLength: M5_MAX_CLANS + 1 }),
+      (ids) => {
+        const sorted = [...ids].sort(compareStableIds);
+        const expected = [...M5_M3_CLAN_IDS].sort(compareStableIds);
+        const valid = sorted.length === expected.length && sorted.every((id, index) => id === expected[index]);
+        expect(schema.safeParse(withClans(migrated, ids.map(freshClan))).success).toBe(valid);
+      },
+    ), { seed: 20261215, numRuns: 30 });
   });
 
   it('accepts 128 living / 512 total character records and rejects one over', () => {
@@ -706,7 +767,7 @@ describe('M5 command catalog and results', () => {
       expect(M5_REJECTION_CODES).toContain(code);
     }
     expect(M5_ONLY_REJECTION_CODES).toHaveLength(4);
-    expect(M5_COMMAND_EVENT_CAPS.start_combat).toBe(270);
+    expect(M5_COMMAND_EVENT_CAPS.start_combat).toBe(334);
     expect(M5_COMMAND_EVENT_CAPS.start_training).toBe(1);
     expect(M5_COMMAND_EVENT_CAPS.start_free_travel).toBe(1);
     expect(M5_COMMAND_EVENT_CAPS.avoid_conflict).toBe(1);
