@@ -2,7 +2,7 @@ import { MAX_ADVANCE_COMMAND_ID_LENGTH } from '../simulation/core/commands';
 import { monthIndexToCalendar } from '../simulation/core/clock';
 import { hashCanonical } from '../simulation/core/hash';
 import { compareStableIds, deriveStableId } from '../simulation/core/ids';
-import { MAX_COMMAND_LOG, type CommandId } from '../simulation/core/types';
+import { MAX_COMMAND_LOG, MAX_MONTHS_PER_COMMAND, type CommandId } from '../simulation/core/types';
 import {
   executeM5Command,
   type M5ArchiveBudgetContext,
@@ -152,20 +152,38 @@ function yieldToHost(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function subCommandId(outerId: string, offset: number): string {
-  const suffix = `#${offset}`;
-  if (outerId.length + suffix.length <= MAX_ADVANCE_COMMAND_ID_LENGTH) return `${outerId}${suffix}`;
-  return `sub_${hashCanonical({ outerId, offset }).slice(7, 31)}`;
+const ADVANCE_IDENTITY_TAG_LENGTH = 24;
+const ADVANCE_IDENTITY_TAG_START = 'sha256:'.length;
+
+function advanceIdentityTag(outerFingerprint: string): string {
+  return outerFingerprint.slice(
+    ADVANCE_IDENTITY_TAG_START,
+    ADVANCE_IDENTITY_TAG_START + ADVANCE_IDENTITY_TAG_LENGTH,
+  );
+}
+
+function advanceNamespace(outerId: string): string {
+  const maxSuffixLength = 1 + String(MAX_MONTHS_PER_COMMAND - 1).length + 1 + ADVANCE_IDENTITY_TAG_LENGTH;
+  if (outerId.length + maxSuffixLength <= MAX_ADVANCE_COMMAND_ID_LENGTH) return outerId;
+  return `sub_${hashCanonical({ outerId }).slice(
+    ADVANCE_IDENTITY_TAG_START,
+    ADVANCE_IDENTITY_TAG_START + ADVANCE_IDENTITY_TAG_LENGTH,
+  )}`;
+}
+
+function subCommandId(outerId: string, offset: number, identityTag: string): string {
+  return `${advanceNamespace(outerId)}#${offset}#${identityTag}`;
 }
 
 function innerAdvanceCommand(
   command: M5AdvanceCommand,
   offset: number,
   expectedRevision: number,
+  identityTag: string,
 ): M5AdvanceCommand {
   return {
     ...command,
-    commandId: subCommandId(command.commandId, offset) as CommandId,
+    commandId: subCommandId(command.commandId, offset, identityTag) as CommandId,
     expectedRevision,
     payload: { months: 1, interruptionPolicy: command.payload.interruptionPolicy },
   };
@@ -631,6 +649,7 @@ export class M5EngineService {
     const state = this.requireWorld();
     const months = command.payload.months;
     const outerFingerprint = m5CommandFingerprint(command);
+    const identityTag = advanceIdentityTag(outerFingerprint);
     const previous = this.advanceLog.get(command.commandId);
     let resumeFrom = 0;
 
@@ -641,22 +660,24 @@ export class M5EngineService {
       if (previous.monthsCompleted >= months) return duplicate(command.commandId, state.revision);
       resumeFrom = previous.monthsCompleted;
     } else {
-      const innerByCommandId = new Map<string, { readonly offset: number; readonly fingerprint: string }>();
-      for (let offset = 0; offset < months; offset += 1) {
-        const inner = innerAdvanceCommand(command, offset, 0);
-        innerByCommandId.set(inner.commandId, {
-          offset,
-          fingerprint: m5CommandFingerprint(inner),
-        });
-      }
+      const prefix = `${advanceNamespace(command.commandId)}#`;
       let maxOffset = -1;
       for (const entry of state.commandLog) {
-        const info = innerByCommandId.get(entry.commandId);
-        if (info === undefined) continue;
-        if (entry.fingerprint !== info.fingerprint) {
+        if (!entry.commandId.startsWith(prefix)) continue;
+        const parts = entry.commandId.slice(prefix.length).split('#');
+        if (parts.length !== 2) continue;
+        const [offsetText, tag] = parts;
+        if (offsetText === undefined || tag === undefined || !/^\d+$/.test(offsetText)) continue;
+        const offset = Number(offsetText);
+        if (!Number.isSafeInteger(offset)) continue;
+        if (tag !== identityTag) {
           return rejected(command.commandId, state.revision, 'COMMAND_ID_REUSED', 'This command id was already used with a different payload');
         }
-        if (info.offset > maxOffset) maxOffset = info.offset;
+        const inner = innerAdvanceCommand(command, offset, 0, identityTag);
+        if (entry.fingerprint !== m5CommandFingerprint(inner)) {
+          return rejected(command.commandId, state.revision, 'COMMAND_ID_REUSED', 'This command id was already used with a different payload');
+        }
+        if (offset > maxOffset) maxOffset = offset;
       }
       if (maxOffset >= 0) {
         resumeFrom = maxOffset + 1;
@@ -693,7 +714,7 @@ export class M5EngineService {
       }
       const current = this.requireWorld();
       const archive = budgetContext(current, historyEvents, 'current');
-      const inner = innerAdvanceCommand(command, offset, current.revision);
+      const inner = innerAdvanceCommand(command, offset, current.revision, identityTag);
       const outcome = executeM5Command(current, inner, archive);
       if (outcome.result.status === 'rejected') {
         return rejected(command.commandId, current.revision, outcome.result.code, outcome.result.message);

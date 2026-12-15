@@ -13,7 +13,7 @@ import { advanceM5Month, type M5ArchiveBudgetContext } from '../../src/simulatio
 import { createM5World } from '../../src/simulation/core/m5WorldCreation';
 import { M5_OFFICE_PROVINCE_BY_ID, createM5WorldStateSchema } from '../../src/simulation/core/m5State';
 import { hashCanonical } from '../../src/simulation/core/hash';
-import { compareStableIds } from '../../src/simulation/core/ids';
+import { compareStableIds, deriveStableId } from '../../src/simulation/core/ids';
 import { rngSnapshotSchema, splitmix64Next } from '../../src/simulation/core/rng';
 import { createM4Registry } from '../../src/simulation/core/m4Content';
 import { createM1Registry, createM3MapRegistry } from '../../src/simulation/core/registry';
@@ -350,6 +350,158 @@ describe('M5 engine worker service', () => {
     observer.close();
   });
 
+  it('preserves advance command-id identity across service reload after an applied advance', { timeout: 60_000 }, async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm5-service-reload-applied';
+    const first = serviceOn(factory, dbName);
+    const created = await first.create('m5-service-reload-applied');
+    const controlledId = created.politics.controlledCharacterId!;
+    const otherActorId = String(created.characters.find((character) =>
+      String(character.characterId) !== controlledId && character.status === 'living')!.characterId);
+    const applied = await first.advance(advanceCommand(controlledId, 0, 'cmd-reload-applied', 2));
+    expect(applied.status).toBe('applied');
+    if (applied.status !== 'applied') throw new Error('expected applied advance');
+    expect(applied.revision).toBe(2);
+    first.close();
+
+    const second = serviceOn(factory, dbName);
+    const loaded = await second.load(created.worldId);
+    expect(loaded.revision).toBe(2);
+    expect(loaded.clock.monthIndex).toBe(2);
+    const rawBefore = await readStoreRecords(factory, dbName, 'm5Worlds');
+    const progress: M5AdvanceProgress[] = [];
+
+    const duplicate = await second.advance(
+      advanceCommand(controlledId, 2, 'cmd-reload-applied', 2),
+      (entry) => { progress.push(entry); },
+    );
+    expect(duplicate).toEqual({
+      status: 'duplicate',
+      commandId: 'cmd-reload-applied',
+      revision: 2,
+      duplicate: true,
+    });
+
+    const changedMonths = await second.advance(
+      advanceCommand(controlledId, 2, 'cmd-reload-applied', 4),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedMonths).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-applied',
+      revision: 2,
+      code: 'COMMAND_ID_REUSED',
+    });
+
+    const changedPolicy = await second.advance(
+      advanceCommand(controlledId, 2, 'cmd-reload-applied', 2, 'important-events'),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedPolicy).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-applied',
+      revision: 2,
+      code: 'COMMAND_ID_REUSED',
+    });
+
+    const changedActor = await second.advance(
+      advanceCommand(otherActorId, 2, 'cmd-reload-applied', 2),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedActor).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-applied',
+      revision: 2,
+      code: 'COMMAND_ID_REUSED',
+    });
+
+    expect(progress).toEqual([]);
+    expect(await readStoreRecords(factory, dbName, 'm5Worlds')).toEqual(rawBefore);
+    const summary = queryValue(await second.query({ kind: 'world_summary' }), 'world_summary');
+    expect(summary.revision).toBe(2);
+    expect(summary.monthIndex).toBe(2);
+    second.close();
+  });
+
+  it('preserves advance command-id identity across service reload after a cancelled advance', { timeout: 60_000 }, async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm5-service-reload-cancelled';
+    const first = serviceOn(factory, dbName);
+    const created = await first.create('m5-service-reload-cancelled');
+    const controlledId = created.politics.controlledCharacterId!;
+    const cancelled = await first.advance(
+      advanceCommand(controlledId, 0, 'cmd-reload-cancel', 3),
+      async (entry) => {
+        if (entry.completedMonths === 1) {
+          await expect(first.handle({ type: 'cancel', commandId: 'cmd-reload-cancel' })).resolves.toBe(true);
+        }
+      },
+    );
+    expect(cancelled).toMatchObject({
+      status: 'cancelled',
+      commandId: 'cmd-reload-cancel',
+      monthsCompleted: 1,
+      monthsRequested: 3,
+      revision: 1,
+    });
+    first.close();
+
+    const second = serviceOn(factory, dbName);
+    const loaded = await second.load(created.worldId);
+    expect(loaded.revision).toBe(1);
+    expect(loaded.clock.monthIndex).toBe(1);
+    const rawBefore = await readStoreRecords(factory, dbName, 'm5Worlds');
+    const progress: M5AdvanceProgress[] = [];
+
+    const changedFewer = await second.advance(
+      advanceCommand(controlledId, 1, 'cmd-reload-cancel', 2),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedFewer).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-cancel',
+      revision: 1,
+      code: 'COMMAND_ID_REUSED',
+    });
+
+    const changedMore = await second.advance(
+      advanceCommand(controlledId, 1, 'cmd-reload-cancel', 4),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedMore).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-cancel',
+      revision: 1,
+      code: 'COMMAND_ID_REUSED',
+    });
+
+    const changedPolicy = await second.advance(
+      advanceCommand(controlledId, 1, 'cmd-reload-cancel', 3, 'important-events'),
+      (entry) => { progress.push(entry); },
+    );
+    expect(changedPolicy).toMatchObject({
+      status: 'rejected',
+      commandId: 'cmd-reload-cancel',
+      revision: 1,
+      code: 'COMMAND_ID_REUSED',
+    });
+    expect(progress).toEqual([]);
+    expect(await readStoreRecords(factory, dbName, 'm5Worlds')).toEqual(rawBefore);
+    const unchanged = queryValue(await second.query({ kind: 'world_summary' }), 'world_summary');
+    expect(unchanged.revision).toBe(1);
+    expect(unchanged.monthIndex).toBe(1);
+
+    const resumed = await second.advance(
+      advanceCommand(controlledId, 1, 'cmd-reload-cancel', 3),
+      (entry) => { progress.push(entry); },
+    );
+    expect(resumed.status).toBe('applied');
+    if (resumed.status !== 'applied') throw new Error('expected resumed advance applied');
+    expect(resumed.revision).toBe(3);
+    expect(progress.map((entry) => entry.completedMonths)).toEqual([2, 3]);
+    second.close();
+  });
+
   it('serializes concurrent mutations so stale revision and duplicate command semantics survive the queue', { timeout: 60_000 }, async () => {
     const factory = new IDBFactory();
     const dbName = 'm5-service-queue';
@@ -558,6 +710,46 @@ describe('M5 engine worker service', () => {
     m2Service.close();
     m1Service.close();
     m0Service.close();
+  });
+
+  it('imports a valid M1 portable archive through the service after rebinding it to the production manifest', { timeout: 60_000 }, async () => {
+    const raw = JSON.parse(readFileSync(new URL('../fixtures/m1-v2-save.json', import.meta.url), 'utf8')) as {
+      contentManifestHash: string;
+      checksum: string;
+      state: {
+        engineVersion: string;
+        schemaVersion: number;
+        content: unknown;
+        seed: string;
+        worldId: string;
+        controllerId: string;
+        [key: string]: unknown;
+      };
+      [key: string]: unknown;
+    };
+    const content = createM1Registry().manifest();
+    const state = structuredClone(raw.state);
+    state.content = content;
+    state.worldId = deriveStableId('world', `${state.engineVersion}|${state.schemaVersion}|${content.hash}|${state.seed}`);
+    state.controllerId = deriveStableId('player', `${state.engineVersion}|${state.worldId}|controller|${state.seed}`);
+    const archive = {
+      ...raw,
+      contentManifestHash: content.hash,
+      state,
+    };
+    archive.checksum = hashCanonical(state);
+
+    const m1Service = serviceOn(new IDBFactory(), 'm5-service-m1-valid-target');
+    const migrated = await m1Service.importPortable(JSON.stringify(archive));
+    assertValidState(migrated);
+    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.origin).toMatch(/^migrated:[0-9a-f]{64}$/);
+    expect(migrated.politics.clans).toHaveLength(2);
+    const listed = await m1Service.listStored();
+    expect(listed.find((item) => item.worldId === migrated.worldId)?.compatibility).toBe('current');
+    const loaded = await m1Service.load(migrated.worldId);
+    expect(hashCanonical(loaded)).toBe(hashCanonical(migrated));
+    m1Service.close();
   });
 
   it('refuses an export above the exact 8 MiB boundary with EXPORT_TOO_LARGE and leaves stored state untouched', { timeout: 60_000 }, async () => {
