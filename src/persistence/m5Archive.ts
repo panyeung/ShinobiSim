@@ -14,6 +14,7 @@ import {
   M5_EVENT_FORMAT_VERSION,
   M5_MAX_CAPTIVITY_COMMAND_EVENTS,
   M5_MAX_COMBAT_COMMAND_EVENTS,
+  M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS,
   M5_MAX_ORDINARY_COMMAND_EVENTS,
   M5_MAX_PLAYER_ACTION_COMMAND_EVENTS,
   M5_MAX_PUBLIC_COMMAND_EXECUTIONS,
@@ -266,11 +267,12 @@ function refineM5HeaderRelations(
       });
     }
   }
-  if (budgetTotal > M5_MONTH_EVENT_CAP) {
+  const totalCap = header.currentMonthIndex === 0 ? M5_MONTH_ZERO_ENVELOPE : M5_MONTH_EVENT_CAP;
+  if (budgetTotal > totalCap) {
     context.addIssue({
       code: 'custom',
       path: ['currentMonthBudgetCounts'],
-      message: `Current-month budget total ${budgetTotal} exceeds the ${M5_MONTH_EVENT_CAP} cap`,
+      message: `Current-month budget total ${budgetTotal} exceeds the ${totalCap} cap`,
     });
   }
 }
@@ -700,9 +702,15 @@ function requireMonthlyBudgetCaps(events: readonly M5ArchiveEvent[], marker: M5W
       }
     }
     const nominalCap = monthIndex === 0 ? M5_MONTH_ZERO_ENVELOPE : M5_MONTH_EVENT_CAP;
+    const sourceMonthCount = monthEvents.filter((event) => event.sequence < marker.sequence).length;
+    if (sourceMonthCount > M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS) {
+      throw invalidState(
+        `M5 month ${monthIndex} has ${sourceMonthCount} copied source events; the cap is `
+        + `${M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS}`,
+      );
+    }
     let effectiveTotal = nominalCap;
     if (monthIndex === marker.monthIndex) {
-      const sourceMonthCount = monthEvents.filter((event) => event.sequence < marker.sequence).length;
       const migrationEventCount = monthEvents.filter((event) => event.sequence >= marker.sequence
         && (event as { readonly budgetClass?: M5BudgetClass }).budgetClass === 'migration').length;
       effectiveTotal = Math.max(nominalCap, sourceMonthCount + migrationEventCount);

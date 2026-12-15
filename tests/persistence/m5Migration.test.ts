@@ -6,6 +6,7 @@ import { canonicalJson, hashCanonical } from '../../src/simulation/core/hash';
 import { compareStableIds, deriveStableId } from '../../src/simulation/core/ids';
 import { createM4World } from '../../src/persistence/m4Migration';
 import { createM4Registry } from '../../src/simulation/core/m4Content';
+import { advanceM4Month, type M4ArchiveBudgetContext } from '../../src/simulation/core/m4Engine';
 import { createM3World } from '../../src/simulation/core/state';
 import { createM3MapRegistry, createCoreRegistry, createM1Registry } from '../../src/simulation/core/registry';
 import { createM5ContentRegistry } from '../../src/simulation/core/m5Content';
@@ -75,6 +76,41 @@ function m4Source(seed = 'm5-m4-migration'): { readonly state: ReturnType<typeof
   const registry = createM4Registry();
   const state = createM4World({ seed, registry });
   return { state, events: state.events };
+}
+
+function advanceM4SourceState(
+  state: ReturnType<typeof createM4World>,
+): ReturnType<typeof createM4World> {
+  const nextMonthIndex = state.clock.monthIndex + 1;
+  const outcome = advanceM4Month({
+    state,
+    archive: {
+      worldId: state.worldId,
+      headRevision: state.revision,
+      contractFactsById: Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+        headRevision: state.revision,
+        terminalSettlement: null,
+        deliveryReceipt: null,
+      }])) as unknown as M4ArchiveBudgetContext['contractFactsById'],
+      budget: {
+        monthIndex: nextMonthIndex,
+        targetMonthStatus: 'next',
+        unclassifiedLegacyEvents: 0,
+        emissions: [],
+        activeContractIdsAtMonthEntry: state.contracts
+          .map((contract) => contract.contractId)
+          .sort(compareStableIds),
+        ledgerEntryCount: 0,
+        retainedLedgerSuffixCount: state.economy.ledger
+          .filter((entry) => entry.monthIndex >= nextMonthIndex - 1).length,
+      },
+    },
+    interruptionPolicy: 'none',
+  });
+  if (outcome.result.status !== 'applied') {
+    throw new Error(`M4 source month did not apply: ${outcome.result.status}`);
+  }
+  return outcome.state;
 }
 
 function m3Source(seed = 'm5-m3-migration'): { readonly state: M3WorldState; readonly events: M3WorldState['events'] } {
@@ -362,6 +398,24 @@ describe('M5 world migration', () => {
     const m4Second = migrateM4WorldToM5(m4.state, m4.events, { registry: REGISTRY });
     expect(hashCanonical(m4First.state)).toBe(hashCanonical(m4Second.state));
     expect(m4First.marker.id).toBe(m4Second.marker.id);
+  });
+
+  it('[M5-PER-05] changes migration identity when the same source world head advances', () => {
+    const registry = createM4Registry();
+    const source = createM4World({ seed: 'm5-m4-changed-source', registry });
+    const first = migrateM4WorldToM5(source, source.events, { registry: REGISTRY });
+    assertValidMigration(first);
+
+    const advanced = advanceM4SourceState(source);
+    expect(advanced.worldId).toBe(source.worldId);
+    expect(advanced.eventSequence).toBeGreaterThan(source.eventSequence);
+    const second = migrateM4WorldToM5(advanced, advanced.events, { registry: REGISTRY });
+    assertValidMigration(second);
+
+    expect(second.sourceWorldId).toBe(first.sourceWorldId);
+    expect(second.migrationId).not.toBe(first.migrationId);
+    expect(second.state.worldId).not.toBe(first.state.worldId);
+    expect(second.marker.payload.sourceEngineVersion).toBe('0.6.0');
   });
 
   it('[M5-PER-05] rejects invalid sources, malformed histories and incompatible content atomically', () => {

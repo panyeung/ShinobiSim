@@ -24,6 +24,7 @@ import {
   M5_DEFAULT_SANDBOX_SETTINGS,
   M5_ENGINE_VERSION,
   M5_EVENT_FORMAT_VERSION,
+  M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS,
   M5_SCHEMA_VERSION,
   type M5ArchiveEvent,
   type M5WorldState,
@@ -38,6 +39,8 @@ import {
   M5_PORTABLE_HISTORY_FORMAT_VERSION,
   createM5DurableHeaderV4,
   createM5PortableArchive,
+  computeM5MigrationId,
+  computeM5SourceHistoryDigest,
   createM5PortableHistoryV4,
   m5DurableHeaderChecksum,
   m5PortableHistoryChecksum,
@@ -424,6 +427,196 @@ function codeOf(fn: () => unknown): string | undefined {
   }
 }
 
+/**
+ * Builds a sealed M5 history whose month-1 copied source prefix holds an exact
+ * number of valid v3 events within the monthly class caps, followed by the v5
+ * world_upgraded marker.
+ */
+function syntheticMigratedHistory(sourceMonthEventCount: number): M5PortableHistoryV4 {
+  const sourceWorldId = 'world_0123456789ab';
+  const targetWorldId = 'world_bbbbbbbbbbbb';
+  const sourceContentHash = `sha256:${'c'.repeat(64)}`;
+  const monthlyId = 'cmd_synthetic_monthly';
+  const sourceEvents: Record<string, unknown>[] = [];
+  const pushSource = (event: Record<string, unknown>) => {
+    const sequence = sourceEvents.length + 1;
+    sourceEvents.push({
+      eventFormatVersion: 3,
+      id: formatSequenceId('evt', sequence),
+      monthIndex: 1,
+      sequence,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      ...event,
+    });
+  };
+  let remaining = sourceMonthEventCount;
+  const inherited = Math.min(remaining, 642);
+  remaining -= inherited;
+  if (inherited > 0) {
+    pushSource({
+      budgetClass: 'inherited_pipeline',
+      commandExecutionId: monthlyId,
+      type: 'month_advanced',
+      payload: { year: 1, month: 2, pulse: 0 },
+    });
+    for (let index = 1; index < inherited; index += 1) {
+      pushSource({
+        budgetClass: 'inherited_pipeline',
+        commandExecutionId: monthlyId,
+        type: 'legacy_focus_changed',
+        payload: { previousId: null, currentId: null, reason: 'observer_selected' },
+      });
+    }
+  }
+  const contractMonthly = Math.min(remaining, 240);
+  remaining -= contractMonthly;
+  for (let index = 0; index < contractMonthly; index += 1) {
+    pushSource({
+      budgetClass: 'contract_monthly',
+      commandExecutionId: monthlyId,
+      type: 'contract_failed',
+      payload: {
+        contractId: 'contract_synthetic',
+        outcome: 'failed',
+        reason: 'deadline',
+        settledAmount: 0,
+        settledResourceId: 'shinobi-m3:resource-food',
+        issuerAccountId: 'account_synthetic',
+        recipientCharacterId: null,
+        recipientAccountId: null,
+      },
+    });
+  }
+  const politicsMonthly = Math.min(remaining, 77);
+  remaining -= politicsMonthly;
+  for (let index = 0; index < politicsMonthly; index += 1) {
+    pushSource({
+      budgetClass: 'politics_monthly',
+      commandExecutionId: monthlyId,
+      type: 'office_vacated',
+      payload: {
+        officeId: 'shinobi-m3:office-authority-s1',
+        previousHolderId: 'character_synthetic',
+        reason: 'holder_death',
+      },
+    });
+  }
+  const publicCommand = Math.min(remaining, 315);
+  remaining -= publicCommand;
+  for (let index = 0; index < publicCommand; index += 1) {
+    pushSource({
+      budgetClass: 'public_command',
+      commandExecutionId: `cmd_synthetic_public_${String(Math.floor(index / 5)).padStart(2, '0')}`,
+      type: 'legacy_focus_changed',
+      payload: { previousId: null, currentId: null, reason: 'observer_selected' },
+    });
+  }
+  if (remaining !== 0) throw new Error(`unsupported synthetic source month size ${sourceMonthEventCount}`);
+
+  const sourceEventsTyped = sourceEvents as unknown as M5ArchiveEvent[];
+  const sourceHistoryDigest = computeM5SourceHistoryDigest(1, 0, sourceEventsTyped);
+  const migrationId = computeM5MigrationId(sourceWorldId, 1, 0, sourceHistoryDigest, sourceContentHash);
+  const markerSequence = sourceEventsTyped.length + 1;
+  const marker = {
+    eventFormatVersion: M5_EVENT_FORMAT_VERSION,
+    id: formatSequenceId('evt', markerSequence),
+    monthIndex: 1,
+    sequence: markerSequence,
+    participants: [],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'migration',
+    commandExecutionId: null,
+    type: 'world_upgraded',
+    payload: {
+      sourceWorldId,
+      sourceEngineVersion: '0.5.0',
+      sourceSchemaVersion: 5,
+      sourceArchiveFloorSequence: 1,
+      sourceLegacyEventsUnavailable: 0,
+      sourceHistoryDigest,
+      targetEngineVersion: M5_ENGINE_VERSION,
+      targetSchemaVersion: M5_SCHEMA_VERSION,
+      targetOrigin: `migrated:${migrationId}`,
+      targetContentVersion: M5_ARCHIVE_CONTENT_VERSION,
+      targetContentHash: sourceContentHash,
+      migrationId,
+    },
+  };
+  return sealHistory({
+    formatVersion: M5_PORTABLE_HISTORY_FORMAT_VERSION,
+    worldId: targetWorldId,
+    hashAlgorithm: HASH_VERSION,
+    sourceWorldId,
+    sourceArchiveFloorSequence: 1,
+    sourceLegacyEventsUnavailable: 0,
+    sourceHistoryDigest,
+    migrationId,
+    worldUpgradedEventId: marker.id,
+    worldUpgradedSequence: markerSequence,
+    archiveFloorSequence: 1,
+    headSequence: markerSequence,
+    legacyEventsUnavailable: 0,
+    contractFactsStartSequence: 1,
+    events: [...sourceEvents, marker],
+  });
+}
+
+/** Extends a fresh month-0 history with valid v5 suffix events to 834 month events. */
+function inflatedMonthZeroHistory(): M5PortableHistoryV4 {
+  const { history } = fixture('m5-archive-month-zero-history');
+  const baseEvents = [...history.events];
+  const extra: Record<string, unknown>[] = [];
+  const append = (event: Record<string, unknown>) => {
+    const sequence = baseEvents.length + extra.length + 1;
+    extra.push({
+      eventFormatVersion: M5_EVENT_FORMAT_VERSION,
+      id: formatSequenceId('evt', sequence),
+      monthIndex: 0,
+      sequence,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      ...event,
+    });
+  };
+  const initializationCount = baseEvents.filter((event) =>
+    (event as { readonly budgetClass?: string }).budgetClass === 'initialization').length;
+  for (let index = initializationCount; index < 512; index += 1) {
+    const characterId = `character_bulk${String(index).padStart(4, '0')}`;
+    append({
+      budgetClass: 'initialization',
+      commandExecutionId: null,
+      type: 'character_initialized',
+      participants: [{ kind: 'character', id: characterId }],
+      payload: {
+        characterId,
+        templateId: 'shinobi-m5:character-01',
+        clanId: null,
+        officeMembershipOfficeIds: [],
+        bloodlineId: null,
+        professionId: null,
+      },
+    });
+  }
+  for (let index = 0; index < 320; index += 1) {
+    append({
+      budgetClass: 'public_command',
+      commandExecutionId: `cmd_bulk_public_${String(Math.floor(index / 5)).padStart(2, '0')}`,
+      type: 'legacy_focus_changed',
+      payload: { previousId: null, currentId: null, reason: 'observer_selected' },
+    });
+  }
+  const events = [...baseEvents, ...extra];
+  return sealHistory({
+    ...(replaceChecksum(history) as unknown as Record<string, unknown>),
+    headSequence: events.length,
+    events,
+  });
+}
+
 function m4OfficeProvinces(): Record<string, string> {
   const registry = createM4Registry();
   const content = m4Content(registry);
@@ -646,6 +839,80 @@ describe('M5 durable archive header, history and state', () => {
       },
     });
     expect(() => validateM5DurableHeaderV4(forgedCombat)).toThrow(/combat|cap|budget/i);
+  });
+
+  it('[M5-PER-13] enforces the 832 month-0 header envelope and the 1,850 cap for later months', () => {
+    const { header } = fixture('m5-archive-month-zero-envelope');
+    const body = replaceChecksum(header);
+    const overEnvelope = sealHeader({
+      ...body,
+      currentMonthBudgetCounts: {
+        initialization: 512,
+        migration: 2,
+        inherited_pipeline: 0,
+        economy_monthly: 0,
+        contract_monthly: 0,
+        politics_monthly: 0,
+        public_command: 320,
+        combat: 0,
+        captivity: 0,
+        health_monthly: 0,
+        clan_leadership: 0,
+        sandbox: 64,
+        player_action: 64,
+      },
+    });
+    expect(() => validateM5DurableHeaderV4(overEnvelope)).toThrow(/budget|total|cap|exceed/i);
+    expect(() => createM5DurableHeaderV4(replaceChecksum(overEnvelope))).toThrow(ArchiveError);
+
+    const atEnvelopeBody = {
+      ...body,
+      currentMonthBudgetCounts: {
+        ...header.currentMonthBudgetCounts,
+        initialization: 512,
+        migration: 2,
+        public_command: 254,
+        sandbox: 64,
+        player_action: 0,
+      },
+    };
+    const atEnvelope = sealHeader(atEnvelopeBody);
+    expect(validateM5DurableHeaderV4(atEnvelope).currentMonthBudgetCounts).toEqual(atEnvelopeBody.currentMonthBudgetCounts);
+    expect(createM5DurableHeaderV4(replaceChecksum(atEnvelope)).checksum).toBe(atEnvelope.checksum);
+
+    const monthOne = sealHeader({
+      ...body,
+      currentMonthIndex: 1,
+      currentMonthBudgetCounts: {
+        ...header.currentMonthBudgetCounts,
+        initialization: 0,
+        migration: 2,
+        inherited_pipeline: 642,
+        economy_monthly: 1,
+        contract_monthly: 240,
+        politics_monthly: 77,
+        public_command: 0,
+        sandbox: 0,
+        player_action: 0,
+      },
+    });
+    expect(validateM5DurableHeaderV4(monthOne).currentMonthIndex).toBe(1);
+  });
+
+  it('[M5-PER-03] caps copied source-month history at 1,200 source events per month', () => {
+    const boundary = syntheticMigratedHistory(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS);
+    const validated = validateM5PortableHistoryV4(boundary);
+    expect(validated.events.filter((event) => event.sequence < boundary.worldUpgradedSequence))
+      .toHaveLength(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS);
+
+    const over = syntheticMigratedHistory(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS + 1);
+    expect(codeOf(() => validateM5PortableHistoryV4(over))).toBe('IMPORT_INVALID_STATE');
+  });
+
+  it('[M5-PER-03] enforces the 832 month-0 envelope on complete history validation', () => {
+    const history = inflatedMonthZeroHistory();
+    expect(history.events.filter((event) => event.monthIndex === 0)).toHaveLength(834);
+    expect(codeOf(() => validateM5PortableHistoryV4(history))).toBe('IMPORT_INVALID_STATE');
   });
 
   it('[M5-PER-03] rejects unresolved causal references and duplicate event sequences', () => {

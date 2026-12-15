@@ -21,6 +21,7 @@ import { ContentRegistry, createM3MapRegistry } from '../../src/simulation/core/
 import { createM3World } from '../../src/simulation/core/state';
 import { createM4World } from '../../src/persistence/m4Migration';
 import { createM4Registry } from '../../src/simulation/core/m4Content';
+import { advanceM4Month, type M4ArchiveBudgetContext } from '../../src/simulation/core/m4Engine';
 import { openM4SaveStore } from '../../src/persistence/m4Store';
 import { openM3SaveStore } from '../../src/persistence/m3Store';
 import {
@@ -389,6 +390,42 @@ async function m4SourceInDefaultStore(factory: IDBFactory, seed: string) {
   return { source, m4Registry };
 }
 
+/** Advances a frozen M4 source snapshot one month, keeping its sourceWorldId. */
+function advanceM4SourceSnapshot(
+  state: ReturnType<typeof createM4World>,
+): ReturnType<typeof createM4World> {
+  const nextMonthIndex = state.clock.monthIndex + 1;
+  const outcome = advanceM4Month({
+    state,
+    archive: {
+      worldId: state.worldId,
+      headRevision: state.revision,
+      contractFactsById: Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+        headRevision: state.revision,
+        terminalSettlement: null,
+        deliveryReceipt: null,
+      }])) as unknown as M4ArchiveBudgetContext['contractFactsById'],
+      budget: {
+        monthIndex: nextMonthIndex,
+        targetMonthStatus: 'next',
+        unclassifiedLegacyEvents: 0,
+        emissions: [],
+        activeContractIdsAtMonthEntry: state.contracts
+          .map((contract) => contract.contractId)
+          .sort(compareStableIds),
+        ledgerEntryCount: 0,
+        retainedLedgerSuffixCount: state.economy.ledger
+          .filter((entry) => entry.monthIndex >= nextMonthIndex - 1).length,
+      },
+    },
+    interruptionPolicy: 'none',
+  });
+  if (outcome.result.status !== 'applied') {
+    throw new Error(`M4 source month did not apply: ${outcome.result.status}`);
+  }
+  return outcome.state;
+}
+
 async function m3SourceInDefaultStore(factory: IDBFactory, seed: string) {
   const m3Registry = createM3MapRegistry();
   const source = createM3World({ seed, registry: m3Registry });
@@ -716,6 +753,59 @@ describe('M5 IndexedDB world store', () => {
     await expect(store.migratePortableM4World(m4Text, extraPackRegistry()))
       .rejects.toBeInstanceOf(M5MigrationConflictError);
     expect(await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds'])).toEqual(sourceBefore);
+    store.close();
+  });
+
+  it('[M5-PER-05] rejects a changed stored M4 source snapshot without target or source writes', { timeout: 60_000 }, async () => {
+    const factory = new IDBFactory();
+    const { source, m4Registry } = await m4SourceInDefaultStore(factory, 'm5-store-m4-changed-source');
+    const store = openM5SaveStore({ indexedDB: factory, dbName: 'm5-store-m4-changed-target', now: () => 1000 });
+    const outcome = await store.migrateStoredM4World(source.worldId, REGISTRY);
+    expect(outcome.alreadyMigrated).toBe(false);
+    const targetBefore = await readM5Raw(factory, 'm5-store-m4-changed-target', outcome.worldId);
+    const listedBefore = await store.listWorlds(REGISTRY);
+
+    const advanced = advanceM4SourceSnapshot(source);
+    expect(advanced.worldId).toBe(source.worldId);
+    expect(advanced.eventSequence).toBeGreaterThan(source.eventSequence);
+    const m4Write = openM4SaveStore({ indexedDB: factory });
+    await m4Write.save(advanced, advanced.events, m4Registry, { expectedPreviousRevision: source.revision });
+    m4Write.close();
+    const sourceBeforeAttempt = await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds']);
+
+    await expect(store.migrateStoredM4World(source.worldId, REGISTRY))
+      .rejects.toBeInstanceOf(M5MigrationConflictError);
+    expect(await readM5Raw(factory, 'm5-store-m4-changed-target', outcome.worldId)).toEqual(targetBefore);
+    expect(await store.listWorlds(REGISTRY)).toEqual(listedBefore);
+    expect(await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds'])).toEqual(sourceBeforeAttempt);
+    store.close();
+  });
+
+  it('[M5-PER-05] rejects a changed portable M4 source snapshot without target or source writes', { timeout: 60_000 }, async () => {
+    const factory = new IDBFactory();
+    const { source, m4Registry } = await m4SourceInDefaultStore(factory, 'm5-store-m4-portable-changed');
+    const m4Store = openM4SaveStore({ indexedDB: factory });
+    const firstText = await m4Store.exportPortableArchive(source.worldId, m4Registry, 123);
+    const advanced = advanceM4SourceSnapshot(source);
+    expect(advanced.worldId).toBe(source.worldId);
+    expect(advanced.eventSequence).toBeGreaterThan(source.eventSequence);
+    await m4Store.save(advanced, advanced.events, m4Registry, { expectedPreviousRevision: source.revision });
+    const changedText = await m4Store.exportPortableArchive(source.worldId, m4Registry, 124);
+    const sourceBeforeAttempt = await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds']);
+    m4Store.close();
+
+    const targetFactory = new IDBFactory();
+    const store = openM5SaveStore({ indexedDB: targetFactory, dbName: 'm5-store-m4-portable-changed' });
+    const outcome = await store.migratePortableM4World(firstText, REGISTRY);
+    expect(outcome.alreadyMigrated).toBe(false);
+    const targetBefore = await readM5Raw(targetFactory, 'm5-store-m4-portable-changed', outcome.worldId);
+    const listedBefore = await store.listWorlds(REGISTRY);
+
+    await expect(store.migratePortableM4World(changedText, REGISTRY))
+      .rejects.toBeInstanceOf(M5MigrationConflictError);
+    expect(await readM5Raw(targetFactory, 'm5-store-m4-portable-changed', outcome.worldId)).toEqual(targetBefore);
+    expect(await store.listWorlds(REGISTRY)).toEqual(listedBefore);
+    expect(await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds'])).toEqual(sourceBeforeAttempt);
     store.close();
   });
 
