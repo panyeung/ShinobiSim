@@ -456,9 +456,44 @@ const officeLabels: Readonly<Record<string, string>> = Object.fromEntries(
   Array.from({ length: 6 }, (_, index) => [`shinobi-m3:office-authority-s${index + 1}`, `第${index + 1}职位`]),
 );
 
+const M5_CLAN_NAMES = ['青岚一族', '赤羽一族'] as const;
+const M5_BLOODLINE_NAMES = ['烈焰血脉', '寒霜血脉', '疾风血脉', '惊雷血脉'] as const;
+const M5_BLOODLINE_DESCRIPTIONS = [
+  '烈焰血脉：携带者直接表达火焰亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '寒霜血脉：携带者直接表达寒霜亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '疾风血脉：携带者直接表达疾风亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '惊雷血脉：携带者直接表达惊雷亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+] as const;
+const M5_TECHNIQUE_NAMES = [
+  '崩拳', '铁山靠', '碎步冲撞', '旋身击', '沉肩撞',
+  '直劈掌', '缠丝手', '贯力推', '回旋踢', '震地踏',
+  '风刃击', '水弹冲', '幻影束缚', '心脉压制', '终势爆裂',
+] as const;
+const M5_PROFESSION_NAMES = ['忍者', '教师', '匠人', '学者'] as const;
+const M5_PROFESSION_DESCRIPTIONS = [
+  '基础初始职业，以任务与实战为业；无职业等级，成长依靠技能与制度资格。',
+  '初始职业之一，可向他人传授已掌握技能；无职业等级，不提供额外规则。',
+  '初始职业之一，参与聚落生产与物资制作；无职业等级，不提供额外规则。',
+  '初始职业之一，专注记录历史与知识；无职业等级，不提供额外规则。',
+] as const;
+const M5_CHARACTER_NAMES = [
+  '凌风', '苏晴', '顾寒', '林霜', '沈墨', '白羽', '江澜', '叶辰', '陆沉', '秦岚',
+  '萧然', '程雪', '唐烈', '韩月', '宋川', '方澈', '何夕', '李云', '周衡', '吴穹',
+  '郑嵩', '王砚', '冯溪', '陈锋', '褚炎', '卫青', '蒋岳', '沈岚', '韩松', '杨槐',
+  '朱槿', '秦川', '尤溪', '许宁', '何墨', '吕川', '施远', '张岚', '孔明', '曹雪',
+  '严霜', '华羽', '金辰', '魏然', '陶月', '姜澈', '戚风', '谢晴', '邹沉', '喻寒',
+  '柏舟', '水镜', '窦岩', '章野', '云舒', '苏木', '潘岳', '葛泉', '奚远', '范青',
+  '彭泽', '郎星', '鲁明', '韦雪', '昌年', '马遥',
+] as const;
+const HOLDER_CHARACTER_NAMES = [
+  '第1席位持有者', '第2席位持有者', '第3席位持有者',
+  '第4席位持有者', '第5席位持有者', '第6席位持有者',
+] as const;
+
 const clanLabels: Readonly<Record<string, string>> = {
   'shinobi-m3:clan-s1-s3': '第一忍者集团',
   'shinobi-m3:clan-s4-s6': '第二忍者集团',
+  ...Object.fromEntries(M5_CLAN_NAMES.map((name, index) => [`shinobi-m5:clan-${index + 1}`, name])),
 };
 
 export function localizeResourceId(id: string): string {
@@ -477,16 +512,58 @@ export function localizeClanId(id: string): string {
   return clanLabels[id] ?? id;
 }
 
+const bloodlineLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_BLOODLINE_NAMES.map((name, index) => [`shinobi-m5:bloodline-${index + 1}`, name]),
+);
+const techniqueLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_TECHNIQUE_NAMES.map((name, index) =>
+    [`shinobi-m5:technique-${String(index + 1).padStart(2, '0')}`, name]),
+);
+const professionLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_PROFESSION_NAMES.map((name, index) => [`shinobi-m5:profession-${index + 1}`, name]),
+);
+
+export function localizeBloodlineId(id: string): string {
+  return bloodlineLabels[id] ?? id;
+}
+
+export function localizeTechniqueId(id: string): string {
+  return techniqueLabels[id] ?? id;
+}
+
+export function localizeProfessionId(id: string): string {
+  return professionLabels[id] ?? id;
+}
+
+const contentKeyLabels: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(HOLDER_CHARACTER_NAMES.map((name, index) => [`character.holder.s${index + 1}`, name])),
+  ...Object.fromEntries(M5_CHARACTER_NAMES.map((name, index) =>
+    [`character.m5.${String(index + 1).padStart(2, '0')}`, name])),
+  ...Object.fromEntries(M5_CLAN_NAMES.map((name, index) => [`clan.m5.${index + 1}`, name])),
+  ...Object.fromEntries(M5_BLOODLINE_NAMES.flatMap((name, index) => [
+    [`bloodline.m5.${index + 1}`, name],
+    [`bloodline.m5.${index + 1}.desc`, M5_BLOODLINE_DESCRIPTIONS[index]!],
+  ])),
+  ...Object.fromEntries(M5_TECHNIQUE_NAMES.map((name, index) =>
+    [`technique.m5.${String(index + 1).padStart(2, '0')}`, name])),
+  ...Object.fromEntries(M5_PROFESSION_NAMES.flatMap((name, index) => [
+    [`profession.m5.${index + 1}`, name],
+    [`profession.m5.${index + 1}.desc`, M5_PROFESSION_DESCRIPTIONS[index]!],
+  ])),
+};
+
+export function localizeContentKey(key: string): string {
+  return contentKeyLabels[key] ?? key;
+}
+
 const characterTemplateLabels: Readonly<Record<string, string>> = {
   'shinobi-m1:character-sakura': '樱',
   'shinobi-m1:character-ren': '莲',
   'shinobi-m1:character-taro': '太郎',
-  'shinobi-m3:character-holder-s1': '第1席位持有者',
-  'shinobi-m3:character-holder-s2': '第2席位持有者',
-  'shinobi-m3:character-holder-s3': '第3席位持有者',
-  'shinobi-m3:character-holder-s4': '第4席位持有者',
-  'shinobi-m3:character-holder-s5': '第5席位持有者',
-  'shinobi-m3:character-holder-s6': '第6席位持有者',
+  ...Object.fromEntries(HOLDER_CHARACTER_NAMES.map((name, index) =>
+    [`shinobi-m3:character-holder-s${index + 1}`, name])),
+  ...Object.fromEntries(M5_CHARACTER_NAMES.map((name, index) =>
+    [`shinobi-m5:character-${String(index + 1).padStart(2, '0')}`, name])),
 };
 
 export function localizeProvinceId(id: string): string {
