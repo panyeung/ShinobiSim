@@ -18,8 +18,10 @@ import {
   type ClanLeadershipMembership,
   type ClanLeaderChangedEventDraft,
   type ResolveClanLeadershipOnDeathInput,
+  type ResolveClanLeadershipResult,
   type ResolveClanLeadershipVacanciesInput,
 } from '../../src/simulation/politics/clanLeadership';
+import { selectPoliticsSuccessionHeir } from '../../src/simulation/politics/succession';
 import type {
   PoliticsActorId,
   PoliticsCompletedTeaching,
@@ -971,6 +973,264 @@ function eligibleMembers(
       || compareStableIds(left.characterId, right.characterId));
 }
 
+type SuccessionRelationTier = 'descendant' | 'blood' | 'social' | 'disciple';
+
+interface RawSuccessionExtraMember {
+  readonly status: 'living' | 'deceased';
+  readonly active: boolean;
+  readonly birthMonthIndex: number;
+  readonly dying: boolean;
+}
+
+interface SuccessionClanBody {
+  readonly tier: SuccessionRelationTier;
+  readonly vacancyKind: 'no-heir' | 'all-dying';
+  readonly leaderBirthMonthIndex: number;
+  readonly heirBirthMonthIndex: number;
+  readonly successorBirthMonthIndex: number;
+  readonly extras: readonly RawSuccessionExtraMember[];
+}
+
+interface RawSuccessionClan extends SuccessionClanBody {
+  readonly clanIndex: number;
+  readonly mode: 'succession' | 'vacancy';
+}
+
+interface RawSuccessionScenario {
+  readonly clans: readonly [RawSuccessionClan, RawSuccessionClan];
+}
+
+const successionExtraMemberArb: fc.Arbitrary<RawSuccessionExtraMember> = fc.record({
+  status: fc.constantFrom<'living' | 'deceased'>('living', 'deceased'),
+  active: fc.boolean(),
+  birthMonthIndex: fc.integer({ min: -1_200, max: 0 }),
+  dying: fc.boolean(),
+});
+
+const successionClanBodyArb: fc.Arbitrary<SuccessionClanBody> = fc.record({
+  tier: fc.constantFrom<SuccessionRelationTier>('descendant', 'blood', 'social', 'disciple'),
+  vacancyKind: fc.constantFrom<'no-heir' | 'all-dying'>('no-heir', 'all-dying'),
+  leaderBirthMonthIndex: fc.integer({ min: -1_200, max: 0 }),
+  birthPair: fc.tuple(fc.integer({ min: -1_200, max: -400 }), fc.integer({ min: 1, max: 400 })),
+  extras: fc.array(successionExtraMemberArb, { maxLength: 3 }),
+}).map(({ tier, vacancyKind, leaderBirthMonthIndex, birthPair: [heirBirth, gap], extras }) => ({
+  tier,
+  vacancyKind,
+  leaderBirthMonthIndex,
+  heirBirthMonthIndex: heirBirth,
+  successorBirthMonthIndex: heirBirth + gap,
+  extras,
+}));
+
+const rawSuccessionScenarioArb: fc.Arbitrary<RawSuccessionScenario> = fc.record({
+  clanIndexes: fc.tuple(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 2 }))
+    .map(([first, offset]) => [first, offset >= first ? offset + 1 : offset] as const),
+  swapModes: fc.boolean(),
+  firstBody: successionClanBodyArb,
+  secondBody: successionClanBodyArb,
+}).map(({ clanIndexes, swapModes, firstBody, secondBody }) => {
+  const [firstIndex, secondIndex] = clanIndexes;
+  const firstClan: RawSuccessionClan = {
+    ...firstBody,
+    clanIndex: firstIndex,
+    mode: swapModes ? 'vacancy' : 'succession',
+  };
+  const secondClan: RawSuccessionClan = {
+    ...secondBody,
+    clanIndex: secondIndex,
+    mode: swapModes ? 'succession' : 'vacancy',
+  };
+  return { clans: [firstClan, secondClan] };
+});
+
+/**
+ * Builds worlds where each sample necessarily contains one succession (with a
+ * dying top-ranked heir who must be skipped for a living successor) and one
+ * vacancy (leader dies with no eligible heir), so the death-pass properties
+ * cannot pass vacuously.
+ */
+function buildSuccessionScenario(raw: RawSuccessionScenario): NormalizedScenario {
+  const characters: ClanLeadershipCharacter[] = [];
+  const clanMemberships: ClanLeadershipMembership[] = [];
+  const clans: M5Clan[] = [];
+  const parentage: PoliticsParentage[] = [];
+  const completedTeachings: PoliticsCompletedTeaching[] = [];
+  const dyingSlots: number[] = [];
+  let nextSlot = 0;
+  let nextTeachingIndex = 0;
+
+  for (const rawClan of raw.clans) {
+    const clanId = ALL_CLAN_IDS[rawClan.clanIndex]!;
+    const baseSlot = nextSlot;
+    const leaderSlot = baseSlot;
+    const heirSlot = baseSlot + 1;
+    const successorSlot = baseSlot + 2;
+    nextSlot += 3 + rawClan.extras.length;
+
+    const pushMember = (
+      slot: number,
+      status: 'living' | 'deceased',
+      active: boolean,
+      birthMonthIndex: number,
+    ): void => {
+      const characterId = characterIdForSlot(slot);
+      characters.push({
+        characterId,
+        templateId: `shinobi-m5:character-${String(slot + 1).padStart(2, '0')}`,
+        status,
+        birthMonthIndex,
+      });
+      clanMemberships.push({ clanId, characterId, status: active ? 'active' : 'inactive' });
+    };
+
+    clans.push({ clanId, leaderCharacterId: characterIdForSlot(leaderSlot) });
+
+    if (rawClan.mode === 'succession') {
+      pushMember(leaderSlot, 'living', true, rawClan.leaderBirthMonthIndex);
+      pushMember(heirSlot, 'living', true, rawClan.heirBirthMonthIndex);
+      pushMember(successorSlot, 'living', true, rawClan.successorBirthMonthIndex);
+      dyingSlots.push(leaderSlot, heirSlot);
+      rawClan.extras.forEach((extra, index) => {
+        const slot = baseSlot + 3 + index;
+        pushMember(slot, extra.status, extra.active, extra.birthMonthIndex);
+        if (extra.dying && extra.status === 'living') dyingSlots.push(slot);
+      });
+
+      const leaderId = String(characterIdForSlot(leaderSlot));
+      const heirId = String(characterIdForSlot(heirSlot));
+      const successorId = String(characterIdForSlot(successorSlot));
+      switch (rawClan.tier) {
+        case 'descendant':
+          parentage.push(makeParentage(heirId, [leaderId]));
+          parentage.push(makeParentage(successorId, [leaderId]));
+          break;
+        case 'blood':
+          parentage.push(makeParentage(leaderId, [heirId, successorId]));
+          break;
+        case 'social':
+          parentage.push(makeParentage(heirId, [], [leaderId]));
+          parentage.push(makeParentage(successorId, [], [leaderId]));
+          break;
+        case 'disciple':
+          completedTeachings.push(makeCompletedTeaching(leaderId, heirId, nextTeachingIndex));
+          nextTeachingIndex += 1;
+          completedTeachings.push(makeCompletedTeaching(leaderId, successorId, nextTeachingIndex));
+          nextTeachingIndex += 1;
+          break;
+      }
+      continue;
+    }
+
+    pushMember(leaderSlot, 'living', true, rawClan.leaderBirthMonthIndex);
+    if (rawClan.vacancyKind === 'all-dying') {
+      pushMember(heirSlot, 'living', true, rawClan.heirBirthMonthIndex);
+      pushMember(successorSlot, 'living', true, rawClan.successorBirthMonthIndex);
+      dyingSlots.push(leaderSlot, heirSlot, successorSlot);
+      rawClan.extras.forEach((_, index) => {
+        const slot = baseSlot + 3 + index;
+        pushMember(slot, 'living', true, rawClan.leaderBirthMonthIndex);
+        dyingSlots.push(slot);
+      });
+    } else {
+      pushMember(heirSlot, 'living', true, rawClan.heirBirthMonthIndex);
+      pushMember(successorSlot, 'living', true, rawClan.successorBirthMonthIndex);
+      dyingSlots.push(leaderSlot);
+      rawClan.extras.forEach((extra, index) => {
+        const slot = baseSlot + 3 + index;
+        pushMember(slot, extra.status, extra.active, extra.birthMonthIndex);
+        if (extra.dying && extra.status === 'living') dyingSlots.push(slot);
+      });
+    }
+  }
+
+  characters.sort((left, right) => compareStableIds(left.characterId, right.characterId));
+  clanMemberships.sort((left, right) => compareStableIds(left.clanId, right.clanId)
+    || compareStableIds(left.characterId, right.characterId));
+  clans.sort((left, right) => compareStableIds(left.clanId, right.clanId));
+  parentage.sort((left, right) => compareStableIds(left.childId, right.childId));
+
+  const deaths = [...new Set(dyingSlots)]
+    .sort((left, right) => left - right)
+    .map((slot, index) => ({
+      characterId: characterIdForSlot(slot),
+      deathEventId: formatSequenceId('evt', index + 1),
+    }));
+
+  return {
+    characters,
+    clanMemberships,
+    clans,
+    parentage,
+    completedTeachings,
+    deaths,
+    dyingCharacterIds: [...new Set(deaths.map((death) => String(death.characterId)))].sort(compareStableIds),
+  };
+}
+
+const successionScenarioArb: fc.Arbitrary<NormalizedScenario> =
+  rawSuccessionScenarioArb.map(buildSuccessionScenario);
+
+function deathPassInput(scenario: NormalizedScenario): ResolveClanLeadershipOnDeathInput {
+  return {
+    clans: scenario.clans,
+    characters: scenario.characters,
+    clanMemberships: scenario.clanMemberships,
+    parentage: scenario.parentage,
+    completedTeachings: scenario.completedTeachings,
+    deaths: scenario.deaths,
+  };
+}
+
+function activeMemberIdsByClan(scenario: NormalizedScenario): Map<string, Set<string>> {
+  const activeByClan = new Map<string, Set<string>>();
+  for (const record of scenario.clanMemberships) {
+    if (record.status !== 'active') continue;
+    const set = activeByClan.get(record.clanId) ?? new Set<string>();
+    set.add(String(record.characterId));
+    activeByClan.set(record.clanId, set);
+  }
+  return activeByClan;
+}
+
+interface SuccessionCoverage {
+  readonly successionEvents: number;
+  readonly vacancyEvents: number;
+  readonly excludedDyingCandidateCases: number;
+}
+
+function collectSuccessionCoverage(
+  scenario: NormalizedScenario,
+  result: ResolveClanLeadershipResult,
+): SuccessionCoverage {
+  const activeByClan = activeMemberIdsByClan(scenario);
+  let successionEvents = 0;
+  let vacancyEvents = 0;
+  let excludedDyingCandidateCases = 0;
+  for (const draft of result.events) {
+    if (draft.payload.reason === 'vacancy') {
+      vacancyEvents += 1;
+      continue;
+    }
+    successionEvents += 1;
+    if (draft.payload.previousLeaderId === null) continue;
+    const activeMembers = activeByClan.get(draft.payload.clanId) ?? new Set<string>();
+    const topWithoutExclusion = selectPoliticsSuccessionHeir({
+      characters: scenario.characters,
+      parentage: scenario.parentage,
+      completedTeachings: scenario.completedTeachings,
+      relativeToId: draft.payload.previousLeaderId,
+      excludedCharacterIds: new Set<PoliticsActorId>(),
+      isEligible: (characterId) => activeMembers.has(String(characterId)),
+    });
+    if (topWithoutExclusion !== null
+      && scenario.dyingCharacterIds.includes(String(topWithoutExclusion))
+      && topWithoutExclusion !== draft.payload.leaderId) {
+      excludedDyingCandidateCases += 1;
+    }
+  }
+  return { successionEvents, vacancyEvents, excludedDyingCandidateCases };
+}
+
 describe('M5 clan leadership generated properties', () => {
   it('death pass: at most one leader per clan, leader is null or a living active member not dying this month', () => {
     fc.assert(fc.property(scenarioArb, (scenario) => {
@@ -1159,5 +1419,94 @@ describe('M5 clan leadership generated properties', () => {
         })).toEqual(migrated);
       },
     ), { numRuns: 100 });
+  });
+});
+
+describe('M5 clan leadership generated succession coverage', () => {
+  it('succession scenarios: elected successors are living active members not dying this month; dying top heirs are excluded', () => {
+    let successionEvents = 0;
+    let vacancyEvents = 0;
+    let excludedDyingCandidateCases = 0;
+    fc.assert(fc.property(successionScenarioArb, (scenario) => {
+      const result = resolveClanLeadershipOnDeath(deathPassInput(scenario));
+      const characterById = new Map(scenario.characters.map((character) => [String(character.characterId), character]));
+      const activeByClan = activeMemberIdsByClan(scenario);
+
+      expect(result.clans).toHaveLength(scenario.clans.length);
+      expect(result.events).toHaveLength(scenario.clans.length);
+      expect(result.operations).toHaveLength(scenario.clans.length);
+
+      for (const clan of result.clans) {
+        if (clan.leaderCharacterId === null) continue;
+        expect(characterById.get(clan.leaderCharacterId)?.status).toBe('living');
+        expect(scenario.dyingCharacterIds).not.toContain(clan.leaderCharacterId);
+        expect(activeByClan.get(clan.clanId)?.has(clan.leaderCharacterId)).toBe(true);
+      }
+
+      // Every generated world has one succession clan with a living successor
+      // and one vacancy clan whose leader has no eligible heir.
+      const coverage = collectSuccessionCoverage(scenario, result);
+      expect(coverage.successionEvents).toBe(1);
+      expect(coverage.vacancyEvents).toBe(1);
+      expect(coverage.excludedDyingCandidateCases).toBe(1);
+      successionEvents += coverage.successionEvents;
+      vacancyEvents += coverage.vacancyEvents;
+      excludedDyingCandidateCases += coverage.excludedDyingCandidateCases;
+    }), { numRuns: 120 });
+    expect(successionEvents).toBe(120);
+    expect(vacancyEvents).toBe(120);
+    expect(excludedDyingCandidateCases).toBe(120);
+  });
+
+  it('succession scenarios: deterministic, one schema-valid sorted event per changed clan, no same-month death elected, no repeat when unchanged', () => {
+    fc.assert(fc.property(successionScenarioArb, (scenario) => {
+      const input = deathPassInput(scenario);
+      const first = resolveClanLeadershipOnDeath(input);
+      const second = resolveClanLeadershipOnDeath(structuredClone(input));
+      expect(second).toEqual(first);
+
+      const eventClanIds = first.events.map((event) => event.payload.clanId);
+      expect(eventClanIds).toEqual([...eventClanIds].sort(compareStableIds));
+      expect(new Set(eventClanIds).size).toBe(eventClanIds.length);
+      expect(first.events).toHaveLength(scenario.clans.length);
+      expect(first.events.filter((draft) => draft.payload.reason === 'succession')).toHaveLength(1);
+      expect(first.events.filter((draft) => draft.payload.reason === 'vacancy')).toHaveLength(1);
+
+      first.events.forEach((draft, index) => {
+        expect(() => asM5Event(draft, index + 1)).not.toThrow();
+        expect(draft.payload.previousLeaderId).not.toBeNull();
+        expect(draft.payload.previousLeaderId).not.toBe(draft.payload.leaderId);
+        if (draft.payload.reason === 'succession') {
+          expect(draft.payload.leaderId).not.toBeNull();
+          expect(scenario.dyingCharacterIds).not.toContain(draft.payload.leaderId);
+        } else {
+          expect(draft.payload.leaderId).toBeNull();
+        }
+      });
+
+      const repeat = resolveClanLeadershipOnDeath({ ...input, clans: first.clans });
+      expect(repeat.events).toEqual([]);
+      expect(repeat.operations).toEqual([]);
+      expect(repeat.clans).toEqual(first.clans);
+    }), { numRuns: 120 });
+  });
+
+  it('succession scenarios: 1,000 generated samples cover succession, vacancy and same-month-death exclusions', () => {
+    let successionEvents = 0;
+    let vacancyEvents = 0;
+    let excludedDyingCandidateCases = 0;
+    fc.assert(fc.property(successionScenarioArb, (scenario) => {
+      const result = resolveClanLeadershipOnDeath(deathPassInput(scenario));
+      const coverage = collectSuccessionCoverage(scenario, result);
+      expect(coverage.successionEvents).toBe(1);
+      expect(coverage.vacancyEvents).toBe(1);
+      expect(coverage.excludedDyingCandidateCases).toBe(1);
+      successionEvents += coverage.successionEvents;
+      vacancyEvents += coverage.vacancyEvents;
+      excludedDyingCandidateCases += coverage.excludedDyingCandidateCases;
+    }), { numRuns: 1000 });
+    expect(successionEvents).toBe(1000);
+    expect(vacancyEvents).toBe(1000);
+    expect(excludedDyingCandidateCases).toBe(1000);
   });
 });
