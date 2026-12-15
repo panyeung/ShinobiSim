@@ -598,9 +598,19 @@ export function localizeEventType(type: string): string {
   return eventTypeLabels[type] ?? type;
 }
 
+const injuryAreaLabels: Readonly<Record<InjuryArea, string>> = {
+  head: '头部',
+  torso: '躯干',
+  arm: '手臂',
+  leg: '腿部',
+};
+
+export function localizeInjuryArea(area: string): string {
+  return injuryAreaLabels[area as InjuryArea] ?? '未知部位';
+}
+
 export function localizeInjury(area: InjuryArea, level: number, remainingMonths: number): string {
-  const labels: Readonly<Record<InjuryArea, string>> = { head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' };
-  return `${labels[area]} ${level}级（剩余${remainingMonths}个月）`;
+  return `${localizeInjuryArea(area)} ${level}级（剩余${remainingMonths}个月）`;
 }
 
 const exact: Readonly<Record<string, string>> = {
@@ -776,12 +786,9 @@ export const M5_UI_TEXT = {
   'm5.entry.migrate': '迁移已存储的 M4/M3 世界',
   'm5.entry.initialStatus': 'M5 为可选模式。可创建世界、打开已有存档，或迁移已存储的 M4/M3 世界。',
   'm5.entry.opening': '正在打开 M5…',
-  'm5.entry.opened': '已打开 M5 世界 {worldId}。',
   'm5.entry.unavailable': 'M5 暂不可用：{message}',
   'm5.entry.needWorldId': '请输入已保存的 M5 世界 ID',
   'm5.entry.needSourceId': '请输入已存储的 M4/M3 来源世界 ID',
-  'm5.entry.modeHeading': 'M5 模式',
-  'm5.entry.back': '返回 M2',
   'm5.title': '忍者编年史 M5',
   'm5.subtitle': 'M5 玩家循环、家族领导权、沙盒设置与响应式界面',
   'm5.text.listSeparator': '、',
@@ -909,6 +916,7 @@ export const M5_UI_TEXT = {
   'm5.reason.sandboxUnchanged': '与当前值相同，无需更改。',
   'm5.reason.sandboxActor': '受控角色不在世，无法修改沙盒设置。',
   'm5.reason.busy': '正在处理其他操作，请稍候。',
+  'm5.reason.refreshing': '正在刷新世界数据，请稍候。',
   'm5.character.heading': '角色信息',
   'm5.character.loading': '正在加载角色信息…',
   'm5.character.name': '姓名',
@@ -1028,7 +1036,7 @@ export const M5_UI_TEXT = {
   'm5.actions.actionRestrain': '制服',
   'm5.actions.actionRetreat': '撤退',
   'm5.actions.actionStrike': '攻击',
-  'm5.actions.fightHint': '使用 Ctrl/Cmd+单击或 Shift+单击，每方最多选择三名战士；受控角色始终作为友方参战，最后一条指令固定为防御。',
+  'm5.actions.fightHint': '勾选复选框选择每方战士，每方最多三名；受控角色始终作为友方参战，最后一条指令固定为防御。',
   'm5.actions.fightButton': '开始战斗',
   'm5.actions.avoidHeading': '避免冲突',
   'm5.actions.avoidHint': '同省份的其他在世角色可逐一选择避免冲突。',

@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openM5SaveStore } from '../../src/persistence/m5Store';
 import { createM5ContentRegistry } from '../../src/simulation/core/m5Content';
 import { rngSnapshotSchema, splitmix64Next } from '../../src/simulation/core/rng';
-import type { M5WorldState } from '../../src/simulation/core/m5Types';
+import type { M5ArchiveEvent, M5WorldState } from '../../src/simulation/core/m5Types';
 import { M5EngineService } from '../../src/workers/m5EngineService';
-import type { M5ClientPort } from '../../src/app/m5App';
+import { m5RelevantEvents, type M5ClientPort } from '../../src/app/m5App';
 import { mountM5Playtest } from '../../src/app/m5View';
 import type { M5CommandResult } from '../../src/simulation/core/m5Commands';
 import type { M5EngineQueryResult } from '../../src/workers/m5Protocol';
@@ -155,6 +155,7 @@ class FakeElement extends FakeNode {
   multiple = false;
   size = 0;
   selected = false;
+  checked = false;
   scrollLeft = 0;
   scrollTop = 0;
 
@@ -402,6 +403,33 @@ async function createBirth(service: M5EngineService, created: M5WorldState, comm
   const payload = born?.payload as { readonly characterId?: string } | undefined;
   if (!payload?.characterId) throw new Error('birth fixture has no characterId');
   return payload.characterId;
+}
+
+function syntheticEvent(input: {
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly type: string;
+  readonly participants: ReadonlyArray<{ readonly kind: string; readonly id: string }>;
+  readonly payload: Readonly<Record<string, unknown>>;
+}): M5ArchiveEvent {
+  return {
+    eventFormatVersion: 5,
+    id: `fixture-event-${String(input.sequence).padStart(6, '0')}`,
+    monthIndex: input.monthIndex,
+    sequence: input.sequence,
+    participants: input.participants,
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'player_action',
+    commandExecutionId: null,
+    type: input.type,
+    payload: input.payload,
+  } as unknown as M5ArchiveEvent;
+}
+
+function eventParticipants(event: M5ArchiveEvent): ReadonlyArray<{ readonly kind: string; readonly id: string }> {
+  const participants = (event as { readonly participants?: ReadonlyArray<{ readonly kind: string; readonly id: string }> }).participants;
+  return Array.isArray(participants) ? participants : [];
 }
 
 function forbiddenEnglishCopy(text: string): string[] {
@@ -845,6 +873,263 @@ describe('M5 player app', () => {
     expect(css).toContain('outline: 3px solid var(--accent)');
     const m5Block = css.slice(css.indexOf('.m5-entry'));
     expect(m5Block).not.toMatch(/(?<![A-Za-z-])(?:min-)?width:\s*(?:3[1-9]\d|[4-9]\d\d|\d{4,})px/);
+  });
+
+  it('keeps controls disabled with a Chinese reason during a post-command refresh and never sends a stale revision', { timeout: 30_000 }, async () => {
+    const { service } = createService('m5-ui-stale-refresh');
+    const world = await service.create('m5-ui-stale-refresh');
+    const roster = await service.query({ kind: 'character_roster' });
+    if (roster.kind !== 'character_roster') throw new Error('roster unavailable');
+    const actor = roster.value.characters.find((entry) => entry.controlled)!;
+    const opponent = roster.value.characters.find((entry) =>
+      entry.status === 'living' && entry.locationId === actor.locationId && entry.characterId !== actor.characterId)!;
+    const base = clientFor(service);
+    const sent: Array<{ kind: string; expectedRevision: number }> = [];
+    let holdRefresh = false;
+    let refreshPending = false;
+    let releaseRefresh: (() => void) | null = null;
+    const delayedClient: M5ClientPort = {
+      ...base,
+      command: async (command) => {
+        sent.push({ kind: command.kind, expectedRevision: command.expectedRevision });
+        holdRefresh = true;
+        return await base.command(command);
+      },
+      query: async (query) => {
+        if (holdRefresh && query.kind === 'world_summary') {
+          holdRefresh = false;
+          refreshPending = true;
+          await new Promise<void>((resolve) => { releaseRefresh = resolve; });
+        }
+        return await base.query(query);
+      },
+    };
+    const { root } = await mountWorld(delayedClient, world);
+
+    click(byTestId(root, `m5-avoid-${opponent.characterId}`));
+    await waitFor(() => refreshPending, 'post-command refresh pending');
+    const revisionBefore = byTestId(root, 'm5-summary-revision').textContent;
+    const travelButton = byTestId(root, 'm5-travel');
+    const travelReason = byTestId(root, 'm5-travel-reason');
+    expect(travelButton.disabled).toBe(true);
+    expect(travelReason.textContent).toMatch(/[\u3400-\u9fff]/);
+
+    const destination = byTestId(root, 'm5-travel-destination');
+    const nextProvince = destination.options
+      .map((option) => option.value)
+      .find((value) => value !== actor.locationId)!;
+    destination.value = nextProvince;
+    destination.dispatch('change');
+    expect(travelButton.disabled).toBe(true);
+    expect(travelReason.textContent).toMatch(/[\u3400-\u9fff]/);
+    click(travelButton);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ kind: 'avoid_conflict', expectedRevision: world.revision });
+    expect(byTestId(root, 'm5-status').textContent).not.toContain('STALE_REVISION');
+
+    expect(releaseRefresh).not.toBeNull();
+    releaseRefresh!();
+    await waitFor(() => byTestId(root, 'm5-summary-revision').textContent !== revisionBefore, 'refreshed revision rendered');
+    await waitFor(() => travelButton.disabled === false, 'travel re-enabled after refresh');
+    const refreshedRevision = Number(byTestId(root, 'm5-summary-revision').textContent);
+    expect(refreshedRevision).toBeGreaterThan(world.revision);
+
+    destination.value = nextProvince;
+    destination.dispatch('change');
+    click(travelButton);
+    await waitFor(() => sent.length === 2, 'post-refresh travel command sent');
+    expect(sent[1]).toMatchObject({ kind: 'start_free_travel', expectedRevision: refreshedRevision });
+  });
+
+  it('keeps controller events in the feed after more than 200 generic NPC activity events', { timeout: 30_000 }, async () => {
+    const { service } = createService('m5-ui-event-feed');
+    const world = await service.create('m5-ui-event-feed');
+    const roster = await service.query({ kind: 'character_roster' });
+    if (roster.kind !== 'character_roster') throw new Error('roster unavailable');
+    const actor = roster.value.characters.find((entry) => entry.controlled)!;
+    const npc = roster.value.characters.find((entry) =>
+      entry.characterId !== actor.characterId && entry.status === 'living')!;
+    const baseSequence = 100_000;
+    const events: M5ArchiveEvent[] = [
+      syntheticEvent({
+        sequence: baseSequence,
+        monthIndex: 0,
+        type: 'training_started',
+        participants: [{ kind: 'character', id: actor.characterId }],
+        payload: { characterId: actor.characterId, activityId: 'act-player', goalId: 'goal-player', skillId: 'taijutsu' },
+      }),
+    ];
+    for (let index = 0; index < 250; index += 1) {
+      events.push(syntheticEvent({
+        sequence: baseSequence + 1 + index,
+        monthIndex: 1,
+        type: 'activity_completed',
+        participants: [{ kind: 'character', id: npc.characterId }],
+        payload: { characterId: npc.characterId, activityId: `act-${index}`, goalId: `goal-${index}`, outcome: 'completed' },
+      }));
+    }
+    events.push(syntheticEvent({
+      sequence: baseSequence + 251,
+      monthIndex: 2,
+      type: 'conflict_avoided',
+      participants: [
+        { kind: 'character', id: actor.characterId },
+        { kind: 'character', id: npc.characterId },
+        { kind: 'province', id: actor.locationId },
+      ],
+      payload: { actingCharacterId: actor.characterId, opponentCharacterId: npc.characterId, provinceId: actor.locationId },
+    }));
+    events.push(syntheticEvent({
+      sequence: baseSequence + 252,
+      monthIndex: 2,
+      type: 'sandbox_settings_changed',
+      participants: [{ kind: 'character', id: actor.characterId }],
+      payload: {
+        actingCharacterId: actor.characterId,
+        before: { lifespanScaleBp: 10000 },
+        after: { lifespanScaleBp: 9000 },
+      },
+    }));
+    events.push(syntheticEvent({
+      sequence: baseSequence + 253,
+      monthIndex: 2,
+      type: 'activity_completed',
+      participants: [{ kind: 'character', id: actor.characterId }],
+      payload: { characterId: actor.characterId, activityId: 'act-player', goalId: 'goal-player', outcome: 'completed' },
+    }));
+
+    const base = clientFor(service);
+    const feedClient: M5ClientPort = {
+      ...base,
+      query: async (query) => {
+        if (query.kind === 'recent_events') {
+          return { kind: 'recent_events', value: events.slice(-query.payload.limit) };
+        }
+        if (query.kind === 'archive_history') {
+          const filters = query.payload.filters ?? {};
+          const types = filters.types === undefined ? null : new Set(filters.types);
+          const matched = events.filter((event) => {
+            if (types !== null && !types.has(event.type)) return false;
+            if (filters.participantId !== undefined
+              && !eventParticipants(event).some((participant) => participant.id === filters.participantId)) return false;
+            if (filters.monthFrom !== undefined && event.monthIndex < filters.monthFrom) return false;
+            if (filters.monthTo !== undefined && event.monthIndex > filters.monthTo) return false;
+            return true;
+          });
+          const pageSize = query.payload.pageSize;
+          const offset = query.payload.pageIndex * pageSize;
+          const pageEvents = matched.slice(offset, offset + pageSize);
+          return {
+            kind: 'archive_history',
+            value: {
+              worldId: world.worldId,
+              revision: world.revision,
+              totalArchiveEvents: events.length,
+              matchedEventCount: matched.length,
+              pageIndex: query.payload.pageIndex,
+              pageSize,
+              hasPrevious: query.payload.pageIndex > 0,
+              hasNext: offset + pageSize < matched.length,
+              events: pageEvents,
+              archiveFloorSequence: 0,
+              headSequence: baseSequence + 253,
+              rollingWindowEventCount: 0,
+            },
+          };
+        }
+        return await base.query(query);
+      },
+    };
+    const { root } = await mountWorld(feedClient, world);
+    const feed = byTestId(root, 'm5-events');
+    const items = feed.children.filter((child) => child.tagName === 'LI');
+    const shownTypes = items.map((item) => item.dataset.eventType ?? '');
+    expect(shownTypes).toContain('training_started');
+    expect(shownTypes).toContain('conflict_avoided');
+    expect(shownTypes).toContain('sandbox_settings_changed');
+    expect(items.filter((item) => item.dataset.eventType === 'activity_completed')).toHaveLength(1);
+    expect(items).toHaveLength(4);
+  });
+
+  it('filters generic NPC lifecycle events while always keeping controller-level events', () => {
+    const actorId = 'character_actor';
+    const npcId = 'character_npc';
+    const events: M5ArchiveEvent[] = [
+      syntheticEvent({
+        sequence: 1,
+        monthIndex: 1,
+        type: 'activity_completed',
+        participants: [{ kind: 'character', id: npcId }],
+        payload: { characterId: npcId, activityId: 'a1', goalId: 'g1', outcome: 'completed' },
+      }),
+      syntheticEvent({
+        sequence: 2,
+        monthIndex: 1,
+        type: 'activity_started',
+        participants: [{ kind: 'character', id: npcId }],
+        payload: { characterId: npcId, activityId: 'a2', goalId: 'g2', kind: 'train', targetId: 'taijutsu' },
+      }),
+      syntheticEvent({
+        sequence: 3,
+        monthIndex: 1,
+        type: 'skill_progressed',
+        participants: [{ kind: 'character', id: npcId }],
+        payload: { characterId: npcId, activityId: 'a2', skillId: 'taijutsu', xpDelta: 5, xpTotal: 10 },
+      }),
+      syntheticEvent({
+        sequence: 4,
+        monthIndex: 1,
+        type: 'education_started',
+        participants: [{ kind: 'character', id: npcId }],
+        payload: { activityId: 'a3', teacherId: npcId, learnerId: npcId, skillId: 'ninjutsu', durationMonths: 3 },
+      }),
+      syntheticEvent({
+        sequence: 5,
+        monthIndex: 1,
+        type: 'activity_interrupted',
+        participants: [{ kind: 'character', id: npcId }],
+        payload: { activityId: 'a3', actorId: npcId, reason: 'teacher_died' },
+      }),
+      syntheticEvent({
+        sequence: 6,
+        monthIndex: 1,
+        type: 'conflict_avoided',
+        participants: [{ kind: 'character', id: actorId }, { kind: 'character', id: npcId }],
+        payload: { actingCharacterId: actorId, opponentCharacterId: npcId, provinceId: 'province' },
+      }),
+      syntheticEvent({
+        sequence: 7,
+        monthIndex: 1,
+        type: 'skill_progressed',
+        participants: [{ kind: 'character', id: actorId }],
+        payload: { characterId: actorId, activityId: 'a4', skillId: 'taijutsu', xpDelta: 5, xpTotal: 15 },
+      }),
+    ];
+    const relevant = m5RelevantEvents(events, actorId, 40);
+    expect(relevant.map((event) => event.sequence)).toEqual([7, 6]);
+  });
+
+  it('renders combat team multi-select as checkbox rows that meet the 44px mobile touch target', async () => {
+    const { service } = createService('m5-ui-touch-rows');
+    const world = await service.create('m5-ui-touch-rows');
+    const { root } = await mountWorld(clientFor(service), world);
+
+    const allyList = byTestId(root, 'm5-fight-allies');
+    expect(allyList.tagName).toBe('DIV');
+    expect(allyList.className).toContain('m5-check-list');
+    const rows = allyList.children.filter((child) => child.className.includes('m5-check-option'));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const checkbox = row.children.find((child) => child.tagName === 'INPUT');
+      expect(checkbox?.type).toBe('checkbox');
+    }
+    const opponentList = byTestId(root, 'm5-fight-opponents');
+    expect(opponentList.tagName).toBe('DIV');
+    expect(opponentList.children.some((child) => child.className.includes('m5-check-option'))).toBe(true);
+
+    const css = readFileSync(new URL('../../src/app/styles.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.m5-check-option\s*\{[^}]*min-height:/s);
+    expect(css).toMatch(/@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*\.m5-check-option\s*\{[^}]*min-height:\s*44px/);
   });
 });
 

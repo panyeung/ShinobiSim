@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { M5_REJECTION_CODES } from '../../src/simulation/core/m5Commands';
+import type { M5ArchiveEvent } from '../../src/simulation/core/m5Types';
 import { M5_WORKER_ERROR_CODES } from '../../src/workers/m5Protocol';
+import { m5DescribeEvent, m5EventLine } from '../../src/app/m5App';
 import {
   M5_UI_TEXT,
   M5_UI_TEXT_KEYS,
@@ -12,6 +14,7 @@ import {
   localizeClanId,
   localizeContentKey,
   localizeEventType,
+  localizeInjuryArea,
   localizeM5Text,
   localizeProfessionId,
   localizeProvinceId,
@@ -141,5 +144,68 @@ describe('M5 Simplified Chinese localization', () => {
     expect(localizeM5Text('m5.clan.leadershipLine', { month: 3, clan: '第一忍者集团', previous: '甲', leader: '乙', reason: '继任' }))
       .toBe('第 3 月 · 第一忍者集团：甲 → 乙（继任）');
     expect(Object.keys(M5_UI_TEXT).every((key) => M5_UI_TEXT[key as M5UiTextKey].length > 0)).toBe(true);
+  });
+
+  it('localizes combat injury areas and event details without leaking raw English enum tokens', () => {
+    const naming = {
+      characterName: (characterId: string | null | undefined): string =>
+        characterId === null || characterId === undefined ? '无' : '甲',
+      clanName: (): string => '青岚一族',
+    };
+    const fixture = (type: string, payload: Record<string, unknown>, sequence = 1): M5ArchiveEvent => ({
+      eventFormatVersion: 5,
+      id: `fixture-${sequence}`,
+      monthIndex: 2,
+      sequence,
+      participants: [{ kind: 'character', id: 'character-a' }],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'player_action',
+      commandExecutionId: null,
+      type,
+      payload,
+    } as unknown as M5ArchiveEvent);
+
+    const areaLabels: Readonly<Record<string, string>> = {
+      head: '头部', torso: '躯干', arm: '手臂', leg: '腿部',
+    };
+    for (const [area, label] of Object.entries(areaLabels)) {
+      expect(localizeInjuryArea(area)).toBe(label);
+      const event = fixture('combat_injury_applied', { characterId: 'character-a', area }, 1);
+      const detail = m5DescribeEvent(event, naming);
+      expect(detail).toBe(`甲 受伤（${label}）`);
+      expect(detail).not.toMatch(/\b(head|torso|arm|leg)\b/);
+      const line = m5EventLine(event, naming);
+      expect(line).toContain('战斗受伤');
+      expect(line).not.toMatch(/\b(head|torso|arm|leg)\b/);
+    }
+
+    const branches: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+      ['character_died', { characterId: 'character-a', cause: 'combat' }],
+      ['clan_leader_changed', { clanId: 'clan-a', previousLeaderId: 'character-a', leaderId: 'character-b', reason: 'succession' }],
+      ['sandbox_settings_changed', { actingCharacterId: 'character-a', before: { lifespanScaleBp: 10000 }, after: { lifespanScaleBp: 9000 } }],
+      ['training_started', { characterId: 'character-a', skillId: 'taijutsu' }],
+      ['free_travel_started', { characterId: 'character-a', destinationProvinceId: 'shinobi-m1:location-hidden-leaf' }],
+      ['conflict_avoided', { actingCharacterId: 'character-a', opponentCharacterId: 'character-b', provinceId: 'shinobi-m1:location-hidden-leaf' }],
+      ['contract_created', { contractId: 'contract-1' }],
+      ['controlled_character_changed', { previousCharacterId: 'character-a', nextCharacterId: 'character-b' }],
+      ['combat_encounter_resolved', { outcome: 'objective_succeeded' }],
+      ['relationship_changed', { fromId: 'character-a', toId: 'character-b' }],
+      ['travel_edge_arrived', { characterId: 'character-a', toLocationId: 'shinobi-m1:location-hidden-leaf' }],
+      ['character_born', { characterId: 'character-a' }],
+      ['world_upgraded', { sourceWorldId: 'source-world-1' }],
+    ];
+    const forbiddenTokens = [
+      'head', 'torso', 'arm', 'leg', 'age', 'combat', 'succession', 'vacancy',
+      'objective_succeeded', 'objective_failed', 'stalemate', 'train', 'travel',
+      'sparring', 'hostile', 'completed', 'failed', 'cancelled', 'created', 'accepted',
+    ];
+    for (const [type, payload] of branches) {
+      const line = m5EventLine(fixture(type, payload, 2), naming);
+      expect(line, type).toMatch(/[\u3400-\u9fff]/);
+      for (const token of forbiddenTokens) {
+        expect(line, `${type}: ${token}`).not.toMatch(new RegExp(`(?<![A-Za-z0-9_])${token}(?![A-Za-z0-9_])`));
+      }
+    }
   });
 });

@@ -663,8 +663,31 @@ kbd {
   font: inherit;
 }
 
-.m5-panel select[multiple] {
-  min-height: 6rem;
+.m5-check-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.m5-check-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0b0e12;
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.m5-view .m5-check-option input {
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  padding: 0;
+  flex: 0 0 auto;
 }
 
 .m5-view button {
@@ -767,6 +790,10 @@ kbd {
   .m5-view button,
   .m5-view select,
   .m5-view input {
+    min-height: 44px;
+  }
+
+  .m5-view .m5-check-option {
     min-height: 44px;
   }
 

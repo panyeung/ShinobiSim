@@ -39,6 +39,7 @@ import {
   localizeClanId,
   localizeContentKey,
   localizeEventType,
+  localizeInjuryArea,
   localizeM5Text,
   localizeOfficeId,
   localizeProfessionId,
@@ -721,17 +722,14 @@ export function m5ProvinceOverview(
   });
 }
 
-const RELEVANT_EVENT_TYPES = new Set([
+export const M5_CONTROLLER_EVENT_TYPES = [
   'world_upgraded', 'character_died', 'clan_leader_changed', 'controlled_character_changed',
   'sandbox_settings_changed', 'training_started', 'free_travel_started', 'conflict_avoided',
   'contract_created', 'contract_accepted', 'contract_completed', 'contract_failed',
-  'contract_cancelled', 'contract_settled', 'combat_encounter_started',
-  'combat_encounter_resolved', 'combat_injury_applied', 'combat_capture_created',
-  'injury_recovered', 'captive_escape_succeeded', 'captive_escape_failed', 'captive_released',
-  'education_started', 'education_progressed', 'education_completed', 'activity_completed',
-  'activity_interrupted', 'travel_edge_arrived', 'relationship_changed', 'character_born',
-  'office_filled', 'office_vacated', 'resources_transferred', 'skill_progressed',
-]);
+  'contract_cancelled', 'contract_settled', 'combat_encounter_started', 'combat_encounter_resolved',
+] as const;
+
+const CONTROLLER_EVENT_TYPE_SET: ReadonlySet<string> = new Set(M5_CONTROLLER_EVENT_TYPES);
 
 function valueMentions(value: unknown, target: string): boolean {
   if (typeof value === 'string') return value === target;
@@ -761,8 +759,11 @@ export function m5RelevantEvents(
   controlledCharacterId: string | null,
   limit = 40,
 ): M5ArchiveEvent[] {
-  return events
-    .filter((event) => RELEVANT_EVENT_TYPES.has(event.type)
+  const deduped = new Map<string, M5ArchiveEvent>();
+  for (const event of events) deduped.set(event.id, event);
+  return [...deduped.values()]
+    .sort((left, right) => left.sequence - right.sequence)
+    .filter((event) => CONTROLLER_EVENT_TYPE_SET.has(event.type)
       || (controlledCharacterId !== null && m5EventMentionsCharacter(event, controlledCharacterId)))
     .slice(-limit)
     .reverse();
@@ -866,7 +867,7 @@ export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): s
     const area = payloadString(payload, 'area') ?? '';
     return localizeM5Text('m5.events.detailInjury', {
       name: naming.characterName(payloadString(payload, 'characterId')),
-      area: localizeUiText(area),
+      area: localizeInjuryArea(area),
     });
   }
   return '';
