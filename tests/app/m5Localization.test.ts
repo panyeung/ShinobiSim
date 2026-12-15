@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { M5_REJECTION_CODES } from '../../src/simulation/core/m5Commands';
+import { M5_WORKER_ERROR_CODES } from '../../src/workers/m5Protocol';
+import {
+  M5_UI_TEXT,
+  M5_UI_TEXT_KEYS,
+  describeM5Error,
+  localizeBloodlineId,
+  localizeClanId,
+  localizeContentKey,
+  localizeEventType,
+  localizeM5Text,
+  localizeProfessionId,
+  localizeProvinceId,
+  localizeRejection,
+  localizeSkillId,
+  localizeTechniqueId,
+  type M5UiTextKey,
+} from '../../src/app/localization';
+
+const M5_SOURCE_URLS = [
+  new URL('../../src/app/m5App.ts', import.meta.url),
+  new URL('../../src/app/m5View.ts', import.meta.url),
+  new URL('../../src/app/main.ts', import.meta.url),
+];
+
+function readSource(url: URL): string {
+  return readFileSync(url, 'utf8');
+}
+
+function referencedKeys(source: string): string[] {
+  return [...source.matchAll(/'m5\.[A-Za-z0-9_.]+'/g)].map((match) => match[0].slice(1, -1));
+}
+
+describe('M5 Simplified Chinese localization', () => {
+  it('defines a non-empty, unique key set and localizes every M5 key to Simplified Chinese', () => {
+    expect(M5_UI_TEXT_KEYS.length).toBeGreaterThan(100);
+    expect(new Set(M5_UI_TEXT_KEYS).size).toBe(M5_UI_TEXT_KEYS.length);
+    for (const key of M5_UI_TEXT_KEYS) {
+      expect(key.startsWith('m5.')).toBe(true);
+      const value = localizeM5Text(key);
+      expect(value.length).toBeGreaterThan(0);
+      if (!/[\u3400-\u9fff]/.test(value)) {
+        const withoutPlaceholders = value.replace(/\{[A-Za-z0-9_]+\}/g, '');
+        expect(withoutPlaceholders, key).not.toMatch(/[A-Za-z]/);
+      }
+    }
+  });
+
+  it('keeps only identifiers and approved shortcut names in Latin text inside M5 copy', () => {
+    const allowed = new Set([
+      'M2', 'M3', 'M4', 'M5', 'ID', 'JSON', 'Ctrl', 'Cmd', 'Shift',
+      'lifespanScaleBp', 'set_sandbox_settings',
+    ]);
+    for (const key of M5_UI_TEXT_KEYS) {
+      const value = localizeM5Text(key).replace(/\{[A-Za-z0-9_]+\}/g, '');
+      const tokens = value.match(/[A-Za-z][A-Za-z0-9_]*/g) ?? [];
+      for (const token of tokens) expect(allowed.has(token), `${key}: ${token}`).toBe(true);
+    }
+  });
+
+  it('localizes every M5 rejection code and event type without leaking raw identifiers as copy', () => {
+    for (const code of M5_REJECTION_CODES) {
+      const label = localizeRejection(code);
+      expect(label).toContain(`（${code}）`);
+      expect(label).toMatch(/[\u3400-\u9fff]/);
+    }
+    expect(localizeRejection('SANDBOX_SETTING_UNCHANGED')).toBe('沙盒设置未变化（SANDBOX_SETTING_UNCHANGED）');
+    expect(localizeRejection('SANDBOX_SETTING_OUT_OF_RANGE')).toBe('沙盒设置超出允许范围（SANDBOX_SETTING_OUT_OF_RANGE）');
+    expect(localizeRejection('NO_ROUTE')).toBe('没有可用的路线（NO_ROUTE）');
+    expect(localizeRejection('ALREADY_AT_DESTINATION')).toBe('已经位于目的地（ALREADY_AT_DESTINATION）');
+
+    expect(localizeEventType('clan_leader_changed')).toBe('家族首领变更');
+    expect(localizeEventType('conflict_avoided')).toBe('避免冲突');
+    expect(localizeEventType('sandbox_settings_changed')).toBe('沙盒设置变更');
+    expect(localizeEventType('training_started')).toBe('训练开始');
+    expect(localizeEventType('free_travel_started')).toBe('自由旅行开始');
+  });
+
+  it('localizes every M5 content id, skill, and content key with Chinese labels', () => {
+    expect(localizeClanId('shinobi-m3:clan-s1-s3')).toBe('第一忍者集团');
+    expect(localizeClanId('shinobi-m5:clan-1')).toBe('青岚一族');
+    expect(localizeClanId('shinobi-m5:clan-2')).toBe('赤羽一族');
+    expect(localizeBloodlineId('shinobi-m5:bloodline-1')).toBe('烈焰血脉');
+    expect(localizeTechniqueId('shinobi-m5:technique-15')).toBe('终势爆裂');
+    expect(localizeProfessionId('shinobi-m5:profession-4')).toBe('学者');
+    expect(localizeProvinceId('shinobi-m1:location-hidden-leaf')).toBe('隐叶村');
+    expect(localizeProvinceId('shinobi-m3:province-p4')).toBe('第4省');
+    expect(localizeSkillId('ninjutsu')).toBe('忍术');
+    expect(localizeSkillId('taijutsu')).toBe('体术');
+    expect(localizeSkillId('genjutsu')).toBe('幻术');
+    expect(localizeSkillId('custom-skill')).toBe('custom-skill');
+    expect(localizeContentKey('character.holder.s1')).toBe('第1席位持有者');
+    expect(localizeContentKey('character.m5.01')).toBe('凌风');
+    expect(localizeContentKey('clan.m5.1')).toBe('青岚一族');
+    expect(localizeContentKey('bloodline.m5.3')).toBe('疾风血脉');
+    expect(localizeContentKey('technique.m5.01')).toBe('崩拳');
+    expect(localizeContentKey('profession.m5.2')).toBe('教师');
+  });
+
+  it('interpolates M5 placeholders and preserves unknown placeholder names', () => {
+    expect(localizeM5Text('m5.status.saved', { revision: 7 })).toBe('已保存修订版 7。');
+    expect(localizeM5Text('m5.reason.sandboxRange', { min: 1_000, max: 10_000 }))
+      .toBe('请输入 1000 至 10000 之间的整数。');
+    expect(localizeM5Text('m5.status.imported', { worldId: 'world_abc' }))
+      .toBe('已导入世界 world_abc，修订版 {revision}。');
+  });
+
+  it('localizes every M5 worker error code and falls back to a Chinese message', () => {
+    for (const code of M5_WORKER_ERROR_CODES) {
+      const text = describeM5Error({ code, message: 'raw english detail' });
+      expect(text).toContain(`（${code}）`);
+      expect(text).toMatch(/[\u3400-\u9fff]/);
+      expect(text).not.toContain('raw english detail');
+    }
+    expect(describeM5Error(new Error('本地化错误'))).toBe('本地化错误');
+    expect(describeM5Error({})).toBe('操作失败');
+  });
+
+  it('references only defined localization keys and keeps all M5 UI copy out of view code', () => {
+    for (const url of M5_SOURCE_URLS) {
+      const source = readSource(url);
+      for (const key of referencedKeys(source)) {
+        expect(M5_UI_TEXT[key as M5UiTextKey], `${url.pathname}: ${key}`).toBeDefined();
+      }
+    }
+    for (const url of M5_SOURCE_URLS.slice(0, 2)) {
+      expect(readSource(url)).not.toMatch(/[\u3400-\u9fff]/);
+    }
+  });
+
+  it('covers M5 copy for both standard and non-standard sandbox settings', () => {
+    expect(localizeM5Text('m5.sandbox.standard')).toContain('10,000');
+    expect(localizeM5Text('m5.sandbox.standardTag')).toContain('标准');
+    expect(localizeM5Text('m5.sandbox.nonStandardTag')).toContain('非标准');
+    expect(localizeM5Text('m5.sandbox.nonStandardReason')).toContain('标准规则未被改写');
+    expect(localizeM5Text('m5.advance.pauseControlledDied')).toBe('受控角色死亡');
+    expect(localizeM5Text('m5.clan.leadershipLine', { month: 3, clan: '第一忍者集团', previous: '甲', leader: '乙', reason: '继任' }))
+      .toBe('第 3 月 · 第一忍者集团：甲 → 乙（继任）');
+    expect(Object.keys(M5_UI_TEXT).every((key) => M5_UI_TEXT[key as M5UiTextKey].length > 0)).toBe(true);
+  });
+});
