@@ -33,5 +33,6 @@
 | D29 | MVP | D | Small complete living world; three-generation validation |
 | D30 | Workflow | D | Autonomous stage-gated development |
 | D31 | Team | D | Dedicated platform-independent team, independent QA |
+| D32 | Capacity and M5 versioning | A | M5 capacity option A: max 128 living characters / max 512 total character records (was 64 / 256); ROADMAP 60–100 named NPCs are living named characters. M5 engine/schema/content-pack version bump and M4→M5 migration are approved as routine, following the M3→M4 precedent. M0–M4 frozen contracts and D01–D31 otherwise unchanged. |
 
 Changes to these directions require director approval. Numerical examples that have not been explicitly approved remain proposals. Use the corresponding milestone contract for numerical values approved for that stage.
