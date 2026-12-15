@@ -390,17 +390,21 @@ export function resolveStartFreeTravel(input: StartFreeTravelInput): M5ActionOut
       .filter((template): template is Extract<M1Content['goalTemplates'][number], { kind: 'reach_location' }> =>
         template.kind === 'reach_location')
       .sort((left, right) => compareStableIds(left.templateGoalId, right.templateGoalId));
-    const template = travelTemplates.find((candidate) => candidate.targetLocationIds.includes(destinationProvinceId))
-      ?? travelTemplates[0];
+    const template = travelTemplates.find((candidate) => candidate.targetLocationIds.includes(destinationProvinceId));
     if (!template) {
-      return reject('LOCATION_NOT_ALLOWED', `No reach_location goal template is available for ${destinationProvinceId}`);
+      return reject('LOCATION_NOT_ALLOWED', `No reach_location goal template targets ${destinationProvinceId}`);
     }
     const cycleIndex = nextGoalCycleIndex(state, character.characterId, template.templateGoalId);
     goalId = deriveStableId('goal', `${character.characterId}|${template.templateGoalId}|${cycleIndex}`);
     if (state.goals.some((goal) => goal.goalId === goalId)) {
       return reject('INVARIANT_VIOLATION', `Travel goal ID ${goalId} already exists`);
     }
+    // Frozen goal invariant (invariants.ts:165-166) requires
+    // targetLocationIds[(cycleOffset + cycleIndex) % len] === targetId, so the
+    // offset must be derived from the destination index and the chosen cycle.
+    const targetLocationCount = template.targetLocationIds.length;
     const destinationOffset = template.targetLocationIds.indexOf(destinationProvinceId);
+    const cycleOffset = ((destinationOffset - (cycleIndex % targetLocationCount)) + targetLocationCount) % targetLocationCount;
     const goal = {
       goalId,
       templateGoalId: template.templateGoalId,
@@ -409,7 +413,7 @@ export function resolveStartFreeTravel(input: StartFreeTravelInput): M5ActionOut
       targetId: destinationProvinceId,
       status: 'open',
       cycleIndex,
-      cycleOffset: destinationOffset >= 0 ? destinationOffset : 0,
+      cycleOffset,
       progress: 0,
       createdMonthIndex: state.clock.monthIndex,
       waitMonths: 0,

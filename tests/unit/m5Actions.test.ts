@@ -16,7 +16,7 @@ import {
   type WorldEvent,
   type WorldState,
 } from '../../src/simulation/core/types';
-import type { M1Content } from '../../src/simulation/core/registry';
+import { createM3MapRegistry, type M1Content } from '../../src/simulation/core/registry';
 import { applyM2Command } from '../../src/simulation/characters/m2Lifecycle';
 import { progressM1Activities } from '../../src/simulation/characters/monthly';
 import { calculateTrainingXp } from '../../src/simulation/characters/training';
@@ -616,6 +616,67 @@ describe('M5-15 player action rule slices', () => {
       expect(outcome.operations.some((operation) => operation.kind === 'add_goal')).toBe(false);
       const event = outcome.events[0]!;
       expect(event.payload).toMatchObject({ goalId: 'goal_aaa_travel_c' });
+    });
+
+    it('derives cycleOffset from cycleIndex so a second travel goal for the same template satisfies the frozen target/cycle invariant', () => {
+      const content = makeContent();
+      const state = withGoals(makeState(), ALICE, [
+        improveSkillGoal('goal_aaa_ninjutsu', ALICE, 'ninjutsu', { progress: 20 }),
+        reachLocationGoal('goal_aaa_travel_b', ALICE, LOC_B, { cycleIndex: 0, cycleOffset: 1 }),
+      ]);
+      const outcome = resolveStartFreeTravel({
+        state,
+        content,
+        commandId: 'cmd_free_travel_second_cycle',
+        payload: { actingCharacterId: ALICE, destinationProvinceId: LOC_C },
+      });
+      expect(outcome.ok).toBe(true);
+      if (!outcome.ok) return;
+      const addGoal = outcome.operations.find((operation) => operation.kind === 'add_goal');
+      expect(addGoal).toBeDefined();
+      if (!addGoal || addGoal.kind !== 'add_goal') return;
+      expect(addGoal.goal).toMatchObject({
+        templateGoalId: 'm1test:goal-travel',
+        targetId: LOC_C,
+        cycleIndex: 1,
+        status: 'open',
+      });
+      expectTravelGoalInvariant(addGoal.goal, content);
+    });
+
+    it('rejects production P4 travel when no reach_location template targets it and never emits an invalid goal', () => {
+      const content = createM3MapRegistry().m1Content();
+      expect(content).not.toBeNull();
+      if (!content) return;
+      const travelTemplates = content.goalTemplates.filter((template) => template.kind === 'reach_location');
+      expect(travelTemplates.length).toBeGreaterThan(0);
+      for (const template of travelTemplates) {
+        if (template.kind !== 'reach_location') continue;
+        expect(template.targetLocationIds).not.toContain('shinobi-m3:province-p4');
+      }
+
+      const baseState = withCharacter(makeState(), ALICE, { locationId: 'shinobi-m1:location-hidden-leaf' });
+      const withPriorTravelGoal = withGoals(baseState, ALICE, [
+        improveSkillGoal('goal_aaa_ninjutsu', ALICE, 'ninjutsu', { progress: 20 }),
+        reachLocationGoal('goal_aaa_travel_river', ALICE, 'shinobi-m1:location-river-crossing', {
+          templateGoalId: 'shinobi-m1:goal-travel-village',
+          cycleIndex: 0,
+          cycleOffset: 1,
+        }),
+      ]);
+      for (const state of [baseState, withPriorTravelGoal]) {
+        const before = structuredClone(state);
+        const outcome = resolveStartFreeTravel({
+          state,
+          content,
+          commandId: 'cmd_free_travel_m3_p4',
+          payload: { actingCharacterId: ALICE, destinationProvinceId: 'shinobi-m3:province-p4' },
+        });
+        expect(outcome.ok).toBe(false);
+        if (outcome.ok) continue;
+        expect(outcome.code).toBe('LOCATION_NOT_ALLOWED');
+        expect(structuredClone(state)).toEqual(before);
+      }
     });
 
     it('preserves M1 travel progress, leg arrival and completion semantics over the route graph', () => {
@@ -1306,8 +1367,114 @@ describe('M5-15 player action rule slices', () => {
         },
       ), { numRuns: 80 });
     });
+    it('every successful free travel add_goal satisfies the template target and cycle invariant', () => {
+      const locations = ['m1test:prop-loc-0', 'm1test:prop-loc-1', 'm1test:prop-loc-2', 'm1test:prop-loc-3'];
+      const destinations = [...locations, 'm1test:prop-loc-missing'];
+      const baseContent = makeContent();
+      fc.assert(fc.property(
+        fc.uniqueArray(fc.integer({ min: 0, max: 3 }), { minLength: 2, maxLength: 3 }),
+        fc.uniqueArray(fc.integer({ min: 0, max: 3 }), { minLength: 2, maxLength: 3 }),
+        fc.integer({ min: 0, max: 3 }),
+        fc.integer({ min: 0, max: 4 }),
+        fc.array(fc.record({
+          cycleIndex: fc.integer({ min: 0, max: 2 }),
+          cycleOffset: fc.integer({ min: 0, max: 2 }),
+        }), { maxLength: 2 }),
+        (firstIndices, secondIndices, fromIndex, destinationIndex, priorGoals) => {
+          const templates = [
+            {
+              templateGoalId: 'm1test:prop-travel-a',
+              kind: 'reach_location' as const,
+              targetLocationIds: firstIndices.map((index) => locations[index]!),
+            },
+            {
+              templateGoalId: 'm1test:prop-travel-b',
+              kind: 'reach_location' as const,
+              targetLocationIds: secondIndices.map((index) => locations[index]!),
+            },
+          ];
+          const content = makeContent({
+            locations: locations.map((locationId) => ({ locationId, displayKey: locationId })),
+            routeEdges: locations.flatMap((from, fromIdx) => locations
+              .filter((_, toIdx) => toIdx !== fromIdx)
+              .map((to, toIdx) => ({
+                edgeId: `m1test:prop-edge-${fromIdx}-${toIdx}`,
+                fromLocationId: from,
+                toLocationId: to,
+                durationMonths: 1 + ((fromIdx + toIdx) % 4),
+              }))),
+            goalTemplates: [
+              ...baseContent.goalTemplates.filter((template) => template.kind === 'improve_skill'),
+              ...templates,
+            ],
+          });
+          const destination = destinations[destinationIndex]!;
+          const templateA = templates[0]!;
+          const existingTravelGoals = priorGoals
+            .map((prior) => ({
+              targetId: templateA.targetLocationIds[prior.cycleOffset % templateA.targetLocationIds.length]!,
+              cycleIndex: prior.cycleIndex,
+              cycleOffset: prior.cycleOffset % templateA.targetLocationIds.length,
+            }))
+            .filter((goal) => goal.targetId !== destination)
+            .map((goal, index) => reachLocationGoal(`goal_prop_prior_${index}`, ALICE, goal.targetId, {
+              templateGoalId: templateA.templateGoalId,
+              cycleIndex: goal.cycleIndex,
+              cycleOffset: goal.cycleOffset,
+            }));
+          const state = withGoals(
+            withCharacter(makeState(), ALICE, { locationId: locations[fromIndex]! }),
+            ALICE,
+            [
+              improveSkillGoal('goal_aaa_ninjutsu', ALICE, 'ninjutsu', { progress: 20 }),
+              improveSkillGoal('goal_aaa_taijutsu', ALICE, 'taijutsu'),
+              ...existingTravelGoals,
+            ],
+          );
+          const before = structuredClone(state);
+          const outcome = resolveStartFreeTravel({
+            state,
+            content,
+            commandId: 'cmd_prop_travel_goal_invariant',
+            payload: { actingCharacterId: ALICE, destinationProvinceId: destination },
+          });
+          expect(structuredClone(state)).toEqual(before);
+          if (!outcome.ok) {
+            expect(['UNKNOWN_LOCATION', 'LOCATION_NOT_ALLOWED', 'ALREADY_AT_DESTINATION'])
+              .toContain(outcome.code);
+            return;
+          }
+          for (const operation of outcome.operations) {
+            if (operation.kind !== 'add_goal') continue;
+            expectTravelGoalInvariant(operation.goal, content);
+            expect((operation.goal as { targetId: string }).targetId).toBe(destination);
+          }
+        },
+      ), { numRuns: 120 });
+    });
   });
 });
+
+function expectTravelGoalInvariant(goal: unknown, content: M1Content): void {
+  expect(goalSchema.safeParse(goal).success).toBe(true);
+  const record = goal as {
+    templateGoalId: string;
+    kind: string;
+    targetId: string;
+    cycleIndex: number;
+    cycleOffset: number;
+  };
+  expect(record.kind).toBe('reach_location');
+  const template = content.goalTemplates.find((candidate) => candidate.templateGoalId === record.templateGoalId);
+  expect(template?.kind).toBe('reach_location');
+  if (template?.kind !== 'reach_location') return;
+  expect(template.targetLocationIds).toContain(record.targetId);
+  expect(record.cycleOffset).toBeGreaterThanOrEqual(0);
+  expect(record.cycleOffset).toBeLessThan(template.targetLocationIds.length);
+  expect(record.targetId).toBe(
+    template.targetLocationIds[(record.cycleOffset + record.cycleIndex) % template.targetLocationIds.length],
+  );
+}
 
 function onFreeTravelOutcome(
   outcome: M5ActionOutcome,
