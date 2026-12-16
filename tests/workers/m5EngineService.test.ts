@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -91,6 +92,36 @@ async function expectServiceError(promise: Promise<unknown>, code: string): Prom
     return error as M5ServiceError;
   }
   throw new Error(`expected M5ServiceError(${code}) but the promise resolved`);
+}
+
+async function expectRejectedAdvanceReuse(params: {
+  readonly service: M5EngineService;
+  readonly factory: IDBFactory;
+  readonly dbName: string;
+  readonly rawBefore: unknown[];
+  readonly commandId: string;
+  readonly actorId: string;
+  readonly expectedRevision: number;
+  readonly monthIndex: number;
+  readonly months: number;
+  readonly interruptionPolicy: 'none' | 'important-events';
+}): Promise<void> {
+  const progress: M5AdvanceProgress[] = [];
+  const result = await params.service.advance(
+    advanceCommand(params.actorId, params.expectedRevision, params.commandId, params.months, params.interruptionPolicy),
+    (entry) => { progress.push(entry); },
+  );
+  expect(result).toMatchObject({
+    status: 'rejected',
+    commandId: params.commandId,
+    revision: params.expectedRevision,
+    code: 'COMMAND_ID_REUSED',
+  });
+  expect(progress).toEqual([]);
+  expect(await readStoreRecords(params.factory, params.dbName, 'm5Worlds')).toEqual(params.rawBefore);
+  const summary = queryValue(await params.service.query({ kind: 'world_summary' }), 'world_summary');
+  expect(summary.revision).toBe(params.expectedRevision);
+  expect(summary.monthIndex).toBe(params.monthIndex);
 }
 
 function assertValidState(state: M5WorldState): void {
@@ -500,6 +531,324 @@ describe('M5 engine worker service', () => {
     expect(resumed.revision).toBe(3);
     expect(progress.map((entry) => entry.completedMonths)).toEqual([2, 3]);
     second.close();
+  });
+
+  it('[M5-18] fast-check: preserves advance command-id identity across service reload for generated payload pairs', { timeout: 120_000 }, async () => {
+    const policyArb = fc.constantFrom<'none' | 'important-events'>('none', 'important-events');
+    const coverage = {
+      duplicate: 0,
+      reusedMonths: 0,
+      reusedInterruptionPolicy: 0,
+      reusedActor: 0,
+      freshIdApplied: 0,
+    };
+    await fc.assert(fc.asyncProperty(
+      fc.record({
+        months1: fc.integer({ min: 1, max: 3 }),
+        policy1: policyArb,
+        months2: fc.integer({ min: 1, max: 4 }),
+        policy2: policyArb,
+        actor2Other: fc.boolean(),
+        commandIdMode: fc.constantFrom<'same' | 'fresh'>('same', 'fresh'),
+      }),
+      async ({ months1, policy1, months2, policy2, actor2Other, commandIdMode }) => {
+        const factory = new IDBFactory();
+        const dbName = 'm5-service-prop-reload-applied';
+        const originalId = 'cmd-prop-reload-applied';
+        const first = serviceOn(factory, dbName);
+        const created = await first.create(dbName);
+        const controlledId = created.politics.controlledCharacterId!;
+        const otherActorId = String(created.characters.find((character) =>
+          String(character.characterId) !== controlledId && character.status === 'living')!.characterId);
+        const applied = await first.advance(advanceCommand(controlledId, 0, originalId, months1, policy1));
+        expect(applied.status).toBe('applied');
+        if (applied.status !== 'applied') throw new Error(`expected applied advance setup, got ${applied.status}`);
+        expect(applied.revision).toBe(months1);
+        first.close();
+
+        const second = serviceOn(factory, dbName);
+        try {
+          const loaded = await second.load(created.worldId);
+          expect(loaded.revision).toBe(months1);
+          expect(loaded.clock.monthIndex).toBe(months1);
+          const rawBefore = await readStoreRecords(factory, dbName, 'm5Worlds');
+
+          const duplicateProgress: M5AdvanceProgress[] = [];
+          const duplicate = await second.advance(
+            advanceCommand(controlledId, months1, originalId, months1, policy1),
+            (entry) => { duplicateProgress.push(entry); },
+          );
+          expect(duplicate).toEqual({
+            status: 'duplicate',
+            commandId: originalId,
+            revision: months1,
+            duplicate: true,
+          });
+          expect(duplicateProgress).toEqual([]);
+          expect(await readStoreRecords(factory, dbName, 'm5Worlds')).toEqual(rawBefore);
+          coverage.duplicate += 1;
+
+          const changedMonths = months2 !== months1 ? months2 : (months1 % 4) + 1;
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: controlledId,
+            expectedRevision: months1,
+            monthIndex: months1,
+            months: changedMonths,
+            interruptionPolicy: policy1,
+          });
+          coverage.reusedMonths += 1;
+
+          const changedPolicy = policy2 !== policy1
+            ? policy2
+            : (policy1 === 'none' ? 'important-events' : 'none');
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: controlledId,
+            expectedRevision: months1,
+            monthIndex: months1,
+            months: months1,
+            interruptionPolicy: changedPolicy,
+          });
+          coverage.reusedInterruptionPolicy += 1;
+
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: otherActorId,
+            expectedRevision: months1,
+            monthIndex: months1,
+            months: months1,
+            interruptionPolicy: policy1,
+          });
+          coverage.reusedActor += 1;
+
+          if (commandIdMode === 'same') {
+            const generatedActorId = actor2Other ? otherActorId : controlledId;
+            const identical = months2 === months1 && policy2 === policy1 && !actor2Other;
+            if (identical) {
+              const generatedProgress: M5AdvanceProgress[] = [];
+              const generated = await second.advance(
+                advanceCommand(controlledId, months1, originalId, months2, policy2),
+                (entry) => { generatedProgress.push(entry); },
+              );
+              expect(generated).toEqual({
+                status: 'duplicate',
+                commandId: originalId,
+                revision: months1,
+                duplicate: true,
+              });
+              expect(generatedProgress).toEqual([]);
+              expect(await readStoreRecords(factory, dbName, 'm5Worlds')).toEqual(rawBefore);
+              coverage.duplicate += 1;
+            } else {
+              await expectRejectedAdvanceReuse({
+                service: second,
+                factory,
+                dbName,
+                rawBefore,
+                commandId: originalId,
+                actorId: generatedActorId,
+                expectedRevision: months1,
+                monthIndex: months1,
+                months: months2,
+                interruptionPolicy: policy2,
+              });
+            }
+          } else {
+            // Only the controlled character is authorized to act (m5Engine.ts), so a
+            // fresh command id applies normally with actor1 even when actor2 is another living character.
+            const freshId = 'cmd-prop-reload-fresh';
+            const beforeFresh = queryValue(await second.query({ kind: 'world_summary' }), 'world_summary');
+            const freshProgress: M5AdvanceProgress[] = [];
+            const fresh = await second.advance(
+              advanceCommand(controlledId, beforeFresh.revision, freshId, months2, policy2),
+              (entry) => { freshProgress.push(entry); },
+            );
+            expect(fresh.status).toBe('applied');
+            if (fresh.status !== 'applied') throw new Error(`expected fresh-id advance applied, got ${fresh.status}`);
+            expect(fresh.commandId).toBe(freshId);
+            expect(fresh.revision).toBe(beforeFresh.revision + months2);
+            expect(fresh.duplicate).toBe(false);
+            expect(freshProgress).toEqual(Array.from({ length: months2 }, (_, index) => ({
+              completedMonths: index + 1,
+              totalMonths: months2,
+              revision: beforeFresh.revision + index + 1,
+              monthIndex: beforeFresh.monthIndex + index + 1,
+            })));
+            const afterFresh = queryValue(await second.query({ kind: 'world_summary' }), 'world_summary');
+            expect(afterFresh.revision).toBe(beforeFresh.revision + months2);
+            expect(afterFresh.monthIndex).toBe(beforeFresh.monthIndex + months2);
+            coverage.freshIdApplied += 1;
+          }
+        } finally {
+          second.close();
+        }
+      },
+    ), { seed: 343, numRuns: 4 });
+    expect(coverage.duplicate).toBeGreaterThan(0);
+    expect(coverage.reusedMonths).toBeGreaterThan(0);
+    expect(coverage.reusedInterruptionPolicy).toBeGreaterThan(0);
+    expect(coverage.reusedActor).toBeGreaterThan(0);
+    expect(coverage.freshIdApplied).toBeGreaterThan(0);
+  });
+
+  it('[M5-18] fast-check: preserves advance command-id identity across service reload after a cancelled advance for generated payload pairs', { timeout: 120_000 }, async () => {
+    const policyArb = fc.constantFrom<'none' | 'important-events'>('none', 'important-events');
+    const coverage = {
+      resumedSamePayload: 0,
+      reusedMonths: 0,
+      reusedInterruptionPolicy: 0,
+      reusedActor: 0,
+    };
+    const setupArb = fc.record({
+      months1: fc.integer({ min: 2, max: 3 }),
+      policy1: policyArb,
+      months2: fc.integer({ min: 1, max: 4 }),
+      policy2: policyArb,
+      actor2Other: fc.boolean(),
+    });
+    const propertyArb = setupArb.chain((base) => fc.record({
+      cancelAfter: fc.integer({ min: 1, max: base.months1 - 1 }),
+    }).map(({ cancelAfter }) => ({ ...base, cancelAfter })));
+    await fc.assert(fc.asyncProperty(
+      propertyArb,
+      async ({ months1, policy1, months2, policy2, actor2Other, cancelAfter }) => {
+        const factory = new IDBFactory();
+        const dbName = 'm5-service-prop-reload-cancelled';
+        const originalId = 'cmd-prop-reload-cancelled';
+        const first = serviceOn(factory, dbName);
+        const created = await first.create(dbName);
+        const controlledId = created.politics.controlledCharacterId!;
+        const otherActorId = String(created.characters.find((character) =>
+          String(character.characterId) !== controlledId && character.status === 'living')!.characterId);
+        const cancelled = await first.advance(
+          advanceCommand(controlledId, 0, originalId, months1, policy1),
+          async (entry) => {
+            if (entry.completedMonths === cancelAfter) {
+              await expect(first.handle({ type: 'cancel', commandId: originalId })).resolves.toBe(true);
+            }
+          },
+        );
+        expect(cancelled).toMatchObject({
+          status: 'cancelled',
+          commandId: originalId,
+          monthsCompleted: cancelAfter,
+          monthsRequested: months1,
+          revision: cancelAfter,
+        });
+        first.close();
+
+        const second = serviceOn(factory, dbName);
+        try {
+          const loaded = await second.load(created.worldId);
+          expect(loaded.revision).toBe(cancelAfter);
+          expect(loaded.clock.monthIndex).toBe(cancelAfter);
+          const rawBefore = await readStoreRecords(factory, dbName, 'm5Worlds');
+
+          const changedMonths = months2 !== months1 ? months2 : (months1 % 4) + 1;
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: controlledId,
+            expectedRevision: cancelAfter,
+            monthIndex: cancelAfter,
+            months: changedMonths,
+            interruptionPolicy: policy1,
+          });
+          coverage.reusedMonths += 1;
+
+          const changedPolicy = policy2 !== policy1
+            ? policy2
+            : (policy1 === 'none' ? 'important-events' : 'none');
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: controlledId,
+            expectedRevision: cancelAfter,
+            monthIndex: cancelAfter,
+            months: months1,
+            interruptionPolicy: changedPolicy,
+          });
+          coverage.reusedInterruptionPolicy += 1;
+
+          await expectRejectedAdvanceReuse({
+            service: second,
+            factory,
+            dbName,
+            rawBefore,
+            commandId: originalId,
+            actorId: otherActorId,
+            expectedRevision: cancelAfter,
+            monthIndex: cancelAfter,
+            months: months1,
+            interruptionPolicy: policy1,
+          });
+          coverage.reusedActor += 1;
+
+          const generatedActorId = actor2Other ? otherActorId : controlledId;
+          const generatedIdentical = months2 === months1 && policy2 === policy1 && !actor2Other;
+          if (!generatedIdentical) {
+            await expectRejectedAdvanceReuse({
+              service: second,
+              factory,
+              dbName,
+              rawBefore,
+              commandId: originalId,
+              actorId: generatedActorId,
+              expectedRevision: cancelAfter,
+              monthIndex: cancelAfter,
+              months: months2,
+              interruptionPolicy: policy2,
+            });
+          }
+          const resumeMonths = generatedIdentical ? months2 : months1;
+          const resumePolicy = generatedIdentical ? policy2 : policy1;
+          const resumeProgress: M5AdvanceProgress[] = [];
+          const resumed = await second.advance(
+            advanceCommand(controlledId, cancelAfter, originalId, resumeMonths, resumePolicy),
+            (entry) => { resumeProgress.push(entry); },
+          );
+          expect(resumed.status).toBe('applied');
+          if (resumed.status !== 'applied') throw new Error(`expected resumed advance applied, got ${resumed.status}`);
+          expect(resumed.commandId).toBe(originalId);
+          expect(resumed.revision).toBe(months1);
+          expect(resumeProgress).toEqual(Array.from({ length: months1 - cancelAfter }, (_, index) => ({
+            completedMonths: cancelAfter + index + 1,
+            totalMonths: months1,
+            revision: cancelAfter + index + 1,
+            monthIndex: cancelAfter + index + 1,
+          })));
+          const afterResume = queryValue(await second.query({ kind: 'world_summary' }), 'world_summary');
+          expect(afterResume.revision).toBe(months1);
+          expect(afterResume.monthIndex).toBe(months1);
+          coverage.resumedSamePayload += 1;
+        } finally {
+          second.close();
+        }
+      },
+    ), { seed: 32, numRuns: 2 });
+    expect(coverage.resumedSamePayload).toBeGreaterThan(0);
+    expect(coverage.reusedMonths).toBeGreaterThan(0);
+    expect(coverage.reusedInterruptionPolicy).toBeGreaterThan(0);
+    expect(coverage.reusedActor).toBeGreaterThan(0);
   });
 
   it('serializes concurrent mutations so stale revision and duplicate command semantics survive the queue', { timeout: 60_000 }, async () => {
