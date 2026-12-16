@@ -1,6 +1,10 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import { createM4World } from '../../src/persistence/m4Migration';
+import { migrateM4WorldToM5 } from '../../src/persistence/m5Migration';
 import { hashCanonical } from '../../src/simulation/core/hash';
+import { createM4Registry } from '../../src/simulation/core/m4Content';
 import { createM5ContentRegistry, m5Content } from '../../src/simulation/core/m5Content';
 import { createM5WorldStateSchema } from '../../src/simulation/core/m5State';
 import {
@@ -13,8 +17,22 @@ import { createM5World } from '../../src/simulation/core/m5WorldCreation';
 import { m5WorkerOperationSchema } from '../../src/workers/m5Protocol';
 
 const REGISTRY = createM5ContentRegistry();
+const M4_REGISTRY = createM4Registry();
 const SCHEMA = createM5WorldStateSchema();
 const SEED = 'm5-profession-unit';
+const PROPERTY_SEED = 20261216;
+const SEED_ARB = fc.stringMatching(/^[A-Za-z0-9_-]{1,48}$/);
+type ProfessionChoice = string | null | undefined;
+const PROFESSION_CHOICE_ARB: fc.Arbitrary<ProfessionChoice> = fc.oneof(
+  fc.constantFrom(...M5_PROFESSION_IDS),
+  fc.constant(null),
+  fc.constant(undefined),
+);
+const UNKNOWN_PROFESSION_ARB = fc.stringMatching(/^[A-Za-z0-9:_-]{0,40}$/)
+  .filter((professionId) => !M5_PROFESSION_IDS.includes(professionId));
+const CONTENT_PROFESSION_BY_TEMPLATE_ID = new Map(
+  m5Content(REGISTRY).characterTemplates().map((template) => [template.templateId, template.professionId]),
+);
 const defaultWorld = createM5World({ seed: SEED, registry: REGISTRY });
 const controlledId = String(defaultWorld.politics.controlledCharacterId);
 
@@ -153,5 +171,100 @@ describe('M5 starting profession selection', () => {
       professionId: M5_PROFESSION_IDS[0],
       extra: true,
     }).success).toBe(false);
+  });
+
+  it('applies generated profession choices only to the controlled character deterministically', { timeout: 60_000 }, () => {
+    const acceptedCounts = new Map<string, number>(M5_PROFESSION_IDS.map((professionId) => [professionId, 0]));
+    let acceptedNull = 0;
+    let acceptedUndefined = 0;
+    let runs = 0;
+
+    fc.assert(
+      fc.property(SEED_ARB, PROFESSION_CHOICE_ARB, (seed, chosen) => {
+        const first = createM5World({ seed, registry: REGISTRY, professionId: chosen });
+        const second = createM5World({ seed, registry: REGISTRY, professionId: chosen });
+
+        expect(first).toEqual(second);
+        expect(SCHEMA.safeParse(first).success).toBe(true);
+
+        // M5 identifies the controlled character through politics.controlledCharacterId;
+        // the frozen character schema keeps controller as the literal 'ai'.
+        const controlledCharacterId = String(first.politics.controlledCharacterId);
+        const controlledCharacters = first.characters.filter((character) =>
+          String(character.characterId) === controlledCharacterId);
+        expect(controlledCharacters).toHaveLength(1);
+        const player = controlledCharacters[0]!;
+        expect(player.templateId).toBe(M5_CONTROLLED_CHARACTER_TEMPLATE_ID);
+        expect(player.professionId).toBe(chosen ?? null);
+
+        for (const character of first.characters) {
+          if (String(character.characterId) === controlledCharacterId) continue;
+          expect(character.professionId).toBe(CONTENT_PROFESSION_BY_TEMPLATE_ID.get(character.templateId) ?? null);
+        }
+
+        if (chosen === null || chosen === undefined) {
+          expect(first).toEqual(createM5World({ seed, registry: REGISTRY }));
+        }
+
+        if (chosen === null) acceptedNull += 1;
+        else if (chosen === undefined) acceptedUndefined += 1;
+        else acceptedCounts.set(chosen, (acceptedCounts.get(chosen) ?? 0) + 1);
+        runs += 1;
+      }),
+      { seed: PROPERTY_SEED, numRuns: 30 },
+    );
+
+    expect(runs).toBe(30);
+    for (const professionId of M5_PROFESSION_IDS) {
+      expect(acceptedCounts.get(professionId), professionId).toBeGreaterThan(0);
+    }
+    expect(acceptedNull).toBeGreaterThan(0);
+    expect(acceptedUndefined).toBeGreaterThan(0);
+  });
+
+  it('rejects generated unknown profession strings before producing any world state', () => {
+    let rejected = 0;
+
+    fc.assert(
+      fc.property(SEED_ARB, UNKNOWN_PROFESSION_ARB, (seed, professionId) => {
+        let returned: M5WorldState | undefined;
+        let thrown: unknown;
+        try {
+          returned = createM5World({ seed, registry: REGISTRY, professionId });
+        } catch (error) {
+          thrown = error;
+        }
+
+        expect(returned).toBeUndefined();
+        expect(thrown).toBeInstanceOf(Error);
+        expect((thrown as Error).message).toBe(`Unknown M5 starting profession: ${professionId}`);
+        rejected += 1;
+      }),
+      { seed: PROPERTY_SEED, numRuns: 100 },
+    );
+
+    expect(rejected).toBe(100);
+  });
+
+  it('keeps professionId and bloodlineId null on every character of generated migrated M4 worlds', () => {
+    let migrated = 0;
+
+    fc.assert(
+      fc.property(SEED_ARB, (seed) => {
+        const source = createM4World({ seed, registry: M4_REGISTRY });
+        const migration = migrateM4WorldToM5(source, source.events, { registry: REGISTRY });
+
+        expect(SCHEMA.safeParse(migration.state).success).toBe(true);
+        expect(migration.state.characters.length).toBeGreaterThan(0);
+        for (const character of migration.state.characters) {
+          expect(character.professionId).toBeNull();
+          expect(character.bloodlineId).toBeNull();
+        }
+        migrated += 1;
+      }),
+      { seed: PROPERTY_SEED, numRuns: 5 },
+    );
+
+    expect(migrated).toBe(5);
   });
 });
