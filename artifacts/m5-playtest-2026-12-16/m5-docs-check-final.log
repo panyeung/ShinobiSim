@@ -1,0 +1,3 @@
+npm notice run shinobi-chronicles@0.1.0 docs:check
+npm notice run tsx tools/check-docs.ts
+docs:check passed (37 Markdown files, 33 decisions, local links, README scripts)

@@ -1,0 +1,27 @@
+shot world_571803f39536 step 01 campaign-fresh-world (desktop+mobile)
+shot world_571803f39536 step 02 campaign-training (desktop+mobile)
+shot world_571803f39536 step 03 campaign-travel (desktop+mobile)
+shot world_571803f39536 step 04 campaign-avoid-conflict (desktop+mobile)
+shot world_571803f39536 step 05 campaign-combat (desktop+mobile)
+shot world_571803f39536 step 06 campaign-save-reload-reopen (desktop+mobile)
+shot world_571803f39536 step 07 campaign-history (desktop+mobile)
+shot world_571803f39536 step 08 campaign-sandbox-standard (desktop+mobile)
+shot world_2a2917986756 step 01 campaign-fresh-world (desktop+mobile)
+shot world_2a2917986756 step 02 campaign-training (desktop+mobile)
+shot world_2a2917986756 step 03 campaign-travel (desktop+mobile)
+shot world_2a2917986756 step 04 campaign-avoid-conflict (desktop+mobile)
+shot world_2a2917986756 step 05 campaign-combat (desktop+mobile)
+shot world_2a2917986756 step 06 campaign-save-reload-reopen (desktop+mobile)
+shot world_2a2917986756 step 07 campaign-history (desktop+mobile)
+shot world_2a2917986756 step 08 campaign-sandbox-standard (desktop+mobile)
+shot world_8efec3a50872 step 01 campaign-fresh-world (desktop+mobile)
+shot world_8efec3a50872 step 02 campaign-sandbox-2500 (desktop+mobile)
+shot world_8efec3a50872 step 03 campaign-history (desktop+mobile)
+m5-campaign-2 world=world_571803f39536 shots=16 errors=0
+m5-campaign-3 world=world_2a2917986756 shots=16 errors=0
+m5-short-1 world=world_8efec3a50872 shots=6 errors=0
+campaign browser shots PASS
+
+real	1m26.494s
+user	1m26.046s
+sys	0m2.328s
