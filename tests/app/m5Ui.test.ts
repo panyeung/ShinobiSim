@@ -278,7 +278,10 @@ async function mountWorld(
   const doc = installDocument();
   const root = doc.createElement('div');
   const onBack = vi.fn();
-  const dispose = mountM5Playtest(root as unknown as HTMLElement, client, state, onBack);
+  const dispose = mountM5Playtest(root as unknown as HTMLElement, client, state, onBack, {
+    acquire: async () => 'owned',
+    release: () => undefined,
+  });
   await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.textContent === state.worldId, 'summary render');
   await waitFor(() => maybeTestId(root, 'm5-character-name') !== null, 'character panel render');
   await waitFor(() => maybeTestId(root, 'm5-status')?.textContent?.includes('M5 世界已就绪') === true, 'ready status');
@@ -1158,7 +1161,11 @@ describe('M5 normal entry', () => {
       migrateStored: vi.fn(async (sourceWorldId: string) => ({ worldId: `migrated_${sourceWorldId}`, revision: 0 })),
       close: vi.fn(),
     };
-    const mountCalls: Array<{ state: { worldId: string }; onBack: () => void }> = [];
+    const fakeWorldLock = {
+      acquire: vi.fn(async () => 'owned'),
+      release: vi.fn(),
+    };
+    const mountCalls: Array<{ state: { worldId: string }; onBack: () => void; worldLock: unknown }> = [];
     vi.doMock('../../src/app/styles.css', () => ({}));
     vi.doMock('../../src/workers/engineClient', () => ({
       createEngineClient: () => ({ close: vi.fn() }),
@@ -1175,7 +1182,7 @@ describe('M5 normal entry', () => {
       openSaveStore: () => ({ close: vi.fn() }),
     }));
     vi.doMock('../../src/persistence/worldLock', () => ({
-      createWorldLock: () => ({ locked: false }),
+      createWorldLock: () => fakeWorldLock,
     }));
     vi.doMock('../../src/app/diagnosticApp', () => ({
       DiagnosticApp: class { dispose(): void { /* noop */ } },
@@ -1185,8 +1192,14 @@ describe('M5 normal entry', () => {
       mountDiagnosticApp: () => () => undefined,
     }));
     vi.doMock('../../src/app/m5View', () => ({
-      mountM5Playtest: (_root: unknown, _client: unknown, state: { worldId: string }, onBack: () => void) => {
-        mountCalls.push({ state, onBack });
+      mountM5Playtest: (
+        _root: unknown,
+        _client: unknown,
+        state: { worldId: string },
+        onBack: () => void,
+        worldLock: unknown,
+      ) => {
+        mountCalls.push({ state, onBack, worldLock });
         return () => undefined;
       },
     }));
@@ -1232,6 +1245,7 @@ describe('M5 normal entry', () => {
     expect(fakeClient.create).toHaveBeenCalledWith('m5-entry-seed', null);
     expect(storage.get('shinobi:m5-world')).toBe('world_from_m5-entry-seed');
     expect(mountCalls[0]!.state.worldId).toBe('world_from_m5-entry-seed');
+    expect(mountCalls[0]!.worldLock).toBe(fakeWorldLock);
 
     mountCalls[0]!.onBack();
     await waitFor(() => maybeTestId(root, 'm5-profession') !== null, 'M5 entry after back');

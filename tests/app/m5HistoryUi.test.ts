@@ -626,7 +626,10 @@ async function mountWorld(
 ): Promise<{ root: FakeElement }> {
   const doc = installDocument();
   const root = doc.createElement('div');
-  mountM5Playtest(root as unknown as HTMLElement, client, state, () => undefined);
+  mountM5Playtest(root as unknown as HTMLElement, client, state, () => undefined, {
+    acquire: async () => 'owned',
+    release: () => undefined,
+  });
   await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.textContent === state.worldId, 'summary render');
   await waitFor(() => maybeTestId(root, 'm5-character-name') !== null, 'character panel render');
   await waitFor(() => maybeTestId(root, 'm5-status')?.textContent?.includes('M5 世界已就绪') === true, 'ready status');
