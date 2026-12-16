@@ -40,7 +40,7 @@ OpenCode2 implements. These approvals do not amend the 31 binding decisions:
 | Balance | Non-M2 population, lifespan, power-rank, training and resource rates remain provisional | M1–M5 |
 | Combat | The frozen M4 contract is implemented through engine, archive/migration, store, worker and UI; full check and browser smoke pass. Real-producer worst-case budget evidence, natural fresh-world 3v3 formation and director acceptance remain open. | M4 release acceptance |
 | World scale | MVP and full-world counts are targets, not measured capacity | M3–M5 |
-| Performance | 200 ms monthly tick and 30 s prehistory targets unbenchmarked | M0–M5 |
+| Performance | 200 ms monthly tick target superseded by DECISIONS.md D33 (M5 measured baseline: 72-NPC tick p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms; 128-living high-load p50 1279.39 ms; generation p50 58.27 ms); tick optimization deferred to the next milestone and recorded as residual risk in the M5 PR evidence; 30 s prehistory target unbenchmarked | Next milestone |
 | Historical fast mode | Approximation policy and replay compatibility need validation | M5–M8 |
 | Supernatural | Exact immortality/transcendence limits and creature playability open | M7 |
 | Archives | M2 proposes a durable objective-event archive and direct M0/M1 migrations; retention and timeline branches remain later-stage questions | M2–M8 |
