@@ -1,5 +1,16 @@
 # Changelog
 
+## M5 验收证据更新（2026-12-16 HST，自动化；总监验收待定）
+
+- 在整合基线 `e548068`（`wt/t_c7eecd41`：M5-22 `1a78696`、F1 `c36aa10`、F2 `f9e322e`、F3 `ad31473`、F4 `cd7cfd7`、D33 `4d67b71`、F5 `e548068` docsInventory 32→33 修复）上完整重跑并更新 `docs/M5_PLAYTEST.md` 与 `artifacts/m5-playtest-2026-12-16/`（新日期目录；既有 `artifacts/m5-playtest-2026-12-15/` 保留不改）。
+- `npm run check` 通过（exit 0，7:02.3）：`docs:check`（37 Markdown / 33 决定）、typecheck、lint、Vitest 99 文件 / 1153 测试、build（146 模块；已知 `index-C_bLx5T4.js` 957.25 kB >500 kB 警告已记录）、`smoke:headless`、F1 修复后的 `smoke:m4` 全部通过。
+- `npm run smoke:m5` 通过（17/17 步、506/506 断言、0 pageErrors；`world_be595bbdd948` 月 16 / revision 25；起始职业 学者 选择并持久化；步骤 17 同世界第二标签页只读锁 25→25、第一标签页推进 25→26；32 张桌面/390×844 截图）；`smoke:browser` M0–M3 回归通过。
+- `npm run baseline:m5` exit 0（70.4 s）：72 在世 36 样本 tick p50 1026.74 ms / p95 1723.91 ms / p99 1726.76 ms；128 在世高负载 p50 1225.52 ms；生成 p50 56.27 ms；内存/存储/设备记录；`invariantFailures=0`。**D33** 以实测基线取代 200 ms 暂定月 tick 目标（记录值 p50 1007.22 / p95 1697.71 / p99 1700.27 ms；128 高负载 p50 1279.39 ms；生成 p50 58.27 ms），tick 优化推迟到下一里程碑并作为残留风险记录。
+- `npm run report:m5:longrun` 全量 150 年 3 种子通过（exit 0，墙钟 10605.9 s / 2h 56m 46s；3 种子各 1800/1800 月；invariant/command 错误 0；completed 3/3；出生/死亡/寿命/家族/首领变更/tick/完整历史分布写入 `m5-longrun-150y.json` 与日志）。
+- 三个固定种子 `m5-campaign-1/2/3` 三代标准寿命战役（起始职业 忍者/教师/匠人；`lifespanScaleBp=10000`）各完成 3 代与 3 次继承至第 4 位不同受控角色（第1席位持有者 → 凌风 → 何夕 → 严霜；月份/ revision 分别为 1388/1418、1622/1653、1656/1686），含训练/教学/导师/关系/避免/战斗伤势/合约完成+死亡失败结算/旅行/家族领导权（34/26/22 次）/保存重开导出导入往返/完整历史校验；`m5-short-1` 缩短场景（沙盒 `lifespanScaleBp=2500`，起始职业 学者）完成 455 月、3 次继承、16 次家族领导权变更，默认规则回归 19/19 通过；`campaign-browser-shots` 38 张额外截图 0 错误；逐代 JSON/Markdown、比较汇总与 70 张截图均已提交。
+- `docs/M5_TEST_PLAN.md` 记录 2026-12-16 最终结果（`M5-AC-01..27`、`M5-T-01..23`、`M5-P-01..10` 逐行）并更新测试矩阵“记录状态”列（M5-T-01/15/16 通过；M5-T-17 按 D33 以实测基线记录）；`STATUS.md` 新增同日条目。本轮同时记录第二轮阻塞处置：F5 `e548068` 更新 `tests/tools/docsInventory.test.ts` fixture/断言 32→33；F1–F4 与 D33 修复路径记录于报告 §7.1。
+- 范围：本卡仅新增证据目录与更新 `docs/M5_PLAYTEST.md`、`STATUS.md`、`CHANGELOG.md`、`docs/M5_TEST_PLAN.md`（记录结果）；未改动 `src/**`、`tests/**`、`tools/**`、`package.json`、`DECISIONS.md`、`ROADMAP.md`、`TESTING.md`、`docs/M4_TEST_PLAN.md` 或既有 artifacts。未验证项与 D33 性能债务见 `docs/M5_PLAYTEST.md` §7.2；人工/总监试玩验收尚未发生，本记录不声称总监接受 M5。
+
 ## M5 实现与验收证据（2026-12-15，自动化；总监验收待定）
 
 - M5 里程碑实现已位于证据基线提交 `1a78696`：冻结 M5 共享契约（schema 7 / engine 0.7.0 / event format 5 / durable format 4 / 18 类命令 / 13 预算类 / 512 记录、128 在世）、生产内容包 `shinobi-m5@1.0.0`（72 名在世具名角色、4 家族、4 血脉、15 技术、4 初始职业，保留 6 定居点/8 省）、沙盒寿命缩放与审计设置（`lifespanScaleBp` 1000–10000）、家族领导权继任/空缺与受控继承、M5 行动（训练/旅行/避免冲突/教学）、M5 engine + 归档/迁移/存储 + worker + 正常入口 UI（玩家循环、家族领导权、沙盒设置、历史视图/传记、响应式布局）、性能基线/150 年长跑工具与 `smoke:m5` 浏览器 smoke。
