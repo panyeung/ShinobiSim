@@ -486,6 +486,22 @@ describe('M5 player app', () => {
     expect(view.textContent).toMatch(/[\u3400-\u9fff]/);
   });
 
+  it('shows the selected starting profession on the controlled character and “无” when unset', async () => {
+    const selectedSetup = createService('m5-ui-profession-selected');
+    const selected = await selectedSetup.service.create('m5-ui-profession-selected', 'shinobi-m5:profession-2');
+    const { root } = await mountWorld(clientFor(selectedSetup.service), selected);
+    expect(byTestId(root, 'm5-character-profession').textContent).toBe('教师');
+    await selectedSetup.service.save();
+    const loaded = await selectedSetup.service.load(selected.worldId);
+    const { root: reopenedRoot } = await mountWorld(clientFor(selectedSetup.service), loaded);
+    expect(byTestId(reopenedRoot, 'm5-character-profession').textContent).toBe('教师');
+
+    const defaultSetup = createService('m5-ui-profession-default');
+    const fallback = await defaultSetup.service.create('m5-ui-profession-default');
+    const { root: defaultRoot } = await mountWorld(clientFor(defaultSetup.service), fallback);
+    expect(byTestId(defaultRoot, 'm5-character-profession').textContent).toBe('无');
+  });
+
   it('runs train and travel through the worker client and shows activity, route, arrival and rejection reasons', { timeout: 30_000 }, async () => {
     const { service } = createService('m5-ui-train-travel');
     const world = await service.create('m5-ui-train-travel');
@@ -1137,7 +1153,7 @@ describe('M5 normal entry', () => {
   it('creates, loads and migrates M5 worlds from the dashboard and persists the last world id', async () => {
     vi.resetModules();
     const fakeClient = {
-      create: vi.fn(async (seed: string) => ({ worldId: `world_from_${seed}`, revision: 0 })),
+      create: vi.fn(async (seed: string, _professionId?: string | null) => ({ worldId: `world_from_${seed}`, revision: 0 })),
       load: vi.fn(async (worldId: string) => ({ worldId, revision: 0 })),
       migrateStored: vi.fn(async (sourceWorldId: string) => ({ worldId: `migrated_${sourceWorldId}`, revision: 0 })),
       close: vi.fn(),
@@ -1195,33 +1211,57 @@ describe('M5 normal entry', () => {
     await import('../../src/app/main');
     expect(root.textContent).toContain('M5 公开试玩');
     expect(root.textContent).toContain('创建 M5 世界');
+    const professionSelect = byTestId(root, 'm5-profession');
+    expect(professionSelect.tagName).toBe('SELECT');
+    expect(professionSelect.options.map((option) => option.value)).toEqual([
+      '',
+      'shinobi-m5:profession-1',
+      'shinobi-m5:profession-2',
+      'shinobi-m5:profession-3',
+      'shinobi-m5:profession-4',
+    ]);
+    expect(professionSelect.options.map((option) => option.textContent)).toEqual([
+      '无（默认）', '忍者', '教师', '匠人', '学者',
+    ]);
+    expect(professionSelect.value).toBe('');
 
     const seedInput = byTestId(root, 'm5-seed');
     seedInput.value = 'm5-entry-seed';
     click(byTestId(root, 'm5-create'));
     await waitFor(() => mountCalls.length === 1, 'M5 create mount');
-    expect(fakeClient.create).toHaveBeenCalledWith('m5-entry-seed');
+    expect(fakeClient.create).toHaveBeenCalledWith('m5-entry-seed', null);
     expect(storage.get('shinobi:m5-world')).toBe('world_from_m5-entry-seed');
     expect(mountCalls[0]!.state.worldId).toBe('world_from_m5-entry-seed');
 
     mountCalls[0]!.onBack();
-    await waitFor(() => maybeTestId(root, 'm5-load') !== null, 'M5 entry after back');
+    await waitFor(() => maybeTestId(root, 'm5-profession') !== null, 'M5 entry after back');
+    const professionSeedInput = byTestId(root, 'm5-seed');
+    professionSeedInput.value = 'm5-entry-profession-seed';
+    byTestId(root, 'm5-profession').value = 'shinobi-m5:profession-4';
+    click(byTestId(root, 'm5-create'));
+    await waitFor(() => mountCalls.length === 2, 'M5 selected profession create mount');
+    expect(fakeClient.create).toHaveBeenLastCalledWith('m5-entry-profession-seed', 'shinobi-m5:profession-4');
+    expect(storage.get('shinobi:m5-world')).toBe('world_from_m5-entry-profession-seed');
+    expect(mountCalls[1]!.state.worldId).toBe('world_from_m5-entry-profession-seed');
+
+    mountCalls[1]!.onBack();
+    await waitFor(() => maybeTestId(root, 'm5-load') !== null, 'M5 entry after second back');
     const worldInput = byTestId(root, 'm5-world-id');
     worldInput.value = 'm5-saved-world';
     click(byTestId(root, 'm5-load'));
-    await waitFor(() => mountCalls.length === 2, 'M5 load mount');
+    await waitFor(() => mountCalls.length === 3, 'M5 load mount');
     expect(fakeClient.load).toHaveBeenCalledWith('m5-saved-world');
     expect(storage.get('shinobi:m5-world')).toBe('m5-saved-world');
 
-    mountCalls[1]!.onBack();
-    await waitFor(() => maybeTestId(root, 'm5-migrate') !== null, 'M5 entry after second back');
+    mountCalls[2]!.onBack();
+    await waitFor(() => maybeTestId(root, 'm5-migrate') !== null, 'M5 entry after third back');
     const sourceInput = byTestId(root, 'm5-source-world-id');
     sourceInput.value = 'm4-source-world';
     click(byTestId(root, 'm5-migrate'));
-    await waitFor(() => mountCalls.length === 3, 'M5 migrate mount');
+    await waitFor(() => mountCalls.length === 4, 'M5 migrate mount');
     expect(fakeClient.migrateStored).toHaveBeenCalledWith('m4-source-world');
     expect(storage.get('shinobi:m5-world')).toBe('migrated_m4-source-world');
-    expect(mountCalls[2]!.state.worldId).toBe('migrated_m4-source-world');
+    expect(mountCalls[3]!.state.worldId).toBe('migrated_m4-source-world');
 
     vi.doUnmock('../../src/app/styles.css');
     vi.doUnmock('../../src/workers/engineClient');

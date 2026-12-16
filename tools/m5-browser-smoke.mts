@@ -18,6 +18,8 @@ const baseUrl = 'http://127.0.0.1';
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 } as const;
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const SMOKE_SEED = 'm5-campaign-1';
+const SMOKE_PROFESSION_ID = 'shinobi-m5:profession-4';
+const SMOKE_PROFESSION_LABEL = '学者';
 const TRAVEL_TARGET_PROVINCE_ID = 'shinobi-m1:location-river-crossing';
 const BIRTH_TEMPLATE_ID = 'shinobi-m5:character-01';
 const BIRTH_LOCATION_ID = 'shinobi-m1:location-hidden-leaf';
@@ -32,6 +34,9 @@ const EXPECTED_CONTENT_COUNTS = [
   ['m5-content-bloodlines', '血脉：4'],
   ['m5-content-techniques', '技术：15'],
   ['m5-content-professions', '初始职业：4'],
+] as const;
+const ENTRY_KEY_CONTROLS = [
+  'm5-profession',
 ] as const;
 const KEY_CONTROLS = [
   'm5-save',
@@ -265,9 +270,9 @@ async function assertKeyboardFocusVisible(page: Page, testId: string, label: str
     JSON.stringify(state));
 }
 
-async function assertKeyControlsWithinViewport(page: Page, label: string): Promise<void> {
+async function assertControlsWithinViewport(page: Page, controls: readonly string[], label: string): Promise<void> {
   const width = await page.evaluate(() => window.innerWidth);
-  for (const testId of KEY_CONTROLS) {
+  for (const testId of controls) {
     const locator = page.locator(`[data-testid="${testId}"]`).first();
     const count = await locator.count();
     recordCheck(count === 1, `${label}: ${testId} is present`, `count=${count}`);
@@ -278,6 +283,10 @@ async function assertKeyControlsWithinViewport(page: Page, label: string): Promi
       `${label}: ${testId} stays within the ${width}px viewport`,
       JSON.stringify({ box, width }));
   }
+}
+
+async function assertKeyControlsWithinViewport(page: Page, label: string): Promise<void> {
+  await assertControlsWithinViewport(page, KEY_CONTROLS, label);
 }
 
 async function captureViewport(
@@ -619,8 +628,11 @@ async function stageContractAndHeir(exportedText: string): Promise<StagedFixture
   }
 }
 
-async function enterM5ViaCreate(page: Page, seed: string): Promise<void> {
+async function enterM5ViaCreate(page: Page, seed: string, professionId?: string): Promise<void> {
   await page.locator('[data-testid="m5-seed"]').fill(seed);
+  if (professionId !== undefined) {
+    await page.locator('[data-testid="m5-profession"]').selectOption(professionId);
+  }
   await page.locator('[data-testid="m5-create"]').click();
   await page.locator('[data-testid="m5-view"]').waitFor({ state: 'visible' });
   await page.locator('[data-testid="m5-character-name"]').waitFor({ state: 'visible' });
@@ -743,7 +755,24 @@ async function main(): Promise<void> {
     recordCheck(!webglAvailable, 'M5 browser smoke runs without WebGL');
 
     await pageA.locator('[data-testid="m5-seed"]').fill(SMOKE_SEED);
-    await enterM5ViaCreate(pageA, SMOKE_SEED);
+    const professionSelect = pageA.locator('[data-testid="m5-profession"]');
+    recordCheck(await professionSelect.inputValue() === '', 'starting profession selector defaults to none');
+    const professionOptions = await professionSelect.locator('option').evaluateAll((options) =>
+      options.map((option) => `${(option as HTMLOptionElement).value}=${(option.textContent ?? '').trim()}`));
+    recordCheck(professionOptions.join('|') === [
+      '=无（默认）',
+      'shinobi-m5:profession-1=忍者',
+      'shinobi-m5:profession-2=教师',
+      'shinobi-m5:profession-3=匠人',
+      'shinobi-m5:profession-4=学者',
+    ].join('|'), 'starting profession selector offers default plus four professions', professionOptions.join('|'));
+    await assertControlsWithinViewport(pageA, ENTRY_KEY_CONTROLS, 'entry desktop');
+    await assertKeyboardFocusVisible(pageA, 'm5-profession', 'entry desktop');
+    await pageA.setViewportSize(MOBILE_VIEWPORT);
+    await assertNoHorizontalOverflow(pageA, 'entry mobile 390x844');
+    await assertControlsWithinViewport(pageA, ENTRY_KEY_CONTROLS, 'entry mobile');
+    await pageA.setViewportSize(DESKTOP_VIEWPORT);
+    await enterM5ViaCreate(pageA, SMOKE_SEED, SMOKE_PROFESSION_ID);
     const worldId = await textOf(pageA, 'm5-summary-world-id');
     recordCheck(/^world_[a-f0-9]+$/.test(worldId), 'fresh M5 world id is visible', worldId);
     report.worldId = worldId;
@@ -764,6 +793,10 @@ async function main(): Promise<void> {
     const actorName = await textOf(pageA, 'm5-character-name');
     report.observed.actorName = actorName;
     recordCheck(actorName.length > 0 && actorName !== '无', 'controlled character name is visible', actorName);
+    const initialProfession = await textOf(pageA, 'm5-character-profession');
+    recordCheck(initialProfession === SMOKE_PROFESSION_LABEL,
+      'selected starting profession is shown on the controlled character', initialProfession);
+    report.observed.startingProfession = { professionId: SMOKE_PROFESSION_ID, label: initialProfession };
     const clanBlocks = await pageA.locator('[data-testid="m5-clan-content"] .m5-clan-block').count();
     recordCheck(clanBlocks === 4, 'clan panel lists four clans', String(clanBlocks));
     const leaderLines = await pageA.locator('[data-testid="m5-clan-leader"]').evaluateAll((elements) =>
@@ -829,6 +862,9 @@ async function main(): Promise<void> {
       'mobile save/reload/reopen preserves revision', `${reopenedRevision} vs ${monthOneRevision}`);
     recordCheck((await textOf(pageA, 'm5-character-content')).includes('体术：105 点'),
       'mobile save/reload/reopen preserves trained skill XP');
+    recordCheck(await textOf(pageA, 'm5-character-profession') === SMOKE_PROFESSION_LABEL,
+      'mobile save/reload/reopen preserves the selected profession',
+      await textOf(pageA, 'm5-character-profession'));
     recordCheck(await textOf(pageA, 'm5-character-activity') === '空闲',
       'mobile save/reload/reopen preserves idle state');
     await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 3, 'mobile-save-reopen');

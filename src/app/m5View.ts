@@ -1287,7 +1287,7 @@ export function mountM5Playtest(
       : localizeM5Text('m5.character.controlObserver'), 'm5-character-control');
     addFact('m5.character.age', m5AgeText(character.ageMonths));
     addFact('m5.character.birthMonth', localizeM5Text('m5.world.monthIndexValue', { monthIndex: character.birthMonthIndex }));
-    addFact('m5.character.profession', m5ProfessionName(character));
+    addFact('m5.character.profession', m5ProfessionName(character), 'm5-character-profession');
     addFact('m5.character.bloodline', m5BloodlineName(character));
     addFact('m5.character.clan', character.clanId !== null ? m5ClanDisplayName(clans, character.clanId) : localizeM5Text('m5.character.none'));
     addFact('m5.character.clanLeader', clanLeader ?? localizeM5Text('m5.character.none'));

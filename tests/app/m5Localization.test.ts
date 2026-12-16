@@ -140,6 +140,8 @@ describe('M5 Simplified Chinese localization', () => {
     expect(localizeM5Text('m5.sandbox.standardTag')).toContain('标准');
     expect(localizeM5Text('m5.sandbox.nonStandardTag')).toContain('非标准');
     expect(localizeM5Text('m5.sandbox.nonStandardReason')).toContain('标准规则未被改写');
+    expect(localizeM5Text('m5.entry.professionLabel')).toBe('初始职业');
+    expect(localizeM5Text('m5.entry.professionDefault')).toBe('无（默认）');
     expect(localizeM5Text('m5.advance.pauseControlledDied')).toBe('受控角色死亡');
     expect(localizeM5Text('m5.clan.leadershipLine', { month: 3, clan: '第一忍者集团', previous: '甲', leader: '乙', reason: '继任' }))
       .toBe('第 3 月 · 第一忍者集团：甲 → 乙（继任）');
