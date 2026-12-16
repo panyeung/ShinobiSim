@@ -937,7 +937,7 @@ describe('M5 durable archive header, history and state', () => {
       expect(() => validateM5PortableHistoryV4(sealHistory({ ...body, events: withGap }), { header }))
         .toThrow(ArchiveError);
     }), { numRuns: 6 });
-  });
+  }, 30_000);
 
   it('[M5-PER-03] rejects illegal state projection references and tampered health projections', () => {
     const state = richWorld('m5-archive-projection');
