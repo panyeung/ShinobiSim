@@ -14,6 +14,9 @@ import type { M5SaveOutcome, M5WorldListItem } from '../persistence/m5Store';
 import type {
   M5AdvanceCommand,
   M5AdvanceProgress,
+  M5ArchiveHistoryFilters,
+  M5ArchiveHistoryPage,
+  M5CharacterBiography,
   M5CharacterInspector,
   M5CharacterRoster,
   M5CharacterRosterEntry,
@@ -48,6 +51,7 @@ import {
   m5ContractLine,
   m5ContractsFromEvents,
   m5DeathCauseLabel,
+  m5DescribeEvent,
   m5ErrorMessage,
   m5EventLine,
   m5FightAvailability,
@@ -76,7 +80,25 @@ import {
   type M5PausedAdvance,
 } from './m5App';
 import {
+  M5_HISTORY_BIO_EVENT_LIMIT,
+  M5_HISTORY_BIO_RECENT_DISPLAY_LIMIT,
+  M5_HISTORY_BIOGRAPHY_EVENT_TYPES,
+  M5_HISTORY_EVENT_TYPES,
+  M5_HISTORY_PAGE_SIZE,
+  m5BiographyCategoryCounts,
+  m5BiographyCategoryEvents,
+  m5EmptyHistoryFilters,
+  m5EventCharacterParticipantIds,
+  m5HistoryDisplayPageCount,
+  m5HistoryNewestFirst,
+  m5HistoryPageIndexForDisplay,
+  m5ParseHistoryFilters,
+  type M5HistoryBiographyCategory,
+  type M5HistoryFiltersState,
+} from './m5History';
+import {
   localizeContentKey,
+  localizeEventType,
   localizeInjury,
   localizeM5Text,
   localizeProvinceId,
@@ -237,6 +259,21 @@ const CONTRACT_EVENT_TYPES = [
   'contract_failed', 'contract_cancelled',
 ] as const;
 
+interface HistoryViewState {
+  filters: M5HistoryFiltersState;
+  opened: boolean;
+  loading: boolean;
+  status: StatusState;
+  page: M5ArchiveHistoryPage | null;
+  displayPage: number;
+  pageCount: number;
+  bioCharacterId: string;
+  bioLoading: boolean;
+  bioStatus: StatusState;
+  biography: M5CharacterBiography | null;
+  biographyInspector: M5CharacterInspector | null;
+}
+
 interface ViewState {
   readonly initialWorldId: string;
   readonly initialRevision: number;
@@ -270,6 +307,7 @@ interface ViewState {
   fight: FightState;
   sandboxInput: string;
   commandSequence: number;
+  history: HistoryViewState;
 }
 
 export function mountM5Playtest(
@@ -320,6 +358,20 @@ export function mountM5Playtest(
     },
     sandboxInput: '',
     commandSequence: 0,
+    history: {
+      filters: m5EmptyHistoryFilters(),
+      opened: false,
+      loading: false,
+      status: { tone: 'idle', text: localizeM5Text('m5.history.unloaded') },
+      page: null,
+      displayPage: 0,
+      pageCount: 1,
+      bioCharacterId: '',
+      bioLoading: false,
+      bioStatus: { tone: 'idle', text: localizeM5Text('m5.history.bioIdle') },
+      biography: null,
+      biographyInspector: null,
+    },
   };
 
   /* --------------------------------------------------------------------- */
@@ -440,6 +492,7 @@ export function mountM5Playtest(
   resumeReason.dataset.testid = 'm5-resume-reason';
   const advanceHint = makeText('p', 'm5.advance.policyHint');
   advanceHint.className = 'field-hint';
+  advanceHint.dataset.testid = 'm5-advance-policy';
   const progressElement = makeText('p', 'm5.status.advanceIdle');
   progressElement.dataset.testid = 'm5-advance-progress';
   progressElement.setAttribute('aria-live', 'polite');
@@ -617,6 +670,132 @@ export function mountM5Playtest(
   eventsPanel.append(eventList);
   rightColumn.append(eventsPanel);
 
+  /* History panel: complete validated archive browser and character biographies. */
+  const historyPanel = section('m5-history', 'm5-history-heading', 'm5.history.heading');
+  const historyNotice = makeText('p', 'm5.history.objectiveNotice', undefined, 'm5-history-notice');
+  historyNotice.className = 'm5-history-notice';
+  const historyMeta = el('p');
+  historyMeta.className = 'm5-history-meta';
+  historyMeta.dataset.testid = 'm5-history-meta';
+  const historyIncomplete = el('p');
+  historyIncomplete.className = 'm5-history-incomplete';
+  historyIncomplete.dataset.testid = 'm5-history-incomplete';
+  const historyStale = el('p');
+  historyStale.className = 'm5-history-stale';
+  historyStale.dataset.testid = 'm5-history-stale';
+  const historyButtons = el('div');
+  historyButtons.className = 'buttons';
+  const historyOpenButton = makeButton('m5.history.open', 'm5-history-open');
+  historyButtons.append(historyOpenButton);
+  const historyStatus = el('p');
+  historyStatus.className = 'status m5-history-status';
+  historyStatus.dataset.testid = 'm5-history-status';
+  historyStatus.dataset.tone = 'idle';
+  historyStatus.setAttribute('role', 'status');
+  historyStatus.setAttribute('aria-live', 'polite');
+
+  const historyFiltersHeading = makeText('h3', 'm5.history.filtersHeading');
+  const historyFilters = el('div');
+  historyFilters.className = 'm5-history-filters';
+  historyFilters.dataset.testid = 'm5-history-filters';
+  const historyField = (labelKey: M5UiTextKey, testId: string, tag: 'select' | 'input'): {
+    readonly label: HTMLLabelElement;
+    readonly control: HTMLSelectElement | HTMLInputElement;
+  } => {
+    const label = el('label');
+    label.className = 'm5-field';
+    label.append(makeText('span', labelKey));
+    const control = tag === 'select' ? el('select') : el('input');
+    if (tag === 'input') {
+      const input = control as HTMLInputElement;
+      input.type = 'number';
+      input.min = '0';
+      input.step = '1';
+    }
+    control.dataset.testid = testId;
+    label.append(control);
+    return { label, control };
+  };
+  const historyTypeField = historyField('m5.history.typeLabel', 'm5-history-type', 'select');
+  const historyCharacterField = historyField('m5.history.characterLabel', 'm5-history-character', 'select');
+  const historyMonthFromField = historyField('m5.history.monthFromLabel', 'm5-history-month-from', 'input');
+  const historyMonthToField = historyField('m5.history.monthToLabel', 'm5-history-month-to', 'input');
+  const historyTypeSelect = historyTypeField.control as HTMLSelectElement;
+  const historyCharacterSelect = historyCharacterField.control as HTMLSelectElement;
+  const historyMonthFromInput = historyMonthFromField.control as HTMLInputElement;
+  const historyMonthToInput = historyMonthToField.control as HTMLInputElement;
+  historyFilters.append(
+    historyTypeField.label, historyCharacterField.label,
+    historyMonthFromField.label, historyMonthToField.label,
+  );
+  const historyFilterButtons = el('div');
+  historyFilterButtons.className = 'buttons';
+  const historyApplyButton = makeButton('m5.history.applyFilters', 'm5-history-apply');
+  const historyResetButton = makeButton('m5.history.resetFilters', 'm5-history-reset');
+  historyFilterButtons.append(historyApplyButton, historyResetButton);
+
+  const historyPager = el('div');
+  historyPager.className = 'm5-history-pager';
+  const historyNewerButton = makeButton('m5.history.newer', 'm5-history-newer');
+  const historyOlderButton = makeButton('m5.history.older', 'm5-history-older');
+  const historyPageLabel = el('p');
+  historyPageLabel.className = 'm5-history-page-label';
+  historyPageLabel.dataset.testid = 'm5-history-page-label';
+  historyPager.append(historyNewerButton, historyOlderButton, historyPageLabel);
+
+  const historyTableLabel = makeText('p', 'm5.history.tableLabel', undefined, 'm5-history-table-label');
+  historyTableLabel.className = 'm5-history-table-label';
+  const historyScroll = el('div');
+  historyScroll.className = 'm5-history-scroll';
+  historyScroll.dataset.testid = 'm5-history-scroll';
+  historyScroll.tabIndex = 0;
+  historyScroll.setAttribute('aria-label', localizeM5Text('m5.history.tableLabel'));
+  const historyTable = el('table');
+  historyTable.className = 'm5-history-table';
+  const historyTableHead = el('thead');
+  const historyHeadRow = el('tr');
+  for (const key of ['m5.history.colSequence', 'm5.history.colMonth', 'm5.history.colEvent', 'm5.history.colParticipants'] as const) {
+    const th = el('th');
+    th.setAttribute('scope', 'col');
+    setText(th, key);
+    historyHeadRow.append(th);
+  }
+  historyTableHead.append(historyHeadRow);
+  const historyBody = el('tbody');
+  historyBody.dataset.testid = 'm5-history-events';
+  historyTable.append(historyTableHead, historyBody);
+  historyScroll.append(historyTable);
+
+  const historyBioHeading = makeText('h3', 'm5.history.bioHeading');
+  const historyBioControls = el('div');
+  historyBioControls.className = 'm5-history-bio-controls';
+  const historyBioField = el('label');
+  historyBioField.className = 'm5-field';
+  historyBioField.append(makeText('span', 'm5.history.bioSelectLabel'));
+  const historyBioSelect = el('select');
+  historyBioSelect.dataset.testid = 'm5-history-bio-select';
+  historyBioField.append(historyBioSelect);
+  const historyBioOpenButton = makeButton('m5.history.bioOpen', 'm5-history-bio-open');
+  historyBioControls.append(historyBioField, historyBioOpenButton);
+  const historyBioStatus = el('p');
+  historyBioStatus.className = 'status m5-history-bio-status';
+  historyBioStatus.dataset.testid = 'm5-history-bio-status';
+  historyBioStatus.dataset.tone = 'idle';
+  historyBioStatus.setAttribute('role', 'status');
+  historyBioStatus.setAttribute('aria-live', 'polite');
+  const historyBiography = el('div');
+  historyBiography.className = 'm5-history-biography';
+  historyBiography.dataset.testid = 'm5-history-biography';
+
+  historyPanel.append(
+    historyNotice, historyMeta, historyIncomplete, historyStale,
+    historyButtons, historyStatus,
+    historyFiltersHeading, historyFilters, historyFilterButtons,
+    historyPager, historyTableLabel, historyScroll,
+    historyBioHeading, historyBioControls, historyBioStatus, historyBiography,
+  );
+  view.append(historyPanel);
+
   root.replaceChildren(view);
 
   /* --------------------------------------------------------------------- */
@@ -752,6 +931,25 @@ export function mountM5Playtest(
     return value;
   }
 
+  async function queryArchiveHistoryPage(
+    filters: M5ArchiveHistoryFilters,
+    pageIndex: number,
+    pageSize: number,
+  ): Promise<M5ArchiveHistoryPage> {
+    const payloadFilters = {
+      ...(filters.types === undefined ? {} : { types: [...filters.types] }),
+      ...(filters.participantId === undefined ? {} : { participantId: filters.participantId }),
+      ...(filters.monthFrom === undefined ? {} : { monthFrom: filters.monthFrom }),
+      ...(filters.monthTo === undefined ? {} : { monthTo: filters.monthTo }),
+    };
+    const result = await client.query({
+      kind: 'archive_history',
+      payload: { pageIndex, pageSize, filters: payloadFilters },
+    });
+    if (result.kind !== 'archive_history') throw new Error(localizeM5Text('m5.error.generic'));
+    return result.value;
+  }
+
   /* --------------------------------------------------------------------- */
   /* Refresh                                                               */
   /* --------------------------------------------------------------------- */
@@ -760,6 +958,7 @@ export function mountM5Playtest(
     state.refreshing = true;
     try {
       const summary = await querySummary();
+      const previousWorldId = state.summary?.worldId ?? null;
       const controlledId = summary.controlledCharacterId;
       const roster = await queryRoster();
       const clanView = await queryClanView();
@@ -803,6 +1002,7 @@ export function mountM5Playtest(
       state.storedWorlds = storedWorlds;
       state.inspector = inspector;
       if (controlledId !== null) state.lastControlledCharacterId = controlledId;
+      if (previousWorldId !== null && previousWorldId !== summary.worldId) resetHistoryState();
 
       const teachCandidates = m5TeachCandidates(roster, actor);
       const candidateIds = teachCandidates.map((entry) => entry.characterId);
@@ -1644,6 +1844,543 @@ export function mountM5Playtest(
     }
   }
 
+  /* --------------------------------------------------------------------- */
+  /* History view: complete archive browse and biographies                 */
+  /* --------------------------------------------------------------------- */
+
+  function resetHistoryState(): void {
+    state.history.opened = false;
+    state.history.loading = false;
+    state.history.status = { tone: 'idle', text: localizeM5Text('m5.history.unloaded') };
+    state.history.page = null;
+    state.history.displayPage = 0;
+    state.history.pageCount = 1;
+    state.history.bioCharacterId = '';
+    state.history.bioLoading = false;
+    state.history.bioStatus = { tone: 'idle', text: localizeM5Text('m5.history.bioIdle') };
+    state.history.biography = null;
+    state.history.biographyInspector = null;
+  }
+
+  function biographyName(biography: M5CharacterBiography): string {
+    if (biography.displayNameKey !== null) return localizeContentKey(biography.displayNameKey);
+    return m5CharacterNameById(state.roster, biography.characterId);
+  }
+
+  function joinCharacterNames(characterIds: readonly string[]): string {
+    if (characterIds.length === 0) return localizeM5Text('m5.character.none');
+    return characterIds
+      .map((characterId) => m5CharacterNameById(state.roster, characterId))
+      .join(localizeM5Text('m5.text.listSeparator'));
+  }
+
+  function appendBiographyCategoryRecent(
+    biography: M5CharacterBiography,
+    category: M5HistoryBiographyCategory,
+  ): void {
+    const note = makeText('p', 'm5.history.bioRecentNote', {
+      limit: M5_HISTORY_BIO_RECENT_DISPLAY_LIMIT,
+    });
+    note.className = 'field-hint';
+    historyBiography.append(note);
+    const events = m5BiographyCategoryEvents(biography, category, M5_HISTORY_BIO_RECENT_DISPLAY_LIMIT);
+    if (events.length === 0) {
+      historyBiography.append(makeText('p', 'm5.history.bioNoRecent'));
+      return;
+    }
+    const list = el('ol');
+    list.className = 'm5-list m5-history-biography-events';
+    const names = naming();
+    for (const event of events) {
+      const li = el('li');
+      li.textContent = m5EventLine(event, names);
+      li.dataset.eventType = event.type;
+      list.append(li);
+    }
+    historyBiography.append(list);
+  }
+
+  function renderHistoryBiography(): void {
+    historyBiography.replaceChildren();
+    const biography = state.history.biography;
+    if (biography === null) {
+      historyBiography.append(makeText('p', 'm5.history.bioIdle'));
+      return;
+    }
+    const inspector = state.history.biographyInspector;
+    const counts = biography.eventCountsByType;
+    const count = (type: string): number => counts[type] ?? 0;
+
+    historyBiography.append(makeText('h3', 'm5.history.bioHeading'));
+    historyBiography.append(makeText('p', 'm5.history.bioName', { name: biographyName(biography) }));
+    historyBiography.append(makeText('p', 'm5.history.bioStatus', { status: m5StatusLabel(biography) }));
+    historyBiography.append(makeText('p', 'm5.history.bioBirth', { month: biography.birthMonthIndex }));
+    if (biography.deathMonthIndex !== null) {
+      historyBiography.append(makeText('p', 'm5.history.bioDeath', { month: biography.deathMonthIndex }));
+      historyBiography.append(makeText('p', 'm5.history.bioDeathCause', {
+        cause: m5DeathCauseLabel(biography.deathCause),
+      }));
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioArchiveHeading'));
+    historyBiography.append(makeText('p', 'm5.history.bioArchiveLine', {
+      events: biography.archiveEventCount,
+      complete: biography.archive.completeHistoryEventCount,
+      rolling: biography.archive.rollingWindowEventCount,
+      outside: biography.archive.eventCountOutsideRollingWindow,
+    }));
+    historyBiography.append(makeText('p', 'm5.history.bioSequenceLine', {
+      first: biography.firstEventSequence ?? '-',
+      last: biography.lastEventSequence ?? '-',
+      floor: biography.archive.archiveFloorSequence,
+      head: biography.archive.headSequence,
+    }));
+    const categoryCounts = m5BiographyCategoryCounts(biography);
+    if (categoryCounts.reconciles) {
+      historyBiography.append(makeText('p', 'm5.history.bioReconcileLine', {
+        classified: categoryCounts.classifiedCount,
+        other: categoryCounts.otherCount,
+        sum: categoryCounts.totalCount,
+        events: categoryCounts.archiveEventCount,
+      }));
+    } else {
+      const mismatch = makeText('p', 'm5.history.bioReconcileMismatch', {
+        sum: categoryCounts.totalCount,
+        events: categoryCounts.archiveEventCount,
+      });
+      mismatch.className = 'action-reason';
+      historyBiography.append(mismatch);
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioParentageHeading'));
+    if (biography.parentage !== null) {
+      historyBiography.append(makeText('p', 'm5.history.bioParentageLine', {
+        bio: joinCharacterNames(biography.parentage.biologicalParentIds),
+        social: joinCharacterNames(biography.parentage.socialParentIds),
+        month: biography.parentage.establishedMonthIndex,
+      }));
+    } else {
+      historyBiography.append(makeText('p', 'm5.history.bioNoParentage'));
+    }
+    if (inspector !== null) {
+      historyBiography.append(makeText('p', 'm5.history.bioChildrenLine', {
+        names: joinCharacterNames(inspector.succession.children.map((child) => child.characterId)),
+      }));
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioRelationshipsHeading'));
+    historyBiography.append(makeText('p', 'm5.history.bioRelationshipsArchiveCount', {
+      count: count('relationship_changed'),
+    }));
+    if (inspector !== null && inspector.relationships.length > 0) {
+      for (const relationship of inspector.relationships) {
+        const otherId = relationship.fromId === biography.characterId
+          ? relationship.toId
+          : relationship.fromId;
+        historyBiography.append(makeText('p', 'm5.history.bioRelationshipLine', {
+          name: m5CharacterNameById(state.roster, otherId),
+          trust: relationship.trust,
+          affection: relationship.affection,
+          fear: relationship.fear,
+          obligation: relationship.obligation,
+          rivalry: relationship.rivalry,
+          month: relationship.updatedMonthIndex,
+        }));
+      }
+    } else {
+      historyBiography.append(makeText('p', 'm5.history.bioRelationshipsNone'));
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioTrainingHeading'));
+    historyBiography.append(makeText('p', 'm5.history.bioTrainingCounts', {
+      training: count('training_started'),
+      eduStart: count('education_started'),
+      eduProgress: count('education_progressed'),
+      eduDone: count('education_completed'),
+      mentorSkipped: count('mentor_link_skipped'),
+    }));
+    if (inspector !== null) {
+      let teachingShown = false;
+      if (inspector.mentorLinks.teacherOf.length > 0) {
+        teachingShown = true;
+        historyBiography.append(makeText('p', 'm5.history.bioTeacherOf', {
+          names: joinCharacterNames(inspector.mentorLinks.teacherOf.map((link) => link.learnerId)),
+        }));
+      }
+      if (inspector.mentorLinks.learnerOf.length > 0) {
+        teachingShown = true;
+        historyBiography.append(makeText('p', 'm5.history.bioLearnerOf', {
+          names: joinCharacterNames(inspector.mentorLinks.learnerOf.map((link) => link.teacherId)),
+        }));
+      }
+      if (inspector.completedTeachings.taught.length > 0) {
+        teachingShown = true;
+        historyBiography.append(makeText('p', 'm5.history.bioTaught', {
+          names: joinCharacterNames(inspector.completedTeachings.taught.map((entry) => entry.learnerId)),
+        }));
+      }
+      if (inspector.completedTeachings.learned.length > 0) {
+        teachingShown = true;
+        historyBiography.append(makeText('p', 'm5.history.bioLearned', {
+          names: joinCharacterNames(inspector.completedTeachings.learned.map((entry) => entry.teacherId)),
+        }));
+      }
+      if (!teachingShown) historyBiography.append(makeText('p', 'm5.history.bioNoTeaching'));
+    }
+    appendBiographyCategoryRecent(biography, 'training');
+
+    historyBiography.append(makeText('h3', 'm5.history.bioContractsHeading'));
+    historyBiography.append(makeText('p', 'm5.history.bioContractCounts', {
+      created: count('contract_created'),
+      accepted: count('contract_accepted'),
+      completed: count('contract_completed'),
+      failed: count('contract_failed'),
+      cancelled: count('contract_cancelled'),
+      settled: count('contract_settled'),
+      progressed: count('contract_delivery_progressed'),
+    }));
+    if (count('contract_created') + count('contract_accepted') + count('contract_completed')
+      + count('contract_failed') + count('contract_cancelled') + count('contract_settled')
+      + count('contract_delivery_progressed') === 0) {
+      historyBiography.append(makeText('p', 'm5.history.bioNoContracts'));
+    } else {
+      appendBiographyCategoryRecent(biography, 'contracts');
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioCombatHeading'));
+    const combatStarted = count('combat_encounter_started');
+    const combatResolved = count('combat_encounter_resolved');
+    const combatInjuries = count('combat_injury_applied');
+    const combatCaptures = count('combat_capture_created');
+    const combatAvoided = count('conflict_avoided');
+    const combatTotal = M5_HISTORY_BIOGRAPHY_EVENT_TYPES.combat
+      .reduce((sum, type) => sum + count(type), 0);
+    const combatOther = Math.max(0, combatTotal - combatStarted - combatResolved
+      - combatInjuries - combatCaptures - combatAvoided);
+    historyBiography.append(makeText('p', 'm5.history.bioCombatCounts', {
+      started: combatStarted,
+      resolved: combatResolved,
+      injuries: combatInjuries,
+      captures: combatCaptures,
+      avoided: combatAvoided,
+      other: combatOther,
+    }));
+    if (combatTotal === 0) {
+      historyBiography.append(makeText('p', 'm5.history.bioNoCombat'));
+    } else {
+      appendBiographyCategoryRecent(biography, 'combat');
+    }
+
+    historyBiography.append(makeText('h3', 'm5.history.bioClanHeading'));
+    const clanName = biography.clanId === null
+      ? localizeM5Text('m5.character.none')
+      : m5ClanDisplayName(state.clanView, biography.clanId);
+    const leaderOf = biography.clanLeaderOf.length === 0
+      ? localizeM5Text('m5.character.none')
+      : biography.clanLeaderOf
+        .map((clanId) => m5ClanDisplayName(state.clanView, clanId))
+        .join(localizeM5Text('m5.text.listSeparator'));
+    historyBiography.append(makeText('p', 'm5.history.bioClanLine', {
+      clan: clanName,
+      leaderOf,
+      leadership: count('clan_leader_changed'),
+    }));
+    if (biography.clanId === null && biography.clanLeaderOf.length === 0) {
+      historyBiography.append(makeText('p', 'm5.history.bioNoClan'));
+    }
+    if (count('clan_leader_changed') > 0) appendBiographyCategoryRecent(biography, 'clan');
+
+    historyBiography.append(makeText('h3', 'm5.history.bioSuccessionHeading'));
+    const controlledLabel = inspector?.succession.controlled === true
+      ? localizeM5Text('m5.history.bioControlledYes')
+      : localizeM5Text('m5.history.bioControlledNo');
+    historyBiography.append(makeText('p', 'm5.history.bioSuccessionLine', {
+      controlled: controlledLabel,
+      born: count('character_born'),
+      died: count('character_died'),
+      control: count('controlled_character_changed'),
+      focus: count('legacy_focus_changed'),
+    }));
+    const successionTotal = count('character_born') + count('character_died')
+      + count('controlled_character_changed') + count('legacy_focus_changed')
+      + count('parentage_established') + count('character_initialized');
+    if (successionTotal > 0) appendBiographyCategoryRecent(biography, 'succession');
+  }
+
+  function renderHistory(): void {
+    const history = state.history;
+    const summary = state.summary;
+    const page = history.page;
+    const roster = state.roster;
+
+    setText(historyOpenButton, page === null ? 'm5.history.open' : 'm5.history.refresh');
+    historyOpenButton.disabled = history.loading;
+    historyApplyButton.disabled = history.loading;
+    historyResetButton.disabled = history.loading;
+    historyTypeSelect.disabled = history.loading;
+    historyCharacterSelect.disabled = history.loading;
+    historyMonthFromInput.disabled = history.loading;
+    historyMonthToInput.disabled = history.loading;
+    historyNewerButton.disabled = history.loading;
+    historyOlderButton.disabled = history.loading;
+    historyBioSelect.disabled = history.bioLoading;
+    historyBioOpenButton.disabled = history.bioLoading;
+
+    const typeOptions: OptionSpec[] = [
+      { value: '', label: localizeM5Text('m5.history.allTypes') },
+      ...M5_HISTORY_EVENT_TYPES.map((type) => ({ value: type, label: localizeEventType(type) })),
+    ];
+    setOptions(historyTypeSelect, typeOptions);
+    historyTypeSelect.value = history.filters.eventType;
+
+    const characterOptions: OptionSpec[] = [
+      { value: '', label: localizeM5Text('m5.history.allCharacters') },
+      ...(roster?.characters ?? []).map((entry) => ({
+        value: entry.characterId,
+        label: m5CharacterName(entry),
+      })),
+    ];
+    if (history.filters.participantId.length > 0
+      && !characterOptions.some((option) => option.value === history.filters.participantId)) {
+      characterOptions.push({
+        value: history.filters.participantId,
+        label: m5CharacterNameById(roster, history.filters.participantId),
+      });
+    }
+    setOptions(historyCharacterSelect, characterOptions);
+    historyCharacterSelect.value = history.filters.participantId;
+
+    historyMonthFromInput.value = history.filters.monthFrom;
+    historyMonthToInput.value = history.filters.monthTo;
+
+    if (history.bioCharacterId.length === 0) {
+      history.bioCharacterId = summary?.controlledCharacterId
+        ?? roster?.characters[0]?.characterId
+        ?? '';
+    }
+    const bioOptions: OptionSpec[] = (roster?.characters ?? []).map((entry) => ({
+      value: entry.characterId,
+      label: m5CharacterName(entry),
+    }));
+    if (history.bioCharacterId.length > 0 && !bioOptions.some((option) => option.value === history.bioCharacterId)) {
+      bioOptions.push({
+        value: history.bioCharacterId,
+        label: m5CharacterNameById(roster, history.bioCharacterId),
+      });
+    }
+    setOptions(historyBioSelect, bioOptions);
+    historyBioSelect.value = history.bioCharacterId;
+
+    if (page !== null) {
+      const unavailable = summary?.archive.legacyEventsUnavailable ?? Math.max(0, page.archiveFloorSequence - 1);
+      historyMeta.textContent = localizeM5Text('m5.history.archiveMeta', {
+        total: page.totalArchiveEvents,
+        floor: page.archiveFloorSequence,
+        head: page.headSequence,
+        rolling: page.rollingWindowEventCount,
+        unavailable,
+      });
+      historyMeta.dataset.total = String(page.totalArchiveEvents);
+      historyMeta.dataset.floor = String(page.archiveFloorSequence);
+      historyMeta.dataset.head = String(page.headSequence);
+      historyMeta.dataset.unavailable = String(unavailable);
+    } else if (summary !== null) {
+      const archive = summary.archive;
+      const total = Math.max(0, archive.headSequence - archive.archiveFloorSequence + 1);
+      historyMeta.textContent = localizeM5Text('m5.history.archiveMeta', {
+        total,
+        floor: archive.archiveFloorSequence,
+        head: archive.headSequence,
+        rolling: archive.rollingWindowEventCount,
+        unavailable: archive.legacyEventsUnavailable,
+      });
+      historyMeta.dataset.total = String(total);
+      historyMeta.dataset.floor = String(archive.archiveFloorSequence);
+      historyMeta.dataset.head = String(archive.headSequence);
+      historyMeta.dataset.unavailable = String(archive.legacyEventsUnavailable);
+    } else {
+      historyMeta.textContent = localizeM5Text('m5.history.metaUnavailable');
+    }
+
+    const unavailableCount = summary?.archive.legacyEventsUnavailable
+      ?? (page !== null ? Math.max(0, page.archiveFloorSequence - 1) : 0);
+    if (unavailableCount > 0) {
+      historyIncomplete.textContent = localizeM5Text('m5.history.archiveIncomplete', { count: unavailableCount });
+      historyIncomplete.dataset.state = 'incomplete';
+    } else {
+      historyIncomplete.textContent = localizeM5Text('m5.history.archiveComplete');
+      historyIncomplete.dataset.state = 'complete';
+    }
+
+    if (page !== null && summary !== null && page.revision !== summary.revision) {
+      historyStale.textContent = localizeM5Text('m5.history.stale', {
+        archiveRevision: page.revision,
+        worldRevision: summary.revision,
+      });
+    } else {
+      historyStale.textContent = '';
+    }
+
+    historyStatus.textContent = `${statusPrefix(history.status.tone)}${history.status.text}`;
+    historyStatus.dataset.tone = history.status.tone;
+    historyBioStatus.textContent = `${statusPrefix(history.bioStatus.tone)}${history.bioStatus.text}`;
+    historyBioStatus.dataset.tone = history.bioStatus.tone;
+
+    historyBody.replaceChildren();
+    if (page !== null) {
+      if (page.events.length === 0) {
+        const row = el('tr');
+        const cell = el('td');
+        cell.setAttribute('colspan', '4');
+        cell.dataset.testid = 'm5-history-empty';
+        cell.textContent = localizeM5Text('m5.history.noEvents');
+        row.append(cell);
+        historyBody.append(row);
+      } else {
+        const knownIds = new Set((roster?.characters ?? []).map((entry) => entry.characterId));
+        const names = naming();
+        for (const event of m5HistoryNewestFirst(page.events)) {
+          const row = el('tr');
+          row.dataset.eventType = event.type;
+          row.dataset.sequence = String(event.sequence);
+          const sequenceCell = el('td');
+          sequenceCell.textContent = String(event.sequence);
+          const monthCell = el('td');
+          monthCell.textContent = localizeM5Text('m5.world.monthIndexValue', { monthIndex: event.monthIndex });
+          const eventCell = el('td');
+          const detail = m5DescribeEvent(event, names);
+          eventCell.textContent = localizeM5Text(
+            detail.length > 0 ? 'm5.history.eventCell' : 'm5.history.eventCellPlain',
+            { type: localizeEventType(event.type), detail },
+          );
+          const participantsCell = el('td');
+          const participantIds = m5EventCharacterParticipantIds(event, knownIds);
+          if (participantIds.length === 0) {
+            participantsCell.textContent = localizeM5Text('m5.history.participantsNone');
+          } else {
+            participantIds.forEach((participantId, index) => {
+              if (index > 0) participantsCell.append(localizeM5Text('m5.text.listSeparator'));
+              const name = m5CharacterNameById(roster, participantId);
+              const button = el('button');
+              button.type = 'button';
+              button.className = 'm5-history-participant-button';
+              button.dataset.testid = `m5-history-participant-${event.sequence}-${participantId}`;
+              button.textContent = name;
+              button.setAttribute('aria-label', localizeM5Text('m5.history.participantButtonLabel', { name }));
+              button.addEventListener('click', () => { void openBiography(participantId); });
+              participantsCell.append(button);
+            });
+          }
+          row.append(sequenceCell, monthCell, eventCell, participantsCell);
+          historyBody.append(row);
+        }
+      }
+    }
+
+    if (page !== null) {
+      const pages = m5HistoryDisplayPageCount(page.matchedEventCount, M5_HISTORY_PAGE_SIZE);
+      historyPageLabel.textContent = localizeM5Text('m5.history.pagination', {
+        page: history.displayPage + 1,
+        pages,
+        matched: page.matchedEventCount,
+        total: page.totalArchiveEvents,
+      });
+      historyNewerButton.disabled = history.loading || history.displayPage <= 0;
+      historyOlderButton.disabled = history.loading || history.displayPage >= pages - 1;
+    } else {
+      historyPageLabel.textContent = '';
+      historyNewerButton.disabled = true;
+      historyOlderButton.disabled = true;
+    }
+
+    renderHistoryBiography();
+  }
+
+  async function loadHistoryPage(displayPageInput: number): Promise<void> {
+    if (state.history.loading) return;
+    const filterSnapshot = state.history.filters;
+    const validation = m5ParseHistoryFilters(filterSnapshot);
+    if (!validation.ok) {
+      state.history.status = { tone: 'bad', text: localizeM5Text(validation.reasonKey) };
+      renderHistory();
+      return;
+    }
+    state.history.loading = true;
+    state.history.status = { tone: 'idle', text: localizeM5Text('m5.history.loading') };
+    renderHistory();
+    try {
+      const first = await queryArchiveHistoryPage(validation.filters, 0, M5_HISTORY_PAGE_SIZE);
+      const pages = m5HistoryDisplayPageCount(first.matchedEventCount, M5_HISTORY_PAGE_SIZE);
+      const displayPage = Math.max(0, Math.min(displayPageInput, pages - 1));
+      const targetIndex = m5HistoryPageIndexForDisplay(first.matchedEventCount, M5_HISTORY_PAGE_SIZE, displayPage);
+      const page = targetIndex === 0
+        ? first
+        : await queryArchiveHistoryPage(validation.filters, targetIndex, M5_HISTORY_PAGE_SIZE);
+      state.history.page = page;
+      state.history.displayPage = displayPage;
+      state.history.pageCount = pages;
+      state.history.opened = true;
+      state.history.status = {
+        tone: 'good',
+        text: localizeM5Text('m5.history.loaded', {
+          matched: page.matchedEventCount,
+          total: page.totalArchiveEvents,
+        }),
+      };
+    } catch (error) {
+      state.history.status = {
+        tone: 'bad',
+        text: localizeM5Text('m5.history.failed', { message: m5ErrorMessage(error) }),
+      };
+    } finally {
+      state.history.loading = false;
+      renderHistory();
+    }
+  }
+
+  async function openBiography(characterIdInput?: string): Promise<void> {
+    const characterId = (characterIdInput ?? state.history.bioCharacterId).trim();
+    if (characterId.length === 0 || state.history.bioLoading) return;
+    state.history.bioCharacterId = characterId;
+    state.history.bioLoading = true;
+    state.history.bioStatus = { tone: 'idle', text: localizeM5Text('m5.history.bioLoading') };
+    renderHistory();
+    try {
+      const result = await client.query({
+        kind: 'character_biography',
+        payload: { characterId, limit: M5_HISTORY_BIO_EVENT_LIMIT },
+      });
+      if (result.kind !== 'character_biography') throw new Error(localizeM5Text('m5.error.generic'));
+      if ('error' in result.value) throw new Error(localizeM5Text('m5.history.bioNotFound'));
+      const biography = result.value;
+      let inspector: M5CharacterInspector | null = null;
+      try {
+        inspector = await queryInspector(characterId);
+      } catch {
+        inspector = null;
+      }
+      state.history.biography = biography;
+      state.history.biographyInspector = inspector;
+      state.history.bioStatus = {
+        tone: 'good',
+        text: localizeM5Text('m5.history.bioLoaded', {
+          name: biographyName(biography),
+          count: biography.archiveEventCount,
+        }),
+      };
+    } catch (error) {
+      state.history.biography = null;
+      state.history.biographyInspector = null;
+      state.history.bioStatus = {
+        tone: 'bad',
+        text: localizeM5Text('m5.history.bioFailed', { message: m5ErrorMessage(error) }),
+      };
+    } finally {
+      state.history.bioLoading = false;
+      renderHistory();
+    }
+  }
+
   function renderAll(): void {
     renderWorldFacts();
     renderContentSummary();
@@ -1656,6 +2393,7 @@ export function mountM5Playtest(
     renderClans();
     renderSandbox();
     renderEvents();
+    renderHistory();
     renderStatus();
   }
 
@@ -2331,6 +3069,51 @@ export function mountM5Playtest(
     updateSandboxControls();
   });
   sandboxButton.addEventListener('click', () => { void applySandbox(); });
+
+  historyOpenButton.addEventListener('click', () => {
+    void loadHistoryPage(state.history.opened ? state.history.displayPage : 0);
+  });
+  historyNewerButton.addEventListener('click', () => {
+    if (state.history.displayPage > 0) void loadHistoryPage(state.history.displayPage - 1);
+  });
+  historyOlderButton.addEventListener('click', () => {
+    if (state.history.displayPage < state.history.pageCount - 1) {
+      void loadHistoryPage(state.history.displayPage + 1);
+    }
+  });
+  historyTypeSelect.addEventListener('change', () => {
+    if (state.history.loading) return;
+    state.history.filters = { ...state.history.filters, eventType: historyTypeSelect.value };
+  });
+  historyCharacterSelect.addEventListener('change', () => {
+    if (state.history.loading) return;
+    state.history.filters = { ...state.history.filters, participantId: historyCharacterSelect.value };
+  });
+  const onMonthFromChange = (): void => {
+    if (state.history.loading) return;
+    state.history.filters = { ...state.history.filters, monthFrom: historyMonthFromInput.value };
+  };
+  const onMonthToChange = (): void => {
+    if (state.history.loading) return;
+    state.history.filters = { ...state.history.filters, monthTo: historyMonthToInput.value };
+  };
+  historyMonthFromInput.addEventListener('change', onMonthFromChange);
+  historyMonthFromInput.addEventListener('input', onMonthFromChange);
+  historyMonthToInput.addEventListener('change', onMonthToChange);
+  historyMonthToInput.addEventListener('input', onMonthToChange);
+  historyApplyButton.addEventListener('click', () => { void loadHistoryPage(0); });
+  historyResetButton.addEventListener('click', () => {
+    if (state.history.loading) return;
+    state.history.filters = m5EmptyHistoryFilters();
+    void loadHistoryPage(0);
+  });
+  historyBioSelect.addEventListener('change', () => {
+    if (state.history.bioLoading) return;
+    state.history.bioCharacterId = historyBioSelect.value;
+  });
+  historyBioOpenButton.addEventListener('click', () => {
+    void openBiography(historyBioSelect.value.length > 0 ? historyBioSelect.value : state.history.bioCharacterId);
+  });
 
   renderAll();
   void refresh();
