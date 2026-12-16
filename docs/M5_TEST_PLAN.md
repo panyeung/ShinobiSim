@@ -85,7 +85,7 @@ M5 不得：
 | ID | 范围与预期 | 规格来源 | 命令/证据 | 记录状态 |
 |---|---|---|---|---|
 | M5-T-01 | 全量仓库检查通过：`npm run check` 依次执行 `docs:check`、`typecheck`、`lint`、`test`（Vitest `--maxWorkers=1`）、`build`、`smoke:headless`、`smoke:m4`。M5 实现卡若需持续门禁，应在完件时记录实际脚本清单。 | TESTING.md 发布门槛；package.json | `npm run check` | 未通过/阻塞（见 2026-12-15 记录：`smoke:m4` 在 macOS Chromium 键盘选择失败） |
-| M5-T-02 | 文档检查通过：无重复 Markdown、无断链、32 条决定行（D01–D31 不变 + D32）、README 中的 npm script 均存在。注意 `tools/check-docs.ts` 只校验 README 中的 `npm run` 名称，不校验本计划中文本；因此计划内命令须人工对照 `package.json`。 | tools/check-docs.ts；TESTING.md；DECISIONS.md D32 | `npm run docs:check` | 通过 |
+| M5-T-02 | 文档检查通过：无重复 Markdown、无断链、33 条决定行（D01–D31 不变 + D32 + D33）、README 中的 npm script 均存在。注意 `tools/check-docs.ts` 只校验 README 中的 `npm run` 名称，不校验本计划中文本；因此计划内命令须人工对照 `package.json`。 | tools/check-docs.ts；TESTING.md；DECISIONS.md D32 | `npm run docs:check` | 通过 |
 | M5-T-03 | Unit：RNG、时钟、成本、权限、继承、效果与 M5 新增内容/规则单元测试通过。聚焦测试用 `npx vitest run <file-or-pattern> --maxWorkers=1` 逐个记录；不得用单个示例代替属性覆盖。 | TESTING.md Unit 行 | `npx vitest run tests/unit --maxWorkers=1`（M5 新增文件以 `<file-or-pattern>` 运行）；或 `npm run test` | 通过 |
 | M5-T-04 | Integration：活动完成、资源预留、死亡清理、继承、合约、训练/旅行/战斗/教学全流程；M5 三代链路跨模块整合，月份/revision 与前后状态有记录。 | TESTING.md Integration 行 | `npx vitest run tests/integration --maxWorkers=1`；新增 M5 集成测试按 `<file-or-pattern>` 运行 | 通过 |
 | M5-T-05 | Determinism：相同版本/内容/种子/命令产生相同 canonical hash 与事件序列；save/resume 等于不中断运行；M5 命令与 M5 内容下同样成立。 | TESTING.md Determinism 行 | `npx vitest run tests/integration/determinism.test.ts tests/integration/m2Determinism.test.ts --maxWorkers=1`（及 M5 新增确定性套件） | 通过 |
@@ -100,7 +100,7 @@ M5 不得：
 | M5-T-14 | M0–M3 浏览器 smoke 回归通过（正常入口、保存/导入、多标签锁、键盘检查、死亡暂停与恢复、确定性重开）。 | docs/M2_TEST_PLAN.md；docs/M3_TEST_PLAN.md | `npm run smoke:browser` | 通过 |
 | M5-T-15 | M4 浏览器 smoke 回归通过（fresh create→travel→duel、重载恢复、自然 2v2、导入 duel/3v3）；M4 验收边界（自然 fresh-world 3v3 未证明、1,169/1,200 包络未证明）不被 M5 重新声明为已证明。 | TESTING.md 发布门槛；docs/M4_TEST_PLAN.md | `npm run smoke:m4` | 未验证/阻塞（见 2026-12-15 记录：`smoke:m4` 键盘选择失败） |
 | M5-T-16 | Long-run harness：M5 适用 `TESTING.md` 的 **150-year generational** 层级；使用多个固定种子，报告分布而非只报平均值（出生/死亡、家族存续、财富、技能、活动多样性、权力、历史增长、错误；区分有效崩溃与不变量违反）；任何稳定性结论不得基于单个种子。 | TESTING.md Long-run harness | 由 M5 实现卡提供可复现运行（脚本或测试名以实现卡为准）；结果存 `artifacts/m5-playtest-<YYYY-MM-DD>/` | 失败（见 2026-12-15 记录：3 种子完成 1800 月但最终完整历史校验栈溢出，exit 1） |
-| M5-T-17 | Performance：测量 tick latency percentiles（p50/p95 等）与 generation time、内存、存储大小、主机/设备与运行时；目标值（200 ms 月 tick、30 s 史前目标）仍为暂定。**当前仓库没有 M5 性能基线脚本**（仅有 `baseline:m1`、`baseline:m2`）；若需新脚本，由 M5 性能基线实现卡添加并命名（例如计划中的 `npm run baseline:m5`，当前不存在），不得把 `baseline:m1`/`baseline:m2` 冒充 M5 基线。 | TESTING.md Performance 行；OPEN_QUESTIONS.md 性能目标；docs/M3_TEST_PLAN.md 性能证据 | 现有相关：`npm run baseline:m1`、`npm run baseline:m2`（仅 M1/M2 基线）；M5 脚本为 planned，由实现卡提供 | 通过（实测月 tick 高于 200 ms 暂定目标） |
+| M5-T-17 | Performance：测量 tick latency percentiles（p50/p95 等）与 generation time、内存、存储大小、主机/设备与运行时；200 ms 月 tick 暂定目标已被 DECISIONS.md D33 取代（以 M5 实测基线为准，优化推迟到下一里程碑）；30 s 史前目标仍为暂定。**当前仓库没有 M5 性能基线脚本**（仅有 `baseline:m1`、`baseline:m2`）；若需新脚本，由 M5 性能基线实现卡添加并命名（例如计划中的 `npm run baseline:m5`，当前不存在），不得把 `baseline:m1`/`baseline:m2` 冒充 M5 基线。 | TESTING.md Performance 行；OPEN_QUESTIONS.md 性能目标；docs/M3_TEST_PLAN.md 性能证据 | 现有相关：`npm run baseline:m1`、`npm run baseline:m2`（仅 M1/M2 基线）；M5 脚本为 planned，由实现卡提供 | 通过（实测月 tick 高于 200 ms 暂定目标） |
 | M5-T-18 | Playability：人工战役证据与总监反馈，不得只靠通过测试；`docs/M5_PLAYTEST.md` 记录步骤、预期/实际、截图与已知缺口。 | TESTING.md Playability 行；docs/M2_PLAYTEST.md 先例 | 人工/可见浏览器流程 + `docs/M5_PLAYTEST.md`（由最终验收/试玩卡产出） | 未验证（人工/总监验收待定） |
 | M5-T-19 | 三代战役证据按协议产出：至少三个战役种子各三代，逐代字段齐全，固定种子可复现，并与自动化证据区分。 | ROADMAP M5 门槛；本文件三代战役协议 | 协议执行记录（人工或 headed 自动化）+ 原始产物目录 | 通过（自动化引擎 harness；第 1 代浏览器截图） |
 | M5-T-20 | 缩短场景验证：仅用沙盒设置/种子夹具实现 shortening；记录与标准配置不同的每一项设置；有回归证明标准寿命规则未变；缩短场景种子（提案 `m5-short-1`）至少完成一次可比较流程。 | ROADMAP M5 vertical slice | `npx vitest run <m5-lifespan-regression> --maxWorkers=1` + 缩短场景记录；实现卡定义设置名 | 通过 |
@@ -232,12 +232,13 @@ M5 不得：
 | 变体覆盖 | resolved | 标准场景与缩短场景、三个战役种子、桌面与 390×844、fight 与 avoid、有/无合格继承人、历史/沙盒设置是否实现分别由 `M5-T-16`、`M5-T-19`、`M5-T-20`、`M5-T-21`、`M5-AC-01`–`M5-AC-26` 覆盖。 |
 | 相似术语 | resolved | “具名 NPC vs 聚合人口”“家族 vs 定居点/办公室”“血脉 vs 普通遗传”“训练 vs 教学”“避免冲突 vs 战斗撤退”“缩短场景 vs 标准规则”“历史视图 vs 状态滚动窗口”分别在 `M5-AC-05`、`M5-AC-06`、`M5-AC-08`、`M5-AC-11`/`M5-AC-17`、`M5-AC-15`、`M5-AC-22`、`M5-AC-24` 中区分，验收记录不得混用。 |
 
-## 已记录的总监决定（D32 与 M5 版本升级）
+## 已记录的总监决定（D32、D33 与 M5 版本升级）
 
-以下为 2026-12-14 HST 总监决定，已记录为 [DECISIONS.md](../DECISIONS.md) `D32`；它们属于已批准规则，不再是待决提案或假设。D01–D31 保持不变。
+以下为 2026-12-14 HST 总监决定的 `D32` 与 2026-12-15 HST 总监决定的 `D33`，已记录为 [DECISIONS.md](../DECISIONS.md) `D32` 与 `D33`；它们属于已批准规则，不再是待决提案或假设。D01–D31 保持不变，D33 不改变 D01–D32。
 
 - **容量选项 A（D32）**：M5 最大容量为 **128 名在世角色 / 512 条角色记录**（原 M3/M4 为 64 / 256；M3 为 schema 5、M4 为 schema 6）。ROADMAP 的 **60–100 名具名 NPC 按在世具名角色计数**，位于 128 在世上限内。M0–M4 冻结验证器保持其原有 256/64 推导边界不变；512/128 只适用于新的 M5 契约。
 - **M5 版本升级与迁移（D32）**：M5 的 engine/schema/content-pack 版本升级与 M4→M5 迁移已按常规流程批准（沿用 M3→M4 先例）。确切的版本号、事件格式、字段与迁移记录由 M5 契约卡先在 [DATA_SCHEMA.md](../DATA_SCHEMA.md) 中定义并冻结，再开始实现；`M5-P-05` 与 `M5-P-08` 为强制验收行，冻结的 M2/M3/M4 读取器继续拒绝更新格式。
+- **性能重定基线（D33，2026-12-15 HST）**：暂定的 200 ms 月 tick 目标被 M5 实测基线取代——72 名具名角色的月 tick p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms；128 在世高负载 p50 1279.39 ms；生成 p50 58.27 ms。月 tick 优化推迟到下一里程碑，并作为残留风险记录在 M5 PR 证据中；D01–D32 与其他目标不变。
 
 ### 128 在世 / 512 总记录下须在 M5 契约中重算的派生边界
 
@@ -268,7 +269,7 @@ M5 不得：
 - `[assumption][judgment]` **历史视图范围**：M5 交付物包含 history，但搜索/筛选、人物传记、客观 vs 感知历史的展示范围与本地化字符串未定义；只验收“从已验证档案可浏览/查询客观历史与人物记录，且不把滚动窗口当完整历史”，范围细节待总监确认。
 - `[assumption][judgment]` **种子提案**：`m5-campaign-1`、`m5-campaign-2`、`m5-campaign-3`、`m5-short-1` 是协议提案；总监接受后才成为固定验收集；更改会导致历史比较证据需重跑并在报告中记录。
 - `[assumption][judgment]` **命令与脚本提案**：`npm run smoke:m5` 与 M5 性能基线脚本（如建议的 `npm run baseline:m5`）当前不存在，必须由对应 M5 实现卡添加后才可运行；验收记录只能引用实际添加后的命令。现有 `npm run check` 不包含 `smoke:m5`，实现卡若需要持续门禁应明确是否将其纳入 `check`。
-- `[assumption][judgment]` **性能目标**：`TESTING.md`/`OPEN_QUESTIONS.md` 中的 200 ms 月 tick 与 30 s 史前目标仍未基线化；M5 性能行只要求可复现的 tick latency percentiles、generation time、内存、存储与设备/运行时细节，并以多种子分布报告；是否设立 M5 硬性能门由总监决定。
+- `[assumption][judgment]` **性能目标**：2026-12-15 HST 总监已记录决定 D33——200 ms 月 tick 暂定目标已被 M5 实测基线取代，月 tick 优化推迟到下一里程碑并作为残留风险记录在 M5 PR 证据中；30 s 史前目标仍为暂定。`TESTING.md`/`OPEN_QUESTIONS.md` 中的 200 ms 月 tick 与 30 s 史前目标仍未基线化；M5 性能行只要求可复现的 tick latency percentiles、generation time、内存、存储与设备/运行时细节，并以多种子分布报告；是否设立 M5 硬性能门由总监决定。
 - `[assumption][judgment]` **离线、非 Chromium、屏幕阅读器与其它设备缺口**：移动、非 Chromium、缓存后离线与屏幕阅读器缺口是 M1 验收时总监已接受的历史缺口（`ROADMAP.md` M1 行）；自然 fresh-world 3v3 与 1,169/1,200 包络可达性是 M4 验收时明确未证明的项（`ROADMAP.md` M4 行）。M5 新增的 390×844 移动验证不等同于关闭所有设备/浏览器/离线/无障碍缺口；任何仍未测试的项须记为 unverified 并在发布门槛中作为记录缺口由总监明确接受。
 - `[assumption][judgment]` **缺少 M5 验收证据前不声称完成**：本计划中的全部 M5 行为均为待实现/待验证；本文件不包含 M5 代码、实现路径或通过结论。
 ## 2026-12-15 HST 验收执行记录（M5-90）
