@@ -37,6 +37,7 @@ import {
   buildM5SandboxCommand,
   buildM5TeachingCommand,
   buildM5TrainingCommand,
+  m5ActionGate,
   m5AdvanceAvailability,
   m5AgeText,
   m5AvoidAvailability,
@@ -75,6 +76,7 @@ import {
   m5TravelAvailability,
   m5OfficeNames,
   m5ProfessionName,
+  m5InteractionGated,
   m5LockAvailability,
   type M5Availability,
   type M5ClientPort,
@@ -882,16 +884,21 @@ export function mountM5Playtest(
   }
 
   function actionGate(availability: M5Availability): M5Availability {
-    const lockAvailability = m5LockAvailability(state.lockState);
-    if (!lockAvailability.enabled) return lockAvailability;
-    if (state.busy) return { enabled: false, reason: localizeM5Text('m5.reason.busy') };
-    if (state.advancing) return { enabled: false, reason: localizeM5Text('m5.reason.busyAdvancing') };
-    if (state.refreshing) return { enabled: false, reason: localizeM5Text('m5.reason.refreshing') };
-    return availability;
+    return m5ActionGate({
+      availability,
+      lockState: state.lockState,
+      busy: state.busy,
+      advancing: state.advancing,
+      refreshing: state.refreshing,
+    });
   }
 
   function interactionGated(): boolean {
-    return state.busy || state.advancing || state.refreshing;
+    return m5InteractionGated({
+      busy: state.busy,
+      advancing: state.advancing,
+      refreshing: state.refreshing,
+    });
   }
 
   function controlledActor(): M5CharacterRosterEntry | null {

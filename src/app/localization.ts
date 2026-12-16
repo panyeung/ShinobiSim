@@ -2,6 +2,10 @@ import type { InjuryArea } from '../simulation/health/health';
 import type { M5RejectionCode } from '../simulation/core/m5Commands';
 import type { M5WorkerErrorCode } from '../workers/m5Protocol';
 
+function ownLabel<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 const rejectionLabels: Record<M5RejectionCode, string> = {
   INVALID_COMMAND: '命令参数无效',
   STALE_REVISION: '世界数据已更新，请刷新后重试',
@@ -53,7 +57,7 @@ const rejectionLabels: Record<M5RejectionCode, string> = {
 };
 
 export function localizeRejection(code: M5RejectionCode): string {
-  return `${rejectionLabels[code]}（${code}）`;
+  return `${ownLabel(rejectionLabels, code) ?? code}（${code}）`;
 }
 
 const phrases: ReadonlyArray<readonly [string, string]> = [
@@ -507,19 +511,19 @@ const clanLabels: Readonly<Record<string, string>> = {
 };
 
 export function localizeResourceId(id: string): string {
-  return resourceLabels[id] ?? id;
+  return ownLabel(resourceLabels, id) ?? id;
 }
 
 export function localizeSettlementId(id: string): string {
-  return settlementLabels[id] ?? id;
+  return ownLabel(settlementLabels, id) ?? id;
 }
 
 export function localizeOfficeId(id: string): string {
-  return officeLabels[id] ?? id;
+  return ownLabel(officeLabels, id) ?? id;
 }
 
 export function localizeClanId(id: string): string {
-  return clanLabels[id] ?? id;
+  return ownLabel(clanLabels, id) ?? id;
 }
 
 const bloodlineLabels: Readonly<Record<string, string>> = Object.fromEntries(
@@ -534,15 +538,15 @@ const professionLabels: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 export function localizeBloodlineId(id: string): string {
-  return bloodlineLabels[id] ?? id;
+  return ownLabel(bloodlineLabels, id) ?? id;
 }
 
 export function localizeTechniqueId(id: string): string {
-  return techniqueLabels[id] ?? id;
+  return ownLabel(techniqueLabels, id) ?? id;
 }
 
 export function localizeProfessionId(id: string): string {
-  return professionLabels[id] ?? id;
+  return ownLabel(professionLabels, id) ?? id;
 }
 
 const contentKeyLabels: Readonly<Record<string, string>> = {
@@ -563,7 +567,7 @@ const contentKeyLabels: Readonly<Record<string, string>> = {
 };
 
 export function localizeContentKey(key: string): string {
-  return contentKeyLabels[key] ?? key;
+  return ownLabel(contentKeyLabels, key) ?? key;
 }
 
 const skillLabels: Readonly<Record<string, string>> = {
@@ -573,7 +577,7 @@ const skillLabels: Readonly<Record<string, string>> = {
 };
 
 export function localizeSkillId(id: string): string {
-  return skillLabels[id] ?? id;
+  return ownLabel(skillLabels, id) ?? id;
 }
 
 const characterTemplateLabels: Readonly<Record<string, string>> = {
@@ -587,15 +591,15 @@ const characterTemplateLabels: Readonly<Record<string, string>> = {
 };
 
 export function localizeProvinceId(id: string): string {
-  return provinceLabels[id] ?? '未知省份';
+  return ownLabel(provinceLabels, id) ?? '未知省份';
 }
 
 export function localizeCharacterLabel(characterId: string, templateId: string): string {
-  return `${characterTemplateLabels[templateId] ?? '角色'} · ${characterId.slice(-6)}`;
+  return `${ownLabel(characterTemplateLabels, templateId) ?? '角色'} · ${characterId.slice(-6)}`;
 }
 
 export function localizeEventType(type: string): string {
-  return eventTypeLabels[type] ?? type;
+  return ownLabel(eventTypeLabels, type) ?? type;
 }
 
 const injuryAreaLabels: Readonly<Record<InjuryArea, string>> = {
@@ -606,7 +610,7 @@ const injuryAreaLabels: Readonly<Record<InjuryArea, string>> = {
 };
 
 export function localizeInjuryArea(area: string): string {
-  return injuryAreaLabels[area as InjuryArea] ?? '未知部位';
+  return ownLabel(injuryAreaLabels, area) ?? '未知部位';
 }
 
 export function localizeInjury(area: InjuryArea, level: number, remainingMonths: number): string {
@@ -742,7 +746,7 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 export function localizeUiText(text: string): string {
-  const match = exact[text];
+  const match = ownLabel(exact, text);
   if (match) return match;
   const noOpponent = /^Unavailable: no second living, unoccupied character is in (.+)\.$/.exec(text);
   if (noOpponent) return `暂不可用：所在省份没有第二名在世且空闲的角色：${noOpponent[1]}。`;
@@ -1244,16 +1248,16 @@ export function localizeM5Text(
   key: M5UiTextKey,
   params?: Readonly<Record<string, string | number>>,
 ): string {
-  const template: string = M5_UI_TEXT[key];
+  const template: string = ownLabel(M5_UI_TEXT, key) ?? key;
   if (params === undefined) return template;
   return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name: string) =>
-    name in params ? String(params[name]) : match);
+    Object.hasOwn(params, name) ? String(params[name]) : match);
 }
 
 export function describeM5Error(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const code = (error as { readonly code?: unknown }).code;
-    if (typeof code === 'string' && code in M5_WORKER_ERROR_KEYS) {
+    if (typeof code === 'string' && Object.hasOwn(M5_WORKER_ERROR_KEYS, code)) {
       return `${localizeM5Text(M5_WORKER_ERROR_KEYS[code as M5WorkerErrorCode])}（${code}）`;
     }
   }
