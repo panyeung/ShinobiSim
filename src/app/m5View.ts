@@ -11,6 +11,7 @@ import {
   type M5WorldState,
 } from '../simulation/core/m5Types';
 import type { M5SaveOutcome, M5WorldListItem } from '../persistence/m5Store';
+import type { WorldLockPort, WorldLockState } from '../persistence/worldLock';
 import type {
   M5AdvanceCommand,
   M5AdvanceProgress,
@@ -74,9 +75,11 @@ import {
   m5TravelAvailability,
   m5OfficeNames,
   m5ProfessionName,
+  m5LockAvailability,
   type M5Availability,
   type M5ClientPort,
   type M5EventNaming,
+  type M5LockPhase,
   type M5PausedAdvance,
 } from './m5App';
 import {
@@ -277,6 +280,7 @@ interface HistoryViewState {
 interface ViewState {
   readonly initialWorldId: string;
   readonly initialRevision: number;
+  lockState: M5LockPhase;
   summary: M5WorldSummary | null;
   roster: M5CharacterRoster | null;
   inspector: M5CharacterInspector | null;
@@ -315,10 +319,12 @@ export function mountM5Playtest(
   client: M5ClientPort,
   initialState: M5WorldState,
   onBack: () => void,
+  worldLock: WorldLockPort,
 ): () => void {
   const state: ViewState = {
     initialWorldId: initialState.worldId,
     initialRevision: initialState.revision,
+    lockState: 'pending',
     summary: null,
     roster: null,
     inspector: null,
@@ -374,6 +380,14 @@ export function mountM5Playtest(
     },
   };
 
+  let disposed = false;
+  let acquireRequest: Promise<WorldLockState>;
+  try {
+    acquireRequest = worldLock.acquire(initialState.worldId);
+  } catch {
+    acquireRequest = Promise.resolve('unavailable');
+  }
+
   /* --------------------------------------------------------------------- */
   /* Skeleton                                                              */
   /* --------------------------------------------------------------------- */
@@ -386,7 +400,16 @@ export function mountM5Playtest(
   const title = makeText('h1', 'm5.title');
   const subtitle = makeText('p', 'm5.subtitle');
   subtitle.className = 'subtitle';
-  header.append(title, subtitle);
+  const lockStateElement = el('p');
+  lockStateElement.className = 'lock-state m5-lock-state';
+  lockStateElement.dataset.testid = 'm5-lock-state';
+  lockStateElement.dataset.lock = 'locked';
+  lockStateElement.setAttribute('role', 'status');
+  lockStateElement.setAttribute('aria-live', 'polite');
+  const readonlyReasonElement = el('p');
+  readonlyReasonElement.className = 'action-reason';
+  readonlyReasonElement.dataset.testid = 'm5-readonly-reason';
+  header.append(title, subtitle, lockStateElement, readonlyReasonElement);
   view.append(header);
 
   const section = (testId: string, headingId: string, headingKey: M5UiTextKey): HTMLElement => {
@@ -824,7 +847,43 @@ export function mountM5Playtest(
     renderStatus();
   }
 
+  function writable(): boolean {
+    return state.lockState === 'owned';
+  }
+
+  function renderLockState(): void {
+    const phase = state.lockState;
+    const availability = m5LockAvailability(phase);
+    let displayLock: WorldLockState;
+    let statusKey: M5UiTextKey;
+    if (phase === 'owned') {
+      displayLock = 'owned';
+      statusKey = 'm5.lock.stateOwned';
+    } else if (phase === 'unavailable') {
+      displayLock = 'unavailable';
+      statusKey = 'm5.lock.stateUnavailable';
+    } else if (phase === 'locked') {
+      displayLock = 'locked';
+      statusKey = 'm5.lock.stateLocked';
+    } else {
+      displayLock = 'locked';
+      statusKey = 'm5.lock.statePending';
+    }
+    lockStateElement.dataset.lock = displayLock;
+    setText(lockStateElement, statusKey);
+    readonlyReasonElement.textContent = availability.enabled ? '' : availability.reason;
+  }
+
+  function writeGuard(): boolean {
+    const availability = m5LockAvailability(state.lockState);
+    if (availability.enabled) return true;
+    setStatusMessage('warn', availability.reason);
+    return false;
+  }
+
   function actionGate(availability: M5Availability): M5Availability {
+    const lockAvailability = m5LockAvailability(state.lockState);
+    if (!lockAvailability.enabled) return lockAvailability;
     if (state.busy) return { enabled: false, reason: localizeM5Text('m5.reason.busy') };
     if (state.advancing) return { enabled: false, reason: localizeM5Text('m5.reason.busyAdvancing') };
     if (state.refreshing) return { enabled: false, reason: localizeM5Text('m5.reason.refreshing') };
@@ -1153,18 +1212,21 @@ export function mountM5Playtest(
   }
 
   function renderWorldButtons(): void {
-    const unavailable = state.busy
+    const busyReason = state.busy
       ? localizeM5Text('m5.reason.busy')
       : state.advancing
         ? localizeM5Text('m5.reason.busyAdvancing')
         : state.refreshing
           ? localizeM5Text('m5.reason.refreshing')
           : '';
-    const disabled = interactionGated();
-    saveButton.disabled = disabled;
-    exportButton.disabled = disabled;
-    importButton.disabled = disabled;
-    worldActionReason.textContent = unavailable;
+    const busy = interactionGated();
+    const lockAvailability = m5LockAvailability(state.lockState);
+    saveButton.disabled = busy || !lockAvailability.enabled;
+    exportButton.disabled = busy;
+    importButton.disabled = busy || !lockAvailability.enabled;
+    worldActionReason.textContent = busyReason.length > 0
+      ? busyReason
+      : lockAvailability.enabled ? '' : lockAvailability.reason;
   }
 
   function renderStoredWorlds(): void {
@@ -1224,7 +1286,7 @@ export function mountM5Playtest(
     const startAvailability = actionGate(m5AdvanceAvailability(state.summary, advancing, busy));
     advanceButton.disabled = !startAvailability.enabled;
     advanceReason.textContent = startAvailability.enabled ? localizeM5Text('m5.advance.cancelHint') : startAvailability.reason;
-    advanceMonthsSelect.disabled = controlsBusy;
+    advanceMonthsSelect.disabled = controlsBusy || !writable();
     cancelButton.disabled = !advancing;
     cancelReason.textContent = advancing ? '' : localizeM5Text('m5.reason.cancelNotRunning');
     const resumeAvailability = actionGate(m5ResumeAvailability(state.paused, state.summary, advancing, busy));
@@ -1491,6 +1553,7 @@ export function mountM5Playtest(
     const actor = controlledActor();
     const controlledInspector = state.inspector;
     const controlsBusy = interactionGated();
+    const controlsDisabled = controlsBusy || !writable();
 
     /* Train */
     const skillIds = actor?.skillIds ?? [];
@@ -1499,7 +1562,7 @@ export function mountM5Playtest(
       label: m5SkillName(skillId),
       selected: skillId === state.selectTrainSkill,
     })));
-    trainSelectField.select.disabled = controlsBusy || skillIds.length === 0;
+    trainSelectField.select.disabled = controlsDisabled || skillIds.length === 0;
     trainSelectField.select.value = state.selectTrainSkill;
     const trainAvailability = actionGate(m5TrainingAvailability(summary, state.selectTrainSkill));
     trainButton.disabled = !trainAvailability.enabled;
@@ -1511,7 +1574,7 @@ export function mountM5Playtest(
       label: localizeProvinceId(provinceId),
       selected: provinceId === state.selectTravel,
     })));
-    travelSelectField.select.disabled = controlsBusy;
+    travelSelectField.select.disabled = controlsDisabled;
     travelSelectField.select.value = state.selectTravel;
     const travelAvailability = actionGate(m5TravelAvailability(summary, state.selectTravel));
     travelButton.disabled = !travelAvailability.enabled;
@@ -1535,7 +1598,7 @@ export function mountM5Playtest(
       label: contract.contractId,
       selected: contract.contractId === state.selectContract,
     })));
-    contractSelectField.select.disabled = controlsBusy || openContracts.length === 0;
+    contractSelectField.select.disabled = controlsDisabled || openContracts.length === 0;
     contractSelectField.select.value = state.selectContract;
     const selectedContract = openContracts.find((contract) => contract.contractId === state.selectContract) ?? null;
     let contractAvailability: M5Availability;
@@ -1558,7 +1621,7 @@ export function mountM5Playtest(
       label: m5CharacterName(entry),
       selected: fight.allyIds.includes(entry.characterId),
     })));
-    allyField.setDisabled(controlsBusy);
+    allyField.setDisabled(controlsDisabled);
     const allySet = new Set(fight.allyIds);
     const opponentChoices = candidates.filter((entry) => !allySet.has(entry.characterId));
     opponentField.setOptions(opponentChoices.map((entry) => ({
@@ -1566,7 +1629,7 @@ export function mountM5Playtest(
       label: m5CharacterName(entry),
       selected: fight.opponentIds.includes(entry.characterId),
     })));
-    opponentField.setDisabled(controlsBusy);
+    opponentField.setDisabled(controlsDisabled);
     setOptions(modeField.select, [
       { value: 'sparring', label: localizeM5Text('m5.actions.modeSparring'), selected: fight.mode === 'sparring' },
       { value: 'hostile', label: localizeM5Text('m5.actions.modeHostile'), selected: fight.mode === 'hostile' },
@@ -1589,7 +1652,7 @@ export function mountM5Playtest(
       selected: id === fight.targetId,
     })));
     targetField.select.value = fight.targetId;
-    targetField.select.disabled = controlsBusy || fight.objective === 'defeat' || targetSource.length === 0;
+    targetField.select.disabled = controlsDisabled || fight.objective === 'defeat' || targetSource.length === 0;
     setOptions(conditionField.select, (Object.keys(FIGHT_CONDITION_LABELS) as FightState['conditionKind'][]).map((kind) => ({
       value: kind,
       label: localizeM5Text(FIGHT_CONDITION_LABELS[kind]),
@@ -1597,7 +1660,7 @@ export function mountM5Playtest(
     })));
     conditionField.select.value = fight.conditionKind;
     thresholdInput.value = fight.threshold;
-    thresholdInput.disabled = controlsBusy
+    thresholdInput.disabled = controlsDisabled
       || !(fight.conditionKind === 'energy_below' || fight.conditionKind === 'vitality_below');
     setOptions(actionField.select, M4_COMBAT_ACTION_IDS.map((actionId) => ({
       value: actionId,
@@ -1606,7 +1669,7 @@ export function mountM5Playtest(
     })));
     actionField.select.value = fight.actionId;
     for (const control of [modeField.select, objectiveField.select, conditionField.select, actionField.select]) {
-      control.disabled = controlsBusy;
+      control.disabled = controlsDisabled;
     }
     const fightAvailability = actionGate(m5FightAvailability({
       summary,
@@ -1673,9 +1736,9 @@ export function mountM5Playtest(
       selected: skillId === state.selectTeachSkill,
     })));
     teachSkillField.select.value = state.selectTeachSkill;
-    teachModeField.select.disabled = controlsBusy;
-    teachOtherField.select.disabled = controlsBusy || teachCandidates.length === 0;
-    teachSkillField.select.disabled = controlsBusy || teachSkillIds.length === 0;
+    teachModeField.select.disabled = controlsDisabled;
+    teachOtherField.select.disabled = controlsDisabled || teachCandidates.length === 0;
+    teachSkillField.select.disabled = controlsDisabled || teachSkillIds.length === 0;
     setText(teachHint, state.selectTeachMode === 'teacher' ? 'm5.actions.teachHintTeacher' : 'm5.actions.teachHintLearner');
     const teachAvailability = actionGate(m5TeachAvailability({
       mode: state.selectTeachMode,
@@ -1764,7 +1827,7 @@ export function mountM5Playtest(
     const availability = actionGate(m5SandboxAvailability(state.summary, requested));
     sandboxButton.disabled = !availability.enabled;
     applyReason(sandboxReason, availability);
-    sandboxInput.disabled = interactionGated();
+    sandboxInput.disabled = interactionGated() || !writable();
   }
 
   function renderSandbox(): void {
@@ -2382,6 +2445,7 @@ export function mountM5Playtest(
   }
 
   function renderAll(): void {
+    renderLockState();
     renderWorldFacts();
     renderContentSummary();
     renderWorldButtons();
@@ -2410,6 +2474,7 @@ export function mountM5Playtest(
       readonly params?: Readonly<Record<string, string | number>>;
     },
   ): Promise<void> {
+    if (!writeGuard()) return;
     if (interactionGated()) return;
     const summary = state.summary;
     const actorId = summary?.controlledCharacterId ?? null;
@@ -2641,6 +2706,7 @@ export function mountM5Playtest(
     command: M5AdvanceCommand,
     options: { readonly clearPausedBefore: boolean },
   ): Promise<void> {
+    if (!writeGuard()) return;
     if (interactionGated()) return;
     const summary = state.summary;
     if (summary === null) return;
@@ -2731,6 +2797,7 @@ export function mountM5Playtest(
   }
 
   async function resumeAdvance(): Promise<void> {
+    if (!writeGuard()) return;
     const availability = m5ResumeAvailability(state.paused, state.summary, state.advancing, state.busy);
     if (!availability.enabled) {
       setStatusMessage('warn', availability.reason);
@@ -2787,6 +2854,7 @@ export function mountM5Playtest(
   }
 
   async function saveWorld(): Promise<void> {
+    if (!writeGuard()) return;
     if (interactionGated()) return;
     state.busy = true;
     setStatus('idle', 'm5.status.saving');
@@ -2837,12 +2905,18 @@ export function mountM5Playtest(
   }
 
   async function importWorld(text: string): Promise<void> {
+    if (!writeGuard()) return;
     if (interactionGated()) return;
     state.busy = true;
     setStatus('idle', 'm5.status.importing');
     renderAll();
     try {
       const imported = await client.importPortable(text);
+      try {
+        state.lockState = await worldLock.acquire(imported.worldId);
+      } catch {
+        state.lockState = 'unavailable';
+      }
       state.paused = null;
       state.progress = null;
       state.activeAdvance = null;
@@ -2864,9 +2938,17 @@ export function mountM5Playtest(
 
   async function loadStoredWorld(worldId: string): Promise<void> {
     if (interactionGated()) return;
+    const previousWorldId = state.summary?.worldId ?? state.initialWorldId;
     state.busy = true;
     renderAll();
     try {
+      let nextLockState: WorldLockState;
+      try {
+        nextLockState = await worldLock.acquire(worldId);
+      } catch {
+        nextLockState = 'unavailable';
+      }
+      state.lockState = nextLockState;
       const loaded = await client.load(worldId);
       state.paused = null;
       state.progress = null;
@@ -2880,6 +2962,13 @@ export function mountM5Playtest(
       persistM5WorldId(loaded.worldId);
       setStatus('good', 'm5.status.worldOpened', { worldId: loaded.worldId, revision: loaded.revision });
     } catch (error) {
+      if (worldId !== previousWorldId) {
+        try {
+          state.lockState = await worldLock.acquire(previousWorldId);
+        } catch {
+          state.lockState = 'unavailable';
+        }
+      }
       setStatus('bad', 'm5.status.loadWorldFailed', { message: m5ErrorMessage(error) });
     } finally {
       state.busy = false;
@@ -2952,6 +3041,10 @@ export function mountM5Playtest(
   importButton.addEventListener('click', () => { importFile.click(); });
   importFile.addEventListener('change', () => {
     if (interactionGated()) return;
+    if (!writeGuard()) {
+      importFile.value = '';
+      return;
+    }
     const file = importFile.files?.[0] ?? null;
     if (file === null) {
       setStatus('warn', 'm5.status.noFile');
@@ -2963,7 +3056,11 @@ export function mountM5Playtest(
       await importWorld(text);
     })();
   });
-  backButton.addEventListener('click', () => { onBack(); });
+  backButton.addEventListener('click', () => {
+    disposed = true;
+    worldLock.release();
+    onBack();
+  });
 
   advanceMonthsSelect.addEventListener('change', () => {
     if (interactionGated()) return;
@@ -3117,8 +3214,22 @@ export function mountM5Playtest(
 
   renderAll();
   void refresh();
+  const applyLockState = (lockState: WorldLockState): void => {
+    if (disposed) {
+      if (lockState === 'owned') worldLock.release();
+      return;
+    }
+    state.lockState = lockState;
+    renderAll();
+  };
+  void acquireRequest.then(
+    (lockState) => { applyLockState(lockState); },
+    () => { applyLockState('unavailable'); },
+  );
 
   return () => {
+    disposed = true;
+    worldLock.release();
     root.replaceChildren();
   };
 }

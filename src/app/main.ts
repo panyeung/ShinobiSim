@@ -358,18 +358,20 @@ function appendM5EntryControls(): void {
     try {
       const state = await action();
       const { mountM5Playtest } = await import('./m5View');
+      const client = await getM5Client();
+      const worldLock = createWorldLock(navigator.locks);
       lastM5WorldId = state.worldId;
       window.localStorage.setItem('shinobi:m5-world', lastM5WorldId);
       mode = 'm5';
       disposeApp();
       root.replaceChildren();
-      disposeM5View = mountM5Playtest(root, await getM5Client(), state, () => {
+      disposeM5View = mountM5Playtest(root, client, state, () => {
         disposeM5View();
         m5Client?.close();
         m5Client = null;
         mode = 'm2';
         renderM2();
-      });
+      }, worldLock);
     } catch (error) {
       setStatus(localizeM5Text('m5.entry.unavailable', { message: describeM5Error(error) }), 'bad');
     } finally {

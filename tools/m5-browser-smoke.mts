@@ -1346,6 +1346,126 @@ async function main(): Promise<void> {
     await assertNoHorizontalOverflow(pageC, 'mobile verification after history/bio');
     await captureStep(pageC, artifactDirectory, dateDirectory, worldId, 16, 'mobile-verification');
 
+    /* Step 17: same-world second tab is read-only under real Web Locks */
+    recordCheck(await attrOf(pageB, 'm5-lock-state', 'data-lock') === 'owned',
+      'first tab owns the world lock before opening a same-world second tab');
+    const pageSecond = await contextB.newPage();
+    attachErrorCollection(pageSecond, 'contextB-second-tab', errors);
+    await pageSecond.goto(url, { waitUntil: 'load' });
+    await pageSecond.locator('[data-testid="m5-world-id"]').waitFor({ state: 'visible' });
+    await pageSecond.locator('[data-testid="m5-world-id"]').fill(worldId);
+    await pageSecond.locator('[data-testid="m5-load"]').click();
+    await pageSecond.locator('[data-testid="m5-view"]').waitFor({ state: 'visible' });
+    await pageSecond.waitForFunction((expected) => {
+      const world = document.querySelector('[data-testid="m5-summary-world-id"]')?.textContent ?? '';
+      const lock = document.querySelector('[data-testid="m5-lock-state"]')?.getAttribute('data-lock') ?? '';
+      const reason = document.querySelector('[data-testid="m5-readonly-reason"]')?.textContent ?? '';
+      const status = document.querySelector('[data-testid="m5-status"]')?.textContent ?? '';
+      return world === expected
+        && lock === 'locked'
+        && reason.includes('另一个标签页')
+        && status.includes('M5 世界已就绪');
+    }, worldId, { timeout: 180_000 });
+    recordCheck(await attrOf(pageSecond, 'm5-lock-state', 'data-lock') === 'locked',
+      'same-world second tab reports data-lock=locked');
+    const secondLockText = await textOf(pageSecond, 'm5-lock-state');
+    recordCheck(secondLockText.includes('只读'), 'same-world second tab shows read-only lock status text', secondLockText);
+    const secondReadOnlyReason = await textOf(pageSecond, 'm5-readonly-reason');
+    recordCheck(secondReadOnlyReason.includes('另一个标签页')
+      && secondReadOnlyReason.includes('只读')
+      && secondReadOnlyReason.includes('导入'),
+    'same-world second tab explains why writes and import are disabled', secondReadOnlyReason);
+    for (const control of [
+      'm5-save', 'm5-import', 'm5-advance', 'm5-advance-months', 'm5-resume-advance',
+      'm5-train', 'm5-train-skill', 'm5-travel', 'm5-accept-contract', 'm5-start-combat',
+      'm5-teach', 'm5-sandbox-apply',
+    ]) {
+      recordCheck(await pageSecond.locator(`[data-testid="${control}"]`).isDisabled(),
+        `same-world second tab disables ${control}`);
+    }
+    recordCheck(await pageSecond.locator('[data-testid="m5-export"]').isEnabled(),
+      'same-world second tab keeps export-from-store available for read-only browsing');
+    recordCheck(await pageSecond.locator('[data-testid="m5-history-open"]').isEnabled(),
+      'same-world second tab keeps history browsing available');
+    const secondTabRevisionBefore = Number(await textOf(pageSecond, 'm5-summary-revision'));
+    recordCheck(secondTabRevisionBefore === deathRevision,
+      'same-world second tab reads the stored world revision', `${secondTabRevisionBefore} vs ${deathRevision}`);
+
+    // Even if the hidden import input is driven directly, the read-only controller refuses the import.
+    await pageSecond.locator('[data-testid="m5-import-file"]').setInputFiles({
+      name: 'm5-second-tab-import.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(staged.text, 'utf8'),
+    });
+    await pageSecond.waitForFunction(() => {
+      const status = document.querySelector('[data-testid="m5-status"]');
+      return (status?.textContent ?? '').includes('另一个标签页')
+        && status?.getAttribute('data-tone') === 'warn';
+    }, undefined, { timeout: 60_000 });
+    const secondRefusalStatus = await textOf(pageSecond, 'm5-status');
+    recordCheck(secondRefusalStatus.includes('只读') && secondRefusalStatus.includes('导入'),
+      'same-world second tab refuses import with the explicit read-only reason', secondRefusalStatus);
+
+    // Direct DOM activation of disabled write controls must also be refused by the controller guards.
+    await pageSecond.evaluate(() => {
+      const ids = [
+        'm5-train', 'm5-travel', 'm5-accept-contract', 'm5-start-combat', 'm5-teach',
+        'm5-sandbox-apply', 'm5-advance', 'm5-resume-advance', 'm5-save',
+      ];
+      for (const id of ids) {
+        const control = document.querySelector(`[data-testid="${id}"]`);
+        if (control instanceof HTMLElement) control.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }
+      const avoid = document.querySelector('button[data-testid^="m5-avoid-"]');
+      if (avoid instanceof HTMLElement) avoid.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await pageSecond.waitForTimeout(500);
+    const secondTabRevisionAfter = Number(await textOf(pageSecond, 'm5-summary-revision'));
+    recordCheck(secondTabRevisionAfter === secondTabRevisionBefore,
+      'same-world second tab writes and import leave its revision unchanged',
+      `${secondTabRevisionAfter} vs ${secondTabRevisionBefore}`);
+    recordCheck(await attrOf(pageSecond, 'm5-lock-state', 'data-lock') === 'locked',
+      'same-world second tab remains read-only after refused writes');
+
+    // The first tab remains the owner and can still advance while the second tab is open.
+    recordCheck(await attrOf(pageB, 'm5-lock-state', 'data-lock') === 'owned',
+      'first tab remains the lock owner while the same-world second tab is open');
+    const ownerRevisionBefore = Number(await textOf(pageB, 'm5-summary-revision'));
+    await pageB.bringToFront();
+    await pageB.locator('[data-testid="m5-advance-months"]').selectOption('1');
+    recordCheck(await pageB.locator('[data-testid="m5-advance"]').isEnabled(),
+      'first tab advance control remains enabled while the second tab is read-only');
+    await pageB.locator('[data-testid="m5-advance"]').click();
+    await pageB.waitForFunction((before) => {
+      const status = document.querySelector('[data-testid="m5-status"]');
+      const text = status?.textContent ?? '';
+      const tone = status?.getAttribute('data-tone');
+      const revision = Number(document.querySelector('[data-testid="m5-summary-revision"]')?.textContent ?? '0');
+      return tone !== 'bad' && revision > before
+        && (text.includes('已推进') || text.includes('已暂停'));
+    }, ownerRevisionBefore, { timeout: 360_000 });
+    await waitForIdle(pageB);
+    const ownerRevisionAfter = Number(await textOf(pageB, 'm5-summary-revision'));
+    recordCheck(ownerRevisionAfter > ownerRevisionBefore,
+      'first tab can still advance while the same-world second tab is read-only',
+      `${ownerRevisionAfter} vs ${ownerRevisionBefore}`);
+    recordCheck(await attrOf(pageB, 'm5-lock-state', 'data-lock') === 'owned',
+      'first tab remains owned after advancing with the second tab open');
+    recordCheck(await attrOf(pageSecond, 'm5-lock-state', 'data-lock') === 'locked',
+      'second tab stays read-only after the first tab advances');
+    report.observed.sameWorldSecondTab = {
+      lockState: 'locked',
+      lockText: secondLockText,
+      readOnlyReason: secondReadOnlyReason,
+      refusalStatus: secondRefusalStatus,
+      secondTabRevisionBefore,
+      secondTabRevisionAfter,
+      ownerRevisionBefore,
+      ownerRevisionAfter,
+    };
+    await pageSecond.close();
+    recordStep(17, 'second-tab-readonly');
+
     recordCheck(errors.length === 0, 'no browser page or console errors across desktop/mobile flow',
       errors.join(' | '));
     report.observed.pageErrors = errors.length;

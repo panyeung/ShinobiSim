@@ -19,6 +19,7 @@ import {
   type M5WorldState,
 } from '../simulation/core/m5Types';
 import type { M5SaveOutcome, M5WorldListItem } from '../persistence/m5Store';
+import type { WorldLockState } from '../persistence/worldLock';
 import type {
   M5AdvanceCommand,
   M5AdvanceProgress,
@@ -81,6 +82,15 @@ const ALLOWED: M5Availability = { enabled: true, reason: '' };
 
 function blocked(key: M5UiTextKey, params?: Readonly<Record<string, string | number>>): M5Availability {
   return { enabled: false, reason: localizeM5Text(key, params) };
+}
+
+export type M5LockPhase = WorldLockState | 'pending';
+
+export function m5LockAvailability(lockState: M5LockPhase): M5Availability {
+  if (lockState === 'owned') return ALLOWED;
+  if (lockState === 'locked') return blocked('m5.lock.reasonLocked');
+  if (lockState === 'unavailable') return blocked('m5.lock.reasonUnavailable');
+  return blocked('m5.lock.reasonPending');
 }
 
 function formatThousands(value: number): string {
