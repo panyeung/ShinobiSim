@@ -6,10 +6,11 @@ import {
   type M5CommandResult,
   type M5PublicCommand,
 } from '../simulation/core/m5Commands';
-import type {
-  M5ArchiveEvent,
-  M5SandboxSettings,
-  M5WorldState,
+import {
+  M5_PROFESSION_IDS,
+  type M5ArchiveEvent,
+  type M5SandboxSettings,
+  type M5WorldState,
 } from '../simulation/core/m5Types';
 import type { M5SaveOutcome, M5WorldListItem } from '../persistence/m5Store';
 
@@ -347,8 +348,17 @@ export type M5EngineQueryResult =
   | { readonly kind: 'archive_history'; readonly value: M5ArchiveHistoryPage }
   | { readonly kind: 'character_biography'; readonly value: M5CharacterLookupResult<M5CharacterBiography> };
 
+const m5ProfessionIdSchema = z.string().refine(
+  (value) => (M5_PROFESSION_IDS as readonly string[]).includes(value),
+  { message: 'Unknown M5 starting profession' },
+);
+
 export const m5WorkerOperationSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('create'), seed: z.string().min(1).max(128) }).strict(),
+  z.object({
+    type: z.literal('create'),
+    seed: z.string().min(1).max(128),
+    professionId: m5ProfessionIdSchema.nullable().optional(),
+  }).strict(),
   z.object({ type: z.literal('load'), worldId: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal('listStored') }).strict(),
   z.object({ type: z.literal('migrateStored'), sourceWorldId: z.string().min(1).max(64) }).strict(),

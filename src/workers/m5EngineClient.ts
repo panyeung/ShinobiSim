@@ -43,8 +43,10 @@ export class M5EngineClient {
     worker.addEventListener('error', this.onError);
   }
 
-  create(seed: string): Promise<M5WorldState> {
-    return this.call({ type: 'create', seed });
+  create(seed: string, professionId?: string | null): Promise<M5WorldState> {
+    return this.call(professionId === undefined
+      ? { type: 'create', seed }
+      : { type: 'create', seed, professionId });
   }
 
   load(worldId: string): Promise<M5WorldState> {

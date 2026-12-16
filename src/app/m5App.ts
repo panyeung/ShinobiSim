@@ -56,7 +56,7 @@ export const M5_ADVANCE_MONTH_OPTIONS = [1, 12, 60] as const;
 export const M5_STANDARD_LIFESPAN_SCALE_BP = M5_DEFAULT_LIFESPAN_SCALE_BP;
 
 export interface M5ClientPort {
-  create(seed: string): Promise<M5WorldState>;
+  create(seed: string, professionId?: string | null): Promise<M5WorldState>;
   load(worldId: string): Promise<M5WorldState>;
   listStored(): Promise<M5WorldListItem[]>;
   migrateStored(sourceWorldId: string): Promise<M5WorldState>;

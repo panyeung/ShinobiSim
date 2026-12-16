@@ -445,7 +445,7 @@ export class M5EngineService {
     const request = parsed.data;
     try {
       switch (request.type) {
-        case 'create': return await this.create(request.seed);
+        case 'create': return await this.create(request.seed, request.professionId);
         case 'load': return await this.load(request.worldId);
         case 'listStored': return await this.listStored();
         case 'migrateStored': return await this.migrateStored(request.sourceWorldId);
@@ -462,9 +462,9 @@ export class M5EngineService {
     }
   }
 
-  create(seed: string): Promise<M5WorldState> {
+  create(seed: string, professionId?: string | null): Promise<M5WorldState> {
     return this.run(() => this.serializeMutation(async () => {
-      const state = createM5World({ seed, registry: this.registry });
+      const state = createM5World({ seed, registry: this.registry, professionId });
       const stored = await this.saveNewWorldOrLoadExisting(state, state.events);
       this.state = stored;
       return structuredClone(stored);

@@ -6,7 +6,7 @@ import type { M4EngineClient } from '../workers/m4EngineClient';
 import type { M5EngineClient } from '../workers/m5EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
-import type { M5WorldState } from '../simulation/core/m5Types';
+import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
@@ -14,6 +14,7 @@ import { createM3ViewActions, mountDiagnosticApp, type M3ViewOptions } from './v
 import {
   describeM5Error,
   localizeM5Text,
+  localizeProfessionId,
   localizeUiDom,
   localizeUiText,
 } from './localization';
@@ -286,6 +287,23 @@ function appendM5EntryControls(): void {
   seedLabel.append(localizeM5Text('m5.entry.seedLabel'), seedInput);
   section.append(seedLabel);
 
+  const professionLabel = document.createElement('label');
+  professionLabel.className = 'seed-field';
+  const professionSelect = document.createElement('select');
+  professionSelect.dataset.testid = 'm5-profession';
+  const defaultProfession = document.createElement('option');
+  defaultProfession.value = '';
+  defaultProfession.textContent = localizeM5Text('m5.entry.professionDefault');
+  professionSelect.append(defaultProfession);
+  for (const professionId of M5_PROFESSION_IDS) {
+    const option = document.createElement('option');
+    option.value = professionId;
+    option.textContent = localizeProfessionId(professionId);
+    professionSelect.append(option);
+  }
+  professionLabel.append(localizeM5Text('m5.entry.professionLabel'), professionSelect);
+  section.append(professionLabel);
+
   const worldLabel = document.createElement('label');
   worldLabel.className = 'seed-field';
   const worldInput = document.createElement('input');
@@ -361,7 +379,10 @@ function appendM5EntryControls(): void {
     }
   };
 
-  createButton.addEventListener('click', () => void enterM5(async () => (await getM5Client()).create(seedInput.value)));
+  createButton.addEventListener('click', () => void enterM5(async () => {
+    const professionId = professionSelect.value === '' ? null : professionSelect.value;
+    return (await getM5Client()).create(seedInput.value, professionId);
+  }));
   loadButton.addEventListener('click', () => void enterM5(() => {
     const worldId = worldInput.value.trim();
     if (!worldId) throw new Error(localizeM5Text('m5.entry.needWorldId'));

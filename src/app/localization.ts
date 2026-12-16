@@ -779,6 +779,8 @@ export function localizeUiDom(root: HTMLElement): void {
 export const M5_UI_TEXT = {
   'm5.entry.heading': 'M5 公开试玩',
   'm5.entry.seedLabel': '种子',
+  'm5.entry.professionLabel': '初始职业',
+  'm5.entry.professionDefault': '无（默认）',
   'm5.entry.worldLabel': 'M5 世界 ID',
   'm5.entry.sourceLabel': 'M4/M3 来源世界 ID',
   'm5.entry.create': '创建 M5 世界',

@@ -114,6 +114,48 @@ describe('M5 engine worker client', () => {
     client.close();
   });
 
+  it('posts an optional starting profession on create and rejects invalid ids before posting', async () => {
+    const worker = new FakeWorker();
+    const client = clientOn(worker);
+    const professionIds = [
+      'shinobi-m5:profession-1',
+      'shinobi-m5:profession-2',
+      'shinobi-m5:profession-3',
+      'shinobi-m5:profession-4',
+    ];
+    for (const [index, professionId] of professionIds.entries()) {
+      const created = client.create(`client-seed-${index}`, professionId);
+      expect(worker.messages[index]).toEqual({
+        requestId: `m5-${index + 1}`,
+        operation: { type: 'create', seed: `client-seed-${index}`, professionId },
+      });
+      worker.emit({
+        requestId: `m5-${index + 1}`,
+        ok: true,
+        value: { worldId: `world_${String(index).repeat(12)}`, revision: 0 },
+      });
+      await expect(created).resolves.toMatchObject({ revision: 0 });
+    }
+    const explicitNull = client.create('client-seed-null', null);
+    expect(worker.messages[4]).toEqual({
+      requestId: 'm5-5',
+      operation: { type: 'create', seed: 'client-seed-null', professionId: null },
+    });
+    worker.emit({ requestId: 'm5-5', ok: true, value: { worldId: 'world_ffffffffffff', revision: 0 } });
+    await expect(explicitNull).resolves.toMatchObject({ revision: 0 });
+
+    await expect(client.create('client-seed-invalid', 'shinobi-m5:profession-9')).rejects.toMatchObject({
+      name: 'M5WorkerError',
+      code: 'PROTOCOL_ERROR',
+    });
+    await expect(client.create('client-seed-invalid-type', 42 as unknown as string)).rejects.toMatchObject({
+      name: 'M5WorkerError',
+      code: 'PROTOCOL_ERROR',
+    });
+    expect(worker.messages).toHaveLength(5);
+    client.close();
+  });
+
   it('routes advance progress messages to the matching pending request', async () => {
     const worker = new FakeWorker();
     const client = clientOn(worker);

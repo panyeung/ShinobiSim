@@ -14,6 +14,7 @@ import {
   M5_ENGINE_VERSION,
   M5_FROZEN_M3_HOLDER_TEMPLATE_IDS,
   M5_NEW_CLAN_IDS,
+  M5_PROFESSION_IDS,
   M5_SCHEMA_VERSION,
   m5ArchiveEventSchema,
   m5EmittedEventSchema,
@@ -28,6 +29,7 @@ import { M5_OFFICE_PROVINCE_BY_ID, createM5WorldStateSchema } from './m5State';
 export interface CreateM5WorldOptions {
   readonly seed: string;
   readonly registry?: ContentRegistry;
+  readonly professionId?: string | null;
 }
 
 interface FreshCharacterTemplate {
@@ -194,6 +196,11 @@ export function createM5World(options: CreateM5WorldOptions): M5WorldState {
   if (seed.length === 0 || seed.length > 128) {
     throw new Error('World seed must contain between 1 and 128 characters');
   }
+  const professionId = options.professionId ?? null;
+  if (professionId !== null
+    && (typeof professionId !== 'string' || !(M5_PROFESSION_IDS as readonly string[]).includes(professionId))) {
+    throw new Error(`Unknown M5 starting profession: ${String(professionId)}`);
+  }
   const registry = options.registry ?? createM5ContentRegistry();
   const target = m5Content(registry);
   const content = registry.manifest();
@@ -241,7 +248,12 @@ export function createM5World(options: CreateM5WorldOptions): M5WorldState {
   });
 
   const templates = freshTemplates(registry, target);
-  const built = buildCharacters(registry, templates, worldId, seed);
+  const resolvedTemplates = professionId === null
+    ? templates
+    : templates.map((template) => template.templateId === M5_CONTROLLED_CHARACTER_TEMPLATE_ID
+      ? { ...template, professionId }
+      : template);
+  const built = buildCharacters(registry, resolvedTemplates, worldId, seed);
   const characterByTemplate = new Map(built.characters.map((character) => [character.templateId, character]));
   const characterIdByTemplate = (templateId: string): string => {
     const character = characterByTemplate.get(templateId);
