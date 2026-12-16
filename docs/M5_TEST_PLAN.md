@@ -84,29 +84,29 @@ M5 不得：
 
 | ID | 范围与预期 | 规格来源 | 命令/证据 | 记录状态 |
 |---|---|---|---|---|
-| M5-T-01 | 全量仓库检查通过：`npm run check` 依次执行 `docs:check`、`typecheck`、`lint`、`test`（Vitest `--maxWorkers=1`）、`build`、`smoke:headless`、`smoke:m4`。M5 实现卡若需持续门禁，应在完件时记录实际脚本清单。 | TESTING.md 发布门槛；package.json | `npm run check` | 未记录（计划阶段） |
-| M5-T-02 | 文档检查通过：无重复 Markdown、无断链、32 条决定行（D01–D31 不变 + D32）、README 中的 npm script 均存在。注意 `tools/check-docs.ts` 只校验 README 中的 `npm run` 名称，不校验本计划中文本；因此计划内命令须人工对照 `package.json`。 | tools/check-docs.ts；TESTING.md；DECISIONS.md D32 | `npm run docs:check` | 未记录（计划阶段） |
-| M5-T-03 | Unit：RNG、时钟、成本、权限、继承、效果与 M5 新增内容/规则单元测试通过。聚焦测试用 `npx vitest run <file-or-pattern> --maxWorkers=1` 逐个记录；不得用单个示例代替属性覆盖。 | TESTING.md Unit 行 | `npx vitest run tests/unit --maxWorkers=1`（M5 新增文件以 `<file-or-pattern>` 运行）；或 `npm run test` | 未记录（计划阶段） |
-| M5-T-04 | Integration：活动完成、资源预留、死亡清理、继承、合约、训练/旅行/战斗/教学全流程；M5 三代链路跨模块整合，月份/revision 与前后状态有记录。 | TESTING.md Integration 行 | `npx vitest run tests/integration --maxWorkers=1`；新增 M5 集成测试按 `<file-or-pattern>` 运行 | 未记录（计划阶段） |
-| M5-T-05 | Determinism：相同版本/内容/种子/命令产生相同 canonical hash 与事件序列；save/resume 等于不中断运行；M5 命令与 M5 内容下同样成立。 | TESTING.md Determinism 行 | `npx vitest run tests/integration/determinism.test.ts tests/integration/m2Determinism.test.ts --maxWorkers=1`（及 M5 新增确定性套件） | 未记录（计划阶段） |
-| M5-T-06 | Property tests（fast-check）：唯一 ID、祖先无环、所有权唯一、资源守恒、有效引用；M5 新内容、血脉/职业/技术/沙盒设置与容量边界（D32 的 512 总记录 / 128 在世及 M5 契约重算上限）全部有生成属性；已确认缺陷的修复先 RED 属性再修复。 | TESTING.md Property tests 行；TESTING.md Defect workflow；DECISIONS.md D32 | `npx vitest run <m5-property-test-files> --maxWorkers=1`；记录生成种子与失败保留例 | 未记录（计划阶段） |
-| M5-T-07 | NPC：不同信念/目标产生有意义选择；被拒绝动作给出可读原因；决定性证据（goal/action/拒绝原因码）可查；M5 不得以示例轨迹代替多样性。 | TESTING.md NPC 行 | 既有回归：`npx vitest run tests/integration/m1Simulation.test.ts --maxWorkers=1`（含 `[M1-ENG-02]`、`[M1-NPC-01]`）；M5 新增 NPC 测试文件由实现卡命名并用 `<file-or-pattern>` 运行 + 浏览器动作说明截图 | 未记录（计划阶段） |
-| M5-T-08 | Combat：回合有界、反制、撤退、无重复奖励；M4 回归保持不变；M5 玩家战斗与“避免冲突”路径均覆盖。 | TESTING.md Combat 行；docs/M4_TEST_PLAN.md | `npx vitest run tests/unit/combat tests/integration/m4Engine.test.ts --maxWorkers=1`（实际目录以仓库为准） | 未记录（计划阶段） |
-| M5-T-09 | Persistence：中断写、损坏导入、迁移、缺失 mod、分支/世界隔离；M5 存档重开与导出往返见下节 M5-P 系列。缺失 mod 因 mod 系统延期（M8/M9）应记为 not applicable 并附对该原因，不得记为通过。 | TESTING.md Persistence 行；PERSISTENCE.md | `npx vitest run tests/persistence --maxWorkers=1` + 浏览器 save/reload/reopen 证据 | 未记录（计划阶段） |
-| M5-T-10 | Browser：桌面/移动（390×844）、键盘、缓存后离线（若未被 M5 实现或设备支持，记 unverified/not applicable + 理由）、时间推进取消；无页面错误与水平溢出。 | TESTING.md Browser 行；UI_UX_DESIGN.md | `npm run smoke:browser`；M5 浏览器流程由计划 `npm run smoke:m5` 覆盖（见 M5-T-11） | 未记录（计划阶段） |
-| M5-T-11 | **planned** 命令 `npm run smoke:m5`（尚未存在于 `package.json`；由 M5 浏览器 smoke 实现卡添加；添加前不可运行）：生产构建下 fresh world → 玩家循环（训练/旅行/合约/战斗或避免/关系/教学/老化/继承）→ save/reload/reopen，桌面与 390×844 移动视口，截图，断言无水平溢出、键盘可访问。 | M5 门槛；TESTING.md Browser 行 | **planned — 由 M5 browser-smoke 实现卡添加，当前不存在**；证据截图存于 `artifacts/m5-playtest-<YYYY-MM-DD>/` | 未记录（计划阶段） |
-| M5-T-12 | 生产构建成功，无类型错误；记录构建输出与已知 chunk 警告（M4 已有非阻塞大 main chunk 警告，须记录而不是当作失败或忽略）。 | TESTING.md 发布门槛；TESTING.md | `npm run build` | 未记录（计划阶段） |
-| M5-T-13 | M0 headless smoke：确定性、归档往返、保存/读取与恢复回归通过。 | TESTING.md；docs/M0_TEST_PLAN.md | `npm run smoke:headless` | 未记录（计划阶段） |
-| M5-T-14 | M0–M3 浏览器 smoke 回归通过（正常入口、保存/导入、多标签锁、键盘检查、死亡暂停与恢复、确定性重开）。 | docs/M2_TEST_PLAN.md；docs/M3_TEST_PLAN.md | `npm run smoke:browser` | 未记录（计划阶段） |
-| M5-T-15 | M4 浏览器 smoke 回归通过（fresh create→travel→duel、重载恢复、自然 2v2、导入 duel/3v3）；M4 验收边界（自然 fresh-world 3v3 未证明、1,169/1,200 包络未证明）不被 M5 重新声明为已证明。 | TESTING.md 发布门槛；docs/M4_TEST_PLAN.md | `npm run smoke:m4` | 未记录（计划阶段） |
-| M5-T-16 | Long-run harness：M5 适用 `TESTING.md` 的 **150-year generational** 层级；使用多个固定种子，报告分布而非只报平均值（出生/死亡、家族存续、财富、技能、活动多样性、权力、历史增长、错误；区分有效崩溃与不变量违反）；任何稳定性结论不得基于单个种子。 | TESTING.md Long-run harness | 由 M5 实现卡提供可复现运行（脚本或测试名以实现卡为准）；结果存 `artifacts/m5-playtest-<YYYY-MM-DD>/` | 未记录（计划阶段） |
-| M5-T-17 | Performance：测量 tick latency percentiles（p50/p95 等）与 generation time、内存、存储大小、主机/设备与运行时；目标值（200 ms 月 tick、30 s 史前目标）仍为暂定。**当前仓库没有 M5 性能基线脚本**（仅有 `baseline:m1`、`baseline:m2`）；若需新脚本，由 M5 性能基线实现卡添加并命名（例如计划中的 `npm run baseline:m5`，当前不存在），不得把 `baseline:m1`/`baseline:m2` 冒充 M5 基线。 | TESTING.md Performance 行；OPEN_QUESTIONS.md 性能目标；docs/M3_TEST_PLAN.md 性能证据 | 现有相关：`npm run baseline:m1`、`npm run baseline:m2`（仅 M1/M2 基线）；M5 脚本为 planned，由实现卡提供 | 未记录（计划阶段） |
-| M5-T-18 | Playability：人工战役证据与总监反馈，不得只靠通过测试；`docs/M5_PLAYTEST.md` 记录步骤、预期/实际、截图与已知缺口。 | TESTING.md Playability 行；docs/M2_PLAYTEST.md 先例 | 人工/可见浏览器流程 + `docs/M5_PLAYTEST.md`（由最终验收/试玩卡产出） | 未记录（计划阶段） |
-| M5-T-19 | 三代战役证据按协议产出：至少三个战役种子各三代，逐代字段齐全，固定种子可复现，并与自动化证据区分。 | ROADMAP M5 门槛；本文件三代战役协议 | 协议执行记录（人工或 headed 自动化）+ 原始产物目录 | 未记录（计划阶段） |
-| M5-T-20 | 缩短场景验证：仅用沙盒设置/种子夹具实现 shortening；记录与标准配置不同的每一项设置；有回归证明标准寿命规则未变；缩短场景种子（提案 `m5-short-1`）至少完成一次可比较流程。 | ROADMAP M5 vertical slice | `npx vitest run <m5-lifespan-regression> --maxWorkers=1` + 缩短场景记录；实现卡定义设置名 | 未记录（计划阶段） |
-| M5-T-21 | 历史视图与沙盒设置浏览器流程：通过正常入口打开历史、筛选/浏览事件与档案，修改并持久化一项沙盒设置，重开与导入后仍存在；桌面与 390×844 移动视口均无水平溢出。 | M5 交付物 history / sandbox settings / responsive UI | 计划 `npm run smoke:m5`（planned）或 headed 证据；截图 `<world-id>-NN-<step>-desktop.png` / `-mobile-390x844.png` | 未记录（计划阶段） |
-| M5-T-22 | 世界内容验收：具名 NPC 数（60–100，D32：按在世具名角色计数且在 128 在世上限内）、家族数、定居点数、血脉数、技术数、初始职业数在批准范围内；六定居点为既有冻结内容；全部 ID 唯一、引用有效。 | ROADMAP M5 vertical slice；DECISIONS.md D32；其余提案数值待批准 | `npx vitest run <m5-content-tests> --maxWorkers=1` + 内容 hash/清单输出 | 未记录（计划阶段） |
-| M5-T-23 | 家族领导权变更与继承：在至少一次战役中观察到首领变更（死亡或继任），领导权进入状态与历史；不要求建村。 | ROADMAP M5 vertical slice | 逐代记录 + 浏览器历史/家族视图截图 | 未记录（计划阶段） |
+| M5-T-01 | 全量仓库检查通过：`npm run check` 依次执行 `docs:check`、`typecheck`、`lint`、`test`（Vitest `--maxWorkers=1`）、`build`、`smoke:headless`、`smoke:m4`。M5 实现卡若需持续门禁，应在完件时记录实际脚本清单。 | TESTING.md 发布门槛；package.json | `npm run check` | 未通过/阻塞（见 2026-12-15 记录：`smoke:m4` 在 macOS Chromium 键盘选择失败） |
+| M5-T-02 | 文档检查通过：无重复 Markdown、无断链、32 条决定行（D01–D31 不变 + D32）、README 中的 npm script 均存在。注意 `tools/check-docs.ts` 只校验 README 中的 `npm run` 名称，不校验本计划中文本；因此计划内命令须人工对照 `package.json`。 | tools/check-docs.ts；TESTING.md；DECISIONS.md D32 | `npm run docs:check` | 通过 |
+| M5-T-03 | Unit：RNG、时钟、成本、权限、继承、效果与 M5 新增内容/规则单元测试通过。聚焦测试用 `npx vitest run <file-or-pattern> --maxWorkers=1` 逐个记录；不得用单个示例代替属性覆盖。 | TESTING.md Unit 行 | `npx vitest run tests/unit --maxWorkers=1`（M5 新增文件以 `<file-or-pattern>` 运行）；或 `npm run test` | 通过 |
+| M5-T-04 | Integration：活动完成、资源预留、死亡清理、继承、合约、训练/旅行/战斗/教学全流程；M5 三代链路跨模块整合，月份/revision 与前后状态有记录。 | TESTING.md Integration 行 | `npx vitest run tests/integration --maxWorkers=1`；新增 M5 集成测试按 `<file-or-pattern>` 运行 | 通过 |
+| M5-T-05 | Determinism：相同版本/内容/种子/命令产生相同 canonical hash 与事件序列；save/resume 等于不中断运行；M5 命令与 M5 内容下同样成立。 | TESTING.md Determinism 行 | `npx vitest run tests/integration/determinism.test.ts tests/integration/m2Determinism.test.ts --maxWorkers=1`（及 M5 新增确定性套件） | 通过 |
+| M5-T-06 | Property tests（fast-check）：唯一 ID、祖先无环、所有权唯一、资源守恒、有效引用；M5 新内容、血脉/职业/技术/沙盒设置与容量边界（D32 的 512 总记录 / 128 在世及 M5 契约重算上限）全部有生成属性；已确认缺陷的修复先 RED 属性再修复。 | TESTING.md Property tests 行；TESTING.md Defect workflow；DECISIONS.md D32 | `npx vitest run <m5-property-test-files> --maxWorkers=1`；记录生成种子与失败保留例 | 通过 |
+| M5-T-07 | NPC：不同信念/目标产生有意义选择；被拒绝动作给出可读原因；决定性证据（goal/action/拒绝原因码）可查；M5 不得以示例轨迹代替多样性。 | TESTING.md NPC 行 | 既有回归：`npx vitest run tests/integration/m1Simulation.test.ts --maxWorkers=1`（含 `[M1-ENG-02]`、`[M1-NPC-01]`）；M5 新增 NPC 测试文件由实现卡命名并用 `<file-or-pattern>` 运行 + 浏览器动作说明截图 | 通过（既有回归 + 可读原因；无新增独立 NPC 测试文件） |
+| M5-T-08 | Combat：回合有界、反制、撤退、无重复奖励；M4 回归保持不变；M5 玩家战斗与“避免冲突”路径均覆盖。 | TESTING.md Combat 行；docs/M4_TEST_PLAN.md | `npx vitest run tests/unit/combat tests/integration/m4Engine.test.ts --maxWorkers=1`（实际目录以仓库为准） | 通过（引擎/单元/集成；M4 浏览器 smoke 见 T-15） |
+| M5-T-09 | Persistence：中断写、损坏导入、迁移、缺失 mod、分支/世界隔离；M5 存档重开与导出往返见下节 M5-P 系列。缺失 mod 因 mod 系统延期（M8/M9）应记为 not applicable 并附对该原因，不得记为通过。 | TESTING.md Persistence 行；PERSISTENCE.md | `npx vitest run tests/persistence --maxWorkers=1` + 浏览器 save/reload/reopen 证据 | 通过（缺失 mod 不适用） |
+| M5-T-10 | Browser：桌面/移动（390×844）、键盘、缓存后离线（若未被 M5 实现或设备支持，记 unverified/not applicable + 理由）、时间推进取消；无页面错误与水平溢出。 | TESTING.md Browser 行；UI_UX_DESIGN.md | `npm run smoke:browser`；M5 浏览器流程由计划 `npm run smoke:m5` 覆盖（见 M5-T-11） | 通过（自动化 Chromium；取消/离线/非 Chromium 部分未验证） |
+| M5-T-11 | **planned** 命令 `npm run smoke:m5`（尚未存在于 `package.json`；由 M5 浏览器 smoke 实现卡添加；添加前不可运行）：生产构建下 fresh world → 玩家循环（训练/旅行/合约/战斗或避免/关系/教学/老化/继承）→ save/reload/reopen，桌面与 390×844 移动视口，截图，断言无水平溢出、键盘可访问。 | M5 门槛；TESTING.md Browser 行 | **planned — 由 M5 browser-smoke 实现卡添加，当前不存在**；证据截图存于 `artifacts/m5-playtest-<YYYY-MM-DD>/` | 通过 |
+| M5-T-12 | 生产构建成功，无类型错误；记录构建输出与已知 chunk 警告（M4 已有非阻塞大 main chunk 警告，须记录而不是当作失败或忽略）。 | TESTING.md 发布门槛；TESTING.md | `npm run build` | 通过（已记录 chunk 警告） |
+| M5-T-13 | M0 headless smoke：确定性、归档往返、保存/读取与恢复回归通过。 | TESTING.md；docs/M0_TEST_PLAN.md | `npm run smoke:headless` | 通过 |
+| M5-T-14 | M0–M3 浏览器 smoke 回归通过（正常入口、保存/导入、多标签锁、键盘检查、死亡暂停与恢复、确定性重开）。 | docs/M2_TEST_PLAN.md；docs/M3_TEST_PLAN.md | `npm run smoke:browser` | 通过 |
+| M5-T-15 | M4 浏览器 smoke 回归通过（fresh create→travel→duel、重载恢复、自然 2v2、导入 duel/3v3）；M4 验收边界（自然 fresh-world 3v3 未证明、1,169/1,200 包络未证明）不被 M5 重新声明为已证明。 | TESTING.md 发布门槛；docs/M4_TEST_PLAN.md | `npm run smoke:m4` | 未验证/阻塞（见 2026-12-15 记录：`smoke:m4` 键盘选择失败） |
+| M5-T-16 | Long-run harness：M5 适用 `TESTING.md` 的 **150-year generational** 层级；使用多个固定种子，报告分布而非只报平均值（出生/死亡、家族存续、财富、技能、活动多样性、权力、历史增长、错误；区分有效崩溃与不变量违反）；任何稳定性结论不得基于单个种子。 | TESTING.md Long-run harness | 由 M5 实现卡提供可复现运行（脚本或测试名以实现卡为准）；结果存 `artifacts/m5-playtest-<YYYY-MM-DD>/` | 失败（见 2026-12-15 记录：3 种子完成 1800 月但最终完整历史校验栈溢出，exit 1） |
+| M5-T-17 | Performance：测量 tick latency percentiles（p50/p95 等）与 generation time、内存、存储大小、主机/设备与运行时；目标值（200 ms 月 tick、30 s 史前目标）仍为暂定。**当前仓库没有 M5 性能基线脚本**（仅有 `baseline:m1`、`baseline:m2`）；若需新脚本，由 M5 性能基线实现卡添加并命名（例如计划中的 `npm run baseline:m5`，当前不存在），不得把 `baseline:m1`/`baseline:m2` 冒充 M5 基线。 | TESTING.md Performance 行；OPEN_QUESTIONS.md 性能目标；docs/M3_TEST_PLAN.md 性能证据 | 现有相关：`npm run baseline:m1`、`npm run baseline:m2`（仅 M1/M2 基线）；M5 脚本为 planned，由实现卡提供 | 通过（实测月 tick 高于 200 ms 暂定目标） |
+| M5-T-18 | Playability：人工战役证据与总监反馈，不得只靠通过测试；`docs/M5_PLAYTEST.md` 记录步骤、预期/实际、截图与已知缺口。 | TESTING.md Playability 行；docs/M2_PLAYTEST.md 先例 | 人工/可见浏览器流程 + `docs/M5_PLAYTEST.md`（由最终验收/试玩卡产出） | 未验证（人工/总监验收待定） |
+| M5-T-19 | 三代战役证据按协议产出：至少三个战役种子各三代，逐代字段齐全，固定种子可复现，并与自动化证据区分。 | ROADMAP M5 门槛；本文件三代战役协议 | 协议执行记录（人工或 headed 自动化）+ 原始产物目录 | 通过（自动化引擎 harness；第 1 代浏览器截图） |
+| M5-T-20 | 缩短场景验证：仅用沙盒设置/种子夹具实现 shortening；记录与标准配置不同的每一项设置；有回归证明标准寿命规则未变；缩短场景种子（提案 `m5-short-1`）至少完成一次可比较流程。 | ROADMAP M5 vertical slice | `npx vitest run <m5-lifespan-regression> --maxWorkers=1` + 缩短场景记录；实现卡定义设置名 | 通过 |
+| M5-T-21 | 历史视图与沙盒设置浏览器流程：通过正常入口打开历史、筛选/浏览事件与档案，修改并持久化一项沙盒设置，重开与导入后仍存在；桌面与 390×844 移动视口均无水平溢出。 | M5 交付物 history / sandbox settings / responsive UI | 计划 `npm run smoke:m5`（planned）或 headed 证据；截图 `<world-id>-NN-<step>-desktop.png` / `-mobile-390x844.png` | 通过 |
+| M5-T-22 | 世界内容验收：具名 NPC 数（60–100，D32：按在世具名角色计数且在 128 在世上限内）、家族数、定居点数、血脉数、技术数、初始职业数在批准范围内；六定居点为既有冻结内容；全部 ID 唯一、引用有效。 | ROADMAP M5 vertical slice；DECISIONS.md D32；其余提案数值待批准 | `npx vitest run <m5-content-tests> --maxWorkers=1` + 内容 hash/清单输出 | 通过 |
+| M5-T-23 | 家族领导权变更与继承：在至少一次战役中观察到首领变更（死亡或继任），领导权进入状态与历史；不要求建村。 | ROADMAP M5 vertical slice | 逐代记录 + 浏览器历史/家族视图截图 | 通过 |
 
 补充：`TESTING.md` 的 **Combat** 与 **Long run** 行已分别在 M5-T-08/T-16 覆盖；**Combat** 不因 M5 新增“避免冲突”而免除既有 M4 回归。当前存在的 `baseline:m1`、`baseline:m2`、`report:m1:npc` 不得被记录为 M5 性能或 M5 分布证据；如 M5 复用其模式，实现卡应明确新增脚本名与保存路径。
 
@@ -271,3 +271,99 @@ M5 不得：
 - `[assumption][judgment]` **性能目标**：`TESTING.md`/`OPEN_QUESTIONS.md` 中的 200 ms 月 tick 与 30 s 史前目标仍未基线化；M5 性能行只要求可复现的 tick latency percentiles、generation time、内存、存储与设备/运行时细节，并以多种子分布报告；是否设立 M5 硬性能门由总监决定。
 - `[assumption][judgment]` **离线、非 Chromium、屏幕阅读器与其它设备缺口**：移动、非 Chromium、缓存后离线与屏幕阅读器缺口是 M1 验收时总监已接受的历史缺口（`ROADMAP.md` M1 行）；自然 fresh-world 3v3 与 1,169/1,200 包络可达性是 M4 验收时明确未证明的项（`ROADMAP.md` M4 行）。M5 新增的 390×844 移动验证不等同于关闭所有设备/浏览器/离线/无障碍缺口；任何仍未测试的项须记为 unverified 并在发布门槛中作为记录缺口由总监明确接受。
 - `[assumption][judgment]` **缺少 M5 验收证据前不声称完成**：本计划中的全部 M5 行为均为待实现/待验证；本文件不包含 M5 代码、实现路径或通过结论。
+## 2026-12-15 HST 验收执行记录（M5-90）
+
+本节为 M5-90 验收执行后补记的真实结果，不改写上文的验收标准、范围、发布门槛、提案假设、冻结边界或决定。证据目录：`artifacts/m5-playtest-2026-12-15/`；人工试玩报告：`docs/M5_PLAYTEST.md`；环境：Node v26.12.1、macOS arm64 Apple M4、Playwright-core 1.65.1 + Google Chrome for Testing 159.0.8154.107（headless，经 `CHROME_PATH` 指定；主机无系统 Chrome/Edge）。被测代码基线 commit `1a78696`（`wt/t_90d50c40`，已批准的 M5-22）。**自动化证据 ≠ 人工/总监验收；总监尚未接受 M5。**
+
+### 命令与结果摘要
+
+- `CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run check` → **失败（exit 1）**：`docs:check` 通过（运行时 36 md / 32 决定；最终树复跑 37 md / 32 决定通过）、`typecheck` 通过、`lint` 通过、`test` 通过（95 文件 / 1130 测试，331.36 s）、`build` 通过（146 模块；已知 `index-T8Jo0vXT.js` 927.53 kB >500 kB 警告已记录）、`smoke:headless` 通过；`smoke:m4` 在 `tools/m4-browser-smoke.mts:105 chooseByKeyboard` 失败：`Error: Keyboard selection failed for m4-mode: hostile`。同一失败在 Brave headless、Brave headed（`M4_HEADLESS=0`）与 Chrome for Testing 复现；根因为 macOS Chromium 在 select 关闭时不响应方向键改变选项（Home/ArrowDown/Enter），与 M5 源码无关；`tools/**` 在冻结边界内未修改。最终树复跑结果相同。日志：`m5-full-check.log`、`m5-full-check-final.log`、`m5-smoke-m4-failure-chrome-for-testing.log`。
+- `CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run smoke:m5` → **通过（exit 0）**，墙钟 6:26；16/16 步、466/466 断言、0 失败、`pageErrors: 0`；worldId `world_be595bbdd948`，最终第 16 月 / revision 25；32 张桌面+390×844 截图。日志：`m5-smoke-m5.log`。
+- `CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run smoke:browser` → **通过（exit 0）**，19.8 s，`M2 browser smoke PASS`（含取消推进、Web Locks 只读、双上下文确定性）。日志：`m5-smoke-browser-regression.log`。
+- `npm run baseline:m5 -- --output artifacts/m5-playtest-2026-12-15/m5-performance-baseline.json` → **通过（exit 0）**，墙钟 72.36 s；生成 p50 58.27 ms；36 tick 样本 p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms / max 1700.27 ms；128 在世高负载 p50 1279.39 ms / p95 1723.31 ms；heap 峰值 111,154,808 B、RSS 峰值 274,284,544 B；`invariantFailures=0`。月 tick 显著高于 200 ms 暂定目标（待总监决定）。JSON/日志：`m5-performance-baseline.json` / `.log`。
+- `npm run report:m5:longrun -- --seeds m5-campaign-1,m5-campaign-2,m5-campaign-3 --months 1800 --output artifacts/m5-playtest-2026-12-15/m5-longrun-150y.json` → **运行结束但**失败（exit 1）**：三个种子均完成 1800/1800 月推进且 `commandErrors=0`，但最终完整历史校验（`validateM5LongRunArchive` → `validateM5HistoryAgainstState`，约 30.5–30.8 万条事件）各抛出 1 个 `archive_validation` invariant error：`Maximum call stack size exceeded`；`status=error`、`completed=0`（墙钟 11358.4 s）**；exit 1，墙钟 11358.4 s；3 个种子均完成 1800/1800 月（commandErrors=0），但最终 archive_validation 各 1 个 invariant error（Maximum call stack size exceeded），status=error、completed=0；JSON/log 保留全部观测分布与错误。JSON/日志：`m5-longrun-150y.json` / `.log`。
+- `npx vitest run tests/unit/m5Sandbox.test.ts --maxWorkers=1 --reporter=verbose` → **19/19 通过**（含 3 条冻结 M2 默认规则回归 + `default settings identity` 属性；日志 `m5-default-lifespan-regression.log`）。
+- 三代战役 harness（`artifacts/m5-playtest-2026-12-15/campaign-harness.mts`，真实 M5 引擎 + archive tracker；标准 `lifespanScaleBp=10000`；`m5-short-1` 经真实 `set_sandbox_settings` 使用 2500）：`m5-campaign-1`、`m5-campaign-2`、`m5-campaign-3`、`m5-short-1` 均完成 3 代记录与逐代继承（记录 `campaign-<seed>.json` / `.md`，对比 `campaign-comparison-summary.json`；详见 `docs/M5_PLAYTEST.md` 第 4 节）。
+- 浏览器检查点截图脚本（`campaign-browser-shots.mts`）→ **通过（exit 0）**：`m5-campaign-2`（`world_571803f39536`）、`m5-campaign-3`（`world_2a2917986756`）、`m5-short-1`（`world_8efec3a50872`）共 38 张桌面/390×844 截图，0 页面错误，全部无水平溢出；摘要 `campaign-browser-shots-summary.json`。
+- `npm run docs:check`（最终）→ **通过（37 个 Markdown 文件 / 32 条决定 / 本地链接 / README 脚本）**。
+
+### 验收标准记录（`M5-AC-01`–`M5-AC-27`）
+
+| ID | 记录 | 证据/说明 |
+|---|---|---|
+| M5-AC-01 | 通过（自动化；人工/总监待定） | 三个标准种子各 3 代真实引擎记录 + 每代死亡/继承；`campaign-*.json`；`docs/M5_PLAYTEST.md` 第 3–4 节；浏览器证据为自动化 Chromium，非人工。 |
+| M5-AC-02 | 通过（自动化） | `m5-campaign-1/2/3` 三个固定种子均完成 3 代并产出可比较记录与差异表；`campaign-comparison-summary.json`。 |
+| M5-AC-03 | 通过（自动化） | `smoke:m5` 步骤 3/14/15（保存→刷新→重开、导出 2,161,244 B→全新分区导入→重开一致）；harness 第 1 代真实 `M5EngineService`+IndexedDB 保存/重开/导出/全新存储导入/重开 11 项对照（状态 hash/月/revision/受控/关系/导师/健康/合约/家族首领/沙盒/事件序号）全部保持；日志/JSON 见上。 |
+| M5-AC-04 | 通过（自动化，headless Chromium） | `smoke:m5` 桌面 1280×900 与 390×844 断言无水平溢出、关键控件在视口内、`:focus-visible` 轮廓、禁用原因；38 张额外截图均断言 `scrollWidth <= innerWidth`；非物理触屏/非 Chromium 未验证。 |
+| M5-AC-05 | 通过 | 内容测试（72 名在世具名角色 = 6 冻结 M3 持有者 + 66 M5 模板；D32 边界）在全量 Vitest 中通过；`smoke:m5` 与浏览器截图显示“在世具名角色：72”。 |
+| M5-AC-06 | 通过 | 4 家族×18 活跃成员内容测试通过；战役逐代记录与截图显示 4 家族与首领；不破坏 M3 两家族初始夹具（M3 回归通过）。 |
+| M5-AC-07 | 通过 | 6 定居点、P1–P8/S1–S6、initialPopulation 1,000 内容/回归测试通过；`smoke:m5` 旅行到河畔渡口、训练场；浏览器计数“定居点：6”。 |
+| M5-AC-08 | 通过（内容/规则）；受控血脉为 null | 4 血脉内容/引用/直接表达与继承规则测试通过；M2 遗传算法回归通过（全量 Vitest）；受控角色为冻结 M3 持有者，`bloodlineId=null`，逐代记录如实记录；战斗/属性无血脉副作用。 |
+| M5-AC-09 | 通过 | 15 门技术通过冻结 M4 可执行子集校验；负例（切割/穿刺、非法目标/反制等）原子拒绝测试在全量 Vitest 中通过。 |
+| M5-AC-10 | **未验证/未满足** | 4 个初始职业存在于内容（`shinobi-m5:profession-1..4`）与 66 个 M5 模板；但受控角色是冻结 M3 持有者（`professionId=null`），M5 无命令/UI 让玩家选择或获得起始职业；新生 `professionId` 按契约为 null。逐代记录“职业=无（null）”。缺口见 `docs/M5_PLAYTEST.md` 第 7–8 节。 |
+| M5-AC-11 | 通过 | harness 每代 `start_training`（体术，1 月完成，XP 增加，事件记录）；`smoke:m5` 步骤 2–3 移动训练与忙碌禁用原因；浏览器截图 `*-02-campaign-training-*`。 |
+| M5-AC-12 | 通过 | harness 每代 `start_free_travel` 至河畔渡口并到达；`smoke:m5` 步骤 4；浏览器截图 `*-03-campaign-travel-*`。 |
+| M5-AC-13 | 通过（staged 发行方披露） | harness 每代两份合约：完成+结算（1 货币，托管→接收方）与接受后受控死亡失败 `recipient_death`+结算；真实 `create_contract` 后发行方归属 staged 到 NPC（记录 `stagedIssuer`）；`smoke:m5` 步骤 8–9 通过正常 UI 导入 staged 合约并接受；公共命令面无 NPC 发行方创建。 |
+| M5-AC-14 | 通过（M5 路径）；M4 浏览器 smoke 回归未验证 | `smoke:m5` 步骤 6 战斗（8 事件、伤势、生命值）；harness 每代 `start_combat` 切磋（轮次/结果/伤势/健康前后）；M4 引擎/单元/集成回归在全量 Vitest 通过；`smoke:m4` 因 macOS 键盘选择失败未完成（见 M5-T-15），不改变 M4 已接受边界。 |
+| M5-AC-15 | 通过 | harness 每代 `avoid_conflict`（记录对手/省份事件）；`smoke:m5` 步骤 5 避免冲突按钮与事件；战斗禁用/可用原因在 UI 测试与 smoke 断言；截图 `*-05-avoid-conflict` / `*-04-campaign-avoid-conflict-*`。 |
+| M5-AC-16 | 通过 | 教学完成后关系边（信任 50/义务 25、爱意 25 等）在 harness 逐代记录前后变化，`smoke:m5` 步骤 7 断言角色面板关系/导师；M2 教育回归通过。 |
+| M5-AC-17 | 通过 | harness 每代教师教学完成：`completedTeachings`、`mentorLinks`（teacherOf）与关系值；`smoke:m5` 步骤 7 自然教学到完成。教学记忆由全量 Vitest 的 M2 教育回归覆盖（战役快照未单列 `state.memories`，见报告第 7 节）。 |
+| M5-AC-18 | 通过 | 标准种子真实推进月份至自然死亡（年龄/死亡原因记录）；默认 `lifespanScaleBp=10000` 冻结 M2 回归 3 条 + 属性通过；缩短仅在 `m5-short-1` 经沙盒设置 2500。 |
+| M5-AC-19 | 通过 | 每代受控死亡触发 `controlled_character_changed`（reason=succession），继承人为真实 `create_birth` 子女，按冻结 M2 排序（descendant tier 0）；记录继承人 ID/姓名/继承时年龄；每种子链至第 4 位受控角色。 |
+| M5-AC-20 | 通过 | 每种子三代受控角色 ID/姓名不同（第1席位持有者 → 凌风 → 何夕，随后严霜）；继承 1→2、2→3 及 3→4 均发生并记录。 |
+| M5-AC-21 | 通过 | `docs/M5_PLAYTEST.md` 第 4 节跨三种子差异表（寿命、死亡、领导权、合约、战斗/避免、关系/教学、继承路径、检查点哈希）与 `campaign-comparison-summary.json`。 |
+| M5-AC-22 | 通过 | `m5-short-1` 仅通过真实 `set_sandbox_settings` 将 `lifespanScaleBp` 10000→2500（批准来源 D25 + M5-11 沙盒契约）；默认规则回归输出 `m5-default-lifespan-regression.log`（19/19，含 3 条默认等价回归）；标准规则未修改。 |
+| M5-AC-23 | 通过 | `smoke:m5` 观察到第一忍者集团 第1席位持有者→凌风（继任）与青岚一族空缺/继任（第 15–16 月）；三个标准种子 harness 各记录多次 `clan_leader_changed`（含受控家族继任与 NPC 家族变化）；无建村。 |
+| M5-AC-24 | 通过 | `smoke:m5` 步骤 10–11 完整档案历史浏览/分页/筛选/人物传记与计数核对；额外截图覆盖 m5-campaign-2/3 与 m5-short-1 历史视图；明确区分客观历史（当前 M5 无感知历史实现，UI 有说明）。 |
+| M5-AC-25 | 通过 | `smoke:m5` 步骤 12 沙盒 10000→2500 非标准标注/审计事件；保存/重开/导出导入后保持；`m5-short-1` 浏览器截图显示 2500 非标准；标准默认 10000 视图截图；默认等规则回归通过。 |
+| M5-AC-26 | 通过（自动化视口） | 桌面 1280×900 与 390×844 布局/无溢出/焦点可见/44px 目标在 `smoke:m5` 与额外截图脚本中验证；死亡暂停/继承/恢复按钮测试；取消推进在真实服务 fake-DOM 测试与 M2 浏览器回归中验证，M5 真实浏览器未点击取消（见报告第 7 节）。 |
+| M5-AC-27 | 通过 | 本卡 diff 仅 `artifacts/m5-playtest-2026-12-15/**`（新）、`docs/M5_PLAYTEST.md`（新）、`STATUS.md`、`CHANGELOG.md`、`docs/M5_TEST_PLAN.md`（结果补记）；无 `src/tests/tools/package.json/DECISIONS/ROADMAP/TESTING/M4_TEST_PLAN` 或既有工件修改；`docs:check` 32 条决定通过；全量 M0–M4 回归在 Vitest 中通过（M4 浏览器 smoke 例外见 M5-T-15）。 |
+
+### 测试矩阵记录（`M5-T-01`–`M5-T-23`）
+
+| ID | 记录状态（2026-12-15） |
+|---|---|
+| M5-T-01 | **未通过/阻塞**：`docs:check`、`typecheck`、`lint`、`test`（95 文件/1130 测试）、`build`（已知 chunk 警告）、`smoke:headless` 通过；`smoke:m4` 在 macOS Chromium 键盘选择失败（冻结 `tools/m4-browser-smoke.mts`，Brave/Chrome for Testing、headless/headed 均复现）；完整 `npm run check` 未通过。日志 `m5-full-check.log`、`m5-smoke-m4-failure-chrome-for-testing.log`。 |
+| M5-T-02 | 通过：最终 `npm run docs:check` 通过（37 个 Markdown 文件 / 32 条决定 / 本地链接 / README 脚本）；日志 `m5-docs-check-final.log`。 |
+| M5-T-03 | 通过：全量 Vitest 95 文件 / 1130 测试通过（含 M5 单元/属性/契约/沙盒/内容/行为/领导权测试与 M0–M4 回归）；`m5-default-lifespan-regression.log`（19/19）；`m5-full-check.log`。 |
+| M5-T-04 | 通过（引擎/集成）：全量 Vitest 含 `tests/integration/m5Engine.test.ts`、`m5Determinism.test.ts` 与 M2/M3/M4 集成回归；三代 harness 记录训练/旅行/合约/教学/战斗/避免/继承跨模块链路与状态哈希。 |
+| M5-T-05 | 通过：全量 Vitest 含 `tests/integration/determinism.test.ts`、`m2Determinism.test.ts`、`m5Determinism.test.ts`（相同版本/内容/种子命令 canonical hash；M5 确定性）；`smoke:browser` 双上下文确定性 PASS；harness 记录起点/检查点 canonical hash（`campaign-*.json`）。 |
+| M5-T-06 | 通过：全量 Vitest 含 fast-check 属性测试（`m5Actions`、`m5ClanLeadership`、`m5Sandbox`、`m5SharedContract`、`m5Types`、`m5Budget`、`m5Content`、`m5State`、`m5Archive/Migration/Store` 等生成的唯一 ID/无环/所有权/守恒/引用/容量/历史属性）；日志 `m5-full-check.log`。 |
+| M5-T-07 | 通过（既有回归 + 原因可读）：全量 Vitest 含 `m1Simulation` NPC 回归与 M5 UI 禁用原因/拒绝码测试；`smoke:m5` 断言忙碌训练/不可接受合约的禁用原因与事件流。M5 未新增独立 NPC 信念/目标多样性测试文件（复用既有 NPC 行为与 M5 动作/拒绝码覆盖）。 |
+| M5-T-08 | 通过（引擎/单元/集成）：全量 Vitest 含 M4 combat 回归、`m5Engine` 战斗/俘获/避免测试；harness 三代 `start_combat` 切磋结果/伤势/健康；M4 浏览器 smoke 未完成（见 M5-T-15），M5 浏览器战斗由 `smoke:m5` 步骤 6 覆盖。 |
+| M5-T-09 | 通过（缺失 mod 不适用）：全量 Vitest `tests/persistence` 15 文件 / 214 测试通过（M5 archive/migration/store 与 M4 回归）；`smoke:m5` 保存/刷新/重开与导出/全新分区导入/重开通过；缺失 mod 负载器属 M8/M9 延期，记为不适用（非通过）。 |
+| M5-T-10 | 通过（自动化 Chromium，headless）：`smoke:m5` 桌面/390×844 无水平溢出、关键控件视口内、`:focus-visible`、时间推进死亡暂停/继承人恢复、0 页面错误；`smoke:browser` M0–M3 回归；取消推进在 M5 fake-DOM 测试与 M2 浏览器回归中验证，M5 浏览器未点击取消；缓存离线/non-Chromium/屏幕阅读器未验证；38 张额外截图 0 错误。 |
+| M5-T-11 | 通过：`npm run smoke:m5` exit 0，6:26，16/16 步，466/466 断言，0 失败，0 `pageErrors`；worldId `world_be595bbdd948` 月 16 revision 25；32 张桌面/390×844 截图；Chrome for Testing 159 via `CHROME_PATH`（headless）；staged 条件披露；日志 `m5-smoke-m5.log`。 |
+| M5-T-12 | 通过：`npm run build` 146 模块；已知非阻塞 chunk 警告 `index-T8Jo0vXT.js` 927.53 kB（gzip 242.96 kB）>500 kB 已记录；类型检查无诊断。 |
+| M5-T-13 | 通过：`npm run smoke:headless` 四项 PASS（确定性与哈希、归档往返 4,222 B rev 24、保存/读取、恢复隔离/重装），`M0 headless smoke PASS`。 |
+| M5-T-14 | 通过：额外运行 `npm run smoke:browser`（M0–M3 浏览器回归）exit 0，19.8 s，`M2 browser smoke PASS`（正常入口、保存/导入、多标签锁只读、键盘、死亡暂停/继续、取消推进、双上下文确定性）；日志 `m5-smoke-browser-regression.log`。 |
+| M5-T-15 | **未验证/阻塞**：`npm run smoke:m4` 在 `chooseByKeyboard`（`m4-mode: hostile`）失败，Brave/Chrome for Testing、headless/headed 均复现；根因 macOS Chromium 对 `<select>` 方向键输入不改变值（冻结 `tools/m4-browser-smoke.mts`）。M4 引擎/单元/集成回归在全量 Vitest 通过；M4 已接受边界（自然 fresh-world 3v3、1,169/1,200 包络）未被重新声明为已证明。日志 `m5-full-check.log`、`m5-smoke-m4-failure-chrome-for-testing.log`。 |
+| M5-T-16 | **失败（exit 1）**：`npm run report:m5:longrun -- --seeds m5-campaign-1,m5-campaign-2,m5-campaign-3 --months 1800 --output artifacts/m5-playtest-2026-12-15/m5-longrun-150y.json` 墙钟 11358.4 s；3 个种子均完成 1800/1800 月推进（`commandErrors=0`），但在月末最终完整历史校验（`validateM5LongRunArchive`→`validateM5HistoryAgainstState`，约 30.5–30.8 万事件）各抛出 1 个 `archive_validation` invariant error：`Maximum call stack size exceeded`；`status=error`、`completed=0`。分布/检查点/tick 数据已写入 `m5-longrun-150y.json` 与日志，但**不得计为通过**；缺陷位于长跑工具/完整历史校验层（超出本卡冻结范围），已作为阻塞项上报。 |
+| M5-T-17 | 通过（数值高于暂定目标）：`npm run baseline:m5 -- --output .../m5-performance-baseline.json` exit 0，72.36 s；生成 p50 58.27 ms；36 tick 样本 p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms / max 1700.27 ms；128 在世高负载 p50 1279.39 ms / p95 1723.31 ms；heap/RSS 峰值、state/events/portable 字节、Node v26.12.1/darwin arm64/Apple M4 x10 均记录；`invariantFailures=0`。月 tick 超出 200 ms 暂定目标，作为性能发现上报。 |
+| M5-T-18 | 未验证（人工/总监待定）：已产出 `docs/M5_PLAYTEST.md` 自动化证据与步骤预期/实际、截图与未覆盖项；人工战役证据与总监反馈尚未发生，不声称通过。 |
+| M5-T-19 | 通过（自动化引擎 harness；浏览器截图覆盖第 1 代）：三个固定种子各 3 代、逐代字段（角色/出生死亡/职业/血脉/技术/关系/导师学生/合约/战斗/避免/旅行/领导权/继承/检查点/未覆盖）写入 `campaign-<seed>.json` 与 `.md`；受控链含每代继承至下一位不同角色；`docs/M5_PLAYTEST.md` 第 4 节差异表。 |
+| M5-T-20 | 通过：`m5-short-1` 经真实 `set_sandbox_settings` 使用 `lifespanScaleBp=2500`（标准 10000）；`npx vitest run tests/unit/m5Sandbox.test.ts --maxWorkers=1 --reporter=verbose` 19/19 通过（含 3 条默认规则回归）；缩短场景记录见 `campaign-m5-short-1.json` 与报告第 5 节。 |
+| M5-T-21 | 通过：`smoke:m5` 步骤 10–12（历史浏览/筛选/分页/传记、沙盒 10000→2500、非标准标注、持久化、重开与导入后一致、桌面+390×844 无溢出）；额外截图覆盖 m5-campaign-2/3 历史与标准沙盒、m5-short-1 非标准 2500 沙盒与历史；历史 752/753/81 条、不可用 0 条。 |
+| M5-T-22 | 通过：内容测试（`tests/unit/m5Content.test.ts` 等）在全量 Vitest 中通过；72 在世具名角色（D32 计数）/4 家族/6 定居点/4 血脉/15 技术/4 职业；ID 唯一、引用有效、负例原子拒绝；`smoke:m5` 与浏览器截图显示相同计数；manifest/hash 测试固定。 |
+| M5-T-23 | 通过：`smoke:m5` 观察到第一忍者集团 第1席位持有者→凌风（继任）与青岚一族变化（第 15–16 月）；三个标准种子各记录多条 `clan_leader_changed`（含受控家族继任与 NPC 家族继任/空缺）与月份/旧新首领；不要求建村。 |
+
+### 持久化记录（`M5-P-01`–`M5-P-10`）
+
+| ID | 记录 | 证据/说明 |
+|---|---|---|
+| M5-P-01 | 通过（自动化） | `smoke:m5` 步骤 3/14 保存→刷新→重开保持摘要/面板/健康/合约/关系/家族/沙盒/档案/事件流各项；harness 第 1 代真实 `M5EngineService`+IndexedDB 保存/读取/重开保持 11 项（含 canonical hash）。 |
+| M5-P-02 | 通过（测试） | 全量 Vitest `tests/persistence/m5Store.test.ts` 覆盖检查点/隔离（quarantine）恢复、不覆盖损坏源、无部分提交 revision；日志 `m5-full-check.log`。 |
+| M5-P-03 | 通过（测试） | 全量 Vitest `tests/persistence/m5Archive.test.ts`/`m5Store.test.ts` 覆盖 checksum 不符、截断 JSON、版本不符、非法引用等原子拒绝且不写现有存档。 |
+| M5-P-04 | 通过（测试） | 持久化测试覆盖 8,388,608 B 接受与 8,388,609 B 拒绝（`EXPORT_TOO_LARGE`/等价）、无部分输出；战役后期完整历史超过 8 MiB 时按设计不可便携导出（未在浏览器执行后期导出，报告第 7 节说明）。 |
+| M5-P-05 | 通过（测试） | 全量 Vitest `tests/persistence/m5Migration.test.ts`/`m5Store.test.ts` 覆盖 M4→M5、M3→M5、M2→M5、M1→M5、M0→M5 链、源字节/历史/身份保留、幂等与源变化冲突且不写入、冻结读取器继续拒绝新格式；日志 `m5-full-check.log`。 |
+| M5-P-06 | 通过（自动化） | `smoke:m5` 步骤 15 导出（2,161,244 B）→全新存储分区导入→重开一致；harness 第 1 代导出（字节与 sha256 记录）→全新 fake IndexedDB 存储导入→重开 11 项对照一致。 |
+| M5-P-07 | 部分未验证/缺口 | 多世界隔离由持久化/服务测试与往返覆盖；分支/fork 属 M8（不适用）。M5 视图/服务未接入既有 `worldLock`/Web Locks：同一世界第二标签页只读/拒绝写入/导入在 M5 未实现，未验证（M2/M3 既有入口在 `smoke:browser` 通过）。报告第 7–8 节上报。 |
+| M5-P-08 | 通过（测试） | 全量 Vitest 覆盖 M5 严格验证、计数器/预算/事件 ID/格式边界/容量由完整历史重建比对，以及冻结 M2/M3/M4 读取器拒绝 schema 7 / v5；第 1 代与逐代结束 `validateM5HistoryAgainstState` 通过（`campaign-*.json`）。 |
+| M5-P-09 | 不适用（原因） | 缺失 mod 在当前 M5 不适用：mod 加载器/声明式规则属 M8/M9 延期范围，不计为通过。 |
+| M5-P-10 | 通过 | `smoke:m5` 步骤 12 沙盒 10000→2500、刷新/导入后保持；harness 往返含 `sandbox` 对照（`m5-short-1` 为 2500）；默认规则回归 19/19 通过（日志 `m5-default-lifespan-regression.log`）。 |
+
+### 本卡阻塞上报（未声称完成）
+
+- `M5-T-01` / `M5-T-15`：完整 `npm run check` 在 macOS 上失败于冻结的 `tools/m4-browser-smoke.mts` 键盘选择（`Keyboard selection failed for m4-mode: hostile`）；需要授权修复工具或明确接受该环境未验证缺口。
+- `M5-AC-10`：玩家起始职业选择/获得未实现（受控角色为冻结 M3 持有者 `professionId=null`，无命令/UI）；需要契约/实现卡或总监接受缺口。
+- `M5-P-07`：M5 同世界第二标签页只读/单写锁未接入既有 `worldLock`；需要实现卡或总监接受缺口。

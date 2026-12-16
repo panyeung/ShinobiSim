@@ -1,5 +1,12 @@
 # Changelog
 
+## M5 实现与验收证据（2026-12-15，自动化；总监验收待定）
+
+- M5 里程碑实现已位于证据基线提交 `1a78696`：冻结 M5 共享契约（schema 7 / engine 0.7.0 / event format 5 / durable format 4 / 18 类命令 / 13 预算类 / 512 记录、128 在世）、生产内容包 `shinobi-m5@1.0.0`（72 名在世具名角色、4 家族、4 血脉、15 技术、4 初始职业，保留 6 定居点/8 省）、沙盒寿命缩放与审计设置（`lifespanScaleBp` 1000–10000）、家族领导权继任/空缺与受控继承、M5 行动（训练/旅行/避免冲突/教学）、M5 engine + 归档/迁移/存储 + worker + 正常入口 UI（玩家循环、家族领导权、沙盒设置、历史视图/传记、响应式布局）、性能基线/150 年长跑工具与 `smoke:m5` 浏览器 smoke。
+- M5-90 验收证据新增 `docs/M5_PLAYTEST.md` 与 `artifacts/m5-playtest-2026-12-15/`：真实引擎三代战役 harness（`campaign-m5-campaign-1/2/3.json/.md`、`campaign-m5-short-1.json/.md`、`campaign-comparison-summary.json`）、真实 Chromium 浏览器 smoke 与额外跨种子截图（70 张桌面/390×844 PNG）、`smoke:m5`/`smoke:browser`/`baseline:m5`/`report:m5:longrun`/默认寿命回归日志与 JSON；`docs/M5_TEST_PLAN.md` 填入 23 条测试矩阵记录状态并追加 2026-12-15 验收执行记录（验收标准/测试/持久化逐行结果）；`STATUS.md` 追加同日证据条目。
+- 自动化结果：`npm run smoke:m5` 通过（16/16 步、466/466 断言、0 页面错误，`world_be595bbdd948` 月 16 revision 25）；`smoke:browser` M0–M3 回归通过；`baseline:m5` exit 0（月 tick p50 ≈1.0 s、p95 ≈1.7 s）；标准寿命三个种子各完成 3 代（1388/1622/1656 月，各 3 次继承至第 4 位受控角色，契约完成+死亡失败结算、教学/关系/战斗/避免/旅行记录齐全，最终不变量与完整历史校验通过）；`m5-short-1` 以沙盒 `lifespanScaleBp=2500` 完成 3 代（455 月，3 次继承）并附默认规则回归 19/19。**未通过/缺口**：完整 `npm run check` 在本机失败于冻结的 `smoke:m4` macOS Chromium 键盘选择（其余 docs:check/typecheck/lint/Vitest 95 文件 1130 测试/build/chunk 警告记录/smoke:headless 均通过）；`npm run report:m5:longrun` 三个种子均完成 1800 月且 `commandErrors=0`，但最终完整历史校验抛出 `Maximum call stack size exceeded`（3/3 种子 `status=error`、exit 1），不计为通过；M5-AC-10 职业选择/获得未实现、M5-P-07 M5 多标签单写锁未接入、第 2/3 代战役状态未在浏览器重放。以上作为阻塞项记录在 `docs/M5_PLAYTEST.md` §§7–8 与验收交接，未声称 M5 通过或总监接受。
+- 范围：本卡仅新增证据目录与 `docs/M5_PLAYTEST.md`，并修改 `STATUS.md`、`CHANGELOG.md`、`docs/M5_TEST_PLAN.md`；未改动 `src/**`、`tests/**`、`tools/**`、`package.json`、`DECISIONS.md`、`ROADMAP.md`、`TESTING.md`、`docs/M4_TEST_PLAN.md` 或既有工件（`smoke:m5` 重跑覆盖的既有截图已恢复提交版本）。
+
 ## M4 开发授权与集成试玩更新（2026-12-05–07）
 
 - 新增有界单挑/小队战斗、条件命令、伤势、恢复、俘获和死亡的设计与验收提案。

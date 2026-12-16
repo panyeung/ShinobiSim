@@ -1,0 +1,149 @@
+{
+  "kind": "m5-campaign-browser-shots",
+  "dateHst": "2026-12-15",
+  "browser": {
+    "executablePath": "/Users/panyeung/.hermes/profiles/coder/cache/scratch/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headless": true,
+    "browserBinaryNote": "Google Chrome for Testing 159 installed in coder scratch directory because no system Chrome/Edge exists on this host"
+  },
+  "results": [
+    {
+      "seed": "m5-campaign-2",
+      "worldId": "world_571803f39536",
+      "screenshots": [
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-01-campaign-fresh-world-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-01-campaign-fresh-world-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-02-campaign-training-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-02-campaign-training-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-03-campaign-travel-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-03-campaign-travel-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-04-campaign-avoid-conflict-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-04-campaign-avoid-conflict-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-05-campaign-combat-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-05-campaign-combat-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-06-campaign-save-reload-reopen-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-06-campaign-save-reload-reopen-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-07-campaign-history-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-07-campaign-history-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-08-campaign-sandbox-standard-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_571803f39536-08-campaign-sandbox-standard-mobile-390x844.png"
+      ],
+      "observed": {
+        "initialMonth": "第 0 月",
+        "initialRevision": "0",
+        "actorName": "第1席位持有者",
+        "contentCounts": {
+          "npcs": "在世具名角色：72",
+          "clans": "家族：4",
+          "settlements": "定居点：6",
+          "bloodlines": "血脉：4",
+          "techniques": "技术：15",
+          "professions": "初始职业：4"
+        },
+        "trainingActivity": "训练 体术剩余 1/1 个月，进度 0",
+        "afterTrainingCharacter": "姓名第1席位持有者控制状态受控角色年龄22 岁 1 个月出生月份第 -264 月职业无血脉无所属家族第一忍者集团家族首领第1席位持有者所在省份隐叶村职位第1职位生命值1000精力1000伤势无伤势俘虏状态未被俘技能幻术：0 点忍术：0 点体术：92 点技术与掌握崩拳（体术）：掌握 92铁山靠（体术）：掌握 92碎步冲撞（体术）：掌握 92旋身击（体术）：掌握 92沉肩撞（体术）：掌握 92直劈掌（体术）：掌握 92缠丝手（体术）：掌握 92贯力推（体术）：掌握 92回旋踢（体术）：掌握 92震地踏（体术）：掌握 92风刃击（忍术）：掌握 0水弹冲（忍术）：掌握 0幻影束缚（幻术）：掌握 0心脉压制（幻术）：掌握 0终势爆裂（忍术）：掌握 0当前活动空闲目标进行中 · 提升技能 忍术（进度 0/240）进行中 · 提升技能 体术（进度 92/240）进行中 · 提升技能 幻术（进度 0/240）关系暂无关系记录。师徒关系暂无师徒关系。暂无已完成教学。继承与控制继承资格：受控角色担任首领的家族：第一忍者集团生物学父母：无社会父母：无暂无可继承的子女。",
+        "afterTravelCharacter": "姓名第1席位持有者控制状态受控角色年龄22 岁 3 个月出生月份第 -264 月职业无血脉无所属家族第一忍者集团家族首领第1席位持有者所在省份河畔渡口职位第1职位生命值1000精力1000伤势无伤势俘虏状态未被俘技能幻术：0 点忍术：0 点体术：92 点技术与掌握崩拳（体术）：掌握 92铁山靠（体术）：掌握 92碎步冲撞（体术）：掌握 92旋身击（体术）：掌握 92沉肩撞（体术）：掌握 92直劈掌（体术）：掌握 92缠丝手（体术）：掌握 92贯力推（体术）：掌握 92回旋踢（体术）：掌握 92震地踏（体术）：掌握 92风刃击（忍术）：掌握 0水弹冲（忍术）：掌握 0幻影束缚（幻术）：掌握 0心脉压制（幻术）：掌握 0终势爆裂（忍术）：掌握 0当前活动空闲目标进行中 · 提升技能 忍术（进度 0/240）进行中 · 提升技能 体术（进度 92/240）进行中 · 提升技能 幻术（进度 0/240）已完成 · 前往 河畔渡口（进度 1）进行中 · 前往 训练场（进度 0）关系暂无关系记录。师徒关系暂无师徒关系。暂无已完成教学。继承与控制继承资格：受控角色担任首领的家族：第一忍者集团生物学父母：无社会父母：无暂无可继承的子女。",
+        "avoidStatus": "成功：已避免与 卫青 的冲突。",
+        "combatStatus": "成功：已提交战斗结算（8 条事件）。",
+        "combatEvents": "#752 · 第 4 月 · 战斗结束 · 战斗结果：目标达成#751 · 第 4 月 · 战斗受伤 · 第1席位持有者 受伤（躯干）#749 · 第 4 月 · 回合结算#748 · 第 4 月 · 回合结算#747 · 第 4 月 · 回合结算#746 · 第 4 月 · 回合结算#745 · 第 4 月 · 战斗开始#535 · 第 3 月 · 避免冲突 · 第1席位持有者 避免了与 卫青 的冲突（河畔渡口）#386 · 第 3 月 · 目标周期完成#385 · 第 3 月 · 活动完成#384 · 第 3 月 · 行程抵达 · 第1席位持有者 抵达 河畔渡口#233 · 第 1 月 · 自由旅行开始 · 第1席位持有者 开始前往 河畔渡口 的旅行#84 · 第 1 月 · 活动完成#83 · 第 1 月 · 技能进展#81 · 第 0 月 · 训练开始 · 第1席位持有者 开始训练 体术#44 · 第 0 月 · 角色初始化#8 · 第 0 月 · 世界升级 · 来源世界 world_035e13762f92 已迁移#7 · 第 0 月 · 世界升级 · 来源世界 world_5e7ae99a2206 已迁移",
+        "saveReloadReopen": {
+          "month": "第 4 月",
+          "revision": "8"
+        },
+        "historyMeta": "档案保留：共 752 条 · 起点序号 #1 · 末尾序号 #752 · 滚动窗口 752 条 · 不可用 0 条",
+        "historyRows": 12,
+        "sandboxCurrent": "当前 lifespanScaleBp：10000 基点（标准）",
+        "sandboxTag": "（标准）",
+        "finalMonth": "第 4 月",
+        "finalRevision": "8"
+      },
+      "errors": []
+    },
+    {
+      "seed": "m5-campaign-3",
+      "worldId": "world_2a2917986756",
+      "screenshots": [
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-01-campaign-fresh-world-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-01-campaign-fresh-world-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-02-campaign-training-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-02-campaign-training-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-03-campaign-travel-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-03-campaign-travel-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-04-campaign-avoid-conflict-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-04-campaign-avoid-conflict-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-05-campaign-combat-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-05-campaign-combat-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-06-campaign-save-reload-reopen-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-06-campaign-save-reload-reopen-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-07-campaign-history-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-07-campaign-history-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-08-campaign-sandbox-standard-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_2a2917986756-08-campaign-sandbox-standard-mobile-390x844.png"
+      ],
+      "observed": {
+        "initialMonth": "第 0 月",
+        "initialRevision": "0",
+        "actorName": "第1席位持有者",
+        "contentCounts": {
+          "npcs": "在世具名角色：72",
+          "clans": "家族：4",
+          "settlements": "定居点：6",
+          "bloodlines": "血脉：4",
+          "techniques": "技术：15",
+          "professions": "初始职业：4"
+        },
+        "trainingActivity": "训练 体术剩余 1/1 个月，进度 0",
+        "afterTrainingCharacter": "姓名第1席位持有者控制状态受控角色年龄22 岁 1 个月出生月份第 -264 月职业无血脉无所属家族第一忍者集团家族首领第1席位持有者所在省份隐叶村职位第1职位生命值1000精力1000伤势无伤势俘虏状态未被俘技能幻术：0 点忍术：0 点体术：109 点技术与掌握崩拳（体术）：掌握 109铁山靠（体术）：掌握 109碎步冲撞（体术）：掌握 109旋身击（体术）：掌握 109沉肩撞（体术）：掌握 109直劈掌（体术）：掌握 109缠丝手（体术）：掌握 109贯力推（体术）：掌握 109回旋踢（体术）：掌握 109震地踏（体术）：掌握 109风刃击（忍术）：掌握 0水弹冲（忍术）：掌握 0幻影束缚（幻术）：掌握 0心脉压制（幻术）：掌握 0终势爆裂（忍术）：掌握 0当前活动空闲目标进行中 · 提升技能 忍术（进度 0/240）进行中 · 提升技能 体术（进度 109/240）进行中 · 提升技能 幻术（进度 0/240）关系暂无关系记录。师徒关系暂无师徒关系。暂无已完成教学。继承与控制继承资格：受控角色担任首领的家族：第一忍者集团生物学父母：无社会父母：无暂无可继承的子女。",
+        "afterTravelCharacter": "姓名第1席位持有者控制状态受控角色年龄22 岁 3 个月出生月份第 -264 月职业无血脉无所属家族第一忍者集团家族首领第1席位持有者所在省份河畔渡口职位第1职位生命值1000精力1000伤势无伤势俘虏状态未被俘技能幻术：0 点忍术：0 点体术：109 点技术与掌握崩拳（体术）：掌握 109铁山靠（体术）：掌握 109碎步冲撞（体术）：掌握 109旋身击（体术）：掌握 109沉肩撞（体术）：掌握 109直劈掌（体术）：掌握 109缠丝手（体术）：掌握 109贯力推（体术）：掌握 109回旋踢（体术）：掌握 109震地踏（体术）：掌握 109风刃击（忍术）：掌握 0水弹冲（忍术）：掌握 0幻影束缚（幻术）：掌握 0心脉压制（幻术）：掌握 0终势爆裂（忍术）：掌握 0当前活动空闲目标进行中 · 提升技能 忍术（进度 0/240）进行中 · 提升技能 体术（进度 109/240）进行中 · 提升技能 幻术（进度 0/240）已完成 · 前往 河畔渡口（进度 1）进行中 · 前往 训练场（进度 0）关系暂无关系记录。师徒关系暂无师徒关系。暂无已完成教学。继承与控制继承资格：受控角色担任首领的家族：第一忍者集团生物学父母：无社会父母：无暂无可继承的子女。",
+        "avoidStatus": "成功：已避免与 秦岚 的冲突。",
+        "combatStatus": "成功：已提交战斗结算（8 条事件）。",
+        "combatEvents": "#753 · 第 4 月 · 战斗结束 · 战斗结果：目标达成#752 · 第 4 月 · 战斗受伤 · 第1席位持有者 受伤（躯干）#750 · 第 4 月 · 回合结算#749 · 第 4 月 · 回合结算#748 · 第 4 月 · 回合结算#747 · 第 4 月 · 回合结算#746 · 第 4 月 · 战斗开始#535 · 第 3 月 · 避免冲突 · 第1席位持有者 避免了与 秦岚 的冲突（河畔渡口）#386 · 第 3 月 · 目标周期完成#385 · 第 3 月 · 活动完成#384 · 第 3 月 · 行程抵达 · 第1席位持有者 抵达 河畔渡口#233 · 第 1 月 · 自由旅行开始 · 第1席位持有者 开始前往 河畔渡口 的旅行#84 · 第 1 月 · 活动完成#83 · 第 1 月 · 技能进展#81 · 第 0 月 · 训练开始 · 第1席位持有者 开始训练 体术#39 · 第 0 月 · 角色初始化#8 · 第 0 月 · 世界升级 · 来源世界 world_b4bf1799a4f5 已迁移#7 · 第 0 月 · 世界升级 · 来源世界 world_6a25f302257d 已迁移",
+        "saveReloadReopen": {
+          "month": "第 4 月",
+          "revision": "8"
+        },
+        "historyMeta": "档案保留：共 753 条 · 起点序号 #1 · 末尾序号 #753 · 滚动窗口 753 条 · 不可用 0 条",
+        "historyRows": 13,
+        "sandboxCurrent": "当前 lifespanScaleBp：10000 基点（标准）",
+        "sandboxTag": "（标准）",
+        "finalMonth": "第 4 月",
+        "finalRevision": "8"
+      },
+      "errors": []
+    },
+    {
+      "seed": "m5-short-1",
+      "worldId": "world_8efec3a50872",
+      "screenshots": [
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-01-campaign-fresh-world-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-01-campaign-fresh-world-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-02-campaign-sandbox-2500-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-02-campaign-sandbox-2500-mobile-390x844.png",
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-03-campaign-history-desktop.png",
+        "artifacts/m5-playtest-2026-12-15/world_8efec3a50872-03-campaign-history-mobile-390x844.png"
+      ],
+      "observed": {
+        "initialMonth": "第 0 月",
+        "initialRevision": "0",
+        "actorName": "第1席位持有者",
+        "contentCounts": {
+          "npcs": "在世具名角色：72",
+          "clans": "家族：4",
+          "settlements": "定居点：6",
+          "bloodlines": "血脉：4",
+          "techniques": "技术：15",
+          "professions": "初始职业：4"
+        },
+        "sandboxCurrent": "当前 lifespanScaleBp：2500 基点（非标准：已改动寿命缩放，标准规则未被改写）",
+        "sandboxTag": "（非标准：已改动寿命缩放，标准规则未被改写）",
+        "sandboxNonStandard": "非标准原因：控制器通过 set_sandbox_settings 调整了寿命阈值缩放，标准规则未被改写。",
+        "sandboxChange": "第 0 月 · 第1席位持有者：10000 → 2500记录原因：非标准寿命缩放设置变更。",
+        "historyMeta": "档案保留：共 81 条 · 起点序号 #1 · 末尾序号 #81 · 滚动窗口 81 条 · 不可用 0 条",
+        "historyRows": 1,
+        "finalMonth": "第 0 月",
+        "finalRevision": "1"
+      },
+      "errors": []
+    }
+  ]
+}

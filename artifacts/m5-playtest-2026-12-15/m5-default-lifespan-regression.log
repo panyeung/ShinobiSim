@@ -1,0 +1,34 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/m5Sandbox.test.ts --maxWorkers=1 --reporter=verbose
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_c7eecd41
+
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox lifespan rule: frozen M2 default regression > keeps the frozen M2 mortalityBands baseline content unchanged 2ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox lifespan rule: frozen M2 default regression > matches frozen M2 mortalityHazardBP for every age 0..1500 at lifespanScaleBp 10000 10ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox lifespan rule: frozen M2 default regression > pins the approved M2 band boundaries at the default scale 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox settings defaults and validation > returns the frozen default settings as a fresh object 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox settings defaults and validation > accepts the inclusive bounds 1000 and 10000 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox settings defaults and validation > rejects 999 and 10001 with SANDBOX_SETTING_OUT_OF_RANGE 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox settings defaults and validation > never throws on malformed user input and returns INVALID_COMMAND 1ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 mortality band scaling > scales the approved M2 thresholds by floor at shortened-scenario scale 2500 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 mortality band scaling > keeps hazardBP values and the open-ended band unchanged at minimum scale 1000 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > accepts 1000, emits one audited event with revision +1, and matches the m5Types contract 4ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > accepts 10000 when the current value differs and records before/after in order 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > rejects 999 and 10001 with SANDBOX_SETTING_OUT_OF_RANGE 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > rejects the unchanged value with SANDBOX_SETTING_UNCHANGED 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > rejects non-controller actors with UNAUTHORIZED_ACTOR 0ms
+ ✓ tests/unit/m5Sandbox.test.ts > set_sandbox_settings pure reducer > rejects malformed payloads with INVALID_COMMAND and never throws 1ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox generated properties > property: scaled thresholds are non-increasing as lifespanScaleBp decreases; null stays null 11ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox generated properties > property: scaled thresholds never exceed their original numeric thresholds 2ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox generated properties > property: default settings identity for random age and rules 3ms
+ ✓ tests/unit/m5Sandbox.test.ts > M5 sandbox generated properties > property: scaled hazard equals the manual walk over scaled thresholds for random settings 2ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  16:43:02
+   Duration  247ms (import 52%, tests 24%, transform 22%, worker 2%)
+
+
+real	0m0.745s
+user	0m0.760s
+sys	0m0.198s
