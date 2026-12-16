@@ -1,9 +1,11 @@
+import * as fc from 'fast-check';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   m5LockAvailability,
   type M5ClientPort,
+  type M5LockPhase,
 } from '../../src/app/m5App';
 import { localizeM5Text } from '../../src/app/localization';
 import { mountM5Playtest } from '../../src/app/m5View';
@@ -288,19 +290,45 @@ function spyClientFor(service: M5EngineService): SpyClient {
   return { client, command, advance, save, importPortable, cancel, exportPortable };
 }
 
-function sharedLockManager(): LockManager {
-  const held = new Set<string>();
+const LOCK_PREFIX = 'shinobi-chronicles:world:';
+
+interface SharedLockTable {
+  managerFor(tab: number): LockManager;
+  holdersOf(worldId: string): readonly number[];
+}
+
+function sharedLockTable(): SharedLockTable {
+  const held = new Map<string, Set<number>>();
   return {
-    request(name, _options, callback) {
-      if (held.has(name)) {
-        return Promise.resolve(callback(null)).then(() => undefined);
-      }
-      held.add(name);
-      return Promise.resolve(callback({ name, mode: 'exclusive' } as Lock)).finally(() => {
-        held.delete(name);
-      });
+    holdersOf(worldId) {
+      return [...(held.get(`${LOCK_PREFIX}${worldId}`) ?? [])];
     },
-  } as LockManager;
+    managerFor(tab) {
+      return {
+        request(name, options, callback) {
+          const owners = held.get(name);
+          if (owners !== undefined && owners.size > 0) {
+            if (options?.ifAvailable !== true) return new Promise<void>(() => {});
+            return Promise.resolve(callback(null)).then(() => undefined);
+          }
+          const next = new Set<number>([tab]);
+          held.set(name, next);
+          return Promise.resolve(callback({ name, mode: 'exclusive' } as Lock)).finally(() => {
+            next.delete(tab);
+            if (next.size === 0) held.delete(name);
+          });
+        },
+      } as LockManager;
+    },
+  };
+}
+
+function sharedLockManager(): LockManager {
+  return sharedLockTable().managerFor(0);
+}
+
+async function drainLockTable(): Promise<void> {
+  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
 }
 
 async function acquireWhenFree(lock: WorldLockPort, worldId: string): Promise<WorldLockState> {
@@ -720,5 +748,93 @@ describe('M5 single-writer world lock', () => {
     expect(await probe.acquire(secondWorld.worldId)).toBe('locked');
     probe.release();
     dispose();
+  });
+
+  it('keeps at most one tab owning a world across generated acquire and release interleavings', async () => {
+    const PROPERTY_SEED = 20261216;
+    const NUM_RUNS = 150;
+    const NON_OWNER_PHASES: readonly M5LockPhase[] = ['locked', 'unavailable', 'pending'];
+    type TabLockOperation = {
+      readonly tab: 0 | 1;
+      readonly kind: 'acquire' | 'release';
+    };
+    const operationArb: fc.Arbitrary<TabLockOperation> = fc.record({
+      tab: fc.constantFrom<0 | 1>(0, 1),
+      kind: fc.constantFrom<'acquire' | 'release'>('acquire', 'release'),
+    });
+    const worldIdArb = fc.stringMatching(/^[a-z0-9-]{1,24}$/);
+    const sequenceArb = fc.array(operationArb, { minLength: 1, maxLength: 8 });
+
+    let runs = 0;
+    let deniedSequences = 0;
+    let handoffSequences = 0;
+    let bothTabsSequences = 0;
+
+    await fc.assert(
+      fc.asyncProperty(worldIdArb, sequenceArb, async (worldId, operations) => {
+        const table = sharedLockTable();
+        const locks = [
+          createWorldLock(table.managerFor(0)),
+          createWorldLock(table.managerFor(1)),
+        ] as const;
+        const lastResult: Array<WorldLockState | null> = [null, null];
+        const attemptingTabs = new Set<number>();
+        let previousOwner: number | null = null;
+        let denied = false;
+        let handoff = false;
+
+        for (const operation of operations) {
+          const lock = locks[operation.tab];
+          if (operation.kind === 'acquire') {
+            attemptingTabs.add(operation.tab);
+            const result = await lock.acquire(worldId);
+            lastResult[operation.tab] = result;
+            if (result === 'owned') {
+              if (previousOwner !== null && previousOwner !== operation.tab) handoff = true;
+              previousOwner = operation.tab;
+            } else {
+              denied = true;
+            }
+          } else {
+            lock.release();
+            lastResult[operation.tab] = null;
+          }
+          await drainLockTable();
+
+          const holders = table.holdersOf(worldId);
+          expect(holders.length).toBeLessThanOrEqual(1);
+          const ownedClients = lastResult.filter((result) => result === 'owned');
+          expect(ownedClients.length).toBeLessThanOrEqual(1);
+
+          for (const tab of [0, 1] as const) {
+            const result = lastResult[tab];
+            if (result === 'owned') {
+              expect(holders).toEqual([tab]);
+            } else if (result === 'locked' || result === 'unavailable') {
+              expect(holders).not.toContain(tab);
+            }
+          }
+
+          expect(m5LockAvailability('owned').enabled).toBe(true);
+          for (const phase of NON_OWNER_PHASES) {
+            const availability = m5LockAvailability(phase);
+            expect(availability.enabled).toBe(false);
+            expect(availability.reason.length).toBeGreaterThan(0);
+            expect(availability.reason).toMatch(/[\u3400-\u9fff]/);
+          }
+        }
+
+        if (denied) deniedSequences += 1;
+        if (handoff) handoffSequences += 1;
+        if (attemptingTabs.size === 2) bothTabsSequences += 1;
+        runs += 1;
+      }),
+      { seed: PROPERTY_SEED, numRuns: NUM_RUNS },
+    );
+
+    expect(runs).toBe(NUM_RUNS);
+    expect(deniedSequences).toBeGreaterThan(0);
+    expect(handoffSequences).toBeGreaterThan(0);
+    expect(bothTabsSequences).toBeGreaterThan(0);
   });
 });
