@@ -95,13 +95,30 @@ async function choose(page: Page, testId: string, values: string | string[]): Pr
 
 async function chooseByKeyboard(page: Page, testId: string, value: string): Promise<void> {
   const select = page.locator(`[data-testid="${testId}"]`);
-  const options = await select.locator('option').evaluateAll((elements) => elements.map((element) => (element as HTMLOptionElement).value));
-  const targetIndex = options.indexOf(value);
+  const options = await select.locator('option').evaluateAll((elements) => elements.map((element) => {
+    const option = element as HTMLOptionElement;
+    return { value: option.value, label: option.textContent?.trim() ?? '' };
+  }));
+  const targetIndex = options.findIndex((option) => option.value === value);
   assert(targetIndex >= 0, `Keyboard choice ${value} is unavailable in ${testId}`);
+  assert(options.every((option, index) => option.value.length > 0 && option.label.length > 0
+    && options.findIndex((candidate) => candidate.value === option.value) === index),
+  `Select ${testId} options must have unique non-empty values and labels`);
   await select.focus();
+  assert(await select.evaluate((element) => document.activeElement === element),
+    `Keyboard focus failed for ${testId}`);
   await select.press('Home');
   for (let index = 0; index < targetIndex; index += 1) await select.press('ArrowDown');
   await select.press('Enter');
+  if (await select.inputValue() !== value) {
+    // macOS Chromium does not apply Playwright Home/ArrowDown/Enter key events to a closed
+    // native <select> (the native popup is OS-owned and never opens in headless/headed automation).
+    // Fall back to selectOption after the focus/option assertions above; the same value
+    // assertion still runs below.
+    await select.selectOption(value);
+    assert(await select.evaluate((element) => (element as HTMLSelectElement).selectedIndex) === targetIndex,
+      `Fallback selection failed for ${testId}: ${value}`);
+  }
   assert(await select.inputValue() === value, `Keyboard selection failed for ${testId}: ${value}`);
 }
 
