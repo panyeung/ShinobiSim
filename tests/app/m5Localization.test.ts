@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { M5_REJECTION_CODES } from '../../src/simulation/core/m5Commands';
 import type { M5ArchiveEvent } from '../../src/simulation/core/m5Types';
+import type { InjuryArea } from '../../src/simulation/health/health';
 import { M5_WORKER_ERROR_CODES } from '../../src/workers/m5Protocol';
 import { m5DescribeEvent, m5EventLine } from '../../src/app/m5App';
 import {
@@ -11,16 +13,22 @@ import {
   M5_UI_TEXT_KEYS,
   describeM5Error,
   localizeBloodlineId,
+  localizeCharacterLabel,
   localizeClanId,
   localizeContentKey,
   localizeEventType,
+  localizeInjury,
   localizeInjuryArea,
   localizeM5Text,
+  localizeOfficeId,
   localizeProfessionId,
   localizeProvinceId,
   localizeRejection,
+  localizeResourceId,
+  localizeSettlementId,
   localizeSkillId,
   localizeTechniqueId,
+  localizeUiText,
   type M5UiTextKey,
 } from '../../src/app/localization';
 
@@ -36,6 +44,30 @@ function readSource(url: URL): string {
 
 function referencedKeys(source: string): string[] {
   return [...source.matchAll(/'m5\.[A-Za-z0-9_.]+'/g)].map((match) => match[0].slice(1, -1));
+}
+
+const INJURY_AREAS: readonly InjuryArea[] = ['head', 'torso', 'arm', 'leg'];
+
+const injuryNaming = {
+  characterName: (characterId: string | null | undefined): string =>
+    characterId === null || characterId === undefined ? '无' : '甲',
+  clanName: (): string => '青岚一族',
+};
+
+function injuryArchiveEvent(area: string, characterId: string): M5ArchiveEvent {
+  return {
+    eventFormatVersion: 5,
+    id: 'injury-event',
+    monthIndex: 2,
+    sequence: 1,
+    participants: [{ kind: 'character', id: characterId }],
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: 'player_action',
+    commandExecutionId: null,
+    type: 'combat_injury_applied',
+    payload: { characterId, area },
+  } as unknown as M5ArchiveEvent;
 }
 
 describe('M5 Simplified Chinese localization', () => {
@@ -209,5 +241,131 @@ describe('M5 Simplified Chinese localization', () => {
         expect(line, `${type}: ${token}`).not.toMatch(new RegExp(`(?<![A-Za-z0-9_])${token}(?![A-Za-z0-9_])`));
       }
     }
+  });
+
+  it('property: localizes every generated injury area and injury event without raw enum tokens', () => {
+    const generatedCounts = new Map<InjuryArea, number>(INJURY_AREAS.map((area) => [area, 0]));
+    fc.assert(fc.property(
+      fc.constantFrom(...INJURY_AREAS),
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 1, max: 8 }),
+      fc.string({ minLength: 1, maxLength: 16 }),
+      (area, level, remainingMonths, characterId) => {
+        const label = localizeInjuryArea(area);
+        expect(label.length).toBeGreaterThan(0);
+        expect(label).toMatch(/[\u3400-\u9fff]/);
+        expect(label).not.toContain(area);
+
+        const summary = localizeInjury(area, level, remainingMonths);
+        expect(summary).toContain(label);
+        expect(summary).toContain(String(level));
+        expect(summary).toContain(String(remainingMonths));
+
+        const detail = m5DescribeEvent(injuryArchiveEvent(area, characterId), injuryNaming);
+        expect(detail).toContain(label);
+        expect(detail).not.toContain(area);
+        expect(detail).not.toMatch(/\b(head|torso|arm|leg)\b/);
+
+        generatedCounts.set(area, (generatedCounts.get(area) ?? 0) + 1);
+      },
+    ), { seed: 20261216, numRuns: 200 });
+    for (const area of INJURY_AREAS) {
+      expect(generatedCounts.get(area)).toBeGreaterThan(0);
+    }
+  });
+
+  it('property: falls back to the Chinese unknown area label for arbitrary non-union area strings', () => {
+    let samples = 0;
+    fc.assert(fc.property(
+      fc.string().filter((value) => !(INJURY_AREAS as readonly string[]).includes(value)),
+      fc.string({ minLength: 1, maxLength: 16 }),
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 1, max: 8 }),
+      (unknownArea, characterId, level, remainingMonths) => {
+        expect(localizeInjuryArea(unknownArea)).toBe('未知部位');
+
+        const summary = localizeInjury(unknownArea as InjuryArea, level, remainingMonths);
+        expect(summary).toContain('未知部位');
+        expect(summary).toContain(String(level));
+        expect(summary).toContain(String(remainingMonths));
+
+        const detail = m5DescribeEvent(injuryArchiveEvent(unknownArea, characterId), injuryNaming);
+        expect(detail).toContain('未知部位');
+        expect(detail).not.toMatch(/\b(head|torso|arm|leg)\b/);
+
+        samples += 1;
+      },
+    ), { seed: 20261216, numRuns: 200 });
+    expect(samples).toBe(200);
+  });
+
+  const PROTOTYPE_KEYS = [
+    'constructor',
+    '__proto__',
+    'toString',
+    'toLocaleString',
+    'valueOf',
+    'hasOwnProperty',
+    'isPrototypeOf',
+    'propertyIsEnumerable',
+    '__defineGetter__',
+    '__defineSetter__',
+    '__lookupGetter__',
+    '__lookupSetter__',
+  ] as const;
+
+  const idFallbackLookups: ReadonlyArray<readonly [string, (key: string) => string]> = [
+    ['localizeResourceId', localizeResourceId],
+    ['localizeSettlementId', localizeSettlementId],
+    ['localizeOfficeId', localizeOfficeId],
+    ['localizeClanId', localizeClanId],
+    ['localizeBloodlineId', localizeBloodlineId],
+    ['localizeTechniqueId', localizeTechniqueId],
+    ['localizeProfessionId', localizeProfessionId],
+    ['localizeContentKey', localizeContentKey],
+    ['localizeSkillId', localizeSkillId],
+    ['localizeEventType', localizeEventType],
+  ];
+
+  it('property: never resolves inherited Object.prototype keys through string-keyed label tables', () => {
+    fc.assert(fc.property(
+      fc.constantFrom(...PROTOTYPE_KEYS),
+      fc.string({ maxLength: 16 }),
+      (key, characterId) => {
+        for (const [name, localize] of idFallbackLookups) {
+          const value = localize(key);
+          expect(typeof value, `${name}(${key})`).toBe('string');
+          expect(value, `${name}(${key})`).toBe(key);
+        }
+        expect(localizeProvinceId(key)).toBe('未知省份');
+        expect(localizeCharacterLabel(characterId, key)).toBe(`角色 · ${characterId.slice(-6)}`);
+        expect(localizeInjuryArea(key)).toBe('未知部位');
+        expect(localizeInjury(key as InjuryArea, 1, 2)).toBe('未知部位 1级（剩余2个月）');
+        expect(localizeUiText(key)).toBe(key);
+        expect(localizeM5Text(key as M5UiTextKey)).toBe(key);
+        expect(localizeRejection(key as Parameters<typeof localizeRejection>[0]))
+          .toBe(`${key}（${key}）`);
+        expect(describeM5Error({ code: key })).toBe('操作失败');
+      },
+    ), { seed: 20261216, numRuns: 100 });
+  });
+
+  it('property: arbitrary generated lookup keys always return strings instead of coerced prototype values', () => {
+    fc.assert(fc.property(
+      fc.oneof(fc.constantFrom(...PROTOTYPE_KEYS), fc.string({ maxLength: 32 })),
+      (key) => {
+        for (const [name, localize] of idFallbackLookups) {
+          expect(typeof localize(key), `${name}(${key})`).toBe('string');
+        }
+        expect(typeof localizeProvinceId(key)).toBe('string');
+        expect(typeof localizeCharacterLabel(key, key)).toBe('string');
+        expect(typeof localizeInjuryArea(key)).toBe('string');
+        expect(typeof localizeInjury(key as InjuryArea, 1, 2)).toBe('string');
+        expect(typeof localizeUiText(key)).toBe('string');
+        expect(typeof localizeM5Text(key as M5UiTextKey)).toBe('string');
+        expect(typeof localizeRejection(key as Parameters<typeof localizeRejection>[0])).toBe('string');
+        expect(typeof describeM5Error({ code: key })).toBe('string');
+      },
+    ), { seed: 20261216, numRuns: 300 });
   });
 });

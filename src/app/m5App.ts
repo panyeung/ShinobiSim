@@ -93,6 +93,31 @@ export function m5LockAvailability(lockState: M5LockPhase): M5Availability {
   return blocked('m5.lock.reasonPending');
 }
 
+export interface M5ActionGateInput {
+  readonly availability: M5Availability;
+  readonly lockState: M5LockPhase;
+  readonly busy: boolean;
+  readonly advancing: boolean;
+  readonly refreshing: boolean;
+}
+
+export function m5ActionGate(input: M5ActionGateInput): M5Availability {
+  const lockAvailability = m5LockAvailability(input.lockState);
+  if (!lockAvailability.enabled) return lockAvailability;
+  if (input.busy) return blocked('m5.reason.busy');
+  if (input.advancing) return blocked('m5.reason.busyAdvancing');
+  if (input.refreshing) return blocked('m5.reason.refreshing');
+  return input.availability;
+}
+
+export function m5InteractionGated(flags: {
+  readonly busy: boolean;
+  readonly advancing: boolean;
+  readonly refreshing: boolean;
+}): boolean {
+  return flags.busy || flags.advancing || flags.refreshing;
+}
+
 function formatThousands(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
