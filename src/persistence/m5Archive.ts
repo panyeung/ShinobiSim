@@ -837,7 +837,10 @@ function requireExecutionBudgetCaps(events: readonly M5ArchiveEvent[], marker: M
     }
   }
 
-  const lastMonth = Math.max(marker.monthIndex, ...events.map((event) => event.monthIndex));
+  let lastMonth = marker.monthIndex;
+  for (const event of events) {
+    if (event.monthIndex > lastMonth) lastMonth = event.monthIndex;
+  }
   for (let monthIndex = marker.monthIndex + 1; monthIndex <= lastMonth; monthIndex += 1) {
     if (migrationMonths.has(monthIndex)) continue;
     const group = advanceGroups.get(monthIndex);
