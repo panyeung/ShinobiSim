@@ -14,6 +14,7 @@ import {
 import { createM5ContentRegistry } from '../../src/simulation/core/m5Content';
 import { m5CommandResultSchema, type M5CommandResult } from '../../src/simulation/core/m5Commands';
 import {
+  M5_MONTHLY_CLASS_CAPS,
   checkM5EventBudget,
   type M5BudgetClass,
   type M5BudgetEmission,
@@ -23,8 +24,14 @@ import { createM5World } from '../../src/simulation/core/m5WorldCreation';
 import {
   M5_DEFAULT_SANDBOX_SETTINGS,
   M5_ENGINE_VERSION,
+  M5_EVENT_BUDGET_CLASSES,
   M5_EVENT_FORMAT_VERSION,
   M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS,
+  M5_MONTH_EVENT_CAP,
+  M5_MONTH_ZERO_ENVELOPE,
+  M5_PUBLIC_COMMAND_CAP,
+  M5_PUBLIC_COMMAND_ENCOUNTER_CAP,
+  M5_PUBLIC_COMMAND_MONTH_ZERO_CAP,
   M5_SCHEMA_VERSION,
   type M5ArchiveEvent,
   type M5WorldState,
@@ -428,101 +435,108 @@ function codeOf(fn: () => unknown): string | undefined {
 }
 
 /**
- * Builds a sealed M5 history whose month-1 copied source prefix holds an exact
- * number of valid v3 events within the monthly class caps, followed by the v5
- * world_upgraded marker.
+ * Builds a sealed M5 history whose copied source prefixes hold exact numbers of
+ * valid v3 events within the monthly class caps, one or two months starting at
+ * month 1, followed by the v5 world_upgraded marker in the last source month.
  */
-function syntheticMigratedHistory(sourceMonthEventCount: number): M5PortableHistoryV4 {
+function syntheticMigratedHistory(sourceMonthEventCounts: number | readonly number[]): M5PortableHistoryV4 {
   const sourceWorldId = 'world_0123456789ab';
   const targetWorldId = 'world_bbbbbbbbbbbb';
   const sourceContentHash = `sha256:${'c'.repeat(64)}`;
-  const monthlyId = 'cmd_synthetic_monthly';
   const sourceEvents: Record<string, unknown>[] = [];
-  const pushSource = (event: Record<string, unknown>) => {
-    const sequence = sourceEvents.length + 1;
-    sourceEvents.push({
-      eventFormatVersion: 3,
-      id: formatSequenceId('evt', sequence),
-      monthIndex: 1,
-      sequence,
-      participants: [],
-      causalRefs: [],
-      visibility: 'objective',
-      ...event,
-    });
-  };
-  let remaining = sourceMonthEventCount;
-  const inherited = Math.min(remaining, 642);
-  remaining -= inherited;
-  if (inherited > 0) {
-    pushSource({
-      budgetClass: 'inherited_pipeline',
-      commandExecutionId: monthlyId,
-      type: 'month_advanced',
-      payload: { year: 1, month: 2, pulse: 0 },
-    });
-    for (let index = 1; index < inherited; index += 1) {
+  const counts = typeof sourceMonthEventCounts === 'number' ? [sourceMonthEventCounts] : [...sourceMonthEventCounts];
+  if (counts.length === 0) throw new Error('synthetic source history needs at least one month');
+  const appendSourceMonth = (monthIndex: number, sourceMonthEventCount: number): void => {
+    const monthlyId = monthIndex === 1 ? 'cmd_synthetic_monthly' : `cmd_synthetic_monthly_${monthIndex}`;
+    const publicCommandPrefix = monthIndex === 1 ? 'cmd_synthetic_public_' : `cmd_synthetic_public_${monthIndex}_`;
+    const pushSource = (event: Record<string, unknown>) => {
+      const sequence = sourceEvents.length + 1;
+      sourceEvents.push({
+        eventFormatVersion: 3,
+        id: formatSequenceId('evt', sequence),
+        monthIndex,
+        sequence,
+        participants: [],
+        causalRefs: [],
+        visibility: 'objective',
+        ...event,
+      });
+    };
+    let remaining = sourceMonthEventCount;
+    const inherited = Math.min(remaining, 642);
+    remaining -= inherited;
+    if (inherited > 0) {
       pushSource({
         budgetClass: 'inherited_pipeline',
         commandExecutionId: monthlyId,
+        type: 'month_advanced',
+        payload: { year: 1, month: 2, pulse: 0 },
+      });
+      for (let index = 1; index < inherited; index += 1) {
+        pushSource({
+          budgetClass: 'inherited_pipeline',
+          commandExecutionId: monthlyId,
+          type: 'legacy_focus_changed',
+          payload: { previousId: null, currentId: null, reason: 'observer_selected' },
+        });
+      }
+    }
+    const contractMonthly = Math.min(remaining, 240);
+    remaining -= contractMonthly;
+    for (let index = 0; index < contractMonthly; index += 1) {
+      pushSource({
+        budgetClass: 'contract_monthly',
+        commandExecutionId: monthlyId,
+        type: 'contract_failed',
+        payload: {
+          contractId: 'contract_synthetic',
+          outcome: 'failed',
+          reason: 'deadline',
+          settledAmount: 0,
+          settledResourceId: 'shinobi-m3:resource-food',
+          issuerAccountId: 'account_synthetic',
+          recipientCharacterId: null,
+          recipientAccountId: null,
+        },
+      });
+    }
+    const politicsMonthly = Math.min(remaining, 77);
+    remaining -= politicsMonthly;
+    for (let index = 0; index < politicsMonthly; index += 1) {
+      pushSource({
+        budgetClass: 'politics_monthly',
+        commandExecutionId: monthlyId,
+        type: 'office_vacated',
+        payload: {
+          officeId: 'shinobi-m3:office-authority-s1',
+          previousHolderId: 'character_synthetic',
+          reason: 'holder_death',
+        },
+      });
+    }
+    const publicCommand = Math.min(remaining, 315);
+    remaining -= publicCommand;
+    for (let index = 0; index < publicCommand; index += 1) {
+      pushSource({
+        budgetClass: 'public_command',
+        commandExecutionId: `${publicCommandPrefix}${String(Math.floor(index / 5)).padStart(2, '0')}`,
         type: 'legacy_focus_changed',
         payload: { previousId: null, currentId: null, reason: 'observer_selected' },
       });
     }
-  }
-  const contractMonthly = Math.min(remaining, 240);
-  remaining -= contractMonthly;
-  for (let index = 0; index < contractMonthly; index += 1) {
-    pushSource({
-      budgetClass: 'contract_monthly',
-      commandExecutionId: monthlyId,
-      type: 'contract_failed',
-      payload: {
-        contractId: 'contract_synthetic',
-        outcome: 'failed',
-        reason: 'deadline',
-        settledAmount: 0,
-        settledResourceId: 'shinobi-m3:resource-food',
-        issuerAccountId: 'account_synthetic',
-        recipientCharacterId: null,
-        recipientAccountId: null,
-      },
-    });
-  }
-  const politicsMonthly = Math.min(remaining, 77);
-  remaining -= politicsMonthly;
-  for (let index = 0; index < politicsMonthly; index += 1) {
-    pushSource({
-      budgetClass: 'politics_monthly',
-      commandExecutionId: monthlyId,
-      type: 'office_vacated',
-      payload: {
-        officeId: 'shinobi-m3:office-authority-s1',
-        previousHolderId: 'character_synthetic',
-        reason: 'holder_death',
-      },
-    });
-  }
-  const publicCommand = Math.min(remaining, 315);
-  remaining -= publicCommand;
-  for (let index = 0; index < publicCommand; index += 1) {
-    pushSource({
-      budgetClass: 'public_command',
-      commandExecutionId: `cmd_synthetic_public_${String(Math.floor(index / 5)).padStart(2, '0')}`,
-      type: 'legacy_focus_changed',
-      payload: { previousId: null, currentId: null, reason: 'observer_selected' },
-    });
-  }
-  if (remaining !== 0) throw new Error(`unsupported synthetic source month size ${sourceMonthEventCount}`);
+    if (remaining !== 0) throw new Error(`unsupported synthetic source month size ${sourceMonthEventCount}`);
+  };
+  counts.forEach((count, index) => appendSourceMonth(index + 1, count));
 
   const sourceEventsTyped = sourceEvents as unknown as M5ArchiveEvent[];
   const sourceHistoryDigest = computeM5SourceHistoryDigest(1, 0, sourceEventsTyped);
   const migrationId = computeM5MigrationId(sourceWorldId, 1, 0, sourceHistoryDigest, sourceContentHash);
   const markerSequence = sourceEventsTyped.length + 1;
+  const markerMonthIndex = counts.length;
   const marker = {
     eventFormatVersion: M5_EVENT_FORMAT_VERSION,
     id: formatSequenceId('evt', markerSequence),
-    monthIndex: 1,
+    monthIndex: markerMonthIndex,
     sequence: markerSequence,
     participants: [],
     causalRefs: [],
@@ -899,6 +913,96 @@ describe('M5 durable archive header, history and state', () => {
     expect(validateM5DurableHeaderV4(monthOne).currentMonthIndex).toBe(1);
   });
 
+  it('[M5-PER-13] property: enforces the month-0 header envelope and later-month cap on generated class-count vectors', () => {
+    const { header } = fixture('m5-archive-month-zero-envelope-property');
+    const body = replaceChecksum(header);
+    const monthZeroClasses: readonly M5BudgetClass[] = [
+      'initialization', 'migration', 'public_command', 'sandbox', 'player_action',
+    ];
+    const classCap = (budgetClass: M5BudgetClass, monthIndex: number, hasEncounter: boolean): number => {
+      if (budgetClass === 'public_command') {
+        if (monthIndex === 0) return M5_PUBLIC_COMMAND_MONTH_ZERO_CAP;
+        return hasEncounter ? M5_PUBLIC_COMMAND_ENCOUNTER_CAP : M5_PUBLIC_COMMAND_CAP;
+      }
+      return M5_MONTHLY_CLASS_CAPS[budgetClass];
+    };
+    const buildCounts = (
+      monthIndex: number,
+      hasEncounter: boolean,
+      overEnvelope: boolean,
+      weights: readonly number[],
+    ): { readonly counts: Record<M5BudgetClass, number>; readonly total: number } => {
+      const classes = monthIndex === 0 ? monthZeroClasses : M5_EVENT_BUDGET_CLASSES;
+      const caps = classes.map((budgetClass) => classCap(budgetClass, monthIndex, hasEncounter));
+      const capTotal = caps.reduce((sum, cap) => sum + cap, 0);
+      const limit = monthIndex === 0 ? M5_MONTH_ZERO_ENVELOPE : M5_MONTH_EVENT_CAP;
+      const span = capTotal - limit;
+      if (span <= 0) throw new Error(`header budget caps ${capTotal} do not exceed limit ${limit}`);
+      const anchor = weights[0] ?? 0;
+      const total = overEnvelope ? limit + 1 + (anchor % span) : anchor % (limit + 1);
+      const weightSum = weights.slice(0, classes.length).reduce((sum, weight) => sum + weight, 0) || 1;
+      const allocated = classes.map((_, index) => {
+        const weight = weights[index] ?? 0;
+        return Math.min(caps[index]!, Math.floor((total * weight) / weightSum));
+      });
+      let remainder = total - allocated.reduce((sum, count) => sum + count, 0);
+      let cursor = 0;
+      while (remainder > 0) {
+        if (allocated[cursor]! < caps[cursor]!) {
+          allocated[cursor]! += 1;
+          remainder -= 1;
+        }
+        cursor = (cursor + 1) % classes.length;
+      }
+      const counts = Object.fromEntries(
+        M5_EVENT_BUDGET_CLASSES.map((budgetClass) => [budgetClass, 0]),
+      ) as Record<M5BudgetClass, number>;
+      classes.forEach((budgetClass, index) => {
+        counts[budgetClass] = allocated[index]!;
+      });
+      return { counts, total };
+    };
+    const headerBudgetArb = fc.tuple(
+      fc.constantFrom(0, 1, 2),
+      fc.constantFrom(0, 1),
+      fc.boolean(),
+      fc.array(fc.integer({ min: 0, max: 1_000_000 }), { minLength: 13, maxLength: 13 }),
+    ).map(([monthIndex, encounter, overEnvelope, weights]) => ({
+      monthIndex,
+      encounter,
+      ...buildCounts(monthIndex, encounter > 0, overEnvelope, weights),
+    }));
+    let monthZeroOverRejected = 0;
+    let monthZeroUnderAccepted = 0;
+    let laterMonthOverRejected = 0;
+    let laterMonthUnderAccepted = 0;
+    fc.assert(fc.property(headerBudgetArb, ({ monthIndex, encounter, counts, total }) => {
+      const limit = monthIndex === 0 ? M5_MONTH_ZERO_ENVELOPE : M5_MONTH_EVENT_CAP;
+      const candidate = sealHeader({
+        ...body,
+        currentMonthIndex: monthIndex,
+        currentMonthCombatEncounterCount: encounter,
+        currentMonthBudgetCounts: counts,
+      });
+      if (total <= limit) {
+        expect(validateM5DurableHeaderV4(candidate).currentMonthBudgetCounts).toEqual(counts);
+        expect(createM5DurableHeaderV4(replaceChecksum(candidate)).checksum).toBe(candidate.checksum);
+        if (monthIndex === 0) monthZeroUnderAccepted += 1;
+        else laterMonthUnderAccepted += 1;
+      } else {
+        expect(() => validateM5DurableHeaderV4(candidate))
+          .toThrow(/budget total .* exceeds the .* cap/i);
+        expect(() => createM5DurableHeaderV4(replaceChecksum(candidate))).toThrow(ArchiveError);
+        if (monthIndex === 0) monthZeroOverRejected += 1;
+        else laterMonthOverRejected += 1;
+      }
+    }), { seed: 20261216, numRuns: 8 });
+    expect(monthZeroOverRejected).toBeGreaterThan(0);
+    expect(monthZeroUnderAccepted).toBeGreaterThan(0);
+    expect(laterMonthOverRejected).toBeGreaterThan(0);
+    expect(laterMonthUnderAccepted).toBeGreaterThan(0);
+  });
+
   it('[M5-PER-03] caps copied source-month history at 1,200 source events per month', () => {
     const boundary = syntheticMigratedHistory(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS);
     const validated = validateM5PortableHistoryV4(boundary);
@@ -907,6 +1011,51 @@ describe('M5 durable archive header, history and state', () => {
 
     const over = syntheticMigratedHistory(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS + 1);
     expect(codeOf(() => validateM5PortableHistoryV4(over))).toBe('IMPORT_INVALID_STATE');
+  });
+
+  it('[M5-PER-03] property: caps copied source-month history at 1,200 source events per generated month', () => {
+    const monthCountArb = fc.oneof(
+      fc.constant(0),
+      fc.integer({ min: 0, max: 64 }),
+      fc.integer({ min: 1_100, max: M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS - 1 }),
+      fc.constant(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS),
+      fc.constant(M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS + 1),
+      fc.integer({ min: M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS + 1, max: 1_274 }),
+    );
+    const generatedMonthsArb = fc.oneof(
+      monthCountArb.map((count) => [count] as const),
+      fc.tuple(monthCountArb, monthCountArb).map(([first, second]) => [first, second] as const),
+    );
+    let accepted = 0;
+    let rejected = 0;
+    let small = 0;
+    let nearCap = 0;
+    let overCap = 0;
+    let twoMonths = 0;
+    fc.assert(fc.property(generatedMonthsArb, (counts) => {
+      for (const count of counts) {
+        if (count <= 64) small += 1;
+        else if (count <= M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS) nearCap += 1;
+        else overCap += 1;
+      }
+      if (counts.length === 2) twoMonths += 1;
+      const history = syntheticMigratedHistory(counts);
+      if (counts.some((count) => count > M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS)) {
+        expect(codeOf(() => validateM5PortableHistoryV4(history))).toBe('IMPORT_INVALID_STATE');
+        rejected += 1;
+      } else {
+        const validated = validateM5PortableHistoryV4(history);
+        const sourceEvents = validated.events.filter((event) => event.sequence < validated.worldUpgradedSequence);
+        expect(sourceEvents).toHaveLength(counts.reduce((sum, count) => sum + count, 0));
+        accepted += 1;
+      }
+    }), { seed: 20261216, numRuns: 8 });
+    expect(accepted).toBeGreaterThan(0);
+    expect(rejected).toBeGreaterThan(0);
+    expect(small).toBeGreaterThan(0);
+    expect(nearCap).toBeGreaterThan(0);
+    expect(overCap).toBeGreaterThan(0);
+    expect(twoMonths).toBeGreaterThan(0);
   });
 
   it('[M5-PER-03] enforces the 832 month-0 envelope on complete history validation', () => {

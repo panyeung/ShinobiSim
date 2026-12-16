@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
@@ -807,6 +808,106 @@ describe('M5 IndexedDB world store', () => {
     expect(await store.listWorlds(REGISTRY)).toEqual(listedBefore);
     expect(await readStoresRaw(factory, 'shinobi-chronicles-m4', ['m4Worlds'])).toEqual(sourceBeforeAttempt);
     store.close();
+  });
+
+  it('[M5-PER-05] property: a changed source snapshot conflicts without target or source writes', { timeout: 30_000 }, async () => {
+    let run = 0;
+    let storedRuns = 0;
+    let portableRuns = 0;
+    let oneMonthDeltas = 0;
+    let twoMonthDeltas = 0;
+    await fc.assert(fc.asyncProperty(
+      fc.tuple(
+        fc.constantFrom('stored' as const, 'portable' as const),
+        fc.integer({ min: 1, max: 2 }),
+      ),
+      async ([path, deltaMonths]) => {
+        const runId = run;
+        run += 1;
+        if (deltaMonths === 1) oneMonthDeltas += 1;
+        else twoMonthDeltas += 1;
+        const seed = `m5-store-changed-prop-${runId}`;
+        const sourceFactory = new IDBFactory();
+        const { source, m4Registry } = await m4SourceInDefaultStore(sourceFactory, `${seed}-source`);
+        const advanceSource = (snapshot: ReturnType<typeof createM4World>): ReturnType<typeof createM4World> => {
+          let advanced = snapshot;
+          for (let month = 0; month < deltaMonths; month += 1) advanced = advanceM4SourceSnapshot(advanced);
+          return advanced;
+        };
+        if (path === 'stored') {
+          storedRuns += 1;
+          const m5DbName = `${seed}-m5`;
+          const store = openM5SaveStore({ indexedDB: sourceFactory, dbName: m5DbName, now: () => 1000 });
+          try {
+            const sourceBeforeFirst = await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']);
+            const outcome = await store.migrateStoredM4World(source.worldId, REGISTRY);
+            expect(outcome.alreadyMigrated).toBe(false);
+            expect(outcome.sourceWorldId).toBe(source.worldId);
+            expect(await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']))
+              .toEqual(sourceBeforeFirst);
+
+            const targetBefore = await readM5Raw(sourceFactory, m5DbName, outcome.worldId);
+            const worldsBefore = await readStoresRaw(sourceFactory, m5DbName, ['m5Worlds']);
+            const listedBefore = await store.listWorlds(REGISTRY);
+
+            const advanced = advanceSource(source);
+            expect(advanced.worldId).toBe(source.worldId);
+            expect(advanced.eventSequence).toBeGreaterThan(source.eventSequence);
+            const m4Write = openM4SaveStore({ indexedDB: sourceFactory });
+            await m4Write.save(advanced, advanced.events, m4Registry, { expectedPreviousRevision: source.revision });
+            m4Write.close();
+            const sourceBeforeAttempt = await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']);
+
+            await expect(store.migrateStoredM4World(source.worldId, REGISTRY))
+              .rejects.toBeInstanceOf(M5MigrationConflictError);
+            expect(await readM5Raw(sourceFactory, m5DbName, outcome.worldId)).toEqual(targetBefore);
+            expect(await readStoresRaw(sourceFactory, m5DbName, ['m5Worlds'])).toEqual(worldsBefore);
+            expect(await store.listWorlds(REGISTRY)).toEqual(listedBefore);
+            expect(await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']))
+              .toEqual(sourceBeforeAttempt);
+          } finally {
+            store.close();
+          }
+        } else {
+          portableRuns += 1;
+          const m4Store = openM4SaveStore({ indexedDB: sourceFactory });
+          const firstText = await m4Store.exportPortableArchive(source.worldId, m4Registry, 123);
+          const advanced = advanceSource(source);
+          expect(advanced.worldId).toBe(source.worldId);
+          expect(advanced.eventSequence).toBeGreaterThan(source.eventSequence);
+          await m4Store.save(advanced, advanced.events, m4Registry, { expectedPreviousRevision: source.revision });
+          const changedText = await m4Store.exportPortableArchive(source.worldId, m4Registry, 124);
+          const sourceBeforeAttempt = await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']);
+          m4Store.close();
+
+          const targetFactory = new IDBFactory();
+          const m5DbName = `${seed}-m5`;
+          const store = openM5SaveStore({ indexedDB: targetFactory, dbName: m5DbName, now: () => 1000 });
+          try {
+            const outcome = await store.migratePortableM4World(firstText, REGISTRY);
+            expect(outcome.alreadyMigrated).toBe(false);
+            expect(outcome.sourceWorldId).toBe(source.worldId);
+            const targetBefore = await readM5Raw(targetFactory, m5DbName, outcome.worldId);
+            const worldsBefore = await readStoresRaw(targetFactory, m5DbName, ['m5Worlds']);
+            const listedBefore = await store.listWorlds(REGISTRY);
+
+            await expect(store.migratePortableM4World(changedText, REGISTRY))
+              .rejects.toBeInstanceOf(M5MigrationConflictError);
+            expect(await readM5Raw(targetFactory, m5DbName, outcome.worldId)).toEqual(targetBefore);
+            expect(await readStoresRaw(targetFactory, m5DbName, ['m5Worlds'])).toEqual(worldsBefore);
+            expect(await store.listWorlds(REGISTRY)).toEqual(listedBefore);
+            expect(await readStoresRaw(sourceFactory, 'shinobi-chronicles-m4', ['m4Worlds']))
+              .toEqual(sourceBeforeAttempt);
+          } finally {
+            store.close();
+          }
+        }
+      },
+    ), { seed: 20261216, numRuns: 6 });
+    expect(storedRuns).toBeGreaterThan(0);
+    expect(portableRuns).toBeGreaterThan(0);
+    expect(oneMonthDeltas).toBeGreaterThan(0);
+    expect(twoMonthDeltas).toBeGreaterThan(0);
   });
 
   it('[M5-PER-05] migrates a stored M3 world atomically, preserves the source store and is idempotent', { timeout: 60_000 }, async () => {
