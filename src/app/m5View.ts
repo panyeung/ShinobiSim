@@ -51,11 +51,14 @@ import {
   m5CommandId,
   m5ContractAcceptAvailability,
   m5ContractLine,
+  m5ContractObjectiveLabel,
+  m5ContractOptionLabel,
   m5ContractsFromEvents,
   m5DeathCauseLabel,
   m5DescribeEvent,
   m5ErrorMessage,
   m5EventLine,
+  m5EventTypeLabel,
   m5FightAvailability,
   m5FightCandidates,
   m5GoalLine,
@@ -1149,7 +1152,11 @@ export function mountM5Playtest(
   function renderWorldFacts(): void {
     const summary = state.summary;
     const entries: Array<{ label: M5UiTextKey; value: string; testId: string }> = [
-      { label: 'm5.world.worldId', value: summary?.worldId ?? state.initialWorldId, testId: 'm5-summary-world-id' },
+      {
+        label: 'm5.world.worldId',
+        value: summary ? localizeM5Text('m5.world.worldIdValue') : '',
+        testId: 'm5-summary-world-id',
+      },
       { label: 'm5.world.seed', value: summary?.seed ?? '', testId: 'm5-summary-seed' },
       { label: 'm5.world.revision', value: String(summary?.revision ?? state.initialRevision), testId: 'm5-summary-revision' },
       {
@@ -1176,7 +1183,7 @@ export function mountM5Playtest(
         value: summary
           ? summary.origin === 'new'
             ? localizeM5Text('m5.world.originNew')
-            : localizeM5Text('m5.world.originMigrated', { origin: summary.origin })
+            : localizeM5Text('m5.world.originMigrated')
           : '',
         testId: 'm5-summary-origin',
       },
@@ -1190,6 +1197,12 @@ export function mountM5Playtest(
       setText(dt, entry.label);
       const dd = el('dd');
       dd.dataset.testid = entry.testId;
+      if (entry.testId === 'm5-summary-world-id') {
+        dd.dataset.worldId = summary?.worldId ?? state.initialWorldId;
+      }
+      if (entry.testId === 'm5-summary-origin' && summary !== null) {
+        dd.dataset.origin = summary.origin;
+      }
       dd.textContent = entry.value;
       summaryList.append(dt, dd);
     }
@@ -1247,7 +1260,8 @@ export function mountM5Playtest(
     for (const item of state.storedWorlds) {
       const row = el('li');
       const label = el('span');
-      label.textContent = `${localizeM5Text('m5.world.storedEntry', { worldId: item.worldId, revision: item.revision })}${item.compatibility === 'corrupt'
+      label.dataset.worldId = item.worldId;
+      label.textContent = `${localizeM5Text('m5.world.storedEntry', { revision: item.revision })}${item.compatibility === 'corrupt'
         ? localizeM5Text('m5.world.compatibilityCorrupt')
         : localizeM5Text('m5.world.compatibilityCurrent')}`;
       const button = makeButton('m5.world.load', `m5-load-world-${item.worldId}`);
@@ -1321,7 +1335,6 @@ export function mountM5Playtest(
         reason: reasonLabel,
         completed: state.paused.monthsCompleted,
         total: state.paused.monthsRequested,
-        commandId: state.paused.commandId,
       });
       pauseElement.dataset.paused = state.paused.pauseReason ?? 'cancelled';
     } else {
@@ -1620,13 +1633,14 @@ export function mountM5Playtest(
     } else {
       for (const contract of contracts) {
         const li = el('li');
+        li.dataset.contractId = contract.contractId;
         li.textContent = m5ContractLine(contract);
         contractList.append(li);
       }
     }
     setOptions(contractSelectField.select, openContracts.map((contract) => ({
       value: contract.contractId,
-      label: contract.contractId,
+      label: m5ContractOptionLabel(contract),
       selected: contract.contractId === state.selectContract,
     })));
     contractSelectField.select.disabled = controlsDisabled || openContracts.length === 0;
@@ -2345,7 +2359,7 @@ export function mountM5Playtest(
           const detail = m5DescribeEvent(event, names);
           eventCell.textContent = localizeM5Text(
             detail.length > 0 ? 'm5.history.eventCell' : 'm5.history.eventCellPlain',
-            { type: localizeEventType(event.type), detail },
+            { type: m5EventTypeLabel(event), detail },
           );
           const participantsCell = el('td');
           const participantIds = m5EventCharacterParticipantIds(event, knownIds);
@@ -2607,7 +2621,9 @@ export function mountM5Playtest(
       (commandId, revision, actorId) => buildM5AcceptContractCommand({
         commandId, actorId, expectedRevision: revision, contractId,
       }),
-      () => ({ tone: 'good', key: 'm5.status.contractAccepted', params: { contractId } }),
+      () => ({ tone: 'good', key: 'm5.status.contractAccepted', params: {
+        objective: contract === null ? '' : m5ContractObjectiveLabel(contract),
+      } }),
     );
   }
 
@@ -2958,7 +2974,7 @@ export function mountM5Playtest(
       state.sandboxInput = '';
       state.selectContract = '';
       persistM5WorldId(imported.worldId);
-      setStatus('good', 'm5.status.imported', { worldId: imported.worldId, revision: imported.revision });
+      setStatus('good', 'm5.status.imported', { revision: imported.revision });
     } catch (error) {
       setStatus('bad', 'm5.status.importFailed', { message: m5ErrorMessage(error) });
     } finally {
@@ -2991,7 +3007,7 @@ export function mountM5Playtest(
       state.sandboxInput = '';
       state.selectContract = '';
       persistM5WorldId(loaded.worldId);
-      setStatus('good', 'm5.status.worldOpened', { worldId: loaded.worldId, revision: loaded.revision });
+      setStatus('good', 'm5.status.worldOpened', { revision: loaded.revision });
     } catch (error) {
       if (worldId !== previousWorldId) {
         try {

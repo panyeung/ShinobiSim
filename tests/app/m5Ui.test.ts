@@ -282,7 +282,7 @@ async function mountWorld(
     acquire: async () => 'owned',
     release: () => undefined,
   });
-  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.textContent === state.worldId, 'summary render');
+  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.dataset.worldId === state.worldId, 'summary render');
   await waitFor(() => maybeTestId(root, 'm5-character-name') !== null, 'character panel render');
   await waitFor(() => maybeTestId(root, 'm5-status')?.textContent?.includes('M5 世界已就绪') === true, 'ready status');
   return { root, dispose, onBack };
@@ -475,11 +475,21 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-clan-panel').textContent).toContain('赤羽一族');
     expect(byTestId(root, 'm5-clan-panel').textContent).toContain('当前首领');
     expect(byTestId(root, 'm5-sandbox-standard').textContent).toContain('10,000');
+    expect(byTestId(root, 'm5-summary-world-id').textContent).toBe('M5 世界存档');
+    expect(byTestId(root, 'm5-summary-world-id').textContent).not.toContain('world_');
+    expect(byTestId(root, 'm5-summary-world-id').dataset.worldId).toBe(world.worldId);
     expect(byTestId(root, 'm5-sandbox-current').textContent).toContain('10000');
+    expect(byTestId(root, 'm5-sandbox-current').textContent).toContain('当前寿命倍率');
+    expect(byTestId(root, 'm5-sandbox-current').textContent).not.toContain('lifespanScaleBp');
     expect(byTestId(root, 'm5-sandbox-tag').textContent).toBe('（标准）');
+    expect(byTestId(root, 'm5-back').textContent).toBe('返回主菜单');
     expect(byTestId(root, 'm5-advance-progress').textContent).toBe('尚未开始推进。');
     expect(byTestId(root, 'm5-event-panel').textContent).toContain('事件动态');
     expect(byTestId(root, 'm5-events').textContent.length).toBeGreaterThan(0);
+    expect(byTestId(root, 'm5-events').textContent).toContain('世界创建');
+    expect(byTestId(root, 'm5-events').textContent).not.toContain('世界升级');
+    expect(byTestId(root, 'm5-events').textContent).not.toContain('来源世界');
+    expect(byTestId(root, 'm5-events').textContent).not.toMatch(/world_/);
     expect(byTestId(root, 'm5-layout').className).toContain('m5-layout');
     expect(byTestId(root, 'm5-provinces').textContent).toContain('隐叶村');
     expect(byTestId(root, 'm5-provinces').textContent).toContain('受控角色所在省份');
@@ -568,15 +578,69 @@ describe('M5 player app', () => {
     const loaded = await service.load(world.worldId);
     const { root } = await mountWorld(clientFor(service), loaded);
 
-    await waitFor(() => byTestId(root, 'm5-contracts').textContent.includes(contractId) === true, 'contract listed');
+    await waitFor(() => byTestId(root, 'm5-contracts').textContent.includes('待接取') === true, 'contract listed');
+    expect(byTestId(root, 'm5-contracts').textContent).toContain('前往 河畔渡口');
+    expect(byTestId(root, 'm5-contracts').textContent).not.toContain('contract_');
     const contractSelect = byTestId(root, 'm5-contract-select');
     expect(contractSelect.value).toBe(contractId);
+    const optionLabel = contractSelect.options[0]?.textContent ?? '';
+    expect(optionLabel).toContain('前往 河畔渡口');
+    expect(optionLabel).toContain('待接取');
+    expect(optionLabel).not.toContain('contract_');
     expect(byTestId(root, 'm5-accept-contract').disabled).toBe(false);
     click(byTestId(root, 'm5-accept-contract'));
-    await waitFor(() => byTestId(root, 'm5-status').textContent?.includes(`已接受契约 ${contractId}`) === true, 'contract accepted');
+    await waitFor(() => byTestId(root, 'm5-status').textContent?.includes('已接受契约：前往 河畔渡口') === true, 'contract accepted');
+    expect(byTestId(root, 'm5-status').textContent).not.toContain('contract_');
     await waitFor(() => byTestId(root, 'm5-contracts').textContent.includes('已接取') === true, 'contract status refreshed');
     expect(byTestId(root, 'm5-accept-contract').disabled).toBe(true);
     expect(byTestId(root, 'm5-contract-reason').textContent).toContain('当前没有可接受的契约');
+  });
+
+  it('disables every player action with the localized infant reason when the controlled character is under 12 months', { timeout: 30_000 }, async () => {
+    const dbName = 'm5-ui-infant-actions';
+    const { service, factory } = createService(dbName);
+    const world = await service.create(dbName);
+    const contractId = await issueContractForAcceptance(service, factory, dbName, world);
+    expect(contractId.length).toBeGreaterThan(0);
+    const loaded = await service.load(world.worldId);
+    const base = clientFor(service);
+    const infantClient: M5ClientPort = {
+      ...base,
+      query: async (query) => {
+        const result = await base.query(query);
+        if (query.kind === 'world_summary' && result.kind === 'world_summary'
+          && result.value.controlledCharacter !== null) {
+          return {
+            kind: 'world_summary' as const,
+            value: {
+              ...result.value,
+              controlledCharacter: { ...result.value.controlledCharacter, ageMonths: 10 },
+            },
+          };
+        }
+        return result;
+      },
+    };
+    const { root } = await mountWorld(infantClient, loaded);
+    const infantReason = '婴儿（未满 1 岁）不可行动';
+    for (const [buttonId, reasonId] of [
+      ['m5-train', 'm5-train-reason'],
+      ['m5-travel', 'm5-travel-reason'],
+      ['m5-start-combat', 'm5-fight-reason'],
+      ['m5-teach', 'm5-teach-reason'],
+    ] as const) {
+      expect(byTestId(root, buttonId).disabled, buttonId).toBe(true);
+      expect(byTestId(root, reasonId).textContent, reasonId).toContain(infantReason);
+    }
+    const avoidRows = byTestId(root, 'm5-avoid-list').children;
+    expect(avoidRows.length).toBeGreaterThan(0);
+    for (const row of avoidRows) {
+      const button = row.children.find((child) => child.tagName === 'BUTTON');
+      expect(button?.disabled).toBe(true);
+    }
+    expect(byTestId(root, 'm5-avoid-reason').textContent).toContain(infantReason);
+    expect(byTestId(root, 'm5-accept-contract').disabled).toBe(true);
+    expect(byTestId(root, 'm5-contract-reason').textContent).toContain(infantReason);
   });
 
   it('runs avoid conflict and an M4-style combat encounter through start_combat', { timeout: 30_000 }, async () => {
@@ -836,6 +900,8 @@ describe('M5 player app', () => {
     await waitFor(() => byTestId(root, 'm5-sandbox-current').textContent?.includes('2500') === true, 'sandbox current updated');
     expect(byTestId(root, 'm5-sandbox-tag').textContent).toContain('非标准');
     expect(byTestId(root, 'm5-sandbox-nonstandard').textContent).toContain('标准规则未被改写');
+    expect(byTestId(root, 'm5-sandbox-nonstandard').textContent).not.toContain('set_sandbox_settings');
+    expect(byTestId(root, 'm5-sandbox-current').textContent).not.toContain('lifespanScaleBp');
     expect(byTestId(root, 'm5-sandbox-change').textContent).toContain('10000 → 2500');
     expect(byTestId(root, 'm5-sandbox-change').textContent).toContain('非标准寿命缩放设置变更');
     expect(byTestId(root, 'm5-events').textContent).toContain('沙盒设置变更');
@@ -872,6 +938,8 @@ describe('M5 player app', () => {
     const savedWorlds = await service.listStored();
     expect(savedWorlds.some((item) => item.worldId === world.worldId)).toBe(true);
     await waitFor(() => maybeTestId(root, `m5-load-world-${world.worldId}`) !== null, 'stored world button');
+    expect(byTestId(root, 'm5-stored-worlds').textContent).not.toContain('world_');
+    expect(byTestId(root, 'm5-stored-worlds').textContent).toContain('世界存档');
 
     click(byTestId(root, 'm5-export'));
     await waitFor(() => byTestId(root, 'm5-status').textContent?.includes('已导出存档') === true, 'export status');
@@ -880,13 +948,16 @@ describe('M5 player app', () => {
     const importFile = byTestId(root, 'm5-import-file');
     importFile.files = [{ text: async () => importText }];
     importFile.dispatch('change');
-    await waitFor(() => byTestId(root, 'm5-status').textContent?.includes(`已导入世界 ${otherWorld.worldId}`) === true, 'import status');
-    await waitFor(() => byTestId(root, 'm5-summary-world-id').textContent === otherWorld.worldId, 'imported world visible');
+    await waitFor(() => byTestId(root, 'm5-status').textContent?.includes('已导入世界，修订版') === true, 'import status');
+    expect(byTestId(root, 'm5-status').textContent).not.toMatch(/world_/);
+    await waitFor(() => byTestId(root, 'm5-summary-world-id').dataset.worldId === otherWorld.worldId, 'imported world visible');
+    expect(byTestId(root, 'm5-summary-world-id').textContent).not.toContain('world_');
     await waitFor(() => maybeTestId(root, `m5-load-world-${world.worldId}`) !== null, 'stored worlds listed after import');
 
     click(byTestId(root, `m5-load-world-${world.worldId}`));
-    await waitFor(() => byTestId(root, 'm5-summary-world-id').textContent === world.worldId, 'reopened stored world');
-    expect(byTestId(root, 'm5-status').textContent).toContain(`已打开世界 ${world.worldId}`);
+    await waitFor(() => byTestId(root, 'm5-summary-world-id').dataset.worldId === world.worldId, 'reopened stored world');
+    expect(byTestId(root, 'm5-status').textContent).toContain('已打开世界，修订版');
+    expect(byTestId(root, 'm5-status').textContent).not.toMatch(/world_/);
   });
 
   it('exposes responsive layout and keyboard focus rules in CSS', () => {
@@ -896,6 +967,7 @@ describe('M5 player app', () => {
     expect(css).toMatch(/@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*\.m5-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     expect(css).toMatch(/@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.m5-panel\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.m5-list,\s*\.m5-province-list,\s*\.m5-event-list,\s*\.m5-members\s*\{[^}]*padding-left:\s*2\.25rem/);
     expect(css).toContain('overflow-wrap: anywhere');
     expect(css).toContain(':focus-visible');
     expect(css).toContain('outline: 3px solid var(--accent)');
@@ -1137,7 +1209,44 @@ describe('M5 player app', () => {
     expect(relevant.map((event) => event.sequence)).toEqual([7, 6]);
   });
 
-  it('renders ranked eligible successors with tier labels including disciples and a clear no-heir reason', async () => {
+  it('renders fresh-world creation labels and migrated-world wording in the event feed', async () => {
+    const { service } = createService('m5-ui-world-marker-feed');
+    const world = await service.create('m5-ui-world-marker-feed');
+    const base = clientFor(service);
+    const markerEvents: M5ArchiveEvent[] = [
+      syntheticEvent({
+        sequence: 1,
+        monthIndex: 0,
+        type: 'world_upgraded',
+        participants: [],
+        payload: { sourceWorldId: 'world_aaaaaaaaaaaa', targetOrigin: 'new' },
+      }),
+      syntheticEvent({
+        sequence: 2,
+        monthIndex: 1,
+        type: 'world_upgraded',
+        participants: [],
+        payload: { sourceWorldId: 'world_bbbbbbbbbbbb', targetOrigin: 'migrated:fixture' },
+      }),
+    ];
+    const client: M5ClientPort = {
+      ...base,
+      query: async (query) => query.kind === 'recent_events'
+        ? { kind: 'recent_events', value: markerEvents }
+        : await base.query(query),
+    };
+    const { root } = await mountWorld(client, world);
+    await waitFor(() => {
+      const feed = byTestId(root, 'm5-events').textContent;
+      return feed.includes('世界创建') && feed.includes('来源世界已迁移');
+    }, 'world marker feed labels');
+    const feed = byTestId(root, 'm5-events').textContent;
+    expect(feed).toContain('世界创建');
+    expect(feed).not.toContain('来源世界 world_');
+    expect(feed).not.toMatch(/world_[ab]+/);
+  });
+
+  it('shows ranked eligible successors with tier labels including disciples and a clear no-heir reason', async () => {
     const setup = createService('m5-ui-successor-ranking');
     const world = await setup.service.create('m5-campaign-1');
     const controlledId = world.politics.controlledCharacterId!;

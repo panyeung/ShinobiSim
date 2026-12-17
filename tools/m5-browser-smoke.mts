@@ -234,7 +234,7 @@ async function waitForIdle(page: Page, timeout = 180_000): Promise<void> {
     const save = document.querySelector('[data-testid="m5-save"]');
     const world = document.querySelector('[data-testid="m5-summary-world-id"]');
     return save instanceof HTMLButtonElement && !save.disabled
-      && world !== null && (world.textContent ?? '').startsWith('world_');
+      && world !== null && (world.getAttribute('data-world-id') ?? '').startsWith('world_');
   }, undefined, { timeout });
 }
 
@@ -455,7 +455,7 @@ async function captureSnapshot(page: Page, actorName: string): Promise<Preserved
   const biography = await openBiographyFor(page, actorName);
   return {
     world: {
-      worldId: await textOf(page, 'm5-summary-world-id'),
+      worldId: await attrOf(page, 'm5-summary-world-id', 'data-world-id'),
       seed: await textOf(page, 'm5-summary-seed'),
       revision: await textOf(page, 'm5-summary-revision'),
       month: await textOf(page, 'm5-summary-month'),
@@ -659,9 +659,10 @@ async function enterM5ViaImport(page: Page, archiveText: string, expectedWorldId
   });
   await page.waitForFunction(({ worldId, revision }) => {
     const status = document.querySelector('[data-testid="m5-status"]')?.textContent ?? '';
-    const summaryWorld = document.querySelector('[data-testid="m5-summary-world-id"]')?.textContent ?? '';
+    const summaryWorld = document.querySelector('[data-testid="m5-summary-world-id"]')?.getAttribute('data-world-id') ?? '';
     const summaryRevision = document.querySelector('[data-testid="m5-summary-revision"]')?.textContent ?? '';
-    return status.includes(`已导入世界 ${worldId}`)
+    return status.includes(`已导入世界，修订版 ${revision}`)
+      && !status.includes('world_')
       && summaryWorld === worldId
       && summaryRevision === String(revision);
   }, { worldId: expectedWorldId, revision: expectedRevision }, { timeout: 180_000 });
@@ -679,7 +680,7 @@ async function reopenWorldViaEntry(page: Page, worldId: string): Promise<void> {
   await page.locator('[data-testid="m5-view"]').waitFor({ state: 'visible' });
   await page.locator('[data-testid="m5-character-name"]').waitFor({ state: 'visible' });
   await page.waitForFunction((expected) => {
-    return (document.querySelector('[data-testid="m5-summary-world-id"]')?.textContent ?? '') === expected;
+    return (document.querySelector('[data-testid="m5-summary-world-id"]')?.getAttribute('data-world-id') ?? '') === expected;
   }, worldId, { timeout: 120_000 });
   await waitForIdle(page);
 }
@@ -784,8 +785,8 @@ async function main(): Promise<void> {
     await assertControlsWithinViewport(pageA, ENTRY_KEY_CONTROLS, 'entry mobile');
     await pageA.setViewportSize(DESKTOP_VIEWPORT);
     await enterM5ViaCreate(pageA, SMOKE_SEED, SMOKE_PROFESSION_ID);
-    const worldId = await textOf(pageA, 'm5-summary-world-id');
-    recordCheck(/^world_[a-f0-9]+$/.test(worldId), 'fresh M5 world id is visible', worldId);
+    const worldId = await attrOf(pageA, 'm5-summary-world-id', 'data-world-id');
+    recordCheck(/^world_[a-f0-9]+$/.test(worldId), 'fresh M5 world id is exposed on the summary data attribute', worldId);
     report.worldId = worldId;
     const seed = await textOf(pageA, 'm5-summary-seed');
     recordCheck(seed === SMOKE_SEED, 'fresh world uses seed m5-campaign-1', seed);
@@ -1097,9 +1098,10 @@ async function main(): Promise<void> {
       'staged import preserves the month', await textOf(pageB, 'm5-summary-month'));
     recordCheck(await textOf(pageB, 'm5-summary-revision') === String(staged.revision),
       'staged import preserves the revision');
-    recordCheck((await textOf(pageB, 'm5-contracts')).includes(staged.contractId)
-      && (await textOf(pageB, 'm5-contracts')).includes('待接取'),
-    'staged open contract is listed in the import world');
+    recordCheck((await textOf(pageB, 'm5-contracts')).includes('前往 训练场')
+      && (await textOf(pageB, 'm5-contracts')).includes('待接取')
+      && !(await textOf(pageB, 'm5-contracts')).includes('contract_'),
+    'staged open contract is listed in the import world with a localized label');
     recordCheck((await textOf(pageB, 'm5-character-content')).includes('已教授：'),
       'staged import preserves the teaching/relationship history');
     recordCheck((await textOf(pageB, 'm5-clan-content')).includes(`当前首领：${actorName}`),
@@ -1115,8 +1117,9 @@ async function main(): Promise<void> {
     await pageB.locator('[data-testid="m5-accept-contract"]').click();
     await waitForStatusText(pageB, /已接受契约/);
     await waitForIdle(pageB);
-    recordCheck((await textOf(pageB, 'm5-status')).includes(`已接受契约 ${staged.contractId}`),
-      'contract acceptance status names the contract');
+    recordCheck((await textOf(pageB, 'm5-status')).includes('已接受契约：前往 训练场')
+      && !(await textOf(pageB, 'm5-status')).includes('contract_'),
+      'contract acceptance status names the contract objective without a raw id');
     recordCheck((await textOf(pageB, 'm5-contracts')).includes('已接取'),
       'contract list shows the accepted status');
     recordCheck(await pageB.locator('[data-testid="m5-accept-contract"]').isDisabled(),
@@ -1385,7 +1388,7 @@ async function main(): Promise<void> {
     await pageSecond.locator('[data-testid="m5-load"]').click();
     await pageSecond.locator('[data-testid="m5-view"]').waitFor({ state: 'visible' });
     await pageSecond.waitForFunction((expected) => {
-      const world = document.querySelector('[data-testid="m5-summary-world-id"]')?.textContent ?? '';
+      const world = document.querySelector('[data-testid="m5-summary-world-id"]')?.getAttribute('data-world-id') ?? '';
       const lock = document.querySelector('[data-testid="m5-lock-state"]')?.getAttribute('data-lock') ?? '';
       const reason = document.querySelector('[data-testid="m5-readonly-reason"]')?.textContent ?? '';
       const status = document.querySelector('[data-testid="m5-status"]')?.textContent ?? '';

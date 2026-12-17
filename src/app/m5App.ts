@@ -55,6 +55,7 @@ import {
 export const M5_TEACHER_MIN_XP = M2_RULES_BASELINE.teacherMinXp;
 export const M5_ADVANCE_MONTH_OPTIONS = [1, 12, 60] as const;
 export const M5_STANDARD_LIFESPAN_SCALE_BP = M5_DEFAULT_LIFESPAN_SCALE_BP;
+export const M5_ADULT_AGE_MONTHS = 12;
 
 export interface M5ClientPort {
   create(seed: string, professionId?: string | null): Promise<M5WorldState>;
@@ -82,6 +83,10 @@ const ALLOWED: M5Availability = { enabled: true, reason: '' };
 
 function blocked(key: M5UiTextKey, params?: Readonly<Record<string, string | number>>): M5Availability {
   return { enabled: false, reason: localizeM5Text(key, params) };
+}
+
+function infantBlocked(actor: Pick<M5CharacterRosterEntry, 'ageMonths'>): M5Availability | null {
+  return actor.ageMonths < M5_ADULT_AGE_MONTHS ? blocked('m5.reason.infant') : null;
 }
 
 export type M5LockPhase = WorldLockState | 'pending';
@@ -303,6 +308,8 @@ export function m5AvailabilityForActor(
   if (!summary) return blocked('m5.reason.actorUnavailable');
   const actor = summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (busy) return blocked('m5.reason.busy');
   return ALLOWED;
 }
@@ -314,6 +321,8 @@ export function m5TrainingAvailability(
   if (!summary) return blocked('m5.reason.actorUnavailable');
   const actor = summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (actor.activity !== null) return blocked('m5.reason.actorBusy');
   if (actor.skillIds.length === 0) return blocked('m5.reason.noSkills');
   if (skillId.length === 0) return blocked('m5.reason.skillMissing');
@@ -328,6 +337,8 @@ export function m5TravelAvailability(
   if (!summary) return blocked('m5.reason.actorUnavailable');
   const actor = summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (actor.activity !== null) return blocked('m5.reason.actorBusy');
   if (destinationProvinceId.length === 0 || !(M5_PROVINCE_IDS as readonly string[]).includes(destinationProvinceId)) {
     return blocked('m5.reason.destinationMissing');
@@ -344,6 +355,8 @@ export function m5AvoidAvailability(
   if (!summary) return blocked('m5.reason.actorUnavailable');
   const actor = summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   const opponent = roster?.characters.find((entry) => entry.characterId === opponentCharacterId);
   if (!opponent || opponent.status !== 'living' || opponent.characterId === actor.characterId
     || opponent.locationId !== actor.locationId) {
@@ -383,6 +396,8 @@ export function m5FightAvailability(input: {
   if (!input.summary) return blocked('m5.reason.actorUnavailable');
   const actor = input.summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (actor.activity !== null) return blocked('m5.reason.actorBusy');
   if (input.summary.monthIndex === 0) return blocked('m5.reason.combatAfterFirstMonth');
   if (m5ArenaIdForProvince(actor.locationId) === null) return blocked('m5.reason.noArena');
@@ -430,6 +445,8 @@ export function m5TeachAvailability(input: {
   if (!input.summary) return blocked('m5.reason.actorUnavailable');
   const actor = input.summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (actor.activity !== null) return blocked('m5.reason.actorBusy');
   const other = m5TeachCandidates(input.roster, actor)
     .find((entry) => entry.characterId === input.otherCharacterId);
@@ -517,6 +534,8 @@ export function m5ContractAcceptAvailability(
   if (!summary) return blocked('m5.reason.actorUnavailable');
   const actor = summary.controlledCharacter;
   if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
+  const infant = infantBlocked(actor);
+  if (infant) return infant;
   if (!contract) return blocked('m5.reason.noContractSelected');
   if (contract.status !== 'open') return blocked('m5.reason.contractNotOpen');
   return ALLOWED;
@@ -728,10 +747,16 @@ export function m5ContractRewardLabel(contract: M5ContractView): string {
 
 export function m5ContractLine(contract: M5ContractView): string {
   return localizeM5Text('m5.actions.contractLine', {
-    contractId: contract.contractId,
     status: m5ContractStatusLabel(contract.status),
     objective: m5ContractObjectiveLabel(contract),
     reward: m5ContractRewardLabel(contract),
+  });
+}
+
+export function m5ContractOptionLabel(contract: M5ContractView): string {
+  return localizeM5Text('m5.actions.contractOption', {
+    status: m5ContractStatusLabel(contract.status),
+    objective: m5ContractObjectiveLabel(contract),
   });
 }
 
@@ -860,9 +885,7 @@ export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): s
   if (event.type === 'contract_created' || event.type === 'contract_accepted'
     || event.type === 'contract_completed' || event.type === 'contract_failed'
     || event.type === 'contract_cancelled' || event.type === 'contract_settled') {
-    return localizeM5Text('m5.events.detailContract', {
-      contractId: payloadString(payload, 'contractId') ?? '',
-    });
+    return localizeM5Text('m5.events.detailContract');
   }
   if (event.type === 'controlled_character_changed') {
     return localizeM5Text('m5.events.detailControlledChanged', {
@@ -894,9 +917,8 @@ export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): s
     });
   }
   if (event.type === 'world_upgraded') {
-    return localizeM5Text('m5.events.detailMigration', {
-      sourceWorldId: payloadString(payload, 'sourceWorldId') ?? '',
-    });
+    if (payloadString(payload, 'targetOrigin') === 'new') return '';
+    return localizeM5Text('m5.events.detailMigration');
   }
   if (event.type === 'combat_injury_applied') {
     const area = payloadString(payload, 'area') ?? '';
@@ -908,11 +930,18 @@ export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): s
   return '';
 }
 
+export function m5EventTypeLabel(event: M5ArchiveEvent): string {
+  if (event.type === 'world_upgraded' && recordPayload(event).targetOrigin === 'new') {
+    return localizeM5Text('m5.events.typeWorldCreated');
+  }
+  return localizeEventType(event.type);
+}
+
 export function m5EventLine(
   event: M5ArchiveEvent,
   naming: M5EventNaming,
 ): string {
-  const typeLabel = localizeEventType(event.type);
+  const typeLabel = m5EventTypeLabel(event);
   const detail = m5DescribeEvent(event, naming);
   if (detail.length === 0) {
     return localizeM5Text('m5.events.line', {
@@ -993,7 +1022,6 @@ export function m5GoalLine(goal: M5CharacterInspector['goals'][number]): string 
     });
   } else if (goal.kind === 'reach_province') {
     detail = localizeM5Text('m5.character.goalReachProvince', {
-      contractId: goal.contractId,
       province: localizeProvinceId(goal.targetProvinceId),
     });
   } else {
