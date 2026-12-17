@@ -14,6 +14,8 @@ npm test
 npm run build
 npm run check
 npm run smoke:browser
+npm run evidence:manifest -- <milestone>
+npm run gate:merge -- <milestone> <pr>
 ```
 
 `npm run dev` starts the local diagnostic interface. Browser smoke uses an installed Chrome or Edge; set `CHROME_PATH` to select the executable.
