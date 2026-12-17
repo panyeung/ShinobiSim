@@ -4,9 +4,39 @@
 证据目录：[`artifacts/m5-playtest-2026-12-16/`](../artifacts/m5-playtest-2026-12-16/)
 被测代码基线：commit `e548068`（`wt/t_c7eecd41`；包含已审查合并的 M5-22 `1a78696`、M5-90F1 `c36aa10`、M5-90F2 `f9e322e`、M5-90F3 `ad31473`、M5-90F4 `cd7cfd7`、M5-90D33 `4d67b71` 与 M5-90F5 `e548068` docsInventory 32→33 修复；完整 M5 实现链见 `git log --oneline main..wt/t_c7eecd41`）
 证据分支：`wt/t_c7eecd41`（最终证据提交见该分支 HEAD；交接元数据记录 commit SHA）
-类型：**自动化验收证据**（真实引擎 harness + 真实 Chromium 浏览器自动化）。**人工/总监试玩验收尚未发生，总监尚未接受 M5**（见“人工/总监试玩验收（待定）”节）。本报告不声称任何人工或总监接受。
+类型：**自动化验收证据**（真实引擎 harness + 真实 Chromium 浏览器自动化）与独立 reviewer 真实浏览器 UI QA 证据。**本报告不是人工试玩；人工试玩（M5-T-18）未发生，也未声称发生。** M5 检查点接受由 **architect checkpoint PR 审查 + v2 机械门禁** 决定（2026-12-17 过渡期：手工 `npm run check` + `gh pr checks` 全绿，标注「手工」；`gate:merge` 脚本尚未落地）；总监只接收已完成产品（2026-12-16 委托）。本报告不声称任何人工或总监接受。
 
 历史：首次验收尝试（commit `c57b2ea`，基线 `1a78696`）上报的阻塞项经 4 张修复卡与 D33 记录卡解决并合并到 `b41c89c`（F1 `c36aa10`、F2 `f9e322e`、F3 `ad31473`、F4 `cd7cfd7`、D33 `4d67b71`）；第二次尝试在 `b41c89c` 上发现 `tests/tools/docsInventory.test.ts` fixture 仍断言 32 条决定（`tools/check-docs.ts` 在 D33 后要求 33 条），由 M5-90F5 `e548068` 修复（单文件 `tests/tools/docsInventory.test.ts` +2/−2）并整合到 `e548068`。**本报告与证据目录为在 `e548068` 上的完整重跑结果，取代前两次尝试记录；旧目录 `artifacts/m5-playtest-2026-12-15/` 保留为历史审计，不修改。**
+
+## Checkpoint 门 ①/② 证据（2026-12-17，head 7da24b6 / 证据 commit b140788）
+
+本节记录 M5 检查点门 ①（headed `smoke:m5`）与门 ②（独立 reviewer 真实浏览器 UI QA）的完成证据；被测 PR #5 head `7da24b68b5d1f62d511224f25bdd743276f6c590`（CI run 50035811351 绿），证据提交为本地 `wt/t_c7eecd41` 的 `b140788`（2026-12-17 HST）。**本节不是人工试玩，也不声称任何人工或总监接受。**
+
+### 门 ① — headed `smoke:m5`：PASS
+
+- 命令与主机（`artifacts/m5-qa-2026-12-17/headed-smoke/SUMMARY.md`）：`M5_HEADLESS=0 CHROME_PATH="$HOME/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run smoke:m5`，在 `.worktrees/t_c7eecd41`、macOS arm64（darwin）、Node v26.12.1、head `7da24b6` 上执行；`observed.environment.headless: false`（真实 headed 窗口）。
+- 结果：exit 0 · **19/19 步 · 525/525 断言 · 0 失败 · 0 pageErrors**。
+- 世界：`world_be595bbdd948`（seed `m5-campaign-1`），起始职业 `shinobi-m5:profession-4` 学者。
+- F1 创世合约：`contract_f733e09f90f1`，source `fresh-world-genesis-offer`，`stagedImport: false`，`stagedIssuerRewrite: false`，接受于月 0 / revision 1。
+- 纯 UI 继承（F1）：`第1席位持有者` → 弟子 `马遥`（被教学者 `character_598e37c5b4e2`），继承顺位 `继承顺位：1. 马遥（弟子，首选继承人）`，死亡月 16，`stagedImportUsed: false`，`createBirthUsed: false`。
+- 证据路径：`artifacts/m5-qa-2026-12-17/headed-smoke/SUMMARY.md` + 该目录 36 张 PNG（桌面 1280×900 + 移动 390×844）。说明：`SUMMARY.md` 引用的完整日志 `m5-headed-smoke.log` 未包含在证据 commit `b140788` 的该目录中（该目录只提交了 `SUMMARY.md` 与 36 张 PNG）；本节只引用 `SUMMARY.md` 实际记录的值。
+
+### 门 ② — 独立 reviewer 真实浏览器 UI QA（卡 `t_34375a38`）：功能 PASS，附两项已披露工具限制
+
+- 结论（`artifacts/m5-qa-2026-12-17/reviewer-browser/qa-report.md`）：**功能 UI QA 门 PASS** — 所有要求的流程项均经真实浏览器真实 UI 驱动并通过；两项证据子项因环境限制未满足，非产品缺陷。
+- 主世界 `world_be595bbdd948`（seed `m5-campaign-1`，起始职业 忍者）上经真实 UI 完成：全新世界 → F1 创世 NPC 发行的 `reach_province` 合约 `contract_f733e09f90f1` 无 staging 列出并接受（月 0、rev 1；只读 IndexedDB 核对发行方为 NPC `character_76bc350ac3ba` / office `shinobi-m3:office-authority-s2`）→ 训练体术 105（月 1）→ 旅行 河畔渡口（月 3）→ 教学 → 弟子 马遥（月 5、rev 11）→ 避免冲突（许宁）+ 切磋战斗 → 沙盒 `lifespanScaleBp` 10000→2500 且非标准标注（rev 12）→ 推进 12 月暂停于 `CONTROLLED_CHARACTER_DIED`（月 6，`controlled_character_changed` 第1席位持有者 → 马遥 弟子，rev 13）→ 历史 1083 条事件 / 55 页 / 筛选 `conflict_avoided` 1 条 / 人物传记 → 保存 rev 13 → 刷新 → 重开（月 6、rev 13、马遥、沙盒 2500、历史 1083 保持）→ 390×844 移动屏（仪表盘、动作/训练、合约面板、战斗面板、历史表、传记、辅助世界 `world_571803f39536` 的创世合约选择器），所查屏幕均 `scrollWidth 375 <= clientWidth 375`（文档无水平溢出）。
+- **限制 (a) — 引擎**：`browser_exec` 在此主机为 **CDP / HeadlessChrome 158.0.0.0** 守护进程，**不是** Firefox/Camoufox → **无跨引擎（非 Chromium）覆盖**；全部 `world_*` 截图来自 Chromium/CDP。
+- **限制 (b) — 桌面窗口截图**：`computer_use` 真实桌面窗口截图**未取得** — macOS GUI 会话处于锁屏（`Enter Password`）；`cua-*` 3 张 PNG（`cua-desktop-locked-screen.png`、`cua-chrome-window-proxy-138x144.png`、`cua-safari-window-proxy-131x157.png`）只记录被阻塞状态，**不是可用应用截图**。
+- 另记录于 `qa-report.md`：主流程完成**之后** `browser_exec` 丢弃标签页 / 丢失 IndexedDB（所有主流程截图与快照已在重置前保存）。
+- 次要观察（仅记录，未在本卡修复）：重复的传记空闲提示（`m5View.ts:382/1968/2014`，`m5.history.bioIdle` 同时用于状态行与传记占位）；移动历史表第 4 列在右缘裁切并带内部横向滚动（文档无溢出）；移动仪表盘暴露原始内容哈希/版本/seed；教学显示 `剩余 12/12 个月` 却在一次推进后即完成（可能为 `goal_reached` 路径，已标记待查）；UI 不显示合约发行方；部分证据 PNG 为页面中部/滚动中或重复（`06a-avoid-result` 与 `06a-avoid-offer`、`06b-combat-result` 与 `06b-combat-panel` 字节一致，`01-fresh-world`/`10-reopened-world` 为中部取景；详见 `qa-report.md` Issues 4–6）。另：历史第 1 页只显示 3 行而标签为 1/55 属页大小 20 的预期分页（1083 = 54×20 + 3），非缺陷。
+- **未声称**：无人工试玩（M5-T-18）、无 Firefox 覆盖、无真实桌面窗口截图；标准寿命三代 / `create_birth` / 导出导入（smoke 步骤 15）/ 同世界第二标签页只读锁（smoke 步骤 17）未在本轮 QA 中执行；本轮只运行了 `npm run build`，未独立重跑 CI/测试套件。
+- 证据路径：`artifacts/m5-qa-2026-12-17/reviewer-browser/qa-report.md` + 37 张 PNG（34 张 `world_*` + 3 张 `cua-*`）+ 2 个快照 JSON（`snapshot-before-reload.json`、`snapshot-after-reopen.json`）。
+
+### 治理与 M5-T-18 / M5-T-19 关系
+
+- 治理（2026-12-16 总监委托 + 2026-12-17 v2，取代早先的「总监试玩门」表述）：所有游戏设计决定归 `architect`；一个检查点 = 一个里程碑，里程碑 PR 在 **architect checkpoint PR 审查 PASS + 机械门禁全绿** 后合并（v2 2026-12-17：`gate:merge` 必须打印 `GATE GREEN`；脚本尚未落地，过渡期 = 手工 `npm run check` + `gh pr checks` 全绿，并标注「手工」）。因此 M5 检查点接受由 **architect checkpoint PR 审查**（加 v2 机械门禁）决定，不由总监试玩决定；**总监只接收已完成产品**。Claude `pr-playtest-review` 为参考输入，不是阻塞门禁。
+- 与 M5-T-18：人工试玩未发生、未声称发生；本轮自动化 headed 运行与独立 reviewer 真实浏览器 QA 均不能替代人工试玩，M5 的接受按 2026-12-16 委托由 architect checkpoint 审查裁决。
+- 与 M5-T-19：三个固定种子各三代 harness 证据（第 4 节）保持；门 ①（headed `smoke:m5` PASS）与门 ②（独立 reviewer 经真实 UI 完成弟子继承与 390×844 移动屏的功能 PASS，附两项披露限制）已完成；门 ③ Claude 重跑与 architect checkpoint PR 审查仍待完成。
 
 ## 1. 环境、构建、存储与种子
 
@@ -391,15 +421,16 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 
 **无未解决阻塞项。** 首次与第二次尝试上报的阻塞（`npm run check` / `smoke:m4`、longrun 栈溢出、M5-AC-10、M5-P-07、D33 性能重定基线、`docsInventory` fixture 32→33）已按总监决定由 F1–F5 与 D33 解决并合并；本次在 `e548068` 上重跑全部验证通过（见 7.1 与第 2 节）。无新增需上报的产品缺陷。
 
-## 9. 人工/总监试玩验收（待定）
+## 9. 人工/总监试玩验收（人工试玩未发生）
 
-**状态：待定 — 总监尚未接受 M5，未进行人工试玩验收。**
+**当前状态（2026-12-17 更新）：人工试玩（M5-T-18）未发生，也未声称发生；本报告不构成人工或总监接受。** 门 ① headed `smoke:m5` = PASS（2026-12-17，head `7da24b6`，19/19 步、525/525 断言、0 失败、0 pageErrors、`observed.environment.headless: false`）；门 ② 独立 reviewer 真实浏览器 UI QA（卡 `t_34375a38`）= 功能 PASS，附两项已披露工具限制（Chromium/CDP 非 Firefox/Camoufox；`computer_use` 桌面窗口截图因 macOS 锁屏未取得）；门 ③ Claude `pr-playtest-review` 重跑与 architect checkpoint PR 审查仍待完成。M5 检查点接受由 **architect checkpoint PR 审查 + v2 机械门禁** 决定（过渡期手工 `npm run check` + `gh pr checks` 全绿，标注「手工」），总监只接收已完成产品（2026-12-16 委托；见“Checkpoint 门 ①/② 证据（2026-12-17，head 7da24b6 / 证据 commit b140788）”节）。
 
-- 本文件与证据目录记录的是自动化引擎 harness 与自动化 Chromium 浏览器的结果，不能替代 `TESTING.md` Playability 行要求的人工战役证据与总监反馈。
-- 总监人工试玩建议按 `docs/M5_TEST_PLAN.md`“手动三代战役步骤协议”第 1–10 步复核，重点核对：真实可见浏览器中的三代标准寿命运行（含非 staged 的 UI 合约/继承限制）、390×844 移动交互、起始职业选择、历史视图/沙盒设置、多标签只读锁、导出导入，以及第 7.2 节残余未验证项与 D33 残留性能风险。
-- 自动化通过与总监接受是分开的环节；本报告不构成 M5 接受，也不启动 M6。
+- 本文件与证据目录记录的是自动化引擎 harness、自动化 Chromium 浏览器与独立 reviewer 真实浏览器 QA 的结果，不能替代 `TESTING.md` Playability 行要求的人工战役证据；人工试玩（M5-T-18）未发生，按 2026-12-16 委托由 architect checkpoint 审查裁决。
+- 人工复核若进行，建议按 `docs/M5_TEST_PLAN.md`“手动三代战役步骤协议”第 1–10 步复核，重点核对：真实可见浏览器中的三代标准寿命运行（含非 staged 的 UI 合约/继承限制）、390×844 移动交互、起始职业选择、历史视图/沙盒设置、多标签只读锁、导出导入，以及第 7.2 节残余未验证项与 D33 残留性能风险。
+- 自动化通过与 architect checkpoint PR 审查通过是分开的环节；本报告不构成 M5 接受，也不启动 M6。
 - 2026-12-16 M5-91F1-C 之后的 headed 浏览器复测（见第 11 节）验证了受控角色死亡后弟子继承与面板/事件流刷新；该复测仍为自动化脚本证据，人工/总监验收状态不变（待定）。
 - 2026-12-16 M5-91R 状态行：总监指令（经 Manager 在 PR #5 comment `issuecomment-7794473608` 转达）已由本卡记录——确认 D33、F7 收紧判定、F2/F3 不记为总监接受的缺口（需 ① headed `smoke:m5`、② reviewer 真实浏览器 UI QA（含经 UI 到达弟子继承第 1 代→第 2 代与 390×844 移动截图）、③ 新 SHA 上重跑 Claude 计划试玩审查；最终放行前 ①②③ 完成）。**人工/总监试玩验收仍未发生，M5-T-18 仍为未验证；自动化、脚本与 headed/浏览器证据均不等于人工/总监验收，M5 尚未被接受**（F1/F4/F5/F7/F8 修复证据见第 12 节）。
+- 2026-12-17 状态更新：门 ① headed `smoke:m5` 已完成 = PASS（head `7da24b6`，19/19 步、525/525 断言、0 失败、0 pageErrors、`headless: false`；证据 `artifacts/m5-qa-2026-12-17/headed-smoke/SUMMARY.md` + 36 张 PNG）；门 ② 独立 reviewer 真实浏览器 UI QA（卡 `t_34375a38`）已完成 = 功能 PASS，附两项披露限制（CDP/Chromium 非 Firefox/Camoufox；`computer_use` 桌面窗口截图因 macOS 锁屏未取得）与次要观察（证据 `artifacts/m5-qa-2026-12-17/reviewer-browser/qa-report.md` + 37 张 PNG + 2 个快照 JSON；详见“Checkpoint 门 ①/② 证据”节）；门 ③ Claude 重跑与 architect checkpoint PR 审查仍待完成。人工/总监本人试玩（M5-T-18）未发生、未声称发生；按 2026-12-16 委托，M5 检查点接受由 architect checkpoint PR 审查 + v2 机械门禁决定，总监只接收已完成产品。上文 2026-12-16 记录中的「待定」为当时状态，保留为历史。
 
 ## 10. 复现与证据索引
 
@@ -485,9 +516,10 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 
 ### 12.2 M5-T-18 记录（人工/总监试玩验收）
 
-- **状态仍为未验证（待定）**：人工战役证据与总监反馈尚未发生；2026-12-16 总监指令只确定了后续证据要求（12.1 的 ①②③），不是验收结论。
+- **2026-12-16 状态记录 — 未验证（待定）**：人工战役证据与总监反馈尚未发生；2026-12-16 总监指令只确定了后续证据要求（12.1 的 ①②③），不是验收结论。
 - 本轮 F1/F4/F5/F7/F8 的修复证据全部为自动化引擎、headless Chromium 或自动化脚本证据（F4 的 headed `playtest.mts` 是脚本驱动真实 headed Chrome，不是人工试玩），不能替代人工战役与总监反馈；自动化证据 ≠ 人工/总监验收，**M5 尚未被接受**。
 - 已同步更新 `docs/M5_TEST_PLAN.md` 的 M5-T-18 结果行（测试矩阵与结果表）与本节 §9 状态行；验收标准/门槛文本未改。
+- **2026-12-17 状态更新**：门 ① headed `smoke:m5` = PASS（2026-12-17，head `7da24b6`，19/19 步、525/525 断言、0 失败、0 pageErrors、`observed.environment.headless: false`；证据 `artifacts/m5-qa-2026-12-17/headed-smoke/SUMMARY.md` + 36 张 PNG）与门 ② 独立 reviewer 真实浏览器 UI QA（卡 `t_34375a38`）= 功能 PASS（两项披露限制：Chromium/CDP 非 Firefox/Camoufox；`computer_use` 桌面窗口截图因 macOS 锁屏未取得；证据 `artifacts/m5-qa-2026-12-17/reviewer-browser/qa-report.md` + 37 张 PNG + 2 个快照 JSON）已完成（见“Checkpoint 门 ①/② 证据”节）；门 ③ Claude 重跑与 architect checkpoint PR 审查仍待完成。人工/总监本人试玩未发生、未声称发生；按 2026-12-16 委托，M5 检查点接受由 architect checkpoint PR 审查 + v2 机械门禁决定，总监只接收已完成产品。上文 2026-12-16 记录保留为历史。
 
 ### 12.3 F1–F8 处置与证据
 
@@ -547,10 +579,11 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 
 - **F2（三代证据非 headed/人工）**：未记为总监接受缺口；按 12.1 的 ①②③ 在修复/新 head 推送且 CI 通过后补证，当前 **待定（pending）**。
 - **F3（经 UI 继承未证明）**：未记为总监接受缺口；按 12.1 的 ② 由 reviewer 真实浏览器经 UI 到达弟子继承（第 1 代→第 2 代）补证，当前 **待定（pending）**；F1 已修复纯 UI 接收创世 NPC 合约（步骤 8/9 无 staging），纯 UI 弟子继承的自动化 headed 复测见第 11 节（M5-91F1-C，不是人工验收）。
+- **2026-12-17 更新（F2 / F3 的门 ①② 已补证）**：门 ① headed `smoke:m5` = PASS（2026-12-17，head `7da24b6`，19/19 步、525/525 断言、0 失败、0 pageErrors、`observed.environment.headless: false`、世界 `world_be595bbdd948`、F1 创世合约 `contract_f733e09f90f1` 月 0/rev 1 接受、纯 UI 继承至弟子 `马遥` 死亡月 16、`stagedImportUsed: false`、`createBirthUsed: false`）与门 ② 独立 reviewer 真实浏览器 UI QA（卡 `t_34375a38`）= 功能 PASS（主世界真实 UI：创世合约 → 教学/弟子马遥 → 沙盒 2500 → 受控死亡 → `controlled_character_changed` 第1席位持有者 → 马遥 弟子 → 历史 1083 条 → 保存/刷新/重开 → 390×844 无文档水平溢出）已完成；两项工具限制已披露（Chromium/CDP 非 Firefox/Camoufox；`computer_use` 桌面窗口截图因 macOS 锁屏未取得）；证据 `artifacts/m5-qa-2026-12-17/headed-smoke/SUMMARY.md`、`artifacts/m5-qa-2026-12-17/reviewer-browser/qa-report.md` 与 `docs/M5_PLAYTEST.md` “Checkpoint 门 ①/② 证据”节。门 ③ Claude 重跑与 architect checkpoint PR 审查仍待完成；人工/总监本人试玩未发生、未声称发生，按 2026-12-16 委托由 architect checkpoint 审查裁决。完整历史导出 >8 MiB 缺口仍开放等待决定；上文 2026-12-16 的「待定」保留为历史。
 - **F6（PR 正文与证据描述旧 head `78df208`）**：PR 正文更新由 Manager 负责（含披露 F7 改动与 ①②③ 证据）；本 docs 卡不修改 PR 正文，也不声称其已更新。
 - **导出大小缺口**：完整历史导出在战役约第 70–100 月后超过 8 MiB — 已披露缺口，等待总监决定；`M5-P-04` 的 8,388,608 B 拒绝设计测试通过不等于玩家可在战役早期持续导出（见 12.1 最后一项）。
 
 ### 12.4 最终整合待办（不在本卡范围，供整合/验收卡跟踪）
 
 - 整合卡 `t_ff9af35a` 合并已批准分支 `wt/t_66d1f5d3`（F1）、`wt/t_c1dd7c72`（F4）、`wt/t_571f19cf`（F5）、`wt/t_7d15a56c`（F7）、`wt/t_19c07ec0`（F8）与本分支 `wt/t_324269d3`（F6 docs）到 `wt/t_c7eecd41` 并解决 F1/F4 在 `tools/m5-browser-smoke.mts` 步骤 8/9 的取景与改名冲突（重取 08/09 截图），在新 head 上重跑 CI、`smoke:m5` 并更新 PR #5 正文与最终计数；本卡未做上述整合，也未 push。
-- 最终放行前待完成：12.1 的 ① headed `smoke:m5`、② reviewer 真实浏览器 QA（含弟子继承与 390×844 移动截图）、③ Claude 审查重跑；人工/总监试玩验收（M5-T-18）仍待定。
+- 最终放行前待完成：12.1 的 ③ Claude 审查重跑（① headed `smoke:m5` 与 ② reviewer 真实浏览器 QA 已于 2026-12-17 完成：① PASS，② 功能 PASS + 两项披露限制，见“Checkpoint 门 ①/② 证据”节）；architect checkpoint PR 审查与 v2 机械门禁（过渡期手工 `npm run check` + `gh pr checks` 全绿，标注「手工」）；人工/总监本人试玩（M5-T-18）未发生、未声称发生，checkpoint 接受按 2026-12-16 委托由 architect checkpoint 审查裁决，总监只接收已完成产品。
