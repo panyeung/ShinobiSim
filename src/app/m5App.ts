@@ -522,13 +522,44 @@ export function m5ContractAcceptAvailability(
   return ALLOWED;
 }
 
-export function m5CharacterName(entry: {
+export interface M5CharacterDisplayEntry {
   readonly characterId: string;
   readonly templateId: string;
   readonly displayNameKey: string | null;
-}): string {
+}
+
+function m5CharacterBaseName(entry: M5CharacterDisplayEntry): string {
   if (entry.displayNameKey !== null) return localizeContentKey(entry.displayNameKey);
   return localizeCharacterLabel(entry.characterId, entry.templateId);
+}
+
+function m5CharacterNameCode(characterId: string, collidingIds: readonly string[]): string {
+  const minLength = Math.min(6, characterId.length);
+  for (let length = minLength; length < characterId.length; length += 1) {
+    const suffix = characterId.slice(-length);
+    if (collidingIds.every((otherId) => otherId === characterId || otherId.slice(-length) !== suffix)) {
+      return suffix;
+    }
+  }
+  return characterId;
+}
+
+export function m5CharacterName(
+  entry: M5CharacterDisplayEntry,
+  roster?: M5CharacterRoster | null,
+): string {
+  const baseName = m5CharacterBaseName(entry);
+  if (roster === null || roster === undefined) return baseName;
+  const collidingIds = new Set<string>([entry.characterId]);
+  for (const candidate of roster.characters) {
+    if (candidate.characterId === entry.characterId) continue;
+    if (m5CharacterBaseName(candidate) === baseName) collidingIds.add(candidate.characterId);
+  }
+  if (collidingIds.size <= 1) return baseName;
+  return localizeM5Text('m5.character.nameDisambiguated', {
+    name: baseName,
+    code: m5CharacterNameCode(entry.characterId, [...collidingIds]),
+  });
 }
 
 export function m5CharacterNameById(
@@ -537,7 +568,7 @@ export function m5CharacterNameById(
 ): string {
   if (characterId === null || characterId === undefined) return localizeM5Text('m5.character.none');
   const entry = roster?.characters.find((candidate) => candidate.characterId === characterId);
-  if (entry) return m5CharacterName(entry);
+  if (entry) return m5CharacterName(entry, roster);
   return localizeCharacterLabel(characterId, 'unknown:template');
 }
 
@@ -606,7 +637,7 @@ export function m5ClanLeaderName(
   if (!clan || clan.leaderCharacterId === null) return null;
   const leader = roster?.characters.find((entry) => entry.characterId === clan.leaderCharacterId);
   if (!leader) return localizeM5Text('m5.clan.leaderUnknown');
-  return m5CharacterName(leader);
+  return m5CharacterName(leader, roster);
 }
 
 export interface M5ContractView {

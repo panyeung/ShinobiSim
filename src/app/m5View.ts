@@ -1166,7 +1166,7 @@ export function mountM5Playtest(
         label: 'm5.world.controlled',
         value: summary
           ? summary.controlledCharacter
-            ? m5CharacterName(summary.controlledCharacter)
+            ? m5CharacterName(summary.controlledCharacter, state.roster)
             : localizeM5Text('m5.world.observer')
           : '',
         testId: 'm5-summary-controlled',
@@ -1350,7 +1350,7 @@ export function mountM5Playtest(
       if (testId !== undefined) dd.dataset.testid = testId;
       facts.append(dt, dd);
     };
-    addFact('m5.character.name', m5CharacterName(character), 'm5-character-name');
+    addFact('m5.character.name', m5CharacterName(character, state.roster), 'm5-character-name');
     addFact('m5.character.controlStatus', inspector.succession.controlled
       ? localizeM5Text('m5.character.controlControlled')
       : localizeM5Text('m5.character.controlObserver'), 'm5-character-control');
@@ -1649,7 +1649,7 @@ export function mountM5Playtest(
     for (const entry of allyChoices) allyOptionMap.set(entry.characterId, entry);
     allyField.setOptions([...allyOptionMap.values()].map((entry) => ({
       value: entry.characterId,
-      label: m5CharacterName(entry),
+      label: m5CharacterName(entry, roster),
       selected: fight.allyIds.includes(entry.characterId),
     })));
     allyField.setDisabled(controlsDisabled);
@@ -1657,7 +1657,7 @@ export function mountM5Playtest(
     const opponentChoices = candidates.filter((entry) => !allySet.has(entry.characterId));
     opponentField.setOptions(opponentChoices.map((entry) => ({
       value: entry.characterId,
-      label: m5CharacterName(entry),
+      label: m5CharacterName(entry, roster),
       selected: fight.opponentIds.includes(entry.characterId),
     })));
     opponentField.setDisabled(controlsDisabled);
@@ -1729,7 +1729,7 @@ export function mountM5Playtest(
           const row = el('li');
           const label = el('span');
           label.textContent = localizeM5Text('m5.actions.avoidLine', {
-            name: m5CharacterName(candidate),
+            name: m5CharacterName(candidate, roster),
             status: m5StatusLabel(candidate),
           });
           const button = makeButton('m5.actions.avoidButton', `m5-avoid-${candidate.characterId}`);
@@ -1752,7 +1752,7 @@ export function mountM5Playtest(
     setOptions(teachOtherField.select, teachCandidates.map((entry) => ({
       value: entry.characterId,
       label: localizeM5Text('m5.actions.otherOption', {
-        name: m5CharacterName(entry),
+        name: m5CharacterName(entry, roster),
         status: m5StatusLabel(entry),
       }),
       selected: entry.characterId === state.selectTeachOther,
@@ -1816,7 +1816,7 @@ export function mountM5Playtest(
           const li = el('li');
           if (member.isLeader) li.dataset.leader = 'true';
           if (member.characterId === state.summary?.controlledCharacterId) li.dataset.controlled = 'true';
-          const name = m5CharacterName(member);
+          const name = m5CharacterName(member, state.roster);
           const status = m5StatusLabel(member);
           const leaderSuffix = member.isLeader ? localizeM5Text('m5.clan.memberLeader') : '';
           const officeSuffix = member.officeIds.length > 0
@@ -1957,8 +1957,7 @@ export function mountM5Playtest(
   }
 
   function biographyName(biography: M5CharacterBiography): string {
-    if (biography.displayNameKey !== null) return localizeContentKey(biography.displayNameKey);
-    return m5CharacterNameById(state.roster, biography.characterId);
+    return m5CharacterName(biography, state.roster);
   }
 
   function joinCharacterNames(characterIds: readonly string[]): string {
@@ -2231,7 +2230,7 @@ export function mountM5Playtest(
       { value: '', label: localizeM5Text('m5.history.allCharacters') },
       ...(roster?.characters ?? []).map((entry) => ({
         value: entry.characterId,
-        label: m5CharacterName(entry),
+        label: m5CharacterName(entry, roster),
       })),
     ];
     if (history.filters.participantId.length > 0
@@ -2254,7 +2253,7 @@ export function mountM5Playtest(
     }
     const bioOptions: OptionSpec[] = (roster?.characters ?? []).map((entry) => ({
       value: entry.characterId,
-      label: m5CharacterName(entry),
+      label: m5CharacterName(entry, roster),
     }));
     if (history.bioCharacterId.length > 0 && !bioOptions.some((option) => option.value === history.bioCharacterId)) {
       bioOptions.push({

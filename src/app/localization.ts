@@ -933,6 +933,7 @@ export const M5_UI_TEXT = {
   'm5.character.heading': '角色信息',
   'm5.character.loading': '正在加载角色信息…',
   'm5.character.name': '姓名',
+  'm5.character.nameDisambiguated': '{name}（{code}）',
   'm5.character.birthMonth': '出生月份',
   'm5.character.age': '年龄',
   'm5.character.ageValue': '{years} 岁 {months} 个月',

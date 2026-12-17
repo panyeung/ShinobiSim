@@ -10,6 +10,10 @@ import type { M5ArchiveEvent, M5WorldState } from '../../src/simulation/core/m5T
 import type {
   M5ArchiveHistoryPage,
   M5CharacterBiography,
+  M5CharacterInspector,
+  M5CharacterRoster,
+  M5CharacterRosterEntry,
+  M5ClanView,
   M5EngineQuery,
   M5EngineQueryResult,
   M5WorldSummary,
@@ -872,6 +876,300 @@ describe('M5 history view (complete archive browse + biographies)', () => {
     click(byTestId(root, 'm5-history-bio-open'));
     await waitFor(() => byTestId(root, 'm5-history-bio-status').textContent?.includes('已加载') === true, 'biography recovered');
     expect(byTestId(root, 'm5-history-bio-status').dataset.tone).toBe('good');
+  });
+
+  it('disambiguates duplicate 凌风 records in the event feed, history rows, biography and succession line', { timeout: 30_000 }, async () => {
+    const service = createService('m5-history-ui-duplicate-names');
+    const world = await service.create('m5-history-ui-duplicate-names');
+    const base = clientFor(service);
+    const summaryQuery = await base.query({ kind: 'world_summary' });
+    if (summaryQuery.kind !== 'world_summary') throw new Error('summary unavailable');
+    const rosterQuery = await base.query({ kind: 'character_roster' });
+    if (rosterQuery.kind !== 'character_roster') throw new Error('roster unavailable');
+    const clanQuery = await base.query({ kind: 'clan_view' });
+    if (clanQuery.kind !== 'clan_view') throw new Error('clan view unavailable');
+    const initialControlledId = summaryQuery.value.controlledCharacterId;
+    if (initialControlledId === null) throw new Error('controlled character unavailable');
+    const inspectorQuery = await base.query({ kind: 'character_inspector', payload: { characterId: initialControlledId } });
+    if (inspectorQuery.kind !== 'character_inspector') throw new Error('inspector unavailable');
+    const baseInspector = inspectorQuery.value;
+    if ('error' in baseInspector) throw new Error('inspector unavailable');
+    const biographyQuery = await base.query({
+      kind: 'character_biography',
+      payload: { characterId: initialControlledId, limit: 200 },
+    });
+    if (biographyQuery.kind !== 'character_biography') throw new Error('biography unavailable');
+    const baseBiography = biographyQuery.value;
+    if ('error' in baseBiography) throw new Error('biography unavailable');
+
+    const duplicateKey = 'character.m5.01';
+    const DEAD_ID = 'character_ab7c3d30f576';
+    const NEWBORN_ID = 'character_10d6b8ca7c47';
+    const OTHER_ID = 'character_010203040506';
+    const clanBase = clanQuery.value.clans[0]!;
+    const clanId = clanBase.clanId;
+    const template = rosterQuery.value.characters.find((entry) => entry.characterId === initialControlledId)
+      ?? rosterQuery.value.characters[0]!;
+    const dead: M5CharacterRosterEntry = {
+      ...template,
+      characterId: DEAD_ID,
+      templateId: 'shinobi-m5:character-01',
+      displayNameKey: duplicateKey,
+      status: 'deceased',
+      controlled: false,
+      ageMonths: 360,
+      deathMonthIndex: 2,
+      deathCause: 'age',
+      activity: null,
+      clanId,
+      isClanLeader: false,
+      clanLeaderOf: [],
+    };
+    const newborn: M5CharacterRosterEntry = {
+      ...template,
+      characterId: NEWBORN_ID,
+      templateId: 'shinobi-m5:character-01',
+      displayNameKey: duplicateKey,
+      status: 'living',
+      controlled: true,
+      ageMonths: 12,
+      deathMonthIndex: null,
+      deathCause: null,
+      activity: null,
+      clanId,
+      isClanLeader: true,
+      clanLeaderOf: [clanId],
+    };
+    const other: M5CharacterRosterEntry = {
+      ...template,
+      characterId: OTHER_ID,
+      templateId: 'shinobi-m5:character-02',
+      displayNameKey: 'character.m5.02',
+      status: 'living',
+      controlled: false,
+      ageMonths: 24,
+      deathMonthIndex: null,
+      deathCause: null,
+      activity: null,
+      clanId,
+      isClanLeader: false,
+      clanLeaderOf: [],
+    };
+    const fixtureRoster: M5CharacterRoster = {
+      revision: world.revision,
+      monthIndex: 2,
+      controlledCharacterId: NEWBORN_ID,
+      focusCharacterId: NEWBORN_ID,
+      characters: [dead, newborn, other],
+    };
+    const fixtureSummary: M5WorldSummary = {
+      ...summaryQuery.value,
+      revision: world.revision,
+      monthIndex: 2,
+      controlledCharacterId: NEWBORN_ID,
+      controlledCharacter: newborn,
+      archive: {
+        ...summaryQuery.value.archive,
+        archiveFloorSequence: 1,
+        headSequence: 4,
+        legacyEventsUnavailable: 0,
+        rollingWindowEventCount: 4,
+      },
+    };
+    const events = [
+      syntheticEvent({
+        sequence: 1,
+        monthIndex: 1,
+        type: 'character_born',
+        participants: [{ kind: 'character', id: NEWBORN_ID }],
+        payload: { characterId: NEWBORN_ID },
+      }),
+      syntheticEvent({
+        sequence: 2,
+        monthIndex: 2,
+        type: 'controlled_character_changed',
+        participants: [{ kind: 'character', id: DEAD_ID }, { kind: 'character', id: NEWBORN_ID }],
+        payload: { previousCharacterId: DEAD_ID, nextCharacterId: NEWBORN_ID },
+      }),
+      syntheticEvent({
+        sequence: 3,
+        monthIndex: 2,
+        type: 'character_died',
+        participants: [{ kind: 'character', id: DEAD_ID }],
+        payload: { characterId: DEAD_ID, cause: 'age' },
+      }),
+      syntheticEvent({
+        sequence: 4,
+        monthIndex: 2,
+        type: 'clan_leader_changed',
+        participants: [
+          { kind: 'character', id: DEAD_ID },
+          { kind: 'character', id: NEWBORN_ID },
+          { kind: 'clan', id: clanId },
+        ],
+        payload: { clanId, previousLeaderId: DEAD_ID, leaderId: NEWBORN_ID, reason: 'succession' },
+      }),
+    ];
+    const memberView = (item: M5CharacterRosterEntry, isLeader: boolean) => ({
+      characterId: item.characterId,
+      templateId: item.templateId,
+      displayNameKey: item.displayNameKey,
+      status: item.status,
+      ageMonths: item.ageMonths,
+      professionId: item.professionId,
+      bloodlineId: item.bloodlineId,
+      membershipStatus: 'active' as const,
+      isLeader,
+      officeIds: [],
+    });
+    const fixtureClanView: M5ClanView = {
+      revision: world.revision,
+      monthIndex: 2,
+      clans: [{
+        ...clanBase,
+        leaderCharacterId: NEWBORN_ID,
+        members: [memberView(dead, false), memberView(newborn, true), memberView(other, false)],
+        activeMemberCount: 3,
+        livingActiveMemberCount: 2,
+      }],
+    };
+    const inspectorFor = (characterId: string): M5CharacterInspector => {
+      const selected = fixtureRoster.characters.find((item) => item.characterId === characterId) ?? other;
+      const isNewborn = selected.characterId === NEWBORN_ID;
+      return {
+        ...baseInspector,
+        revision: world.revision,
+        monthIndex: 2,
+        characterId: selected.characterId,
+        character: selected,
+        goals: [],
+        relationships: [],
+        mentorLinks: { teacherOf: [], learnerOf: [] },
+        completedTeachings: { taught: [], learned: [] },
+        techniques: [],
+        succession: {
+          ...baseInspector.succession,
+          controlled: isNewborn,
+          clanLeaderOf: isNewborn ? [clanId] : [],
+          biologicalParentIds: isNewborn ? [DEAD_ID] : [],
+          socialParentIds: [],
+          children: [],
+          successors: [],
+        },
+      };
+    };
+    const biographyFor = (characterId: string): M5CharacterBiography => {
+      const selected = fixtureRoster.characters.find((item) => item.characterId === characterId) ?? other;
+      const mentions = events.filter((event) => eventParticipantIds(event).includes(characterId));
+      const counts: Record<string, number> = {};
+      for (const event of mentions) counts[event.type] = (counts[event.type] ?? 0) + 1;
+      return {
+        ...baseBiography,
+        revision: world.revision,
+        monthIndex: 2,
+        characterId: selected.characterId,
+        templateId: selected.templateId,
+        displayNameKey: selected.displayNameKey,
+        status: selected.status,
+        birthMonthIndex: 0,
+        deathMonthIndex: selected.deathMonthIndex,
+        deathCause: selected.deathCause,
+        archiveEventCount: mentions.length,
+        eventCountsByType: counts,
+        firstEventSequence: mentions[0]?.sequence ?? null,
+        lastEventSequence: mentions[mentions.length - 1]?.sequence ?? null,
+        recentEvents: mentions,
+        archive: {
+          archiveFloorSequence: 1,
+          headSequence: 4,
+          completeHistoryEventCount: events.length,
+          rollingWindowEventCount: events.length,
+          eventCountOutsideRollingWindow: 0,
+        },
+        clanId,
+        clanLeaderOf: selected.characterId === NEWBORN_ID ? [clanId] : [],
+        parentage: selected.characterId === NEWBORN_ID
+          ? { biologicalParentIds: [DEAD_ID], socialParentIds: [], establishedMonthIndex: 0 }
+          : null,
+      };
+    };
+    const archivePage = (payload: Extract<M5EngineQuery, { readonly kind: 'archive_history' }>['payload']): M5ArchiveHistoryPage => {
+      const filters = payload.filters ?? {};
+      const types = filters.types === undefined ? null : new Set(filters.types);
+      const matched = events.filter((event) => {
+        if (types !== null && !types.has(event.type)) return false;
+        if (filters.participantId !== undefined && !eventParticipantIds(event).includes(filters.participantId)) return false;
+        if (filters.monthFrom !== undefined && event.monthIndex < filters.monthFrom) return false;
+        if (filters.monthTo !== undefined && event.monthIndex > filters.monthTo) return false;
+        return true;
+      });
+      const offset = payload.pageIndex * payload.pageSize;
+      return {
+        worldId: world.worldId,
+        revision: world.revision,
+        totalArchiveEvents: events.length,
+        matchedEventCount: matched.length,
+        pageIndex: payload.pageIndex,
+        pageSize: payload.pageSize,
+        hasPrevious: payload.pageIndex > 0,
+        hasNext: offset + payload.pageSize < matched.length,
+        events: offset >= matched.length ? [] : matched.slice(offset, offset + payload.pageSize),
+        archiveFloorSequence: 1,
+        headSequence: 4,
+        rollingWindowEventCount: events.length,
+      };
+    };
+    const fixtureClient: M5ClientPort = {
+      ...base,
+      query: async (query) => {
+        if (query.kind === 'world_summary') return { kind: 'world_summary', value: fixtureSummary };
+        if (query.kind === 'character_roster') return { kind: 'character_roster', value: fixtureRoster };
+        if (query.kind === 'clan_view') return { kind: 'clan_view', value: fixtureClanView };
+        if (query.kind === 'recent_events') return { kind: 'recent_events', value: events.slice(-query.payload.limit) };
+        if (query.kind === 'archive_history') return { kind: 'archive_history', value: archivePage(query.payload) };
+        if (query.kind === 'character_inspector') {
+          return { kind: 'character_inspector', value: inspectorFor(query.payload.characterId) };
+        }
+        if (query.kind === 'character_biography') {
+          return { kind: 'character_biography', value: biographyFor(query.payload.characterId) };
+        }
+        return await base.query(query);
+      },
+    };
+
+    const { root } = await mountWorld(fixtureClient, world);
+
+    expect(byTestId(root, 'm5-summary-controlled').textContent).toBe('凌风（ca7c47）');
+    expect(byTestId(root, 'm5-character-name').textContent).toBe('凌风（ca7c47）');
+    expect(byTestId(root, 'm5-character-panel').textContent).toContain('生物学父母：凌风（30f576）');
+
+    const feed = byTestId(root, 'm5-events').textContent ?? '';
+    expect(feed).toContain('凌风（30f576） 去世');
+    expect(feed).toContain('控制角色变更：凌风（30f576） → 凌风（ca7c47）');
+    expect(feed).toContain('凌风（ca7c47） 出生');
+
+    const leadership = byTestId(root, 'm5-leadership-history').textContent ?? '';
+    expect(leadership).toContain('凌风（30f576） → 凌风（ca7c47）（继任）');
+    expect(byTestId(root, 'm5-clan-content').textContent).toContain('当前首领：凌风（ca7c47）');
+
+    await openHistory(root);
+    const historyPanel = byTestId(root, 'm5-history').textContent ?? '';
+    const deathRow = historyRows(root).find((row) => row.dataset.eventType === 'character_died');
+    expect(deathRow?.textContent).toContain('凌风（30f576） 去世');
+    const leaderRow = historyRows(root).find((row) => row.dataset.eventType === 'clan_leader_changed');
+    expect(leaderRow?.textContent).toContain('凌风（30f576） → 凌风（ca7c47）');
+    expect(historyPanel).toContain('凌风（30f576）');
+    expect(historyPanel).toContain('凌风（ca7c47）');
+
+    const deadButton = byTestId(root, `m5-history-participant-3-${DEAD_ID}`);
+    expect(deadButton.textContent).toBe('凌风（30f576）');
+    click(deadButton);
+    await waitFor(
+      () => byTestId(root, 'm5-history-bio-status').textContent?.includes('已加载') === true
+        && byTestId(root, 'm5-history-biography').textContent?.includes('人物：凌风（30f576）') === true,
+      'duplicate-name biography loaded',
+    );
+    expect(byTestId(root, 'm5-history-biography').textContent).toContain('凌风（30f576） 去世');
   });
 
   it('localizes every history helper key and keeps Chinese copy out of m5History source', () => {
