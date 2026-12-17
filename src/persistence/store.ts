@@ -12,7 +12,6 @@ import {
   type ObjectiveEventBatch,
   type SaveArchive,
 } from './archive';
-import { hashWorldState } from '../simulation/core/state';
 import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
 import { ENGINE_VERSION, SCHEMA_VERSION, worldEventSchema, worldStateSchema, type WorldEvent, type WorldState } from '../simulation/core/types';
 import { validateM0Archive, type M0Archive, M0_ENGINE_VERSION, M0_SCHEMA_VERSION } from './legacyM0';
@@ -1502,9 +1501,4 @@ class IndexedDbSaveStore implements SaveStore {
 
 export function openSaveStore(options: SaveStoreOptions = {}): SaveStore {
   return new IndexedDbSaveStore(options);
-}
-
-/** Exposed for diagnostics; the checksum is the same canonical state hash. */
-export function checksumOf(state: WorldState): string {
-  return hashWorldState(state);
 }

@@ -114,7 +114,6 @@ export const M5_SANDBOX_SETTINGS_VERSION = 1;
 export const M5_LIFESPAN_SCALE_BP_MIN = 1_000;
 export const M5_LIFESPAN_SCALE_BP_MAX = 10_000;
 export const M5_DEFAULT_LIFESPAN_SCALE_BP = 10_000;
-export const M5_SHORT_SCENARIO_SEED = 'm5-short-1';
 export const M5_SHORT_SCENARIO_LIFESPAN_SCALE_BP = 2_500;
 
 /** M5 production content counts and stable IDs (frozen; implemented by M5-12). */
@@ -753,8 +752,6 @@ const M5_TECHNIQUE_DAMAGE_TYPES = ['blunt', 'cutting', 'piercing'] as const;
 const M5_TECHNIQUE_TARGET_RULES = [
   'hostile_living', 'hostile_incapacitated', 'ally_incapacitated', 'self', 'none',
 ] as const;
-export const M5_TECHNIQUE_EXECUTABLE_DAMAGE_TYPES = ['blunt'] as const;
-export const M5_TECHNIQUE_EXECUTABLE_TARGET_RULES = ['hostile_living', 'hostile_incapacitated'] as const;
 
 export const m5TechniqueRecordSchema = z.object({
   techniqueId: definitionIdSchema,
