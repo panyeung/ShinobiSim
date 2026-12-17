@@ -17,7 +17,6 @@ import {
   M5_MAX_INITIALIZATION_EVENTS,
   M5_MAX_MIGRATION_EVENTS,
   M5_MAX_MIGRATION_SOURCE_MONTH_EVENTS,
-  M5_MAX_MONTHLY_CONTRACT_EVENTS,
   M5_MAX_ORDINARY_COMMAND_EVENTS,
   M5_MAX_PUBLIC_COMMAND_EXECUTIONS,
   M5_MAX_UNCLASSIFIED_LEGACY_EVENTS,
@@ -32,6 +31,7 @@ import {
   M5_SANDBOX_CAP,
   type M5BudgetEmission,
 } from '../../src/simulation/core/m5Budget';
+import { M5_MAX_MONTHLY_CONTRACT_EVENTS } from '../../src/simulation/core/m5Types';
 
 const item = (
   budgetClass: M5BudgetEmission['budgetClass'],
