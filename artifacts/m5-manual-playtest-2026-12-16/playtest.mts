@@ -66,13 +66,23 @@ async function overflow(page: Page): Promise<{ scrollWidth: number; clientWidth:
   }));
 }
 
-type ShotFocus = { readonly testId: string; readonly scrollToTop?: boolean };
+type ShotFocus = {
+  readonly testId: string;
+  readonly block?: 'start' | 'center' | 'end';
+  readonly offsetY?: number;
+  readonly scrollToTop?: boolean;
+};
 
 async function focusForShot(page: Page, focus: ShotFocus): Promise<void> {
-  await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, toTop) => {
-    element.scrollIntoView({ block: 'center', inline: 'nearest' });
-    if (toTop) element.scrollTop = 0;
-  }, focus.scrollToTop === true);
+  await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, options) => {
+    element.scrollIntoView({ block: options.block, inline: 'nearest' });
+    if (options.offsetY !== undefined) window.scrollBy(0, options.offsetY);
+    if (options.scrollToTop) element.scrollTop = 0;
+  }, {
+    block: focus.block ?? 'center',
+    offsetY: focus.offsetY,
+    scrollToTop: focus.scrollToTop === true,
+  });
   await page.waitForTimeout(150);
 }
 
@@ -273,7 +283,7 @@ async function main(): Promise<void> {
           break;
         }
       }
-      await shot(page, 'teaching-relationships-clan');
+      await shot(page, 'teaching-relationships-clan', { testId: 'm5-teach-mode', block: 'start', offsetY: -48 });
     }
 
     // 4. Avoid conflict, try a sparring encounter, list contracts.
@@ -291,7 +301,7 @@ async function main(): Promise<void> {
       await page.waitForFunction(() => /已提交战斗结算|失败|无法/.test(document.querySelector('[data-testid="m5-status"]')?.textContent ?? ''), undefined, { timeout: 180_000 });
       await waitForIdle(page);
       await log('fight', { status: await textOf(page, 'm5-status'), events: (await textOf(page, 'm5-events')).slice(0, 400) });
-      await shot(page, 'combat');
+      await shot(page, 'combat', { testId: 'm5-fight-reason', block: 'end' });
     }
     await log('contracts', { text: await textOf(page, 'm5-contracts') });
 
@@ -309,7 +319,7 @@ async function main(): Promise<void> {
         return s.length > 0 && !s.includes('正在加载');
       }, undefined, { timeout: 60_000 });
       await log('biography', { status: (await textOf(page, 'm5-history-bio-status')).slice(0, 160) });
-      await shot(page, 'history-biography');
+      await shot(page, 'history-biography', { testId: 'm5-history-biography', block: 'start' });
     }
 
     // 6. Save, reload and reopen in the same browser profile.

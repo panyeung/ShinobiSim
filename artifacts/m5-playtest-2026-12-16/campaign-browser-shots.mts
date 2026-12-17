@@ -84,18 +84,35 @@ async function waitForStatusText(page: Page, pattern: RegExp, timeout = 180_000)
   return await textOf(page, 'm5-status');
 }
 
+interface ShotFocus {
+  readonly testId: string;
+  readonly block?: 'start' | 'center' | 'end';
+  readonly offsetY?: number;
+}
+
 async function capturePair(
   page: Page,
   result: ShotResult,
   step: number,
   slug: string,
-  scrollTestId?: string,
+  focus?: string | ShotFocus,
 ): Promise<void> {
   for (const viewport of ['desktop', 'mobile'] as const) {
     await page.setViewportSize(viewport === 'desktop' ? DESKTOP : MOBILE);
-    if (scrollTestId !== undefined) {
-      const target = page.locator(`[data-testid="${scrollTestId}"]`).first();
-      if (await target.count() > 0) await target.scrollIntoViewIfNeeded();
+    if (focus !== undefined) {
+      const testId = typeof focus === 'string' ? focus : focus.testId;
+      const target = page.locator(`[data-testid="${testId}"]`).first();
+      if (await target.count() > 0) {
+        if (typeof focus === 'string' || focus.block === undefined) {
+          await target.scrollIntoViewIfNeeded();
+        } else {
+          await target.evaluate((element, options) => {
+            element.scrollIntoView({ block: options.block ?? 'center', inline: 'nearest' });
+            if (options.offsetY !== undefined) window.scrollBy(0, options.offsetY);
+          }, focus);
+          await page.waitForTimeout(150);
+        }
+      }
     }
     const metrics = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -196,7 +213,7 @@ async function captureSeed(browser: Browser, url: string, seed: string, expected
       }, undefined, { timeout: 60_000 });
       result.observed.historyMeta = await textOf(page, 'm5-history-meta');
       result.observed.historyRows = await page.locator('[data-testid="m5-history-events"] tr').count();
-      await capturePair(page, result, 3, 'campaign-history', 'm5-history-meta');
+      await capturePair(page, result, 3, 'campaign-history', { testId: 'm5-history-scroll', block: 'start', offsetY: -48 });
     } else {
       // Training
       await page.locator('[data-testid="m5-train-skill"]').selectOption('taijutsu');
@@ -244,7 +261,7 @@ async function captureSeed(browser: Browser, url: string, seed: string, expected
           .some((item) => item.getAttribute('data-event-type') === 'combat_encounter_resolved'));
       result.observed.combatStatus = await textOf(page, 'm5-status');
       result.observed.combatEvents = await page.locator('[data-testid="m5-events"]').textContent() ?? '';
-      await capturePair(page, result, 5, 'campaign-combat', 'm5-character-content');
+      await capturePair(page, result, 5, 'campaign-combat', { testId: 'm5-fight-reason', block: 'end' });
 
       // Save -> reload -> reopen
       const beforeSaveMonth = await textOf(page, 'm5-summary-month');
@@ -270,7 +287,7 @@ async function captureSeed(browser: Browser, url: string, seed: string, expected
       }, undefined, { timeout: 60_000 });
       result.observed.historyMeta = await textOf(page, 'm5-history-meta');
       result.observed.historyRows = await page.locator('[data-testid="m5-history-events"] tr').count();
-      await capturePair(page, result, 7, 'campaign-history', 'm5-history-meta');
+      await capturePair(page, result, 7, 'campaign-history', { testId: 'm5-history-scroll', block: 'start', offsetY: -48 });
 
       // Sandbox standard view
       await page.locator('[data-testid="m5-sandbox-current"]').scrollIntoViewIfNeeded();

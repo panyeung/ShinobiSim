@@ -22,14 +22,14 @@ dist/assets/m5EngineClient-DADkh5gS.js    4.93 kB │ gzip:   1.85 kB │ map:  
 dist/assets/m4Commands-BMKXfBcL.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
 dist/assets/m4Playtest-BM119mFO.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
 dist/assets/m5View-oYpaM2WU.js           82.92 kB │ gzip:  21.35 kB │ map:   288.29 kB
-dist/assets/index-UdayNiOV.js           957.95 kB │ gzip: 249.24 kB │ map: 4,506.04 kB
+dist/assets/index-UdayNiOV.js           957.95 kB │ gzip: 249.24 kB │ map: 4,506.38 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 308ms
+✓ built in 353ms
 PASS: M5 browser smoke runs without WebGL
 PASS: starting profession selector defaults to none
 PASS: starting profession selector offers default plus four professions
@@ -1323,7 +1323,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "heirAction": "train:taijutsu"
     },
     "pageErrors": 0,
-    "finishedAt": "2026-12-17T03:34:33.675Z"
+    "finishedAt": "2026-12-17T04:23:13.229Z"
   },
   "staging": {
     "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",

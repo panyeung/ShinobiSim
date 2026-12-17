@@ -289,7 +289,12 @@ async function assertKeyControlsWithinViewport(page: Page, label: string): Promi
   await assertControlsWithinViewport(page, KEY_CONTROLS, label);
 }
 
-type CaptureFocus = { readonly testId: string; readonly scrollToTop?: boolean };
+type CaptureFocus = {
+  readonly testId: string;
+  readonly block?: 'start' | 'center' | 'end';
+  readonly offsetY?: number;
+  readonly scrollToTop?: boolean;
+};
 
 async function captureViewport(
   page: Page,
@@ -304,10 +309,15 @@ async function captureViewport(
   const size = viewport === 'desktop' ? DESKTOP_VIEWPORT : MOBILE_VIEWPORT;
   await page.setViewportSize(size);
   if (focus !== undefined) {
-    await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, toTop) => {
-      element.scrollIntoView({ block: 'center', inline: 'nearest' });
-      if (toTop) element.scrollTop = 0;
-    }, focus.scrollToTop === true);
+    await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, options) => {
+      element.scrollIntoView({ block: options.block, inline: 'nearest' });
+      if (options.offsetY !== undefined) window.scrollBy(0, options.offsetY);
+      if (options.scrollToTop) element.scrollTop = 0;
+    }, {
+      block: focus.block ?? 'center',
+      offsetY: focus.offsetY,
+      scrollToTop: focus.scrollToTop === true,
+    });
     await page.waitForTimeout(150);
   }
   const label = `${slug} ${viewport} ${size.width}x${size.height}`;
@@ -955,7 +965,7 @@ async function main(): Promise<void> {
     recordCheck((await textOf(pageA, 'm5-events')).includes('战斗结果'), 'event feed records combat_encounter_resolved');
     recordCheck((await textOf(pageA, 'm5-character-content')).includes('生命值'),
       'character panel keeps health visible after combat');
-    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 6, 'combat');
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 6, 'combat', { testId: 'm5-fight-reason', block: 'end' });
 
     /* Step 7: start_teaching with the player as teacher */
     await pageA.locator('[data-testid="m5-teach-mode"]').selectOption('teacher');
@@ -1046,7 +1056,7 @@ async function main(): Promise<void> {
       'clan panel remains complete with four clans');
     const afterTeachingRevision = Number(await textOf(pageA, 'm5-summary-revision'));
     report.observed.afterTeaching = { month: teachingMonth, revision: afterTeachingRevision };
-    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 7, 'teaching-relationships-clan');
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 7, 'teaching-relationships-clan', { testId: 'm5-teach-mode', block: 'start', offsetY: -48 });
 
     /* Export the naturally played world for the staged prerequisite archive */
     await pageA.setViewportSize(DESKTOP_VIEWPORT);
@@ -1106,7 +1116,7 @@ async function main(): Promise<void> {
       'staged import preserves the teaching/relationship history');
     recordCheck((await textOf(pageB, 'm5-clan-content')).includes(`当前首领：${actorName}`),
       'staged import preserves the clan leader panel');
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 8, 'staged-contract-import');
+    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 8, 'staged-contract-import', { testId: 'm5-contracts', block: 'start', offsetY: -48 });
 
     /* Step 9: accept the staged contract through the UI */
     const contractSelect = pageB.locator('[data-testid="m5-contract-select"]');
@@ -1133,7 +1143,7 @@ async function main(): Promise<void> {
       acceptedMonth: Number((await textOf(pageB, 'm5-summary-month')).match(/\d+/)?.[0] ?? '0'),
       acceptedRevision: Number(await textOf(pageB, 'm5-summary-revision')),
     };
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 9, 'contract-accepted');
+    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 9, 'contract-accepted', { testId: 'm5-contracts', block: 'start', offsetY: -48 });
 
     /* Step 10: history view — open, browse pages, filter archive events */
     await pageB.locator('[data-testid="m5-history-open"]').click();
@@ -1189,7 +1199,7 @@ async function main(): Promise<void> {
     await pageB.setViewportSize(MOBILE_VIEWPORT);
     await assertKeyboardFocusVisible(pageB, 'm5-history-scroll', 'history mobile');
     await pageB.setViewportSize(DESKTOP_VIEWPORT);
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 10, 'history-browse-filter');
+    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 10, 'history-browse-filter', { testId: 'm5-history-scroll', block: 'center' });
 
     /* Step 11: open a character biography */
     const biography = await openBiographyFor(pageB, actorName);
@@ -1205,7 +1215,7 @@ async function main(): Promise<void> {
     recordCheck(biography.includes('战斗与避免冲突') && biography.includes('避免冲突'),
       'biography shows avoid-conflict history');
     recordCheck(biography.includes('家族归属与领导权变更'), 'biography shows clan leadership history');
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 11, 'history-biography');
+    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 11, 'history-biography', { testId: 'm5-history-biography', block: 'start' });
 
     /* Step 12: sandbox settings — shortened lifespan scenario */
     const shortenedBp = M5_SHORT_SCENARIO_LIFESPAN_SCALE_BP;
@@ -1375,7 +1385,7 @@ async function main(): Promise<void> {
     recordCheck(mobileBiography.includes(`人物：${actorName}`),
       'mobile biography control opens the character biography');
     await assertNoHorizontalOverflow(pageC, 'mobile verification after history/bio');
-    await captureStep(pageC, artifactDirectory, dateDirectory, worldId, 16, 'mobile-verification');
+    await captureStep(pageC, artifactDirectory, dateDirectory, worldId, 16, 'mobile-verification', { testId: 'm5-history-scroll', block: 'start', offsetY: -48 });
 
     /* Step 17: same-world second tab is read-only under real Web Locks */
     recordCheck(await attrOf(pageB, 'm5-lock-state', 'data-lock') === 'owned',
