@@ -634,7 +634,7 @@ async function mountWorld(
     acquire: async () => 'owned',
     release: () => undefined,
   });
-  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.textContent === state.worldId, 'summary render');
+  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.dataset.worldId === state.worldId, 'summary render');
   await waitFor(() => maybeTestId(root, 'm5-character-name') !== null, 'character panel render');
   await waitFor(() => maybeTestId(root, 'm5-status')?.textContent?.includes('M5 世界已就绪') === true, 'ready status');
   return { root };

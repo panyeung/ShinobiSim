@@ -366,7 +366,7 @@ async function mountWorld(
 ): Promise<{ root: FakeElement; dispose: () => void; onBack: ReturnType<typeof vi.fn> }> {
   const mounted = mountRaw(client, state, worldLock);
   const { root } = mounted;
-  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.textContent === state.worldId, 'summary render');
+  await waitFor(() => maybeTestId(root, 'm5-summary-world-id')?.dataset.worldId === state.worldId, 'summary render');
   await waitFor(() => maybeTestId(root, 'm5-character-name') !== null, 'character panel render');
   await waitFor(() => maybeTestId(root, 'm5-status')?.textContent?.includes('M5 世界已就绪') === true, 'ready status');
   if (expectedLock === 'owned') {
@@ -739,7 +739,7 @@ describe('M5 single-writer world lock', () => {
     await waitFor(() => maybeTestId(root, `m5-load-world-${secondWorld.worldId}`) !== null,
       'stored second world listed');
     click(byTestId(root, `m5-load-world-${secondWorld.worldId}`));
-    await waitFor(() => byTestId(root, 'm5-summary-world-id').textContent === secondWorld.worldId,
+    await waitFor(() => byTestId(root, 'm5-summary-world-id').dataset.worldId === secondWorld.worldId,
       'switched to second world');
     await waitFor(() => byTestId(root, 'm5-lock-state').dataset.lock === 'owned', 'second world lock owned');
 

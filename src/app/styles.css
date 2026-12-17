@@ -725,7 +725,7 @@ kbd {
 .m5-event-list,
 .m5-members {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: 2.25rem;
   display: grid;
   gap: 0.3rem;
   font-size: 0.78rem;

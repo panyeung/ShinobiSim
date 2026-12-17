@@ -7,7 +7,7 @@ import { M5_REJECTION_CODES } from '../../src/simulation/core/m5Commands';
 import type { M5ArchiveEvent } from '../../src/simulation/core/m5Types';
 import type { InjuryArea } from '../../src/simulation/health/health';
 import { M5_WORKER_ERROR_CODES } from '../../src/workers/m5Protocol';
-import { m5DescribeEvent, m5EventLine } from '../../src/app/m5App';
+import { m5ContractLine, m5ContractOptionLabel, m5DescribeEvent, m5EventLine, m5EventTypeLabel, type M5ContractView } from '../../src/app/m5App';
 import {
   M5_UI_TEXT,
   M5_UI_TEXT_KEYS,
@@ -88,7 +88,6 @@ describe('M5 Simplified Chinese localization', () => {
   it('keeps only identifiers and approved shortcut names in Latin text inside M5 copy', () => {
     const allowed = new Set([
       'M2', 'M3', 'M4', 'M5', 'ID', 'JSON', 'Ctrl', 'Cmd', 'Shift',
-      'lifespanScaleBp', 'set_sandbox_settings',
     ]);
     for (const key of M5_UI_TEXT_KEYS) {
       const value = localizeM5Text(key).replace(/\{[A-Za-z0-9_]+\}/g, '');
@@ -140,8 +139,10 @@ describe('M5 Simplified Chinese localization', () => {
     expect(localizeM5Text('m5.status.saved', { revision: 7 })).toBe('已保存修订版 7。');
     expect(localizeM5Text('m5.reason.sandboxRange', { min: 1_000, max: 10_000 }))
       .toBe('请输入 1000 至 10000 之间的整数。');
+    expect(localizeM5Text('m5.status.imported', { revision: 7 }))
+      .toBe('已导入世界，修订版 7。');
     expect(localizeM5Text('m5.status.imported', { worldId: 'world_abc' }))
-      .toBe('已导入世界 world_abc，修订版 {revision}。');
+      .toBe('已导入世界，修订版 {revision}。');
   });
 
   it('localizes every M5 worker error code and falls back to a Chinese message', () => {
@@ -178,6 +179,104 @@ describe('M5 Simplified Chinese localization', () => {
     expect(localizeM5Text('m5.clan.leadershipLine', { month: 3, clan: '第一忍者集团', previous: '甲', leader: '乙', reason: '继任' }))
       .toBe('第 3 月 · 第一忍者集团：甲 → 乙（继任）');
     expect(Object.keys(M5_UI_TEXT).every((key) => M5_UI_TEXT[key as M5UiTextKey].length > 0)).toBe(true);
+  });
+
+  it('renders a fresh M5 world marker as a creation label and true migrations with migration wording, without raw world ids', () => {
+    const naming = {
+      characterName: (characterId: string | null | undefined): string =>
+        characterId === null || characterId === undefined ? '无' : '甲',
+      clanName: (): string => '青岚一族',
+    };
+    const worldEvent = (payload: Record<string, unknown>): M5ArchiveEvent => ({
+      eventFormatVersion: 5,
+      id: 'fixture-world-marker',
+      monthIndex: 0,
+      sequence: 1,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'migration',
+      commandExecutionId: null,
+      type: 'world_upgraded',
+      payload,
+    } as unknown as M5ArchiveEvent);
+
+    const fresh = worldEvent({ sourceWorldId: 'world_abcdef123456', targetOrigin: 'new' });
+    expect(m5DescribeEvent(fresh, naming)).toBe('');
+    expect(m5EventTypeLabel(fresh)).toBe('世界创建');
+    const freshLine = m5EventLine(fresh, naming);
+    expect(freshLine).toContain('世界创建');
+    expect(freshLine).not.toContain('世界升级');
+    expect(freshLine).not.toContain('迁移');
+    expect(freshLine).not.toContain('world_');
+
+    for (const payload of [
+      { sourceWorldId: 'world_abcdef123456', targetOrigin: 'migrated:abc' },
+      { sourceWorldId: 'world_abcdef123456' },
+    ]) {
+      const migrated = worldEvent(payload);
+      expect(m5EventTypeLabel(migrated)).toBe('世界升级');
+      expect(m5DescribeEvent(migrated, naming)).toBe('来源世界已迁移');
+      const migratedLine = m5EventLine(migrated, naming);
+      expect(migratedLine).toContain('世界升级');
+      expect(migratedLine).toContain('迁移');
+      expect(migratedLine).not.toContain('world_abcdef123456');
+    }
+  });
+
+  it('never shows raw technical identifiers in user-visible M5 copy', () => {
+    const forbidden = /(?:contract_|cmd_|world_|lifespanScaleBp|set_sandbox_settings|返回 M2)/;
+    for (const key of M5_UI_TEXT_KEYS) {
+      const copy = localizeM5Text(key);
+      expect(forbidden.test(copy), `${key}: ${copy}`).toBe(false);
+    }
+    const contract: M5ContractView = {
+      contractId: 'contract_2910191adfec',
+      status: 'open',
+      objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m1:location-river-crossing' },
+      deadlineMonthIndex: 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+    };
+    const displayed = [
+      localizeM5Text('m5.sandbox.current', { value: 2_500 }),
+      localizeM5Text('m5.sandbox.nonStandardReason'),
+      m5ContractLine(contract),
+      m5ContractOptionLabel(contract),
+      localizeM5Text('m5.events.detailContract'),
+      localizeM5Text('m5.status.contractAccepted', { objective: '前往 河畔渡口' }),
+      localizeM5Text('m5.advance.pauseLine', { reason: '受控角色死亡', completed: 1, total: 12 }),
+      localizeM5Text('m5.events.detailMigration'),
+      localizeM5Text('m5.world.originMigrated'),
+      localizeM5Text('m5.world.storedEntry', { revision: 3 }),
+      localizeM5Text('m5.character.goalReachProvince', { province: '隐叶村' }),
+      localizeM5Text('m5.world.back'),
+      localizeM5Text('m5.world.worldIdValue'),
+      localizeM5Text('m5.status.imported', { worldId: 'world_abcdef123456', revision: 2 }),
+      localizeM5Text('m5.status.worldOpened', { worldId: 'world_abcdef123456', revision: 2 }),
+    ];
+    for (const copy of displayed) {
+      expect(forbidden.test(copy), copy).toBe(false);
+    }
+    expect(localizeM5Text('m5.world.back')).toBe('返回主菜单');
+    const naming = {
+      characterName: (): string => '甲',
+      clanName: (): string => '青岚一族',
+    };
+    const contractEvent = {
+      eventFormatVersion: 5,
+      id: 'fixture-contract-event',
+      monthIndex: 1,
+      sequence: 1,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'player_action',
+      commandExecutionId: null,
+      type: 'contract_created',
+      payload: { contractId: 'contract_2910191adfec' },
+    } as unknown as M5ArchiveEvent;
+    expect(m5EventLine(contractEvent, naming)).not.toContain('contract_');
   });
 
   it('localizes combat injury areas and event details without leaking raw English enum tokens', () => {
