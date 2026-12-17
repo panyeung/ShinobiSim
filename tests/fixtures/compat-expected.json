@@ -1,0 +1,59 @@
+{
+  "schema": "compat-expected/1",
+  "generator": "tools/gen-compat-fixtures.mts",
+  "chains": {
+    "m0-fixture": {
+      "inputSha256": "3b795c8e230e575c4402959f432e9ced2e14e1010ec1c40fae35384b02e67c2f",
+      "hashM5WorldState": "sha256:6832b759227159f66109b0fabc24e02b60f9d6d6b80dcfa42e258a768099f6f0",
+      "migrationId": "6c885a73ba24a7f8026377b432e87b1bda5de3afa9cac5bb6d83e4e80379749d",
+      "eventCount": 10
+    },
+    "m1-fixture": {
+      "inputSha256": "301dafd77c662f96451948959a1b55191a61f10c5fbdcff65361e8044ddc1018",
+      "rebindNote": "fixture state re-bound to the production M1 registry manifest (m1test pack is refused by frozen M2->M3)",
+      "hashM5WorldState": "sha256:5d72245fe4adcf0dfcf46cb03567ba6f2a3d12d3da5c19421cc6596486adac38",
+      "migrationId": "ac8be514c93871b5051fc399d4cca9be010b993478d9f73f5f3d15e90f7c0dbc",
+      "eventCount": 7
+    },
+    "m2-source": {
+      "seed": "compat-m2-1",
+      "months": 3,
+      "hashM5WorldState": "sha256:4331dffd889d423d51c1b48b6dd56a64cd185e70b756d9ff8609d05e44aa3633",
+      "migrationId": "81d17d2962faaa58d62b4444293db5bb934182e9c685a68899f62748db661c71",
+      "eventCount": 26
+    },
+    "m3-portable": {
+      "hashM5WorldState": "sha256:1c9cc8a210f6b1c78578ea5b3bd0054e20bca7ad403341f9b6744e8ea8fd387e",
+      "migrationId": "2de8516c47ca854b58dc57d70eefe4570e1acccf4e95d1a4113ba02c44ae18d3",
+      "eventCount": 58
+    },
+    "m4-portable": {
+      "hashM5WorldState": "sha256:e90352a83a6fab01d823b29ef1d12fc4ac2c82f5d308bbafeac0698c2e24df03",
+      "migrationId": "4e0fe54a9f04f2f4a2f72b2e276e0e2ca30214810e90cd01dfe8914f8639fd5b",
+      "eventCount": 59
+    }
+  },
+  "fixtures": {
+    "m3-portable-archive.json": {
+      "seed": "compat-m3-1",
+      "monthsAdvanced": 3,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "f23910b7fdf24bc8696be86e26f9940a37415ac4ad389790b9624289148bcfa3"
+    },
+    "m4-portable-archive.json": {
+      "seed": "compat-m4-1",
+      "monthsAdvanced": 3,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "653aed93a1c3c9384d52c34c20affa5ae47a395084d43b93ef014e90f06f3ea0"
+    },
+    "m5-portable-archive.json": {
+      "seed": "compat-m5-1",
+      "monthsAdvanced": 3,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "d69432004c35f77300ec5d5b9096566e8c3247afa165b9f27f2e17eb5448d44b",
+      "hashM5WorldState": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
+      "checksum": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
+      "eventCount": 524
+    }
+  }
+}
