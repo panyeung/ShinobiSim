@@ -111,10 +111,14 @@ async function chooseByKeyboard(page: Page, testId: string, value: string): Prom
   for (let index = 0; index < targetIndex; index += 1) await select.press('ArrowDown');
   await select.press('Enter');
   if (await select.inputValue() !== value) {
-    // macOS Chromium does not apply Playwright Home/ArrowDown/Enter key events to a closed
-    // native <select> (the native popup is OS-owned and never opens in headless/headed automation).
-    // Fall back to selectOption after the focus/option assertions above; the same value
-    // assertion still runs below.
+    // macOS-only limitation: Chromium on macOS does not apply Playwright Home/ArrowDown/Enter key
+    // events to a closed native <select> (the native popup is OS-owned and never opens in
+    // headless/headed automation). Director ruling 2026-12-16 (F7, PR #5 comment
+    // issuecomment-7794473608): the selectOption fallback is allowed only on darwin, after the
+    // focus/option assertions above; non-macOS platforms keep the strict keyboard assertion path
+    // and must fail here instead of falling back.
+    assert(process.platform === 'darwin',
+      `Keyboard selection failed for ${testId}: ${value} on ${process.platform} (selectOption fallback is macOS-only)`);
     await select.selectOption(value);
     assert(await select.evaluate((element) => (element as HTMLSelectElement).selectedIndex) === targetIndex,
       `Fallback selection failed for ${testId}: ${value}`);
