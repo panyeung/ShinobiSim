@@ -352,14 +352,19 @@ function stageOpenOffer(
     rewardQuantity: 1,
   }, `cmd-offer-create-${tag}`);
   if (created.result.status !== 'applied') throw new Error(`offer creation rejected: ${created.result.status}`);
+  const createdEvent = appliedEvents(created.result).find((event) => event.type === 'contract_created') as unknown as {
+    payload: { readonly contractId: string };
+  };
+  const createdContractId = createdEvent.payload.contractId;
   const next = structuredClone(created.state);
   const offerer = next.characters
     .filter((character) => character.status === 'living' && character.characterId !== next.politics.controlledCharacterId)
     .sort((left, right) => compareStableIds(left.characterId, right.characterId))[0]!;
-  const contract = next.contracts[0]!;
+  const contract = next.contracts.find((candidate) => candidate.contractId === createdContractId)!;
   const oldIssuer = contract.issuerCharacterId;
   (contract as { issuerCharacterId: string }).issuerCharacterId = offerer.characterId;
-  const event = next.events.find((candidate) => candidate.type === 'contract_created')! as unknown as {
+  const event = next.events.find((candidate) => candidate.type === 'contract_created'
+    && (candidate as unknown as { payload: { contractId?: string } }).payload.contractId === createdContractId)! as unknown as {
     payload: { issuerCharacterId: string };
     participants: { kind: string; id: string }[];
   };
@@ -842,9 +847,9 @@ describe('M5 inherited M3/M4 commands', () => {
       'contract_accepted', 'contract_completed', 'contract_settled',
     ]);
     assertValid(accepted.state);
-    expect(accepted.state.contracts).toEqual([]);
+    expect(accepted.state.contracts.some((contract) => contract.contractId === offer.contractId)).toBe(false);
     const currencyTotal = accepted.state.economy.accounts
-      .reduce((sum, account) => account.resourceId === 'shinobi-m3:resource-currency' ? sum + account.balance : sum, 0);
+      .reduce((sum, account) => sum + (account.resourceId === 'shinobi-m3:resource-currency' ? account.balance : 0), 0);
     expect(currencyTotal).toBe(144);
     state = accepted.state;
 
@@ -858,7 +863,9 @@ describe('M5 inherited M3/M4 commands', () => {
     }, 'cmd-contract-create-2');
     expect(second.result.status).toBe('applied');
     state = second.state;
-    const secondId = state.contracts[0]!.contractId;
+    const secondId = (appliedEvents(second.result).find((event) => event.type === 'contract_created') as unknown as {
+      payload: { readonly contractId: string };
+    }).payload.contractId;
     const cancelled = send(state, 'cancel_contract', {
       actingCharacterId: actorId, contractId: secondId,
     }, 'cmd-contract-cancel-1');
@@ -866,7 +873,7 @@ describe('M5 inherited M3/M4 commands', () => {
     expect(appliedEvents(cancelled.result).map((event) => event.type))
       .toEqual(['contract_cancelled', 'contract_settled']);
     assertValid(cancelled.state);
-    expect(cancelled.state.contracts).toEqual([]);
+    expect(cancelled.state.contracts.some((contract) => contract.contractId === secondId)).toBe(false);
     state = cancelled.state;
 
     const sourceAccount = accountId('shinobi-m3:settlement-s1', 'shinobi-m3:resource-food');
@@ -988,8 +995,136 @@ describe('M5 inherited M3/M4 commands', () => {
     }
     expect(completed).toBe(true);
     expect(state.characters.find((character) => character.characterId === actorId)?.locationId).toBe(RIVER_CROSSING);
-    expect(state.contracts).toEqual([]);
+    expect(state.contracts.some((contract) => contract.contractId === contractId)).toBe(false);
   });
+});
+
+describe('M5 fresh-world genesis contract offer', () => {
+  it('accepts, travels and completes the NPC-issued offer on a normally created world', () => {
+    const runFlow = (seed: string) => {
+      let state = freshWorld(seed);
+      const actorId = state.politics.controlledCharacterId!;
+      const offer = state.contracts.find((contract) =>
+        contract.status === 'open' && contract.issuerCharacterId !== actorId)!;
+      expect(offer).toBeDefined();
+      const offerId = offer.contractId;
+      const issuerAccountId = offer.issuerAccountId;
+      const rewardAccountId = accountId('shinobi-m3:settlement-s1', 'shinobi-m3:resource-currency');
+      const issuerBefore = state.economy.accounts.find((account) => account.accountId === issuerAccountId)!.balance;
+      const rewardBefore = state.economy.accounts.find((account) => account.accountId === rewardAccountId)!.balance;
+      expect(issuerBefore).toBe(23);
+
+      const accepted = send(state, 'accept_contract', {
+        actingCharacterId: actorId, contractId: offerId,
+      }, 'cmd-genesis-accept');
+      expect(accepted.result.status).toBe('applied');
+      expect(appliedEvents(accepted.result).map((event) => event.type)).toEqual(['contract_accepted']);
+      const acceptedContract = accepted.state.contracts.find((contract) => contract.contractId === offerId)!;
+      expect(acceptedContract.issuerCharacterId).toBe(offer.issuerCharacterId);
+      expect(acceptedContract.issuerOfficeId).toBe(offer.issuerOfficeId);
+      expect(acceptedContract.recipientCharacterId).toBe(actorId);
+      state = accepted.state;
+
+      const started = send(state, 'start_travel', {
+        actingCharacterId: actorId, contractId: offerId,
+      }, 'cmd-genesis-travel');
+      expect(started.result.status).toBe('applied');
+      state = started.state;
+
+      let terminalTypes: string[] = [];
+      for (let month = 0; month < 6 && terminalTypes.length === 0; month += 1) {
+        const outcome = advanceM5Month({ state, archive: nextArchive(state), interruptionPolicy: 'none' });
+        if (outcome.result.status !== 'applied') {
+          throw new Error(`genesis travel month rejected: ${outcome.result.status === 'rejected' ? outcome.result.code : outcome.result.status}`);
+        }
+        terminalTypes = (outcome.result.events as unknown as M5ArchiveEvent[])
+          .filter((event) => event.type === 'contract_completed' || event.type === 'contract_settled')
+          .map((event) => event.type);
+        state = outcome.state;
+        assertValid(state);
+      }
+      expect(terminalTypes).toEqual(['contract_completed', 'contract_settled']);
+      expect(state.contracts.some((contract) => contract.contractId === offerId)).toBe(false);
+      expect(state.economy.accounts.some((account) => account.kind === 'escrow' && account.contractId === offerId)).toBe(false);
+      expect(state.economy.accounts.find((account) => account.accountId === issuerAccountId)!.balance).toBe(issuerBefore);
+      expect(state.economy.accounts.find((account) => account.accountId === rewardAccountId)!.balance).toBe(rewardBefore + 1);
+      const currencyTotal = state.economy.accounts
+        .reduce((sum, account) => sum + (account.resourceId === 'shinobi-m3:resource-currency' ? account.balance : 0), 0);
+      expect(currencyTotal).toBe(144);
+      return state;
+    };
+    const first = runFlow('m5-genesis-flow');
+    const second = runFlow('m5-genesis-flow');
+    expect(hashM5WorldState(second)).toBe(hashM5WorldState(first));
+    expect(second).toEqual(first);
+  }, 30_000);
+
+  it('leaves the unaccepted genesis offer open or assigns it to an NPC on the first advance', () => {
+    const world = freshWorld('m5-genesis-npc');
+    const actorId = world.politics.controlledCharacterId!;
+    const offer = world.contracts.find((contract) =>
+      contract.status === 'open' && contract.issuerCharacterId !== actorId)!;
+    expect(offer).toBeDefined();
+    const next = advance(world);
+    const acceptedByNpc = (next.events as unknown as M5ArchiveEvent[]).filter((event) =>
+      event.type === 'contract_accepted'
+      && (event.payload as { contractId?: string }).contractId === offer.contractId);
+    const stillOpen = next.contracts.some((contract) => contract.contractId === offer.contractId && contract.status === 'open');
+    expect(acceptedByNpc.length + (stillOpen ? 1 : 0)).toBe(1);
+    for (const event of acceptedByNpc) {
+      expect((event.payload as { recipientCharacterId?: string }).recipientCharacterId).not.toBe(actorId);
+    }
+  }, 30_000);
+
+  it('refunds the genesis escrow exactly once when the accepted offer expires', () => {
+    let state = freshWorld('m5-genesis-expiry');
+    const actorId = state.politics.controlledCharacterId!;
+    const offer = state.contracts.find((contract) =>
+      contract.status === 'open' && contract.issuerCharacterId !== actorId)!;
+    expect(offer).toBeDefined();
+    const issuerAccountId = offer.issuerAccountId;
+    expect(state.economy.accounts.find((account) => account.accountId === issuerAccountId)!.balance).toBe(23);
+    const accepted = send(state, 'accept_contract', {
+      actingCharacterId: actorId, contractId: offer.contractId,
+    }, 'cmd-genesis-expiry-accept');
+    expect(accepted.result.status).toBe('applied');
+    state = accepted.state;
+
+    const failedEvents: M5ArchiveEvent[] = [];
+    const settledEvents: M5ArchiveEvent[] = [];
+    for (let month = state.clock.monthIndex; month < 13; month += 1) {
+      const outcome = advanceM5Month({ state, archive: nextArchive(state), interruptionPolicy: 'none' });
+      if (outcome.result.status !== 'applied') {
+        throw new Error(`genesis expiry month rejected: ${outcome.result.status === 'rejected' ? outcome.result.code : outcome.result.status}`);
+      }
+      const events = outcome.result.events as unknown as M5ArchiveEvent[];
+      failedEvents.push(...events.filter((event) => event.type === 'contract_failed'));
+      settledEvents.push(...events.filter((event) => event.type === 'contract_settled'));
+      state = outcome.state;
+      assertValid(state);
+    }
+    expect(state.clock.monthIndex).toBe(13);
+    const offerFailures = failedEvents.filter((event) =>
+      (event.payload as { contractId?: string }).contractId === offer.contractId);
+    expect(offerFailures).toHaveLength(1);
+    expect((offerFailures[0]!.payload as { reason?: string }).reason).toBe('deadline');
+    const offerSettlements = settledEvents.filter((event) =>
+      (event.payload as { contractId?: string }).contractId === offer.contractId);
+    expect(offerSettlements).toHaveLength(1);
+    expect((offerSettlements[0]!.payload as { outcome?: string }).outcome).toBe('failed');
+    expect(state.contracts.some((contract) => contract.contractId === offer.contractId)).toBe(false);
+    expect(state.economy.accounts.some((account) => account.kind === 'escrow' && account.contractId === offer.contractId)).toBe(false);
+    expect(state.economy.accounts.find((account) => account.accountId === issuerAccountId)!.balance).toBe(24);
+    const currencyTotal = state.economy.accounts
+      .reduce((sum, account) => sum + (account.resourceId === 'shinobi-m3:resource-currency' ? account.balance : 0), 0);
+    expect(currencyTotal).toBe(144);
+
+    const extra = advanceM5Month({ state, archive: nextArchive(state), interruptionPolicy: 'none' });
+    if (extra.result.status !== 'applied') throw new Error('extra expiry month rejected');
+    expect((extra.result.events as unknown as M5ArchiveEvent[]).filter((event) => event.type === 'contract_settled'))
+      .toHaveLength(0);
+    assertValid(extra.state);
+  }, 30_000);
 });
 
 describe('M5 combat and captivity commands', () => {

@@ -10,7 +10,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { findBrowser } from './chrome-path.mjs';
 import { openM5SaveStore } from '../src/persistence/m5Store';
 import { createM5ContentRegistry } from '../src/simulation/core/m5Content';
-import { M5_SHORT_SCENARIO_LIFESPAN_SCALE_BP, type M5WorldState } from '../src/simulation/core/m5Types';
+import { M5_SHORT_SCENARIO_LIFESPAN_SCALE_BP } from '../src/simulation/core/m5Types';
 import { M5EngineService } from '../src/workers/m5EngineService';
 
 const root = process.cwd();
@@ -23,10 +23,6 @@ const SMOKE_PROFESSION_LABEL = '学者';
 const TRAVEL_TARGET_PROVINCE_ID = 'shinobi-m1:location-river-crossing';
 const BIRTH_TEMPLATE_ID = 'shinobi-m5:character-01';
 const BIRTH_LOCATION_ID = 'shinobi-m1:location-hidden-leaf';
-const CONTRACT_TARGET_PROVINCE_ID = 'shinobi-m1:location-training-ground';
-const CONTRACT_ISSUER_SETTLEMENT_ID = 'shinobi-m3:settlement-s4';
-const CONTRACT_ISSUER_OFFICE_ID = 'shinobi-m3:office-authority-s4';
-const CURRENCY_RESOURCE_ID = 'shinobi-m3:resource-currency';
 const EXPECTED_CONTENT_COUNTS = [
   ['m5-content-named-npcs', '在世具名角色：72'],
   ['m5-content-clans', '家族：4'],
@@ -138,10 +134,10 @@ const report: SmokeReport = {
   screenshots: [],
   observed: {},
   staging: {
-    note: 'The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.',
+    note: 'The fresh M5 world is created from the normal entry with seed m5-campaign-1. Steps 8-9 accept the NPC-issued genesis contract offered on that normally created fresh world through the normal contract panel, with no imported archive, no create_contract staging and no issuer rewriting. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.',
   },
   unverified: [
-    'Contract acceptance and create_birth child-heir inheritance still rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control. Pure-UI disciple succession is covered separately in steps 18-19 without staging.',
+    'Step 13 create_birth child-heir inheritance still relies on a staged create_birth command on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_birth control. Contract acceptance (steps 8-9) uses the normal fresh-world NPC genesis offer without staging, and pure-UI disciple succession is covered separately in steps 18-19 without staging.',
     'The shortened lifespan scenario uses sandbox lifespanScaleBp=2500 via set_sandbox_settings (standard 10000 rules untouched); standard-lifespan aging/death is not exercised in this browser smoke.',
     'A fresh storage partition has no M5 view until a world exists, so the export/import fresh-partition check first enters M5 with a disposable seed and then imports the exported archive; reference snapshots exclude the stored-world list.',
     'Three-generation standard-lifespan campaign and multi-seed history comparison are outside this browser smoke (covered by M5-22 sibling/acceptance cards if present).',
@@ -510,42 +506,17 @@ function assertPreserved(label: string, expected: PreservedSnapshot, actual: Pre
   }
 }
 
-async function restageStoredWorld(
-  factory: IDBFactory,
-  dbName: string,
-  registry: ReturnType<typeof createM5ContentRegistry>,
-  worldId: string,
-  mutate: (state: M5WorldState) => void,
-): Promise<void> {
-  const store = openM5SaveStore({ indexedDB: factory, dbName, now: () => 1_000_000 });
-  try {
-    const loaded = await store.loadM5(worldId, registry);
-    if (loaded.status !== 'loaded' && loaded.status !== 'recovered') {
-      throw new Error(`Could not load staged M5 world: ${loaded.status}`);
-    }
-    const staged = structuredClone(loaded.state);
-    mutate(staged);
-    await store.save(staged, loaded.history.events, registry, {
-      expectedPreviousRevision: loaded.state.revision,
-    });
-  } finally {
-    store.close();
-  }
-}
-
 interface StagedFixture {
   readonly text: string;
   readonly worldId: string;
   readonly actorId: string;
   readonly heirId: string;
-  readonly contractId: string;
   readonly revision: number;
   readonly monthIndex: number;
   readonly birthCommandId: string;
-  readonly contractCommandId: string;
 }
 
-async function stageContractAndHeir(exportedText: string): Promise<StagedFixture> {
+async function stageHeir(exportedText: string): Promise<StagedFixture> {
   const parsed = JSON.parse(exportedText) as {
     state?: {
       worldId?: unknown;
@@ -583,44 +554,6 @@ async function stageContractAndHeir(exportedText: string): Promise<StagedFixture
     const heirId = archiveEventPayload(bornEvent ?? {}).characterId;
     assertCondition(typeof heirId === 'string' && heirId.length > 0, 'Staged create_birth emitted no heir id');
 
-    const afterBirth = await service.load(worldId);
-    const issuerOffice = afterBirth.politics.offices.find((office) =>
-      String(office.officeId) === CONTRACT_ISSUER_OFFICE_ID);
-    const issuerId = issuerOffice?.holderId;
-    assertCondition(issuerId !== null && issuerId !== undefined, 'Contract issuer office has no holder');
-    await restageStoredWorld(factory, dbName, registry, worldId, (state) => {
-      state.politics.controlledCharacterId = issuerId;
-    });
-    const issuerState = await service.load(worldId);
-    const issuerAccount = issuerState.economy.accounts.find((account) =>
-      account.kind === 'settlement'
-      && account.settlementId === CONTRACT_ISSUER_SETTLEMENT_ID
-      && account.resourceId === CURRENCY_RESOURCE_ID);
-    assertCondition(issuerAccount !== undefined, 'Contract issuer account was not found');
-    const contractCommandId = `m5-smoke-stage-contract-${String(issuerState.revision)}`;
-    const contractResult = await service.execute({
-      commandId: contractCommandId,
-      actorId: issuerId,
-      expectedRevision: issuerState.revision,
-      kind: 'create_contract',
-      payload: {
-        actingCharacterId: issuerId,
-        issuerAccountId: issuerAccount.accountId,
-        objective: { kind: 'reach_province', targetProvinceId: CONTRACT_TARGET_PROVINCE_ID },
-        deadlineMonthIndex: issuerState.clock.monthIndex + 90,
-        rewardResourceId: CURRENCY_RESOURCE_ID,
-        rewardQuantity: 1,
-      },
-    });
-    assertCondition(contractResult.status === 'applied',
-      `Staged create_contract failed: ${contractResult.status === 'rejected' ? `${contractResult.code}: ${contractResult.message}` : contractResult.status}`);
-    const createdEvent = contractResult.events.find((event) => event.type === 'contract_created');
-    const contractId = archiveEventPayload(createdEvent ?? {}).contractId;
-    assertCondition(typeof contractId === 'string' && contractId.length > 0, 'Staged create_contract emitted no contract id');
-
-    await restageStoredWorld(factory, dbName, registry, worldId, (state) => {
-      state.politics.controlledCharacterId = actorId as M5WorldState['politics']['controlledCharacterId'];
-    });
     const restored = await service.load(worldId);
     const text = await service.exportPortable(worldId);
     return {
@@ -628,11 +561,9 @@ async function stageContractAndHeir(exportedText: string): Promise<StagedFixture
       worldId,
       actorId,
       heirId,
-      contractId,
       revision: restored.revision,
       monthIndex: restored.clock.monthIndex,
       birthCommandId,
-      contractCommandId,
     };
   } finally {
     service.close();
@@ -831,6 +762,40 @@ async function main(): Promise<void> {
     await assertKeyboardFocusVisible(pageA, 'm5-train-skill', 'fresh mobile');
     await pageA.setViewportSize(DESKTOP_VIEWPORT);
     await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 1, 'fresh-world');
+
+    /* Steps 8-9: accept the normally created fresh world's NPC genesis contract via the normal UI (no staging) */
+    const freshContractSelect = pageA.locator('[data-testid="m5-contract-select"]');
+    const freshContractId = await freshContractSelect.inputValue();
+    recordCheck(freshContractId.length > 0, 'fresh world lists an open NPC-issued contract for selection', freshContractId);
+    recordCheck((await textOf(pageA, 'm5-contracts')).includes(freshContractId)
+      && (await textOf(pageA, 'm5-contracts')).includes('待接取'),
+    'fresh open NPC contract is listed as pending acceptance');
+    recordCheck(await pageA.locator('[data-testid="m5-accept-contract"]').isEnabled(),
+      'accept-contract control is enabled on a fresh world without staged data');
+    await freshContractSelect.selectOption(freshContractId);
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 8, 'fresh-contract-offer');
+    await pageA.locator('[data-testid="m5-accept-contract"]').click();
+    await waitForStatusText(pageA, /已接受契约/);
+    await waitForIdle(pageA);
+    recordCheck((await textOf(pageA, 'm5-status')).includes(`已接受契约 ${freshContractId}`),
+      'contract acceptance status names the fresh NPC-issued contract');
+    recordCheck((await textOf(pageA, 'm5-contracts')).includes('已接取'),
+      'contract list shows the accepted status on the fresh world');
+    recordCheck(await pageA.locator('[data-testid="m5-accept-contract"]').isDisabled(),
+      'accept-contract control disables after fresh-world acceptance');
+    recordCheck((await textOf(pageA, 'm5-contract-reason')).includes('当前没有可接受的契约'),
+      'accept-contract disabled reason is shown after fresh-world acceptance');
+    recordCheck((await pageA.locator('[data-testid="m5-events"]').textContent() ?? '').includes('契约'),
+      'event feed records the fresh-world contract acceptance');
+    report.observed.contract = {
+      contractId: freshContractId,
+      source: 'fresh-world-genesis-offer',
+      stagedImport: false,
+      stagedIssuerRewrite: false,
+      acceptedMonth: 0,
+      acceptedRevision: Number(await textOf(pageA, 'm5-summary-revision')),
+    };
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 9, 'contract-accepted');
 
     /* Step 2: training from the mobile viewport (complete mobile action path) */
     await pageA.setViewportSize(MOBILE_VIEWPORT);
@@ -1061,27 +1026,25 @@ async function main(): Promise<void> {
       'exported natural archive identifies the same world');
     report.observed.naturalExportBytes = Buffer.byteLength(naturalExportText, 'utf8');
 
-    /* Stage create_birth + create_contract on the same world with real service commands */
-    const staged = await stageContractAndHeir(naturalExportText);
+    /* Stage the create_birth heir on the same world with a real service command */
+    const staged = await stageHeir(naturalExportText);
     recordCheck(staged.worldId === worldId, 'staged archive keeps the same world id', staged.worldId);
     recordCheck(JSON.parse(staged.text).state?.politics?.controlledCharacterId === staged.actorId,
-      'staged archive restores the controlled player before import');
+      'staged archive preserves the controlled player before import');
     recordCheck(staged.revision > afterTeachingRevision,
-      'staged archive advances revision through real birth and contract commands',
+      'staged archive advances revision through the real create_birth command',
       `${staged.revision} vs ${afterTeachingRevision}`);
     report.staging.staged = {
       worldId: staged.worldId,
       actorId: staged.actorId,
       heirId: staged.heirId,
-      contractId: staged.contractId,
       revision: staged.revision,
       monthIndex: staged.monthIndex,
       birthCommandId: staged.birthCommandId,
-      contractCommandId: staged.contractCommandId,
       exportedNaturalBytes: report.observed.naturalExportBytes,
       stagedBytes: Buffer.byteLength(staged.text, 'utf8'),
     };
-    printStageProgress('staged create_birth + create_contract via real M5 engine commands', staged);
+    printStageProgress('staged create_birth heir via real M5 engine command', staged);
 
     /* ------------------------------------------------------------------- */
     /* Context B: fresh storage partition; import staged archive via UI     */
@@ -1097,40 +1060,12 @@ async function main(): Promise<void> {
       'staged import preserves the month', await textOf(pageB, 'm5-summary-month'));
     recordCheck(await textOf(pageB, 'm5-summary-revision') === String(staged.revision),
       'staged import preserves the revision');
-    recordCheck((await textOf(pageB, 'm5-contracts')).includes(staged.contractId)
-      && (await textOf(pageB, 'm5-contracts')).includes('待接取'),
-    'staged open contract is listed in the import world');
+    recordCheck((await textOf(pageB, 'm5-contracts')).includes('已接取'),
+      'staged heir archive preserves the accepted NPC contract');
     recordCheck((await textOf(pageB, 'm5-character-content')).includes('已教授：'),
       'staged import preserves the teaching/relationship history');
     recordCheck((await textOf(pageB, 'm5-clan-content')).includes(`当前首领：${actorName}`),
       'staged import preserves the clan leader panel');
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 8, 'staged-contract-import');
-
-    /* Step 9: accept the staged contract through the UI */
-    const contractSelect = pageB.locator('[data-testid="m5-contract-select"]');
-    recordCheck(await contractSelect.inputValue() === staged.contractId,
-      'open contract is selected for acceptance', await contractSelect.inputValue());
-    recordCheck(await pageB.locator('[data-testid="m5-accept-contract"]').isEnabled(),
-      'accept-contract control is enabled');
-    await pageB.locator('[data-testid="m5-accept-contract"]').click();
-    await waitForStatusText(pageB, /已接受契约/);
-    await waitForIdle(pageB);
-    recordCheck((await textOf(pageB, 'm5-status')).includes(`已接受契约 ${staged.contractId}`),
-      'contract acceptance status names the contract');
-    recordCheck((await textOf(pageB, 'm5-contracts')).includes('已接取'),
-      'contract list shows the accepted status');
-    recordCheck(await pageB.locator('[data-testid="m5-accept-contract"]').isDisabled(),
-      'accept-contract control disables after acceptance');
-    recordCheck((await textOf(pageB, 'm5-contract-reason')).includes('当前没有可接受的契约'),
-      'accept-contract disabled reason is shown');
-    recordCheck((await pageB.locator('[data-testid="m5-events"]').textContent() ?? '').includes('契约'),
-      'event feed records the contract acceptance');
-    report.observed.contract = {
-      contractId: staged.contractId,
-      acceptedMonth: Number((await textOf(pageB, 'm5-summary-month')).match(/\d+/)?.[0] ?? '0'),
-      acceptedRevision: Number(await textOf(pageB, 'm5-summary-revision')),
-    };
-    await captureStep(pageB, artifactDirectory, dateDirectory, worldId, 9, 'contract-accepted');
 
     /* Step 10: history view — open, browse pages, filter archive events */
     await pageB.locator('[data-testid="m5-history-open"]').click();
@@ -1597,7 +1532,6 @@ function printStageProgress(label: string, staged: StagedFixture): void {
     worldId: staged.worldId,
     actorId: staged.actorId,
     heirId: staged.heirId,
-    contractId: staged.contractId,
     revision: staged.revision,
     monthIndex: staged.monthIndex,
   })}`);

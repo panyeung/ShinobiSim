@@ -11,25 +11,25 @@ rendering chunks...
 computing gzip size...
 dist/index.html                           0.74 kB │ gzip:   0.51 kB
 dist/assets/engineWorker-D9EP3zb5.js    262.19 kB
-dist/assets/m3Worker-0QTRGpOd.js        388.71 kB
-dist/assets/m4Worker-CrSOvJMb.js        475.44 kB
-dist/assets/m5Worker-QO-P372h.js        655.24 kB
+dist/assets/m3Worker-B9o4bOd4.js        388.73 kB
+dist/assets/m4Worker-DjPZHmsR.js        475.46 kB
+dist/assets/m5Worker-NKJn7MwO.js        657.91 kB
 dist/assets/index-pufbMqUh.css           11.28 kB │ gzip:   2.78 kB
-dist/assets/m4EngineClient-CEZ6t2TO.js    1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
-dist/assets/m5Commands-vEgbx9Zf.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
-dist/assets/m4Content-Dcj4jwSX.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
-dist/assets/m5EngineClient-DADkh5gS.js    4.93 kB │ gzip:   1.85 kB │ map:    28.76 kB
-dist/assets/m4Commands-BMKXfBcL.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
-dist/assets/m4Playtest-BM119mFO.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
-dist/assets/m5View-oYpaM2WU.js           82.92 kB │ gzip:  21.35 kB │ map:   288.29 kB
-dist/assets/index-UdayNiOV.js           957.95 kB │ gzip: 249.24 kB │ map: 4,506.04 kB
+dist/assets/m4EngineClient-BNKzqW-E.js    1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m5Commands-pa8UlGyz.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
+dist/assets/m4Content-CQZnfig0.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
+dist/assets/m5EngineClient-CfyHOGIq.js    4.93 kB │ gzip:   1.85 kB │ map:    28.76 kB
+dist/assets/m4Commands-BC9Zo8Rz.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
+dist/assets/m4Playtest-1eoT9QQm.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
+dist/assets/m5View-BtwQLiHA.js           82.92 kB │ gzip:  21.35 kB │ map:   288.29 kB
+dist/assets/index-u56B1o8S.js           957.95 kB │ gzip: 249.25 kB │ map: 4,506.38 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 308ms
+✓ built in 294ms
 PASS: M5 browser smoke runs without WebGL
 PASS: starting profession selector defaults to none
 PASS: starting profession selector offers default plus four professions
@@ -230,6 +230,20 @@ PASS: fresh mobile: m5-train-skill shows a visible focus outline
 PASS: fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)
 PASS: fresh-world mobile 390x844: no horizontal overflow (390 <= 390)
 M5 smoke step 01-fresh-world PASS
+PASS: fresh world lists an open NPC-issued contract for selection
+PASS: fresh open NPC contract is listed as pending acceptance
+PASS: accept-contract control is enabled on a fresh world without staged data
+PASS: fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 08-fresh-contract-offer PASS
+PASS: contract acceptance status names the fresh NPC-issued contract
+PASS: contract list shows the accepted status on the fresh world
+PASS: accept-contract control disables after fresh-world acceptance
+PASS: accept-contract disabled reason is shown after fresh-world acceptance
+PASS: event feed records the fresh-world contract acceptance
+PASS: contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 09-contract-accepted PASS
 PASS: training mobile 390x844: no horizontal overflow (390 <= 390)
 PASS: controlled character can train taijutsu
 PASS: mobile train control is enabled
@@ -300,29 +314,16 @@ PASS: teaching-relationships-clan mobile 390x844: no horizontal overflow (390 <=
 M5 smoke step 07-teaching-relationships-clan PASS
 PASS: exported natural archive identifies the same world
 PASS: staged archive keeps the same world id
-PASS: staged archive restores the controlled player before import
-PASS: staged archive advances revision through real birth and contract commands
-M5 smoke staging: staged create_birth + create_contract via real M5 engine commands
-M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_3686696e884b","heirId":"character_1b6b2f70c345","contractId":"contract_9e745ce93a8c","revision":12,"monthIndex":5}
+PASS: staged archive preserves the controlled player before import
+PASS: staged archive advances revision through the real create_birth command
+M5 smoke staging: staged create_birth heir via real M5 engine command
+M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_3686696e884b","heirId":"character_0e60eceff078","revision":12,"monthIndex":5}
 PASS: staged import preserves the seed
 PASS: staged import preserves the month
 PASS: staged import preserves the revision
-PASS: staged open contract is listed in the import world
+PASS: staged heir archive preserves the accepted NPC contract
 PASS: staged import preserves the teaching/relationship history
 PASS: staged import preserves the clan leader panel
-PASS: staged-contract-import desktop 1280x900: no horizontal overflow (1280 <= 1280)
-PASS: staged-contract-import mobile 390x844: no horizontal overflow (390 <= 390)
-M5 smoke step 08-staged-contract-import PASS
-PASS: open contract is selected for acceptance
-PASS: accept-contract control is enabled
-PASS: contract acceptance status names the contract
-PASS: contract list shows the accepted status
-PASS: accept-contract control disables after acceptance
-PASS: accept-contract disabled reason is shown
-PASS: event feed records the contract acceptance
-PASS: contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)
-PASS: contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)
-M5 smoke step 09-contract-accepted PASS
 PASS: history view lists archive events
 PASS: history pagination label is shown
 PASS: history page is newest-first
@@ -580,11 +581,21 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
   "seed": "m5-campaign-1",
   "worldId": "world_be595bbdd948",
   "month": 6,
-  "revision": 15,
+  "revision": 14,
   "steps": [
     {
       "step": "01",
       "name": "fresh-world",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "fresh-contract-offer",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "contract-accepted",
       "passed": true
     },
     {
@@ -615,16 +626,6 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     {
       "step": "07",
       "name": "teaching-relationships-clan",
-      "passed": true
-    },
-    {
-      "step": "08",
-      "name": "staged-contract-import",
-      "passed": true
-    },
-    {
-      "step": "09",
-      "name": "contract-accepted",
       "passed": true
     },
     {
@@ -679,8 +680,8 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     }
   ],
   "assertions": {
-    "total": 523,
-    "passed": 523,
+    "total": 524,
+    "passed": 524,
     "failed": 0,
     "failures": [],
     "log": [
@@ -883,6 +884,18 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS fresh mobile: m5-train-skill shows a visible focus outline",
       "PASS fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)",
       "PASS fresh-world mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS fresh world lists an open NPC-issued contract for selection",
+      "PASS fresh open NPC contract is listed as pending acceptance",
+      "PASS accept-contract control is enabled on a fresh world without staged data",
+      "PASS fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS contract acceptance status names the fresh NPC-issued contract",
+      "PASS contract list shows the accepted status on the fresh world",
+      "PASS accept-contract control disables after fresh-world acceptance",
+      "PASS accept-contract disabled reason is shown after fresh-world acceptance",
+      "PASS event feed records the fresh-world contract acceptance",
+      "PASS contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS training mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS controlled character can train taijutsu",
       "PASS mobile train control is enabled",
@@ -947,25 +960,14 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS teaching-relationships-clan mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS exported natural archive identifies the same world",
       "PASS staged archive keeps the same world id",
-      "PASS staged archive restores the controlled player before import",
-      "PASS staged archive advances revision through real birth and contract commands",
+      "PASS staged archive preserves the controlled player before import",
+      "PASS staged archive advances revision through the real create_birth command",
       "PASS staged import preserves the seed",
       "PASS staged import preserves the month",
       "PASS staged import preserves the revision",
-      "PASS staged open contract is listed in the import world",
+      "PASS staged heir archive preserves the accepted NPC contract",
       "PASS staged import preserves the teaching/relationship history",
       "PASS staged import preserves the clan leader panel",
-      "PASS staged-contract-import desktop 1280x900: no horizontal overflow (1280 <= 1280)",
-      "PASS staged-contract-import mobile 390x844: no horizontal overflow (390 <= 390)",
-      "PASS open contract is selected for acceptance",
-      "PASS accept-contract control is enabled",
-      "PASS contract acceptance status names the contract",
-      "PASS contract list shows the accepted status",
-      "PASS accept-contract control disables after acceptance",
-      "PASS accept-contract disabled reason is shown",
-      "PASS event feed records the contract acceptance",
-      "PASS contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)",
-      "PASS contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS history view lists archive events",
       "PASS history pagination label is shown",
       "PASS history page is newest-first",
@@ -1212,6 +1214,10 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
   "screenshots": [
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-01-fresh-world-desktop.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-01-fresh-world-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-08-fresh-contract-offer-desktop.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-08-fresh-contract-offer-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-09-contract-accepted-desktop.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-09-contract-accepted-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-02-training-mobile-desktop.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-02-training-mobile-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-03-mobile-save-reopen-desktop.png",
@@ -1224,10 +1230,6 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-06-combat-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-07-teaching-relationships-clan-desktop.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-07-teaching-relationships-clan-mobile-390x844.png",
-    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-08-staged-contract-import-desktop.png",
-    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-08-staged-contract-import-mobile-390x844.png",
-    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-09-contract-accepted-desktop.png",
-    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-09-contract-accepted-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-10-history-browse-filter-desktop.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-10-history-browse-filter-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-11-history-biography-desktop.png",
@@ -1262,9 +1264,17 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "professionId": "shinobi-m5:profession-4",
       "label": "学者"
     },
+    "contract": {
+      "contractId": "contract_f733e09f90f1",
+      "source": "fresh-world-genesis-offer",
+      "stagedImport": false,
+      "stagedIssuerRewrite": false,
+      "acceptedMonth": 0,
+      "acceptedRevision": 1
+    },
     "afterTraining": {
       "month": 1,
-      "revision": 2
+      "revision": 3
     },
     "avoidConflictControl": "m5-avoid-character_122a0c7d097a",
     "teaching": {
@@ -1275,37 +1285,32 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     },
     "afterTeaching": {
       "month": 5,
-      "revision": 10
+      "revision": 11
     },
-    "naturalExportBytes": 1075804,
-    "contract": {
-      "contractId": "contract_9e745ce93a8c",
-      "acceptedMonth": 5,
-      "acceptedRevision": 13
-    },
+    "naturalExportBytes": 1080283,
     "lifespanScaleBp": 2500,
     "death": {
       "oldControlledName": "第1席位持有者",
       "newControlledName": "凌风",
       "deathMonth": 6,
-      "revision": 15,
+      "revision": 14,
       "chunksOfTwelve": 1,
       "statusText": "提示：已暂停（受控角色死亡）：已完成 1/12 个月。",
       "pauseReason": "CONTROLLED_CHARACTER_DIED",
       "clanLeadershipEventObserved": true,
       "leadershipHistory": "第 6 月 · 第一忍者集团：第1席位持有者 → 凌风（继任）",
-      "savedRevision": 15
+      "savedRevision": 14
     },
-    "exportedBytes": 1226331,
+    "exportedBytes": 1225583,
     "sameWorldSecondTab": {
       "lockState": "locked",
       "lockText": "只读：另一个标签页正在使用当前世界。",
       "readOnlyReason": "另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
       "refusalStatus": "提示：另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
-      "secondTabRevisionBefore": 15,
-      "secondTabRevisionAfter": 15,
-      "ownerRevisionBefore": 15,
-      "ownerRevisionAfter": 16
+      "secondTabRevisionBefore": 14,
+      "secondTabRevisionAfter": 14,
+      "ownerRevisionBefore": 14,
+      "ownerRevisionAfter": 15
     },
     "pureUiSuccession": {
       "seed": "m5-campaign-1",
@@ -1323,21 +1328,19 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "heirAction": "train:taijutsu"
     },
     "pageErrors": 0,
-    "finishedAt": "2026-12-17T03:34:33.675Z"
+    "finishedAt": "2026-12-17T06:02:16.305Z"
   },
   "staging": {
-    "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",
+    "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. Steps 8-9 accept the NPC-issued genesis contract offered on that normally created fresh world through the normal contract panel, with no imported archive, no create_contract staging and no issuer rewriting. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",
     "staged": {
       "worldId": "world_be595bbdd948",
       "actorId": "character_3686696e884b",
-      "heirId": "character_1b6b2f70c345",
-      "contractId": "contract_9e745ce93a8c",
+      "heirId": "character_0e60eceff078",
       "revision": 12,
       "monthIndex": 5,
-      "birthCommandId": "m5-smoke-stage-birth-10",
-      "contractCommandId": "m5-smoke-stage-contract-11",
-      "exportedNaturalBytes": 1075804,
-      "stagedBytes": 1084488
+      "birthCommandId": "m5-smoke-stage-birth-11",
+      "exportedNaturalBytes": 1080283,
+      "stagedBytes": 1085499
     },
     "sandbox": {
       "setting": "sandbox.lifespanScaleBp",
@@ -1348,7 +1351,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     }
   },
   "unverified": [
-    "Contract acceptance and create_birth child-heir inheritance still rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control. Pure-UI disciple succession is covered separately in steps 18-19 without staging.",
+    "Step 13 create_birth child-heir inheritance still relies on a staged create_birth command on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_birth control. Contract acceptance (steps 8-9) uses the normal fresh-world NPC genesis offer without staging, and pure-UI disciple succession is covered separately in steps 18-19 without staging.",
     "The shortened lifespan scenario uses sandbox lifespanScaleBp=2500 via set_sandbox_settings (standard 10000 rules untouched); standard-lifespan aging/death is not exercised in this browser smoke.",
     "A fresh storage partition has no M5 view until a world exists, so the export/import fresh-partition check first enters M5 with a disposable seed and then imports the exported archive; reference snapshots exclude the stored-world list.",
     "Three-generation standard-lifespan campaign and multi-seed history comparison are outside this browser smoke (covered by M5-22 sibling/acceptance cards if present).",

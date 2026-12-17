@@ -37,7 +37,7 @@ import { failObjectStoreWrites } from './m1TestStoreHelpers';
 const REGISTRY = createM5ContentRegistry();
 const SCHEMA = createM5WorldStateSchema(M5_OFFICE_PROVINCE_BY_ID);
 const HIDDEN_LEAF = 'shinobi-m1:location-hidden-leaf';
-const RIVER_CROSSING = 'shinobi-m1:location-river-crossing';
+const TRAINING_GROUND = 'shinobi-m1:location-training-ground';
 const ARENA_P1 = 'shinobi-m4:arena-p1';
 const BASIC_M5_TECHNIQUE = 'shinobi-m5:technique-01';
 
@@ -247,7 +247,7 @@ function richWorld(seed = 'm5-store-rich'): M5WorldState {
   state = send(state, 'create_contract', {
     actingCharacterId: actorId,
     issuerAccountId: accountId('shinobi-m3:settlement-s1', 'shinobi-m3:resource-currency'),
-    objective: { kind: 'reach_province', targetProvinceId: RIVER_CROSSING },
+    objective: { kind: 'reach_province', targetProvinceId: TRAINING_GROUND },
     deadlineMonthIndex: 12,
     rewardResourceId: 'shinobi-m3:resource-currency',
     rewardQuantity: 1,

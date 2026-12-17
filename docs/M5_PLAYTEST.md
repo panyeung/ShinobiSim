@@ -375,7 +375,7 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 
 ### 7.2 残余未验证项与已知限制
 
-1. **中 — 继承人与合约接受依赖 staged 条件**：M5 UI 无 `create_birth`/`create_contract` 控件；战役 harness 用真实 `create_birth` 创建继承人，合约接受在真实 `create_contract` 后把发行方归属移到另一在世角色（`stagedIssuer` 记录），`smoke:m5` 用同源便携存档导入完成。真实公共命令面本身不支持 NPC 发行方创建合约；未验证无 staging 的纯 UI 合约接受/继承路径。
+1. **中 — 继承人创建仍依赖 staged 条件；合约接受已由创世 NPC 合约修复**：M5 UI 仍无 `create_birth` 控件；战役 harness 用真实 `create_birth` 创建继承人，`smoke:m5` 步骤 13 的继承人仍经同源便携存档导入（仅补 `create_birth`，不再创建或改写合约）。合约方面，按已批准的设计（`src/simulation/core/m5GenesisOffer.ts`），正常创建的新 M5 世界在创建时由非受控官职 NPC 发行 1 份 `reach_province` 合约（奖励 1 货币、期限第 12 月、经现有 `contract_created`/`public_command` 入档）；`smoke:m5` 步骤 8–9 在无导入、无发行方改写的新鲜世界上经正常 UI 接受该合约。持续性 NPC 发约仍不在范围内；harness 第 2/3 代及第 1 代额外完成合约仍以真实 `create_contract` 并将发行方归属 staged 到 NPC（逐条披露）。
 2. **中 — 第 2/3 代战役状态未在浏览器重放截图**：标准三代战役在真实引擎 harness 中完成并记录月份/revision/hash/事件；浏览器截图仅覆盖各 seed 第 1 代早期检查点（`m5-campaign-1` 另含缩短场景死亡/继承截图）。完整历史在约第 70–100 月后超过 8 MiB 便携导出/导入上限（M5-P-04 设计拒绝），且 UI 无 birth/contract 控件，无法把后期状态经正常 UI 导入浏览器。
 3. **中 — 性能残留风险（D33）**：实测月 tick p50 ≈ 0.98–2.3 s（本次基线 72 在世 36 样本 p50 1026.74 ms / p95 1723.91 ms；128 在世高负载 p50 1225.52 ms；150 年长跑历史增长后更高）；D33 已以实测基线取代 200 ms 暂定目标并将优化推迟到下一里程碑。该优化债务作为 M5 PR 的残留风险记录，不是缺陷或门禁失败。
 4. **中 — 浏览器/设备覆盖**：所有浏览器证据为 headless Chromium（Chrome for Testing 159；主机无系统 Chrome/Edge，需 `CHROME_PATH`）。Firefox/Safari、物理触屏、屏幕阅读器、缓存后离线未验证（M1 已接受的历史缺口未被 M5 关闭）；键盘验证为 `:focus-visible` 外观 + 定位/聚焦（`locator.focus()`）而非完整 Tab 遍历；`smoke:m5` 移动为 390×844 视口切换，无触屏/移动 UA 模拟。

@@ -578,7 +578,7 @@ function syntheticMigratedHistory(sourceMonthEventCounts: number | readonly numb
   });
 }
 
-/** Extends a fresh month-0 history with valid v5 suffix events to 834 month events. */
+/** Extends a fresh month-0 history with valid v5 suffix events to 835 month events. */
 function inflatedMonthZeroHistory(): M5PortableHistoryV4 {
   const { history } = fixture('m5-archive-month-zero-history');
   const baseEvents = [...history.events];
@@ -670,11 +670,13 @@ describe('M5 durable archive header, history and state', () => {
     expect(validatedHeader.currentMonthIndex).toBe(0);
     expect(validatedHeader.currentMonthEventCount).toBe(state.events.length);
     expect(validatedHeader.currentMonthBirthCount).toBe(0);
-    expect(validatedHeader.currentMonthCommandExecutionIds).toEqual([]);
+    expect(validatedHeader.currentMonthCommandExecutionIds).toEqual(state.currentMonthCommandExecutionIds);
+    expect(validatedHeader.currentMonthCommandExecutionIds).toHaveLength(1);
     expect(validatedHeader.currentMonthCombatEncounterCount).toBe(0);
     expect(validatedHeader.currentMonthBudgetCounts).toEqual(budgetCounts(state.events, 0));
     expect(validatedHeader.currentMonthBudgetCounts.initialization).toBe(78);
     expect(validatedHeader.currentMonthBudgetCounts.migration).toBe(2);
+    expect(validatedHeader.currentMonthBudgetCounts.public_command).toBe(1);
     expect(state.sandbox).toEqual(M5_DEFAULT_SANDBOX_SETTINGS);
   });
 
@@ -1060,7 +1062,7 @@ describe('M5 durable archive header, history and state', () => {
 
   it('[M5-PER-03] enforces the 832 month-0 envelope on complete history validation', () => {
     const history = inflatedMonthZeroHistory();
-    expect(history.events.filter((event) => event.monthIndex === 0)).toHaveLength(834);
+    expect(history.events.filter((event) => event.monthIndex === 0)).toHaveLength(835);
     expect(codeOf(() => validateM5PortableHistoryV4(history))).toBe('IMPORT_INVALID_STATE');
   });
 

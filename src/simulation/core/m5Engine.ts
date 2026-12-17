@@ -106,6 +106,7 @@ import {
 } from '../actions/m5Actions';
 import { reduceSetSandboxSettings, scaleMortalityBandsForM5 } from '../sandbox/m5Sandbox';
 import { m5Content, type M5Content } from './m5Content';
+import { contractCreatedEventParticipants } from './m5GenesisOffer';
 import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
 
 const PULSE_STREAM = 'world.pulse';
@@ -1136,31 +1137,10 @@ export function executeM5Command(
     }
     economy = escrow.state as unknown as M5WorldState['economy'];
     contracts = [...state.contracts, created.contract];
-    const objective = created.contract.objective;
-    const destination = objective.kind === 'deliver_resource'
-      ? state.economy.accounts.find((account) => account.accountId === objective.destinationAccountId)
-      : undefined;
     eventDrafts = [{
       type: created.event.type,
       budgetClass: 'public_command',
-      participants: politicsParticipants(
-        { kind: 'character', id: created.contract.issuerCharacterId },
-        { kind: 'office', id: created.contract.issuerOfficeId },
-        ...(issuerAccount.kind === 'settlement'
-          ? [{ kind: 'settlement' as const, id: issuerAccount.settlementId }]
-          : []),
-        { kind: 'account', id: created.contract.issuerAccountId },
-        { kind: 'account', id: created.contract.escrowAccountId },
-        { kind: 'contract', id: created.contract.contractId },
-        ...(objective.kind === 'deliver_resource' && destination?.kind === 'settlement'
-          ? [
-            { kind: 'account' as const, id: destination.accountId },
-            { kind: 'settlement' as const, id: destination.settlementId },
-          ]
-          : objective.kind === 'reach_province'
-            ? [{ kind: 'province' as const, id: objective.targetProvinceId }]
-            : []),
-      ),
+      participants: contractCreatedEventParticipants(created.contract, issuerAccount, state.economy.accounts),
       payload: created.event.payload,
     }];
   } else if (command.kind === 'accept_contract') {

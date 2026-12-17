@@ -347,46 +347,6 @@ async function restageState(
   }
 }
 
-async function issueContractForAcceptance(
-  service: M5EngineService,
-  factory: IDBFactory,
-  dbName: string,
-  created: M5WorldState,
-): Promise<string> {
-  const originalControlledId = created.politics.controlledCharacterId!;
-  const issuerState = await restageState(service, factory, dbName, created.worldId, (state) => {
-    const issuerOffice = state.politics.offices.find((office) => office.officeId === 'shinobi-m3:office-authority-s4')!;
-    state.politics.controlledCharacterId = issuerOffice.holderId;
-  });
-  const issuerId = issuerState.politics.controlledCharacterId!;
-  const account = issuerState.economy.accounts.find((entry) =>
-    entry.kind === 'settlement'
-    && entry.settlementId === 'shinobi-m3:settlement-s4'
-    && entry.resourceId === 'shinobi-m3:resource-currency')!;
-  const result = await service.execute({
-    commandId: 'cmd-ui-fixture-contract',
-    actorId: issuerId,
-    expectedRevision: issuerState.revision,
-    kind: 'create_contract',
-    payload: {
-      actingCharacterId: issuerId,
-      issuerAccountId: account.accountId,
-      objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m1:location-river-crossing' },
-      deadlineMonthIndex: 12,
-      rewardResourceId: 'shinobi-m3:resource-currency',
-      rewardQuantity: 1,
-    },
-  }) as M5CommandResult;
-  if (result.status !== 'applied') throw new Error(`contract fixture rejected: ${result.status}`);
-  const createdEvent = result.events.find((event) => event.type === 'contract_created');
-  const payload = createdEvent?.payload as { readonly contractId?: string } | undefined;
-  if (!payload?.contractId) throw new Error('contract fixture has no contractId');
-  await restageState(service, factory, dbName, created.worldId, (state) => {
-    state.politics.controlledCharacterId = originalControlledId;
-  });
-  return payload.contractId;
-}
-
 async function createBirth(service: M5EngineService, created: M5WorldState, commandId: string): Promise<string> {
   const actorId = created.politics.controlledCharacterId!;
   const result = await service.execute({
@@ -436,6 +396,8 @@ function eventParticipants(event: M5ArchiveEvent): ReadonlyArray<{ readonly kind
 }
 
 function forbiddenEnglishCopy(text: string): string[] {
+  // Stable data identifiers are not UI copy; strip them before checking for leaked English labels.
+  const copy = text.replace(/\b(?:world|contract|cmd|character|evt|goal|account|activity|ledger|player)_[0-9a-z]{4,}\b/g, '');
   const forbidden = [
     'Create M5', 'Open M5', 'Advance', 'Save', 'Export', 'Import', 'Character', 'Clan',
     'Sandbox', 'Recent', 'Activity', 'Goals', 'Relationships', 'Mentor', 'Succession',
@@ -443,7 +405,7 @@ function forbiddenEnglishCopy(text: string): string[] {
     'Living', 'Deceased', 'Standard', 'Non-standard', 'Reason', 'Rejected', 'Success',
     'Stored', 'World control', 'Player actions', 'Event', 'Standalone', 'Apply', 'Cancel',
   ];
-  return forbidden.filter((word) => new RegExp(`(?<![A-Za-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`, 'i').test(text));
+  return forbidden.filter((word) => new RegExp(`(?<![A-Za-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`, 'i').test(copy));
 }
 
 /* ------------------------------------------------------------------------- */
@@ -560,17 +522,22 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-status').dataset.tone).toBe('bad');
   });
 
-  it('accepts a listed contract and records the accepted status', { timeout: 30_000 }, async () => {
+  it('offers an actionable NPC-issued contract on a fresh world without staged data', { timeout: 30_000 }, async () => {
     const dbName = 'm5-ui-contract';
-    const { service, factory } = createService(dbName);
+    const { service } = createService(dbName);
     const world = await service.create(dbName);
-    const contractId = await issueContractForAcceptance(service, factory, dbName, world);
-    const loaded = await service.load(world.worldId);
-    const { root } = await mountWorld(clientFor(service), loaded);
+    const controlledId = world.politics.controlledCharacterId!;
+    const offer = world.contracts.find((contract) =>
+      contract.status === 'open' && contract.issuerCharacterId !== controlledId);
+    expect(offer).toBeDefined();
+    if (!offer) return;
+    const contractId = offer.contractId;
+    const { root } = await mountWorld(clientFor(service), world);
 
     await waitFor(() => byTestId(root, 'm5-contracts').textContent.includes(contractId) === true, 'contract listed');
     const contractSelect = byTestId(root, 'm5-contract-select');
     expect(contractSelect.value).toBe(contractId);
+    expect(contractSelect.disabled).toBe(false);
     expect(byTestId(root, 'm5-accept-contract').disabled).toBe(false);
     click(byTestId(root, 'm5-accept-contract'));
     await waitFor(() => byTestId(root, 'm5-status').textContent?.includes(`已接受契约 ${contractId}`) === true, 'contract accepted');
