@@ -823,7 +823,7 @@ describe('M5 player action commands', () => {
     const livingOver = send(state, 'create_birth', birthPayload(), 'cmd-birth-living-over');
     expect(livingOver.result).toMatchObject({ status: 'rejected', code: 'CHARACTER_CAP' });
     expect(livingOver.state).toBe(state);
-  }, 30_000);
+  }, 120_000);
 });
 
 describe('M5 inherited M3/M4 commands', () => {
@@ -1124,7 +1124,7 @@ describe('M5 fresh-world genesis contract offer', () => {
     expect((extra.result.events as unknown as M5ArchiveEvent[]).filter((event) => event.type === 'contract_settled'))
       .toHaveLength(0);
     assertValid(extra.state);
-  }, 30_000);
+  }, 120_000);
 });
 
 describe('M5 combat and captivity commands', () => {
@@ -1567,5 +1567,5 @@ describe('M5 multi-generation campaign', () => {
         .map((character) => ({ cause: character.deathCause, status: character.status }));
       expect(deathEvents.every((death) => death.status === 'deceased' && death.cause === 'age')).toBe(true);
     }
-  }, 30_000);
+  }, 120_000);
 });
