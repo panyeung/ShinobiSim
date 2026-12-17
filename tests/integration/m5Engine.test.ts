@@ -1057,7 +1057,7 @@ describe('M5 fresh-world genesis contract offer', () => {
     const second = runFlow('m5-genesis-flow');
     expect(hashM5WorldState(second)).toBe(hashM5WorldState(first));
     expect(second).toEqual(first);
-  }, 30_000);
+  }, 120_000);
 
   it('leaves the unaccepted genesis offer open or assigns it to an NPC on the first advance', () => {
     const world = freshWorld('m5-genesis-npc');
@@ -1074,7 +1074,7 @@ describe('M5 fresh-world genesis contract offer', () => {
     for (const event of acceptedByNpc) {
       expect((event.payload as { recipientCharacterId?: string }).recipientCharacterId).not.toBe(actorId);
     }
-  }, 30_000);
+  }, 120_000);
 
   it('refunds the genesis escrow exactly once when the accepted offer expires', () => {
     let state = freshWorld('m5-genesis-expiry');

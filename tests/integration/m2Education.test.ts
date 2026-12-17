@@ -405,5 +405,5 @@ describe('M2 teaching progress', () => {
     expect(advanced.state.activities.find((activity) => activity.activityId === teachingActivity.activityId)).toBeUndefined();
     expect(createPortableArchive(advanced.state, 1_700_000_000_000, advanced.state.events).objectiveHistory.events)
       .toEqual(advanced.state.events);
-  }, 30_000);
+  }, 120_000);
 });

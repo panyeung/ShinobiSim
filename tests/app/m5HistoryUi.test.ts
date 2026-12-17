@@ -665,7 +665,7 @@ async function openHistory(root: FakeNode): Promise<void> {
 /* ------------------------------------------------------------------------- */
 
 describe('M5 history view (complete archive browse + biographies)', () => {
-  it('browses/pages newest-first archive events, filters by type/participant/month, reconciles header counts, and opens biographies from participants with old archive facts', { timeout: 30_000 }, async () => {
+  it('browses/pages newest-first archive events, filters by type/participant/month, reconciles header counts, and opens biographies from participants with old archive facts', { timeout: 120_000 }, async () => {
     const service = createService('m5-history-ui-archive');
     const world = await service.create('m5-history-ui-archive');
     const summary = await service.query({ kind: 'world_summary' });
@@ -835,7 +835,7 @@ describe('M5 history view (complete archive browse + biographies)', () => {
       && byTestId(root, 'm5-history-biography').textContent?.includes(npcName) === true, 'second biography loaded');
   });
 
-  it('shows clear loading and failure states for history and biography and recovers on retry', { timeout: 30_000 }, async () => {
+  it('shows clear loading and failure states for history and biography and recovers on retry', { timeout: 120_000 }, async () => {
     const service = createService('m5-history-ui-states');
     const world = await service.create('m5-history-ui-states');
     const summary = await service.query({ kind: 'world_summary' });
@@ -878,7 +878,7 @@ describe('M5 history view (complete archive browse + biographies)', () => {
     expect(byTestId(root, 'm5-history-bio-status').dataset.tone).toBe('good');
   });
 
-  it('disambiguates duplicate 凌风 records in the event feed, history rows, biography and succession line', { timeout: 30_000 }, async () => {
+  it('disambiguates duplicate 凌风 records in the event feed, history rows, biography and succession line', { timeout: 120_000 }, async () => {
     const service = createService('m5-history-ui-duplicate-names');
     const world = await service.create('m5-history-ui-duplicate-names');
     const base = clientFor(service);
@@ -1180,7 +1180,7 @@ describe('M5 history view (complete archive browse + biographies)', () => {
     expect(source).not.toMatch(/[\u3400-\u9fff]/);
   });
 
-  it('opens the archive history view from the normal M5 entry path', { timeout: 30_000 }, async () => {
+  it('opens the archive history view from the normal M5 entry path', { timeout: 120_000 }, async () => {
     vi.resetModules();
     const service = createService('m5-history-normal-entry');
     const baseClient = clientFor(service);

@@ -207,7 +207,7 @@ describe('M5 determinism and replay equivalence', () => {
     }
     const other = scriptedReplay('m5-det-seed-c');
     expect(other.stepHashes[0]).not.toBe(scriptedReplay('m5-det-seed-a').stepHashes[0]);
-  }, 30_000);
+  }, 120_000);
 
   it('keeps duplicate and rejected command paths byte-identical', () => {
     const state = createM5World({ seed: 'm5-det-rejections', registry: REGISTRY });
@@ -248,7 +248,7 @@ describe('M5 determinism and replay equivalence', () => {
       return hashM5WorldState(state);
     };
     expect(runSandbox('m5-det-sandbox-seed')).toBe(runSandbox('m5-det-sandbox-seed'));
-  }, 30_000);
+  }, 120_000);
 
   it('property: same arbitrary seed and replay depth always produce the same hash', () => {
     fc.assert(

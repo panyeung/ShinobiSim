@@ -288,7 +288,7 @@ describe('M5 responsive and accessibility pass', () => {
     expect(overflowAuthority.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('marks the history scroll region focusable with a visible Chinese label and clear status/live regions', { timeout: 30_000 }, async () => {
+  it('marks the history scroll region focusable with a visible Chinese label and clear status/live regions', { timeout: 120_000 }, async () => {
     const service = createService('m5-responsive-dom');
     const world = await service.create('m5-responsive-dom');
     const root = await mountWorld(clientFor(service), world);

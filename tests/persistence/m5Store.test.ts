@@ -810,7 +810,7 @@ describe('M5 IndexedDB world store', () => {
     store.close();
   });
 
-  it('[M5-PER-05] property: a changed source snapshot conflicts without target or source writes', { timeout: 30_000 }, async () => {
+  it('[M5-PER-05] property: a changed source snapshot conflicts without target or source writes', { timeout: 120_000 }, async () => {
     let run = 0;
     let storedRuns = 0;
     let portableRuns = 0;

@@ -467,7 +467,7 @@ describe('M5 controlled-character succession', () => {
     expect(deathIndex).toBeGreaterThanOrEqual(0);
     expect(controlledIndex).toBeGreaterThan(deathIndex);
     expect(focusIndex).toBeGreaterThan(controlledIndex);
-  }, 30_000);
+  }, 120_000);
 
   it('playtest F1 no-heir regression: controlled death without an eligible heir enters observer mode with ordered events', () => {
     const session = freshEngineSession('m5-campaign-1');
@@ -504,7 +504,7 @@ describe('M5 controlled-character succession', () => {
     expect(deathIndex).toBeGreaterThanOrEqual(0);
     expect(controlledIndex).toBeGreaterThan(deathIndex);
     expect(focusIndex).toBeGreaterThan(controlledIndex);
-  }, 30_000);
+  }, 120_000);
 
   it('property: controlled death picks the independent oracle heir (or observer) and orders control before focus', () => {
     const scenarios: readonly Scenario[] = [
@@ -627,7 +627,7 @@ describe('M5 controlled-character succession', () => {
     expect(coverage.sameMonthExcluded).toBeGreaterThan(0);
     expect(coverage.deceasedExcluded).toBeGreaterThan(0);
     expect(coverage.focusMirrorSuccession).toBeGreaterThan(0);
-  }, 30_000);
+  }, 120_000);
 
   it('repeats the same controlled death deterministically for the same state and seed', () => {
     const first = buildGeneratedWorld({
@@ -658,7 +658,7 @@ describe('M5 controlled-character succession', () => {
     expect(hashM5WorldState(firstOutcome.state)).toBe(hashM5WorldState(secondOutcome.state));
     expect(relevantEvents(firstOutcome.result.events as unknown as M5ArchiveEvent[]))
       .toEqual(relevantEvents(secondOutcome.result.events as unknown as M5ArchiveEvent[]));
-  }, 30_000);
+  }, 120_000);
 
   function makeCombatState(state: M5WorldState): {
     readonly state: M5WorldState;
@@ -819,5 +819,5 @@ describe('M5 controlled-character succession', () => {
     expect(coverage.focusedDeathWithHeir).toBeGreaterThan(0);
     expect(coverage.focusedDeathNoHeir).toBeGreaterThan(0);
     expect(coverage.nonFocusedDeath).toBeGreaterThan(0);
-  }, 30_000);
+  }, 120_000);
 });

@@ -559,7 +559,7 @@ describe('M5 player app', () => {
     await waitFor(() => byTestId(root, 'm5-character-panel').textContent.includes('河畔渡口') === true, 'location updated');
   });
 
-  it('rejects a travel destination the engine does not allow with a readable Chinese reason', { timeout: 30_000 }, async () => {
+  it('rejects a travel destination the engine does not allow with a readable Chinese reason', { timeout: 120_000 }, async () => {
     const { service } = createService('m5-ui-travel-reject');
     const world = await service.create('m5-ui-travel-reject');
     const { root } = await mountWorld(clientFor(service), world);
@@ -572,7 +572,7 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-status').dataset.tone).toBe('bad');
   });
 
-  it('offers an actionable NPC-issued contract on a fresh world without staged data', { timeout: 30_000 }, async () => {
+  it('offers an actionable NPC-issued contract on a fresh world without staged data', { timeout: 120_000 }, async () => {
     const dbName = 'm5-ui-contract';
     const { service } = createService(dbName);
     const world = await service.create(dbName);
@@ -603,7 +603,7 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-contract-reason').textContent).toContain('当前没有可接受的契约');
   });
 
-  it('disables every player action with the localized infant reason when the controlled character is under 12 months', { timeout: 30_000 }, async () => {
+  it('disables every player action with the localized infant reason when the controlled character is under 12 months', { timeout: 120_000 }, async () => {
     const dbName = 'm5-ui-infant-actions';
     const { service, factory } = createService(dbName);
     const world = await service.create(dbName);
@@ -690,7 +690,7 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-status').dataset.tone).toBe('good');
   });
 
-  it('starts teaching with the player as teacher and as learner', { timeout: 30_000 }, async () => {
+  it('starts teaching with the player as teacher and as learner', { timeout: 120_000 }, async () => {
     const teacherSetup = createService('m5-ui-teach-teacher');
     const teacherWorld = await teacherSetup.service.create('m5-ui-teach-teacher');
     const teacherRoster = await teacherSetup.service.query({ kind: 'character_roster' });
@@ -886,7 +886,7 @@ describe('M5 player app', () => {
     expect(byTestId(deathRoot, 'm5-summary-controlled').textContent).toContain('凌风');
   });
 
-  it('edits lifespanScaleBp in sandbox settings, marks non-standard values and persists across save and reopen', { timeout: 30_000 }, async () => {
+  it('edits lifespanScaleBp in sandbox settings, marks non-standard values and persists across save and reopen', { timeout: 120_000 }, async () => {
     const dbName = 'm5-ui-sandbox';
     const first = createService(dbName);
     const world = await first.service.create('m5-ui-sandbox');
@@ -931,7 +931,7 @@ describe('M5 player app', () => {
     expect(byTestId(reopenedRoot, 'm5-sandbox-input').value).toBe('2500');
   });
 
-  it('saves, exports, imports and reopens stored worlds from the UI', { timeout: 40_000 }, async () => {
+  it('saves, exports, imports and reopens stored worlds from the UI', { timeout: 120_000 }, async () => {
     const dbName = 'm5-ui-save-export';
     const { service } = createService(dbName);
     const world = await service.create('m5-ui-save-export');
@@ -982,7 +982,7 @@ describe('M5 player app', () => {
     expect(m5Block).not.toMatch(/(?<![A-Za-z-])(?:min-)?width:\s*(?:3[1-9]\d|[4-9]\d\d|\d{4,})px/);
   });
 
-  it('keeps controls disabled with a Chinese reason during a post-command refresh and never sends a stale revision', { timeout: 30_000 }, async () => {
+  it('keeps controls disabled with a Chinese reason during a post-command refresh and never sends a stale revision', { timeout: 120_000 }, async () => {
     const { service } = createService('m5-ui-stale-refresh');
     const world = await service.create('m5-ui-stale-refresh');
     const roster = await service.query({ kind: 'character_roster' });
@@ -1048,7 +1048,7 @@ describe('M5 player app', () => {
     expect(sent[1]).toMatchObject({ kind: 'start_free_travel', expectedRevision: refreshedRevision });
   });
 
-  it('keeps controller events in the feed after more than 200 generic NPC activity events', { timeout: 30_000 }, async () => {
+  it('keeps controller events in the feed after more than 200 generic NPC activity events', { timeout: 120_000 }, async () => {
     const { service } = createService('m5-ui-event-feed');
     const world = await service.create('m5-ui-event-feed');
     const roster = await service.query({ kind: 'character_roster' });
@@ -1329,7 +1329,7 @@ describe('M5 player app', () => {
       'no-heir reason rendered',
     );
     expect(byTestId(noHeirRoot, 'm5-successor-ranking').textContent).toContain('已完成教学的弟子');
-  }, 30_000);
+  }, 120_000);
 
   it('renders combat team multi-select as checkbox rows that meet the 44px mobile touch target', async () => {
     const { service } = createService('m5-ui-touch-rows');

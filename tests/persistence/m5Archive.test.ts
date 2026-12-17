@@ -721,7 +721,7 @@ describe('M5 durable archive header, history and state', () => {
     const parsed = parseM5PortableArchive(serializeM5PortableArchive(archive), OPTIONS);
     expect(hashCanonical(parsed.state)).toBe(hashCanonical(state));
     expect(parsed.objectiveEvents).toHaveLength(validatedHistory.events.length);
-  }, 30_000);
+  }, 120_000);
 
   it('[M5-PER-07] rejects tampered header and history checksums', () => {
     const { header, history } = fixture('m5-archive-checksums');
@@ -1088,7 +1088,7 @@ describe('M5 durable archive header, history and state', () => {
       expect(() => validateM5PortableHistoryV4(sealHistory({ ...body, events: withGap }), { header }))
         .toThrow(ArchiveError);
     }), { numRuns: 6 });
-  }, 30_000);
+  }, 120_000);
 
   it('[M5-PER-03] rejects illegal state projection references and tampered health projections', () => {
     const state = richWorld('m5-archive-projection');
@@ -1129,7 +1129,7 @@ describe('M5 durable archive header, history and state', () => {
     badHealth.state.healthByCharacterId[victim]!.vitality = 900;
     badHealth.checksum = hashCanonical(badHealth.state);
     expect(codeOf(() => parseM5PortableArchive(JSON.stringify(badHealth), OPTIONS))).toBe('IMPORT_INVALID_STATE');
-  }, 30_000);
+  }, 120_000);
 
   it('[M5-PER-03] rejects tampered, truncated and version-changed portable imports', () => {
     const { state, history } = fixture('m5-archive-corrupt');

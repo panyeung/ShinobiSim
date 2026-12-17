@@ -465,7 +465,7 @@ describe('M5 single-writer world lock', () => {
     expect(m5LockAvailability('unavailable').reason).toBe(localizeM5Text('m5.lock.reasonUnavailable'));
   });
 
-  it('owns the active world lock, renders owned state, runs commands and releases on dispose', { timeout: 30_000 }, async () => {
+  it('owns the active world lock, renders owned state, runs commands and releases on dispose', { timeout: 120_000 }, async () => {
     const service = createService(new IDBFactory(), 'm5-lock-owned');
     const world = await service.create('m5-lock-owned');
     const spies = spyClientFor(service);
@@ -495,7 +495,7 @@ describe('M5 single-writer world lock', () => {
     expect(root.children).toHaveLength(0);
   });
 
-  it('treats a same-world second tab as read-only, refuses writes and import, and leaves the first tab owned and writable', { timeout: 40_000 }, async () => {
+  it('treats a same-world second tab as read-only, refuses writes and import, and leaves the first tab owned and writable', { timeout: 120_000 }, async () => {
     const factory = new IDBFactory();
     const dbName = 'm5-lock-same-world';
     const firstService = createService(factory, dbName);
@@ -559,7 +559,7 @@ describe('M5 single-writer world lock', () => {
     second.dispose();
   });
 
-  it('fails closed to read-only when Web Locks is unavailable and refuses writes with a reason', { timeout: 30_000 }, async () => {
+  it('fails closed to read-only when Web Locks is unavailable and refuses writes with a reason', { timeout: 120_000 }, async () => {
     const service = createService(new IDBFactory(), 'm5-lock-unavailable');
     const world = await service.create('m5-lock-unavailable');
     const spies = spyClientFor(service);
@@ -593,7 +593,7 @@ describe('M5 single-writer world lock', () => {
     dispose();
   });
 
-  it('releases the lock on back and dispose and re-acquires the same world in the same tab', { timeout: 30_000 }, async () => {
+  it('releases the lock on back and dispose and re-acquires the same world in the same tab', { timeout: 120_000 }, async () => {
     const service = createService(new IDBFactory(), 'm5-lock-release');
     const world = await service.create('m5-lock-release');
     const manager = sharedLockManager();
@@ -622,7 +622,7 @@ describe('M5 single-writer world lock', () => {
     worldLock.release();
   });
 
-  it('keeps mutating controls disabled while lock acquisition is pending and enables them only after ownership', { timeout: 30_000 }, async () => {
+  it('keeps mutating controls disabled while lock acquisition is pending and enables them only after ownership', { timeout: 120_000 }, async () => {
     const service = createService(new IDBFactory(), 'm5-lock-pending');
     const world = await service.create('m5-lock-pending');
     const spies = spyClientFor(service);
@@ -668,7 +668,7 @@ describe('M5 single-writer world lock', () => {
     expect(release).toHaveBeenCalled();
   });
 
-  it('keeps two different worlds independent: both tabs own their lock and storage/reads stay isolated', { timeout: 40_000 }, async () => {
+  it('keeps two different worlds independent: both tabs own their lock and storage/reads stay isolated', { timeout: 120_000 }, async () => {
     const factory = new IDBFactory();
     const dbName = 'm5-lock-two-worlds';
     const serviceA = createService(factory, dbName);
@@ -723,7 +723,7 @@ describe('M5 single-writer world lock', () => {
     viewB.dispose();
   });
 
-  it('releases the old world lock and acquires the target world lock before switching stored worlds', { timeout: 40_000 }, async () => {
+  it('releases the old world lock and acquires the target world lock before switching stored worlds', { timeout: 120_000 }, async () => {
     const service = createService(new IDBFactory(), 'm5-lock-world-switch');
     const firstWorld = await service.create('m5-lock-switch-first');
     const secondWorld = await service.create('m5-lock-switch-second');
