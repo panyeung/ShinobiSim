@@ -24,6 +24,7 @@ import {
 } from './m5Types';
 import { checkM5EventBudget, type M5BudgetEmission } from './m5Budget';
 import { createM5ContentRegistry, m5Content } from './m5Content';
+import { createM5GenesisOffer } from './m5GenesisOffer';
 import { M5_OFFICE_PROVINCE_BY_ID, createM5WorldStateSchema } from './m5State';
 
 export interface CreateM5WorldOptions {
@@ -341,10 +342,45 @@ export function createM5World(options: CreateM5WorldOptions): M5WorldState {
     });
   });
 
-  const events: M5ArchiveEvent[] = [...(m4.events as unknown as M5ArchiveEvent[]), marker, ...initEvents];
-  const eventSequence = markerSequence + built.characters.length;
-  if (events.length !== eventSequence) throw new Error('M5 fresh history must retain its complete month-0 archive');
+  const initializationEvents: M5ArchiveEvent[] = [...(m4.events as unknown as M5ArchiveEvent[]), marker, ...initEvents];
+  const initializationSequence = markerSequence + built.characters.length;
+  if (initializationEvents.length !== initializationSequence) {
+    throw new Error('M5 fresh history must retain its complete month-0 archive');
+  }
   const settlementAuthorityById = Object.fromEntries(offices.map((office) => [office.settlementId, office.officeId]));
+  const politics = {
+    controlledCharacterId: characterIdByTemplate(M5_CONTROLLED_CHARACTER_TEMPLATE_ID),
+    provinceControlById: Object.fromEntries(map.provinceIds.map((provinceId) => [provinceId, null])),
+    settlementAuthorityById,
+    clans,
+    clanMemberships,
+    memberships,
+    offices,
+    delegations: [],
+  };
+  const baseEconomy = {
+    settlements,
+    accounts,
+    ledgerCheckpoint: {
+      throughMonthIndex: null,
+      throughSequence: 0,
+      balancesByAccountId: Object.fromEntries(accounts.map((account) => [account.accountId, account.balance])),
+    },
+    ledger: [],
+    ledgerSequence: 0,
+  };
+  const routeContent = registry.m1Content();
+  if (!routeContent) throw new Error('M5 world creation requires M1 route content for the genesis contract offer');
+  const genesisOffer = createM5GenesisOffer({
+    worldId,
+    politics: politics as unknown as M5WorldState['politics'],
+    characters: built.characters,
+    economy: baseEconomy as unknown as M5WorldState['economy'],
+    routeEdges: routeContent.routeEdges,
+    sequence: initializationSequence + 1,
+  });
+  const events: M5ArchiveEvent[] = [...initializationEvents, genesisOffer.event];
+  const eventSequence = initializationSequence + 1;
   const candidate = {
     schemaVersion: M5_SCHEMA_VERSION,
     engineVersion: M5_ENGINE_VERSION,
@@ -372,34 +408,15 @@ export function createM5World(options: CreateM5WorldOptions): M5WorldState {
     archiveFloorSequence: 1,
     legacyEventsUnavailable: 0,
     origin: 'new' as const,
-    politics: {
-      controlledCharacterId: characterIdByTemplate(M5_CONTROLLED_CHARACTER_TEMPLATE_ID),
-      provinceControlById: Object.fromEntries(map.provinceIds.map((provinceId) => [provinceId, null])),
-      settlementAuthorityById,
-      clans,
-      clanMemberships,
-      memberships,
-      offices,
-      delegations: [],
-    },
-    economy: {
-      settlements,
-      accounts,
-      ledgerCheckpoint: {
-        throughMonthIndex: null,
-        throughSequence: 0,
-        balancesByAccountId: Object.fromEntries(accounts.map((account) => [account.accountId, account.balance])),
-      },
-      ledger: [],
-      ledgerSequence: 0,
-    },
-    contracts: [],
+    politics,
+    economy: genesisOffer.economy,
+    contracts: [genesisOffer.contract],
     contractFactsStartSequence: 1,
     healthByCharacterId: built.healthByCharacterId,
     worldUpgradedSequence: markerSequence,
     currentMonthEventCount: events.length,
     currentMonthBirthCount: 0,
-    currentMonthCommandExecutionIds: [],
+    currentMonthCommandExecutionIds: [genesisOffer.commandExecutionId],
     currentMonthCombatEncounterCount: 0 as const,
     sandbox: { ...M5_DEFAULT_SANDBOX_SETTINGS },
   };
@@ -412,6 +429,7 @@ export function createM5World(options: CreateM5WorldOptions): M5WorldState {
   const state = parsed.data;
 
   const emissions: M5BudgetEmission[] = events.map((event) => {
+    if (event.id === genesisOffer.event.id) return genesisOffer.emission;
     const withClass = event as { budgetClass?: M5BudgetEmission['budgetClass'] };
     if (withClass.budgetClass === undefined) throw new Error('M5 fresh history contains an unclassified event');
     return {

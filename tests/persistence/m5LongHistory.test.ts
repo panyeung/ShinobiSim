@@ -228,7 +228,23 @@ function stateForHistory(seed: string, history: M5PortableHistoryV4): M5WorldSta
   state.eventSequence = history.events.length;
   state.events = retained as M5ArchiveEvent[];
   state.diagnostics.eventsDropped = state.eventSequence - retained.length;
-  state.economy.ledgerCheckpoint.throughMonthIndex = clockMonth >= 2 ? clockMonth - 2 : null;
+  const escrow = state.economy.accounts.find((account) => account.kind === 'escrow');
+  if (escrow !== undefined && escrow.kind === 'escrow') {
+    const contract = state.contracts.find((candidate) => candidate.contractId === escrow.contractId);
+    const issuer = contract === undefined
+      ? undefined
+      : state.economy.accounts.find((account) => account.accountId === contract.issuerAccountId);
+    if (issuer !== undefined) (issuer as { balance: number }).balance += escrow.balance;
+  }
+  state.contracts = [];
+  state.economy.accounts = state.economy.accounts.filter((account) => account.kind === 'settlement');
+  state.economy.ledger = [];
+  state.economy.ledgerSequence = 0;
+  state.economy.ledgerCheckpoint = {
+    throughMonthIndex: clockMonth >= 2 ? clockMonth - 2 : null,
+    throughSequence: 0,
+    balancesByAccountId: Object.fromEntries(state.economy.accounts.map((account) => [account.accountId, account.balance])),
+  };
   state.currentMonthEventCount = monthEvents.length;
   state.currentMonthBirthCount = monthEvents.filter((event) => event.type === 'character_born').length;
   state.currentMonthCombatEncounterCount = monthEvents.filter((event) =>

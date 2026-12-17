@@ -40,8 +40,20 @@ const MARKER_SEQUENCE = BOOTSTRAP.eventSequence + 1;
 
 function creationEmissions(state: M5WorldState): M5BudgetEmission[] {
   return state.events.map((event) => {
-    const candidate = event as { readonly budgetClass?: M5BudgetEmission['budgetClass'] };
+    const candidate = event as {
+      readonly budgetClass?: M5BudgetEmission['budgetClass'];
+      readonly commandExecutionId?: string | null;
+    };
     if (candidate.budgetClass === undefined) throw new Error('expected a classified month-0 event');
+    if (candidate.budgetClass === 'public_command') {
+      return {
+        budgetClass: 'public_command',
+        source: 'ordinary_command',
+        commandExecutionId: candidate.commandExecutionId ?? null,
+        contractId: null,
+        settlementId: null,
+      };
+    }
     return {
       budgetClass: candidate.budgetClass,
       source: candidate.budgetClass === 'migration' ? 'migration' : 'initialization',
@@ -78,10 +90,12 @@ describe('M5 fresh world creation', () => {
     expect(WORLD.economy.settlements.map((settlement) => settlement.settlementId).sort(compareStableIds))
       .toEqual([...M5_SETTLEMENT_IDS].sort(compareStableIds));
     expect(WORLD.economy.settlements.every((settlement) => settlement.population === 1_000)).toBe(true);
-    expect(WORLD.economy.accounts).toHaveLength(18);
-    expect(WORLD.economy.ledger).toEqual([]);
-    expect(WORLD.economy.ledgerSequence).toBe(0);
-    expect(WORLD.contracts).toEqual([]);
+    expect(WORLD.economy.accounts).toHaveLength(19);
+    expect(WORLD.economy.ledger).toHaveLength(2);
+    expect(WORLD.economy.ledgerSequence).toBe(2);
+    expect(WORLD.contracts).toHaveLength(1);
+    expect(WORLD.contracts[0]!.status).toBe('open');
+    expect(WORLD.contracts[0]!.issuerCharacterId).not.toBe(WORLD.politics.controlledCharacterId);
     expect(WORLD.parentage).toEqual([]);
     expect(WORLD.activities).toEqual([]);
 
@@ -134,14 +148,15 @@ describe('M5 fresh world creation', () => {
     expect(newCharacters.every((character) => character.professionId !== null)).toBe(true);
   });
 
-  it('emits the v5 month-0 bootstrap marker and 72 initialization events within the month-0 budget', () => {
-    const expectedSequence = MARKER_SEQUENCE + 72;
+  it('emits the v5 month-0 bootstrap marker, 72 initialization events and the genesis contract within the month-0 budget', () => {
+    const expectedSequence = MARKER_SEQUENCE + 72 + 1;
     expect(WORLD.worldUpgradedSequence).toBe(MARKER_SEQUENCE);
     expect(WORLD.eventSequence).toBe(expectedSequence);
     expect(WORLD.events).toHaveLength(expectedSequence);
     expect(WORLD.currentMonthEventCount).toBe(expectedSequence);
     expect(WORLD.currentMonthBirthCount).toBe(0);
-    expect(WORLD.currentMonthCommandExecutionIds).toEqual([]);
+    expect(WORLD.currentMonthCommandExecutionIds).toHaveLength(1);
+    expect(WORLD.currentMonthCommandExecutionIds[0]).toMatch(/^command_/);
 
     // The private M4 bootstrap prefix is retained byte-for-byte before the v5 marker.
     expect(WORLD.events.slice(0, BOOTSTRAP.events.length).map((event) => event.id))
@@ -182,7 +197,7 @@ describe('M5 fresh world creation', () => {
     expect(marker.payload.sourceEngineVersion).toBe('0.6.0');
     expect(marker.payload.sourceSchemaVersion).toBe(6);
 
-    const initEvents = WORLD.events.slice(markerIndex + 1);
+    const initEvents = WORLD.events.slice(markerIndex + 1, markerIndex + 1 + 72);
     expect(initEvents).toHaveLength(72);
     expect(initEvents.every((event) => event.type === 'character_initialized')).toBe(true);
     expect(initEvents.map((event) => event.id)).toEqual(Array.from({ length: 72 }, (_, index) =>
@@ -198,6 +213,22 @@ describe('M5 fresh world creation', () => {
     expect(initEnvelopes.every((event) => event.commandExecutionId === null)).toBe(true);
     expect(initEnvelopes.map((event) => event.sequence))
       .toEqual(Array.from({ length: 72 }, (_, index) => MARKER_SEQUENCE + 1 + index));
+
+    const genesisEvent = WORLD.events.at(-1)! as unknown as {
+      type: string;
+      budgetClass: string;
+      commandExecutionId: string | null;
+      eventFormatVersion: number;
+      sequence: number;
+      payload: { contractId: string; issuerCharacterId: string };
+    };
+    expect(genesisEvent.type).toBe('contract_created');
+    expect(genesisEvent.budgetClass).toBe('public_command');
+    expect(genesisEvent.eventFormatVersion).toBe(5);
+    expect(genesisEvent.sequence).toBe(expectedSequence);
+    expect(genesisEvent.commandExecutionId).toBe(WORLD.currentMonthCommandExecutionIds[0]);
+    expect(genesisEvent.payload.contractId).toBe(WORLD.contracts[0]!.contractId);
+    expect(genesisEvent.payload.issuerCharacterId).toBe(WORLD.contracts[0]!.issuerCharacterId);
 
     const budget = checkM5EventBudget({
       monthIndex: 0,

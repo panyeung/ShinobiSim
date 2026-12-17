@@ -4,10 +4,13 @@
  * `executeM5Command`, `advanceM5Month`, `M5RunArchiveTracker`) for a fixed seed.
  * Commands are the public M5 command surface with the controlled character as
  * actor. `create_birth` is used to create the heir because the M5 UI exposes no
- * birth control (documented by M5-22 and M5-19). Contract acceptance requires an
- * NPC issuer, so after the real `create_contract` command the issuer attribution
- * in the contract and its `contract_created` event is moved to a living NPC
- * (same staging as tests/integration/m5Engine.test.ts stageOpenOffer).
+ * birth control (documented by M5-22 and M5-19). Generation 1 accepts the single
+ * NPC-issued genesis contract offered by a normally created world without
+ * staging; additional contracts (and all contracts in generations 2/3, because
+ * recurring NPC offers remain out of scope) use the real `create_contract`
+ * command and then move the issuer attribution in the contract and its
+ * `contract_created` event to a living NPC (same staging as
+ * tests/integration/m5Engine.test.ts stageOpenOffer), which is disclosed per record.
  *
  * Early-generation checkpoint round trips use the real M5EngineService and
  * openM5SaveStore over fake-indexeddb (same pattern as M5-22 smoke staging).
@@ -720,6 +723,52 @@ async function playGeneration(generationNumber: number, actorId: string): Promis
   };
   await progress(`generation ${generationNumber} start actor=${actorId} ${String(playerAtStart.name)} month=${startMonth} revision=${startRevision}`);
 
+  // Generation 1 accepts the NPC-issued genesis contract offered by the normally created world (no staging).
+  let genesisOfferRecord: Record<string, unknown> | null = null;
+  if (generationNumber === 1) {
+    const offer = state.contracts.find((candidate) => candidate.status === 'open'
+      && String(candidate.issuerCharacterId) !== actorId);
+    if (offer !== undefined) {
+      const contractId = String(offer.contractId);
+      const issuerCharacterId = String(offer.issuerCharacterId);
+      const issuerOfficeId = String(offer.issuerOfficeId);
+      const objective = offer.objective;
+      const acceptOutcome = sendCommand('accept_contract', { actingCharacterId: actorId, contractId }, 'g1-genesis-offer-accept');
+      genesisOfferRecord = {
+        label: 'g1-genesis-offer',
+        contractId,
+        targetProvinceId: objective.kind === 'reach_province' ? objective.targetProvinceId : null,
+        targetProvinceName: objective.kind === 'reach_province' ? localizeProvinceId(objective.targetProvinceId) : null,
+        actorLocationId: String(characterById(actorId)!.locationId),
+        create: {
+          applied: true,
+          status: 'created-by-world-creation',
+          rejection: null,
+          events: tracker.events.filter((event) => event.type === 'contract_created'
+            && eventPayload(event).contractId === contractId)
+            .map((event) => ({ eventId: String(event.id), type: event.type, monthIndex: event.monthIndex, payload: eventPayload(event) })),
+        },
+        genesisOffer: {
+          source: 'createM5World fresh-world genesis offer',
+          issuerCharacterId,
+          issuerOfficeId,
+          issuerName: characterName(issuerCharacterId),
+          stagedIssuer: false,
+        },
+        accept: {
+          applied: acceptOutcome.applied,
+          status: acceptOutcome.status,
+          rejection: acceptOutcome.applied ? null : { code: acceptOutcome.code, message: acceptOutcome.message },
+          events: acceptOutcome.events.map((event) => ({ eventId: String(event.id), type: event.type, monthIndex: event.monthIndex, payload: eventPayload(event) })),
+          monthIndex: state.clock.monthIndex,
+          revision: state.revision,
+        },
+      };
+    } else {
+      record.notExercised.push('generation 1 genesis contract offer was not open at world creation');
+    }
+  }
+
   // Make sure the controlled character is idle before starting actions.
   const idleWait = await ensureIdle(actorId, 24);
   if (idleWait > 0) record.actions.idleWaitMonths = idleWait;
@@ -989,9 +1038,12 @@ async function playGeneration(generationNumber: number, actorId: string): Promis
   record.actions.combat = combatRecord;
   record.midCheckpoints.push(checkpoint(`generation-${generationNumber}-after-combat`));
 
-  // 6. Contracts: one completed at target, one accepted then failed by recipient death.
+  // 6. Contracts: one completed at target, one accepted then failed by recipient death/deadline.
   const trackedContractIds: string[] = [];
-  const contractRecords: Record<string, unknown>[] = [];
+  const contractRecords: Record<string, unknown>[] = genesisOfferRecord === null ? [] : [genesisOfferRecord];
+  if (genesisOfferRecord !== null && typeof genesisOfferRecord.contractId === 'string') {
+    trackedContractIds.push(genesisOfferRecord.contractId);
+  }
   async function createAndStageContract(label: string, targetProvinceId: string, deadlineOffset: number): Promise<{ contractId: string | null; record: Record<string, unknown> }> {
     const current = characterById(actorId)!;
     const createOutcome = sendCommand('create_contract', {
@@ -1053,8 +1105,10 @@ async function playGeneration(generationNumber: number, actorId: string): Promis
     : null;
   if (completedContract !== null) {
     contractRecords.push(completedContract.record);
-    const failedContract = await createAndStageContract(`g${generationNumber}-contract-fail-at-death`, TRAINING_GROUND, 900);
-    contractRecords.push(failedContract.record);
+    if (genesisOfferRecord === null) {
+      const failedContract = await createAndStageContract(`g${generationNumber}-contract-fail-at-death`, TRAINING_GROUND, 900);
+      contractRecords.push(failedContract.record);
+    }
   } else {
     record.notExercised.push(`contracts not exercised in generation ${generationNumber}: controlled character died before contract actions`);
   }
@@ -1253,7 +1307,9 @@ async function playGeneration(generationNumber: number, actorId: string): Promis
   } else {
     record.notExercised.push(`profession selection/acquisition: generation ${generationNumber} controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation`);
   }
-  record.notExercised.push('NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character');
+  record.notExercised.push(generationNumber === 1 && genesisOfferRecord !== null
+    ? 'recurring NPC-originated contract offers remain out of scope: generation 1 accepted the single real fresh-world genesis NPC contract without staging; its additional completed contract still uses the real create_contract command with issuer attribution staged to a living NPC because the public command surface only acts as the controlled character'
+    : 'NPC-issued contract via a public command: recurring NPC offers are out of scope; issuer attribution was staged on the real create_contract contracts and contract_created events after the real create_contract command because the public command surface only acts as the controlled character');
   if (record.actions.saveReloadExportImport === undefined) {
     record.notExercised.push('save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)');
   }
@@ -1356,7 +1412,7 @@ async function main(): Promise<void> {
     harness: {
       script: 'artifacts/m5-playtest-2026-12-16/campaign-harness.mts',
       engine: 'real M5 engine createM5World/executeM5Command/advanceM5Month + M5RunArchiveTracker (same primitives as tools/m5-long-run-report.ts)',
-      note: 'Generation 1 controlled character is created with the optional starting profession selection (M5-AC-10, same createM5World/create command contract as the normal M5 entry). Heirs are created with the real create_birth command because the M5 UI has no birth control. Contract acceptance stages the issuer attribution to a living NPC after a real create_contract command because public commands only act as the controlled character. Round-trip checkpoint uses real M5EngineService + openM5SaveStore over fake-indexeddb.',
+      note: 'Generation 1 controlled character is created with the optional starting profession selection (M5-AC-10, same createM5World/create command contract as the normal M5 entry) and accepts the single fresh-world NPC genesis contract without staging. Heirs are created with the real create_birth command because the M5 UI has no birth control. Additional contracts (and generation 2/3 contracts, recurring NPC offers being out of scope) stage the issuer attribution to a living NPC after a real create_contract command because public commands only act as the controlled character. Round-trip checkpoint uses real M5EngineService + openM5SaveStore over fake-indexeddb.',
     },
     dateHst: '2026-12-16',
     startedAt: startedAtIso,
