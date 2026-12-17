@@ -11,7 +11,7 @@ import { M5EngineService } from '../../src/workers/m5EngineService';
 import { m5RelevantEvents, type M5ClientPort } from '../../src/app/m5App';
 import { mountM5Playtest } from '../../src/app/m5View';
 import type { M5CommandResult } from '../../src/simulation/core/m5Commands';
-import type { M5EngineQueryResult } from '../../src/workers/m5Protocol';
+import type { M5CharacterInspector, M5EngineQueryResult } from '../../src/workers/m5Protocol';
 
 /* ------------------------------------------------------------------------- */
 /* Minimal DOM                                                               */
@@ -779,12 +779,21 @@ describe('M5 player app', () => {
       },
     };
     const { root: deathRoot } = await mountWorld(deathClient, staged);
+    await waitFor(
+      () => maybeTestId(deathRoot, 'm5-successor-ranking')?.textContent?.includes('首选继承人') === true,
+      'pre-death successor ranking',
+    );
+    expect(byTestId(deathRoot, 'm5-successor-ranking').textContent).toContain('后代');
     const deathMonths = byTestId(deathRoot, 'm5-advance-months');
     deathMonths.value = '12';
     deathMonths.dispatch('change');
     click(byTestId(deathRoot, 'm5-advance'));
     await waitFor(() => byTestId(deathRoot, 'm5-status').textContent?.includes('受控角色死亡') === true, 'death pause status');
     await waitFor(() => byTestId(deathRoot, 'm5-advance-pause').textContent.includes('受控角色死亡') === true, 'pause line');
+    await waitFor(
+      () => maybeTestId(deathRoot, 'm5-successor-ranking')?.textContent?.includes('暂无合格继承人') === true,
+      'post-death successor ranking reflects the new controlled character',
+    );
     expect(byTestId(deathRoot, 'm5-advance-pause').textContent).toContain('已完成 1/12 个月');
     await waitFor(() => byTestId(deathRoot, 'm5-clan-panel').textContent.includes('领导权变更历史') === true, 'leadership history heading');
     await waitFor(() => byTestId(deathRoot, 'm5-events').textContent.includes('角色死亡') === true, 'death event');
@@ -1127,6 +1136,84 @@ describe('M5 player app', () => {
     const relevant = m5RelevantEvents(events, actorId, 40);
     expect(relevant.map((event) => event.sequence)).toEqual([7, 6]);
   });
+
+  it('renders ranked eligible successors with tier labels including disciples and a clear no-heir reason', async () => {
+    const setup = createService('m5-ui-successor-ranking');
+    const world = await setup.service.create('m5-campaign-1');
+    const controlledId = world.politics.controlledCharacterId!;
+    const candidates = world.characters
+      .filter((character) => character.status === 'living' && character.characterId !== controlledId)
+      .map((character) => character.characterId)
+      .sort();
+    const descendantId = candidates[0]!;
+    const discipleId = candidates[1]!;
+    const withSuccessors = (successors: M5CharacterInspector['succession']['successors']) => {
+      const baseClient = clientFor(setup.service);
+      const baseQuery = baseClient.query;
+      return {
+        ...baseClient,
+        query: async (query: Parameters<M5ClientPort['query']>[0]) => {
+          const result = await baseQuery(query);
+          if (query.kind === 'character_inspector'
+            && result.kind === 'character_inspector'
+            && !('error' in result.value)) {
+            return {
+              kind: 'character_inspector' as const,
+              value: {
+                ...result.value,
+                succession: { ...result.value.succession, successors },
+              },
+            };
+          }
+          return result;
+        },
+      };
+    };
+    const { root } = await mountWorld(withSuccessors([
+      { characterId: descendantId, tier: 'descendant', distance: 1, wouldInherit: true },
+      { characterId: discipleId, tier: 'disciple', distance: 0, wouldInherit: false },
+    ]), world);
+    await waitFor(
+      () => maybeTestId(root, 'm5-successor-ranking')?.textContent?.includes('首选继承人') === true,
+      'ranked successors rendered',
+    );
+    const ranking = byTestId(root, 'm5-successor-ranking').textContent;
+    expect(ranking).toContain('继承顺位：');
+    expect(ranking).toContain('1. ');
+    expect(ranking).toContain('2. ');
+    expect(ranking).toContain('后代');
+    expect(ranking).toContain('弟子');
+    expect(ranking.indexOf('后代')).toBeLessThan(ranking.indexOf('弟子'));
+
+    const noHeirSetup = createService('m5-ui-successor-none');
+    const noHeirWorld = await noHeirSetup.service.create('m5-campaign-1');
+    const noHeirClient = clientFor(noHeirSetup.service);
+    const noHeirBaseQuery = noHeirClient.query;
+    const noHeirWrapped: M5ClientPort = {
+      ...noHeirClient,
+      query: async (query) => {
+        const result = await noHeirBaseQuery(query);
+        if (query.kind === 'character_inspector'
+          && result.kind === 'character_inspector'
+          && !('error' in result.value)) {
+          return {
+            kind: 'character_inspector' as const,
+            value: {
+              ...result.value,
+              succession: { ...result.value.succession, successors: [] },
+            },
+          };
+        }
+        return result;
+      },
+    };
+    const { root: noHeirRoot } = await mountWorld(noHeirWrapped, noHeirWorld);
+    await waitFor(
+      () => maybeTestId(noHeirRoot, 'm5-successor-ranking')?.textContent?.includes('暂无合格继承人') === true,
+      'no-heir reason rendered',
+    );
+    expect(byTestId(noHeirRoot, 'm5-successor-ranking').textContent).toContain('已完成教学的弟子');
+  }, 30_000);
 
   it('renders combat team multi-select as checkbox rows that meet the 44px mobile touch target', async () => {
     const { service } = createService('m5-ui-touch-rows');

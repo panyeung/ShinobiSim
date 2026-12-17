@@ -398,6 +398,7 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 - 本文件与证据目录记录的是自动化引擎 harness 与自动化 Chromium 浏览器的结果，不能替代 `TESTING.md` Playability 行要求的人工战役证据与总监反馈。
 - 总监人工试玩建议按 `docs/M5_TEST_PLAN.md`“手动三代战役步骤协议”第 1–10 步复核，重点核对：真实可见浏览器中的三代标准寿命运行（含非 staged 的 UI 合约/继承限制）、390×844 移动交互、起始职业选择、历史视图/沙盒设置、多标签只读锁、导出导入，以及第 7.2 节残余未验证项与 D33 残留性能风险。
 - 自动化通过与总监接受是分开的环节；本报告不构成 M5 接受，也不启动 M6。
+- 2026-12-16 M5-91F1-C 之后的 headed 浏览器复测（见第 11 节）验证了受控角色死亡后弟子继承与面板/事件流刷新；该复测仍为自动化脚本证据，人工/总监验收状态不变（待定）。
 
 ## 10. 复现与证据索引
 
@@ -409,3 +410,62 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
   - 截图：70 张 `<world-id>-NN-<step>-desktop.png` / `-mobile-390x844.png`（本目录新生成，未修改既有 `artifacts/m5-playtest-2026-12-15/`）
 - 计划与门槛：`docs/M5_TEST_PLAN.md`（2026-12-16 记录结果节）、`STATUS.md`、`CHANGELOG.md`。
 - 历史证据目录（前两次尝试，保留不改）：`artifacts/m5-playtest-2026-12-15/`。
+
+## 11. 2026-12-16 M5-91F1-C：F1 受控角色继承修复与复测证据
+
+**范围与决定**：总监已决定「让弟子/继承人可继承」，本卡实现既有契约（`GAME_DESIGN.md:18`、`docs/M3_DESIGN.md` §`controlled_character_changed`、`DATA_SCHEMA.md:126`、M5-AC-19 / M5-AC-01），未改寿命、死亡、教学或内容规则，未新增出生控件。被测基线 `327b2dc`，分支 `wt/t_f25d9303`（提交 SHA 见交接元数据）。本轮仍是自动化/headed 脚本证据，**人工/总监验收仍待定**。
+
+### 11.1 F1 根因（Step 0 真实复现，基线 `327b2dc`）
+
+- 复现：全新 `m5-campaign-1`（`world_be595bbdd948`，职业 学者），训练→教苏晴（`character_1f4c426d57e8`）第 6 月完成，第 6 月 `set_sandbox_settings lifespanScaleBp 2500`；苏晴在第 7 月去世，受控 `character_3686696e884b` 在第 16 月去世。死亡月事件顺序为 `character_died evt_0001qh/qi` → `controlled_character_changed evt_0001qm {previousCharacterId: character_3686696e884b, nextCharacterId: null, reason: 'succession'}`；`politics.controlledCharacterId = null`、`focusCharacterId = null`、无亲缘记录、`selectPoliticsSuccessionHeir` 返回 null（35 名无关系在世角色）；进入观察者模式。
+- 分类：**(b) 同期死亡重叠**（原默认弟子苏晴先于受控角色死亡）**+ 引擎缺陷**（战斗死亡路径 `applyDeath` 静默清空 focus/controlled；月度路径先发 `legacy_focus_changed` 后发 `controlled_character_changed`；focus 未镜像受控继承人）**+ 检查器/UI 缺口**（`succession` 仅返回 `children`，面板只显示「暂无可继承的子女。」，看不到弟子层级；纯 UI 无出生入口）。
+- 正路径核对：同一复现中若受控角色在弟子仍存活时死亡（第 7 月强制死亡），原引擎在月度路径已能由 `resolvePoliticsMonth` 把 `controlledCharacterId` 转给苏晴，但事件顺序为 `legacy_focus_changed` 再 `controlled_character_changed`，且 focus 走 M2 的 `selectSuccessor` 而非同一 M3 继承人；`start_combat` 的 `ordersByCharacterId` 仅允许友方（`Orders may only cover allies`），对手无法 `finish` 受控角色；hp=0 的 strike 只钳制不产生 `character_died`。
+
+### 11.2 修复内容
+
+- `src/simulation/politics/succession.ts`：新增 `rankPoliticsSuccessionHeirs` 有序候选导出（同一冻结比较器；tier: descendant > blood > social > disciple；distance → birthMonthIndex → 稳定 ID），`selectPoliticsSuccessionHeir` 返回其首位或 null。
+- `src/simulation/core/m5Engine.ts`：月度/战斗死亡路径统一复用 `selectPoliticsSuccessionHeir`，排除同月死亡者（`dyingCharacterIds` / `affectedCharacterIds`）；同一提交月份写入 `politics.controlledCharacterId` 与 focus，`controlled_character_changed` 在 `character_died` 之后、`legacy_focus_changed` 之前恰好一次（budgetClass `politics_monthly`，无新事件类型/无 schema 改动）；`applyDeath` 不再静默清空 focus/controlled；无继承人时 `nextCharacterId: null`、focus reason `no_eligible_heir`。
+- `src/simulation/characters/monthly.ts`：`afterCharacterDied` 增加可选、默认关闭的 focus 继承人覆盖返回；M2/M3/M4 调用方不返回对象时完全沿用原 `selectSuccessor`（冻结 streams 不变）。
+- `src/workers/m5Protocol.ts` / `m5EngineService.ts`：`character_inspector.succession.successors` 增加有序候选（charId、tier、distance、`wouldInherit` 仅首位为 true），含 `completedTeachings` 弟子（与 mentorLink 是否存在无关）。
+- `src/app/m5View.ts` / `localization.ts`：「继承与控制」面板新增 `data-testid="m5-successor-ranking"` 行：`继承顺位：1. 马遥（弟子，首选继承人）` 等，含 后代/血亲/社会子女/弟子 标签，无候选显示「暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。」；保留子女行与 `noChildren`。
+
+### 11.3 测试与真实失败/通过记录
+
+- 新增/更新测试：`tests/unit/m5Succession.test.ts`（月度属性 32 runs seed `20261217`、战斗 focus 属性 24 runs seed `20261218`、确定性、F1 聚焦回归 + 无继承人回归，全部 30 s 超时）；`tests/unit/politics/politicsMonthly.test.ts`（有序候选导出与首位选择）；`tests/workers/m5EngineService.test.ts`（真实教学产生 `completedTeachings` 后检查器 successors 排序/弟子/`wouldInherit` 与受控死亡后 world_summary/roster 切换）；`tests/app/m5Ui.test.ts`（successor ranking 标签/首选/无继承人原因与死亡面板刷新）。
+- 先红后绿真实记录（stash `src` 改动回基线 `327b2dc` 后运行：`npx vitest run tests/unit/m5Succession.test.ts tests/unit/politics/politicsMonthly.test.ts tests/workers/m5EngineService.test.ts tests/app/m5Ui.test.ts --maxWorkers=1 -t "exports the full ordered|ordered eligible successors|ranked eligible successors|playtest F1|property:|repeats the same"`，日志在 coder scratch `pre_fix_evidence.log`）：`Test Files 4 failed (4)`、`Tests 7 failed | 1 passed | 39 skipped (47)`，31.74 s：
+  - `m5Ui.test.ts`：等待 `m5-successor-ranking`（含首选继承人）超时失败（该字段/UI 在基线不存在）。
+  - `m5EngineService.test.ts`：`inspector.succession.successors` 为 `undefined`，期望 3 项（descendant/social/disciple）。
+  - `m5Succession.test.ts`：F1 回归 `expected 8 to be greater than 12`（`legacy_focus_changed` 在控制事件之前）；无继承人回归 `expected 8 to be greater than 11`；月度属性在 `["descendants",0,"controlled",0,0]` 失败同序断言；战斗属性在 `["dying-opponent",false,0]` 失败（期望 1 个 focus 事件得 0，基线 `applyDeath` 静默清空）。
+  - `politicsMonthly.test.ts`：`rankPoliticsSuccessionHeirs is not a function`（基线未导出）。
+  - 已在基线通过的测试明确说明：`repeats the same controlled death deterministically for the same state and seed` 在基线即通过（确定性行为原本成立，本测试保护新增继承路径）；新增断言为新继承/focus/顺序/检查器/UI，不是该确定性断言。
+- 修复后精确合并命令：`npx vitest run tests/unit/m5Succession.test.ts tests/unit/politics tests/workers/m5EngineService.test.ts tests/app/m5Ui.test.ts tests/app/m5Localization.test.ts tests/integration/m5Engine.test.ts tests/integration/m5Determinism.test.ts --maxWorkers=1` → **12 个文件 / 115 个测试通过**（202.44 s）。`m5Succession.test.ts` 中所有新增测试均显式设置 30 s 超时（属性 32/24 runs，其他均非默认 5 s）；无近 5 s 默认超时的新增测试。
+- `CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run check` → **exit 0**：`docs:check` 通过（37 Markdown / 33 decisions / local links / README scripts）；`typecheck` 通过（无诊断）；`lint` 通过（无诊断）；Vitest **101 文件 / 1176 测试全部通过**（470.91 s）；`build` 146 模块通过（既有非阻塞 chunk 警告 `index-UdayNiOV.js` 957.95 kB、`m5Worker-QO-P372h.js` 655.24 kB 已记录）；`smoke:headless` 四项 PASS；`smoke:m4` 全部通过（fresh duel、reload/reopen、natural 2v2、hostile duel/squad、imported 3v3）。
+
+### 11.4 浏览器 smoke 与 headed 手动试玩证据
+
+- `npm run smoke:m5`（扩展步骤 18–19，纯 UI 自然世界，无 staged import / 无 `create_birth`）：
+  - 在正常 UI 教学中从候选列表选择 **马遥**（`character_598e37c5b4e2`，`马遥（在世）`），第 5 月完成教学；未削弱既有 staged create_birth 继承人与合约步骤 8–16。
+  - 步骤 18：`m5-successor-ranking` 断言含 `弟子`、`首选继承人`、`马遥`；截图 `world_be595bbdd948-18-pure-ui-successor-ranking-{desktop,mobile-390x844}.png`。
+  - 步骤 19：自然推进至受控死亡（`CONTROLLED_CHARACTER_DIED`）→ 新受控 `马遥`；`m5-character-name` = 马遥；事件流含 `受控角色变更` 与 `控制角色变更：第1席位持有者 → 马遥`；`m5-successor-ranking` 更新为 `暂无合格继承人...`；继承人执行训练动作成功；截图 `world_be595bbdd948-19-pure-ui-death-succession-{desktop,mobile-390x844}.png`；0 pageErrors；桌面/手机无水平溢出。
+  - `CHROME_PATH=".../Google Chrome for Testing" npm run smoke:m5` → **exit 0，19/19 步、523/523 断言 PASS、0 失败、0 pageErrors**，36 张桌面/390×844 截图；staged 路径摘要 month 6 / revision 15（步骤 17 第一标签页 15→16、第二标签页 15→15），纯 UI 步骤 19 `deathMonth=16`、`stagedImportUsed=false`、`createBirthUsed=false`、`heirAction=train:taijutsu`；完整输出保存在 `artifacts/m5-playtest-2026-12-16/m5-smoke-m5.log`。
+- 复测 headed playtest（`artifacts/m5-manual-playtest-2026-12-16/`，20 张 1280×900 + 390×844 截图，`playtest-steps.jsonl`/`playtest-summary.json`/`playtest-report.md` 已刷新；真实 Chrome for Testing headed，`http://127.0.0.1:4183/` 为本次 `vite preview` 端口因主机 4173 已被旧进程占用）：
+  - 教学完成第 5 月：`inheritLine` 显示 `继承顺位：1. 马遥（弟子，首选继承人）`；第 5 月沙盒 `10000 → 2500`（非标准标注/审计）。
+  - 第 6 月推进 1 个月即暂停 `CONTROLLED_CHARACTER_DIED`（已完成 1/1 月，`cmd_6944d84749c0`，rev 12）；事件 `#1070 角色死亡` 后 `#1071 受控角色变更 · 控制角色变更：第1席位持有者 → 马遥`；新受控 = `马遥`（`m5-summary-controlled` 与 `m5-character-name` 一致）。
+  - 继承后面板 `m5-successor-ranking` = `暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。`；保存 rev 13；继承人 `马遥` 执行训练（`成功：已开始训练：体术。`，活动 `训练 体术 1/1 月`）；历史视图档案 1,078 条刷新；`errors=[]`。
+  - 说明：默认首选弟子苏晴在缩寿下第 7 月死亡（原 F1 复现），故本次从正常 UI 候选列表选择马遥；马遥在第 5 月战斗记录中有躯干受伤但存活，属真实运行限制，未伪造。
+
+### 11.5 F2 / F3 复测现状（仍为缺口，未修复）
+
+- **F2**（界面逐月推进成本）：本次单次 UI「推进 1 月」耗时：第 1 月 1.6 s、第 2 月 3.0 s、第 3 月 4.5 s、第 4 月 6.4 s、第 5 月 7.9 s、第 6 月（死亡暂停）9.7 s；与旧记录同量级且仍随档案增长（`M5EngineService.advanceNow` 每月完整状态 + 全历史落盘）。F2 未修复，标准寿命三代 UI 耗时风险仍在。
+- **F3**（纯 UI 契约）：全新世界契约列表仍为「当前没有可接受的契约。」，无创建控件；M5-AC-13 仍依赖 staged 历史；未修复。
+
+### 11.6 标准寿命 harness 验收声明
+
+- 本卡**未重跑**标准寿命三代 harness；引用已提交真实引擎证据：`artifacts/m5-playtest-2026-12-16/campaign-m5-campaign-1.json` / `-2.json` / `-3.json`（`mode: standard`，`sandboxRecord.standardValue=10000`）每种种子均 3 代/3 次继承（`m5-campaign-1` 第 1→4 位：第1席位持有者→凌风→何夕→严霜，继承月份 628、872、1388；`m5-campaign-2` 743、854、1622；`m5-campaign-3` 689、863、1656），满足「至少 2 次继承」的既有声明；该引用证据来自本卡修复前基线，未在修复后重跑。
+
+### 11.7 本卡限制与残留风险
+
+1. 缩寿沙盒纯 UI 复测仅到第 2 代（第 1 次继承至弟子马遥）；马遥当前无合格继承人（面板显示暂无合格继承人），第 2、3 代未在该浏览器流程到达；标准寿命三代 UI 手动战役未完成（F2 耗时 + 本卡不新增出生控件）。
+2. 战斗路径的受控角色死亡无法通过冻结 M4 `start_combat` 命令触发（`ordersByCharacterId` schema 仅允许友方且必须以 guard 结尾；对手自动策略不会 `finish`，strike 仅钳制 vitality=0）。战斗属性测试覆盖了可达的对手死亡/focus 镜像/无控制事件；受控战斗死亡分支按代码与月度路径统一逻辑实现，未能通过真实 combat 命令端到端触发。
+3. 新增检查器候选与 UI 行只反映当前状态（"若该角色此刻死亡"），不含跨月预测；`wouldInherit` 仅首位 true。
+4. 继承后的职业/血脉字段保持冻结契约（受控继承者为 `professionId=null`/`bloodlineId=null`）；本卡未改。

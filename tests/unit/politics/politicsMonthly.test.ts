@@ -9,6 +9,7 @@ import {
   selectPoliticsSuccessionHeir,
 } from '../../../src/simulation/politics/monthly';
 import type {
+  PoliticsActorId,
   PoliticsCharacter,
   PoliticsControlledCharacterChangedEvent,
   PoliticsDelegationRevokedEvent,
@@ -16,6 +17,7 @@ import type {
   PoliticsOfficeFilledEvent,
   PoliticsOfficeVacatedEvent,
 } from '../../../src/simulation/politics/types';
+import { rankPoliticsSuccessionHeirs } from '../../../src/simulation/politics/succession';
 import { m3ArchiveEventSchema } from '../../../src/simulation/core/types';
 import {
   OFFICE_IDS,
@@ -127,6 +129,58 @@ describe('M3 politics succession ranking', () => {
       relativeToId: actor(relative),
       excludedCharacterIds: new Set(),
     })).toBeNull();
+  });
+
+  it('exports the full ordered eligible candidate list with tiers and distances', () => {
+    const relative = 'character_h01';
+    const sharedParent = 'character_parent';
+    const characters: PoliticsCharacter[] = [
+      makeCharacter(relative, { status: 'deceased', birthMonthIndex: 0 }),
+      makeCharacter(sharedParent, { status: 'deceased', birthMonthIndex: -100 }),
+      makeCharacter('character_desco', { birthMonthIndex: 10 }),
+      makeCharacter('character_descy', { birthMonthIndex: 20 }),
+      makeCharacter('character_grandchild', { birthMonthIndex: 30 }),
+      makeCharacter('character_sibling', { birthMonthIndex: 15 }),
+      makeCharacter('character_social', { birthMonthIndex: 25 }),
+      makeCharacter('character_discipleo', { birthMonthIndex: 5 }),
+      makeCharacter('character_discipley', { birthMonthIndex: 9 }),
+      makeCharacter('character_unrelated', { birthMonthIndex: 1 }),
+    ];
+    const parentage = [
+      makeParentage(relative, [sharedParent]),
+      makeParentage('character_sibling', [sharedParent]),
+      makeParentage('character_desco', [relative]),
+      makeParentage('character_descy', [relative]),
+      makeParentage('character_grandchild', ['character_desco']),
+      makeParentage('character_social', [], [relative]),
+    ];
+    const completedTeachings = [
+      makeCompletedTeaching(relative, 'character_discipleo'),
+      makeCompletedTeaching(relative, 'character_discipley'),
+    ];
+
+    const input = {
+      characters,
+      parentage,
+      completedTeachings,
+      relativeToId: actor(relative),
+      excludedCharacterIds: new Set<PoliticsActorId>(),
+    };
+    const ranked = rankPoliticsSuccessionHeirs(input);
+    expect(ranked).toEqual([
+      { characterId: actor('character_desco'), tier: 'descendant', distance: 1, birthMonthIndex: 10 },
+      { characterId: actor('character_descy'), tier: 'descendant', distance: 1, birthMonthIndex: 20 },
+      { characterId: actor('character_grandchild'), tier: 'descendant', distance: 2, birthMonthIndex: 30 },
+      { characterId: actor('character_sibling'), tier: 'blood', distance: 2, birthMonthIndex: 15 },
+      { characterId: actor('character_social'), tier: 'social', distance: 1, birthMonthIndex: 25 },
+      { characterId: actor('character_discipleo'), tier: 'disciple', distance: 0, birthMonthIndex: 5 },
+      { characterId: actor('character_discipley'), tier: 'disciple', distance: 0, birthMonthIndex: 9 },
+    ]);
+    expect(selectPoliticsSuccessionHeir(input)).toBe(ranked[0]!.characterId);
+    expect(selectPoliticsSuccessionHeir({ ...input, excludedCharacterIds: new Set<PoliticsActorId>([actor('character_desco')]) }))
+      .toBe(actor('character_descy'));
+    expect(rankPoliticsSuccessionHeirs({ ...input, excludedCharacterIds: new Set<PoliticsActorId>(characters.map((character) => character.characterId)) }))
+      .toEqual([]);
   });
 });
 

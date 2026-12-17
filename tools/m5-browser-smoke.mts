@@ -138,10 +138,10 @@ const report: SmokeReport = {
   screenshots: [],
   observed: {},
   staging: {
-    note: 'The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls, and every initial NPC is aged 240-480 months so at lifespanScaleBp 2500 all initial NPCs die before/with the player (which would leave observer mode with no heir). Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.',
+    note: 'The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.',
   },
   unverified: [
-    'Contract acceptance and successor inheritance rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control and all initial NPCs die at the shortened lifespan.',
+    'Contract acceptance and create_birth child-heir inheritance still rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control. Pure-UI disciple succession is covered separately in steps 18-19 without staging.',
     'The shortened lifespan scenario uses sandbox lifespanScaleBp=2500 via set_sandbox_settings (standard 10000 rules untouched); standard-lifespan aging/death is not exercised in this browser smoke.',
     'A fresh storage partition has no M5 view until a world exists, so the export/import fresh-partition check first enters M5 with a disposable seed and then imports the exported archive; reference snapshots exclude the stored-world list.',
     'Three-generation standard-lifespan campaign and multi-seed history comparison are outside this browser smoke (covered by M5-22 sibling/acceptance cards if present).',
@@ -949,6 +949,7 @@ async function main(): Promise<void> {
     await pageA.locator('[data-testid="m5-teach-mode"]').selectOption('teacher');
     let teachingReady = false;
     let taughtLearnerId = '';
+    let taughtLearnerName = '';
     let taughtSkillId = '';
     for (let attempt = 0; attempt < 4 && !teachingReady; attempt += 1) {
       if (attempt > 0) {
@@ -956,7 +957,19 @@ async function main(): Promise<void> {
         await advanceOneMonth(pageA, `第 ${nextMonth} 月`);
       }
       const teachSkills = await optionValues(pageA, 'm5-teach-skill');
-      const teachOthers = await optionValues(pageA, 'm5-teach-other');
+      const teachOptions = await pageA.locator('[data-testid="m5-teach-other"] option').evaluateAll((options) =>
+        options.map((option) => ({
+          value: (option as HTMLOptionElement).value,
+          label: (option.textContent ?? '').trim(),
+        })));
+      let teachOthers = teachOptions.map((option) => option.value);
+      // The default first option (苏晴) dies at month 7 in this seed; choose
+      // 马遥 from the same normal UI list because she is still living at the
+      // controlled death month (recorded honestly in the observed evidence).
+      const preferredLearner = teachOptions.find((option) => option.label.includes('马遥'));
+      if (preferredLearner !== undefined) {
+        teachOthers = [preferredLearner.value, ...teachOthers.filter((value) => value !== preferredLearner.value)];
+      }
       recordCheck(teachOthers.length > 0, `teaching candidates exist at month ${4 + attempt}`, String(teachOthers.length));
       const orderedSkills = ['taijutsu', ...teachSkills.filter((skill) => skill !== 'taijutsu')];
       for (const skill of orderedSkills) {
@@ -967,6 +980,8 @@ async function main(): Promise<void> {
           if (await waitForTeachDecision(pageA)) {
             teachingReady = true;
             taughtLearnerId = other;
+            taughtLearnerName = (teachOptions.find((option) => option.value === other)?.label ?? other)
+              .replace(/（.*$/, '');
             taughtSkillId = skill;
             break;
           }
@@ -976,6 +991,8 @@ async function main(): Promise<void> {
     }
     recordCheck(teachingReady, 'player can start teaching as teacher through the normal UI',
       `reason=${await textOf(pageA, 'm5-teach-reason')}`);
+    recordCheck(taughtLearnerName.includes('马遥'),
+      'pure-UI teaching selected 马遥 from the normal candidate list', taughtLearnerName);
     await pageA.locator('[data-testid="m5-teach"]').click();
     await waitForStatusText(pageA, /已开始教学：/);
     await waitForIdle(pageA);
@@ -987,6 +1004,7 @@ async function main(): Promise<void> {
       'teaching activity identifies the player as teacher');
     report.observed.teaching = {
       learnerId: taughtLearnerId,
+      learnerName: taughtLearnerName,
       skillId: taughtSkillId,
       status: teachStatus,
     };
@@ -1031,7 +1049,6 @@ async function main(): Promise<void> {
     recordCheck(JSON.parse(naturalExportText).state?.worldId === worldId,
       'exported natural archive identifies the same world');
     report.observed.naturalExportBytes = Buffer.byteLength(naturalExportText, 'utf8');
-    await contextA.close();
 
     /* Stage create_birth + create_contract on the same world with real service commands */
     const staged = await stageContractAndHeir(naturalExportText);
@@ -1465,6 +1482,91 @@ async function main(): Promise<void> {
     };
     await pageSecond.close();
     recordStep(17, 'second-tab-readonly');
+
+    /* Step 18: pure-UI succession on the natural world (no staged import, no create_birth) */
+    await pageA.bringToFront();
+    const monthBeforePure = Number((await textOf(pageA, 'm5-summary-month')).match(/\d+/)?.[0] ?? '0');
+    for (let nextMonth = monthBeforePure + 1; nextMonth <= 6; nextMonth += 1) {
+      await advanceOneMonth(pageA, `第 ${nextMonth} 月`);
+    }
+    await pageA.locator('[data-testid="m5-sandbox-input"]').fill('2500');
+    await pageA.locator('[data-testid="m5-sandbox-apply"]').click();
+    await waitForStatusText(pageA, /沙盒设置已更新：10000 → 2500/);
+    await waitForIdle(pageA);
+    recordCheck((await textOf(pageA, 'm5-sandbox-current')).includes('2500'),
+      'pure-UI succession sandbox uses lifespanScaleBp 2500');
+    await pageA.waitForFunction(() => {
+      const text = document.querySelector('[data-testid="m5-successor-ranking"]')?.textContent ?? '';
+      return text.includes('弟子') && text.includes('首选继承人');
+    }, undefined, { timeout: 120_000 });
+    const rankingBefore = await textOf(pageA, 'm5-successor-ranking');
+    recordCheck(
+      rankingBefore.includes('弟子')
+      && rankingBefore.includes('首选继承人')
+      && rankingBefore.includes(taughtLearnerName),
+      'pure-UI successor ranking lists the living taught disciple as primary successor with a tier label',
+      rankingBefore,
+    );
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 18, 'pure-ui-successor-ranking');
+    const pureDeath = await advanceUntilControlledDeath(pageA);
+    recordCheck(await attrOf(pageA, 'm5-advance-pause', 'data-paused') === 'CONTROLLED_CHARACTER_DIED',
+      'pure-UI advance pauses on controlled character death');
+    const pureControlledName = await textOf(pageA, 'm5-summary-controlled');
+    recordCheck(
+      pureControlledName === taughtLearnerName
+      && pureControlledName !== actorName
+      && pureControlledName !== '观察者模式（无受控角色）',
+      'pure-UI controlled death transfers control to the living taught disciple without staged import or create_birth',
+      pureControlledName,
+    );
+    recordCheck(await textOf(pageA, 'm5-character-name') === pureControlledName,
+      'pure-UI character panel switches to the disciple heir');
+    recordCheck(await attrOf(pageA, 'm5-lock-state', 'data-lock') === 'owned',
+      'pure-UI natural world remains writable after succession');
+    const pureEvents = await textOf(pageA, 'm5-events');
+    recordCheck(
+      pureEvents.includes('受控角色变更')
+      && pureEvents.includes(`控制角色变更：${actorName} → ${pureControlledName}`),
+      'pure-UI event feed records controlled_character_changed to the disciple heir',
+      pureEvents.slice(0, 300),
+    );
+    await pageA.waitForFunction(
+      () => (document.querySelector('[data-testid="m5-successor-ranking"]')?.textContent ?? '').includes('暂无合格继承人'),
+      undefined,
+      { timeout: 120_000 },
+    );
+    const rankingAfter = await textOf(pageA, 'm5-successor-ranking');
+    recordCheck(rankingAfter.includes('暂无合格继承人') && rankingAfter !== rankingBefore,
+      'pure-UI successor ranking reflects the new controlled character after succession', rankingAfter);
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 19, 'pure-ui-death-succession');
+    const pureTrainSkills = await optionValues(pageA, 'm5-train-skill');
+    recordCheck(pureTrainSkills.length > 0 && await pageA.locator('[data-testid="m5-train"]').isEnabled(),
+      'pure-UI heir can act after succession (train enabled)', pureTrainSkills.join(','));
+    const pureTrainSkill = pureTrainSkills.includes('taijutsu') ? 'taijutsu' : pureTrainSkills[0]!;
+    await pageA.locator('[data-testid="m5-train-skill"]').selectOption(pureTrainSkill);
+    await pageA.locator('[data-testid="m5-train"]').click();
+    await waitForStatusText(pageA, /已开始训练：/);
+    await waitForIdle(pageA);
+    recordCheck(
+      await textOf(pageA, 'm5-character-name') === pureControlledName
+      && (await textOf(pageA, 'm5-character-activity')).includes('训练 '),
+      'pure-UI heir performs a training action after succession');
+    report.observed.pureUiSuccession = {
+      seed: SMOKE_SEED,
+      oldControlledName: actorName,
+      newControlledName: pureControlledName,
+      taughtLearnerId,
+      taughtLearnerName,
+      rankingBefore,
+      rankingAfter,
+      deathMonth: Number((await textOf(pageA, 'm5-summary-month')).match(/\d+/)?.[0] ?? '0'),
+      pauseReason: 'CONTROLLED_CHARACTER_DIED',
+      chunksOfTwelve: pureDeath.chunks,
+      stagedImportUsed: false,
+      createBirthUsed: false,
+      heirAction: `train:${pureTrainSkill}`,
+    };
+    await contextA.close();
 
     recordCheck(errors.length === 0, 'no browser page or console errors across desktop/mobile flow',
       errors.join(' | '));

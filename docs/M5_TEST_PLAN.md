@@ -293,7 +293,7 @@ M5 不得：
 
 | ID | 记录 | 证据/说明 |
 |---|---|---|
-| M5-AC-01 | 通过（自动化；人工/总监待定） | 三个标准种子各 3 代真实引擎记录 + 每代死亡/继承；`campaign-*.json`；`docs/M5_PLAYTEST.md` 第 3–4 节；浏览器证据为自动化 Chromium，非人工。 |
+| M5-AC-01 | 通过（自动化；人工/总监待定） | 三个标准种子各 3 代真实引擎记录 + 每代死亡/继承；`campaign-*.json`；`docs/M5_PLAYTEST.md` 第 3–4 节；浏览器证据为自动化 Chromium，非人工。2026-12-16 M5-91F1-C：纯 UI 缩寿沙盒复测完成第 1 次继承（第 1 代 → 弟子 马遥），无 staged import/`create_birth`，继承后继承人可操作；标准寿命三代 harness 证据沿用既有提交（未在修复后重跑）；三代纯 UI 仍受 F2/F3 限制（见 `docs/M5_PLAYTEST.md` 第 11 节）。 |
 | M5-AC-02 | 通过（自动化） | `m5-campaign-1/2/3` 三个固定种子均完成 3 代并产出可比较记录与差异表；`campaign-comparison-summary.json`。 |
 | M5-AC-03 | 通过（自动化） | `smoke:m5` 步骤 3/14/15（保存→刷新→重开、导出 2,161,286 B→全新分区导入→重开一致）；harness 第 1 代真实 `M5EngineService`+IndexedDB 保存/重开/导出/全新存储导入/重开 11 项对照（状态 hash/月/revision/受控/关系/导师/健康/合约/家族首领/沙盒/事件序号）全部保持；日志/JSON 见上。 |
 | M5-AC-04 | 通过（自动化，headless Chromium） | `smoke:m5` 桌面 1280×900 与 390×844 断言无水平溢出、关键控件在视口内、`:focus-visible` 轮廓、禁用原因；38 张额外截图均断言 `scrollWidth <= innerWidth`；非物理触屏/非 Chromium 未验证。 |
@@ -311,7 +311,7 @@ M5 不得：
 | M5-AC-16 | 通过 | 教学完成后关系边（信任 50/义务 25、爱意 25 等）在 harness 逐代记录前后变化，`smoke:m5` 步骤 7 断言角色面板关系/导师；M2 教育回归通过。 |
 | M5-AC-17 | 通过 | harness 每代教师教学完成：`completedTeachings`、`mentorLinks`（teacherOf）与关系值；`smoke:m5` 步骤 7 自然教学到完成。教学记忆由全量 Vitest 的 M2 教育回归覆盖（战役快照未单列 `state.memories`，见报告第 7 节）。 |
 | M5-AC-18 | 通过 | 标准种子真实推进月份至自然死亡（年龄/死亡原因记录）；默认 `lifespanScaleBp=10000` 冻结 M2 回归 3 条 + 属性通过；缩短仅在 `m5-short-1` 经沙盒设置 2500。 |
-| M5-AC-19 | 通过 | 每代受控死亡触发 `controlled_character_changed`（reason=succession），继承人为真实 `create_birth` 子女，按冻结 M2 排序（descendant tier 0）；记录继承人 ID/姓名/继承时年龄；每种子链至第 4 位受控角色。 |
+| M5-AC-19 | 通过 | 每代受控死亡触发 `controlled_character_changed`（reason=succession），继承人为真实 `create_birth` 子女，按冻结 M2 排序（descendant tier 0）；记录继承人 ID/姓名/继承时年龄；每种子链至第 4 位受控角色。2026-12-16 M5-91F1-C：月度/战斗死亡路径统一复用 `selectPoliticsSuccessionHeir`；`controlled_character_changed` 在 `character_died` 之后、`legacy_focus_changed` 之前恰好一次；检查器与「继承与控制」面板显示有序候选（descendant/blood/social/disciple 层级、`wouldInherit`、无继承人原因）；纯 UI 复测弟子马遥继承；属性测试 `tests/unit/m5Succession.test.ts`（32/24 runs，seed 20261217/20261218）+ worker/UI/smoke 步骤 18–19（见 `docs/M5_PLAYTEST.md` 第 11 节）。 |
 | M5-AC-20 | 通过 | 每种子三代受控角色 ID/姓名不同（第1席位持有者 → 凌风 → 何夕，随后严霜）；继承 1→2、2→3 及 3→4 均发生并记录。 |
 | M5-AC-21 | 通过 | `docs/M5_PLAYTEST.md` 第 4 节跨三种子差异表（寿命、死亡、领导权、合约、战斗/避免、关系/教学、继承路径、检查点哈希）与 `campaign-comparison-summary.json`。 |
 | M5-AC-22 | 通过 | `m5-short-1` 仅通过真实 `set_sandbox_settings` 将 `lifespanScaleBp` 10000→2500（批准来源 D25 + M5-11 沙盒契约）；默认规则回归输出 `m5-default-lifespan-regression.log`（19/19，含 3 条默认等价回归）；标准规则未修改。 |
@@ -374,3 +374,12 @@ M5 不得：
 - 第二次尝试在 `b41c89c` 上发现 `npx vitest run tests/tools/docsInventory.test.ts` 确定性失败（fixture 32 条决定 vs `tools/check-docs.ts` 33 条）。F5 `e548068`（单文件 `tests/tools/docsInventory.test.ts`，+2/−2）更新 fixture 与断言为 33；最终 `npm run check` 通过。
 
 **当前无未解决阻塞项。** 人工/总监试玩验收仍待定（见 `docs/M5_PLAYTEST.md` 第 9 节）；本节不声称总监接受 M5。
+
+### 2026-12-16 F1 修复补充记录（M5-91F1-C）
+
+- 目标：修复 `docs/M5_PLAYTEST.md` 第 11 节记录的 F1（纯 UI 自然世界受控角色死亡后无继承人进入观察者模式），按已批准契约让后代 > 血亲 > 社会子女 > 弟子（`completedTeachings`）继承；不新增出生控件、不改寿命/死亡/教学/内容规则。
+- 根因（真实复现，基线 `327b2dc`）：(b) 弟子同期死亡重叠 + 引擎 focus/事件顺序与 `applyDeath` 静默清空缺陷 + 检查器/UI 仅显示子女；`docs/M5_PLAYTEST.md` §11.1 记录事件 ID/状态。
+- 修复：`rankPoliticsSuccessionHeirs` + `selectPoliticsSuccessionHeir` 统一排序；月度/战斗死亡路径同月写入 controlled/focus，事件顺序 `character_died` → `controlled_character_changed` → `legacy_focus_changed`；`character_inspector.succession.successors`；`m5-successor-ranking` UI 行与新本地化键；`afterCharacterDied` 可选默认关闭 focus 覆盖保持 M2/M3/M4 frozen streams 不变。
+- 属性测试：`tests/unit/m5Succession.test.ts`（月度独立 oracle 32 runs seed 20261217，覆盖 disciples-only/descendants/blood/social/mixed/no-heir/同月排除/已故排除计数均 >0；战斗 focus 24 runs seed 20261218；确定性；F1 与无继承人聚焦回归）；先红后绿：基线 stash `src` 后运行 7 failed/1 passed（仅确定性测试在基线即通过），修复后通过。另加 `politicsMonthly.test.ts` 有序候选导出、worker inspector/roster 切换、`m5Ui.test.ts` 标签/首选/无继承人原因测试。
+- 证据：`npm run smoke:m5`（19/19 步、523/523 断言、0 失败、0 pageErrors、36 截图，日志 `m5-smoke-m5.log`）步骤 18–19 纯 UI（教学选择马遥 → `m5-successor-ranking` 弟子/首选 → 自然死亡 `CONTROLLED_CHARACTER_DIED` → 马遥受控、事件/面板刷新、继承人训练）；`artifacts/m5-manual-playtest-2026-12-16/` headed 复测（第 5 月教学/继承顺位，第 6 月受控死亡 → 马遥受控，历史 1,078 条，20 张桌面/390×844 截图，`errors=[]`）；精确聚焦 Vitest 12 文件 / 115 通过（202.44 s）；`npm run check` exit 0（docs:check 37 md/33 decisions、typecheck、lint、Vitest 101 文件 / 1176 测试 470.91 s、build 146 模块、smoke:headless、smoke:m4 全部通过，记录在 `docs/M5_PLAYTEST.md` §11.3 与交接元数据）。
+- 未修复缺口（out of scope）：F2 界面逐月推进成本（本次 1.6/3.0/4.5/6.4/7.9/9.7 s，仍随档案增长）；F3 纯 UI 契约不可创建/接受。缩寿 UI 复测仅到第 2 代（1 次继承）；战斗路径受控角色死亡在冻结 M4 命令面不可触发，已在 `docs/M5_PLAYTEST.md` §11.7 披露。人工/总监验收仍待定。

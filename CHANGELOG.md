@@ -1,5 +1,14 @@
 # Changelog
 
+## M5-91F1-C 受控角色继承修复（2026-12-16 HST）
+
+- 修复 `327b2dc` 上手动试玩 F1：纯 UI 自然世界受控角色死亡后无继承人进入观察者模式。根因经真实复现为 (b) 原默认弟子苏晴在缩寿下先死亡 + 引擎缺陷（战斗 `applyDeath` 静默清空 focus/controlled；月度 focus 事件先于控制事件；focus 未镜像同一继承人）+ 检查器/UI 仅显示子女。
+- `src/simulation/politics/succession.ts` 新增 `rankPoliticsSuccessionHeirs` 有序候选导出（同一冻结比较器，`selectPoliticsSuccessionHeir` 取首位）；`src/simulation/core/m5Engine.ts` 月度/战斗死亡路径统一复用，同月写入 `politics.controlledCharacterId` 与 focus，`controlled_character_changed` 在 `character_died` 后、`legacy_focus_changed` 前恰好一次（`politics_monthly`，无新 schema/事件类型），无继承人时观察者模式 + `no_eligible_heir`；`src/simulation/characters/monthly.ts` 增加可选默认关闭的 focus 覆盖，M2/M3/M4 流不变。
+- `character_inspector.succession.successors`（worker/protocol）与「继承与控制」面板 `m5-successor-ranking` 显示有序候选、层级 后代/血亲/社会子女/弟子、首选继承人与明确无继承人原因；新增 zh-CN 键；保留既有子女行/`noChildren`；未新增出生控件、未改寿命/死亡/教学/内容规则。
+- 测试：新增 `tests/unit/m5Succession.test.ts`（fast-check 月度 32 runs seed 20261217 独立 oracle 覆盖 disciples-only/descendants/blood/social/mixed/no-heir/同月/已故排除计数均 >0；战斗 focus 24 runs seed 20261218；确定性；F1/无继承人聚焦回归，均 30 s 超时）；`politicsMonthly.test.ts` 有序候选；worker inspector/roster 切换；`m5Ui.test.ts` 标签/首选/无继承人渲染。先红后绿：基线 stash `src` 后 4 文件 7 failed/1 passed（仅既有确定性测试基线通过）；修复后精确合并 Vitest 12 文件 / 115 通过（202.44 s）；`npm run check` exit 0（docs:check 37 md/33 decisions、typecheck、lint、Vitest 101 文件 / 1176 测试 470.91 s、build 146 模块已知 chunk 警告、smoke:headless、smoke:m4 全部通过）。
+- 证据：`npm run smoke:m5` exit 0（19/19 步、523/523 断言、0 失败、0 pageErrors、36 截图；步骤 18–19 纯 UI 选择马遥教学 → 死亡后弟子马遥继承、面板/事件/顺位刷新、继承人训练，无 staged import/`create_birth`；既有 staged 合约/子女继承人步骤保留）；`artifacts/m5-manual-playtest-2026-12-16/` headed 复测（第 5 月教马遥完成并显示 `继承顺位：1. 马遥（弟子，首选继承人）`，第 6 月受控死亡 → 马遥继承（rev 12，事件 #1070 → #1071），继承人训练成功，保存 rev 13，历史 1,078 条，20 张桌面/390×844 截图，`errors=[]`）；详见 `docs/M5_PLAYTEST.md` 第 11 节。
+- 未修复缺口（out of scope）：F2 界面逐月推进成本（本次 1.6/3.0/4.5/6.4/7.9/9.7 s）；F3 纯 UI 契约不可创建/接受；缩寿 UI 复测仅第 2 代（1 次继承）；标准寿命三代 harness 引用既有 `campaign-m5-campaign-{1,2,3}.json` 证据（未在修复后重跑）；战斗路径受控死亡在冻结 M4 命令面不可触发；人工/总监验收仍待定。更新 `docs/M5_PLAYTEST.md`、`docs/M5_TEST_PLAN.md`（M5-AC-01/M5-AC-19 与补充记录）、`STATUS.md`、`CHANGELOG.md`、`tools/m5-browser-smoke.mts` 与 artifacts；未改 `DECISIONS.md`/`DATA_SCHEMA.md`/`ROADMAP.md`/`TESTING.md`。
+
 ## M5 验收证据更新（2026-12-16 HST，自动化；总监验收待定）
 
 - 在整合基线 `e548068`（`wt/t_c7eecd41`：M5-22 `1a78696`、F1 `c36aa10`、F2 `f9e322e`、F3 `ad31473`、F4 `cd7cfd7`、D33 `4d67b71`、F5 `e548068` docsInventory 32→33 修复）上完整重跑并更新 `docs/M5_PLAYTEST.md` 与 `artifacts/m5-playtest-2026-12-16/`（新日期目录；既有 `artifacts/m5-playtest-2026-12-15/` 保留不改）。

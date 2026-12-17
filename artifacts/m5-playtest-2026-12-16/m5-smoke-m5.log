@@ -10,26 +10,26 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                           0.74 kB │ gzip:   0.51 kB
-dist/assets/engineWorker-Bi9by8A9.js    262.14 kB
-dist/assets/m3Worker-D4BQH-Uj.js        388.62 kB
-dist/assets/m4Worker-ClzPSo4S.js        475.35 kB
-dist/assets/m5Worker-4kxhNXvt.js        653.66 kB
+dist/assets/engineWorker-D9EP3zb5.js    262.19 kB
+dist/assets/m3Worker-0QTRGpOd.js        388.71 kB
+dist/assets/m4Worker-CrSOvJMb.js        475.44 kB
+dist/assets/m5Worker-QO-P372h.js        655.24 kB
 dist/assets/index-pufbMqUh.css           11.28 kB │ gzip:   2.78 kB
-dist/assets/m4EngineClient-CpkUie0_.js    1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
-dist/assets/m5Commands-BzNRVNxe.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
-dist/assets/m4Content-DyUwQhEv.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
-dist/assets/m5EngineClient-BCFUAWKV.js    4.93 kB │ gzip:   1.85 kB │ map:    28.53 kB
-dist/assets/m4Commands-Bed7ZhCK.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
-dist/assets/m4Playtest-CLO1YCga.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
-dist/assets/m5View-CQiygNTh.js           82.18 kB │ gzip:  21.12 kB │ map:   285.76 kB
-dist/assets/index-C_bLx5T4.js           957.25 kB │ gzip: 249.04 kB │ map: 4,504.97 kB
+dist/assets/m4EngineClient-CEZ6t2TO.js    1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m5Commands-vEgbx9Zf.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
+dist/assets/m4Content-Dcj4jwSX.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
+dist/assets/m5EngineClient-DADkh5gS.js    4.93 kB │ gzip:   1.85 kB │ map:    28.76 kB
+dist/assets/m4Commands-BMKXfBcL.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
+dist/assets/m4Playtest-BM119mFO.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
+dist/assets/m5View-oYpaM2WU.js           82.92 kB │ gzip:  21.35 kB │ map:   288.29 kB
+dist/assets/index-UdayNiOV.js           957.95 kB │ gzip: 249.24 kB │ map: 4,506.04 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 274ms
+✓ built in 273ms
 PASS: M5 browser smoke runs without WebGL
 PASS: starting profession selector defaults to none
 PASS: starting profession selector offers default plus four professions
@@ -285,10 +285,10 @@ PASS: combat mobile 390x844: no horizontal overflow (390 <= 390)
 M5 smoke step 06-combat PASS
 PASS: teaching candidates exist at month 4
 PASS: player can start teaching as teacher through the normal UI
+PASS: pure-UI teaching selected 马遥 from the normal candidate list
 PASS: teaching start status is shown
 PASS: teaching activity identifies the player as teacher
 PASS: advance reaches 第 5 月
-PASS: advance reaches 第 6 月
 PASS: teaching completes and returns the player to idle
 PASS: completed teaching and mentor links are visible
 PASS: relationships are visible after teaching
@@ -303,7 +303,7 @@ PASS: staged archive keeps the same world id
 PASS: staged archive restores the controlled player before import
 PASS: staged archive advances revision through real birth and contract commands
 M5 smoke staging: staged create_birth + create_contract via real M5 engine commands
-M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_3686696e884b","heirId":"character_0e60eceff078","contractId":"contract_2910191adfec","revision":13,"monthIndex":6}
+M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_3686696e884b","heirId":"character_1b6b2f70c345","contractId":"contract_9e745ce93a8c","revision":12,"monthIndex":5}
 PASS: staged import preserves the seed
 PASS: staged import preserves the month
 PASS: staged import preserves the revision
@@ -554,14 +554,33 @@ PASS: first tab can still advance while the same-world second tab is read-only
 PASS: first tab remains owned after advancing with the second tab open
 PASS: second tab stays read-only after the first tab advances
 M5 smoke step 17-second-tab-readonly PASS
+PASS: advance reaches 第 6 月
+PASS: pure-UI succession sandbox uses lifespanScaleBp 2500
+PASS: pure-UI successor ranking lists the living taught disciple as primary successor with a tier label
+PASS: pure-ui-successor-ranking desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pure-ui-successor-ranking mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 18-pure-ui-successor-ranking PASS
+PASS: advance chunk 1 did not fail
+PASS: advance chunk 1 paused on controlled character death
+PASS: pure-UI advance pauses on controlled character death
+PASS: pure-UI controlled death transfers control to the living taught disciple without staged import or create_birth
+PASS: pure-UI character panel switches to the disciple heir
+PASS: pure-UI natural world remains writable after succession
+PASS: pure-UI event feed records controlled_character_changed to the disciple heir
+PASS: pure-UI successor ranking reflects the new controlled character after succession
+PASS: pure-ui-death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pure-ui-death-succession mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 19-pure-ui-death-succession PASS
+PASS: pure-UI heir can act after succession (train enabled)
+PASS: pure-UI heir performs a training action after succession
 PASS: no browser page or console errors across desktop/mobile flow
 M5_SMOKE_SUMMARY_JSON_BEGIN
 {
   "kind": "m5-browser-smoke-summary",
   "seed": "m5-campaign-1",
   "worldId": "world_be595bbdd948",
-  "month": 16,
-  "revision": 25,
+  "month": 6,
+  "revision": 15,
   "steps": [
     {
       "step": "01",
@@ -647,11 +666,21 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "step": "17",
       "name": "second-tab-readonly",
       "passed": true
+    },
+    {
+      "step": "18",
+      "name": "pure-ui-successor-ranking",
+      "passed": true
+    },
+    {
+      "step": "19",
+      "name": "pure-ui-death-succession",
+      "passed": true
     }
   ],
   "assertions": {
-    "total": 506,
-    "passed": 506,
+    "total": 523,
+    "passed": 523,
     "failed": 0,
     "failures": [],
     "log": [
@@ -904,10 +933,10 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS combat mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS teaching candidates exist at month 4",
       "PASS player can start teaching as teacher through the normal UI",
+      "PASS pure-UI teaching selected 马遥 from the normal candidate list",
       "PASS teaching start status is shown",
       "PASS teaching activity identifies the player as teacher",
       "PASS advance reaches 第 5 月",
-      "PASS advance reaches 第 6 月",
       "PASS teaching completes and returns the player to idle",
       "PASS completed teaching and mentor links are visible",
       "PASS relationships are visible after teaching",
@@ -1160,6 +1189,23 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS first tab can still advance while the same-world second tab is read-only",
       "PASS first tab remains owned after advancing with the second tab open",
       "PASS second tab stays read-only after the first tab advances",
+      "PASS advance reaches 第 6 月",
+      "PASS pure-UI succession sandbox uses lifespanScaleBp 2500",
+      "PASS pure-UI successor ranking lists the living taught disciple as primary successor with a tier label",
+      "PASS pure-ui-successor-ranking desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pure-ui-successor-ranking mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance chunk 1 did not fail",
+      "PASS advance chunk 1 paused on controlled character death",
+      "PASS pure-UI advance pauses on controlled character death",
+      "PASS pure-UI controlled death transfers control to the living taught disciple without staged import or create_birth",
+      "PASS pure-UI character panel switches to the disciple heir",
+      "PASS pure-UI natural world remains writable after succession",
+      "PASS pure-UI event feed records controlled_character_changed to the disciple heir",
+      "PASS pure-UI successor ranking reflects the new controlled character after succession",
+      "PASS pure-ui-death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pure-ui-death-succession mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS pure-UI heir can act after succession (train enabled)",
+      "PASS pure-UI heir performs a training action after succession",
       "PASS no browser page or console errors across desktop/mobile flow"
     ]
   },
@@ -1195,7 +1241,11 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-15-export-import-reopen-desktop.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-15-export-import-reopen-mobile-390x844.png",
     "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-16-mobile-verification-desktop.png",
-    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-16-mobile-verification-mobile-390x844.png"
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-16-mobile-verification-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-18-pure-ui-successor-ranking-desktop.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-18-pure-ui-successor-ranking-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-19-pure-ui-death-succession-desktop.png",
+    "artifacts/m5-playtest-2026-12-16/world_be595bbdd948-19-pure-ui-death-succession-mobile-390x844.png"
   ],
   "observed": {
     "environment": {
@@ -1218,60 +1268,76 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     },
     "avoidConflictControl": "m5-avoid-character_122a0c7d097a",
     "teaching": {
-      "learnerId": "character_1f4c426d57e8",
+      "learnerId": "character_598e37c5b4e2",
+      "learnerName": "马遥",
       "skillId": "taijutsu",
-      "status": "成功：已开始教学：第1席位持有者 教授 苏晴（体术）。"
+      "status": "成功：已开始教学：第1席位持有者 教授 马遥（体术）。"
     },
     "afterTeaching": {
-      "month": 6,
-      "revision": 11
+      "month": 5,
+      "revision": 10
     },
-    "naturalExportBytes": 1204815,
+    "naturalExportBytes": 1075804,
     "contract": {
-      "contractId": "contract_2910191adfec",
-      "acceptedMonth": 6,
-      "acceptedRevision": 14
+      "contractId": "contract_9e745ce93a8c",
+      "acceptedMonth": 5,
+      "acceptedRevision": 13
     },
     "lifespanScaleBp": 2500,
     "death": {
       "oldControlledName": "第1席位持有者",
       "newControlledName": "凌风",
-      "deathMonth": 16,
-      "revision": 25,
+      "deathMonth": 6,
+      "revision": 15,
       "chunksOfTwelve": 1,
-      "statusText": "提示：已暂停（受控角色死亡）：已完成 10/12 个月。",
+      "statusText": "提示：已暂停（受控角色死亡）：已完成 1/12 个月。",
       "pauseReason": "CONTROLLED_CHARACTER_DIED",
       "clanLeadershipEventObserved": true,
-      "leadershipHistory": "第 16 月 · 青岚一族：无 → 尤溪（空缺）第 16 月 · 第一忍者集团：第1席位持有者 → 凌风（继任）第 15 月 · 青岚一族：朱槿 → 无（空缺）",
-      "savedRevision": 25
+      "leadershipHistory": "第 6 月 · 第一忍者集团：第1席位持有者 → 凌风（继任）",
+      "savedRevision": 15
     },
-    "exportedBytes": 2161286,
+    "exportedBytes": 1226331,
     "sameWorldSecondTab": {
       "lockState": "locked",
       "lockText": "只读：另一个标签页正在使用当前世界。",
       "readOnlyReason": "另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
       "refusalStatus": "提示：另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
-      "secondTabRevisionBefore": 25,
-      "secondTabRevisionAfter": 25,
-      "ownerRevisionBefore": 25,
-      "ownerRevisionAfter": 26
+      "secondTabRevisionBefore": 15,
+      "secondTabRevisionAfter": 15,
+      "ownerRevisionBefore": 15,
+      "ownerRevisionAfter": 16
+    },
+    "pureUiSuccession": {
+      "seed": "m5-campaign-1",
+      "oldControlledName": "第1席位持有者",
+      "newControlledName": "马遥",
+      "taughtLearnerId": "character_598e37c5b4e2",
+      "taughtLearnerName": "马遥",
+      "rankingBefore": "继承顺位：1. 马遥（弟子，首选继承人）",
+      "rankingAfter": "暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。",
+      "deathMonth": 16,
+      "pauseReason": "CONTROLLED_CHARACTER_DIED",
+      "chunksOfTwelve": 1,
+      "stagedImportUsed": false,
+      "createBirthUsed": false,
+      "heirAction": "train:taijutsu"
     },
     "pageErrors": 0,
-    "finishedAt": "2026-12-16T16:27:06.297Z"
+    "finishedAt": "2026-12-17T02:45:46.808Z"
   },
   "staging": {
-    "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls, and every initial NPC is aged 240-480 months so at lifespanScaleBp 2500 all initial NPCs die before/with the player (which would leave observer mode with no heir). Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",
+    "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command and one open contract via the real create_contract command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",
     "staged": {
       "worldId": "world_be595bbdd948",
       "actorId": "character_3686696e884b",
-      "heirId": "character_0e60eceff078",
-      "contractId": "contract_2910191adfec",
-      "revision": 13,
-      "monthIndex": 6,
-      "birthCommandId": "m5-smoke-stage-birth-11",
-      "contractCommandId": "m5-smoke-stage-contract-12",
-      "exportedNaturalBytes": 1204815,
-      "stagedBytes": 1213507
+      "heirId": "character_1b6b2f70c345",
+      "contractId": "contract_9e745ce93a8c",
+      "revision": 12,
+      "monthIndex": 5,
+      "birthCommandId": "m5-smoke-stage-birth-10",
+      "contractCommandId": "m5-smoke-stage-contract-11",
+      "exportedNaturalBytes": 1075804,
+      "stagedBytes": 1084488
     },
     "sandbox": {
       "setting": "sandbox.lifespanScaleBp",
@@ -1282,7 +1348,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     }
   },
   "unverified": [
-    "Contract acceptance and successor inheritance rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control and all initial NPCs die at the shortened lifespan.",
+    "Contract acceptance and create_birth child-heir inheritance still rely on staged create_contract/create_birth commands on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_contract or create_birth control. Pure-UI disciple succession is covered separately in steps 18-19 without staging.",
     "The shortened lifespan scenario uses sandbox lifespanScaleBp=2500 via set_sandbox_settings (standard 10000 rules untouched); standard-lifespan aging/death is not exercised in this browser smoke.",
     "A fresh storage partition has no M5 view until a world exists, so the export/import fresh-partition check first enters M5 with a disposable seed and then imports the exported archive; reference snapshots exclude the stored-world list.",
     "Three-generation standard-lifespan campaign and multi-seed history comparison are outside this browser smoke (covered by M5-22 sibling/acceptance cards if present).",
@@ -1290,8 +1356,3 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
   ]
 }
 M5_SMOKE_SUMMARY_JSON_END
-
-real	5m14.843s
-user	5m26.784s
-sys	0m6.867s
-EXIT=0

@@ -216,6 +216,12 @@ export interface M5CharacterInspector {
       readonly social: boolean;
       readonly status: 'living' | 'deceased';
     }[];
+    readonly successors: readonly {
+      readonly characterId: string;
+      readonly tier: 'descendant' | 'blood' | 'social' | 'disciple';
+      readonly distance: number;
+      readonly wouldInherit: boolean;
+    }[];
   };
 }
 

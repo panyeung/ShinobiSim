@@ -75,6 +75,7 @@ import { authorizePoliticsCommand, derivePoliticsAuthority, officeScopedPermissi
 import { applyNewbornAffiliation } from '../politics/affiliation';
 import { politicsParticipants } from '../politics/events';
 import { resolvePoliticsMonth } from '../politics/monthly';
+import { selectPoliticsSuccessionHeir } from '../politics/succession';
 import {
   resolveClanLeadershipOnDeath,
   resolveClanLeadershipVacancies,
@@ -312,6 +313,24 @@ function deathEventDraft(record: DeathRecord, monthIndex: number, cause: 'age' |
   };
 }
 
+/** Reuses the approved M2/M3 politics succession ranking for every M5 death pass. */
+function selectM5SuccessionHeir(
+  state: Pick<M5WorldState, 'characters' | 'parentage' | 'completedTeachings'>,
+  deceasedId: string,
+  excludedCharacterIds: ReadonlySet<string>,
+): string | null {
+  const heir = selectPoliticsSuccessionHeir({
+    characters: state.characters.map(({ characterId, status, birthMonthIndex }) => ({
+      characterId, status, birthMonthIndex,
+    })),
+    parentage: state.parentage,
+    completedTeachings: state.completedTeachings,
+    relativeToId: deceasedId as ActorId,
+    excludedCharacterIds: excludedCharacterIds as ReadonlySet<ActorId>,
+  });
+  return heir === null ? null : String(heir);
+}
+
 function applyDeath(draft: M5WorldState, record: DeathRecord, cause: 'age' | 'combat'): void {
   const character = draft.characters.find((candidate) => candidate.characterId === record.characterId);
   if (!character) return;
@@ -331,10 +350,6 @@ function applyDeath(draft: M5WorldState, record: DeathRecord, cause: 'age' | 'co
   character.status = 'deceased';
   character.deathMonthIndex = draft.clock.monthIndex;
   character.deathCause = cause;
-  if (draft.focusCharacterId === record.characterId) draft.focusCharacterId = null;
-  if (draft.politics.controlledCharacterId === record.characterId) {
-    draft.politics.controlledCharacterId = null;
-  }
 }
 
 function applyCombatOperations(
@@ -1083,6 +1098,7 @@ export function executeM5Command(
   let actionOperations: readonly M5ActionOperation[] = [];
   let stagedSandbox: M5WorldState['sandbox'] | null = null;
   let stagedFocus: ActorId | null | undefined;
+  let combatFocusChange: { readonly previousId: string; readonly currentId: string | null } | null = null;
 
   if (command.kind === 'create_contract') {
     const created = createContract({
@@ -2102,6 +2118,35 @@ export function executeM5Command(
         payload: event.payload,
       });
     }
+    const focusIdAtDeath = state.focusCharacterId;
+    if (focusIdAtDeath !== null && deceasedIds.includes(String(focusIdAtDeath))) {
+      const nextFocusId = controlledCharacterId !== null
+        && String(controlledCharacterId) === String(focusIdAtDeath)
+        ? politics.controlledCharacterId === null ? null : String(politics.controlledCharacterId)
+        : selectM5SuccessionHeir(
+          {
+            characters: nextCharacters,
+            parentage: state.parentage,
+            completedTeachings: state.completedTeachings,
+          },
+          String(focusIdAtDeath),
+          new Set(deceasedIds),
+        );
+      combatFocusChange = { previousId: String(focusIdAtDeath), currentId: nextFocusId };
+      eventDrafts.push({
+        type: 'legacy_focus_changed',
+        budgetClass: 'inherited_pipeline',
+        participants: politicsParticipants(
+          characterRef(String(focusIdAtDeath)),
+          ...(nextFocusId === null ? [] : [characterRef(nextFocusId)]),
+        ),
+        payload: {
+          previousId: String(focusIdAtDeath),
+          currentId: nextFocusId,
+          reason: nextFocusId === null ? 'no_eligible_heir' : 'succession',
+        },
+      });
+    }
     const clanDeaths: ClanLeadershipDeath[] = combatDeaths.map((record) => ({
       characterId: actorIdSchema.parse(record.characterId),
       deathEventId: combatDeathEventIds.get(record.characterId)!,
@@ -2183,6 +2228,11 @@ export function executeM5Command(
   applyActionOperations(draft, actionOperations);
   if (stagedSandbox !== null) draft.sandbox = stagedSandbox;
   if (stagedFocus !== undefined) draft.focusCharacterId = stagedFocus;
+  if (combatFocusChange !== null) {
+    draft.focusCharacterId = combatFocusChange.currentId === null
+      ? null
+      : combatFocusChange.currentId as M5WorldState['focusCharacterId'];
+  }
   const events = eventDrafts.map((event) => appendM5Event(draft, event, command.commandId));
   rebuildCurrentMonthCounters(draft);
   draft.revision += 1;
@@ -2665,11 +2715,25 @@ export function advanceM5Month(input: {
         }
         return { causalRefs: deathContractRefs };
       },
-      afterCharacterDied: ({ characterId, deathEventId }) => {
+      afterCharacterDied: ({ characterId, dyingCharacterIds, deathEventId }) => {
         monthlyDeaths.push({
           characterId: actorIdSchema.parse(characterId),
           deathEventId,
         });
+        if (draft.politics.controlledCharacterId !== null
+          && String(draft.politics.controlledCharacterId) === characterId) {
+          const heir = selectM5SuccessionHeir(draft, characterId, dyingCharacterIds);
+          draft.politics.controlledCharacterId = heir === null
+            ? null
+            : heir as M5WorldState['politics']['controlledCharacterId'];
+          push(
+            'controlled_character_changed',
+            'politics_monthly',
+            politicsParticipants(characterRef(characterId), ...(heir === null ? [] : [characterRef(heir)])),
+            { previousCharacterId: characterId, nextCharacterId: heir, reason: 'succession' },
+          );
+          return { successorCharacterId: heir === null ? null : actorIdSchema.parse(heir) as ActorId };
+        }
       },
     });
 

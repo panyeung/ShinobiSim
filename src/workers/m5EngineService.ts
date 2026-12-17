@@ -37,6 +37,7 @@ import type {
 } from '../simulation/core/m5Budget';
 import { createM5World } from '../simulation/core/m5WorldCreation';
 import type { ContentRegistry } from '../simulation/core/registry';
+import { rankPoliticsSuccessionHeirs } from '../simulation/politics/succession';
 import type { M3ArchivedContractFacts } from '../persistence/m3Store';
 import {
   ArchiveError,
@@ -1138,6 +1139,20 @@ export class M5EngineService {
             biologicalParentIds: parentage === undefined ? [] : parentage.biologicalParentIds.map(String),
             socialParentIds: parentage === undefined ? [] : parentage.socialParentIds.map(String),
             children,
+            successors: rankPoliticsSuccessionHeirs({
+              characters: state.characters.map(({ characterId: id, status, birthMonthIndex }) => ({
+                characterId: id, status, birthMonthIndex,
+              })),
+              parentage: state.parentage,
+              completedTeachings: state.completedTeachings,
+              relativeToId: character.characterId,
+              excludedCharacterIds: new Set(),
+            }).map((candidate, index) => ({
+              characterId: String(candidate.characterId),
+              tier: candidate.tier,
+              distance: candidate.distance,
+              wouldInherit: index === 0,
+            })),
           },
         };
         return { kind: 'character_inspector', value: inspector };

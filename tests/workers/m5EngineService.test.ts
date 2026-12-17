@@ -1426,4 +1426,154 @@ describe('M5 engine worker service', () => {
     );
     service.close();
   });
+
+  it('exposes ordered eligible successors including completed-teaching disciples and controls the chosen heir after death', { timeout: 60_000 }, async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm5-service-succession-inspector';
+    const service = serviceOn(factory, dbName);
+    const created = await service.create('m5-service-succession-inspector');
+    const controlledId = created.politics.controlledCharacterId!;
+    const sandbox = await service.execute(sandboxCommand(controlledId, created.revision, 'cmd-insp-sandbox', 1_000));
+    expect(sandbox.status).toBe('applied');
+    if (sandbox.status !== 'applied') throw new Error('sandbox command rejected');
+    const birth = await service.execute({
+      commandId: 'cmd-insp-birth',
+      actorId: controlledId,
+      expectedRevision: sandbox.revision,
+      kind: 'create_birth',
+      payload: {
+        templateId: 'shinobi-m5:character-01',
+        locationId: 'shinobi-m1:location-hidden-leaf',
+        biologicalParentIds: [controlledId],
+        socialParentIds: [],
+      },
+    });
+    expect(birth.status).toBe('applied');
+    if (birth.status !== 'applied') throw new Error('birth command rejected');
+    const bornEvent = birth.events.find((event) => event.type === 'character_born');
+    const childId = (bornEvent?.payload as { readonly characterId?: string } | undefined)?.characterId;
+    expect(typeof childId).toBe('string');
+    if (typeof childId !== 'string') return;
+
+    const teacher = created.characters.find((character) => String(character.characterId) === controlledId)!;
+    const teachingPair = created.characters
+      .filter((character) => character.status === 'living'
+        && String(character.characterId) !== controlledId
+        && String(character.characterId) !== childId
+        && character.locationId === teacher.locationId
+        && character.activeActivityId === null
+        && character.skills.taijutsu !== undefined
+        && character.goalIds.some((goalId) => {
+          const goal = created.goals.find((candidate) => candidate.goalId === goalId);
+          return goal?.kind === 'improve_skill' && goal.targetId === 'taijutsu' && goal.status === 'open';
+        }))
+      .map((character) => String(character.characterId))
+      .sort(compareStableIds);
+    const discipleId = teachingPair[0]!;
+    const socialId = created.characters
+      .filter((character) => character.status === 'living'
+        && String(character.characterId) !== controlledId
+        && String(character.characterId) !== childId
+        && String(character.characterId) !== discipleId)
+      .map((character) => String(character.characterId))
+      .sort(compareStableIds)[0]!;
+
+    const store = openM5SaveStore({ indexedDB: factory, dbName });
+    const loaded = await store.loadM5(created.worldId, REGISTRY);
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status !== 'loaded') return;
+    const staged = structuredClone(loaded.state);
+    const stagedTeacher = staged.characters.find((character) => String(character.characterId) === controlledId)!;
+    stagedTeacher.skills.taijutsu = { xp: 150 };
+    const stagedLearner = staged.characters.find((character) => String(character.characterId) === discipleId)!;
+    for (const goalId of stagedLearner.goalIds) {
+      const goal = staged.goals.find((candidate) => candidate.goalId === goalId);
+      if (goal?.kind !== 'improve_skill' || goal.targetId !== 'taijutsu' || goal.status !== 'open') continue;
+      goal.cycleStartXp = stagedLearner.skills.taijutsu!.xp;
+      goal.targetXP = 1;
+      goal.progress = 0;
+    }
+    await store.save(staged, loaded.history.events, REGISTRY, { expectedPreviousRevision: loaded.state.revision });
+    const prepared = await service.load(created.worldId);
+    const started = await service.execute({
+      commandId: 'cmd-insp-teach',
+      actorId: controlledId,
+      expectedRevision: prepared.revision,
+      kind: 'start_teaching',
+      payload: { teacherId: controlledId, learnerId: discipleId, skillId: 'taijutsu' },
+    });
+    expect(started.status).toBe('applied');
+    if (started.status !== 'applied') throw new Error('start_teaching rejected');
+    const taught = await service.advance(advanceCommand(controlledId, started.revision, 'cmd-insp-teach-advance', 1, 'none'));
+    expect(taught.status).toBe('applied');
+    if (taught.status !== 'applied') throw new Error('teaching advance rejected');
+    expect((taught.events as unknown as M5ArchiveEvent[]).some((event) => event.type === 'education_completed')).toBe(true);
+
+    const afterTeachStore = openM5SaveStore({ indexedDB: factory, dbName });
+    const afterTeach = await afterTeachStore.loadM5(created.worldId, REGISTRY);
+    expect(afterTeach.status).toBe('loaded');
+    if (afterTeach.status !== 'loaded') return;
+    const successorStaged = structuredClone(afterTeach.state);
+    const completed = successorStaged.completedTeachings.find((record) =>
+      String(record.teacherId) === controlledId && String(record.learnerId) === discipleId);
+    expect(completed).toBeDefined();
+    successorStaged.mentorLinks = successorStaged.mentorLinks.filter((link) =>
+      !(String(link.teacherId) === controlledId && String(link.learnerId) === discipleId));
+    successorStaged.parentage.push({
+      childId: socialId as never,
+      biologicalParentIds: [],
+      socialParentIds: [controlledId as never],
+      establishedMonthIndex: 0,
+    });
+    await afterTeachStore.save(successorStaged, afterTeach.history.events, REGISTRY, {
+      expectedPreviousRevision: afterTeach.state.revision,
+    });
+    afterTeachStore.close();
+    await service.load(created.worldId);
+
+    const inspector = queryValue(
+      await service.query({ kind: 'character_inspector', payload: { characterId: controlledId } }),
+      'character_inspector',
+    ) as M5CharacterInspector;
+    expect(inspector.succession.successors).toEqual([
+      { characterId: childId, tier: 'descendant', distance: 1, wouldInherit: true },
+      { characterId: socialId, tier: 'social', distance: 1, wouldInherit: false },
+      { characterId: discipleId, tier: 'disciple', distance: 0, wouldInherit: false },
+    ]);
+    expect(inspector.mentorLinks.teacherOf.some((link) => link.learnerId === discipleId)).toBe(false);
+    expect(inspector.completedTeachings.taught.some((record) => record.learnerId === discipleId)).toBe(true);
+
+    const deathStore = openM5SaveStore({ indexedDB: factory, dbName });
+    const deathLoaded = await deathStore.loadM5(created.worldId, REGISTRY);
+    expect(deathLoaded.status).toBe('loaded');
+    if (deathLoaded.status !== 'loaded') return;
+    const deathStaged = structuredClone(deathLoaded.state);
+    forceMortality(deathStaged, [controlledId]);
+    await deathStore.save(deathStaged, deathLoaded.history.events, REGISTRY, {
+      expectedPreviousRevision: deathLoaded.state.revision,
+    });
+    deathStore.close();
+    const deathReloaded = await service.load(created.worldId);
+    const interrupted = await service.advance(advanceCommand(
+      controlledId, deathReloaded.revision, 'cmd-insp-advance', 1, 'important-events',
+    ));
+    expect(interrupted.status).toBe('interrupted');
+    if (interrupted.status !== 'interrupted') throw new Error('expected interrupted advance');
+    expect(interrupted.pauseReason).toBe('CONTROLLED_CHARACTER_DIED');
+    const deathEvents = interrupted.events as unknown as M5ArchiveEvent[];
+    expect(deathEvents.find((event) => event.type === 'controlled_character_changed')?.payload).toMatchObject({
+      previousCharacterId: controlledId,
+      nextCharacterId: childId,
+      reason: 'succession',
+    });
+    const summary = queryValue(await service.query({ kind: 'world_summary' }), 'world_summary');
+    expect(summary.controlledCharacterId).toBe(childId);
+    expect(summary.controlledCharacter?.characterId).toBe(childId);
+    expect(summary.controlledCharacter?.controlled).toBe(true);
+    const roster = queryValue(await service.query({ kind: 'character_roster' }), 'character_roster');
+    expect(roster.controlledCharacterId).toBe(childId);
+    expect(roster.characters.find((entry) => entry.characterId === childId)?.controlled).toBe(true);
+    expect(roster.characters.find((entry) => entry.characterId === controlledId)?.controlled).toBe(false);
+    service.close();
+  });
 });

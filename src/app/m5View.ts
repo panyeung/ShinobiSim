@@ -1518,9 +1518,10 @@ export function mountM5Playtest(
     sectionHeading('m5.character.succession');
     const successionList = el('ul');
     successionList.className = 'm5-list';
-    const addSuccession = (text: string): void => {
+    const addSuccession = (text: string, testId?: string): void => {
       const li = el('li');
       li.textContent = text;
+      if (testId !== undefined) li.dataset.testid = testId;
       successionList.append(li);
     };
     addSuccession(localizeM5Text('m5.character.successionStatus', {
@@ -1551,6 +1552,29 @@ export function mountM5Playtest(
           .join(localizeM5Text('m5.text.listSeparator')),
       }));
     }
+    const successorTierKeys = {
+      descendant: 'm5.character.successorTierDescendant',
+      blood: 'm5.character.successorTierBlood',
+      social: 'm5.character.successorTierSocial',
+      disciple: 'm5.character.successorTierDisciple',
+    } as const;
+    addSuccession(
+      inspector.succession.successors.length === 0
+        ? localizeM5Text('m5.character.noSuccessors')
+        : localizeM5Text('m5.character.successors', {
+            successors: inspector.succession.successors
+              .map((successor, index) => localizeM5Text(
+                successor.wouldInherit ? 'm5.character.successorItemPrimary' : 'm5.character.successorItem',
+                {
+                  index: index + 1,
+                  name: m5CharacterNameById(state.roster, successor.characterId),
+                  tier: localizeM5Text(successorTierKeys[successor.tier]),
+                },
+              ))
+              .join(localizeM5Text('m5.character.successorSeparator')),
+          }),
+      'm5-successor-ranking',
+    );
     characterContent.append(successionList);
   }
 
