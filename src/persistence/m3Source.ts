@@ -8,7 +8,7 @@ import {
   validateArchiveCausalRefs,
   validateObjectiveProjectionRefs,
 } from './archive';
-import { HASH_VERSION, hashCanonical } from '../simulation/core/hash';
+import { hashCanonical } from '../simulation/core/hash';
 import { hashWorldState } from '../simulation/core/state';
 import {
   worldEventSchema,
@@ -345,5 +345,3 @@ export function parseM2PortableSource(text: string, options: { maxBytes?: number
   }
   return normalizeM2Source(state, events);
 }
-
-export { MAX_ARCHIVE_BYTES, HASH_VERSION };

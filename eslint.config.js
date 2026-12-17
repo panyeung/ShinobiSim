@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import { v2Rules } from './eslint.rules.js';
 
 const browserGlobals = {
   Blob: 'readonly',
@@ -42,7 +43,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,mts}'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -61,4 +62,5 @@ export default tseslint.config(
       globals: nodeGlobals,
     },
   },
+  ...v2Rules,
 );

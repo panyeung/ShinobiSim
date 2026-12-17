@@ -301,19 +301,6 @@ export function buildM5CombatCommand(input: M5CombatCommandInput): M5NonAdvanceC
   });
 }
 
-export function m5AvailabilityForActor(
-  summary: M5WorldSummary | null,
-  busy: boolean,
-): M5Availability {
-  if (!summary) return blocked('m5.reason.actorUnavailable');
-  const actor = summary.controlledCharacter;
-  if (!actor || actor.status !== 'living') return blocked('m5.reason.actorUnavailable');
-  const infant = infantBlocked(actor);
-  if (infant) return infant;
-  if (busy) return blocked('m5.reason.busy');
-  return ALLOWED;
-}
-
 export function m5TrainingAvailability(
   summary: M5WorldSummary | null,
   skillId: string,

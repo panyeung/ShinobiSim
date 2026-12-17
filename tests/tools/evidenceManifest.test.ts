@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+
+import { CHECK_LABELS, buildManifest, renderManifestMd } from '../../tools/v2-gate';
+import type { CheckResult, Manifest } from '../../tools/v2-gate';
+
+const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
+const KNOWN_IDS = Object.keys(CHECK_LABELS);
+
+const arbId = fc.oneof(
+  fc.constantFrom(...KNOWN_IDS, 'toString', 'constructor', 'hasOwnProperty', '__proto__'),
+  fc.stringMatching(/^[a-z][a-z0-9:-]{0,12}$/u),
+);
+const arbSafeText = fc.stringMatching(/^[A-Za-z0-9 .:_/-]{0,30}$/u);
+const arbCheckResult: fc.Arbitrary<CheckResult> = fc.record({
+  id: arbId,
+  command: fc.oneof(fc.constant('npm run test'), arbSafeText),
+  exitCode: fc.integer({ min: -5, max: 10 }),
+  durationMs: fc.nat({ max: 10_000_000 }),
+});
+const arbMeta = fc.record({
+  milestone: fc.stringMatching(/^m\d+(?:\.\d+)?$/u),
+  head: fc.stringMatching(/^[0-9a-f]{7,40}$/u),
+  dirty: fc.boolean(),
+  generatedAt: fc.stringMatching(/^2026-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u),
+  finishedAt: fc.stringMatching(/^2026-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u),
+  node: fc.constant('v26.12.1'),
+});
+
+describe('buildManifest', () => {
+  it('[M5.5] derives status from exitCode and preserves order and fields', () => {
+    fc.assert(
+      fc.property(fc.array(arbCheckResult, { maxLength: 8 }), arbMeta, (results, meta) => {
+        const manifest = buildManifest(results, meta);
+
+        expect(manifest.milestone).toBe(meta.milestone);
+        expect(manifest.head).toBe(meta.head);
+        expect(manifest.dirty).toBe(meta.dirty);
+        expect(manifest.generatedAt).toBe(meta.generatedAt);
+        expect(manifest.finishedAt).toBe(meta.finishedAt);
+        expect(manifest.node).toBe(meta.node);
+        expect(manifest.checks).toHaveLength(results.length);
+
+        results.forEach((result, index) => {
+          const check = manifest.checks[index]!;
+          expect(check.id).toBe(result.id);
+          expect(check.command).toBe(result.command);
+          expect(check.exitCode).toBe(result.exitCode);
+          expect(check.durationMs).toBe(result.durationMs);
+          expect(check.status).toBe(result.exitCode === 0 ? 'pass' : 'fail');
+        });
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M5.5] emits exactly the approved manifest and check key sets', () => {
+    fc.assert(
+      fc.property(fc.array(arbCheckResult, { maxLength: 5 }), arbMeta, (results, meta) => {
+        const manifest = buildManifest(results, meta);
+
+        expect(Object.keys(manifest).sort()).toEqual([
+          'checks',
+          'dirty',
+          'finishedAt',
+          'generatedAt',
+          'head',
+          'milestone',
+          'node',
+        ]);
+        for (const check of manifest.checks) {
+          expect(Object.keys(check).sort()).toEqual(['command', 'durationMs', 'exitCode', 'id', 'status']);
+        }
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M5.5] does not mutate its inputs', () => {
+    fc.assert(
+      fc.property(fc.array(arbCheckResult, { maxLength: 5 }), arbMeta, (results, meta) => {
+        const resultsSnapshot = structuredClone(results);
+        const metaSnapshot = structuredClone(meta);
+        const frozenResults = Object.freeze(results.map((result) => Object.freeze({ ...result })));
+        const frozenMeta = Object.freeze({ ...meta });
+
+        buildManifest(frozenResults, frozenMeta);
+
+        expect(results).toEqual(resultsSnapshot);
+        expect(meta).toEqual(metaSnapshot);
+      }),
+      OPTIONS,
+    );
+  });
+});
+
+describe('renderManifestMd', () => {
+  function manifestFrom(results: readonly CheckResult[], milestone = 'm5.5'): Manifest {
+    return buildManifest(results, {
+      milestone,
+      head: 'abc1234',
+      dirty: false,
+      generatedAt: '2026-12-17T00:00:00.000Z',
+      finishedAt: '2026-12-17T00:01:00.000Z',
+      node: 'v26.12.1',
+    });
+  }
+
+  it('[M5.5] renders the approved Chinese table header and one row per check', () => {
+    fc.assert(
+      fc.property(fc.array(arbCheckResult, { maxLength: 8 }), arbMeta, (results, meta) => {
+        const manifest = buildManifest(results, meta);
+        const lines = renderManifestMd(manifest).trimEnd().split('\n');
+
+        expect(lines[0]).toBe('| ID | 验收项 | 命令 | 结果 | 证据路径 |');
+        expect(lines[1]).toBe('|---|---|---|---|---|');
+        expect(lines).toHaveLength(2 + manifest.checks.length);
+
+        manifest.checks.forEach((check, index) => {
+          const label = Object.hasOwn(CHECK_LABELS, check.id) ? CHECK_LABELS[check.id]! : check.id;
+          const outcome = check.exitCode === 0 ? '通过 (exit 0)' : `失败 (exit ${check.exitCode})`;
+          expect(lines[index + 2]).toBe(
+            `| ${check.id} | ${label} | ${check.command} | ${outcome} | artifacts/${meta.milestone}/logs/${check.id}.log |`,
+          );
+        });
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M5.5] maps every known check id to its fixed Chinese label and falls back to the id', () => {
+    expect(CHECK_LABELS).toEqual({
+      'docs:check': '文档与决策检查',
+      typecheck: '类型检查',
+      lint: '静态分析与 lint',
+      test: '测试套件',
+      build: '生产构建',
+      'smoke:headless': '无头冒烟',
+      'smoke:m4': 'M4 浏览器冒烟',
+      'smoke:m5': 'M5 浏览器冒烟',
+    });
+
+    const lines = renderManifestMd(manifestFrom([
+      { id: 'docs:check', command: 'npm run docs:check', exitCode: 0, durationMs: 1 },
+      { id: 'smoke:m5', command: 'npm run smoke:m5', exitCode: 2, durationMs: 2 },
+      { id: 'custom:probe', command: 'npm run custom:probe', exitCode: 0, durationMs: 3 },
+      { id: 'toString', command: 'npm run toString', exitCode: 1, durationMs: 4 },
+    ])).trimEnd().split('\n');
+
+    expect(lines[2]).toContain('| docs:check | 文档与决策检查 | npm run docs:check | 通过 (exit 0) | artifacts/m5.5/logs/docs:check.log |');
+    expect(lines[3]).toContain('| smoke:m5 | M5 浏览器冒烟 | npm run smoke:m5 | 失败 (exit 2) | artifacts/m5.5/logs/smoke:m5.log |');
+    expect(lines[4]).toContain('| custom:probe | custom:probe | npm run custom:probe | 通过 (exit 0) | artifacts/m5.5/logs/custom:probe.log |');
+    expect(lines[5]).toContain('| toString | toString | npm run toString | 失败 (exit 1) | artifacts/m5.5/logs/toString.log |');
+  });
+
+  it('[M5.5] is deterministic and idempotent', () => {
+    fc.assert(
+      fc.property(fc.array(arbCheckResult, { maxLength: 5 }), arbMeta, (results, meta) => {
+        const manifest = buildManifest(results, meta);
+        const first = renderManifestMd(manifest);
+        const second = renderManifestMd(structuredClone(manifest));
+        expect(first).toBe(second);
+      }),
+      OPTIONS,
+    );
+  });
+});

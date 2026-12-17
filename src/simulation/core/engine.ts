@@ -39,7 +39,7 @@ import {
   startContractTravel,
 } from '../contracts';
 import { resolvePoliticsMonth } from '../politics/monthly';
-import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
+import type { M3ArchivedContractFacts } from '../contracts/archiveFacts';
 import type { Query, QueryResult } from './queries';
 import { RngStreams } from './rng';
 import { findRoute } from '../travel/pathfinding';

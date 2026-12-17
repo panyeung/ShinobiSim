@@ -1,0 +1,153 @@
+import { ESLint, type Linter } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+interface RuleCase {
+  readonly filePath: string;
+  readonly code: string;
+  readonly violated: boolean;
+}
+
+// Positive/negative table from docs/M5_5_V2_DESIGN.md §7. A violated case needs at
+// least one `[v2/` message; a clean case needs none. `filePath` need not exist.
+const CASES: readonly RuleCase[] = [
+  // --- v2/no-math-random ---
+  { filePath: 'src/simulation/core/x.ts', code: 'const x = Math.random();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: "const x = Math['random']();", violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const x = globalThis.Math.random();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const { random } = Math;', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const M = Math; M.random();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'f(Math);', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const y = Math.floor(2.5) + Math.max(1, 2);', violated: false },
+  { filePath: 'tools/x.mts', code: 'const r = Math.random();', violated: true },
+  { filePath: 'tests/unit/x.test.ts', code: 'const r = Math.random();', violated: true },
+  { filePath: 'tests/integration/determinism.test.ts', code: 'Math.random = () => 1;', violated: false },
+
+  // --- v2/sim-no-wallclock + v2/no-entropy ---
+  { filePath: 'src/simulation/core/x.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const t = new Date(5);', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const t = performance.now();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'crypto.getRandomValues(new Uint8Array(4));', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'globalThis.crypto.randomUUID();', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'setTimeout(() => 1, 0);', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const D = Date;', violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: 'const e: Date = null as never;', violated: false },
+  { filePath: 'tools/x.mts', code: 'const s = performance.now(); const d = Date.now();', violated: false },
+
+  // --- v2/clock-owner ---
+  { filePath: 'src/persistence/x.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/persistence/m5Store.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/persistence/m5Store.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/app/main.ts', code: 'const a = Date.now();', violated: false },
+  { filePath: 'src/app/x.ts', code: 'el.dataset.worldId = id; const a = Date.now();', violated: true },
+
+  // --- v2/no-seed-bypass ---
+  { filePath: 'src/simulation/core/engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/core/state.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m5WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m5Engine.ts', code: 'const r = RngStreams.fromSnapshot(s);', violated: false },
+  { filePath: 'src/workers/x.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/core/m5Engine.ts', code: "import { splitmix64Next } from './rng';", violated: true },
+  { filePath: 'src/simulation/combat/resolver.ts', code: "import { fnv1a64 } from '../core/rng';", violated: true },
+  { filePath: 'src/simulation/core/m5Engine.ts', code: "import { RngStreams } from './rng';", violated: false },
+  { filePath: 'src/persistence/legacyM0.ts', code: "import { RNG_ALGORITHM, rngSnapshotSchema } from '../simulation/core/rng';", violated: false },
+  { filePath: 'tests/unit/rng.test.ts', code: "import { splitmix64Next } from '../../src/simulation/core/rng';", violated: false },
+
+  // --- v2/layer ---
+  { filePath: 'src/simulation/core/x.ts', code: "import { openM5SaveStore } from '../../persistence/m5Store';", violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: "import type { A } from '../../persistence/m3Store';", violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: "export { A } from '../../workers/m5Protocol';", violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: "import { A } from '../../app/view';", violated: true },
+  { filePath: 'src/simulation/core/x.ts', code: "import { A } from '../../../tools/foo';", violated: true },
+  {
+    filePath: 'src/simulation/core/x.ts',
+    code: "import { z } from 'zod'; import { a } from './rng'; import { b } from '../economy/x';",
+    violated: false,
+  },
+  { filePath: 'src/simulation/core/x.ts', code: "const m = await import('./y');", violated: true },
+  {
+    filePath: 'src/simulation/core/m5WorldCreation.ts',
+    code: "import { createM4World } from '../../persistence/m4Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/simulation/core/m5WorldCreation.ts',
+    code: "import { migrateM3WorldToM4 } from '../../persistence/m4Migration';",
+    violated: true,
+  },
+  { filePath: 'src/persistence/x.ts', code: "import { A } from '../workers/m5Protocol';", violated: true },
+  { filePath: 'src/persistence/x.ts', code: "import { A } from '../app/view';", violated: true },
+  {
+    filePath: 'src/persistence/x.ts',
+    code: "import { A } from '../simulation/core/hash'; import { b } from './archive';",
+    violated: false,
+  },
+  { filePath: 'src/persistence/x.ts', code: "const m = await import('./y');", violated: true },
+  { filePath: 'src/workers/x.ts', code: "import { A } from '../app/view';", violated: true },
+  { filePath: 'src/app/main.ts', code: "const m = await import('../workers/m5EngineClient');", violated: false },
+
+  // --- v2/archive-internals ---
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM5DurableHeaderV4 } from '../persistence/m5Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { SAVE_FORMAT, ArchiveError } from '../persistence/archive';",
+    violated: false,
+  },
+  { filePath: 'src/workers/x.ts', code: "import * as arch from '../persistence/m5Archive';", violated: true },
+  { filePath: 'src/workers/x.ts', code: "import { openM5SaveStore } from '../persistence/m5Store';", violated: false },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { validateM5ArchiveState } from '../persistence/m5Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { createPortableArchive, parsePortableArchive } from '../persistence/archive';",
+    violated: false,
+  },
+  { filePath: 'src/app/x.ts', code: "import { A } from '../simulation/core/ids';", violated: false },
+
+  // --- v2/archive-envelope-write / v2/archive-events-write ---
+  { filePath: 'src/workers/x.ts', code: 'state.checksum = "x";', violated: true },
+  { filePath: 'src/workers/x.ts', code: 'delete archive.checksum;', violated: true },
+  { filePath: 'src/workers/x.ts', code: 'state.schemaVersion++;', violated: true },
+  { filePath: 'src/workers/x.ts', code: 'state.events.push(e);', violated: true },
+  { filePath: 'src/workers/x.ts', code: 'state.events[3] = e;', violated: true },
+  { filePath: 'src/workers/x.ts', code: 'const next = [...state.events, e];', violated: false },
+];
+
+const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process.cwd() });
+
+function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage[] {
+  return messages.filter((message) => message.message.includes('[v2/'));
+}
+
+async function lintV2(filePath: string, code: string): Promise<Linter.LintMessage[]> {
+  const [result] = await eslint.lintText(code, { filePath });
+  return v2Messages(result?.messages ?? []);
+}
+
+describe('v2 layer-2 lint rules', () => {
+  for (const { filePath, code, violated } of CASES) {
+    it(`${violated ? 'rejects' : 'allows'} ${filePath}: ${code}`, async () => {
+      const hits = await lintV2(filePath, code);
+      if (violated) {
+        expect(hits.length).toBeGreaterThan(0);
+      } else {
+        expect(hits.map((hit) => hit.message)).toEqual([]);
+      }
+    });
+  }
+
+  it('reports zero [v2/ violations across the real repository (src, tools, tests)', async () => {
+    const results = await eslint.lintFiles(['src', 'tools', 'tests']);
+    expect(results.length).toBeGreaterThan(0);
+    const hits = results.flatMap((result) =>
+      v2Messages(result.messages).map((message) => `${result.filePath}:${message.line} ${message.message}`),
+    );
+    expect(hits).toEqual([]);
+  });
+});

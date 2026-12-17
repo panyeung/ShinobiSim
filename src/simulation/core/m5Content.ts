@@ -44,8 +44,6 @@ import {
   type M5TechniqueRecord,
 } from './m5Types';
 
-export { M5_CONTENT_PACK_ID, M5_CONTENT_VERSION } from './m5Types';
-
 type M5ClanRecordData = z.infer<typeof m5ClanRecordSchema>;
 type M5ClanExtensionRecordData = z.infer<typeof m5ClanExtensionRecordSchema>;
 type M5BloodlineRecordData = z.infer<typeof m5BloodlineRecordSchema>;

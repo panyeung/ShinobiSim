@@ -31,6 +31,7 @@ import {
   M5_SANDBOX_CAP,
   type M5BudgetEmission,
 } from '../../src/simulation/core/m5Budget';
+import { M5_MAX_MONTHLY_CONTRACT_EVENTS } from '../../src/simulation/core/m5Types';
 
 const item = (
   budgetClass: M5BudgetEmission['budgetClass'],
@@ -271,6 +272,20 @@ describe('M5 command event-group caps', () => {
         })).toEqual({ ok: true });
       },
     ), { seed: 20261215, numRuns: 50 });
+  });
+
+  it('enforces the per-contract monthly event boundary at exactly five events', () => {
+    const contractEvents = (count: number): M5BudgetEmission[] =>
+      Array.from({ length: count }, () => item('contract_monthly', 'advance', 'advance', 'contract_a'));
+    expect(M5_MAX_MONTHLY_CONTRACT_EVENTS).toBe(5);
+    expect(checkM5EventBudget({
+      monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0,
+      emissions: [...monthOpen(), ...contractEvents(M5_MAX_MONTHLY_CONTRACT_EVENTS)],
+    })).toEqual({ ok: true });
+    expect(checkM5EventBudget({
+      monthIndex: 1, historyComplete: true, unclassifiedLegacyEvents: 0,
+      emissions: [...monthOpen(), ...contractEvents(M5_MAX_MONTHLY_CONTRACT_EVENTS + 1)],
+    })).toMatchObject({ ok: false, code: 'MONTH_EVENT_BUDGET_EXCEEDED' });
   });
 
   it('enforces exactly 64 execution IDs and reserves one for advance', () => {

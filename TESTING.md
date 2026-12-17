@@ -22,5 +22,9 @@ Proposed tiers: 10 years smoke, 150 years generational, 500 years civilization, 
 ## Release gate
 All scoped acceptance criteria met; independent review passed; critical/high defects resolved or explicitly accepted by director; regression tests pass; save recovery verified; docs updated; runnable build and test instructions supplied. Performance targets are provisional until baseline measurements. Report skipped tests and reasons. Director approves milestone before next begins. M4 releases also require `npm run smoke:m4`, which builds production assets and exercises fresh travel/duel, reload/reopen, and imported duel/squad flows in a headless browser.
 
+## Mechanical merge gate (v2)
+
+`npm run evidence:manifest -- <milestone>` runs the real checks and writes `artifacts/<milestone>/manifest.json` plus `manifest.md`; a manifest is only ever produced by this script, never hand-written. `npm run gate:merge -- <milestone> <pr>` checks the PAUSE switch `~/.hermes/PAUSE`, that `manifest.head` equals the PR head, that every manifest check passed, and that PR CI is green (pending is not green). It prints `GATE GREEN` only when every condition holds; any printed reason forbids merging.
+
 ## Defect workflow
 Record reproduction, expected/actual, severity, seed/revision, owner and regression test. Every confirmed bug fix must add a fast-check property test for the violated invariant across generated inputs. Write and run that property before implementation to demonstrate the failure, then keep a focused counterexample regression when it adds useful coverage; an example-only regression is insufficient. Implement the fix in an isolated branch, rerun relevant and full regression suites, obtain independent review, and integrate a verified commit. Never suppress tests to obtain green status.
