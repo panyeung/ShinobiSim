@@ -1,0 +1,106 @@
+npm notice run shinobi-chronicles@0.1.0 check
+npm notice run npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4
+npm notice run shinobi-chronicles@0.1.0 docs:check
+npm notice run tsx tools/check-docs.ts
+docs:check passed (37 Markdown files, 33 decisions, local links, README scripts)
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+npm notice run shinobi-chronicles@0.1.0 lint
+npm notice run eslint .
+npm notice run shinobi-chronicles@0.1.0 test
+npm notice run vitest run --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_c7eecd41
+
+npm notice run shinobi-chronicles@0.1.0 baseline:m5
+npm notice run tsx tools/m5-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m5:longrun
+npm notice run tsx tools/m5-long-run-report.ts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m1
+npm notice run tsx tools/m1-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m1:npc
+npm notice run tsx tools/m1-npc-distribution.ts --help
+
+ Test Files  99 passed (99)
+      Tests  1153 passed (1153)
+   Start at  06:14:25
+   Duration  412.17s (tests 99%, import 1%)
+
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 146 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-Bi9by8A9.js    262.14 kB
+dist/assets/m3Worker-D4BQH-Uj.js        388.62 kB
+dist/assets/m4Worker-ClzPSo4S.js        475.35 kB
+dist/assets/m5Worker-4kxhNXvt.js        653.66 kB
+dist/assets/index-pufbMqUh.css           11.28 kB │ gzip:   2.78 kB
+dist/assets/m4EngineClient-CpkUie0_.js    1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m5Commands-BzNRVNxe.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
+dist/assets/m4Content-DyUwQhEv.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
+dist/assets/m5EngineClient-BCFUAWKV.js    4.93 kB │ gzip:   1.85 kB │ map:    28.53 kB
+dist/assets/m4Commands-Bed7ZhCK.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
+dist/assets/m4Playtest-CLO1YCga.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
+dist/assets/m5View-CQiygNTh.js           82.18 kB │ gzip:  21.12 kB │ map:   285.76 kB
+dist/assets/index-C_bLx5T4.js           957.25 kB │ gzip: 249.04 kB │ map: 4,504.97 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 302ms
+npm notice run shinobi-chronicles@0.1.0 smoke:headless
+npm notice run tsx tools/headless-smoke.ts
+PASS determinism seed=m0-headless-smoke revision=24 hash=sha256:45c71fd2f970700d5eefc59ae5c100079232f3668e24290f343c91f7589399c7
+PASS archive round-trip bytes=4222 revision=24
+PASS save/load world=world_e5747f635f54 revision=24
+PASS recovery revision=24 quarantined=true reinstalled=24
+M0 headless smoke PASS
+npm notice run shinobi-chronicles@0.1.0 smoke:m4
+npm notice run npm run build && tsx tools/m4-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 146 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-Bi9by8A9.js    262.14 kB
+dist/assets/m3Worker-D4BQH-Uj.js        388.62 kB
+dist/assets/m4Worker-ClzPSo4S.js        475.35 kB
+dist/assets/m5Worker-4kxhNXvt.js        653.66 kB
+dist/assets/index-pufbMqUh.css           11.28 kB │ gzip:   2.78 kB
+dist/assets/m4EngineClient-CpkUie0_.js    1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m5Commands-BzNRVNxe.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
+dist/assets/m4Content-DyUwQhEv.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
+dist/assets/m5EngineClient-BCFUAWKV.js    4.93 kB │ gzip:   1.85 kB │ map:    28.53 kB
+dist/assets/m4Commands-Bed7ZhCK.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
+dist/assets/m4Playtest-CLO1YCga.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
+dist/assets/m5View-CQiygNTh.js           82.18 kB │ gzip:  21.12 kB │ map:   285.76 kB
+dist/assets/index-C_bLx5T4.js           957.25 kB │ gzip: 249.04 kB │ map: 4,504.97 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 275ms
+M4 fresh create -> NPC contract travel -> duel PASS
+M4 create -> travel -> combat -> reload -> reopen PASS
+M4 fresh create -> five travel contracts -> natural 2v2 squad PASS (m4-natural-squad-ui-1797438092938)
+M4 hostile duel UI PASS
+M4 hostile squad UI PASS
+M4 imported portable squad -> reload -> reopen PASS
+M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)
+npm run check  483.58s user 11.29s system 112% cpu 7:20.58 total
+EXIT=0

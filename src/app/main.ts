@@ -3,13 +3,21 @@ import './styles.css';
 import { createEngineClient } from '../workers/engineClient';
 import { createM3EngineClient, type M3EngineClient } from '../workers/m3EngineClient';
 import type { M4EngineClient } from '../workers/m4EngineClient';
+import type { M5EngineClient } from '../workers/m5EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
+import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
 import { createM3ViewActions, mountDiagnosticApp, type M3ViewOptions } from './view';
-import { localizeUiDom, localizeUiText } from './localization';
+import {
+  describeM5Error,
+  localizeM5Text,
+  localizeProfessionId,
+  localizeUiDom,
+  localizeUiText,
+} from './localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -25,11 +33,14 @@ let app: DiagnosticApp;
 
 let m3Client: M3EngineClient | null = null;
 let m4Client: M4EngineClient | null = null;
+let m5Client: M5EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
 let disposeM4View: () => void = () => undefined;
-let mode: 'm2' | 'm3' | 'm4' = 'm2';
+let disposeM5View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' | 'm5' = 'm2';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
 let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
+let lastM5WorldId = window.localStorage.getItem('shinobi:m5-world') ?? '';
 
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
@@ -39,6 +50,11 @@ function getM3Client(): M3EngineClient {
 async function getM4Client(): Promise<M4EngineClient> {
   m4Client ??= (await import('../workers/m4EngineClient')).createM4EngineClient();
   return m4Client;
+}
+
+async function getM5Client(): Promise<M5EngineClient> {
+  m5Client ??= (await import('../workers/m5EngineClient')).createM5EngineClient();
+  return m5Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -250,6 +266,139 @@ function appendM4EntryControls(): void {
   localizeUiDom(section);
 }
 
+function appendM5EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card m5-entry';
+  section.setAttribute('aria-labelledby', 'm5-entry-heading');
+  section.dataset.testid = 'm5-entry';
+
+  const heading = document.createElement('h2');
+  heading.id = 'm5-entry-heading';
+  heading.textContent = localizeM5Text('m5.entry.heading');
+  section.append(heading);
+
+  const seedLabel = document.createElement('label');
+  seedLabel.className = 'seed-field';
+  const seedInput = document.createElement('input');
+  seedInput.dataset.testid = 'm5-seed';
+  seedInput.type = 'text';
+  seedInput.value = 'm5-campaign-1';
+  seedInput.autocomplete = 'off';
+  seedLabel.append(localizeM5Text('m5.entry.seedLabel'), seedInput);
+  section.append(seedLabel);
+
+  const professionLabel = document.createElement('label');
+  professionLabel.className = 'seed-field';
+  const professionSelect = document.createElement('select');
+  professionSelect.dataset.testid = 'm5-profession';
+  const defaultProfession = document.createElement('option');
+  defaultProfession.value = '';
+  defaultProfession.textContent = localizeM5Text('m5.entry.professionDefault');
+  professionSelect.append(defaultProfession);
+  for (const professionId of M5_PROFESSION_IDS) {
+    const option = document.createElement('option');
+    option.value = professionId;
+    option.textContent = localizeProfessionId(professionId);
+    professionSelect.append(option);
+  }
+  professionLabel.append(localizeM5Text('m5.entry.professionLabel'), professionSelect);
+  section.append(professionLabel);
+
+  const worldLabel = document.createElement('label');
+  worldLabel.className = 'seed-field';
+  const worldInput = document.createElement('input');
+  worldInput.dataset.testid = 'm5-world-id';
+  worldInput.type = 'text';
+  worldInput.value = lastM5WorldId;
+  worldInput.autocomplete = 'off';
+  worldLabel.append(localizeM5Text('m5.entry.worldLabel'), worldInput);
+  section.append(worldLabel);
+
+  const sourceLabel = document.createElement('label');
+  sourceLabel.className = 'seed-field';
+  const sourceInput = document.createElement('input');
+  sourceInput.dataset.testid = 'm5-source-world-id';
+  sourceInput.type = 'text';
+  sourceInput.autocomplete = 'off';
+  sourceLabel.append(localizeM5Text('m5.entry.sourceLabel'), sourceInput);
+  section.append(sourceLabel);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  const createButton = document.createElement('button');
+  createButton.dataset.testid = 'm5-create';
+  createButton.textContent = localizeM5Text('m5.entry.create');
+  const loadButton = document.createElement('button');
+  loadButton.dataset.testid = 'm5-load';
+  loadButton.textContent = localizeM5Text('m5.entry.open');
+  const migrateButton = document.createElement('button');
+  migrateButton.dataset.testid = 'm5-migrate';
+  migrateButton.textContent = localizeM5Text('m5.entry.migrate');
+  buttons.append(createButton, loadButton, migrateButton);
+  section.append(buttons);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm5-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = localizeM5Text('m5.entry.initialStatus');
+  section.append(status);
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+  const enterM5 = async (action: () => Promise<M5WorldState>): Promise<void> => {
+    if (mode !== 'm2') return;
+    createButton.disabled = true;
+    loadButton.disabled = true;
+    migrateButton.disabled = true;
+    setStatus(localizeM5Text('m5.entry.opening'), 'idle');
+    try {
+      const state = await action();
+      const { mountM5Playtest } = await import('./m5View');
+      const client = await getM5Client();
+      const worldLock = createWorldLock(navigator.locks);
+      lastM5WorldId = state.worldId;
+      window.localStorage.setItem('shinobi:m5-world', lastM5WorldId);
+      mode = 'm5';
+      disposeApp();
+      root.replaceChildren();
+      disposeM5View = mountM5Playtest(root, client, state, () => {
+        disposeM5View();
+        m5Client?.close();
+        m5Client = null;
+        mode = 'm2';
+        renderM2();
+      }, worldLock);
+    } catch (error) {
+      setStatus(localizeM5Text('m5.entry.unavailable', { message: describeM5Error(error) }), 'bad');
+    } finally {
+      createButton.disabled = false;
+      loadButton.disabled = false;
+      migrateButton.disabled = false;
+    }
+  };
+
+  createButton.addEventListener('click', () => void enterM5(async () => {
+    const professionId = professionSelect.value === '' ? null : professionSelect.value;
+    return (await getM5Client()).create(seedInput.value, professionId);
+  }));
+  loadButton.addEventListener('click', () => void enterM5(() => {
+    const worldId = worldInput.value.trim();
+    if (!worldId) throw new Error(localizeM5Text('m5.entry.needWorldId'));
+    return getM5Client().then((client) => client.load(worldId));
+  }));
+  migrateButton.addEventListener('click', () => void enterM5(() => {
+    const worldId = sourceInput.value.trim();
+    if (!worldId) throw new Error(localizeM5Text('m5.entry.needSourceId'));
+    return getM5Client().then((client) => client.migrateStored(worldId));
+  }));
+
+  root.append(section);
+}
+
 function appendM3ModeControls(): void {
   const section = document.createElement('section');
   section.className = 'card';
@@ -302,6 +451,7 @@ function renderM2(): void {
   disposeApp = mountDiagnosticApp(root, app);
   appendM3EntryControls();
   appendM4EntryControls();
+  appendM5EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
@@ -309,6 +459,8 @@ window.addEventListener('beforeunload', () => {
   m3Client?.close();
   disposeM4View();
   m4Client?.close();
+  disposeM5View();
+  m5Client?.close();
   store.close();
 });
 

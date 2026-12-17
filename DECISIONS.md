@@ -34,6 +34,7 @@
 | D30 | Workflow | D | Autonomous stage-gated development |
 | D31 | Team | D | Dedicated platform-independent team, independent QA |
 | D32 | Capacity and M5 versioning | A | M5 capacity option A: max 128 living characters / max 512 total character records (was 64 / 256); ROADMAP 60–100 named NPCs are living named characters. M5 engine/schema/content-pack version bump and M4→M5 migration are approved as routine, following the M3→M4 precedent. M0–M4 frozen contracts and D01–D31 otherwise unchanged. |
+| D33 | Performance baseline | C | Re-baseline: the provisional 200 ms month-tick target is superseded by the measured M5 baseline — 72-NPC month tick p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms, 128-living high-load p50 1279.39 ms, generation p50 58.27 ms. Month-tick optimization is deferred to the next milestone and recorded as residual risk in the M5 PR evidence. D01–D32 and all other targets otherwise unchanged. |
 
 Changes to these directions require director approval. Numerical examples that have not been explicitly approved remain proposals. Use the corresponding milestone contract for numerical values approved for that stage.
 

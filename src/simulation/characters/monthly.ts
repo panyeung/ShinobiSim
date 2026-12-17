@@ -48,7 +48,15 @@ export interface M1MortalityHooks {
     readonly deathEventId: string;
     readonly wasFocused: boolean;
     readonly successorCharacterId: ActorId | null;
-  }) => void;
+  }) => {
+    /**
+     * Optional focus-succession override. Callers that resolve control
+     * succession in this hook return the same heir so focus can never diverge
+     * from the controlled-character successor. Omitted callers keep the
+     * inherited M2 focus ranking untouched.
+     */
+    readonly successorCharacterId?: ActorId | null;
+  } | void;
 }
 
 const GOAL_WEIGHTS = [4500, 1500, 2500, 1500] as const;
@@ -942,27 +950,32 @@ function applyMortality(
       },
     } as unknown as EventInput);
     recordEventMemories(state, deathEvent, deathParticipants, DEATH_SALIENCE);
-    hooks.afterCharacterDied?.({
+    const hookResult = hooks.afterCharacterDied?.({
       characterId: character.characterId,
       dyingCharacterIds: dyingIds,
       deathEventId: deathEvent.id,
       wasFocused,
       successorCharacterId: successor?.characterId ?? null,
     });
+    const effectiveSuccessor = wasFocused
+      ? hookResult !== undefined && hookResult !== null && 'successorCharacterId' in hookResult
+        ? hookResult.successorCharacterId ?? null
+        : successor?.characterId ?? null
+      : null;
 
     if (wasFocused) {
-      state.focusCharacterId = successor?.characterId ?? null;
+      state.focusCharacterId = effectiveSuccessor;
       emit({
         eventFormatVersion: 2,
         monthIndex: state.clock.monthIndex,
         type: 'legacy_focus_changed',
-        participants: sortedIds([character.characterId, ...(successor ? [successor.characterId] : [])]),
+        participants: sortedIds([character.characterId, ...(effectiveSuccessor === null ? [] : [effectiveSuccessor])]),
         causalRefs: [deathEvent.id],
         visibility: 'objective',
         payload: {
           previousId: character.characterId,
-          currentId: successor?.characterId ?? null,
-          reason: successor ? 'succession' : 'no_eligible_heir',
+          currentId: effectiveSuccessor,
+          reason: effectiveSuccessor ? 'succession' : 'no_eligible_heir',
         },
       } as unknown as EventInput);
     }

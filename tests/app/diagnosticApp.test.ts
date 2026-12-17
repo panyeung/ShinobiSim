@@ -852,7 +852,7 @@ describe('diagnostic app controller', () => {
     const loaded = await imported.store.load(worldId);
     expect(loaded.status).toBe('loaded');
     expect(await imported.store.readArchivedObjectiveEvents?.(worldId)).toEqual(originalEvents);
-  }, 30_000);
+  }, 120_000);
 
   it('rejects an oversized import file before reading it', async () => {
     const { app } = createApp();

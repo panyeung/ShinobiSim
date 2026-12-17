@@ -1,0 +1,74 @@
+[2026-12-16T16:31:11.266Z] campaign start seed=m5-campaign-2 worldId=world_571803f39536 mode=standard generations=3
+[2026-12-16T16:31:11.365Z] generation 1 start actor=character_6a83729a3572 第1席位持有者 month=0 revision=0
+[2026-12-16T16:31:12.895Z] generation 1 birth applied=true attempts=1 rejection=none month=2
+[2026-12-16T16:31:52.582Z] generation 1 round trip ok=true 
+[2026-12-16T16:32:29.158Z] generation 1 month=25 revision=36 actorAge=289 monthsToDeath=17 msTotal=44092
+[2026-12-16T16:33:23.543Z] generation 1 month=50 revision=61 actorAge=314 monthsToDeath=42 msTotal=98476
+[2026-12-16T16:34:17.833Z] generation 1 month=75 revision=86 actorAge=339 monthsToDeath=67 msTotal=152763
+[2026-12-16T16:35:11.085Z] generation 1 month=100 revision=111 actorAge=364 monthsToDeath=92 msTotal=206013
+[2026-12-16T16:36:04.219Z] generation 1 month=125 revision=136 actorAge=389 monthsToDeath=117 msTotal=259144
+[2026-12-16T16:36:57.306Z] generation 1 month=150 revision=161 actorAge=414 monthsToDeath=142 msTotal=312229
+[2026-12-16T16:37:51.019Z] generation 1 month=175 revision=186 actorAge=439 monthsToDeath=167 msTotal=365940
+[2026-12-16T16:38:44.330Z] generation 1 month=200 revision=211 actorAge=464 monthsToDeath=192 msTotal=419249
+[2026-12-16T16:39:38.003Z] generation 1 month=225 revision=236 actorAge=489 monthsToDeath=217 msTotal=472920
+[2026-12-16T16:40:31.325Z] generation 1 month=250 revision=261 actorAge=514 monthsToDeath=242 msTotal=526240
+[2026-12-16T16:41:24.620Z] generation 1 month=275 revision=286 actorAge=539 monthsToDeath=267 msTotal=579534
+[2026-12-16T16:42:18.418Z] generation 1 month=300 revision=311 actorAge=564 monthsToDeath=292 msTotal=633329
+[2026-12-16T16:43:12.254Z] generation 1 month=325 revision=336 actorAge=589 monthsToDeath=317 msTotal=687164
+[2026-12-16T16:44:05.831Z] generation 1 month=350 revision=361 actorAge=614 monthsToDeath=342 msTotal=740739
+[2026-12-16T16:44:59.532Z] generation 1 month=375 revision=386 actorAge=639 monthsToDeath=367 msTotal=794438
+[2026-12-16T16:45:54.123Z] generation 1 month=400 revision=411 actorAge=664 monthsToDeath=392 msTotal=849028
+[2026-12-16T16:46:47.974Z] generation 1 month=425 revision=436 actorAge=689 monthsToDeath=417 msTotal=902876
+[2026-12-16T16:47:41.815Z] generation 1 month=450 revision=461 actorAge=714 monthsToDeath=442 msTotal=956716
+[2026-12-16T16:48:35.455Z] generation 1 month=475 revision=486 actorAge=739 monthsToDeath=467 msTotal=1010354
+[2026-12-16T16:49:29.441Z] generation 1 month=500 revision=511 actorAge=764 monthsToDeath=492 msTotal=1064338
+[2026-12-16T16:50:23.181Z] generation 1 month=525 revision=536 actorAge=789 monthsToDeath=517 msTotal=1118079
+[2026-12-16T16:51:15.101Z] generation 1 month=550 revision=561 actorAge=814 monthsToDeath=542 msTotal=1169997
+[2026-12-16T16:52:01.478Z] generation 1 month=575 revision=586 actorAge=839 monthsToDeath=567 msTotal=1216373
+[2026-12-16T16:52:47.982Z] generation 1 month=600 revision=611 actorAge=864 monthsToDeath=592 msTotal=1262875
+[2026-12-16T16:53:34.685Z] generation 1 month=625 revision=636 actorAge=889 monthsToDeath=617 msTotal=1309577
+[2026-12-16T16:54:21.494Z] generation 1 month=650 revision=661 actorAge=914 monthsToDeath=642 msTotal=1356384
+[2026-12-16T16:55:08.680Z] generation 1 month=675 revision=686 actorAge=939 monthsToDeath=667 msTotal=1403568
+[2026-12-16T16:55:56.161Z] generation 1 month=700 revision=711 actorAge=964 monthsToDeath=692 msTotal=1451048
+[2026-12-16T16:56:44.193Z] generation 1 month=725 revision=736 actorAge=989 monthsToDeath=717 msTotal=1499078
+[2026-12-16T16:58:06.488Z] generation 1 done actor=character_6a83729a3572 deathMonth=743 nextControlled=character_3fb89701a778
+[2026-12-16T16:58:07.522Z] generation 2 start actor=character_3fb89701a778 凌风 month=743 revision=754
+[2026-12-16T16:58:14.396Z] generation 2 birth applied=true attempts=1 rejection=none month=744
+[2026-12-16T16:59:35.751Z] generation 2 month=775 revision=796 actorAge=773 monthsToDeath=25 msTotal=1597490
+[2026-12-16T17:00:26.108Z] generation 2 month=800 revision=821 actorAge=798 monthsToDeath=50 msTotal=1647844
+[2026-12-16T17:01:16.983Z] generation 2 month=825 revision=846 actorAge=823 monthsToDeath=75 msTotal=1698718
+[2026-12-16T17:02:09.767Z] generation 2 month=850 revision=871 actorAge=848 monthsToDeath=100 msTotal=1751499
+[2026-12-16T17:03:06.895Z] generation 2 done actor=character_3fb89701a778 deathMonth=854 nextControlled=character_137696421d7e
+[2026-12-16T17:03:08.005Z] generation 3 start actor=character_137696421d7e 何夕 month=854 revision=875
+[2026-12-16T17:05:43.736Z] generation 3 birth applied=true attempts=1 rejection=none month=924
+[2026-12-16T17:07:02.849Z] generation 3 month=950 revision=981 actorAge=206 monthsToDeath=20 msTotal=1967376
+[2026-12-16T17:07:57.950Z] generation 3 month=975 revision=1006 actorAge=231 monthsToDeath=45 msTotal=2022476
+[2026-12-16T17:08:53.156Z] generation 3 month=1000 revision=1031 actorAge=256 monthsToDeath=70 msTotal=2077684
+[2026-12-16T17:09:48.412Z] generation 3 month=1025 revision=1056 actorAge=281 monthsToDeath=95 msTotal=2132939
+[2026-12-16T17:10:43.857Z] generation 3 month=1050 revision=1081 actorAge=306 monthsToDeath=120 msTotal=2188383
+[2026-12-16T17:11:39.434Z] generation 3 month=1075 revision=1106 actorAge=331 monthsToDeath=145 msTotal=2243958
+[2026-12-16T17:12:35.247Z] generation 3 month=1100 revision=1131 actorAge=356 monthsToDeath=170 msTotal=2299769
+[2026-12-16T17:13:31.468Z] generation 3 month=1125 revision=1156 actorAge=381 monthsToDeath=195 msTotal=2355988
+[2026-12-16T17:14:26.873Z] generation 3 month=1150 revision=1181 actorAge=406 monthsToDeath=220 msTotal=2411391
+[2026-12-16T17:15:22.047Z] generation 3 month=1175 revision=1206 actorAge=431 monthsToDeath=245 msTotal=2466564
+[2026-12-16T17:16:17.914Z] generation 3 month=1200 revision=1231 actorAge=456 monthsToDeath=270 msTotal=2522429
+[2026-12-16T17:17:15.384Z] generation 3 month=1225 revision=1256 actorAge=481 monthsToDeath=295 msTotal=2579898
+[2026-12-16T17:18:12.039Z] generation 3 month=1250 revision=1281 actorAge=506 monthsToDeath=320 msTotal=2636551
+[2026-12-16T17:19:07.850Z] generation 3 month=1275 revision=1306 actorAge=531 monthsToDeath=345 msTotal=2692360
+[2026-12-16T17:20:03.662Z] generation 3 month=1300 revision=1331 actorAge=556 monthsToDeath=370 msTotal=2748171
+[2026-12-16T17:20:59.516Z] generation 3 month=1325 revision=1356 actorAge=581 monthsToDeath=395 msTotal=2804023
+[2026-12-16T17:21:55.311Z] generation 3 month=1350 revision=1381 actorAge=606 monthsToDeath=420 msTotal=2859814
+[2026-12-16T17:22:51.189Z] generation 3 month=1375 revision=1406 actorAge=631 monthsToDeath=445 msTotal=2915691
+[2026-12-16T17:23:47.863Z] generation 3 month=1400 revision=1431 actorAge=656 monthsToDeath=470 msTotal=2972363
+[2026-12-16T17:24:43.734Z] generation 3 month=1425 revision=1456 actorAge=681 monthsToDeath=495 msTotal=3028231
+[2026-12-16T17:25:35.516Z] generation 3 month=1450 revision=1481 actorAge=706 monthsToDeath=520 msTotal=3080012
+[2026-12-16T17:26:26.555Z] generation 3 month=1475 revision=1506 actorAge=731 monthsToDeath=545 msTotal=3131049
+[2026-12-16T17:27:17.626Z] generation 3 month=1500 revision=1531 actorAge=756 monthsToDeath=570 msTotal=3182119
+[2026-12-16T17:28:08.741Z] generation 3 month=1525 revision=1556 actorAge=781 monthsToDeath=595 msTotal=3233235
+[2026-12-16T17:28:59.817Z] generation 3 month=1550 revision=1581 actorAge=806 monthsToDeath=620 msTotal=3284310
+[2026-12-16T17:29:51.224Z] generation 3 month=1575 revision=1606 actorAge=831 monthsToDeath=645 msTotal=3335716
+[2026-12-16T17:30:42.319Z] generation 3 month=1600 revision=1631 actorAge=856 monthsToDeath=670 msTotal=3386809
+[2026-12-16T17:32:18.051Z] generation 3 done actor=character_137696421d7e deathMonth=1622 nextControlled=character_739a305b3772
+[2026-12-16T17:33:07.725Z] campaign done seed=m5-campaign-2 months=1622 revisions=1653 living=1 successions=3 clanLeadershipChanges=26 wallMs=3716462
+./node_modules/.bin/tsx $D/campaign-harness.mts --seed m5-campaign-2 --mode    3772.80s user 31.59s system 102% cpu 1:01:56.83 total
+EXIT=0

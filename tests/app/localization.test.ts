@@ -192,7 +192,7 @@ describe('Chinese game UI localization', () => {
 
   it('localizes dynamic status while preserving stable IDs and event identifiers', () => {
     expect(localizeUiText('Created world_abc.')).toBe('已创建世界 world_abc。');
-    expect(localizeUiText('world_abc · month 4 · revision 10')).toBe('world_abc · 第 4 月 · 修订 10');
+    expect(localizeUiText('world_abc · month 4 · revision 10')).toBe('世界存档 · 第 4 月 · 修订 10');
     expect(localizeUiText('character_abc · shinobi-m1:location-hidden-leaf · combat_round_resolved'))
       .toBe('character_abc · shinobi-m1:location-hidden-leaf · combat_round_resolved');
   });

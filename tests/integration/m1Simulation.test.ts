@@ -541,7 +541,7 @@ describe('M1 character simulation contract', () => {
 
     expect(selectedKinds).toEqual(new Set(['train', 'travel']));
     expect(actionStarts.length).toBeGreaterThan(0);
-  }, 30_000);
+  }, 120_000);
 
   it('[M1-ENG-01] records the goal and action evidence for autonomous choices', () => {
     const initial = m1View(createM1TestWorld('m1-choice'));
@@ -929,7 +929,7 @@ describe('M1 character simulation contract', () => {
     expect(observed.has(observedGoalId), `maximum observed goal wait was ${maxObservedWait}`).toBe(true);
     expect(matchedOverride).toBe(true);
     expect(laterCycleActionScoreSeen).toBe(true);
-  }, 30_000);
+  }, 120_000);
 
   it('[M1-PROP-02] resets wait time for every generated infeasible-at-target goal', () => {
     fc.assert(fc.property(

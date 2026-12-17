@@ -8,15 +8,17 @@ import type {
 
 const HEIR_TIERS = { descendant: 0, blood: 1, social: 2, disciple: 3 } as const;
 
-interface SuccessionCandidate {
+export type PoliticsSuccessionTier = keyof typeof HEIR_TIERS;
+
+export interface PoliticsSuccessionCandidate {
   readonly characterId: PoliticsActorId;
-  readonly tier: number;
+  readonly tier: PoliticsSuccessionTier;
   readonly distance: number;
   readonly birthMonthIndex: number;
 }
 
-function compareSuccessionCandidates(left: SuccessionCandidate, right: SuccessionCandidate): number {
-  return left.tier - right.tier
+function compareSuccessionCandidates(left: PoliticsSuccessionCandidate, right: PoliticsSuccessionCandidate): number {
+  return HEIR_TIERS[left.tier] - HEIR_TIERS[right.tier]
     || left.distance - right.distance
     || left.birthMonthIndex - right.birthMonthIndex
     || compareStableIds(left.characterId, right.characterId);
@@ -37,18 +39,18 @@ export interface PoliticsSuccessionInput {
  * shortest parentage distance, oldest birth month and stable character ID as
  * tie-breakers. Callers add office-specific eligibility filters.
  */
-export function selectPoliticsSuccessionHeir(input: PoliticsSuccessionInput): PoliticsActorId | null {
+export function rankPoliticsSuccessionHeirs(input: PoliticsSuccessionInput): readonly PoliticsSuccessionCandidate[] {
   const characterById = new Map(input.characters.map((character) => [character.characterId, character]));
   const isAvailable = (characterId: PoliticsActorId): boolean => {
     if (characterId === input.relativeToId || input.excludedCharacterIds.has(characterId)) return false;
     if (characterById.get(characterId)?.status !== 'living') return false;
     return input.isEligible === undefined || input.isEligible(characterId);
   };
-  const best = new Map<PoliticsActorId, SuccessionCandidate>();
-  const consider = (characterId: PoliticsActorId, tier: number, distance: number): void => {
+  const best = new Map<PoliticsActorId, PoliticsSuccessionCandidate>();
+  const consider = (characterId: PoliticsActorId, tier: PoliticsSuccessionTier, distance: number): void => {
     if (!isAvailable(characterId)) return;
     const character = characterById.get(characterId)!;
-    const candidate: SuccessionCandidate = {
+    const candidate: PoliticsSuccessionCandidate = {
       characterId,
       tier,
       distance,
@@ -60,23 +62,26 @@ export function selectPoliticsSuccessionHeir(input: PoliticsSuccessionInput): Po
 
   const descendants = descendantDistances(input.parentage, input.relativeToId);
   for (const [characterId, distance] of descendants) {
-    consider(characterId, HEIR_TIERS.descendant, distance);
+    consider(characterId, 'descendant', distance);
   }
   for (const [characterId, distance] of bloodRelativeDistances(input.parentage, input.relativeToId)) {
     if (descendants.has(characterId)) continue;
-    consider(characterId, HEIR_TIERS.blood, distance);
+    consider(characterId, 'blood', distance);
   }
   for (const record of input.parentage) {
     if (record.socialParentIds.includes(input.relativeToId)) {
-      consider(record.childId, HEIR_TIERS.social, 1);
+      consider(record.childId, 'social', 1);
     }
   }
   for (const learnerId of discipleIds(input.completedTeachings, input.relativeToId)) {
-    consider(learnerId, HEIR_TIERS.disciple, 0);
+    consider(learnerId, 'disciple', 0);
   }
 
-  const selected = [...best.values()].sort(compareSuccessionCandidates)[0];
-  return selected?.characterId ?? null;
+  return [...best.values()].sort(compareSuccessionCandidates);
+}
+
+export function selectPoliticsSuccessionHeir(input: PoliticsSuccessionInput): PoliticsActorId | null {
+  return rankPoliticsSuccessionHeirs(input)[0]?.characterId ?? null;
 }
 
 /** Shortest directed biological child-to-descendant edge counts. */

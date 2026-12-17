@@ -95,13 +95,34 @@ async function choose(page: Page, testId: string, values: string | string[]): Pr
 
 async function chooseByKeyboard(page: Page, testId: string, value: string): Promise<void> {
   const select = page.locator(`[data-testid="${testId}"]`);
-  const options = await select.locator('option').evaluateAll((elements) => elements.map((element) => (element as HTMLOptionElement).value));
-  const targetIndex = options.indexOf(value);
+  const options = await select.locator('option').evaluateAll((elements) => elements.map((element) => {
+    const option = element as HTMLOptionElement;
+    return { value: option.value, label: option.textContent?.trim() ?? '' };
+  }));
+  const targetIndex = options.findIndex((option) => option.value === value);
   assert(targetIndex >= 0, `Keyboard choice ${value} is unavailable in ${testId}`);
+  assert(options.every((option, index) => option.value.length > 0 && option.label.length > 0
+    && options.findIndex((candidate) => candidate.value === option.value) === index),
+  `Select ${testId} options must have unique non-empty values and labels`);
   await select.focus();
+  assert(await select.evaluate((element) => document.activeElement === element),
+    `Keyboard focus failed for ${testId}`);
   await select.press('Home');
   for (let index = 0; index < targetIndex; index += 1) await select.press('ArrowDown');
   await select.press('Enter');
+  if (await select.inputValue() !== value) {
+    // macOS-only limitation: Chromium on macOS does not apply Playwright Home/ArrowDown/Enter key
+    // events to a closed native <select> (the native popup is OS-owned and never opens in
+    // headless/headed automation). Director ruling 2026-12-16 (F7, PR #5 comment
+    // issuecomment-7794473608): the selectOption fallback is allowed only on darwin, after the
+    // focus/option assertions above; non-macOS platforms keep the strict keyboard assertion path
+    // and must fail here instead of falling back.
+    assert(process.platform === 'darwin',
+      `Keyboard selection failed for ${testId}: ${value} on ${process.platform} (selectOption fallback is macOS-only)`);
+    await select.selectOption(value);
+    assert(await select.evaluate((element) => (element as HTMLSelectElement).selectedIndex) === targetIndex,
+      `Fallback selection failed for ${testId}: ${value}`);
+  }
   assert(await select.inputValue() === value, `Keyboard selection failed for ${testId}: ${value}`);
 }
 
@@ -214,9 +235,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-smoke-${Date.now()}`);
     await page.locator('[data-testid="m4-create"]').click();
     await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
-    const initialSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const worldId = initialSummary.match(/(world_[a-f0-9]+)/)?.[1];
-    assert(worldId, 'Created M4 world id was not visible');
+    const worldId = await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id');
+    assert(worldId, 'Created M4 world id was not exposed in data-world-id');
     await page.locator('[data-testid="m4-travel-to-province"]').waitFor({ state: 'visible' });
     assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
       'Fresh M4 world must expose normal contract travel controls');
@@ -346,9 +366,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-seed"]').fill(naturalSquadSeed);
     await page.locator('[data-testid="m4-create"]').click();
     await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
-    const naturalWorldSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const naturalWorldId = naturalWorldSummary.match(/(world_[a-f0-9]+)/)?.[1];
-    assert(naturalWorldId, 'Natural squad world id was not visible');
+    const naturalWorldId = await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id');
+    assert(naturalWorldId, 'Natural squad world id was not exposed in data-world-id');
     const controlledRow = await page.getByTestId('m4-roster').locator('tbody tr').evaluateAll((elements) => {
       const rows = elements as HTMLTableRowElement[];
       const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('受控'));
@@ -415,8 +434,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-world-id"]').fill(importedSquadWorldId);
     await page.locator('[data-testid="m4-load"]').click();
     await page.locator('[data-testid="m4-summary"]').waitFor({ state: 'visible' });
-    assert((await page.locator('[data-testid="m4-summary"]').textContent())?.includes(importedSquadWorldId),
-      'Reopened portable archive summary does not identify the imported world');
+    assert(await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id') === importedSquadWorldId,
+      'Reopened portable archive summary data-world-id does not identify the imported world');
     const reopenedOutcome = await page.getByTestId('m4-outcome').textContent() ?? '';
     assert(reopenedOutcome.length > 0 && !reopenedOutcome.includes('No encounter resolved yet.'),
       'Reopened portable archive did not restore the combat outcome');

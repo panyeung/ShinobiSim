@@ -1,0 +1,21 @@
+[2026-12-16T16:31:11.257Z] campaign start seed=m5-short-1 worldId=world_8efec3a50872 mode=short generations=3
+[2026-12-16T16:31:11.422Z] generation 1 start actor=character_5cd3e9220752 第1席位持有者 month=0 revision=1
+[2026-12-16T16:31:12.933Z] generation 1 birth applied=true attempts=1 rejection=none month=2
+[2026-12-16T16:31:31.932Z] generation 1 round trip ok=true 
+[2026-12-16T16:31:35.149Z] generation 1 done actor=character_5cd3e9220752 deathMonth=6 nextControlled=character_d45969b4ad96
+[2026-12-16T16:31:35.832Z] generation 2 start actor=character_d45969b4ad96 凌风 month=6 revision=11
+[2026-12-16T16:38:11.596Z] generation 2 birth applied=true attempts=1 rejection=none month=182
+[2026-12-16T16:39:18.989Z] generation 2 month=200 revision=215 actorAge=198 monthsToDeath=12 msTotal=439044
+[2026-12-16T16:40:19.798Z] generation 2 month=225 revision=240 actorAge=223 monthsToDeath=37 msTotal=499851
+[2026-12-16T16:41:21.372Z] generation 2 month=250 revision=265 actorAge=248 monthsToDeath=62 msTotal=561422
+[2026-12-16T16:41:54.279Z] generation 2 done actor=character_d45969b4ad96 deathMonth=260 nextControlled=character_e601e0235940
+[2026-12-16T16:41:55.586Z] generation 3 start actor=character_e601e0235940 何夕 month=260 revision=275
+[2026-12-16T16:46:22.534Z] generation 3 birth applied=true attempts=1 rejection=none month=362
+[2026-12-16T16:47:21.603Z] generation 3 month=375 revision=400 actorAge=193 monthsToDeath=7 msTotal=880198
+[2026-12-16T16:48:25.464Z] generation 3 month=400 revision=425 actorAge=218 monthsToDeath=32 msTotal=944056
+[2026-12-16T16:49:29.033Z] generation 3 month=425 revision=450 actorAge=243 monthsToDeath=57 msTotal=1007622
+[2026-12-16T16:50:32.261Z] generation 3 month=450 revision=475 actorAge=268 monthsToDeath=82 msTotal=1070846
+[2026-12-16T16:50:54.373Z] generation 3 done actor=character_e601e0235940 deathMonth=455 nextControlled=character_1394c4031604
+[2026-12-16T16:51:02.520Z] campaign done seed=m5-short-1 months=455 revisions=480 living=1 successions=3 clanLeadershipChanges=16 wallMs=1191269
+./node_modules/.bin/tsx $D/campaign-harness.mts --seed m5-short-1 --mode shor  1210.48s user 9.48s system 102% cpu 19:51.63 total
+EXIT=0

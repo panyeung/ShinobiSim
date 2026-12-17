@@ -1,7 +1,12 @@
 import type { InjuryArea } from '../simulation/health/health';
-import type { M4RejectionCode } from '../simulation/core/m4Commands';
+import type { M5RejectionCode } from '../simulation/core/m5Commands';
+import type { M5WorkerErrorCode } from '../workers/m5Protocol';
 
-const rejectionLabels: Record<M4RejectionCode, string> = {
+function ownLabel<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
+const rejectionLabels: Record<M5RejectionCode, string> = {
   INVALID_COMMAND: '命令参数无效',
   STALE_REVISION: '世界数据已更新，请刷新后重试',
   UNAUTHORIZED_ACTOR: '当前角色无权执行此操作',
@@ -45,10 +50,14 @@ const rejectionLabels: Record<M4RejectionCode, string> = {
   PUBLIC_COMMAND_BUDGET_EXCEEDED: '本月公开命令次数已达上限',
   DELIVERY_EXCEEDS_REMAINING: '交付数量超过剩余需求',
   INVALID_STATE: '当前世界状态不支持此操作',
+  SANDBOX_SETTING_UNCHANGED: '沙盒设置未变化',
+  SANDBOX_SETTING_OUT_OF_RANGE: '沙盒设置超出允许范围',
+  NO_ROUTE: '没有可用的路线',
+  ALREADY_AT_DESTINATION: '已经位于目的地',
 };
 
-export function localizeRejection(code: M4RejectionCode): string {
-  return `${rejectionLabels[code]}（${code}）`;
+export function localizeRejection(code: M5RejectionCode): string {
+  return `${ownLabel(rejectionLabels, code) ?? code}（${code}）`;
 }
 
 const phrases: ReadonlyArray<readonly [string, string]> = [
@@ -143,7 +152,7 @@ const phrases: ReadonlyArray<readonly [string, string]> = [
   ['Advance one month', '推进一个月'],
   ['Export portable save', '导出便携存档'],
   ['Import portable save', '导入便携存档'],
-  ['Return to M2', '返回 M2'],
+  ['Return to M2', '返回主菜单'],
   ['Post travel contract', '发布行程契约'],
   ['Attempt escape', '尝试逃脱'],
   ['Captive to release', '选择释放的俘虏'],
@@ -429,6 +438,11 @@ const eventTypeLabels: Readonly<Record<string, string>> = {
   captive_escape_succeeded: '俘虏逃脱成功',
   captive_escape_failed: '俘虏逃脱失败',
   captive_released: '俘虏释放',
+  clan_leader_changed: '家族首领变更',
+  conflict_avoided: '避免冲突',
+  sandbox_settings_changed: '沙盒设置变更',
+  training_started: '训练开始',
+  free_travel_started: '自由旅行开始',
 };
 
 const provinceLabels: Readonly<Record<string, string>> = {
@@ -456,54 +470,151 @@ const officeLabels: Readonly<Record<string, string>> = Object.fromEntries(
   Array.from({ length: 6 }, (_, index) => [`shinobi-m3:office-authority-s${index + 1}`, `第${index + 1}职位`]),
 );
 
+const M5_CLAN_NAMES = ['青岚一族', '赤羽一族'] as const;
+const M5_BLOODLINE_NAMES = ['烈焰血脉', '寒霜血脉', '疾风血脉', '惊雷血脉'] as const;
+const M5_BLOODLINE_DESCRIPTIONS = [
+  '烈焰血脉：携带者直接表达火焰亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '寒霜血脉：携带者直接表达寒霜亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '疾风血脉：携带者直接表达疾风亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+  '惊雷血脉：携带者直接表达惊雷亲和；出生时按稳定父母顺序继承，不改变遗传算法或随机数序列。',
+] as const;
+const M5_TECHNIQUE_NAMES = [
+  '崩拳', '铁山靠', '碎步冲撞', '旋身击', '沉肩撞',
+  '直劈掌', '缠丝手', '贯力推', '回旋踢', '震地踏',
+  '风刃击', '水弹冲', '幻影束缚', '心脉压制', '终势爆裂',
+] as const;
+const M5_PROFESSION_NAMES = ['忍者', '教师', '匠人', '学者'] as const;
+const M5_PROFESSION_DESCRIPTIONS = [
+  '基础初始职业，以任务与实战为业；无职业等级，成长依靠技能与制度资格。',
+  '初始职业之一，可向他人传授已掌握技能；无职业等级，不提供额外规则。',
+  '初始职业之一，参与聚落生产与物资制作；无职业等级，不提供额外规则。',
+  '初始职业之一，专注记录历史与知识；无职业等级，不提供额外规则。',
+] as const;
+const M5_CHARACTER_NAMES = [
+  '凌风', '苏晴', '顾寒', '林霜', '沈墨', '白羽', '江澜', '叶辰', '陆沉', '秦岚',
+  '萧然', '程雪', '唐烈', '韩月', '宋川', '方澈', '何夕', '李云', '周衡', '吴穹',
+  '郑嵩', '王砚', '冯溪', '陈锋', '褚炎', '卫青', '蒋岳', '沈岚', '韩松', '杨槐',
+  '朱槿', '秦川', '尤溪', '许宁', '何墨', '吕川', '施远', '张岚', '孔明', '曹雪',
+  '严霜', '华羽', '金辰', '魏然', '陶月', '姜澈', '戚风', '谢晴', '邹沉', '喻寒',
+  '柏舟', '水镜', '窦岩', '章野', '云舒', '苏木', '潘岳', '葛泉', '奚远', '范青',
+  '彭泽', '郎星', '鲁明', '韦雪', '昌年', '马遥',
+] as const;
+const HOLDER_CHARACTER_NAMES = [
+  '第1席位持有者', '第2席位持有者', '第3席位持有者',
+  '第4席位持有者', '第5席位持有者', '第6席位持有者',
+] as const;
+
 const clanLabels: Readonly<Record<string, string>> = {
   'shinobi-m3:clan-s1-s3': '第一忍者集团',
   'shinobi-m3:clan-s4-s6': '第二忍者集团',
+  ...Object.fromEntries(M5_CLAN_NAMES.map((name, index) => [`shinobi-m5:clan-${index + 1}`, name])),
 };
 
 export function localizeResourceId(id: string): string {
-  return resourceLabels[id] ?? id;
+  return ownLabel(resourceLabels, id) ?? id;
 }
 
 export function localizeSettlementId(id: string): string {
-  return settlementLabels[id] ?? id;
+  return ownLabel(settlementLabels, id) ?? id;
 }
 
 export function localizeOfficeId(id: string): string {
-  return officeLabels[id] ?? id;
+  return ownLabel(officeLabels, id) ?? id;
 }
 
 export function localizeClanId(id: string): string {
-  return clanLabels[id] ?? id;
+  return ownLabel(clanLabels, id) ?? id;
+}
+
+const bloodlineLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_BLOODLINE_NAMES.map((name, index) => [`shinobi-m5:bloodline-${index + 1}`, name]),
+);
+const techniqueLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_TECHNIQUE_NAMES.map((name, index) =>
+    [`shinobi-m5:technique-${String(index + 1).padStart(2, '0')}`, name]),
+);
+const professionLabels: Readonly<Record<string, string>> = Object.fromEntries(
+  M5_PROFESSION_NAMES.map((name, index) => [`shinobi-m5:profession-${index + 1}`, name]),
+);
+
+export function localizeBloodlineId(id: string): string {
+  return ownLabel(bloodlineLabels, id) ?? id;
+}
+
+export function localizeTechniqueId(id: string): string {
+  return ownLabel(techniqueLabels, id) ?? id;
+}
+
+export function localizeProfessionId(id: string): string {
+  return ownLabel(professionLabels, id) ?? id;
+}
+
+const contentKeyLabels: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(HOLDER_CHARACTER_NAMES.map((name, index) => [`character.holder.s${index + 1}`, name])),
+  ...Object.fromEntries(M5_CHARACTER_NAMES.map((name, index) =>
+    [`character.m5.${String(index + 1).padStart(2, '0')}`, name])),
+  ...Object.fromEntries(M5_CLAN_NAMES.map((name, index) => [`clan.m5.${index + 1}`, name])),
+  ...Object.fromEntries(M5_BLOODLINE_NAMES.flatMap((name, index) => [
+    [`bloodline.m5.${index + 1}`, name],
+    [`bloodline.m5.${index + 1}.desc`, M5_BLOODLINE_DESCRIPTIONS[index]!],
+  ])),
+  ...Object.fromEntries(M5_TECHNIQUE_NAMES.map((name, index) =>
+    [`technique.m5.${String(index + 1).padStart(2, '0')}`, name])),
+  ...Object.fromEntries(M5_PROFESSION_NAMES.flatMap((name, index) => [
+    [`profession.m5.${index + 1}`, name],
+    [`profession.m5.${index + 1}.desc`, M5_PROFESSION_DESCRIPTIONS[index]!],
+  ])),
+};
+
+export function localizeContentKey(key: string): string {
+  return ownLabel(contentKeyLabels, key) ?? key;
+}
+
+const skillLabels: Readonly<Record<string, string>> = {
+  ninjutsu: '忍术',
+  taijutsu: '体术',
+  genjutsu: '幻术',
+};
+
+export function localizeSkillId(id: string): string {
+  return ownLabel(skillLabels, id) ?? id;
 }
 
 const characterTemplateLabels: Readonly<Record<string, string>> = {
   'shinobi-m1:character-sakura': '樱',
   'shinobi-m1:character-ren': '莲',
   'shinobi-m1:character-taro': '太郎',
-  'shinobi-m3:character-holder-s1': '第1席位持有者',
-  'shinobi-m3:character-holder-s2': '第2席位持有者',
-  'shinobi-m3:character-holder-s3': '第3席位持有者',
-  'shinobi-m3:character-holder-s4': '第4席位持有者',
-  'shinobi-m3:character-holder-s5': '第5席位持有者',
-  'shinobi-m3:character-holder-s6': '第6席位持有者',
+  ...Object.fromEntries(HOLDER_CHARACTER_NAMES.map((name, index) =>
+    [`shinobi-m3:character-holder-s${index + 1}`, name])),
+  ...Object.fromEntries(M5_CHARACTER_NAMES.map((name, index) =>
+    [`shinobi-m5:character-${String(index + 1).padStart(2, '0')}`, name])),
 };
 
 export function localizeProvinceId(id: string): string {
-  return provinceLabels[id] ?? '未知省份';
+  return ownLabel(provinceLabels, id) ?? '未知省份';
 }
 
 export function localizeCharacterLabel(characterId: string, templateId: string): string {
-  return `${characterTemplateLabels[templateId] ?? '角色'} · ${characterId.slice(-6)}`;
+  return `${ownLabel(characterTemplateLabels, templateId) ?? '角色'} · ${characterId.slice(-6)}`;
 }
 
 export function localizeEventType(type: string): string {
-  return eventTypeLabels[type] ?? type;
+  return ownLabel(eventTypeLabels, type) ?? type;
+}
+
+const injuryAreaLabels: Readonly<Record<InjuryArea, string>> = {
+  head: '头部',
+  torso: '躯干',
+  arm: '手臂',
+  leg: '腿部',
+};
+
+export function localizeInjuryArea(area: string): string {
+  return ownLabel(injuryAreaLabels, area) ?? '未知部位';
 }
 
 export function localizeInjury(area: InjuryArea, level: number, remainingMonths: number): string {
-  const labels: Readonly<Record<InjuryArea, string>> = { head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' };
-  return `${labels[area]} ${level}级（剩余${remainingMonths}个月）`;
+  return `${localizeInjuryArea(area)} ${level}级（剩余${remainingMonths}个月）`;
 }
 
 const exact: Readonly<Record<string, string>> = {
@@ -627,7 +738,7 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
   [/^M3 world (.+) opened\.$/, '已打开 M3 世界 $1。'],
   [/^Opening M[34]…$/, '正在打开世界…'],
   [/^M([34]) is unavailable: (.+)$/, 'M$1 暂不可用：$2'],
-  [/^world_(.+) · month (\d+) · revision (\d+)$/, 'world_$1 · 第 $2 月 · 修订 $3'],
+  [/^world_(.+) · month (\d+) · revision (\d+)$/, '世界存档 · 第 $2 月 · 修订 $3'],
   [/^#(\d+) · M(\d+) · (.+)$/, '事件 #$1 · 第 $2 月 · $3'],
   [/^#(\d+) · month (\d+) · (.+)$/, '事件 #$1 · 第 $2 月 · $3'],
   [/^Seed is required/, '创建世界需要填写种子。'],
@@ -635,7 +746,7 @@ const dynamic: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 export function localizeUiText(text: string): string {
-  const match = exact[text];
+  const match = ownLabel(exact, text);
   if (match) return match;
   const noOpponent = /^Unavailable: no second living, unoccupied character is in (.+)\.$/.exec(text);
   if (noOpponent) return `暂不可用：所在省份没有第二名在世且空闲的角色：${noOpponent[1]}。`;
@@ -666,4 +777,504 @@ export function localizeUiDom(root: HTMLElement): void {
       if (value) element.setAttribute(attribute, localizeUiText(value));
     }
   }
+}
+
+/** Every visible M5 presentation string is addressed by one of these keys. */
+export const M5_UI_TEXT = {
+  'm5.entry.heading': 'M5 公开试玩',
+  'm5.entry.seedLabel': '种子',
+  'm5.entry.professionLabel': '初始职业',
+  'm5.entry.professionDefault': '无（默认）',
+  'm5.entry.worldLabel': 'M5 世界 ID',
+  'm5.entry.sourceLabel': 'M4/M3 来源世界 ID',
+  'm5.entry.create': '创建 M5 世界',
+  'm5.entry.open': '打开 M5 世界',
+  'm5.entry.migrate': '迁移已存储的 M4/M3 世界',
+  'm5.entry.initialStatus': 'M5 为可选模式。可创建世界、打开已有存档，或迁移已存储的 M4/M3 世界。',
+  'm5.entry.opening': '正在打开 M5…',
+  'm5.entry.unavailable': 'M5 暂不可用：{message}',
+  'm5.entry.needWorldId': '请输入已保存的 M5 世界 ID',
+  'm5.entry.needSourceId': '请输入已存储的 M4/M3 来源世界 ID',
+  'm5.title': '忍者编年史 M5',
+  'm5.subtitle': 'M5 玩家循环、家族领导权、沙盒设置与响应式界面',
+  'm5.text.listSeparator': '、',
+  'm5.world.heading': 'M5 世界控制',
+  'm5.world.worldId': '世界 ID',
+  'm5.world.worldIdValue': 'M5 世界存档',
+  'm5.world.seed': '种子',
+  'm5.world.revision': '修订版',
+  'm5.world.month': '月份',
+  'm5.world.calendar': '历法',
+  'm5.world.monthIndexValue': '第 {monthIndex} 月',
+  'm5.world.yearMonth': '第 {year} 年，第 {month} 月',
+  'm5.world.controlled': '受控角色',
+  'm5.world.observer': '观察者模式（无受控角色）',
+  'm5.world.origin': '来源',
+  'm5.world.originNew': '新建世界',
+  'm5.world.originMigrated': '迁移世界',
+  'm5.world.engineVersion': '引擎版本',
+  'm5.world.schemaVersion': '架构版本',
+  'm5.world.contentHash': '内容哈希',
+  'm5.world.save': '保存',
+  'm5.world.export': '导出存档',
+  'm5.world.import': '导入存档',
+  'm5.world.back': '返回主菜单',
+  'm5.world.storedHeading': '已保存的 M5 世界',
+  'm5.world.noStored': '尚无已保存的 M5 世界。',
+  'm5.world.load': '打开',
+  'm5.world.storedEntry': '世界存档 · 修订版 {revision}',
+  'm5.world.compatibilityCorrupt': '（已损坏）',
+  'm5.world.compatibilityCurrent': '（当前版本）',
+  'm5.world.importFileLabel': '选择 M5 存档文件',
+  'm5.content.heading': '世界内容',
+  'm5.content.namedNpcs': '在世具名角色',
+  'm5.content.clans': '家族',
+  'm5.content.settlements': '定居点',
+  'm5.content.bloodlines': '血脉',
+  'm5.content.techniques': '技术',
+  'm5.content.professions': '初始职业',
+  'm5.content.countValue': '{label}：{value}',
+  'm5.status.prefixGood': '成功：',
+  'm5.status.prefixBad': '失败：',
+  'm5.status.prefixWarn': '提示：',
+  'm5.status.ready': 'M5 世界已就绪。',
+  'm5.status.loading': '正在加载 M5 世界…',
+  'm5.status.loadingFailed': '加载世界失败：{message}',
+  'm5.status.worldOpened': '已打开世界，修订版 {revision}。',
+  'm5.status.saving': '正在保存…',
+  'm5.status.saved': '已保存修订版 {revision}。',
+  'm5.status.savedCheckpoint': '已保存修订版 {revision}，并保留上一版本检查点。',
+  'm5.status.exporting': '正在导出存档…',
+  'm5.status.exported': '已导出存档（{bytes} 字节）。',
+  'm5.status.importing': '正在导入存档…',
+  'm5.status.imported': '已导入世界，修订版 {revision}。',
+  'm5.status.migrated': '已将来源世界迁移为当前世界。',
+  'm5.status.noFile': '尚未选择存档文件。',
+  'm5.status.advanceStarted': '正在推进 {months} 个月…',
+  'm5.status.advanceProgress': '进度：{completed}/{total} 个月（修订版 {revision}，第 {monthIndex} 月）',
+  'm5.status.advanceIdle': '尚未开始推进。',
+  'm5.status.advanceDone': '已推进 {months} 个月。',
+  'm5.status.advanceCancelled': '已取消：完成 {total} 个月中的 {completed} 个月。',
+  'm5.status.advancePaused': '已暂停（{reason}）：已完成 {completed}/{total} 个月。',
+  'm5.status.advanceCancelRequested': '正在请求取消推进…',
+  'm5.status.advanceResumed': '已继续推进并完成剩余 {months} 个月。',
+  'm5.status.trainStarted': '已开始训练：{skill}。',
+  'm5.status.travelStarted': '已开始前往 {province} 的旅行。',
+  'm5.status.avoided': '已避免与 {opponent} 的冲突。',
+  'm5.status.teachingStarted': '已开始教学：{teacher} 教授 {learner}（{skill}）。',
+  'm5.status.contractAccepted': '已接受契约：{objective}。',
+  'm5.status.combatCommitted': '已提交战斗结算（{events} 条事件）。',
+  'm5.status.combatPaused': '战斗结算已提交，但暂停原因：{reason}。',
+  'm5.status.sandboxChanged': '沙盒设置已更新：{before} → {after}。',
+  'm5.status.commandRejected': '操作被拒绝：{reason}',
+  'm5.status.commandDuplicate': '重复命令已返回既有结果。',
+  'm5.status.advanceRejected': '推进被拒绝：{reason}',
+  'm5.status.loadWorldFailed': '打开已保存世界失败：{message}',
+  'm5.status.importFailed': '导入存档失败：{message}',
+  'm5.status.exportFailed': '导出存档失败：{message}',
+  'm5.status.saveFailed': '保存失败：{message}',
+  'm5.status.actionFailed': '操作失败：{message}',
+  'm5.map.heading': '省份概览',
+  'm5.map.count': '{province}：{living} 名在世角色',
+  'm5.map.controlledHere': '（受控角色所在省份）',
+  'm5.advance.heading': '时间推进',
+  'm5.advance.monthsLabel': '推进月数',
+  'm5.advance.monthsOption': '{months} 个月',
+  'm5.advance.start': '推进',
+  'm5.advance.cancel': '取消推进',
+  'm5.advance.resume': '继续推进',
+  'm5.advance.resumeWithHeir': '以新受控角色继续推进',
+  'm5.advance.cancelHint': '推进可在已提交月份边界取消。',
+  'm5.advance.policyHint': '推进采用重要事件中断策略；受控角色或焦点角色死亡时会暂停。',
+  'm5.advance.pauseHeading': '暂停与取消状态',
+  'm5.advance.pauseControlledDied': '受控角色死亡',
+  'm5.advance.pauseFocusedDied': '焦点角色死亡',
+  'm5.advance.pauseCancelled': '推进已取消',
+  'm5.advance.pauseLine': '{reason}：已完成 {completed}/{total} 个月。',
+  'm5.advance.noPause': '当前没有暂停或取消的推进。',
+  'm5.lock.stateOwned': '可写：当前标签页拥有当前世界。',
+  'm5.lock.stateLocked': '只读：另一个标签页正在使用当前世界。',
+  'm5.lock.stateUnavailable': '只读：此浏览器不支持世界锁定。',
+  'm5.lock.statePending': '正在确认当前世界的写入锁…',
+  'm5.lock.reasonLocked': '另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。',
+  'm5.lock.reasonUnavailable': '此浏览器不支持世界锁定，因此此标签页为只读：为避免多个标签页同时写入同一世界，写入、推进、保存、导入和玩家命令均已禁用。',
+  'm5.lock.reasonPending': '正在确认当前世界的写入权，确认前写入、推进、保存、导入和玩家命令已禁用。',
+  'm5.reason.actorUnavailable': '受控角色不在世或不存在，无法执行此操作。',
+  'm5.reason.infant': '婴儿（未满 1 岁）不可行动，请先推进时间使其成长。',
+  'm5.reason.actorBusy': '受控角色正在进行其他活动。',
+  'm5.reason.noSkills': '受控角色没有可训练的技能。',
+  'm5.reason.destinationMissing': '请选择目的地省份。',
+  'm5.reason.skillMissing': '请选择技能。',
+  'm5.reason.alreadyAtDestination': '受控角色已在该省份，请选择其他目的地。',
+  'm5.reason.noOpponents': '所在省份没有其他在世角色可避免冲突。',
+  'm5.reason.noFightPartner': '所在省份没有第二名在世且空闲的角色，无法开始战斗。',
+  'm5.reason.combatAfterFirstMonth': '第1月尚未结束，请先推进至少1个月再开始战斗。',
+  'm5.reason.noArena': '当前省份没有可用的战斗场地。',
+  'm5.reason.noTeachPartner': '所在省份没有其他在世且空闲的角色可供教学。',
+  'm5.reason.teachLoading': '正在读取所选角色信息…',
+  'm5.reason.teachPartnerBusy': '所选角色正在进行其他活动。',
+  'm5.reason.teacherBelowThreshold': '教师技能熟练度不足（需要至少 {threshold} 点）。',
+  'm5.reason.teacherSkillMissing': '教师未登记该技能。',
+  'm5.reason.learnerSkillMissing': '学员未登记该技能。',
+  'm5.reason.learnerGoalMissing': '学员没有该技能的训练目标。',
+  'm5.reason.noContract': '当前没有可接受的契约。',
+  'm5.reason.noContractSelected': '请选择要接受的契约。',
+  'm5.reason.contractNotOpen': '该契约已被接取或已结束。',
+  'm5.reason.teamsInvalid': '请选择 1 至 {max} 名友方和 1 至 {max} 名敌方角色；双方不能重复。',
+  'm5.reason.sparringCapture': '切磋模式不能以俘获为目标。',
+  'm5.reason.missingTarget': '请从已选队伍中指定目标角色。',
+  'm5.reason.busyAdvancing': '正在推进时间，请等待完成或取消。',
+  'm5.reason.noPausedAdvance': '没有可继续的推进。',
+  'm5.reason.resumeNoActor': '当前没有在世受控角色，无法继续推进。',
+  'm5.reason.cancelNotRunning': '当前没有正在进行的推进。',
+  'm5.reason.sandboxRange': '请输入 {min} 至 {max} 之间的整数。',
+  'm5.reason.sandboxUnchanged': '与当前值相同，无需更改。',
+  'm5.reason.sandboxActor': '受控角色不在世，无法修改沙盒设置。',
+  'm5.reason.busy': '正在处理其他操作，请稍候。',
+  'm5.reason.refreshing': '正在刷新世界数据，请稍候。',
+  'm5.character.heading': '角色信息',
+  'm5.character.loading': '正在加载角色信息…',
+  'm5.character.name': '姓名',
+  'm5.character.nameDisambiguated': '{name}（{code}）',
+  'm5.character.birthMonth': '出生月份',
+  'm5.character.age': '年龄',
+  'm5.character.ageValue': '{years} 岁 {months} 个月',
+  'm5.character.profession': '职业',
+  'm5.character.bloodline': '血脉',
+  'm5.character.clan': '所属家族',
+  'm5.character.clanLeader': '家族首领',
+  'm5.character.location': '所在省份',
+  'm5.character.offices': '职位',
+  'm5.character.controlStatus': '控制状态',
+  'm5.character.controlControlled': '受控角色',
+  'm5.character.controlObserver': '观察者视角',
+  'm5.character.statusLiving': '在世',
+  'm5.character.statusDeceased': '已故',
+  'm5.character.deathMonth': '死亡月份',
+  'm5.character.deathCause': '死亡原因',
+  'm5.character.causeAge': '年迈',
+  'm5.character.causeCombat': '战斗',
+  'm5.character.vitality': '生命值',
+  'm5.character.energy': '精力',
+  'm5.character.injuries': '伤势',
+  'm5.character.noInjuries': '无伤势',
+  'm5.character.captivity': '俘虏状态',
+  'm5.character.noCaptivity': '未被俘',
+  'm5.character.captiveOf': '被 {captor} 俘获（第 {month} 月）',
+  'm5.character.none': '无',
+  'm5.character.unknown': '未知',
+  'm5.character.skills': '技能',
+  'm5.character.skillValue': '{skill}：{xp} 点',
+  'm5.character.noSkills': '暂无技能记录。',
+  'm5.character.techniques': '技术与掌握',
+  'm5.character.techniqueValue': '{technique}（{skill}）：掌握 {xp}',
+  'm5.character.activity': '当前活动',
+  'm5.character.activityIdle': '空闲',
+  'm5.character.activityTrain': '训练 {target}',
+  'm5.character.activityTravel': '旅行前往 {destination}',
+  'm5.character.activityTeach': '教学（教师：{teacher}，学员：{learner}，技能：{skill}）',
+  'm5.character.activityProgress': '剩余 {remaining}/{duration} 个月，进度 {progress}',
+  'm5.character.activityRoute': '路线：共 {legs} 段；预计抵达：第 {arrivalMonth} 月（{destination}）',
+  'm5.character.goals': '目标',
+  'm5.character.noGoals': '暂无目标记录。',
+  'm5.character.goalImprove': '提升技能 {skill}（进度 {progress}/{target}）',
+  'm5.character.goalReachLocation': '前往 {province}（进度 {progress}）',
+  'm5.character.goalReachProvince': '契约：前往 {province}',
+  'm5.character.goalStatusOpen': '进行中',
+  'm5.character.goalStatusCompleted': '已完成',
+  'm5.character.goalStatusCancelled': '已取消',
+  'm5.character.goalLine': '{status} · {detail}',
+  'm5.character.relationships': '关系',
+  'm5.character.noRelationships': '暂无关系记录。',
+  'm5.character.relationshipLine': '与 {name}：信任 {trust} · 好感 {affection} · 畏惧 {fear} · 义务 {obligation} · 竞争 {rivalry}（第 {month} 月）',
+  'm5.character.mentorLinks': '师徒关系',
+  'm5.character.teacherOf': '教授：{names}',
+  'm5.character.learnerOf': '师从：{names}',
+  'm5.character.noMentorLinks': '暂无师徒关系。',
+  'm5.character.completedTeachings': '已完成教学',
+  'm5.character.taughtLine': '已教授：{names}',
+  'm5.character.learnedLine': '已学习：{names}',
+  'm5.character.noCompletedTeachings': '暂无已完成教学。',
+  'm5.character.succession': '继承与控制',
+  'm5.character.successionStatus': '继承资格：{status}',
+  'm5.character.leaderOf': '担任首领的家族：{clans}',
+  'm5.character.biologicalParents': '生物学父母：{names}',
+  'm5.character.socialParents': '社会父母：{names}',
+  'm5.character.children': '子女：{names}',
+  'm5.character.noChildren': '暂无可继承的子女。',
+  'm5.character.successors': '继承顺位：{successors}',
+  'm5.character.successorItem': '{index}. {name}（{tier}）',
+  'm5.character.successorItemPrimary': '{index}. {name}（{tier}，首选继承人）',
+  'm5.character.successorTierDescendant': '后代',
+  'm5.character.successorTierBlood': '血亲',
+  'm5.character.successorTierSocial': '社会子女',
+  'm5.character.successorTierDisciple': '弟子',
+  'm5.character.successorSeparator': '；',
+  'm5.character.noSuccessors': '暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。',
+  'm5.character.noClans': '无',
+  'm5.actions.heading': '玩家动作',
+  'm5.actions.trainHeading': '训练',
+  'm5.actions.skillLabel': '技能',
+  'm5.actions.trainButton': '开始训练',
+  'm5.actions.travelHeading': '旅行',
+  'm5.actions.travelLabel': '目的地省份',
+  'm5.actions.travelButton': '开始旅行',
+  'm5.actions.contractHeading': '任务契约',
+  'm5.actions.contractLabel': '可接受契约',
+  'm5.actions.acceptButton': '接受契约',
+  'm5.actions.contractLine': '{status} · {objective} · 奖励 {reward}',
+  'm5.actions.contractOption': '{objective}（{status}）',
+  'm5.actions.contractObjectiveReach': '前往 {province}',
+  'm5.actions.contractObjectiveDeliver': '向 {account} 交付 {resource} ×{quantity}',
+  'm5.actions.contractStatusOpen': '待接取',
+  'm5.actions.contractStatusAccepted': '已接取',
+  'm5.actions.contractStatusCompleted': '已完成',
+  'm5.actions.contractStatusFailed': '已失败',
+  'm5.actions.contractStatusCancelled': '已取消',
+  'm5.actions.contractReward': '{resource} ×{quantity}',
+  'm5.actions.noContracts': '当前没有可接受的契约。',
+  'm5.actions.fightHeading': '战斗',
+  'm5.actions.alliesLabel': '友方（必须包含受控角色）',
+  'm5.actions.opponentsLabel': '敌方',
+  'm5.actions.modeLabel': '模式',
+  'm5.actions.modeSparring': '切磋',
+  'm5.actions.modeHostile': '敌对',
+  'm5.actions.objectiveLabel': '目标',
+  'm5.actions.objectiveDefeat': '击败对手',
+  'm5.actions.objectiveEscape': '与队友一同逃脱',
+  'm5.actions.objectiveCapture': '俘获对手',
+  'm5.actions.objectiveProtect': '保护队友',
+  'm5.actions.targetLabel': '目标角色',
+  'm5.actions.conditionLabel': '首条指令条件',
+  'm5.actions.conditionAlways': '始终',
+  'm5.actions.conditionEnergy': '精力低于阈值',
+  'm5.actions.conditionVitality': '生命值低于阈值',
+  'm5.actions.conditionAllyIncapacitated': '队友失能',
+  'm5.actions.conditionTargetExposed': '目标破绽暴露',
+  'm5.actions.conditionExitOpen': '出口开放',
+  'm5.actions.thresholdLabel': '阈值（基点）',
+  'm5.actions.actionLabel': '首条指令动作',
+  'm5.actions.actionAdvance': '接近',
+  'm5.actions.actionAssist': '协助',
+  'm5.actions.actionFeint': '佯攻',
+  'm5.actions.actionFinish': '终结',
+  'm5.actions.actionGuard': '防御',
+  'm5.actions.actionRestrain': '制服',
+  'm5.actions.actionRetreat': '撤退',
+  'm5.actions.actionStrike': '攻击',
+  'm5.actions.fightHint': '勾选复选框选择每方战士，每方最多三名；受控角色始终作为友方参战，最后一条指令固定为防御。',
+  'm5.actions.fightButton': '开始战斗',
+  'm5.actions.avoidHeading': '避免冲突',
+  'm5.actions.avoidHint': '同省份的其他在世角色可逐一选择避免冲突。',
+  'm5.actions.avoidButton': '避免冲突',
+  'm5.actions.avoidLine': '{name}（{status}）',
+  'm5.actions.avoidNone': '所在省份没有其他在世角色可避免冲突。',
+  'm5.actions.teachHeading': '教学',
+  'm5.actions.teachModeLabel': '教学方式',
+  'm5.actions.teachAsTeacher': '作为教师',
+  'm5.actions.teachAsLearner': '作为学员',
+  'm5.actions.teachOtherLabel': '教学对象',
+  'm5.actions.teachSkillLabel': '教学技能',
+  'm5.actions.teachButton': '开始教学',
+  'm5.actions.teachHintTeacher': '作为教师时，需选择同省份、空闲、具备训练目标且已登记技能的学员。',
+  'm5.actions.teachHintLearner': '作为学员时，需选择同省份、空闲且技能熟练度达到门槛的教师。',
+  'm5.actions.otherOption': '{name}（{status}）',
+  'm5.clan.heading': '家族与领导权',
+  'm5.clan.leader': '当前首领：{leader}',
+  'm5.clan.leaderVacant': '当前首领：空缺',
+  'm5.clan.membersCount': '成员：{active} 名活跃，{living} 名在世',
+  'm5.clan.memberLine': '{name}（{status}）{leader}{offices}',
+  'm5.clan.memberLeader': ' · 首领',
+  'm5.clan.memberOffice': ' · 职位：{offices}',
+  'm5.clan.noMembers': '暂无成员。',
+  'm5.clan.leadershipHeading': '领导权变更历史',
+  'm5.clan.noLeadershipHistory': '尚无领导权变更记录。',
+  'm5.clan.leadershipLine': '第 {month} 月 · {clan}：{previous} → {leader}（{reason}）',
+  'm5.clan.reasonSuccession': '继任',
+  'm5.clan.reasonVacancy': '空缺',
+  'm5.clan.leaderUnknown': '未知角色',
+  'm5.sandbox.heading': '沙盒设置',
+  'm5.sandbox.standard': '标准默认值：10,000 基点（100%）',
+  'm5.sandbox.current': '当前寿命倍率：{value} 基点',
+  'm5.sandbox.standardTag': '（标准）',
+  'm5.sandbox.nonStandardTag': '（非标准：已改动寿命缩放，标准规则未被改写）',
+  'm5.sandbox.nonStandardReason': '非标准原因：控制器通过沙盒设置命令调整了寿命阈值缩放，标准规则未被改写。',
+  'm5.sandbox.inputLabel': '新的寿命倍率（基点，1,000–10,000）',
+  'm5.sandbox.apply': '应用沙盒设置',
+  'm5.sandbox.lastChangeHeading': '最近变更记录',
+  'm5.sandbox.noChange': '尚无沙盒设置变更记录。',
+  'm5.sandbox.changeLine': '第 {month} 月 · {actor}：{before} → {after}',
+  'm5.sandbox.changeReason': '记录原因：非标准寿命缩放设置变更。',
+  'm5.events.heading': '事件动态',
+  'm5.events.empty': '尚无相关事件。',
+  'm5.events.line': '#{sequence} · 第 {month} 月 · {type}',
+  'm5.events.lineWithDetail': '#{sequence} · 第 {month} 月 · {type} · {detail}',
+  'm5.events.typeWorldCreated': '世界创建',
+  'm5.events.detailDied': '{name} 去世（{cause}）',
+  'm5.events.detailClanLeader': '{clan} 首领变更：{previous} → {leader}（{reason}）',
+  'm5.events.detailSandbox': '沙盒设置：{before} → {after}（{actor}）',
+  'm5.events.detailTraining': '{name} 开始训练 {skill}',
+  'm5.events.detailTravel': '{name} 开始前往 {province} 的旅行',
+  'm5.events.detailAvoided': '{name} 避免了与 {opponent} 的冲突（{province}）',
+  'm5.events.detailContract': '契约记录',
+  'm5.events.detailControlledChanged': '控制角色变更：{previous} → {next}',
+  'm5.events.detailCombat': '战斗结果：{outcome}',
+  'm5.events.detailRelationship': '关系变化：{from} → {to}',
+  'm5.events.detailArrived': '{name} 抵达 {province}',
+  'm5.events.detailBorn': '{name} 出生',
+  'm5.events.detailMigration': '来源世界已迁移',
+  'm5.events.detailInjury': '{name} 受伤（{area}）',
+  'm5.error.INVALID_REQUEST': '请求无效',
+  'm5.error.INVALID_QUERY': '查询无效',
+  'm5.error.NO_WORLD': '尚未打开世界',
+  'm5.error.NOT_FOUND': '找不到对象',
+  'm5.error.CORRUPT': '存档已损坏',
+  'm5.error.STALE_HEAD': '存档头与实际状态不一致',
+  'm5.error.SAVE_CONFLICT': '保存冲突',
+  'm5.error.MIGRATION_CONFLICT': '迁移冲突',
+  'm5.error.EXPORT_TOO_LARGE': '存档超过导出大小上限',
+  'm5.error.IMPORT_TOO_LARGE': '导入文件超过大小上限',
+  'm5.error.IMPORT_INVALID_JSON': '导入文件不是有效 JSON',
+  'm5.error.IMPORT_INVALID_FORMAT': '导入文件格式无法识别',
+  'm5.error.IMPORT_INVALID_STATE': '导入文件状态校验失败',
+  'm5.error.IMPORT_INCOMPATIBLE': '导入文件版本不兼容',
+  'm5.error.IMPORT_CHECKSUM_MISMATCH': '导入文件校验和不匹配',
+  'm5.error.ARCHIVE_ERROR': '归档错误',
+  'm5.error.ENGINE_ERROR': '引擎错误',
+  'm5.error.WORKER_FAILED': 'M5 工作线程失败',
+  'm5.error.CLIENT_CLOSED': 'M5 客户端已关闭',
+  'm5.error.PROTOCOL_ERROR': 'M5 通信协议错误',
+  'm5.error.generic': '操作失败',
+  'm5.history.heading': '历史视图（客观档案）',
+  'm5.history.open': '打开历史视图',
+  'm5.history.refresh': '刷新历史视图',
+  'm5.history.objectiveNotice': '此处显示客观历史：数据来自经过验证的完整档案，而非滚动事件窗口。感知历史与角色信念历史未在 M5 中实现，本界面不会伪造这些内容。',
+  'm5.history.unloaded': '历史视图尚未打开。选择“打开历史视图”以读取完整档案。',
+  'm5.history.metaUnavailable': '尚未加载档案头信息。',
+  'm5.history.loading': '正在从完整档案加载历史…',
+  'm5.history.loaded': '已从完整档案加载 {matched} 条匹配事件（档案共 {total} 条）。',
+  'm5.history.failed': '加载历史失败：{message}',
+  'm5.history.bioIdle': '选择角色后可查看其人物传记。',
+  'm5.history.bioLoading': '正在加载人物传记…',
+  'm5.history.bioLoaded': '已加载 {name} 的人物传记（档案事件 {count} 条）。',
+  'm5.history.bioFailed': '加载人物传记失败：{message}',
+  'm5.history.bioNotFound': '找不到该角色的档案记录。',
+  'm5.history.archiveMeta': '档案保留：共 {total} 条 · 起点序号 #{floor} · 末尾序号 #{head} · 滚动窗口 {rolling} 条 · 不可用 {unavailable} 条',
+  'm5.history.archiveIncomplete': '历史不完整：旧版档案中有 {count} 条早期事件不可用，当前视图仅覆盖已保留的完整档案。',
+  'm5.history.archiveComplete': '已保留的完整档案覆盖全部可用历史，没有标记为不可用的旧版事件。',
+  'm5.history.stale': '档案数据来自修订版 {archiveRevision}，当前世界为修订版 {worldRevision}；刷新历史视图可更新。',
+  'm5.history.filtersHeading': '档案筛选',
+  'm5.history.typeLabel': '事件类型',
+  'm5.history.allTypes': '全部事件类型',
+  'm5.history.characterLabel': '参与角色',
+  'm5.history.allCharacters': '全部角色',
+  'm5.history.monthFromLabel': '起始月份（含）',
+  'm5.history.monthToLabel': '结束月份（含）',
+  'm5.history.applyFilters': '筛选事件',
+  'm5.history.resetFilters': '重置筛选',
+  'm5.history.filterInvalidMonth': '月份必须是大于等于 0 的整数。',
+  'm5.history.filterRangeInvalid': '起始月份不能晚于结束月份。',
+  'm5.history.tableLabel': '档案事件表（聚焦后可使用左右方向键横向滚动）',
+  'm5.history.colSequence': '序号',
+  'm5.history.colMonth': '月份',
+  'm5.history.colEvent': '客观事件与详情',
+  'm5.history.colParticipants': '参与角色（可打开传记）',
+  'm5.history.eventCell': '{type} · {detail}',
+  'm5.history.eventCellPlain': '{type}',
+  'm5.history.noEvents': '没有符合条件的档案事件。',
+  'm5.history.participantsNone': '无参与角色',
+  'm5.history.participantButtonLabel': '查看 {name} 的人物传记',
+  'm5.history.pagination': '第 {page} / {pages} 页 · 匹配 {matched} 条（档案共 {total} 条）',
+  'm5.history.newer': '上一页（更新）',
+  'm5.history.older': '下一页（更旧）',
+  'm5.history.bioHeading': '人物传记',
+  'm5.history.bioSelectLabel': '选择角色',
+  'm5.history.bioOpen': '查看人物传记',
+  'm5.history.bioName': '人物：{name}',
+  'm5.history.bioStatus': '状态：{status}',
+  'm5.history.bioBirth': '出生月份：{month}',
+  'm5.history.bioDeath': '死亡月份：{month}',
+  'm5.history.bioDeathCause': '死亡原因：{cause}',
+  'm5.history.bioArchiveHeading': '档案来源与计数核对',
+  'm5.history.bioArchiveLine': '人物档案事件 {events} 条（完整档案共 {complete} 条，滚动窗口 {rolling} 条，滚动窗口之外 {outside} 条）',
+  'm5.history.bioSequenceLine': '最早序号 #{first} · 最近序号 #{last} · 档案起点 #{floor} · 档案末尾 #{head}',
+  'm5.history.bioReconcileLine': '分类计数核对：{classified} 条分类 + {other} 条其他 = {sum} 条，与档案事件计数 {events} 条一致。',
+  'm5.history.bioReconcileMismatch': '分类计数合计 {sum} 条与档案事件计数 {events} 条不一致，请重新加载档案。',
+  'm5.history.bioParentageHeading': '出生与亲属',
+  'm5.history.bioParentageLine': '生物学父母：{bio} · 社会父母：{social}（确立月份：{month}）',
+  'm5.history.bioNoParentage': '没有登记的父母记录。',
+  'm5.history.bioChildrenLine': '子女：{names}',
+  'm5.history.bioRelationshipsHeading': '关系',
+  'm5.history.bioRelationshipsArchiveCount': '档案中关系变化事件：{count} 条',
+  'm5.history.bioRelationshipsNone': '当前没有关系记录。',
+  'm5.history.bioRelationshipLine': '与 {name}：信任 {trust} · 好感 {affection} · 畏惧 {fear} · 义务 {obligation} · 竞争 {rivalry}（第 {month} 月更新）',
+  'm5.history.bioTrainingHeading': '训练与教学',
+  'm5.history.bioTrainingCounts': '档案计数：训练开始 {training} 条 · 教育开始 {eduStart} 条 · 教育进展 {eduProgress} 条 · 教育完成 {eduDone} 条 · 导师关系跳过 {mentorSkipped} 条',
+  'm5.history.bioTeacherOf': '教授对象：{names}',
+  'm5.history.bioLearnerOf': '师从：{names}',
+  'm5.history.bioTaught': '已完成教授：{names}',
+  'm5.history.bioLearned': '已完成学习：{names}',
+  'm5.history.bioNoTeaching': '没有师徒或已完成教学记录。',
+  'm5.history.bioContractsHeading': '契约',
+  'm5.history.bioContractCounts': '档案计数：契约创建 {created} 条 · 契约接受 {accepted} 条 · 契约完成 {completed} 条 · 契约失败 {failed} 条 · 契约取消 {cancelled} 条 · 契约结算 {settled} 条 · 契约交付进展 {progressed} 条',
+  'm5.history.bioNoContracts': '档案中没有契约记录。',
+  'm5.history.bioCombatHeading': '战斗与避免冲突',
+  'm5.history.bioCombatCounts': '档案计数：战斗开始 {started} 条 · 战斗结束 {resolved} 条 · 战斗受伤 {injuries} 条 · 俘虏形成 {captures} 条 · 避免冲突 {avoided} 条 · 其他战斗事件 {other} 条',
+  'm5.history.bioNoCombat': '档案中没有战斗或避免冲突记录。',
+  'm5.history.bioClanHeading': '家族归属与领导权变更',
+  'm5.history.bioClanLine': '当前家族：{clan} · 担任首领的家族：{leaderOf} · 家族首领变更事件 {leadership} 条',
+  'm5.history.bioNoClan': '当前没有家族归属记录。',
+  'm5.history.bioSuccessionHeading': '继承与控制历史',
+  'm5.history.bioSuccessionLine': '受控状态：{controlled} · 继承事件计数：角色诞生 {born} 条 · 角色死亡 {died} 条 · 受控角色变更 {control} 条 · 焦点变更 {focus} 条',
+  'm5.history.bioControlledYes': '当前为受控角色',
+  'm5.history.bioControlledNo': '当前不是受控角色',
+  'm5.history.bioRecentNote': '该分类最近档案事件（最多显示 {limit} 条）',
+  'm5.history.bioNoRecent': '该分类没有最近的档案事件。',
+} as const;
+
+export type M5UiTextKey = keyof typeof M5_UI_TEXT;
+export const M5_UI_TEXT_KEYS = Object.keys(M5_UI_TEXT) as readonly M5UiTextKey[];
+
+const M5_WORKER_ERROR_KEYS: Readonly<Record<M5WorkerErrorCode, M5UiTextKey>> = {
+  INVALID_REQUEST: 'm5.error.INVALID_REQUEST',
+  INVALID_QUERY: 'm5.error.INVALID_QUERY',
+  NO_WORLD: 'm5.error.NO_WORLD',
+  NOT_FOUND: 'm5.error.NOT_FOUND',
+  CORRUPT: 'm5.error.CORRUPT',
+  STALE_HEAD: 'm5.error.STALE_HEAD',
+  SAVE_CONFLICT: 'm5.error.SAVE_CONFLICT',
+  MIGRATION_CONFLICT: 'm5.error.MIGRATION_CONFLICT',
+  EXPORT_TOO_LARGE: 'm5.error.EXPORT_TOO_LARGE',
+  IMPORT_TOO_LARGE: 'm5.error.IMPORT_TOO_LARGE',
+  IMPORT_INVALID_JSON: 'm5.error.IMPORT_INVALID_JSON',
+  IMPORT_INVALID_FORMAT: 'm5.error.IMPORT_INVALID_FORMAT',
+  IMPORT_INVALID_STATE: 'm5.error.IMPORT_INVALID_STATE',
+  IMPORT_INCOMPATIBLE: 'm5.error.IMPORT_INCOMPATIBLE',
+  IMPORT_CHECKSUM_MISMATCH: 'm5.error.IMPORT_CHECKSUM_MISMATCH',
+  ARCHIVE_ERROR: 'm5.error.ARCHIVE_ERROR',
+  ENGINE_ERROR: 'm5.error.ENGINE_ERROR',
+  WORKER_FAILED: 'm5.error.WORKER_FAILED',
+  CLIENT_CLOSED: 'm5.error.CLIENT_CLOSED',
+  PROTOCOL_ERROR: 'm5.error.PROTOCOL_ERROR',
+};
+
+export function localizeM5Text(
+  key: M5UiTextKey,
+  params?: Readonly<Record<string, string | number>>,
+): string {
+  const template: string = ownLabel(M5_UI_TEXT, key) ?? key;
+  if (params === undefined) return template;
+  return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name: string) =>
+    Object.hasOwn(params, name) ? String(params[name]) : match);
+}
+
+export function describeM5Error(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { readonly code?: unknown }).code;
+    if (typeof code === 'string' && Object.hasOwn(M5_WORKER_ERROR_KEYS, code)) {
+      return `${localizeM5Text(M5_WORKER_ERROR_KEYS[code as M5WorkerErrorCode])}（${code}）`;
+    }
+  }
+  if (error instanceof Error && error.message.length > 0) return error.message;
+  return localizeM5Text('m5.error.generic');
 }

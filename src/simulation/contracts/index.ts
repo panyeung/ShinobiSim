@@ -234,6 +234,7 @@ export function createContract(input: {
   readonly monthIndex: number;
   readonly rewardResourceId: EconomyResourceId;
   readonly rewardQuantity: number;
+  readonly authorizationMode?: 'public' | 'monthly';
 }): ContractResult<{
   readonly contract: Contract;
   readonly economyOperation: Extract<EconomyOperation, { kind: 'escrow_deposit' }>;
@@ -257,7 +258,7 @@ export function createContract(input: {
     characters: input.state.characters,
     actingCharacterId: input.actingCharacterId,
     monthIndex: input.monthIndex,
-    mode: 'public',
+    mode: input.authorizationMode ?? 'public',
     requiredPermission: `contract.issue:${issuerAccount.settlementId}`,
   });
   if (!authority.ok) return authority;

@@ -1,0 +1,3395 @@
+[
+  {
+    "seed": "m5-campaign-1",
+    "worldId": "world_be595bbdd948",
+    "mode": "standard",
+    "sandbox": {
+      "standardValue": 10000,
+      "initial": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      }
+    },
+    "controlledChain": [
+      "character_3686696e884b",
+      "character_10d6b8ca7c47",
+      "character_194afb5c685c",
+      "character_35b81a32704d"
+    ],
+    "initialControlled": "第1席位持有者",
+    "finalState": {
+      "monthIndex": 1388,
+      "revision": 1418,
+      "stateHash": "sha256:411ef71f1e618c823f2092d17885812c095524638c3182784d99e8c1df81b249",
+      "livingCount": 1,
+      "totalCharacterRecords": 75,
+      "archiveEventCount": 94835,
+      "archiveBytes": 43787352,
+      "controlledCharacterId": "character_35b81a32704d",
+      "controlledCharacterName": "严霜",
+      "sandbox": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      },
+      "finalStateProblems": [],
+      "finalValidation": {
+        "ok": true
+      },
+      "clans": {
+        "monthIndex": 1388,
+        "clans": [
+          {
+            "clanId": "shinobi-m3:clan-s1-s3",
+            "name": "第一忍者集团",
+            "leaderCharacterId": "character_35b81a32704d",
+            "leaderName": "严霜",
+            "activeMemberCount": 21,
+            "livingActiveMemberCount": 1,
+            "livingMembers": [
+              {
+                "characterId": "character_35b81a32704d",
+                "name": "严霜"
+              }
+            ]
+          },
+          {
+            "clanId": "shinobi-m3:clan-s4-s6",
+            "name": "第二忍者集团",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-1",
+            "name": "青岚一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-2",
+            "name": "赤羽一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          }
+        ]
+      }
+    },
+    "runtime": {
+      "totalMonthsAdvanced": 1388,
+      "totalTickMs": 2934470,
+      "wallMs": 3221270
+    },
+    "generations": [
+      {
+        "generation": 1,
+        "characterId": "character_3686696e884b",
+        "name": "第1席位持有者",
+        "birthMonthIndex": -264,
+        "startMonth": 0,
+        "startRevision": 0,
+        "startHash": "sha256:85db77bf68f8ee863f49dab8bfd185e83fea72993dd50a1e7bef68f5d28858ff",
+        "deathMonth": 628,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 892,
+        "deathExercised": true,
+        "nextCharacterId": "character_10d6b8ca7c47",
+        "nextCharacterName": "凌风",
+        "nextAgeAtSuccession": 627,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g1-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 5,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 5,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g1-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 628,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 628,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 19,
+        "roundTripOk": true,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession acquisition/progression: generation 1 controlled character was created with selected starting profession shinobi-m5:profession-1 (M5-AC-10); no M5 command or UI assigns or changes a profession after creation (content-only metadata)",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-1-start",
+            "monthIndex": 0,
+            "revision": 0,
+            "stateHash": "sha256:85db77bf68f8ee863f49dab8bfd185e83fea72993dd50a1e7bef68f5d28858ff"
+          },
+          {
+            "label": "generation-1-end",
+            "monthIndex": 628,
+            "revision": 638,
+            "stateHash": "sha256:a89037e47520a084cc2701992aae9212ad9f0a0f169fa17243effaf06b49e823"
+          },
+          {
+            "label": "generation-1-after-training",
+            "monthIndex": 1,
+            "revision": 2,
+            "stateHash": "sha256:cb36f83463dc76462d3c925d720fca47016cbff136f0caf2774e00b43fba2420"
+          },
+          {
+            "label": "generation-1-after-teaching",
+            "monthIndex": 5,
+            "revision": 8,
+            "stateHash": "sha256:ada7e6b81057a37421ff301c05dd9ec44d01e2135e32a91dde968df9e3d909f8"
+          },
+          {
+            "label": "generation-1-after-combat",
+            "monthIndex": 5,
+            "revision": 10,
+            "stateHash": "sha256:9673494ec79ab4e20b3ddca0f36e8a31a7f24545f8a560ae8ed29a7121e27c50"
+          },
+          {
+            "label": "generation-1-after-contracts",
+            "monthIndex": 5,
+            "revision": 14,
+            "stateHash": "sha256:a053b55c0f2ae05cfeb14a56a01b182f888094801bdd82759ad8632352d63cb0"
+          },
+          {
+            "label": "generation-1-after-travel",
+            "monthIndex": 7,
+            "revision": 17,
+            "stateHash": "sha256:b1c74a54117285c642ef2a9b3079570dd97b339b1823e7b5ee3e1a5e37f4945b"
+          },
+          {
+            "label": "generation-1-succession",
+            "monthIndex": 628,
+            "revision": 638,
+            "stateHash": "sha256:a89037e47520a084cc2701992aae9212ad9f0a0f169fa17243effaf06b49e823"
+          }
+        ]
+      },
+      {
+        "generation": 2,
+        "characterId": "character_10d6b8ca7c47",
+        "name": "凌风",
+        "birthMonthIndex": 1,
+        "startMonth": 628,
+        "startRevision": 638,
+        "startHash": "sha256:a89037e47520a084cc2701992aae9212ad9f0a0f169fa17243effaf06b49e823",
+        "deathMonth": 872,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 871,
+        "deathExercised": true,
+        "nextCharacterId": "character_194afb5c685c",
+        "nextCharacterName": "何夕",
+        "nextAgeAtSuccession": 243,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g2-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 633,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 633,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g2-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 872,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 872,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 15,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 2 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-2-start",
+            "monthIndex": 628,
+            "revision": 638,
+            "stateHash": "sha256:a89037e47520a084cc2701992aae9212ad9f0a0f169fa17243effaf06b49e823"
+          },
+          {
+            "label": "generation-2-end",
+            "monthIndex": 872,
+            "revision": 892,
+            "stateHash": "sha256:00009171f721e6b75eab908f8d564b961ba19e5c2d4217d1abc914f8488c99fe"
+          },
+          {
+            "label": "generation-2-after-training",
+            "monthIndex": 629,
+            "revision": 640,
+            "stateHash": "sha256:d0d6a262706bf07e1f6f16254c515d2e78514d94f7d091daad4a4ef70f74e4be"
+          },
+          {
+            "label": "generation-2-after-teaching",
+            "monthIndex": 633,
+            "revision": 646,
+            "stateHash": "sha256:ac2c8c09e64b6cd78b2e351748d93995a4dbc02831fe81165a5a214e2e9b2943"
+          },
+          {
+            "label": "generation-2-after-combat",
+            "monthIndex": 633,
+            "revision": 648,
+            "stateHash": "sha256:a016b4beef40f7a729e44ac9fb6eaf075830be273f87119eab1b17908563a271"
+          },
+          {
+            "label": "generation-2-after-contracts",
+            "monthIndex": 633,
+            "revision": 652,
+            "stateHash": "sha256:84c40a66b1fa4b030c7bbfb36b14d45695c2105a3cf6827d5d791f15f48d193d"
+          },
+          {
+            "label": "generation-2-after-travel",
+            "monthIndex": 635,
+            "revision": 655,
+            "stateHash": "sha256:70ae5ad745578295bbd9cec28a77ed794248726235354da56db5443a50210267"
+          },
+          {
+            "label": "generation-2-succession",
+            "monthIndex": 872,
+            "revision": 892,
+            "stateHash": "sha256:00009171f721e6b75eab908f8d564b961ba19e5c2d4217d1abc914f8488c99fe"
+          }
+        ]
+      },
+      {
+        "generation": 3,
+        "characterId": "character_194afb5c685c",
+        "name": "何夕",
+        "birthMonthIndex": 629,
+        "startMonth": 872,
+        "startRevision": 892,
+        "startHash": "sha256:00009171f721e6b75eab908f8d564b961ba19e5c2d4217d1abc914f8488c99fe",
+        "deathMonth": 1388,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 759,
+        "deathExercised": true,
+        "nextCharacterId": "character_35b81a32704d",
+        "nextCharacterName": "严霜",
+        "nextAgeAtSuccession": 515,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_succeeded",
+        "combatRounds": 6,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g3-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 877,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 877,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g3-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 1388,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 1388,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 2,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 3 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-3-start",
+            "monthIndex": 872,
+            "revision": 892,
+            "stateHash": "sha256:00009171f721e6b75eab908f8d564b961ba19e5c2d4217d1abc914f8488c99fe"
+          },
+          {
+            "label": "generation-3-end",
+            "monthIndex": 1388,
+            "revision": 1418,
+            "stateHash": "sha256:411ef71f1e618c823f2092d17885812c095524638c3182784d99e8c1df81b249"
+          },
+          {
+            "label": "generation-3-after-training",
+            "monthIndex": 873,
+            "revision": 894,
+            "stateHash": "sha256:c49453687b5445bb3de41b5b705b8fde96f77b1321b54f1fa2b86a416ad5af3b"
+          },
+          {
+            "label": "generation-3-after-teaching",
+            "monthIndex": 877,
+            "revision": 900,
+            "stateHash": "sha256:9e795a5fc4a8d44c2d8a43922b669b7ddf9007b013d0145ec74f7c83ba129ac5"
+          },
+          {
+            "label": "generation-3-after-combat",
+            "monthIndex": 877,
+            "revision": 902,
+            "stateHash": "sha256:f89fb218259c11d1a06e1e25977d7fa76192468cd3b5dcd1b72c20b72b118328"
+          },
+          {
+            "label": "generation-3-after-contracts",
+            "monthIndex": 877,
+            "revision": 906,
+            "stateHash": "sha256:230af52e3082080e9caab265866ee47e66444502e772bbed230e9bd4131310c5"
+          },
+          {
+            "label": "generation-3-after-travel",
+            "monthIndex": 879,
+            "revision": 909,
+            "stateHash": "sha256:295a91eb1ee44a5a0942e5bc895ac96d26a54eb66c244e56b1f020a683081875"
+          },
+          {
+            "label": "generation-3-succession",
+            "monthIndex": 1388,
+            "revision": 1418,
+            "stateHash": "sha256:411ef71f1e618c823f2092d17885812c095524638c3182784d99e8c1df81b249"
+          }
+        ]
+      }
+    ],
+    "deathCount": 74,
+    "deathsByCause": {
+      "age": 74
+    },
+    "clanLeadershipChangeCount": 34,
+    "clanLeadershipChanges": [
+      {
+        "eventId": "evt_001brw",
+        "monthIndex": 385,
+        "sequence": 61916,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_14f70f9fc25d",
+        "previousLeaderName": "朱槿",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001bzj",
+        "monthIndex": 386,
+        "sequence": 62191,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_852a9ffd0bfa",
+        "leaderName": "尤溪",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001cfc",
+        "monthIndex": 390,
+        "sequence": 62760,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_852a9ffd0bfa",
+        "previousLeaderName": "尤溪",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001cfp",
+        "monthIndex": 391,
+        "sequence": 62773,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_5637a813a0f9",
+        "leaderName": "谢晴",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ogt",
+        "monthIndex": 521,
+        "sequence": 78365,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_af1ebe239387",
+        "previousLeaderName": "第4席位持有者",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001olm",
+        "monthIndex": 522,
+        "sequence": 78538,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_3f4271131163",
+        "leaderName": "杨槐",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001qec",
+        "monthIndex": 549,
+        "sequence": 80868,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_3f4271131163",
+        "previousLeaderName": "杨槐",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001qik",
+        "monthIndex": 550,
+        "sequence": 81020,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_e63315c2d55e",
+        "leaderName": "蒋岳",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001r12",
+        "monthIndex": 559,
+        "sequence": 81686,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_4ddec53ad9ec",
+        "previousLeaderName": "邹沉",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001r53",
+        "monthIndex": 560,
+        "sequence": 81831,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_50fcb8d1c7fa",
+        "leaderName": "彭泽",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001re1",
+        "monthIndex": 565,
+        "sequence": 82153,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_e63315c2d55e",
+        "previousLeaderName": "蒋岳",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rhx",
+        "monthIndex": 566,
+        "sequence": 82293,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_69246b1adb64",
+        "leaderName": "何夕",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ria",
+        "monthIndex": 567,
+        "sequence": 82306,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_50fcb8d1c7fa",
+        "previousLeaderName": "彭泽",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rm2",
+        "monthIndex": 568,
+        "sequence": 82442,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_24ff98df28d9",
+        "leaderName": "范青",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rmf",
+        "monthIndex": 569,
+        "sequence": 82455,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_24ff98df28d9",
+        "previousLeaderName": "范青",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rq1",
+        "monthIndex": 570,
+        "sequence": 82585,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_bbb453fbc4eb",
+        "leaderName": "潘岳",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001t3s",
+        "monthIndex": 596,
+        "sequence": 84376,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_bbb453fbc4eb",
+        "previousLeaderName": "潘岳",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001t44",
+        "monthIndex": 597,
+        "sequence": 84388,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_b884cc69c801",
+        "leaderName": "水镜",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001uhn",
+        "monthIndex": 628,
+        "sequence": 86171,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_3686696e884b",
+        "previousLeaderName": "第1席位持有者",
+        "leaderId": "character_10d6b8ca7c47",
+        "leaderName": "凌风",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ui2",
+        "monthIndex": 629,
+        "sequence": 86186,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_b884cc69c801",
+        "previousLeaderName": "水镜",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ukt",
+        "monthIndex": 630,
+        "sequence": 86285,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_69246b1adb64",
+        "previousLeaderName": "何夕",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ul4",
+        "monthIndex": 631,
+        "sequence": 86296,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_143c01120b28",
+        "leaderName": "第6席位持有者",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001unb",
+        "monthIndex": 632,
+        "sequence": 86375,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_143c01120b28",
+        "previousLeaderName": "第6席位持有者",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001v4q",
+        "monthIndex": 649,
+        "sequence": 87002,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_5637a813a0f9",
+        "previousLeaderName": "谢晴",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001v68",
+        "monthIndex": 650,
+        "sequence": 87056,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_e06dc3f48d9f",
+        "leaderName": "孔明",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001vvr",
+        "monthIndex": 686,
+        "sequence": 87975,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_e06dc3f48d9f",
+        "previousLeaderName": "孔明",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001vw3",
+        "monthIndex": 687,
+        "sequence": 87987,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_d719116a75b2",
+        "leaderName": "施远",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wan",
+        "monthIndex": 715,
+        "sequence": 88511,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_d719116a75b2",
+        "previousLeaderName": "施远",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wb4",
+        "monthIndex": 716,
+        "sequence": 88528,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_b686d3f0244e",
+        "leaderName": "吕川",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wev",
+        "monthIndex": 726,
+        "sequence": 88663,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_b686d3f0244e",
+        "previousLeaderName": "吕川",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wf7",
+        "monthIndex": 727,
+        "sequence": 88675,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_cbb7b259701f",
+        "leaderName": "何墨",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wq5",
+        "monthIndex": 762,
+        "sequence": 89069,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_cbb7b259701f",
+        "previousLeaderName": "何墨",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001xi5",
+        "monthIndex": 872,
+        "sequence": 90077,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_10d6b8ca7c47",
+        "previousLeaderName": "凌风",
+        "leaderId": "character_194afb5c685c",
+        "leaderName": "何夕",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_002168",
+        "monthIndex": 1388,
+        "sequence": 94832,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_194afb5c685c",
+        "previousLeaderName": "何夕",
+        "leaderId": "character_35b81a32704d",
+        "leaderName": "严霜",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      }
+    ],
+    "contractTerminalEvents": 12,
+    "relationshipEdgeCount": 6,
+    "mentorLinksCount": 3,
+    "completedTeachingsCount": 3,
+    "keyEventCounts": {
+      "activity_completed": 19673,
+      "activity_started": 19664,
+      "character_born": 3,
+      "character_died": 74,
+      "character_initialized": 81,
+      "clan_leader_changed": 34,
+      "combat_encounter_resolved": 3,
+      "combat_encounter_started": 3,
+      "combat_injury_applied": 6,
+      "combat_round_resolved": 14,
+      "conflict_avoided": 3,
+      "contract_accepted": 6,
+      "contract_completed": 3,
+      "contract_created": 6,
+      "contract_failed": 3,
+      "contract_settled": 6,
+      "controlled_character_changed": 3,
+      "education_completed": 3,
+      "education_progressed": 12,
+      "education_started": 3,
+      "free_travel_started": 3,
+      "goal_cycle_completed": 6130,
+      "goal_selected": 19664,
+      "injury_recovered": 12,
+      "month_advanced": 1388,
+      "office_filled": 3,
+      "office_vacated": 8,
+      "parentage_established": 3,
+      "relationship_changed": 6,
+      "settlement_month_settled": 8328,
+      "skill_progressed": 19679,
+      "training_started": 3,
+      "travel_edge_arrived": 3,
+      "world_upgraded": 2
+    }
+  },
+  {
+    "seed": "m5-campaign-2",
+    "worldId": "world_571803f39536",
+    "mode": "standard",
+    "sandbox": {
+      "standardValue": 10000,
+      "initial": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      }
+    },
+    "controlledChain": [
+      "character_6a83729a3572",
+      "character_3fb89701a778",
+      "character_137696421d7e",
+      "character_739a305b3772"
+    ],
+    "initialControlled": "第1席位持有者",
+    "finalState": {
+      "monthIndex": 1622,
+      "revision": 1653,
+      "stateHash": "sha256:08cc685d51869518eebf1ae2d183cbfcc457bc3934dd17f31d08bf27787e8751",
+      "livingCount": 1,
+      "totalCharacterRecords": 75,
+      "archiveEventCount": 95210,
+      "archiveBytes": 44520315,
+      "controlledCharacterId": "character_739a305b3772",
+      "controlledCharacterName": "严霜",
+      "sandbox": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      },
+      "finalStateProblems": [],
+      "finalValidation": {
+        "ok": true
+      },
+      "clans": {
+        "monthIndex": 1622,
+        "clans": [
+          {
+            "clanId": "shinobi-m3:clan-s1-s3",
+            "name": "第一忍者集团",
+            "leaderCharacterId": "character_739a305b3772",
+            "leaderName": "严霜",
+            "activeMemberCount": 21,
+            "livingActiveMemberCount": 1,
+            "livingMembers": [
+              {
+                "characterId": "character_739a305b3772",
+                "name": "严霜"
+              }
+            ]
+          },
+          {
+            "clanId": "shinobi-m3:clan-s4-s6",
+            "name": "第二忍者集团",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-1",
+            "name": "青岚一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-2",
+            "name": "赤羽一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          }
+        ]
+      }
+    },
+    "runtime": {
+      "totalMonthsAdvanced": 1622,
+      "totalTickMs": 3431822,
+      "wallMs": 3716459
+    },
+    "generations": [
+      {
+        "generation": 1,
+        "characterId": "character_6a83729a3572",
+        "name": "第1席位持有者",
+        "birthMonthIndex": -264,
+        "startMonth": 0,
+        "startRevision": 0,
+        "startHash": "sha256:f79cd2f459d96a985cbee0317ecd9462ff46cf6e5177b77849ab1ce8379f4868",
+        "deathMonth": 743,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 1007,
+        "deathExercised": true,
+        "nextCharacterId": "character_3fb89701a778",
+        "nextCharacterName": "凌风",
+        "nextAgeAtSuccession": 741,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_succeeded",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g1-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 6,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 6,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g1-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 743,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 743,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 23,
+        "roundTripOk": true,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession acquisition/progression: generation 1 controlled character was created with selected starting profession shinobi-m5:profession-2 (M5-AC-10); no M5 command or UI assigns or changes a profession after creation (content-only metadata)",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-1-start",
+            "monthIndex": 0,
+            "revision": 0,
+            "stateHash": "sha256:f79cd2f459d96a985cbee0317ecd9462ff46cf6e5177b77849ab1ce8379f4868"
+          },
+          {
+            "label": "generation-1-end",
+            "monthIndex": 743,
+            "revision": 754,
+            "stateHash": "sha256:91b2a3a88ba646f9ace48d3da5b9e35222782b0d4facfa7b93ef16469cd69866"
+          },
+          {
+            "label": "generation-1-after-training",
+            "monthIndex": 2,
+            "revision": 4,
+            "stateHash": "sha256:90d227d73029b8d35c5ea848009656642235c3c431712885bf8af770f6614787"
+          },
+          {
+            "label": "generation-1-after-teaching",
+            "monthIndex": 6,
+            "revision": 10,
+            "stateHash": "sha256:edef02b762d2218b2c72a16a619145b1c8f31827462ab7784b4081523da93080"
+          },
+          {
+            "label": "generation-1-after-combat",
+            "monthIndex": 6,
+            "revision": 12,
+            "stateHash": "sha256:fe74f0754a6a8a263c3a5b0ecdd0e76c487009e7e7d731b6e3f7ddc104ecf791"
+          },
+          {
+            "label": "generation-1-after-contracts",
+            "monthIndex": 6,
+            "revision": 16,
+            "stateHash": "sha256:c6fee9a5662215f220985fbfa284779f37630baeb616e7879030994a229b371c"
+          },
+          {
+            "label": "generation-1-after-travel",
+            "monthIndex": 8,
+            "revision": 19,
+            "stateHash": "sha256:ff7394438ccdc325d5bddbac28dbaf53d51fc9abae9739cec15502c481d860b9"
+          },
+          {
+            "label": "generation-1-succession",
+            "monthIndex": 743,
+            "revision": 754,
+            "stateHash": "sha256:91b2a3a88ba646f9ace48d3da5b9e35222782b0d4facfa7b93ef16469cd69866"
+          }
+        ]
+      },
+      {
+        "generation": 2,
+        "characterId": "character_3fb89701a778",
+        "name": "凌风",
+        "birthMonthIndex": 2,
+        "startMonth": 743,
+        "startRevision": 754,
+        "startHash": "sha256:91b2a3a88ba646f9ace48d3da5b9e35222782b0d4facfa7b93ef16469cd69866",
+        "deathMonth": 854,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 852,
+        "deathExercised": true,
+        "nextCharacterId": "character_137696421d7e",
+        "nextCharacterName": "何夕",
+        "nextAgeAtSuccession": 110,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g2-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 748,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 748,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g2-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 854,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 854,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 3,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 2 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-2-start",
+            "monthIndex": 743,
+            "revision": 754,
+            "stateHash": "sha256:91b2a3a88ba646f9ace48d3da5b9e35222782b0d4facfa7b93ef16469cd69866"
+          },
+          {
+            "label": "generation-2-end",
+            "monthIndex": 854,
+            "revision": 875,
+            "stateHash": "sha256:512b1b67ec33bc8a61c521126769987fe86e7d9096bab9238ee117ca7b979993"
+          },
+          {
+            "label": "generation-2-after-training",
+            "monthIndex": 744,
+            "revision": 756,
+            "stateHash": "sha256:9d3212fbc2f11fba9b4526c7ad8ff90f6ae1f8d56d9f6b8ffc65fdbb24e3c4c6"
+          },
+          {
+            "label": "generation-2-after-teaching",
+            "monthIndex": 748,
+            "revision": 762,
+            "stateHash": "sha256:19b1ee9314479432e8f195fd7618af96aff6b9368f5ba2acee26c54783646488"
+          },
+          {
+            "label": "generation-2-after-combat",
+            "monthIndex": 748,
+            "revision": 764,
+            "stateHash": "sha256:dd814eab3036fa3663bbad6508b2e3d016f6d9cad59a9b4a63f24796916573d0"
+          },
+          {
+            "label": "generation-2-after-contracts",
+            "monthIndex": 748,
+            "revision": 768,
+            "stateHash": "sha256:18a8c19b51ef4fcceb7f9de1de1c4e7a97538c1decc6651b8188e33ac9d99fbf"
+          },
+          {
+            "label": "generation-2-after-travel",
+            "monthIndex": 750,
+            "revision": 771,
+            "stateHash": "sha256:a447b02cf5f4136faaf5170af5c1d6c544fc72f9e7ba161f7978529ab34748f3"
+          },
+          {
+            "label": "generation-2-succession",
+            "monthIndex": 854,
+            "revision": 875,
+            "stateHash": "sha256:512b1b67ec33bc8a61c521126769987fe86e7d9096bab9238ee117ca7b979993"
+          }
+        ]
+      },
+      {
+        "generation": 3,
+        "characterId": "character_137696421d7e",
+        "name": "何夕",
+        "birthMonthIndex": 744,
+        "startMonth": 854,
+        "startRevision": 875,
+        "startHash": "sha256:512b1b67ec33bc8a61c521126769987fe86e7d9096bab9238ee117ca7b979993",
+        "deathMonth": 1622,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 878,
+        "deathExercised": true,
+        "nextCharacterId": "character_739a305b3772",
+        "nextCharacterName": "严霜",
+        "nextAgeAtSuccession": 698,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_succeeded",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g3-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 928,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 928,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g3-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 1622,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 1622,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 2,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 3 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-3-start",
+            "monthIndex": 854,
+            "revision": 875,
+            "stateHash": "sha256:512b1b67ec33bc8a61c521126769987fe86e7d9096bab9238ee117ca7b979993"
+          },
+          {
+            "label": "generation-3-end",
+            "monthIndex": 1622,
+            "revision": 1653,
+            "stateHash": "sha256:08cc685d51869518eebf1ae2d183cbfcc457bc3934dd17f31d08bf27787e8751"
+          },
+          {
+            "label": "generation-3-after-training",
+            "monthIndex": 855,
+            "revision": 877,
+            "stateHash": "sha256:169098f41cace7ed7269ccab97858a3464666d976b7ac459c1bcea31e1c15b26"
+          },
+          {
+            "label": "generation-3-after-teaching",
+            "monthIndex": 928,
+            "revision": 952,
+            "stateHash": "sha256:ad225cfa9b02442b9f22cfa0fd0934da720a09658dd6db226840f21356321318"
+          },
+          {
+            "label": "generation-3-after-combat",
+            "monthIndex": 928,
+            "revision": 954,
+            "stateHash": "sha256:844b9a0db8be6201b98b471384e58914c55d6bf7f0177d97580e30da0f28e6bb"
+          },
+          {
+            "label": "generation-3-after-contracts",
+            "monthIndex": 928,
+            "revision": 958,
+            "stateHash": "sha256:f21fdbfcfcc16d47573fffb44dce8e60e5c8f098d461b7f269b13858680111b6"
+          },
+          {
+            "label": "generation-3-after-travel",
+            "monthIndex": 930,
+            "revision": 961,
+            "stateHash": "sha256:7bc34363ff72e4ffcb3971766b269724e5b3fb1d5710d2503eb08f21bd6d5e7d"
+          },
+          {
+            "label": "generation-3-succession",
+            "monthIndex": 1622,
+            "revision": 1653,
+            "stateHash": "sha256:08cc685d51869518eebf1ae2d183cbfcc457bc3934dd17f31d08bf27787e8751"
+          }
+        ]
+      }
+    ],
+    "deathCount": 74,
+    "deathsByCause": {
+      "age": 74
+    },
+    "clanLeadershipChangeCount": 26,
+    "clanLeadershipChanges": [
+      {
+        "eventId": "evt_0012kd",
+        "monthIndex": 307,
+        "sequence": 49981,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_007dc2136903",
+        "previousLeaderName": "朱槿",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0012t5",
+        "monthIndex": 308,
+        "sequence": 50297,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_440be5406600",
+        "leaderName": "许宁",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001bwn",
+        "monthIndex": 384,
+        "sequence": 62087,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_440be5406600",
+        "previousLeaderName": "许宁",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001bwv",
+        "monthIndex": 385,
+        "sequence": 62095,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_9ee605a92a06",
+        "leaderName": "尤溪",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001cu3",
+        "monthIndex": 393,
+        "sequence": 63291,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_9ee605a92a06",
+        "previousLeaderName": "尤溪",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001d1r",
+        "monthIndex": 394,
+        "sequence": 63567,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_53003e4b6056",
+        "leaderName": "秦川",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001kpq",
+        "monthIndex": 471,
+        "sequence": 73502,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_8947ac0d8911",
+        "previousLeaderName": "邹沉",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001kvq",
+        "monthIndex": 472,
+        "sequence": 73718,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_5bc88ad64035",
+        "leaderName": "昌年",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001le2",
+        "monthIndex": 478,
+        "sequence": 74378,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_5bc88ad64035",
+        "previousLeaderName": "昌年",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001lea",
+        "monthIndex": 479,
+        "sequence": 74386,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_b4315931ade0",
+        "leaderName": "鲁明",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001nvx",
+        "monthIndex": 511,
+        "sequence": 77613,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_53003e4b6056",
+        "previousLeaderName": "秦川",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001o12",
+        "monthIndex": 512,
+        "sequence": 77798,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_e51bcaeac90e",
+        "leaderName": "姜澈",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001re3",
+        "monthIndex": 567,
+        "sequence": 82155,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_b4315931ade0",
+        "previousLeaderName": "鲁明",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rhn",
+        "monthIndex": 568,
+        "sequence": 82283,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_3e1b8dfc53f3",
+        "leaderName": "柏舟",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rla",
+        "monthIndex": 570,
+        "sequence": 82414,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_e51bcaeac90e",
+        "previousLeaderName": "姜澈",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001rlj",
+        "monthIndex": 571,
+        "sequence": 82423,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_639856a75161",
+        "leaderName": "陶月",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001s4t",
+        "monthIndex": 583,
+        "sequence": 83117,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_3e1b8dfc53f3",
+        "previousLeaderName": "柏舟",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001sfa",
+        "monthIndex": 591,
+        "sequence": 83494,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_a36a5bdce934",
+        "previousLeaderName": "第4席位持有者",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001upr",
+        "monthIndex": 685,
+        "sequence": 86463,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_639856a75161",
+        "previousLeaderName": "陶月",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001uqf",
+        "monthIndex": 686,
+        "sequence": 86487,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_7c95006063ae",
+        "leaderName": "孔明",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001v45",
+        "monthIndex": 721,
+        "sequence": 86981,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_7c95006063ae",
+        "previousLeaderName": "孔明",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001v4l",
+        "monthIndex": 722,
+        "sequence": 86997,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_9859967a5f4c",
+        "leaderName": "施远",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001vb6",
+        "monthIndex": 743,
+        "sequence": 87234,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_6a83729a3572",
+        "previousLeaderName": "第1席位持有者",
+        "leaderId": "character_3fb89701a778",
+        "leaderName": "凌风",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001vcg",
+        "monthIndex": 746,
+        "sequence": 87280,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_9859967a5f4c",
+        "previousLeaderName": "施远",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001w4k",
+        "monthIndex": 854,
+        "sequence": 88292,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_3fb89701a778",
+        "previousLeaderName": "凌风",
+        "leaderId": "character_137696421d7e",
+        "leaderName": "何夕",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0021gn",
+        "monthIndex": 1622,
+        "sequence": 95207,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_137696421d7e",
+        "previousLeaderName": "何夕",
+        "leaderId": "character_739a305b3772",
+        "leaderName": "严霜",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      }
+    ],
+    "contractTerminalEvents": 12,
+    "relationshipEdgeCount": 6,
+    "mentorLinksCount": 3,
+    "completedTeachingsCount": 3,
+    "keyEventCounts": {
+      "activity_completed": 19374,
+      "activity_started": 19364,
+      "character_born": 3,
+      "character_died": 74,
+      "character_initialized": 81,
+      "clan_leader_changed": 26,
+      "combat_encounter_resolved": 3,
+      "combat_encounter_started": 3,
+      "combat_injury_applied": 6,
+      "combat_round_resolved": 12,
+      "conflict_avoided": 3,
+      "contract_accepted": 6,
+      "contract_completed": 3,
+      "contract_created": 6,
+      "contract_failed": 3,
+      "contract_settled": 6,
+      "controlled_character_changed": 3,
+      "education_completed": 3,
+      "education_progressed": 12,
+      "education_started": 3,
+      "free_travel_started": 3,
+      "goal_cycle_completed": 6074,
+      "goal_selected": 19364,
+      "injury_recovered": 12,
+      "month_advanced": 1622,
+      "office_filled": 3,
+      "office_vacated": 8,
+      "parentage_established": 3,
+      "relationship_changed": 6,
+      "settlement_month_settled": 9732,
+      "skill_progressed": 19380,
+      "training_started": 4,
+      "travel_edge_arrived": 3,
+      "world_upgraded": 2
+    }
+  },
+  {
+    "seed": "m5-campaign-3",
+    "worldId": "world_2a2917986756",
+    "mode": "standard",
+    "sandbox": {
+      "standardValue": 10000,
+      "initial": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      }
+    },
+    "controlledChain": [
+      "character_8031d2bc2f06",
+      "character_632138bdadaf",
+      "character_b20e09bdcdaa",
+      "character_8c5545af5c93"
+    ],
+    "initialControlled": "第1席位持有者",
+    "finalState": {
+      "monthIndex": 1656,
+      "revision": 1686,
+      "stateHash": "sha256:99d014f2c82e2c2018a2b716513acc1cda1f808cddea7b76063cd4496a0185f9",
+      "livingCount": 1,
+      "totalCharacterRecords": 75,
+      "archiveEventCount": 95998,
+      "archiveBytes": 44941898,
+      "controlledCharacterId": "character_8c5545af5c93",
+      "controlledCharacterName": "严霜",
+      "sandbox": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      },
+      "finalStateProblems": [],
+      "finalValidation": {
+        "ok": true
+      },
+      "clans": {
+        "monthIndex": 1656,
+        "clans": [
+          {
+            "clanId": "shinobi-m3:clan-s1-s3",
+            "name": "第一忍者集团",
+            "leaderCharacterId": "character_8c5545af5c93",
+            "leaderName": "严霜",
+            "activeMemberCount": 21,
+            "livingActiveMemberCount": 1,
+            "livingMembers": [
+              {
+                "characterId": "character_8c5545af5c93",
+                "name": "严霜"
+              }
+            ]
+          },
+          {
+            "clanId": "shinobi-m3:clan-s4-s6",
+            "name": "第二忍者集团",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-1",
+            "name": "青岚一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-2",
+            "name": "赤羽一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          }
+        ]
+      }
+    },
+    "runtime": {
+      "totalMonthsAdvanced": 1656,
+      "totalTickMs": 3489408,
+      "wallMs": 3763405
+    },
+    "generations": [
+      {
+        "generation": 1,
+        "characterId": "character_8031d2bc2f06",
+        "name": "第1席位持有者",
+        "birthMonthIndex": -264,
+        "startMonth": 0,
+        "startRevision": 0,
+        "startHash": "sha256:01be36cef886645b96ca38696617a24d7af40ded1f3c6a69b062fcb1baff13b3",
+        "deathMonth": 689,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 953,
+        "deathExercised": true,
+        "nextCharacterId": "character_632138bdadaf",
+        "nextCharacterName": "凌风",
+        "nextAgeAtSuccession": 688,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 3,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_succeeded",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g1-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 4,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 4,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g1-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 689,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 689,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 19,
+        "roundTripOk": true,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession acquisition/progression: generation 1 controlled character was created with selected starting profession shinobi-m5:profession-3 (M5-AC-10); no M5 command or UI assigns or changes a profession after creation (content-only metadata)",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-1-start",
+            "monthIndex": 0,
+            "revision": 0,
+            "stateHash": "sha256:01be36cef886645b96ca38696617a24d7af40ded1f3c6a69b062fcb1baff13b3"
+          },
+          {
+            "label": "generation-1-end",
+            "monthIndex": 689,
+            "revision": 699,
+            "stateHash": "sha256:53c0c5c218aa994f4367110d44536691435df9a14fce875afb713b16df109e1c"
+          },
+          {
+            "label": "generation-1-after-training",
+            "monthIndex": 1,
+            "revision": 2,
+            "stateHash": "sha256:9fd6eeb3e01b9137aab026378ce51fac535f0cf493a7094aaeb97aa12417caa6"
+          },
+          {
+            "label": "generation-1-after-teaching",
+            "monthIndex": 4,
+            "revision": 7,
+            "stateHash": "sha256:fc44207a5901ce74d51efe9ce553b2f2f37a1f3df8f628c5da33a77586a7fd00"
+          },
+          {
+            "label": "generation-1-after-combat",
+            "monthIndex": 4,
+            "revision": 9,
+            "stateHash": "sha256:cf9ad46e87884d660805d373eef4c5433fde9fdf58422c2724e7681eadb98320"
+          },
+          {
+            "label": "generation-1-after-contracts",
+            "monthIndex": 4,
+            "revision": 13,
+            "stateHash": "sha256:1643dfc1f47c84b685503e05ac065440079916beba6c7461734fa1da14792fd4"
+          },
+          {
+            "label": "generation-1-after-travel",
+            "monthIndex": 6,
+            "revision": 16,
+            "stateHash": "sha256:b188563e5b58e20832fcbad1df08afe668d68647f1140e31c065aba64b7b4dd0"
+          },
+          {
+            "label": "generation-1-succession",
+            "monthIndex": 689,
+            "revision": 699,
+            "stateHash": "sha256:53c0c5c218aa994f4367110d44536691435df9a14fce875afb713b16df109e1c"
+          }
+        ]
+      },
+      {
+        "generation": 2,
+        "characterId": "character_632138bdadaf",
+        "name": "凌风",
+        "birthMonthIndex": 1,
+        "startMonth": 689,
+        "startRevision": 699,
+        "startHash": "sha256:53c0c5c218aa994f4367110d44536691435df9a14fce875afb713b16df109e1c",
+        "deathMonth": 863,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 862,
+        "deathExercised": true,
+        "nextCharacterId": "character_b20e09bdcdaa",
+        "nextCharacterName": "何夕",
+        "nextAgeAtSuccession": 173,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 3,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_succeeded",
+        "combatRounds": 5,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g2-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 693,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 693,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g2-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 863,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 863,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 3,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 2 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-2-start",
+            "monthIndex": 689,
+            "revision": 699,
+            "stateHash": "sha256:53c0c5c218aa994f4367110d44536691435df9a14fce875afb713b16df109e1c"
+          },
+          {
+            "label": "generation-2-end",
+            "monthIndex": 863,
+            "revision": 883,
+            "stateHash": "sha256:56b096591647231c7ed1bbd2670a6059204def0304f83f9449c13a6ffeb3e76d"
+          },
+          {
+            "label": "generation-2-after-training",
+            "monthIndex": 690,
+            "revision": 701,
+            "stateHash": "sha256:bcc48bdcbcb40211c0311e3d0673aa11bcc00a0b53770628d58a77902d612277"
+          },
+          {
+            "label": "generation-2-after-teaching",
+            "monthIndex": 693,
+            "revision": 706,
+            "stateHash": "sha256:41802e375f2731638d11aa8f921432ce39c18e7a09a38ca74aee9d0da055031c"
+          },
+          {
+            "label": "generation-2-after-combat",
+            "monthIndex": 693,
+            "revision": 708,
+            "stateHash": "sha256:354468756889beea7cbb449cc4e1f5bf295e189fc9119e373ec55389d664d37f"
+          },
+          {
+            "label": "generation-2-after-contracts",
+            "monthIndex": 693,
+            "revision": 712,
+            "stateHash": "sha256:6f5ca5249601dbc69dd2ccbde2d630f35586e33c9830dad65a851943ccf9499a"
+          },
+          {
+            "label": "generation-2-after-travel",
+            "monthIndex": 695,
+            "revision": 715,
+            "stateHash": "sha256:c67b194ba13583ccbe502320e17dbbb20dede2a4b37956b648161be70622b9fd"
+          },
+          {
+            "label": "generation-2-succession",
+            "monthIndex": 863,
+            "revision": 883,
+            "stateHash": "sha256:56b096591647231c7ed1bbd2670a6059204def0304f83f9449c13a6ffeb3e76d"
+          }
+        ]
+      },
+      {
+        "generation": 3,
+        "characterId": "character_b20e09bdcdaa",
+        "name": "何夕",
+        "birthMonthIndex": 690,
+        "startMonth": 863,
+        "startRevision": 883,
+        "startHash": "sha256:56b096591647231c7ed1bbd2670a6059204def0304f83f9449c13a6ffeb3e76d",
+        "deathMonth": 1656,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 966,
+        "deathExercised": true,
+        "nextCharacterId": "character_8c5545af5c93",
+        "nextCharacterName": "严霜",
+        "nextAgeAtSuccession": 786,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 3,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 4,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g3-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 873,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 873,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g3-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 1656,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 1656,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 2,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 3 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-3-start",
+            "monthIndex": 863,
+            "revision": 883,
+            "stateHash": "sha256:56b096591647231c7ed1bbd2670a6059204def0304f83f9449c13a6ffeb3e76d"
+          },
+          {
+            "label": "generation-3-end",
+            "monthIndex": 1656,
+            "revision": 1686,
+            "stateHash": "sha256:99d014f2c82e2c2018a2b716513acc1cda1f808cddea7b76063cd4496a0185f9"
+          },
+          {
+            "label": "generation-3-after-training",
+            "monthIndex": 864,
+            "revision": 885,
+            "stateHash": "sha256:e1cc0f5ca1fe54df2dcac3dfbb764adf2460ff8e7d4716f487e28fc32ce1789b"
+          },
+          {
+            "label": "generation-3-after-teaching",
+            "monthIndex": 873,
+            "revision": 896,
+            "stateHash": "sha256:7b0e0fc79144c7f55a5f3580d93335b60771649a8d1adc5b16eb1df5bc0b4d98"
+          },
+          {
+            "label": "generation-3-after-combat",
+            "monthIndex": 873,
+            "revision": 898,
+            "stateHash": "sha256:631698b9b6f9792f27f3bbe47c9ee7b3af79a81f2bf2641a8c256afad25cd023"
+          },
+          {
+            "label": "generation-3-after-contracts",
+            "monthIndex": 873,
+            "revision": 902,
+            "stateHash": "sha256:e535aea39e1fb756ad01e20a90649a60016c3a37bb29f87587485a43453e57a2"
+          },
+          {
+            "label": "generation-3-after-travel",
+            "monthIndex": 875,
+            "revision": 905,
+            "stateHash": "sha256:46917439257c4befbe35a735c40334d7a1bf5a5d8e5cb66fb9b07e647663f48b"
+          },
+          {
+            "label": "generation-3-succession",
+            "monthIndex": 1656,
+            "revision": 1686,
+            "stateHash": "sha256:99d014f2c82e2c2018a2b716513acc1cda1f808cddea7b76063cd4496a0185f9"
+          }
+        ]
+      }
+    ],
+    "deathCount": 74,
+    "deathsByCause": {
+      "age": 74
+    },
+    "clanLeadershipChangeCount": 22,
+    "clanLeadershipChanges": [
+      {
+        "eventId": "evt_001iga",
+        "monthIndex": 446,
+        "sequence": 70570,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_1e62a8577748",
+        "previousLeaderName": "朱槿",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001igj",
+        "monthIndex": 447,
+        "sequence": 70579,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_497373afc1d0",
+        "leaderName": "许宁",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001q3f",
+        "monthIndex": 541,
+        "sequence": 80475,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_400469d22cbc",
+        "previousLeaderName": "邹沉",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001q7t",
+        "monthIndex": 542,
+        "sequence": 80633,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_d8392ed1e28d",
+        "leaderName": "范青",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001ql6",
+        "monthIndex": 548,
+        "sequence": 81114,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_d8392ed1e28d",
+        "previousLeaderName": "范青",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001qle",
+        "monthIndex": 549,
+        "sequence": 81122,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_1b0ae4b783ef",
+        "leaderName": "奚远",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001skl",
+        "monthIndex": 584,
+        "sequence": 83685,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_1b0ae4b783ef",
+        "previousLeaderName": "奚远",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001skt",
+        "monthIndex": 585,
+        "sequence": 83693,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_a1fa40935945",
+        "leaderName": "窦岩",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001so8",
+        "monthIndex": 587,
+        "sequence": 83816,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_497373afc1d0",
+        "previousLeaderName": "许宁",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001sr7",
+        "monthIndex": 588,
+        "sequence": 83923,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_8295c8a4f369",
+        "leaderName": "金辰",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001suj",
+        "monthIndex": 591,
+        "sequence": 84043,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_8295c8a4f369",
+        "previousLeaderName": "金辰",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001sxe",
+        "monthIndex": 592,
+        "sequence": 84146,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_1ad89a98a530",
+        "leaderName": "曹雪",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001sxo",
+        "monthIndex": 593,
+        "sequence": 84156,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_a1fa40935945",
+        "previousLeaderName": "窦岩",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001t09",
+        "monthIndex": 594,
+        "sequence": 84249,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_b1e11302b392",
+        "leaderName": "喻寒",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001tn4",
+        "monthIndex": 612,
+        "sequence": 85072,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_b1e11302b392",
+        "previousLeaderName": "喻寒",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001uol",
+        "monthIndex": 655,
+        "sequence": 86421,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_c6f5dd9f8791",
+        "previousLeaderName": "第4席位持有者",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001urd",
+        "monthIndex": 659,
+        "sequence": 86521,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_1ad89a98a530",
+        "previousLeaderName": "曹雪",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001usd",
+        "monthIndex": 660,
+        "sequence": 86557,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_d31613b74542",
+        "leaderName": "张岚",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001v52",
+        "monthIndex": 689,
+        "sequence": 87014,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_8031d2bc2f06",
+        "previousLeaderName": "第1席位持有者",
+        "leaderId": "character_632138bdadaf",
+        "leaderName": "凌风",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001va9",
+        "monthIndex": 700,
+        "sequence": 87201,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_d31613b74542",
+        "previousLeaderName": "张岚",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_001wg7",
+        "monthIndex": 863,
+        "sequence": 88711,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_632138bdadaf",
+        "previousLeaderName": "凌风",
+        "leaderId": "character_b20e09bdcdaa",
+        "leaderName": "何夕",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_00222j",
+        "monthIndex": 1656,
+        "sequence": 95995,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_b20e09bdcdaa",
+        "previousLeaderName": "何夕",
+        "leaderId": "character_8c5545af5c93",
+        "leaderName": "严霜",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      }
+    ],
+    "contractTerminalEvents": 12,
+    "relationshipEdgeCount": 6,
+    "mentorLinksCount": 3,
+    "completedTeachingsCount": 3,
+    "keyEventCounts": {
+      "activity_completed": 19504,
+      "activity_started": 19495,
+      "character_born": 3,
+      "character_died": 74,
+      "character_initialized": 81,
+      "clan_leader_changed": 22,
+      "combat_encounter_resolved": 3,
+      "combat_encounter_started": 3,
+      "combat_injury_applied": 6,
+      "combat_round_resolved": 13,
+      "conflict_avoided": 3,
+      "contract_accepted": 6,
+      "contract_completed": 3,
+      "contract_created": 6,
+      "contract_failed": 3,
+      "contract_settled": 6,
+      "controlled_character_changed": 3,
+      "education_completed": 3,
+      "education_progressed": 9,
+      "education_started": 3,
+      "free_travel_started": 3,
+      "goal_cycle_completed": 6112,
+      "goal_selected": 19495,
+      "injury_recovered": 12,
+      "month_advanced": 1656,
+      "office_filled": 3,
+      "office_vacated": 8,
+      "parentage_established": 3,
+      "relationship_changed": 6,
+      "settlement_month_settled": 9936,
+      "skill_progressed": 19507,
+      "training_started": 3,
+      "travel_edge_arrived": 3,
+      "world_upgraded": 2
+    }
+  },
+  {
+    "seed": "m5-short-1",
+    "worldId": "world_8efec3a50872",
+    "mode": "short",
+    "sandbox": {
+      "standardValue": 10000,
+      "initial": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 10000
+      },
+      "shortValue": 2500,
+      "applied": true,
+      "status": "applied",
+      "rejection": null,
+      "after": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 2500
+      },
+      "events": [
+        {
+          "eventId": "evt_000029",
+          "type": "sandbox_settings_changed",
+          "monthIndex": 0,
+          "payload": {
+            "actingCharacterId": "character_5cd3e9220752",
+            "before": {
+              "lifespanScaleBp": 10000
+            },
+            "after": {
+              "lifespanScaleBp": 2500
+            }
+          }
+        }
+      ],
+      "approvalSource": "DECISIONS.md D25 sandbox settings contract + M5-11 DATA_SCHEMA.md M5 sandbox contract (lifespanScaleBp 1000..10000, default 10000; standard rules not modified)"
+    },
+    "controlledChain": [
+      "character_5cd3e9220752",
+      "character_d45969b4ad96",
+      "character_e601e0235940",
+      "character_1394c4031604"
+    ],
+    "initialControlled": "第1席位持有者",
+    "finalState": {
+      "monthIndex": 455,
+      "revision": 480,
+      "stateHash": "sha256:3f6e93a3b0f7c6f50aa8a0499a94188daef5d40cfcc7503792f767c7f8f7669c",
+      "livingCount": 1,
+      "totalCharacterRecords": 75,
+      "archiveEventCount": 6783,
+      "archiveBytes": 4010917,
+      "controlledCharacterId": "character_1394c4031604",
+      "controlledCharacterName": "严霜",
+      "sandbox": {
+        "settingsVersion": 1,
+        "lifespanScaleBp": 2500
+      },
+      "finalStateProblems": [],
+      "finalValidation": {
+        "ok": true
+      },
+      "clans": {
+        "monthIndex": 455,
+        "clans": [
+          {
+            "clanId": "shinobi-m3:clan-s1-s3",
+            "name": "第一忍者集团",
+            "leaderCharacterId": "character_1394c4031604",
+            "leaderName": "严霜",
+            "activeMemberCount": 21,
+            "livingActiveMemberCount": 1,
+            "livingMembers": [
+              {
+                "characterId": "character_1394c4031604",
+                "name": "严霜"
+              }
+            ]
+          },
+          {
+            "clanId": "shinobi-m3:clan-s4-s6",
+            "name": "第二忍者集团",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-1",
+            "name": "青岚一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          },
+          {
+            "clanId": "shinobi-m5:clan-2",
+            "name": "赤羽一族",
+            "leaderCharacterId": null,
+            "leaderName": null,
+            "activeMemberCount": 18,
+            "livingActiveMemberCount": 0,
+            "livingMembers": []
+          }
+        ]
+      }
+    },
+    "runtime": {
+      "totalMonthsAdvanced": 455,
+      "totalTickMs": 1083510,
+      "wallMs": 1191267
+    },
+    "generations": [
+      {
+        "generation": 1,
+        "characterId": "character_5cd3e9220752",
+        "name": "第1席位持有者",
+        "birthMonthIndex": -264,
+        "startMonth": 0,
+        "startRevision": 1,
+        "startHash": "sha256:f6932a6813eff3a07df453729060fe98cacae7e18306d3020d22ab7896272c4f",
+        "deathMonth": 6,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 270,
+        "deathExercised": true,
+        "nextCharacterId": "character_d45969b4ad96",
+        "nextCharacterName": "凌风",
+        "nextAgeAtSuccession": 4,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": false,
+        "combatApplied": false,
+        "combatOutcome": null,
+        "combatRounds": null,
+        "combatInjuries": null,
+        "contracts": [],
+        "travelApplied": false,
+        "travelArrived": null,
+        "clanLeadershipChangesInGen": 3,
+        "roundTripOk": true,
+        "archiveValidation": true,
+        "notExercised": [
+          "avoid_conflict not exercised: no co-located opponent was available",
+          "combat not exercised: no idle co-located opponent became available",
+          "contracts not exercised in generation 1: controlled character died before contract actions",
+          "travel not exercised in generation 1: CONTROLLED_DIED",
+          "profession acquisition/progression: generation 1 controlled character was created with selected starting profession shinobi-m5:profession-4 (M5-AC-10); no M5 command or UI assigns or changes a profession after creation (content-only metadata)",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-1-start",
+            "monthIndex": 0,
+            "revision": 1,
+            "stateHash": "sha256:f6932a6813eff3a07df453729060fe98cacae7e18306d3020d22ab7896272c4f"
+          },
+          {
+            "label": "generation-1-end",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-1-after-training",
+            "monthIndex": 2,
+            "revision": 5,
+            "stateHash": "sha256:0dd2aab5350576c5b42719f550fe8da836d5424b278579799a2caf4b4174bd36"
+          },
+          {
+            "label": "generation-1-after-teaching",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-1-after-combat",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-1-after-contracts",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-1-after-travel",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-1-succession",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          }
+        ]
+      },
+      {
+        "generation": 2,
+        "characterId": "character_d45969b4ad96",
+        "name": "凌风",
+        "birthMonthIndex": 2,
+        "startMonth": 6,
+        "startRevision": 11,
+        "startHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702",
+        "deathMonth": 260,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 258,
+        "deathExercised": true,
+        "nextCharacterId": "character_e601e0235940",
+        "nextCharacterName": "何夕",
+        "nextAgeAtSuccession": 78,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 5,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g2-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 186,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 186,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g2-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 260,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 260,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 13,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 2 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-2-start",
+            "monthIndex": 6,
+            "revision": 11,
+            "stateHash": "sha256:00df5ef0d2e6e0bfbfe829de589bf2531fa663ea55ebd17a24d8b874f9159702"
+          },
+          {
+            "label": "generation-2-end",
+            "monthIndex": 260,
+            "revision": 275,
+            "stateHash": "sha256:53ad04abba9423394da612bec76aae3eb831e29980fc6355403cf87375634eff"
+          },
+          {
+            "label": "generation-2-after-training",
+            "monthIndex": 7,
+            "revision": 13,
+            "stateHash": "sha256:57468e9582edf12d9dd672c15606c3917d30c3622442987b5d181cb36b65da93"
+          },
+          {
+            "label": "generation-2-after-teaching",
+            "monthIndex": 186,
+            "revision": 194,
+            "stateHash": "sha256:71b08ec1d1d642ddde217b238cc1e719fa90aab8268a1cbd275c0258efefcc08"
+          },
+          {
+            "label": "generation-2-after-combat",
+            "monthIndex": 186,
+            "revision": 196,
+            "stateHash": "sha256:f4a1bd7f6cce3d1b21a87c477515741960c8f80ab17adcc002e1976866eee53f"
+          },
+          {
+            "label": "generation-2-after-contracts",
+            "monthIndex": 186,
+            "revision": 200,
+            "stateHash": "sha256:d497e6aa7969e942e905c314ddbf33408f2629d5eee92aa9562dd43e3fb6458f"
+          },
+          {
+            "label": "generation-2-after-travel",
+            "monthIndex": 188,
+            "revision": 203,
+            "stateHash": "sha256:2489de651328522dd788d0727743f15ad86a1675256bb4e66acc554cd71d2832"
+          },
+          {
+            "label": "generation-2-succession",
+            "monthIndex": 260,
+            "revision": 275,
+            "stateHash": "sha256:53ad04abba9423394da612bec76aae3eb831e29980fc6355403cf87375634eff"
+          }
+        ]
+      },
+      {
+        "generation": 3,
+        "characterId": "character_e601e0235940",
+        "name": "何夕",
+        "birthMonthIndex": 182,
+        "startMonth": 260,
+        "startRevision": 275,
+        "startHash": "sha256:53ad04abba9423394da612bec76aae3eb831e29980fc6355403cf87375634eff",
+        "deathMonth": 455,
+        "deathCause": "age",
+        "ageMonthsAtDeath": 273,
+        "deathExercised": true,
+        "nextCharacterId": "character_1394c4031604",
+        "nextCharacterName": "严霜",
+        "nextAgeAtSuccession": 93,
+        "successionReason": "succession",
+        "teachCompleted": true,
+        "teachMonths": 4,
+        "teachApplied": true,
+        "teachRejection": null,
+        "birthApplied": true,
+        "birthRejection": null,
+        "avoidApplied": true,
+        "combatApplied": true,
+        "combatOutcome": "objective_failed",
+        "combatRounds": 5,
+        "combatInjuries": 2,
+        "contracts": [
+          {
+            "label": "g3-contract-complete",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_completed",
+                "monthIndex": 366,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 366,
+                "outcome": "completed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "label": "g3-contract-fail-at-death",
+            "applied": true,
+            "accept": true,
+            "terminal": [
+              {
+                "type": "contract_failed",
+                "monthIndex": 455,
+                "outcome": "failed",
+                "reason": "recipient_death",
+                "amount": 1
+              },
+              {
+                "type": "contract_settled",
+                "monthIndex": 455,
+                "outcome": "failed",
+                "reason": null,
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "travelApplied": true,
+        "travelArrived": true,
+        "clanLeadershipChangesInGen": 2,
+        "roundTripOk": null,
+        "archiveValidation": true,
+        "notExercised": [
+          "profession selection/acquisition: generation 3 controlled character is an heir born in-world with professionId null (frozen contract: newborn professionId null); no M5 command or UI assigns or changes a profession after creation",
+          "NPC-issued contract via a public command: issuer attribution was staged on the contract and contract_created event after the real create_contract command because the public command surface only acts as the controlled character",
+          "save/reload/reopen and export/import round trip not run in this generation (run once at generation 1 early checkpoint)"
+        ],
+        "checkpoints": [
+          {
+            "label": "generation-3-start",
+            "monthIndex": 260,
+            "revision": 275,
+            "stateHash": "sha256:53ad04abba9423394da612bec76aae3eb831e29980fc6355403cf87375634eff"
+          },
+          {
+            "label": "generation-3-end",
+            "monthIndex": 455,
+            "revision": 480,
+            "stateHash": "sha256:3f6e93a3b0f7c6f50aa8a0499a94188daef5d40cfcc7503792f767c7f8f7669c"
+          },
+          {
+            "label": "generation-3-after-training",
+            "monthIndex": 261,
+            "revision": 277,
+            "stateHash": "sha256:8cdca531d59849f8969ba88aa3ff26d1afc789c726c9f82c9d85d78de4bc4121"
+          },
+          {
+            "label": "generation-3-after-teaching",
+            "monthIndex": 366,
+            "revision": 384,
+            "stateHash": "sha256:e0c6ba612053e1d6a2fdcdf5c9edd2364338b9ae5465c1b4df8fa231e6345586"
+          },
+          {
+            "label": "generation-3-after-combat",
+            "monthIndex": 366,
+            "revision": 386,
+            "stateHash": "sha256:166573dca5f90131be8ac439f3373712885e573cc765ebcd48eaf06815980377"
+          },
+          {
+            "label": "generation-3-after-contracts",
+            "monthIndex": 366,
+            "revision": 390,
+            "stateHash": "sha256:bdfc6cb9391e2228a90c6eb9bd82b8c50aace8bb6d579da5950185564bde766e"
+          },
+          {
+            "label": "generation-3-after-travel",
+            "monthIndex": 368,
+            "revision": 393,
+            "stateHash": "sha256:c36678c5eac08426e984227e136fb5ee369fccb9507d79cd241255cffdc8e3f7"
+          },
+          {
+            "label": "generation-3-succession",
+            "monthIndex": 455,
+            "revision": 480,
+            "stateHash": "sha256:3f6e93a3b0f7c6f50aa8a0499a94188daef5d40cfcc7503792f767c7f8f7669c"
+          }
+        ]
+      }
+    ],
+    "deathCount": 74,
+    "deathsByCause": {
+      "age": 74
+    },
+    "clanLeadershipChangeCount": 16,
+    "clanLeadershipChanges": [
+      {
+        "eventId": "evt_0000b0",
+        "monthIndex": 3,
+        "sequence": 396,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_c0703016b723",
+        "previousLeaderName": "朱槿",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0000j7",
+        "monthIndex": 4,
+        "sequence": 691,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_6e83aff0d6fd",
+        "leaderName": "许宁",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0000q9",
+        "monthIndex": 6,
+        "sequence": 945,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_5cd3e9220752",
+        "previousLeaderName": "第1席位持有者",
+        "leaderId": "character_d45969b4ad96",
+        "leaderName": "凌风",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_000189",
+        "monthIndex": 12,
+        "sequence": 1593,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_6e83aff0d6fd",
+        "previousLeaderName": "许宁",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_00018k",
+        "monthIndex": 13,
+        "sequence": 1604,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_55627252df36",
+        "leaderName": "秦川",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0001vc",
+        "monthIndex": 24,
+        "sequence": 2424,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_c6d2b9940e53",
+        "previousLeaderName": "邹沉",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0001vl",
+        "monthIndex": 25,
+        "sequence": 2433,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_988f988b8334",
+        "leaderName": "奚远",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_00029d",
+        "monthIndex": 36,
+        "sequence": 2929,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_55627252df36",
+        "previousLeaderName": "秦川",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_00029l",
+        "monthIndex": 37,
+        "sequence": 2937,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_4231348418f3",
+        "leaderName": "金辰",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0002bo",
+        "monthIndex": 39,
+        "sequence": 3012,
+        "clanId": "shinobi-m5:clan-1",
+        "clanName": "青岚一族",
+        "previousLeaderId": "character_4231348418f3",
+        "previousLeaderName": "金辰",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0002eu",
+        "monthIndex": 42,
+        "sequence": 3126,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_54dddc258275",
+        "previousLeaderName": "第4席位持有者",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0002f3",
+        "monthIndex": 43,
+        "sequence": 3135,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": null,
+        "previousLeaderName": null,
+        "leaderId": "character_abbcf8274308",
+        "leaderName": "沈岚",
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0002ob",
+        "monthIndex": 59,
+        "sequence": 3467,
+        "clanId": "shinobi-m5:clan-2",
+        "clanName": "赤羽一族",
+        "previousLeaderId": "character_988f988b8334",
+        "previousLeaderName": "奚远",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0002v7",
+        "monthIndex": 79,
+        "sequence": 3715,
+        "clanId": "shinobi-m3:clan-s4-s6",
+        "clanName": "第二忍者集团",
+        "previousLeaderId": "character_abbcf8274308",
+        "previousLeaderName": "沈岚",
+        "leaderId": null,
+        "leaderName": null,
+        "reason": "vacancy",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_0003zx",
+        "monthIndex": 260,
+        "sequence": 5181,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_d45969b4ad96",
+        "previousLeaderName": "凌风",
+        "leaderId": "character_e601e0235940",
+        "leaderName": "何夕",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      },
+      {
+        "eventId": "evt_00058c",
+        "monthIndex": 455,
+        "sequence": 6780,
+        "clanId": "shinobi-m3:clan-s1-s3",
+        "clanName": "第一忍者集团",
+        "previousLeaderId": "character_e601e0235940",
+        "previousLeaderName": "何夕",
+        "leaderId": "character_1394c4031604",
+        "leaderName": "严霜",
+        "reason": "succession",
+        "eventType": "clan_leader_changed"
+      }
+    ],
+    "contractTerminalEvents": 8,
+    "relationshipEdgeCount": 6,
+    "mentorLinksCount": 3,
+    "completedTeachingsCount": 3,
+    "keyEventCounts": {
+      "activity_completed": 771,
+      "activity_started": 762,
+      "character_born": 3,
+      "character_died": 74,
+      "character_initialized": 81,
+      "clan_leader_changed": 16,
+      "combat_encounter_resolved": 2,
+      "combat_encounter_started": 2,
+      "combat_injury_applied": 4,
+      "combat_round_resolved": 10,
+      "conflict_avoided": 2,
+      "contract_accepted": 4,
+      "contract_completed": 2,
+      "contract_created": 4,
+      "contract_failed": 2,
+      "contract_settled": 4,
+      "controlled_character_changed": 3,
+      "education_completed": 3,
+      "education_progressed": 12,
+      "education_started": 3,
+      "free_travel_started": 2,
+      "goal_cycle_completed": 255,
+      "goal_selected": 762,
+      "injury_recovered": 8,
+      "month_advanced": 455,
+      "office_filled": 3,
+      "office_vacated": 8,
+      "parentage_established": 3,
+      "relationship_changed": 6,
+      "sandbox_settings_changed": 1,
+      "settlement_month_settled": 2730,
+      "skill_progressed": 778,
+      "training_started": 4,
+      "travel_edge_arrived": 2,
+      "world_upgraded": 2
+    }
+  }
+]
