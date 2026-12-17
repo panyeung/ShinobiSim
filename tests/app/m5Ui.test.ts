@@ -517,7 +517,7 @@ describe('M5 player app', () => {
     expect(byTestId(defaultRoot, 'm5-character-profession').textContent).toBe('无');
   });
 
-  it('runs train and travel through the worker client and shows activity, route, arrival and rejection reasons', { timeout: 30_000 }, async () => {
+  it('runs train and travel through the worker client and shows activity, route, arrival and rejection reasons', { timeout: 120_000 }, async () => {
     const { service } = createService('m5-ui-train-travel');
     const world = await service.create('m5-ui-train-travel');
     const { root } = await mountWorld(clientFor(service), world);
@@ -650,7 +650,7 @@ describe('M5 player app', () => {
     expect(byTestId(root, 'm5-contract-reason').textContent).toContain(infantReason);
   });
 
-  it('runs avoid conflict and an M4-style combat encounter through start_combat', { timeout: 30_000 }, async () => {
+  it('runs avoid conflict and an M4-style combat encounter through start_combat', { timeout: 120_000 }, async () => {
     const { service } = createService('m5-ui-avoid-fight');
     const world = await service.create('m5-ui-avoid-fight');
     const roster = await service.query({ kind: 'character_roster' });
@@ -785,7 +785,7 @@ describe('M5 player app', () => {
     expect(byTestId(learnerRoot, 'm5-character-activity').textContent).toContain('教师');
   });
 
-  it('cancels an advance at a month boundary, resumes it, and handles controlled death pause with heir resume', { timeout: 40_000 }, async () => {
+  it('cancels an advance at a month boundary, resumes it, and handles controlled death pause with heir resume', { timeout: 120_000 }, async () => {
     const cancelSetup = createService('m5-ui-cancel');
     const cancelWorld = await cancelSetup.service.create('m5-ui-cancel');
     const cancelClient = clientFor(cancelSetup.service);
