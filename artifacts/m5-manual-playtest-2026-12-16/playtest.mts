@@ -66,13 +66,24 @@ async function overflow(page: Page): Promise<{ scrollWidth: number; clientWidth:
   }));
 }
 
+type ShotFocus = { readonly testId: string; readonly scrollToTop?: boolean };
+
+async function focusForShot(page: Page, focus: ShotFocus): Promise<void> {
+  await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, toTop) => {
+    element.scrollIntoView({ block: 'center', inline: 'nearest' });
+    if (toTop) element.scrollTop = 0;
+  }, focus.scrollToTop === true);
+  await page.waitForTimeout(150);
+}
+
 let shotIndex = 0;
-async function shot(page: Page, slug: string): Promise<void> {
+async function shot(page: Page, slug: string, focus?: ShotFocus): Promise<void> {
   shotIndex += 1;
   const n = String(shotIndex).padStart(2, '0');
   for (const [kind, size] of [['desktop', DESKTOP], ['mobile-390x844', MOBILE]] as const) {
     await page.setViewportSize(size);
     await page.waitForTimeout(300);
+    if (focus !== undefined) await focusForShot(page, focus);
     const o = await overflow(page);
     if (o.scrollWidth > o.clientWidth) errors.push(`horizontal overflow ${slug} ${kind}: ${o.scrollWidth} > ${o.clientWidth}`);
     await page.screenshot({ path: join(ART, `${worldId}-${n}-${slug}-${kind}.png`), fullPage: false });
@@ -334,7 +345,7 @@ async function main(): Promise<void> {
       ranking: rankingBefore,
       learnerName,
     });
-    await shot(page, 'succession-ranking-before-death');
+    await shot(page, 'succession-ranking-before-death', { testId: 'm5-successor-ranking' });
     const oldControlledName = await textOf(page, 'm5-summary-controlled');
 
     // 8. Advance months until the controlled character dies.
@@ -370,7 +381,7 @@ async function main(): Promise<void> {
         events: eventsAfter.slice(0, 500),
         status: await textOf(page, 'm5-status'),
       });
-      await shot(page, 'death-succession');
+      await shot(page, 'death-succession', { testId: 'm5-events', scrollToTop: true });
       // 9. The new heir performs an action without reload or import.
       const trainSkills = await optionValues(page, 'm5-train-skill');
       const trainSkill = trainSkills.includes('taijutsu') ? 'taijutsu' : trainSkills[0];
@@ -391,7 +402,7 @@ async function main(): Promise<void> {
         controlled: await textOf(page, 'm5-summary-controlled'),
         characterName: await textOf(page, 'm5-character-name'),
       });
-      await shot(page, 'heir-action-after-succession');
+      await shot(page, 'heir-action-after-succession', { testId: 'm5-character-activity' });
       await save(page);
       const s2 = await summary(page);
       await log('after-death', s2);

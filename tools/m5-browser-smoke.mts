@@ -289,6 +289,8 @@ async function assertKeyControlsWithinViewport(page: Page, label: string): Promi
   await assertControlsWithinViewport(page, KEY_CONTROLS, label);
 }
 
+type CaptureFocus = { readonly testId: string; readonly scrollToTop?: boolean };
+
 async function captureViewport(
   page: Page,
   artifactDirectory: string,
@@ -297,9 +299,17 @@ async function captureViewport(
   step: number,
   slug: string,
   viewport: ViewportKind,
+  focus?: CaptureFocus,
 ): Promise<void> {
   const size = viewport === 'desktop' ? DESKTOP_VIEWPORT : MOBILE_VIEWPORT;
   await page.setViewportSize(size);
+  if (focus !== undefined) {
+    await page.locator(`[data-testid="${focus.testId}"]`).first().evaluate((element, toTop) => {
+      element.scrollIntoView({ block: 'center', inline: 'nearest' });
+      if (toTop) element.scrollTop = 0;
+    }, focus.scrollToTop === true);
+    await page.waitForTimeout(150);
+  }
   const label = `${slug} ${viewport} ${size.width}x${size.height}`;
   await assertNoHorizontalOverflow(page, label);
   const filename = m5ScreenshotName(worldId, step, slug, viewport);
@@ -315,9 +325,10 @@ async function captureStep(
   worldId: string,
   step: number,
   slug: string,
+  focus?: CaptureFocus,
 ): Promise<void> {
-  await captureViewport(page, artifactDirectory, dateDirectory, worldId, step, slug, 'desktop');
-  await captureViewport(page, artifactDirectory, dateDirectory, worldId, step, slug, 'mobile');
+  await captureViewport(page, artifactDirectory, dateDirectory, worldId, step, slug, 'desktop', focus);
+  await captureViewport(page, artifactDirectory, dateDirectory, worldId, step, slug, 'mobile', focus);
   await page.setViewportSize(DESKTOP_VIEWPORT);
   recordStep(step, slug);
 }
@@ -1507,7 +1518,7 @@ async function main(): Promise<void> {
       'pure-UI successor ranking lists the living taught disciple as primary successor with a tier label',
       rankingBefore,
     );
-    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 18, 'pure-ui-successor-ranking');
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 18, 'pure-ui-successor-ranking', { testId: 'm5-successor-ranking' });
     const pureDeath = await advanceUntilControlledDeath(pageA);
     recordCheck(await attrOf(pageA, 'm5-advance-pause', 'data-paused') === 'CONTROLLED_CHARACTER_DIED',
       'pure-UI advance pauses on controlled character death');
@@ -1538,7 +1549,7 @@ async function main(): Promise<void> {
     const rankingAfter = await textOf(pageA, 'm5-successor-ranking');
     recordCheck(rankingAfter.includes('暂无合格继承人') && rankingAfter !== rankingBefore,
       'pure-UI successor ranking reflects the new controlled character after succession', rankingAfter);
-    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 19, 'pure-ui-death-succession');
+    await captureStep(pageA, artifactDirectory, dateDirectory, worldId, 19, 'pure-ui-death-succession', { testId: 'm5-events', scrollToTop: true });
     const pureTrainSkills = await optionValues(pageA, 'm5-train-skill');
     recordCheck(pureTrainSkills.length > 0 && await pageA.locator('[data-testid="m5-train"]').isEnabled(),
       'pure-UI heir can act after succession (train enabled)', pureTrainSkills.join(','));

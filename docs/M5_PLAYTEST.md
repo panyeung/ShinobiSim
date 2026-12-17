@@ -445,18 +445,19 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 
 - `npm run smoke:m5`（扩展步骤 18–19，纯 UI 自然世界，无 staged import / 无 `create_birth`）：
   - 在正常 UI 教学中从候选列表选择 **马遥**（`character_598e37c5b4e2`，`马遥（在世）`），第 5 月完成教学；未削弱既有 staged create_birth 继承人与合约步骤 8–16。
-  - 步骤 18：`m5-successor-ranking` 断言含 `弟子`、`首选继承人`、`马遥`；截图 `world_be595bbdd948-18-pure-ui-successor-ranking-{desktop,mobile-390x844}.png`。
-  - 步骤 19：自然推进至受控死亡（`CONTROLLED_CHARACTER_DIED`）→ 新受控 `马遥`；`m5-character-name` = 马遥；事件流含 `受控角色变更` 与 `控制角色变更：第1席位持有者 → 马遥`；`m5-successor-ranking` 更新为 `暂无合格继承人...`；继承人执行训练动作成功；截图 `world_be595bbdd948-19-pure-ui-death-succession-{desktop,mobile-390x844}.png`；0 pageErrors；桌面/手机无水平溢出。
-  - `CHROME_PATH=".../Google Chrome for Testing" npm run smoke:m5` → **exit 0，19/19 步、523/523 断言 PASS、0 失败、0 pageErrors**，36 张桌面/390×844 截图；staged 路径摘要 month 6 / revision 15（步骤 17 第一标签页 15→16、第二标签页 15→15），纯 UI 步骤 19 `deathMonth=16`、`stagedImportUsed=false`、`createBirthUsed=false`、`heirAction=train:taijutsu`；完整输出保存在 `artifacts/m5-playtest-2026-12-16/m5-smoke-m5.log`。
-- 复测 headed playtest（`artifacts/m5-manual-playtest-2026-12-16/`，20 张 1280×900 + 390×844 截图，`playtest-steps.jsonl`/`playtest-summary.json`/`playtest-report.md` 已刷新；真实 Chrome for Testing headed，`http://127.0.0.1:4183/` 为本次 `vite preview` 端口因主机 4173 已被旧进程占用）：
+  - 步骤 18：`m5-successor-ranking` 断言含 `弟子`、`首选继承人`、`马遥`；截图前将 `[data-testid="m5-successor-ranking"]` 滚动进视口，桌面/移动画面均显示 `继承与控制` 与 `继承顺位：1. 马遥（弟子，首选继承人）`；截图 `world_be595bbdd948-18-pure-ui-successor-ranking-{desktop,mobile-390x844}.png`。
+  - 步骤 19：自然推进至受控死亡（`CONTROLLED_CHARACTER_DIED`）→ 新受控 `马遥`；`m5-character-name` = 马遥；事件流含 `受控角色变更` 与 `控制角色变更：第1席位持有者 → 马遥`；`m5-successor-ranking` 更新为 `暂无合格继承人...`；继承人执行训练动作成功；截图前将 `m5-events` 滚动到顶部，画面显示 `#… 角色死亡`（第1席位持有者）与 `#… 受控角色变更`（控制角色变更：第1席位持有者 → 马遥）；截图 `world_be595bbdd948-19-pure-ui-death-succession-{desktop,mobile-390x844}.png`；0 pageErrors；桌面/手机无水平溢出。
+  - `CHROME_PATH="/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run smoke:m5` → **exit 0，19/19 步、523/523 断言 PASS、0 失败、0 pageErrors**，36 张桌面/390×844 截图；staged 路径摘要 month 6 / revision 15（步骤 17 第一标签页 15→16、第二标签页 15→15），纯 UI 步骤 19 `deathMonth=16`、`stagedImportUsed=false`、`createBirthUsed=false`、`heirAction=train:taijutsu`；完整输出保存在 `artifacts/m5-playtest-2026-12-16/m5-smoke-m5.log`（本次复跑使用主机现有 Chrome for Testing 158.0.8127.88，headless 默认）。
+- 复测 headed playtest（`artifacts/m5-manual-playtest-2026-12-16/`，20 张 1280×900 + 390×844 截图，`playtest-steps.jsonl`/`playtest-summary.json`/`playtest-report.md` 已刷新；复测日志时间 2026-12-17T03:35–03:37Z，真实 Chrome for Testing 158.0.8127.88 headed，`http://127.0.0.1:4183/` 为本次 `vite preview` 端口因主机 4173 已被旧进程占用）：
   - 教学完成第 5 月：`inheritLine` 显示 `继承顺位：1. 马遥（弟子，首选继承人）`；第 5 月沙盒 `10000 → 2500`（非标准标注/审计）。
   - 第 6 月推进 1 个月即暂停 `CONTROLLED_CHARACTER_DIED`（已完成 1/1 月，`cmd_6944d84749c0`，rev 12）；事件 `#1070 角色死亡` 后 `#1071 受控角色变更 · 控制角色变更：第1席位持有者 → 马遥`；新受控 = `马遥`（`m5-summary-controlled` 与 `m5-character-name` 一致）。
   - 继承后面板 `m5-successor-ranking` = `暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。`；保存 rev 13；继承人 `马遥` 执行训练（`成功：已开始训练：体术。`，活动 `训练 体术 1/1 月`）；历史视图档案 1,078 条刷新；`errors=[]`。
+  - 截图已滚动到对应证据元素：08 滚动 `m5-successor-ranking`（桌面/移动均显示 `继承与控制` 与 `继承顺位：1. 马遥（弟子，首选继承人）`）；09 滚动 `m5-events` 顶部（显示 `#1070 角色死亡` 与 `#1071 受控角色变更`）；10 滚动 `m5-character-activity`（显示 `当前活动 训练 体术 剩余 1/1 个月`）。
   - 说明：默认首选弟子苏晴在缩寿下第 7 月死亡（原 F1 复现），故本次从正常 UI 候选列表选择马遥；马遥在第 5 月战斗记录中有躯干受伤但存活，属真实运行限制，未伪造。
 
 ### 11.5 F2 / F3 复测现状（仍为缺口，未修复）
 
-- **F2**（界面逐月推进成本）：本次单次 UI「推进 1 月」耗时：第 1 月 1.6 s、第 2 月 3.0 s、第 3 月 4.5 s、第 4 月 6.4 s、第 5 月 7.9 s、第 6 月（死亡暂停）9.7 s；与旧记录同量级且仍随档案增长（`M5EngineService.advanceNow` 每月完整状态 + 全历史落盘）。F2 未修复，标准寿命三代 UI 耗时风险仍在。
+- **F2**（界面逐月推进成本）：本次单次 UI「推进 1 月」耗时：第 1 月 1.6 s、第 2 月 2.9 s、第 3 月 4.3 s、第 4 月 5.9 s、第 5 月 7.5 s、第 6 月（死亡暂停）9.1 s；与旧记录同量级且仍随档案增长（`M5EngineService.advanceNow` 每月完整状态 + 全历史落盘）。F2 未修复，标准寿命三代 UI 耗时风险仍在。
 - **F3**（纯 UI 契约）：全新世界契约列表仍为「当前没有可接受的契约。」，无创建控件；M5-AC-13 仍依赖 staged 历史；未修复。
 
 ### 11.6 标准寿命 harness 验收声明
@@ -468,4 +469,4 @@ CHROME_PATH=".../Google Chrome for Testing.app/Contents/MacOS/Google Chrome for 
 1. 缩寿沙盒纯 UI 复测仅到第 2 代（第 1 次继承至弟子马遥）；马遥当前无合格继承人（面板显示暂无合格继承人），第 2、3 代未在该浏览器流程到达；标准寿命三代 UI 手动战役未完成（F2 耗时 + 本卡不新增出生控件）。
 2. 战斗路径的受控角色死亡无法通过冻结 M4 `start_combat` 命令触发（`ordersByCharacterId` schema 仅允许友方且必须以 guard 结尾；对手自动策略不会 `finish`，strike 仅钳制 vitality=0）。战斗属性测试覆盖了可达的对手死亡/focus 镜像/无控制事件；受控战斗死亡分支按代码与月度路径统一逻辑实现，未能通过真实 combat 命令端到端触发。
 3. 新增检查器候选与 UI 行只反映当前状态（"若该角色此刻死亡"），不含跨月预测；`wouldInherit` 仅首位 true。
-4. 继承后的职业/血脉字段保持冻结契约（受控继承者为 `professionId=null`/`bloodlineId=null`）；本卡未改。
+4. 继承后的职业/血脉字段保持冻结契约（本卡未改）：被继承的 NPC 继承人保留其自身职业/血脉（本次纯 UI 复测中马遥的 `after-death-character` 记录为 `职业 教师`/`血脉 疾风血脉`，见 `playtest-steps.jsonl`）；`professionId=null` 规则仅适用于标准战役证据中由 `create_birth` 出生的新生儿（第 2/3 代继承人为 null），不适用于继承既有 NPC（弟子/亲属）的受控角色。
