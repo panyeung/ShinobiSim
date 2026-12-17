@@ -14,22 +14,22 @@ dist/assets/engineWorker-D9EP3zb5.js    262.19 kB
 dist/assets/m3Worker-B9o4bOd4.js        388.73 kB
 dist/assets/m4Worker-DjPZHmsR.js        475.46 kB
 dist/assets/m5Worker-NKJn7MwO.js        657.91 kB
-dist/assets/index-pufbMqUh.css           11.28 kB │ gzip:   2.78 kB
+dist/assets/index-tPkYOXW_.css           11.28 kB │ gzip:   2.79 kB
 dist/assets/m4EngineClient-BNKzqW-E.js    1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
-dist/assets/m5Commands-pa8UlGyz.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
-dist/assets/m4Content-CQZnfig0.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
-dist/assets/m5EngineClient-CfyHOGIq.js    4.93 kB │ gzip:   1.85 kB │ map:    28.76 kB
-dist/assets/m4Commands-BC9Zo8Rz.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
-dist/assets/m4Playtest-1eoT9QQm.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
-dist/assets/m5View-BtwQLiHA.js           82.92 kB │ gzip:  21.35 kB │ map:   288.29 kB
-dist/assets/index-u56B1o8S.js           957.95 kB │ gzip: 249.25 kB │ map: 4,506.38 kB
+dist/assets/m5Commands-BLMFhN9f.js        2.57 kB │ gzip:   1.21 kB │ map:    11.75 kB
+dist/assets/m4Content-8LPD86Ft.js         3.33 kB │ gzip:   1.38 kB │ map:    21.77 kB
+dist/assets/m5EngineClient-C2Xew-d_.js    4.93 kB │ gzip:   1.85 kB │ map:    28.76 kB
+dist/assets/m4Commands-DdfXQlna.js        6.81 kB │ gzip:   2.53 kB │ map:    22.90 kB
+dist/assets/m4Playtest-fBV4bnn7.js       17.61 kB │ gzip:   6.09 kB │ map:    52.91 kB
+dist/assets/m5View-DpE7n16l.js           83.72 kB │ gzip:  21.61 kB │ map:   292.48 kB
+dist/assets/index-BU4HAsGJ.js           958.13 kB │ gzip: 249.29 kB │ map: 4,506.31 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 294ms
+✓ built in 461ms
 PASS: M5 browser smoke runs without WebGL
 PASS: starting profession selector defaults to none
 PASS: starting profession selector offers default plus four professions
@@ -42,7 +42,7 @@ PASS: entry mobile 390x844: no horizontal overflow (390 <= 390)
 PASS: entry mobile: m5-profession is present
 PASS: entry mobile: m5-profession is visible
 PASS: entry mobile: m5-profession stays within the 390px viewport
-PASS: fresh M5 world id is visible
+PASS: fresh M5 world id is exposed on the summary data attribute
 PASS: fresh world uses seed m5-campaign-1
 PASS: fresh world starts at month 0
 PASS: fresh world starts at revision 0
@@ -231,12 +231,13 @@ PASS: fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)
 PASS: fresh-world mobile 390x844: no horizontal overflow (390 <= 390)
 M5 smoke step 01-fresh-world PASS
 PASS: fresh world lists an open NPC-issued contract for selection
-PASS: fresh open NPC contract is listed as pending acceptance
+PASS: fresh open NPC contract is listed as pending acceptance with a localized label
+PASS: fresh contract selector option uses a localized label
 PASS: accept-contract control is enabled on a fresh world without staged data
 PASS: fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)
 PASS: fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)
 M5 smoke step 08-fresh-contract-offer PASS
-PASS: contract acceptance status names the fresh NPC-issued contract
+PASS: contract acceptance status names the fresh NPC-issued contract objective without a raw id
 PASS: contract list shows the accepted status on the fresh world
 PASS: accept-contract control disables after fresh-world acceptance
 PASS: accept-contract disabled reason is shown after fresh-world acceptance
@@ -321,7 +322,7 @@ M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_36
 PASS: staged import preserves the seed
 PASS: staged import preserves the month
 PASS: staged import preserves the revision
-PASS: staged heir archive preserves the accepted NPC contract
+PASS: staged heir archive preserves the accepted NPC contract without a raw id
 PASS: staged import preserves the teaching/relationship history
 PASS: staged import preserves the clan leader panel
 PASS: history view lists archive events
@@ -680,8 +681,8 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     }
   ],
   "assertions": {
-    "total": 524,
-    "passed": 524,
+    "total": 525,
+    "passed": 525,
     "failed": 0,
     "failures": [],
     "log": [
@@ -697,7 +698,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS entry mobile: m5-profession is present",
       "PASS entry mobile: m5-profession is visible",
       "PASS entry mobile: m5-profession stays within the 390px viewport",
-      "PASS fresh M5 world id is visible",
+      "PASS fresh M5 world id is exposed on the summary data attribute",
       "PASS fresh world uses seed m5-campaign-1",
       "PASS fresh world starts at month 0",
       "PASS fresh world starts at revision 0",
@@ -885,11 +886,12 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)",
       "PASS fresh-world mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS fresh world lists an open NPC-issued contract for selection",
-      "PASS fresh open NPC contract is listed as pending acceptance",
+      "PASS fresh open NPC contract is listed as pending acceptance with a localized label",
+      "PASS fresh contract selector option uses a localized label",
       "PASS accept-contract control is enabled on a fresh world without staged data",
       "PASS fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)",
       "PASS fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)",
-      "PASS contract acceptance status names the fresh NPC-issued contract",
+      "PASS contract acceptance status names the fresh NPC-issued contract objective without a raw id",
       "PASS contract list shows the accepted status on the fresh world",
       "PASS accept-contract control disables after fresh-world acceptance",
       "PASS accept-contract disabled reason is shown after fresh-world acceptance",
@@ -965,7 +967,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "PASS staged import preserves the seed",
       "PASS staged import preserves the month",
       "PASS staged import preserves the revision",
-      "PASS staged heir archive preserves the accepted NPC contract",
+      "PASS staged heir archive preserves the accepted NPC contract without a raw id",
       "PASS staged import preserves the teaching/relationship history",
       "PASS staged import preserves the clan leader panel",
       "PASS history view lists archive events",
@@ -1291,14 +1293,14 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
     "lifespanScaleBp": 2500,
     "death": {
       "oldControlledName": "第1席位持有者",
-      "newControlledName": "凌风",
+      "newControlledName": "凌风（eff078）",
       "deathMonth": 6,
       "revision": 14,
       "chunksOfTwelve": 1,
       "statusText": "提示：已暂停（受控角色死亡）：已完成 1/12 个月。",
       "pauseReason": "CONTROLLED_CHARACTER_DIED",
       "clanLeadershipEventObserved": true,
-      "leadershipHistory": "第 6 月 · 第一忍者集团：第1席位持有者 → 凌风（继任）",
+      "leadershipHistory": "第 6 月 · 第一忍者集团：第1席位持有者 → 凌风（eff078）（继任）",
       "savedRevision": 14
     },
     "exportedBytes": 1225583,
@@ -1328,7 +1330,7 @@ M5_SMOKE_SUMMARY_JSON_BEGIN
       "heirAction": "train:taijutsu"
     },
     "pageErrors": 0,
-    "finishedAt": "2026-12-17T06:02:16.305Z"
+    "finishedAt": "2026-12-17T07:19:32.121Z"
   },
   "staging": {
     "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. Steps 8-9 accept the NPC-issued genesis contract offered on that normally created fresh world through the normal contract panel, with no imported archive, no create_contract staging and no issuer rewriting. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",

@@ -347,6 +347,46 @@ async function restageState(
   }
 }
 
+async function issueContractForAcceptance(
+  service: M5EngineService,
+  factory: IDBFactory,
+  dbName: string,
+  created: M5WorldState,
+): Promise<string> {
+  const originalControlledId = created.politics.controlledCharacterId!;
+  const issuerState = await restageState(service, factory, dbName, created.worldId, (state) => {
+    const issuerOffice = state.politics.offices.find((office) => office.officeId === 'shinobi-m3:office-authority-s4')!;
+    state.politics.controlledCharacterId = issuerOffice.holderId;
+  });
+  const issuerId = issuerState.politics.controlledCharacterId!;
+  const account = issuerState.economy.accounts.find((entry) =>
+    entry.kind === 'settlement'
+    && entry.settlementId === 'shinobi-m3:settlement-s4'
+    && entry.resourceId === 'shinobi-m3:resource-currency')!;
+  const result = await service.execute({
+    commandId: 'cmd-ui-fixture-contract',
+    actorId: issuerId,
+    expectedRevision: issuerState.revision,
+    kind: 'create_contract',
+    payload: {
+      actingCharacterId: issuerId,
+      issuerAccountId: account.accountId,
+      objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m1:location-river-crossing' },
+      deadlineMonthIndex: 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+    },
+  }) as M5CommandResult;
+  if (result.status !== 'applied') throw new Error(`contract fixture rejected: ${result.status}`);
+  const createdEvent = result.events.find((event) => event.type === 'contract_created');
+  const payload = createdEvent?.payload as { readonly contractId?: string } | undefined;
+  if (!payload?.contractId) throw new Error('contract fixture has no contractId');
+  await restageState(service, factory, dbName, created.worldId, (state) => {
+    state.politics.controlledCharacterId = originalControlledId;
+  });
+  return payload.contractId;
+}
+
 async function createBirth(service: M5EngineService, created: M5WorldState, commandId: string): Promise<string> {
   const actorId = created.politics.controlledCharacterId!;
   const result = await service.execute({
