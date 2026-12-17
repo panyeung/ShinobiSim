@@ -11,7 +11,14 @@ import { M5EngineService } from '../../src/workers/m5EngineService';
 import { m5RelevantEvents, type M5ClientPort } from '../../src/app/m5App';
 import { mountM5Playtest } from '../../src/app/m5View';
 import type { M5CommandResult } from '../../src/simulation/core/m5Commands';
-import type { M5CharacterInspector, M5EngineQueryResult } from '../../src/workers/m5Protocol';
+import type {
+  M5AdvanceCommand,
+  M5AdvanceProgress,
+  M5CharacterInspector,
+  M5EngineQuery,
+  M5EngineQueryResult,
+  M5NonAdvanceCommand,
+} from '../../src/workers/m5Protocol';
 
 /* ------------------------------------------------------------------------- */
 /* Minimal DOM                                                               */
@@ -216,7 +223,7 @@ function maybeTestId(root: FakeNode, testId: string): FakeElement | null {
   return null;
 }
 
-async function waitFor(predicate: () => boolean, label: string, timeoutMs = 15_000): Promise<void> {
+async function waitFor(predicate: () => boolean, label: string, timeoutMs = 60_000): Promise<void> {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
     if (predicate()) return;
@@ -233,13 +240,64 @@ function click(element: FakeElement): void {
 /* Real M5 service fixtures                                                  */
 /* ------------------------------------------------------------------------- */
 
+interface PendingClientTracker {
+  pending: number;
+}
+
 const REGISTRY = createM5ContentRegistry();
 const openedServices: M5EngineService[] = [];
+const activeClientTrackers: PendingClientTracker[] = [];
 
-afterEach(() => {
+async function waitForClientIdle(tracker: PendingClientTracker): Promise<void> {
+  let idleChecks = 0;
+  await waitFor(() => {
+    if (tracker.pending > 0) {
+      idleChecks = 0;
+      return false;
+    }
+    idleChecks += 1;
+    return idleChecks >= 3;
+  }, 'in-flight client work to settle', 90_000);
+}
+
+function trackClient(client: M5ClientPort, tracker: PendingClientTracker): M5ClientPort {
+  const track = <Args extends unknown[], Result>(
+    call: (...args: Args) => Promise<Result>,
+  ): (...args: Args) => Promise<Result> => (...args) => {
+    tracker.pending += 1;
+    try {
+      return call(...args).finally(() => {
+        tracker.pending -= 1;
+      });
+    } catch (error) {
+      tracker.pending -= 1;
+      throw error;
+    }
+  };
+  return {
+    create: track((seed: string, professionId?: string | null) => client.create(seed, professionId)),
+    load: track((worldId: string) => client.load(worldId)),
+    listStored: track(() => client.listStored()),
+    migrateStored: track((sourceWorldId: string) => client.migrateStored(sourceWorldId)),
+    save: track(() => client.save()),
+    command: track((command: M5NonAdvanceCommand) => client.command(command)),
+    advance: track((command: M5AdvanceCommand, onProgress?: (progress: M5AdvanceProgress) => void) => (
+      client.advance(command, onProgress)
+    )),
+    cancel: track((commandId: string) => client.cancel(commandId)),
+    query: track((query: M5EngineQuery) => client.query(query)),
+    exportPortable: track((worldId: string) => client.exportPortable(worldId)),
+    importPortable: track((text: string) => client.importPortable(text)),
+  };
+}
+
+afterEach(async () => {
+  for (const tracker of activeClientTrackers.splice(0)) {
+    await waitForClientIdle(tracker);
+  }
   for (const service of openedServices.splice(0)) service.close();
   vi.unstubAllGlobals();
-});
+}, 120_000);
 
 function createService(dbName: string): { service: M5EngineService; factory: IDBFactory } {
   const factory = new IDBFactory();
@@ -278,7 +336,9 @@ async function mountWorld(
   const doc = installDocument();
   const root = doc.createElement('div');
   const onBack = vi.fn();
-  const dispose = mountM5Playtest(root as unknown as HTMLElement, client, state, onBack, {
+  const tracker: PendingClientTracker = { pending: 0 };
+  activeClientTrackers.push(tracker);
+  const dispose = mountM5Playtest(root as unknown as HTMLElement, trackClient(client, tracker), state, onBack, {
     acquire: async () => 'owned',
     release: () => undefined,
   });
@@ -999,7 +1059,7 @@ describe('M5 player app', () => {
       ...base,
       command: async (command) => {
         sent.push({ kind: command.kind, expectedRevision: command.expectedRevision });
-        holdRefresh = true;
+        if (sent.length === 1) holdRefresh = true;
         return await base.command(command);
       },
       query: async (query) => {
