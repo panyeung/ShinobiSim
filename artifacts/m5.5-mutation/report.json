@@ -1,0 +1,322 @@
+{
+  "schema": "mutation-report/1",
+  "head": "fe2b14594485178b97ffba647d50b26e2fc71dc9",
+  "dirty": false,
+  "minKilledRate": 0.8,
+  "counts": {
+    "total": 19,
+    "killed": 18,
+    "survived": 1,
+    "error": 0
+  },
+  "killedRate": 0.9473684210526315,
+  "gatePass": true,
+  "durationMs": 127627,
+  "generatedAt": "2026-12-17T19:16:15.219Z",
+  "mutants": [
+    {
+      "id": "MUT-01",
+      "file": "src/simulation/core/rng.ts",
+      "find": "const nextState = (state + GOLDEN_GAMMA) & MASK_64;",
+      "replace": "const nextState = (state + GOLDEN_GAMMA + 1n) & MASK_64;",
+      "tests": [
+        "tests/unit/rng.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rng.test.ts > versioned seeded RNG > matches the published SplitMix64 reference values"
+      ],
+      "line": 25,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 436
+    },
+    {
+      "id": "MUT-02",
+      "file": "src/simulation/core/rng.ts",
+      "find": "if (candidate < cutoff) return candidate % maxExclusive;",
+      "replace": "if (candidate < cutoff) return (candidate + 1) % maxExclusive;",
+      "tests": [
+        "tests/unit/rng.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rng.test.ts > versioned seeded RNG > matches the unbiased rejection-sampling reference model"
+      ],
+      "line": 114,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 438
+    },
+    {
+      "id": "MUT-03",
+      "file": "src/simulation/core/rng.ts",
+      "find": "return (seedUint64 ^ fnv1a64(streamName)) & MASK_64;",
+      "replace": "return (seedUint64 + fnv1a64(streamName)) & MASK_64;",
+      "tests": [
+        "tests/unit/rng.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rng.test.ts > versioned seeded RNG > pins the XOR stream-seed seed derivation"
+      ],
+      "line": 58,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 445
+    },
+    {
+      "id": "MUT-04",
+      "file": "src/simulation/core/clock.ts",
+      "find": "month: (monthIndex % MONTHS_PER_YEAR) + 1,",
+      "replace": "month: (monthIndex % MONTHS_PER_YEAR),",
+      "tests": [
+        "tests/unit/clock.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/clock.test.ts > integer month clock > maps month index zero to the first month of the epoch year"
+      ],
+      "line": 27,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 443
+    },
+    {
+      "id": "MUT-05",
+      "file": "src/simulation/core/ids.ts",
+      "find": "return left < right ? -1 : left > right ? 1 : 0;",
+      "replace": "return left < right ? 1 : left > right ? -1 : 0;",
+      "tests": [
+        "tests/unit/ids.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/ids.test.ts > ids > orders identifiers by UTF-16 code units with antisymmetry and transitivity"
+      ],
+      "line": 8,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 430
+    },
+    {
+      "id": "MUT-06",
+      "file": "src/simulation/core/ids.ts",
+      "find": "sha256Hex(material).slice(0, 12)",
+      "replace": "sha256Hex(material).slice(0, 11)",
+      "tests": [
+        "tests/unit/ids.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/ids.test.ts > ids > derives stable ids from material without depending on call order"
+      ],
+      "line": 43,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 464
+    },
+    {
+      "id": "MUT-07",
+      "file": "src/simulation/core/hash.ts",
+      "find": "Object.is(value, -0) ? '0'",
+      "replace": "Object.is(value, -0) ? '-0'",
+      "tests": [
+        "tests/unit/hash.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/hash.test.ts > canonical state hashing > canonicalizes negative zero to zero"
+      ],
+      "line": 27,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 446
+    },
+    {
+      "id": "MUT-08",
+      "file": "src/simulation/core/m5Engine.ts",
+      "find": "if (command.expectedRevision !== state.revision) {",
+      "replace": "if (command.expectedRevision > state.revision) {",
+      "tests": [
+        "tests/integration/m5Determinism.test.ts"
+      ],
+      "failedTests": [],
+      "line": 963,
+      "status": "survived",
+      "reason": null,
+      "durationMs": 18109
+    },
+    {
+      "id": "MUT-09",
+      "file": "src/simulation/core/m5Engine.ts",
+      "find": "return existing.fingerprint === fingerprint",
+      "replace": "return existing.fingerprint !== fingerprint",
+      "tests": [
+        "tests/integration/m5Determinism.test.ts"
+      ],
+      "failedTests": [
+        "tests/integration/m5Determinism.test.ts > M5 determinism and replay equivalence > keeps duplicate and rejected command paths byte-identical"
+      ],
+      "line": 956,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 13853
+    },
+    {
+      "id": "MUT-10",
+      "file": "src/simulation/core/m5Budget.ts",
+      "find": "if (nextClassCount > classCap) {",
+      "replace": "if (nextClassCount > classCap + 1) {",
+      "tests": [
+        "tests/unit/m5Budget.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m5Budget.test.ts > M5 monthly class caps > accepts exact class caps and rejects one over for every class"
+      ],
+      "line": 218,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 571
+    },
+    {
+      "id": "MUT-11",
+      "file": "src/simulation/core/m5Budget.ts",
+      "find": "if (count > M5_MAX_MONTHLY_CONTRACT_EVENTS) return reject('MONTH_EVENT_BUDGET_EXCEEDED');",
+      "replace": "if (count > M5_MAX_MONTHLY_CONTRACT_EVENTS + 1) return reject('MONTH_EVENT_BUDGET_EXCEEDED');",
+      "tests": [
+        "tests/unit/m5Budget.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m5Budget.test.ts > M5 command event-group caps > enforces the per-contract monthly event boundary at exactly five events"
+      ],
+      "line": 198,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 588
+    },
+    {
+      "id": "MUT-12",
+      "file": "src/simulation/sandbox/m5Sandbox.ts",
+      "find": "return m5ScaledMortalityBands(bands, validated.settings.lifespanScaleBp);",
+      "replace": "return m5ScaledMortalityBands(bands, validated.settings.lifespanScaleBp + 1);",
+      "tests": [
+        "tests/unit/m5Sandbox.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m5Sandbox.test.ts > M5 sandbox lifespan rule: frozen M2 default regression > matches frozen M2 mortalityHazardBP for every age 0..1500 at lifespanScaleBp 10000"
+      ],
+      "line": 93,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 597
+    },
+    {
+      "id": "MUT-13",
+      "file": "src/simulation/health/health.ts",
+      "find": "Math.min(1000, state.vitality + 50)",
+      "replace": "Math.min(1000, state.vitality + 51)",
+      "tests": [
+        "tests/unit/health/health.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/health/health.test.ts > M4 health reducers > restores exactly 50 vitality and 100 energy per month up to the cap"
+      ],
+      "line": 46,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 511
+    },
+    {
+      "id": "MUT-14",
+      "file": "src/simulation/health/health.ts",
+      "find": "level: Math.max(i.level, incoming.level)",
+      "replace": "level: Math.min(i.level, incoming.level)",
+      "tests": [
+        "tests/unit/health/health.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/health/health.test.ts > M4 health reducers > merges a valid recovering injury with a new same-area injury without rejecting it"
+      ],
+      "line": 38,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 532
+    },
+    {
+      "id": "MUT-15",
+      "file": "src/simulation/politics/succession.ts",
+      "find": "consider(learnerId, 'disciple', 0);",
+      "replace": "consider(learnerId, 'blood', 0);",
+      "tests": [
+        "tests/unit/m5Succession.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m5Succession.test.ts > M5 controlled-character succession > property: controlled death picks the independent oracle heir (or observer) and orders control before focus"
+      ],
+      "line": 77,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 16540
+    },
+    {
+      "id": "MUT-16",
+      "file": "src/simulation/politics/succession.ts",
+      "find": "if (characterById.get(characterId)?.status !== 'living') return false;",
+      "replace": "if (characterById.get(characterId)?.status === 'living') return false;",
+      "tests": [
+        "tests/unit/m5Succession.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m5Succession.test.ts > M5 controlled-character succession > playtest F1 regression: a living completed-teaching disciple inherits after a shortened-lifespan controlled death"
+      ],
+      "line": 46,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 9560
+    },
+    {
+      "id": "MUT-17",
+      "file": "src/simulation/combat/resolver.ts",
+      "find": "const hit = roll < hitBP;",
+      "replace": "const hit = roll > hitBP;",
+      "tests": [
+        "tests/unit/combat/resolver.test.ts",
+        "tests/unit/combat/resolver.properties.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/combat/resolver.properties.test.ts > combat resolver generated encounters > never applies an injury to a character killed in the same encounter"
+      ],
+      "line": 686,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 3071
+    },
+    {
+      "id": "MUT-18",
+      "file": "src/simulation/combat/resolver.ts",
+      "find": "target.vitality = Math.max(0, target.vitality - damage);",
+      "replace": "target.vitality = Math.max(0, target.vitality - damage - 1);",
+      "tests": [
+        "tests/unit/combat/resolver.test.ts",
+        "tests/unit/combat/resolver.properties.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/combat/resolver.test.ts > combat resolver damage, injuries and events > records one injury per character at the cumulative 250/500/750 level"
+      ],
+      "line": 697,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 3375
+    },
+    {
+      "id": "MUT-19",
+      "file": "src/simulation/economy/index.ts",
+      "find": "  if (!input.historyComplete) return fail('BUDGET_HISTORY_INCOMPLETE');\n  if (!isValidMonthIndex(input.monthIndex, 0)) return fail('INVALID_MONTH');",
+      "replace": "  if (false) return fail('BUDGET_HISTORY_INCOMPLETE');\n  if (!isValidMonthIndex(input.monthIndex, 0)) return fail('INVALID_MONTH');",
+      "tests": [
+        "tests/unit/economy/economyOperations.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/economy/economyOperations.test.ts > M3 economy operations > rejects incomplete ledger history and a settlement month outside the calendar"
+      ],
+      "line": 593,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 1601
+    }
+  ]
+}

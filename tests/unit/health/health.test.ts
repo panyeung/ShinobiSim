@@ -87,6 +87,21 @@ describe('M4 health reducers', () => {
     expect(recoverHealth(injured, false)).toMatchObject({ state: { vitality: 0, energy: 0, injuries: [], captivity: null }, event: null });
     expect(injured.injuries).toHaveLength(1);
   });
+  it('restores exactly 50 vitality and 100 energy per month up to the cap', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 1000 }),
+      fc.integer({ min: 0, max: 1000 }),
+      (vitality, energy) => {
+        const state: HealthState = { ...base, vitality, energy, injuries: [], captivity: null };
+        const result = recoverHealth(state, true);
+        expect(result.state.vitality).toBe(Math.min(1000, vitality + 50));
+        expect(result.state.energy).toBe(Math.min(1000, energy + 100));
+        expect(result.event).toBeNull();
+        expect(state.vitality).toBe(vitality);
+        expect(state.energy).toBe(energy);
+      },
+    ), { seed: 20261216, numRuns: 200 });
+  });
   it('implements zero-guard auto success, threshold comparison and monthly lock', () => {
     expect(escapeResult({ captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'npc', captiveAgility: 0, guards: 0, guardAgility: 0, monthIndex: 1, rollBP: null, lastAttemptMonthIndex: null })).toMatchObject({ success: true, chanceBP: 10000, rollBP: null });
     expect(escapeResult({ captiveCharacterId: 'x', captorCharacterId: 'y', attemptKind: 'player', captiveAgility: 10000, guards: 1, guardAgility: 0, monthIndex: 1, rollBP: 8999, lastAttemptMonthIndex: null }).success).toBe(true);

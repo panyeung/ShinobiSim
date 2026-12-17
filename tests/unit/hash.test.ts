@@ -24,6 +24,12 @@ describe('canonical state hashing', () => {
     expect(left).toBe(right);
   });
 
+  it('canonicalizes negative zero to zero', () => {
+    expect(canonicalJson(-0)).toBe('0');
+    expect(canonicalJson({ value: -0 })).toBe('{"value":0}');
+    expect(hashCanonical(-0)).toBe(hashCanonical(0));
+  });
+
   it('refuses values that cannot round-trip through JSON', () => {
     expect(() => canonicalJson({ a: undefined })).toThrow();
     expect(() => canonicalJson(Number.NaN)).toThrow();
