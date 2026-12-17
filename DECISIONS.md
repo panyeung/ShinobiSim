@@ -36,3 +36,7 @@
 | D32 | Capacity and M5 versioning | A | M5 capacity option A: max 128 living characters / max 512 total character records (was 64 / 256); ROADMAP 60–100 named NPCs are living named characters. M5 engine/schema/content-pack version bump and M4→M5 migration are approved as routine, following the M3→M4 precedent. M0–M4 frozen contracts and D01–D31 otherwise unchanged. |
 
 Changes to these directions require director approval. Numerical examples that have not been explicitly approved remain proposals. Use the corresponding milestone contract for numerical values approved for that stage.
+
+## Process decisions
+
+- **2026-12-16 — PR playtest review acceptance (director decision).** A PASS verdict from the scheduled PR playtest review is the director's acceptance of that pull request's evidence at the reviewed head SHA. It is recorded in the review report with that SHA. The review is evidence-based: the reviewer runs no tests or playtests and judges UI from the committed screenshots. Merging is not part of the review; the director merges manually. A later push to the PR requires a new review. Human playtest items that the PR marks as pending remain listed as gaps in the report. This entry sits outside the decision table because `tools/check-docs.ts` validates exactly 32 table rows.
