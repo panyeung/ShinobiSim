@@ -1,0 +1,104 @@
+// Layer-2 static rules (M5.5). Built-in ESLint rules only: no local plugin, no new dependency.
+// Every message starts with a stable code so tests/tools/lintRules.test.ts can assert by code.
+const m = (code, text) => `[${code}] ${text}`;
+
+// ---------- syntax selectors (no-restricted-syntax) ----------
+const bareMath = "Identifier[name='Math']:not(MemberExpression[object.name='Math'] > Identifier.object)";
+const RANDOM = [
+  { selector: "MemberExpression[object.name='Math'][property.name='random']", message: m('v2/no-math-random', 'Math.random is forbidden; draw from RngStreams (src/simulation/core/rng.ts).') },
+  { selector: "MemberExpression[object.name='Math'][property.value='random']", message: m('v2/no-math-random', "Math['random'] is forbidden.") },
+  { selector: "MemberExpression[object.property.name='Math']", message: m('v2/no-math-random', 'Use Math directly, not through globalThis/window/self.') },
+  { selector: bareMath, message: m('v2/no-math-random', 'Do not alias, destructure or pass Math around; call Math.<fn>() directly.') },
+];
+const SIM_TIME = [
+  { selector: "NewExpression[callee.name='Date']", message: m('v2/sim-no-wallclock', 'Date is forbidden in src/simulation; time is the world clock.') },
+  { selector: "CallExpression[callee.name='Date']", message: m('v2/sim-no-wallclock', 'Date() is forbidden in src/simulation.') },
+  { selector: "MemberExpression[object.name='Date']", message: m('v2/sim-no-wallclock', 'Date.* is forbidden in src/simulation.') },
+  { selector: 'VariableDeclarator[init.name=/^(Date|performance|crypto)$/]', message: m('v2/sim-no-wallclock', 'Do not alias Date/performance/crypto.') },
+  { selector: 'MemberExpression[object.name=/^(globalThis|window|self)$/][property.name=/^(Date|performance|crypto)$/]', message: m('v2/sim-no-wallclock', 'Do not reach Date/performance/crypto through a global object.') },
+  { selector: 'CallExpression[callee.name=/^(setTimeout|setInterval|setImmediate|requestAnimationFrame|queueMicrotask)$/]', message: m('v2/sim-no-wallclock', 'Timers are forbidden in src/simulation.') },
+];
+const ENTROPY = [
+  { selector: "MemberExpression[object.name='performance']", message: m('v2/no-entropy', 'performance.* is forbidden in src.') },
+  { selector: "MemberExpression[object.name='crypto']", message: m('v2/no-entropy', 'crypto.* is forbidden in src; hash with src/simulation/core/hash.ts.') },
+  { selector: 'MemberExpression[object.property.name=/^(performance|crypto)$/]', message: m('v2/no-entropy', 'Do not reach performance/crypto through a global object.') },
+];
+const WALL_CLOCK = [
+  { selector: "MemberExpression[object.name='Date'][property.name='now']", message: m('v2/clock-owner', 'Date.now() only in the clock-owner files; inject a `now` option instead.') },
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: m('v2/clock-owner', 'new Date() only in the clock-owner files; inject a `now` option instead.') },
+  { selector: "CallExpression[callee.name='Date']", message: m('v2/clock-owner', 'Date() only in the clock-owner files.') },
+];
+const SEED = [
+  { selector: "CallExpression[callee.object.name='RngStreams'][callee.property.name='fromSeed']", message: m('v2/no-seed-bypass', 'RngStreams.fromSeed only in world creation (src/simulation/core/state.ts, m5WorldCreation.ts); everything else resumes from state.rng via fromSnapshot.') },
+];
+const DYNAMIC_IMPORT = [
+  { selector: 'ImportExpression', message: m('v2/layer', 'Dynamic import() is forbidden in src/simulation and src/persistence; layer rules are static.') },
+];
+const ENVELOPE = /^(checksum|formatVersion|saveFormat|eventFormatVersion|schemaVersion|engineVersion|savedAtEpochMs|migrationId|contentHash|archiveFloorSequence|legacyEventsUnavailable)$/.source;
+const ENVELOPE_WRITE = [
+  { selector: `AssignmentExpression[left.type='MemberExpression'][left.property.name=/${ENVELOPE}/]`, message: m('v2/archive-envelope-write', 'Persisted envelope fields are written only inside src/persistence.') },
+  { selector: `UpdateExpression[argument.type='MemberExpression'][argument.property.name=/${ENVELOPE}/]`, message: m('v2/archive-envelope-write', 'Persisted envelope fields are written only inside src/persistence.') },
+  { selector: `UnaryExpression[operator='delete'][argument.property.name=/${ENVELOPE}/]`, message: m('v2/archive-envelope-write', 'Persisted envelope fields are never deleted outside src/persistence.') },
+];
+const EVENTS_WRITE = [
+  { selector: "CallExpression[callee.property.name=/^(push|splice|pop|shift|unshift|sort|reverse|fill|copyWithin)$/][callee.object.property.name='events']", message: m('v2/archive-events-write', 'History `.events` is append-only inside the engine; no in-place mutation in src/app or src/workers.') },
+  { selector: "AssignmentExpression[left.type='MemberExpression'][left.object.property.name='events']", message: m('v2/archive-events-write', 'Do not write into `.events[...]` outside the engine.') },
+];
+
+// ---------- import patterns (no-restricted-imports) ----------
+const ban = (group, message, extra = {}) => ({ group, message, ...extra });
+const NOT_APP = ban(['**/app', '**/app/**'], m('v2/layer', 'Only src/app may import src/app.'));
+const NOT_WORKERS = ban(['**/workers', '**/workers/**'], m('v2/layer', 'src/simulation and src/persistence must not import src/workers.'));
+const NOT_PERSISTENCE = ban(['**/persistence', '**/persistence/**'], m('v2/layer', 'src/simulation must not import src/persistence (engine first, storage second).'));
+const NOT_TOOLS = ban(['**/tools/**', '**/tests/**'], m('v2/layer', 'src must not import tools or tests.'));
+const NOT_RNG_INTERNALS = ban(['**/rng'], m('v2/no-seed-bypass', 'RNG primitives (splitmix64Next, fnv1a64, seedTextToUint64) are private to src/simulation/core/rng.ts; use RngStreams.'), { importNames: ['splitmix64Next', 'fnv1a64', 'seedTextToUint64'] });
+const ARCHIVE_MODULES = [
+  '**/persistence/archive', '**/persistence/m4Archive', '**/persistence/m5Archive', '**/persistence/m3Source',
+  '**/persistence/m3Migration', '**/persistence/m4Migration', '**/persistence/m5Migration',
+  '**/persistence/migration', '**/persistence/legacyM0', '**/persistence/legacyM1',
+];
+const ARCHIVE_PUBLIC_NAMES = [
+  'ArchiveError', 'MAX_ARCHIVE_BYTES', 'SAVE_FORMAT',
+  'createPortableArchive', 'parsePortableArchive', 'serializePortableArchive',
+  'createM5PortableArchive', 'serializeM5PortableArchive', 'parseM5PortableArchive',
+  'M5PortableArchive', 'M5PortableArchiveContents',
+  'migrateM0ArchiveToM5', 'migrateM1ArchiveToM5', 'migrateM2SourceToM5', 'M5MigrationResult',
+  'parseM2PortableSource', 'createM4World', 'migrateM3WorldToM4',
+];
+const ARCHIVE_INTERNALS = ban(ARCHIVE_MODULES, m('v2/archive-internals', 'Archive/migration internals belong to src/persistence; import only the public surface.'), { allowImportNames: ARCHIVE_PUBLIC_NAMES });
+
+const imports = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }] });
+const syntax = (...lists) => ({ 'no-restricted-syntax': ['error', ...lists.flat()] });
+
+export const CLOCK_OWNER_FILES = [
+  'src/persistence/{store,m3Store,m4Store,m5Store}.ts',
+  'src/app/{main,diagnosticApp,m4Playtest}.ts',
+];
+
+// NOTE: flat config REPLACES (does not merge) a rule's options when a later block sets the same rule,
+// so every file is covered by exactly one block per rule; exemptions are disjoint `ignores`.
+export const v2Rules = [
+  { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+  // world-creation owners: may call RngStreams.fromSeed
+  { files: ['src/simulation/core/state.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  { files: ['src/simulation/core/m5WorldCreation.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS, ban(['**/persistence/**'], m('v2/layer', 'Debt: only createM4World may still come from src/persistence (see docs/M5_5_V2_DESIGN.md).'), { allowImportNames: ['createM4World'] })]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  // the RNG module itself: the only place the primitives may live
+  { files: ['src/simulation/core/rng.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
+  { files: ['src/workers/**/*.{ts,mts}'],
+    rules: { ...imports([NOT_APP, NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+  { files: ['src/app/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
+    rules: { ...imports([NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+  // clock-owner files: only the wall-clock rule is lifted
+  { files: CLOCK_OWNER_FILES.filter((f) => f.startsWith('src/persistence')),
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, SEED, DYNAMIC_IMPORT) } },
+  { files: CLOCK_OWNER_FILES.filter((f) => f.startsWith('src/app')),
+    rules: { ...imports([NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+  { files: ['tools/**/*.{ts,mts,mjs}', 'tests/**/*.ts'], ignores: ['tests/integration/determinism.test.ts'],
+    rules: syntax(RANDOM) },
+];

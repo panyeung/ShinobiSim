@@ -107,7 +107,7 @@ import {
 import { reduceSetSandboxSettings, scaleMortalityBandsForM5 } from '../sandbox/m5Sandbox';
 import { m5Content, type M5Content } from './m5Content';
 import { contractCreatedEventParticipants } from './m5GenesisOffer';
-import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
+import type { M3ArchivedContractFacts } from '../contracts/archiveFacts';
 
 const PULSE_STREAM = 'world.pulse';
 const ESCAPE_STREAM = 'captivity.escape';
