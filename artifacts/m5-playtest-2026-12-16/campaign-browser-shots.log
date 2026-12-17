@@ -21,7 +21,3 @@ m5-campaign-2 world=world_571803f39536 shots=16 errors=0
 m5-campaign-3 world=world_2a2917986756 shots=16 errors=0
 m5-short-1 world=world_8efec3a50872 shots=6 errors=0
 campaign browser shots PASS
-
-real	1m26.494s
-user	1m26.046s
-sys	0m2.328s

@@ -1,10 +1,10 @@
-# M5 浏览器手动试玩记录（真实 UI，headed Chrome）— F1 修复复测
+# M5 浏览器手动试玩记录（真实 UI，headed Chrome）— F1 修复复测（F4 截图取景刷新）
 
-日期：2026-12-16 HST（复测日志时间 2026-12-17T03:35–03:37Z）。
+日期：2026-12-16 HST（复测日志时间 2026-12-17T04:24–04:25Z）。
 类型：**真实 Chrome for Testing headed 浏览器复测**，只通过 M5 界面控件操作；不是引擎 harness，也不是人工/总监接受结论。
 驱动脚本：`playtest.mts`（本目录）；日志 `playtest-steps.jsonl`；摘要 `playtest-summary.json`；20 张截图（10 个步骤 × desktop 1280×900 + mobile 390×844）。
 
-基线：原试玩在 `wt/t_c7eecd41` HEAD `327b2dc` 上发现 F1（第 16 月受控角色死亡后进入观察者模式，无继承人）。本轮在修复分支 `wt/t_f25d9303`（基线 `327b2dc` + 本卡改动；提交见交接元数据）上 `npm run build`，经 `vite preview`（`http://127.0.0.1:4183/`；4173 被旧进程占用）提供页面，使用主机现有 Chrome for Testing 158.0.8127.88（macOS arm64，`CHROME_PATH=/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`）以 headed 模式重跑。
+基线：原试玩在 `wt/t_c7eecd41` HEAD `327b2dc` 上发现 F1（第 16 月受控角色死亡后进入观察者模式，无继承人）。F1 修复分支 `wt/t_f25d9303`（基线 `327b2dc` + F1 改动）完成修复复测后，本次 F4 截图取景刷新在分支 `wt/t_c1dd7c72`（基线 `ea645d1`；提交见交接元数据）上 `npm run build`，经 `vite preview`（`http://127.0.0.1:4183/`；4173 被旧进程占用）提供页面，使用主机现有 Chrome for Testing 158.0.8127.88（macOS arm64，`CHROME_PATH=/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`）以 headed 模式重跑。
 
 ## 1. 结果总览（修复后真实复测）
 
@@ -25,6 +25,7 @@
 | 继承后状态 | `m5-summary-controlled`、`m5-character-name` 均为 马遥；`m5-successor-ranking` 更新为「暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。」；修订版保存为 rev 13 |
 | 继承人行动 | 马遥 执行「训练 体术」→ 状态「成功：已开始训练：体术。」，活动「训练 体术剩余 1/1 个月，进度 0」；总结仍为 马遥 / 第 6 月 / rev 13 |
 | 响应式 | 10 个步骤在 1280×900 与 390×844 均无水平溢出；`errors=[]`，0 pageerror / console.error |
+| 截图取景 | 03/04/05 分别在截图前滚动到 `m5-teach-mode`、`m5-fight-reason` 底部、`m5-history-biography`（桌面/移动均显示教学+家族、战斗控件、`人物：白羽`）；08/09/10 维持 F1 复测取景（`m5-successor-ranking`、`m5-events` 顶部、`m5-character-activity`） |
 | 继承证据截图（已滚动定位） | 08 滚动到 `m5-successor-ranking`：桌面/移动画面均显示「继承与控制」与「继承顺位：1. 马遥（弟子，首选继承人）」；09 滚动到 `m5-events` 顶部：显示 `#1070 角色死亡 · 第1席位持有者` 与 `#1071 受控角色变更 · 控制角色变更：第1席位持有者 → 马遥`；10 滚动到 `m5-character-activity`：显示「当前活动 训练 体术 剩余 1/1 个月，进度 0」 |
 
 ## 2. F1 根因与修复
@@ -40,12 +41,12 @@
 
 | 推进到的月份 | 本次耗时 |
 |---|---|
-| 第 1 月 | 1.6 s |
-| 第 2 月 | 2.9 s |
-| 第 3 月 | 4.3 s |
-| 第 4 月 | 5.9 s |
+| 第 1 月 | 1.7 s |
+| 第 2 月 | 3.0 s |
+| 第 3 月 | 4.4 s |
+| 第 4 月 | 6.2 s |
 | 第 5 月 | 7.5 s |
-| 第 6 月（死亡暂停） | 9.1 s |
+| 第 6 月（死亡暂停） | 9.4 s |
 
 与原试玩（第 1 月 1.5 s、第 2 月 2.8 s、第 3 月 4.1 s、第 5 月 7.2 s、第 15 月 17.4 s）同量级且趋势不变：`M5EngineService.advanceNow` 每月仍执行完整状态 + 全历史落盘。F2 未修复；标准寿命三代手动战役仍受此类耗时影响（本卡仅记录，不修）。
 
@@ -56,9 +57,9 @@
 
 - `world_be595bbdd948-01-fresh-world-{desktop,mobile-390x844}.png`
 - `world_be595bbdd948-02-training-{desktop,mobile-390x844}.png`
-- `world_be595bbdd948-03-teaching-relationships-clan-{desktop,mobile-390x844}.png`
-- `world_be595bbdd948-04-combat-{desktop,mobile-390x844}.png`
-- `world_be595bbdd948-05-history-biography-{desktop,mobile-390x844}.png`
+- `world_be595bbdd948-03-teaching-relationships-clan-{desktop,mobile-390x844}.png`（截图前滚动到 `m5-teach-mode` 上方：显示教学控件与「家族与领导权」）
+- `world_be595bbdd948-04-combat-{desktop,mobile-390x844}.png`（截图前滚动到 `m5-fight-reason` 底部：显示战斗面板控件）
+- `world_be595bbdd948-05-history-biography-{desktop,mobile-390x844}.png`（截图前滚动到 `m5-history-biography`：显示「人物：白羽」）
 - `world_be595bbdd948-06-save-reload-reopen-{desktop,mobile-390x844}.png`
 - `world_be595bbdd948-07-sandbox-settings-{desktop,mobile-390x844}.png`
 - `world_be595bbdd948-08-succession-ranking-before-death-{desktop,mobile-390x844}.png`（截图前滚动到 `m5-successor-ranking`）
