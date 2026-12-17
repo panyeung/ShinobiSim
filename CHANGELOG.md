@@ -1,5 +1,15 @@
 # Changelog
 
+## M5-91R Claude PR #5 审查处置与证据（2026-12-16 HST；自动化/脚本证据，人工/总监验收待定）
+
+- 总监指令（PR #5 comment `issuecomment-7794473608`）：D33 已确认（`DECISIONS.md` 未改，33 条决定）；F7 收紧（`tools/m4-browser-smoke.mts` `chooseByKeyboard` `selectOption` 回退仅限 `darwin`，非 macOS 保留严格键盘断言）；F2/F3 不记为总监接受的缺口（① headed `smoke:m5`、② reviewer 真实浏览器 UI QA（含经 UI 到达弟子继承第 1→2 代与 390×844 移动截图）、③ 新 SHA 上重跑 Claude 计划试玩审查；合并前 ①②③ PASS，PR #5 保持 OPEN/未合并；当前均待定）；完整历史导出约第 70–100 月后 >8 MiB 仍为已披露缺口等待总监决定。
+- F1 `6b43a8a`（`wt/t_66d1f5d3`，设计 `ad95db2`）：全新 M5 世界创建时由非受控官职 NPC 发行 1 份 `reach_province` 创世合约；`smoke:m5` 步骤 8–9 正常 UI 无导入/无 staging/无发行方改写接受（`contract_f733e09f90f1`，月 0 rev 1；19/19 步、524/524 断言、0 pageErrors）；属性测试 `tests/integration/m5GenesisOffer.test.ts`（seed 20261216，25 runs；基线 RED `["!", null]`）；定向 Vitest 9 文件/162 测试；`npm run check` 102 文件 / 1183 测试通过。
+- F4 `54a31d9`（`wt/t_c1dd7c72`）：390×844 截图取景修复（仅步骤 6/7/8/9/10/11/16；50 张 PNG 刷新），历史结果表/人物传记/战斗面板/合约选择器实际可见；`smoke:m5` 19/19 步、523/523 断言、0 pageErrors；headed `playtest.mts` 与 `campaign-browser-shots.mts` 通过；`docs/M5_PLAYTEST.md` §6 引用更新。
+- F5 `2514f60`（`wt/t_571f19cf`）：重名角色表现层消歧（`凌风（30f576）`/`凌风（ca7c47）`，唯一名不变）；属性测试 `tests/app/m5CharacterNames.test.ts`（seed 20261216，200 runs）；UI 回归 `tests/app/m5HistoryUi.test.ts`；`npm test` 102 文件 / 1180 测试；`smoke:m5` 观察到 `凌风（70c345）`。
+- F7 `6d3bb4a`（`wt/t_7d15a56c`）：`chooseByKeyboard` `selectOption` 回退仅限 `darwin`，直接键盘路径断言不变；`smoke:m4`（darwin）exit 0（六条 PASS 行）；`npm test` 101 文件 / 1176 测试；属性测试不适用（OS/原生 `<select>` 自动化工具怪癖）；PR 正文披露由 Manager 负责。
+- F8 `0369a48`（`wt/t_19c07ec0`）：列表序号 gutter `padding-left` 2.25rem；原始标识符本地化（`lifespanScaleBp`→寿命倍率、`set_sandbox_settings`→沙盒设置命令、contract/cmd/world 原始 id 移除并保留 `data-*`、返回主菜单）；新世界迁移行渲染 世界创建（真实迁移保留 世界升级 + 来源世界已迁移）；`ageMonths < 12` 六动作禁用 + `m5.reason.infant`（Orchestrator 决定；属性测试 `tests/unit/m5InfantAvailability.property.test.ts`，seed 20261216，300 runs；引擎层无拒绝为有意）；重复下带判定为无头 Chromium 采集伪影（非 CSS 重叠）；评审者 `npm test` 102 文件 / 1182 测试、`smoke:m5` 523/523。
+- 文档：`docs/M5_PLAYTEST.md` §6/§9/§12、`docs/M5_TEST_PLAN.md` 受影响结果行 + 新增 M5-91R 处置记录、`STATUS.md`、`CHANGELOG.md`；未改 `DECISIONS.md`/`DATA_SCHEMA.md`/`OPEN_QUESTIONS.md`/`ROADMAP.md`/`TESTING.md`；`docs:check` 37 Markdown / 33 decisions。**M5-T-18 人工/总监试玩验收仍为未验证，M5 尚未被接受。**
+
 ## M5-91F1-C 受控角色继承修复（2026-12-16 HST）
 
 - 修复 `327b2dc` 上手动试玩 F1：纯 UI 自然世界受控角色死亡后无继承人进入观察者模式。根因经真实复现为 (b) 原默认弟子苏晴在缩寿下先死亡 + 引擎缺陷（战斗 `applyDeath` 静默清空 focus/controlled；月度 focus 事件先于控制事件；focus 未镜像同一继承人）+ 检查器/UI 仅显示子女。
