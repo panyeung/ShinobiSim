@@ -204,11 +204,6 @@ export function parseArchive(text: string, options: { maxBytes?: number } = {}):
   return validateArchive(raw);
 }
 
-/** Exposed so persistence can verify a stored checksum without re-exporting. */
-export function archiveChecksum(state: WorldState): string {
-  return hashWorldState(state);
-}
-
 /**
  * The complete durable objective history carried by a portable M2 save. It is
  * the archive range `archiveFloorSequence..headSequence`, including events the

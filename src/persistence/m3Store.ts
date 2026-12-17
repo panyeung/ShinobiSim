@@ -1,6 +1,5 @@
 import {
   ArchiveError,
-  MAX_ARCHIVE_BYTES,
   M3_OBJECTIVE_ARCHIVE_HEADER_FORMAT_VERSION,
   checkM3ArchiveMonthBudget,
   createM3PortableArchive,
@@ -1356,5 +1355,3 @@ export interface M3SaveStore {
 export function openM3SaveStore(options: M3SaveStoreOptions = {}): M3SaveStore {
   return new IndexedDbM3SaveStore(options) as unknown as M3SaveStore;
 }
-
-export { MAX_ARCHIVE_BYTES };

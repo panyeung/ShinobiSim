@@ -22,7 +22,6 @@ export const M5_OFFICE_PROVINCE_BY_ID: Readonly<Record<string, string>> = Object
   })),
 );
 
-export { m5WorldStateObjectSchema } from './m5Types';
 export type { M5WorldState, M5WorldStateObject } from './m5Types';
 
 function refineM5ContentReferences(state: M5WorldState, context: z.RefinementCtx): void {
