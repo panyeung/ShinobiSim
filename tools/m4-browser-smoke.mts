@@ -235,9 +235,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-seed"]').fill(`m4-browser-smoke-${Date.now()}`);
     await page.locator('[data-testid="m4-create"]').click();
     await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
-    const initialSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const worldId = initialSummary.match(/(world_[a-f0-9]+)/)?.[1];
-    assert(worldId, 'Created M4 world id was not visible');
+    const worldId = await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id');
+    assert(worldId, 'Created M4 world id was not exposed in data-world-id');
     await page.locator('[data-testid="m4-travel-to-province"]').waitFor({ state: 'visible' });
     assert(await page.locator('[data-testid="m4-travel-to-province"]').count() === 1,
       'Fresh M4 world must expose normal contract travel controls');
@@ -367,9 +366,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-seed"]').fill(naturalSquadSeed);
     await page.locator('[data-testid="m4-create"]').click();
     await page.locator('[data-testid="m4-summary"]').getByText(/第 0 月.*修订 0/).waitFor();
-    const naturalWorldSummary = await page.locator('[data-testid="m4-summary"]').textContent() ?? '';
-    const naturalWorldId = naturalWorldSummary.match(/(world_[a-f0-9]+)/)?.[1];
-    assert(naturalWorldId, 'Natural squad world id was not visible');
+    const naturalWorldId = await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id');
+    assert(naturalWorldId, 'Natural squad world id was not exposed in data-world-id');
     const controlledRow = await page.getByTestId('m4-roster').locator('tbody tr').evaluateAll((elements) => {
       const rows = elements as HTMLTableRowElement[];
       const row = rows.find((candidate) => candidate.cells[0]?.textContent?.includes('受控'));
@@ -436,8 +434,8 @@ async function main(): Promise<void> {
     await page.locator('[data-testid="m4-world-id"]').fill(importedSquadWorldId);
     await page.locator('[data-testid="m4-load"]').click();
     await page.locator('[data-testid="m4-summary"]').waitFor({ state: 'visible' });
-    assert((await page.locator('[data-testid="m4-summary"]').textContent())?.includes(importedSquadWorldId),
-      'Reopened portable archive summary does not identify the imported world');
+    assert(await page.locator('[data-testid="m4-summary"]').getAttribute('data-world-id') === importedSquadWorldId,
+      'Reopened portable archive summary data-world-id does not identify the imported world');
     const reopenedOutcome = await page.getByTestId('m4-outcome').textContent() ?? '';
     assert(reopenedOutcome.length > 0 && !reopenedOutcome.includes('No encounter resolved yet.'),
       'Reopened portable archive did not restore the combat outcome');

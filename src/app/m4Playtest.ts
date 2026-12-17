@@ -434,6 +434,7 @@ export function mountM4Playtest(
     localizeUiDom(root);
   };
   const render = (): void => {
+    summary.dataset.worldId = state.worldId;
     summary.replaceChildren();
     summary.append(node('h2', 'World'), node('p', `${state.worldId} · month ${state.clock.monthIndex} · revision ${state.revision}`));
     roster.replaceChildren(node('h2', 'Roster and health'));
