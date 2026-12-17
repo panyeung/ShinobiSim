@@ -38,6 +38,8 @@ import {
   validateM2StoredSource,
   type M2SourceSnapshot,
 } from './m3Source';
+import type { M3ArchivedContractFacts } from '../simulation/contracts/archiveFacts';
+export type { M3ArchivedContractFacts } from '../simulation/contracts/archiveFacts';
 
 const DB_VERSION = 3;
 const WORLDS_STORE = 'worlds';
@@ -134,12 +136,6 @@ export interface M3SaveOutcome {
 export interface M3ArchivedContractFactsRequest {
   readonly contractId: string;
   readonly deliveryId?: string;
-}
-
-export interface M3ArchivedContractFacts {
-  readonly headRevision: number;
-  readonly terminalSettlement: Extract<AnyWorldEvent, { type: 'contract_settled' }> | null;
-  readonly deliveryReceipt: Extract<AnyWorldEvent, { type: 'resources_transferred' }> | null;
 }
 
 export function retainedM3LedgerSuffixCount(

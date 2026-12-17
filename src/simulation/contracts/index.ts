@@ -1,4 +1,4 @@
-import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
+import type { M3ArchivedContractFacts } from './archiveFacts';
 import { isMonthIndex } from '../core/clock';
 import { M3_MAX_ACTIVE_CONTRACTS } from '../core/m3Budget';
 import type { M3RejectionCode } from '../core/commands';

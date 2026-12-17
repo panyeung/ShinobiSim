@@ -73,7 +73,7 @@ import { findRoute } from '../travel/pathfinding';
 import { resolveCombat } from '../combat/resolver';
 import type { CombatCharacter, CombatContent, CombatOperations } from '../combat/types';
 import type { Character } from './types';
-import type { M3ArchivedContractFacts } from '../../persistence/m3Store';
+import type { M3ArchivedContractFacts } from '../contracts/archiveFacts';
 
 const PULSE_STREAM = 'world.pulse';
 const ESCAPE_STREAM = 'captivity.escape';

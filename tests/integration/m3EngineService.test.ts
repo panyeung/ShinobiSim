@@ -13,9 +13,11 @@ import { M3EngineService } from '../../src/workers/m3EngineService';
 import type { M3MonthlyOutcome } from '../../src/simulation/core/engine';
 import { failObjectStoreWrites } from '../persistence/m1TestStoreHelpers';
 
+let dbCounter = 0;
+
 function setup() {
   const indexedDB = new IDBFactory();
-  const dbName = `m3-worker-${Math.random()}`;
+  const dbName = `m3-worker-${++dbCounter}`;
   const store = openM3SaveStore({ indexedDB, dbName });
   let contextReads = 0;
   let saves = 0;
