@@ -1,12 +1,24 @@
 import { readFileSync } from 'node:fs';
 
 import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { parseM3PortableArchive } from '../../src/persistence/archive';
-import { parseM4PortableArchive } from '../../src/persistence/m4Archive';
 import {
+  createM3PortableArchive,
+  serializeM3PortableArchive,
+  parseM3PortableArchive,
+} from '../../src/persistence/archive';
+import {
+  createM4PortableArchive,
+  parseM4PortableArchive,
+  serializeM4PortableArchive,
+} from '../../src/persistence/m4Archive';
+import { createM4World } from '../../src/persistence/m4Migration';
+import {
+  migrateM3PortableWorldToM6,
   migrateM3WorldToM6,
+  migrateM4PortableWorldToM6,
   migrateM4WorldToM6,
 } from '../../src/persistence/m6Migration';
 import { openM6SaveStore } from '../../src/persistence/m6Store';
@@ -20,6 +32,7 @@ import { createM6ContentRegistry } from '../../src/simulation/core/m6Content';
 import { createM6WorldStateSchema } from '../../src/simulation/core/m6State';
 import type { M6WorldState } from '../../src/simulation/core/m6Types';
 import { createM3MapRegistry } from '../../src/simulation/core/registry';
+import { createM3World } from '../../src/simulation/core/state';
 import {
   M6EngineService,
   M6ServiceError,
@@ -28,6 +41,7 @@ import {
 const REGISTRY = createM6ContentRegistry();
 const SCHEMA = createM6WorldStateSchema(M5_OFFICE_PROVINCE_BY_ID);
 const M4_REGISTRY = createM4Registry();
+const M3_REGISTRY = createM3MapRegistry();
 
 function fixtureText(name: string): string {
   return readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
@@ -41,6 +55,8 @@ function frozenM4OfficeProvinces(): Readonly<Record<string, string>> {
     return [office.officeId, provinceId] as const;
   }));
 }
+
+const FROZEN_M4_OFFICE_PROVINCES = frozenM4OfficeProvinces();
 
 function serviceOn(factory: IDBFactory, dbName = 'm6-import-chain-test'): M6EngineService {
   return new M6EngineService({
@@ -136,5 +152,132 @@ describe('M6 importPortable M3/M4 portable migration chain (design §2)', () => 
     );
     expect(await service.listStored()).toEqual([]);
     service.close();
+  });
+});
+
+describe('M6 importPortable M3/M4 portable property invariants (M6-C10-FU)', () => {
+  it('[M6-C10-FU] property: generated M4 portable archives migrate deterministically, validly and idempotently through importPortable', { timeout: 120_000 }, async () => {
+    const samples: string[] = [];
+    const hashes: string[] = [];
+    await fc.assert(
+      fc.asyncProperty(fc.stringMatching(/^m6-prop-[a-z0-9]{1,6}$/), async (seed) => {
+        samples.push(seed);
+        const source = createM4World({ seed, registry: M4_REGISTRY });
+        const sourceBefore = structuredClone(source);
+        const archive = createM4PortableArchive(
+          source,
+          1_700_000_000_000,
+          source.events,
+          { officeProvinceById: FROZEN_M4_OFFICE_PROVINCES },
+        );
+        const text = serializeM4PortableArchive(archive);
+        expect(source).toEqual(sourceBefore);
+
+        const direct = migrateM4WorldToM6(source, source.events, { registry: REGISTRY });
+        const wrapper = migrateM4PortableWorldToM6(text, { registry: REGISTRY });
+        expect(hashCanonical(wrapper.state)).toBe(hashCanonical(direct.state));
+
+        const factory = new IDBFactory();
+        const dbName = `m6-prop-m4-${seed}`;
+        const service = serviceOn(factory, dbName);
+        let imported: M6WorldState;
+        try {
+          imported = await service.importPortable(text);
+          assertValid(imported);
+          expect(imported.engineVersion).toBe('0.8.0');
+          expect(imported.schemaVersion).toBe(8);
+          expect(imported.worldId).not.toBe(source.worldId);
+          expect(hashCanonical(imported)).toBe(hashCanonical(direct.state));
+          expect(hashCanonical(imported)).toBe(hashCanonical(wrapper.state));
+          expect(imported.civics).toEqual(direct.state.civics);
+          hashes.push(hashCanonical(imported));
+
+          const firstStored = await service.listStored();
+          expect(firstStored).toHaveLength(1);
+          const again = await service.importPortable(text);
+          expect(again.worldId).toBe(imported.worldId);
+          expect(hashCanonical(again)).toBe(hashCanonical(imported));
+          const secondStored = await service.listStored();
+          expect(secondStored).toHaveLength(firstStored.length);
+          expect(secondStored.filter((item) => item.worldId === imported.worldId)).toHaveLength(1);
+        } finally {
+          service.close();
+        }
+
+        const reopened = serviceOn(factory, dbName);
+        try {
+          const loaded = await reopened.load(imported.worldId);
+          assertValid(loaded);
+          expect(hashCanonical(loaded)).toBe(hashCanonical(imported));
+          expect(loaded.civics).toEqual(imported.civics);
+        } finally {
+          reopened.close();
+        }
+      }),
+      { seed: 20261217, numRuns: 4 },
+    );
+    expect(samples).toHaveLength(4);
+    expect(new Set(samples).size).toBeGreaterThan(1);
+    expect(new Set(hashes).size).toBeGreaterThan(1);
+  });
+
+  it('[M6-C10-FU] property: generated M3 portable archives migrate deterministically, validly and idempotently through importPortable', { timeout: 120_000 }, async () => {
+    const samples: string[] = [];
+    const hashes: string[] = [];
+    await fc.assert(
+      fc.asyncProperty(fc.stringMatching(/^m6-prop-[a-z0-9]{1,6}$/), async (seed) => {
+        samples.push(seed);
+        const source = createM3World({ seed, registry: M3_REGISTRY });
+        const sourceBefore = structuredClone(source);
+        const archive = createM3PortableArchive(source, 1_700_000_000_000, source.events, M3_REGISTRY);
+        const text = serializeM3PortableArchive(archive);
+        expect(source).toEqual(sourceBefore);
+
+        const direct = migrateM3WorldToM6(source, source.events, { registry: REGISTRY });
+        const wrapper = migrateM3PortableWorldToM6(text, { registry: REGISTRY });
+        expect(hashCanonical(wrapper.state)).toBe(hashCanonical(direct.state));
+
+        const factory = new IDBFactory();
+        const dbName = `m6-prop-m3-${seed}`;
+        const service = serviceOn(factory, dbName);
+        let imported: M6WorldState;
+        try {
+          imported = await service.importPortable(text);
+          assertValid(imported);
+          expect(imported.engineVersion).toBe('0.8.0');
+          expect(imported.schemaVersion).toBe(8);
+          expect(imported.worldId).not.toBe(source.worldId);
+          expect(hashCanonical(imported)).toBe(hashCanonical(direct.state));
+          expect(hashCanonical(imported)).toBe(hashCanonical(wrapper.state));
+          expect(imported.civics).toEqual(direct.state.civics);
+          hashes.push(hashCanonical(imported));
+
+          const firstStored = await service.listStored();
+          expect(firstStored).toHaveLength(1);
+          const again = await service.importPortable(text);
+          expect(again.worldId).toBe(imported.worldId);
+          expect(hashCanonical(again)).toBe(hashCanonical(imported));
+          const secondStored = await service.listStored();
+          expect(secondStored).toHaveLength(firstStored.length);
+          expect(secondStored.filter((item) => item.worldId === imported.worldId)).toHaveLength(1);
+        } finally {
+          service.close();
+        }
+
+        const reopened = serviceOn(factory, dbName);
+        try {
+          const loaded = await reopened.load(imported.worldId);
+          assertValid(loaded);
+          expect(hashCanonical(loaded)).toBe(hashCanonical(imported));
+          expect(loaded.civics).toEqual(imported.civics);
+        } finally {
+          reopened.close();
+        }
+      }),
+      { seed: 20261217, numRuns: 4 },
+    );
+    expect(samples).toHaveLength(4);
+    expect(new Set(samples).size).toBeGreaterThan(1);
+    expect(new Set(hashes).size).toBeGreaterThan(1);
   });
 });
