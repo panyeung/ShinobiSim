@@ -316,6 +316,24 @@ function officeProvinceOverlay(
   return overlay;
 }
 
+/**
+ * Strict-schema validation of an engine-produced state, keyed by object
+ * identity and the office->province overlay used for that validation. Engine
+ * functions never mutate a committed state in place, so the full strict parse
+ * repeated at the start of the next command/month for the exact same object is
+ * redundant. Every other object (fresh, cloned, imported, or a mutated copy)
+ * still takes the full month-start check, and an engine-produced object mutated
+ * in place is still rejected by the strict parse before any commit.
+ */
+const engineValidatedStateOverlays = new WeakMap<M6WorldState, string>();
+
+function officeProvinceOverlayKey(overlay: Readonly<Record<string, string>>): string {
+  return Object.entries(overlay)
+    .sort(([left], [right]) => compareStableIds(left, right))
+    .map(([officeId, provinceId]) => `${officeId}\u0000${provinceId}`)
+    .join('\u0001');
+}
+
 function canonicalDraftParticipants(refs: readonly M6DraftRef[]): M6DraftRef[] {
   const byKey = new Map<string, M6DraftRef>();
   for (const item of refs) byKey.set(`${item.kind}\u0000${item.id}`, item);
@@ -2339,10 +2357,13 @@ export function executeM6Command(
   }
   const m1 = registry.m1Content();
   const officeProvinceById = officeProvinceOverlay(state, m4Pack);
+  const overlayKey = officeProvinceOverlayKey(officeProvinceById);
   const schema = createM6WorldStateSchema(officeProvinceById);
-  const validState = schema.safeParse(state);
-  if (!validState.success) {
-    return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', formatIssues(validState.error.issues));
+  if (engineValidatedStateOverlays.get(state) !== overlayKey) {
+    const validState = schema.safeParse(state);
+    if (!validState.success) {
+      return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', formatIssues(validState.error.issues));
+    }
   }
   if (archive.worldId !== state.worldId || archive.headRevision !== state.revision
     || archive.budget.monthIndex !== state.clock.monthIndex
@@ -2411,6 +2432,7 @@ export function executeM6Command(
     } catch (error) {
       return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M5 state');
     }
+    engineValidatedStateOverlays.set(draft, overlayKey);
     const rawResult = interrupted === null
       ? {
         status: 'applied' as const,
@@ -3844,6 +3866,7 @@ export function executeM6Command(
   } catch (error) {
     return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M5 state');
   }
+  engineValidatedStateOverlays.set(draft, overlayKey);
 
   if (command.kind === 'start_combat' && command.payload.interruptionPolicy === 'important-events') {
     const controlledDied = combatDeaths.some((death) => death.characterId === controlledCharacterId);
@@ -3920,9 +3943,13 @@ export function advanceM6Month(input: {
     return rejectMonth('INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M6 content');
   }
   const civicsContent = buildM6CivicsContent(registry, m6Pack);
-  const schema = createM6WorldStateSchema(officeProvinceOverlay(state, m4Pack));
-  const valid = schema.safeParse(state);
-  if (!valid.success) return rejectMonth('INVARIANT_VIOLATION', formatIssues(valid.error.issues));
+  const officeProvinceById = officeProvinceOverlay(state, m4Pack);
+  const overlayKey = officeProvinceOverlayKey(officeProvinceById);
+  const schema = createM6WorldStateSchema(officeProvinceById);
+  if (engineValidatedStateOverlays.get(state) !== overlayKey) {
+    const valid = schema.safeParse(state);
+    if (!valid.success) return rejectMonth('INVARIANT_VIOLATION', formatIssues(valid.error.issues));
+  }
   // M5 content is required for the monthly roster even though the frozen M1/M3
   // packages drive most producers; reference it so future clan content reads
   // stay pinned to the same validated registry.
@@ -4653,6 +4680,7 @@ export function advanceM6Month(input: {
     });
     if (draft.commandLog.length > MAX_COMMAND_LOG) draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
     schema.parse(draft);
+    engineValidatedStateOverlays.set(draft, overlayKey);
 
     const controlledDied = controlledAtStart !== null && affected.includes(controlledAtStart);
     const focusedDied = focusedAtStart !== null && affected.includes(focusedAtStart);

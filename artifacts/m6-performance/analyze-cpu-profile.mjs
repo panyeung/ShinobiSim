@@ -10,7 +10,6 @@ if (!profilePath) {
 }
 
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
-const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
 const parentById = new Map();
 for (const node of profile.nodes) {
   for (const child of node.children ?? []) parentById.set(child, node.id);
