@@ -9,7 +9,8 @@ import { M5_OFFICE_PROVINCE_BY_ID, m5WorldStateSchema } from '../simulation/core
 import type { M4ArchiveEvent } from '../simulation/core/m4Types';
 import type { M4WorldState } from '../simulation/core/m4State';
 import type { M3WorldState, AnyWorldEvent } from '../simulation/core/types';
-import { ContentRegistry } from '../simulation/core/registry';
+import { ContentRegistry, createM3MapRegistry } from '../simulation/core/registry';
+import { createM4Registry, m4Content } from '../simulation/core/m4Content';
 import { createM6ContentRegistry } from '../simulation/core/m6Content';
 import { createM6WorldStateSchema } from '../simulation/core/m6State';
 import { upgradeM5StateToM6 } from '../simulation/core/m6WorldCreation';
@@ -24,7 +25,8 @@ import {
   type M6BudgetClass,
   type M6WorldState,
 } from '../simulation/core/m6Types';
-import { ArchiveError } from './archive';
+import { ArchiveError, parseM3PortableArchive } from './archive';
+import { parseM4PortableArchive } from './m4Archive';
 import {
   createM5PortableHistoryV4,
   validateM5ArchiveState,
@@ -429,6 +431,34 @@ export function migrateM3WorldToM6(
   const m5Registry = createM5MigrationRegistry(registry);
   const m5 = migrateM3WorldToM5(stateInput, eventsInput, { registry: m5Registry });
   return migrateM5SourceToM6(m5.state, m5.history.events, registry);
+}
+
+const FROZEN_M4_REGISTRY = createM4Registry();
+const FROZEN_M4_CONTENT = m4Content(FROZEN_M4_REGISTRY);
+const FROZEN_M4_OFFICE_PROVINCES: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(FROZEN_M4_REGISTRY.m3Map().offices.map((office) => {
+    const provinceId = FROZEN_M4_CONTENT.combatProvinceByOffice(office.officeId);
+    if (provinceId === null) throw new Error(`Frozen M4 content lacks a province for ${office.officeId}`);
+    return [office.officeId, provinceId] as const;
+  })),
+);
+
+/** M4 portable archive -> M5->M6 chain (frozen M4 parser, then the in-memory M4→M6 migrator). */
+export function migrateM4PortableWorldToM6(
+  text: string,
+  options: MigrateM6Options = {},
+): M6MigrationResult {
+  const contents = parseM4PortableArchive(text, { officeProvinceById: FROZEN_M4_OFFICE_PROVINCES });
+  return migrateM4WorldToM6(contents.state, contents.objectiveEvents, options);
+}
+
+/** M3 portable archive -> M3→M5→M6 chain (frozen M3 parser, then the in-memory M3→M6 migrator). */
+export function migrateM3PortableWorldToM6(
+  text: string,
+  options: MigrateM6Options = {},
+): M6MigrationResult {
+  const contents = parseM3PortableArchive(text, createM3MapRegistry());
+  return migrateM3WorldToM6(contents.state, contents.objectiveEvents, options);
 }
 
 /** M2->M3->M4->M5->M6 chain using the frozen intermediate migrations. */
