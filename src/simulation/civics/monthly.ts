@@ -502,6 +502,7 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
     accounts: projectionAccounts(),
   });
   civics.institutions = instEconomy.patch.institutions.map((entry) => ({ ...entry, roles: { ...entry.roles } }));
+  const accountsBeforeEconomy = new Map(accounts);
   const instOps: CivicsMonthlyEconomyOperation[] = instEconomy.economy.map((operation) => ({
     kind: operation.kind,
     settlementId: operation.settlementId,
@@ -529,6 +530,12 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
     amount: operation.amount,
   }));
 
+  // Reset the local projection to the month-start balances so the merged
+  // M6-1 operations below are applied in exactly the emitted order without
+  // double-counting the institution operations already applied above.
+  accounts.clear();
+  for (const [key, balance] of accountsBeforeEconomy) accounts.set(key, balance);
+
   // Merge every (settlement, resource) M6-1 consumption/production into one
   // ledger operation pair each, in stable settlement/resource order.
   const productionByKey = new Map<string, { kind: 'production'; settlementId: string; resourceId: string; amount: number }>();
@@ -551,8 +558,14 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
   for (const key of m61Keys) {
     const produced = productionByKey.get(key);
     const consumed = consumptionByKey.get(key);
-    if (produced) economyOperations.push(produced);
-    if (consumed) economyOperations.push(consumed);
+    if (produced) {
+      economyOperations.push(produced);
+      applyLocalOperation(produced);
+    }
+    if (consumed) {
+      economyOperations.push(consumed);
+      applyLocalOperation(consumed);
+    }
   }
 
   // -- M6-2 knowledge -----------------------------------------------------
