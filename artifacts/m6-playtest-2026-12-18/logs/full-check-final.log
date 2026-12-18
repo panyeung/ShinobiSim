@@ -1,0 +1,491 @@
+npm notice run shinobi-chronicles@0.1.0 check
+npm notice run npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4
+npm notice run shinobi-chronicles@0.1.0 docs:check
+npm notice run tsx tools/check-docs.ts
+docs:check passed (41 Markdown files, 35 decisions, local links, README scripts)
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+npm notice run shinobi-chronicles@0.1.0 lint
+npm notice run eslint . && tsx tools/dead-code-check.mts
+ALLOWLISTED src/simulation/core/m5Types.ts:110 M5_MAX_COMMAND_RESULT_EVENTS [value]
+WARN src/app/diagnosticApp.ts:43 LogEntry [type]
+WARN src/app/diagnosticApp.ts:48 ProgressView [type]
+WARN src/app/diagnosticApp.ts:53 PersistenceFailureResult [type]
+WARN src/app/diagnosticApp.ts:67 BirthPrompt [type]
+WARN src/app/diagnosticApp.ts:74 TeachingPrompt [type]
+WARN src/app/diagnosticApp.ts:85 PendingAdvance [type]
+WARN src/app/diagnosticApp.ts:116 DiagnosticAppOptions [type]
+WARN src/app/m5App.ts:58 M5_ADULT_AGE_MONTHS [value]
+WARN src/app/m5App.ts:250 M5CombatCommandInput [type]
+WARN src/app/m5App.ts:531 M5CharacterDisplayEntry [type]
+WARN src/app/m5App.ts:738 m5ContractStatusLabel [value]
+WARN src/app/m5App.ts:759 m5ContractRewardLabel [value]
+WARN src/app/m5App.ts:781 M5ProvinceView [type]
+WARN src/app/m5History.ts:72 M5HistoryFilterValidation [type]
+WARN src/app/m5History.ts:114 m5HistoryLatestPageIndex [value]
+WARN src/app/m5History.ts:161 M5_HISTORY_BIOGRAPHY_CATEGORIES [value]
+WARN src/app/m5History.ts:199 M5HistoryBiographyCategoryCount [type]
+WARN src/app/m5History.ts:204 M5HistoryBiographyCounts [type]
+WARN src/app/m6App.ts:176 M6OptionSpec [type]
+WARN src/app/m6App.ts:182 M6TrainingSkillId [type]
+WARN src/app/m6App.ts:579 M6CharacterInspection [type]
+WARN src/app/m6App.ts:786 M6EventNaming [type]
+WARN src/app/mapRenderer.ts:44 MapRendererUnavailableReason [type]
+WARN src/app/mapRenderer.ts:47 MapSelectableKind [type]
+WARN src/app/mapRenderer.ts:75 MapEntityKind [type]
+WARN src/app/view.ts:668 M3QueryPort [type]
+WARN src/app/view.ts:673 M3CommandPort [type]
+WARN src/app/view.ts:677 M3ContractIntent [type]
+WARN src/app/view.ts:695 M3CharacterCommandIntent [type]
+WARN src/app/view.ts:702 M3TransferIntent [type]
+WARN src/app/view.ts:712 M3DelegationIntent [type]
+WARN src/persistence/archive.ts:32 ImportErrorCode [type]
+WARN src/persistence/archive.ts:41 ExportErrorCode [type]
+WARN src/persistence/archive.ts:43 ArchiveErrorCode [type]
+WARN src/persistence/archive.ts:214 PortableObjectiveHistory [type]
+WARN src/persistence/archive.ts:227 PortableArchiveContents [type]
+WARN src/persistence/archive.ts:601 M3PortableObjectiveHistory [type]
+WARN src/persistence/archive.ts:623 M3PortableArchiveContents [type]
+WARN src/persistence/archive.ts:1109 ObjectiveEventBatchKind [type]
+WARN src/persistence/archive.ts:1124 ObjectiveEventBatchBody [type]
+WARN src/persistence/legacyM1.ts:82 M1WorldEvent [type]
+WARN src/persistence/legacyM1.ts:250 M1State [type]
+WARN src/persistence/m3Source.ts:25 M2_SOURCE_ENGINE_VERSION [value]
+WARN src/persistence/m3Source.ts:26 M2_SOURCE_SCHEMA_VERSION [value]
+WARN src/persistence/m3Source.ts:27 M2_SOURCE_HASH_ALGORITHM [value]
+WARN src/persistence/m3Source.ts:81 createM2SourceDigest [value]
+WARN src/persistence/m3Store.ts:57 m3SourceIndexKey [value]
+WARN src/persistence/m3Store.ts:61 M3SaveStoreOptions [type]
+WARN src/persistence/m3Store.ts:67 M3SaveOptions [type]
+WARN src/persistence/m3Store.ts:71 M3StoredArchive [type]
+WARN src/persistence/m3Store.ts:82 M3StoredWorldRecord [type]
+WARN src/persistence/m3Store.ts:103 M3EventBatch [type]
+WARN src/persistence/m3Store.ts:115 M3MigrationOutcome [type]
+WARN src/persistence/m3Store.ts:122 M3InstallOutcome [type]
+WARN src/persistence/m3Store.ts:128 M3SaveOutcome [type]
+WARN src/persistence/m3Store.ts:135 M3ArchivedContractFactsRequest [type]
+WARN src/persistence/m3Store.ts:156 M3ArchiveBudgetContext [type]
+WARN src/persistence/m3Store.ts:174 M3LoadResult [type]
+WARN src/persistence/m3Store.ts:187 M3MigrationConflictError [value]
+WARN src/persistence/m3Store.ts:196 M3ImportConflictError [value]
+WARN src/persistence/m4Archive.ts:45 M4_PORTABLE_OUTER_FORMAT_VERSION [value]
+WARN src/persistence/m4Archive.ts:156 M4PortableHistoryChecksumBody [type]
+WARN src/persistence/m4Archive.ts:172 M4PortableArchiveContents [type]
+WARN src/persistence/m4Archive.ts:178 M4ArchiveValidationOptions [type]
+WARN src/persistence/m4Migration.ts:53 CreateM4WorldOptions [type]
+WARN src/persistence/m4Migration.ts:59 MigrateM3WorldOptions [type]
+WARN src/persistence/m4Store.ts:38 M4SaveStoreOptions [type]
+WARN src/persistence/m4Store.ts:44 M4SaveOptions [type]
+WARN src/persistence/m4Store.ts:48 M4StoredWorld [type]
+WARN src/persistence/m5Archive.ts:116 M5PortableArchiveContents [type]
+WARN src/persistence/m5Archive.ts:122 M5ArchiveValidationOptions [type]
+WARN src/persistence/m5Archive.ts:126 M5PortableHistoryChecksumBody [type]
+WARN src/persistence/m5Migration.ts:74 MigrateM5Options [type]
+WARN src/persistence/m5Store.ts:72 M5SaveStoreOptions [type]
+WARN src/persistence/m5Store.ts:78 M5SaveOptions [type]
+WARN src/persistence/m5Store.ts:96 M5LoadedWorld [type]
+WARN src/persistence/m5Store.ts:107 M5RecoveredWorld [type]
+WARN src/persistence/m5Store.ts:119 M5CorruptWorld [type]
+WARN src/persistence/m6Archive.ts:128 M6PortableArchiveContents [type]
+WARN src/persistence/m6Archive.ts:134 M6ArchiveValidationOptions [type]
+WARN src/persistence/m6Archive.ts:138 M6PortableHistoryChecksumBody [type]
+WARN src/persistence/m6Migration.ts:55 MigrateM6Options [type]
+WARN src/persistence/m6Store.ts:66 M6SaveStoreOptions [type]
+WARN src/persistence/m6Store.ts:73 M6SaveOptions [type]
+WARN src/persistence/m6Store.ts:85 M6LoadedWorld [type]
+WARN src/persistence/m6Store.ts:96 M6RecoveredWorld [type]
+WARN src/persistence/m6Store.ts:108 M6CorruptWorld [type]
+WARN src/persistence/m6Store.ts:114 M6LoadResult [type]
+WARN src/persistence/persistentStorage.ts:5 PersistenceRequest [type]
+WARN src/persistence/store.ts:51 SaveStoreOptions [type]
+WARN src/persistence/store.ts:99 LoadedWorld [type]
+WARN src/persistence/store.ts:108 RecoveredWorld [type]
+WARN src/persistence/store.ts:117 CorruptWorld [type]
+WARN src/persistence/store.ts:123 LoadResult [type]
+WARN src/persistence/store.ts:127 MigrationResult [type]
+WARN src/persistence/store.ts:133 PortableInstallOutcome [type]
+WARN src/persistence/store.ts:153 LegacyMigrationInspection [type]
+WARN src/simulation/actions/m5Actions.ts:69 M5ActionActivityRecord [type]
+WARN src/simulation/actions/m5Actions.ts:98 M5TrainingStartedDraft [type]
+WARN src/simulation/actions/m5Actions.ts:111 M5FreeTravelStartedDraft [type]
+WARN src/simulation/actions/m5Actions.ts:124 M5ConflictAvoidedDraft [type]
+WARN src/simulation/actions/m5Actions.ts:136 M5EducationStartedDraft [type]
+WARN src/simulation/actions/m5Actions.ts:156 M5ActionApplied [type]
+WARN src/simulation/actions/m5Actions.ts:164 M5ActionRejected [type]
+WARN src/simulation/actions/m5Actions.ts:232 StartTrainingInput [type]
+WARN src/simulation/actions/m5Actions.ts:333 StartFreeTravelInput [type]
+WARN src/simulation/actions/m5Actions.ts:461 AvoidConflictInput [type]
+WARN src/simulation/actions/m5Actions.ts:501 StartTeachingInput [type]
+WARN src/simulation/characters/monthly.ts:33 M1MortalityHooks [type]
+WARN src/simulation/civics/economyEffects.ts:33 CivicsResourceId [type]
+WARN src/simulation/civics/economyEffects.ts:87 CivicsKnowledgeContentEntry [type]
+WARN src/simulation/civics/economyEffects.ts:113 CivicsInstitutionEconomyResult [type]
+WARN src/simulation/civics/institutions.ts:30 CivicsBlueprintEmergenceContent [type]
+WARN src/simulation/civics/institutions.ts:124 CivicsInstitutionStatePatch [type]
+WARN src/simulation/civics/institutions.ts:129 CivicsInstitutionRuleResult [type]
+WARN src/simulation/civics/institutions.ts:135 CivicsInstitutionRejectionCode [type]
+WARN src/simulation/civics/institutions.ts:146 CivicsInstitutionRejection [type]
+WARN src/simulation/civics/institutions.ts:151 FoundInstitutionRequest [type]
+WARN src/simulation/civics/institutions.ts:158 FoundInstitutionInput [type]
+WARN src/simulation/civics/institutions.ts:176 FoundInstitutionSuccess [type]
+WARN src/simulation/civics/institutions.ts:180 FoundInstitutionResult [type]
+WARN src/simulation/civics/institutions.ts:182 InstitutionMonthlyInput [type]
+WARN src/simulation/civics/institutions.ts:192 InstitutionEmergenceInput [type]
+WARN src/simulation/civics/knowledge.ts:143 CivicsResearchRejectionCode [type]
+WARN src/simulation/civics/knowledge.ts:149 StartResearchRequest [type]
+WARN src/simulation/civics/knowledge.ts:156 StartResearchInput [type]
+WARN src/simulation/civics/knowledge.ts:170 CivicsResearchStartPatch [type]
+WARN src/simulation/civics/knowledge.ts:176 StartResearchResult [type]
+WARN src/simulation/civics/knowledge.ts:185 ResearchMonthlyInput [type]
+WARN src/simulation/civics/knowledge.ts:203 KnowledgeMonthlyInput [type]
+WARN src/simulation/civics/knowledge.ts:216 CivicsKnowledgeMonthlyResult [type]
+WARN src/simulation/civics/monthly.ts:85 CivicsMonthlyMembership [type]
+WARN src/simulation/civics/monthly.ts:103 CivicsMonthlyLimits [type]
+WARN src/simulation/civics/monthly.ts:160 CivicsMonthlySettlementUpdate [type]
+WARN src/simulation/civics/monthly.ts:166 CivicsMonthlyVillageAddition [type]
+WARN src/simulation/civics/monthly.ts:177 CivicsMonthlyEconomyOperation [type]
+WARN src/simulation/civics/monthly.ts:199 CivicsMonthlyBudgetClass [type]
+WARN src/simulation/civics/monthly.ts:206 CivicsMonthlyParticipantRef [type]
+WARN src/simulation/civics/monthly.ts:211 CivicsMonthlyEvent [type]
+WARN src/simulation/civics/monthly.ts:219 CivicsMonthlyPoliticsAdditions [type]
+WARN src/simulation/civics/nations.ts:31 NATIONS_MAX_ACTIVE [value]
+WARN src/simulation/civics/nations.ts:39 NationsEntityKind [type]
+WARN src/simulation/civics/nations.ts:75 NationsOffice [type]
+WARN src/simulation/civics/nations.ts:80 NationsOfficeMembership [type]
+WARN src/simulation/civics/nations.ts:86 NationsSettlement [type]
+WARN src/simulation/civics/nations.ts:126 NationsCivicsProjection [type]
+WARN src/simulation/civics/nations.ts:150 InitialCivicsStateProjection [type]
+WARN src/simulation/civics/nations.ts:163 NationMonthlyAdjustment [type]
+WARN src/simulation/civics/nations.ts:170 NationFormedDraft [type]
+WARN src/simulation/civics/nations.ts:184 NationDissolvedDraft [type]
+WARN src/simulation/civics/nations.ts:195 SettlementNationChangedDraft [type]
+WARN src/simulation/civics/nations.ts:208 NationRulerChangedDraft [type]
+WARN src/simulation/civics/nations.ts:227 NationEconomyOperation [type]
+WARN src/simulation/civics/nations.ts:236 NationsPatch [type]
+WARN src/simulation/civics/nations.ts:241 NationsResult [type]
+WARN src/simulation/civics/nations.ts:247 ResolveNationsMonthInput [type]
+WARN src/simulation/civics/nations.ts:256 ResolveConquestInput [type]
+WARN src/simulation/civics/nations.ts:262 AssignSettlementInput [type]
+WARN src/simulation/civics/nations.ts:268 AssignSettlementResult [type]
+WARN src/simulation/civics/nations.ts:273 LegitimacyDeltaInput [type]
+WARN src/simulation/civics/villages.ts:37 VillageFoundingTrigger [type]
+WARN src/simulation/civics/villages.ts:40 VillageFoundingRejectionCode [type]
+WARN src/simulation/civics/villages.ts:52 NpcVillageFoundingStopCode [type]
+WARN src/simulation/civics/villages.ts:57 VillageFoundingRates [type]
+WARN src/simulation/civics/villages.ts:143 VillageFoundingCivics [type]
+WARN src/simulation/civics/villages.ts:170 VillageSettlementUpdate [type]
+WARN src/simulation/civics/villages.ts:175 VillageAddedAccount [type]
+WARN src/simulation/civics/villages.ts:183 VillageOfficeRecord [type]
+WARN src/simulation/civics/villages.ts:190 VillageOfficeMembership [type]
+WARN src/simulation/civics/villages.ts:196 VillageSettlementAuthority [type]
+WARN src/simulation/civics/villages.ts:201 VillageFoundingPatch [type]
+WARN src/simulation/civics/villages.ts:225 VillageTransferOperation [type]
+WARN src/simulation/civics/villages.ts:234 VillageFoundingParticipant [type]
+WARN src/simulation/civics/villages.ts:239 VillageFoundedEventDraft [type]
+WARN src/simulation/civics/villages.ts:256 SettlementNationChangedEventDraft [type]
+WARN src/simulation/civics/villages.ts:268 VillageFoundingEventDraft [type]
+WARN src/simulation/civics/villages.ts:282 NpcVillageFoundingResult [type]
+WARN src/simulation/civics/villages.ts:295 NpcVillageFoundingInput [type]
+WARN src/simulation/civics/war.ts:72 WarResourceId [type]
+WARN src/simulation/civics/war.ts:81 WarProvocationReason [type]
+WARN src/simulation/civics/war.ts:82 WarDeclareReason [type]
+WARN src/simulation/civics/war.ts:83 WarOutcome [type]
+WARN src/simulation/civics/war.ts:95 WarRejection [type]
+WARN src/simulation/civics/war.ts:201 WarConsumptionOperation [type]
+WARN src/simulation/civics/war.ts:208 WarTransferOperation [type]
+WARN src/simulation/civics/war.ts:219 WarDeclaredDraft [type]
+WARN src/simulation/civics/war.ts:232 WarCampaignResolvedDraft [type]
+WARN src/simulation/civics/war.ts:250 WarSupplyShortageDraft [type]
+WARN src/simulation/civics/war.ts:263 WarEndedDraft [type]
+WARN src/simulation/civics/war.ts:279 WarSettlementNationChangedDraft [type]
+WARN src/simulation/civics/war.ts:292 WarNationDissolvedDraft [type]
+WARN src/simulation/civics/war.ts:311 WarSettlementPopulationUpdate [type]
+WARN src/simulation/civics/war.ts:316 WarPatch [type]
+WARN src/simulation/civics/war.ts:335 DeclareWarInput [type]
+WARN src/simulation/civics/war.ts:342 ProposePeaceInput [type]
+WARN src/simulation/civics/war.ts:349 ResolveWarMonthInput [type]
+WARN src/simulation/combat/types.ts:45 CombatTargetRule [type]
+WARN src/simulation/combat/types.ts:64 CombatStrategy [type]
+WARN src/simulation/combat/types.ts:117 CombatStartedPayload [type]
+WARN src/simulation/combat/types.ts:141 CombatRoundPayload [type]
+WARN src/simulation/combat/types.ts:147 CombatInjuryPayload [type]
+WARN src/simulation/combat/types.ts:164 CombatResolvedPayload [type]
+WARN src/simulation/combat/types.ts:221 CombatCapture [type]
+WARN src/simulation/combat/types.ts:234 CombatDeathRequest [type]
+WARN src/simulation/combat/types.ts:239 CombatEscape [type]
+WARN src/simulation/combat/types.ts:253 CombatRejectionCode [type]
+WARN src/simulation/combat/types.ts:255 ResolveCombatRejected [type]
+WARN src/simulation/contracts/index.ts:13 Contract [type]
+WARN src/simulation/contracts/index.ts:31 ContractRejectionCode [type]
+WARN src/simulation/contracts/index.ts:56 ContractResult [type]
+WARN src/simulation/contracts/index.ts:59 ContractGoalRequest [type]
+WARN src/simulation/contracts/index.ts:66 ContractGoalCompletionRequest [type]
+WARN src/simulation/contracts/index.ts:72 ContractGoalCancelRequest [type]
+WARN src/simulation/contracts/index.ts:78 ContractActivityBinding [type]
+WARN src/simulation/contracts/index.ts:88 ContractActivityInterruption [type]
+WARN src/simulation/contracts/index.ts:103 ContractTerminalEmission [type]
+WARN src/simulation/contracts/index.ts:142 ContractNpcCandidate [type]
+WARN src/simulation/contracts/index.ts:198 ContractSettlementRequest [type]
+WARN src/simulation/contracts/index.ts:203 ContractTerminalResult [type]
+WARN src/simulation/core/clock.ts:7 CalendarDate [type]
+WARN src/simulation/core/commands.ts:151 CreateBirthCommand [type]
+WARN src/simulation/core/commands.ts:152 StartTeachingCommand [type]
+WARN src/simulation/core/commands.ts:153 SetFocusCommand [type]
+WARN src/simulation/core/commands.ts:184 RejectionCode [type]
+WARN src/simulation/core/commands.ts:225 AppliedCommandResult [type]
+WARN src/simulation/core/commands.ts:235 DuplicateCommandResult [type]
+WARN src/simulation/core/commands.ts:244 CancelledCommandResult [type]
+WARN src/simulation/core/commands.ts:252 InterruptedCommandResult [type]
+WARN src/simulation/core/commands.ts:263 RejectedCommandResult [type]
+WARN src/simulation/core/engine.ts:95 M3CommandOutcome [type]
+WARN src/simulation/core/m3Budget.ts:7 M3_FIXED_SETTLEMENT_COUNT [value]
+WARN src/simulation/core/m3Budget.ts:8 M3_MAX_INITIALIZATION_EVENTS [value]
+WARN src/simulation/core/m3Budget.ts:9 M3_MAX_MONTHLY_LEDGER_ENTRIES [value]
+WARN src/simulation/core/m3Budget.ts:10 M3_MAX_MONTH_ZERO_LEDGER_ENTRIES [value]
+WARN src/simulation/core/m3Budget.ts:24 M3BudgetClass [type]
+WARN src/simulation/core/m3Budget.ts:25 M3BudgetSource [type]
+WARN src/simulation/core/m3Rules.ts:10 M3BirthAffiliationInput [type]
+WARN src/simulation/core/m3Rules.ts:41 M3LedgerCheckpoint [type]
+WARN src/simulation/core/m3Rules.ts:42 M3LedgerEntry [type]
+WARN src/simulation/core/m3Rules.ts:44 M3LedgerCompactionResult [type]
+WARN src/simulation/core/m4Budget.ts:16 M4BudgetFailure [type]
+WARN src/simulation/core/m4Budget.ts:17 M4BudgetResult [type]
+WARN src/simulation/core/m4Commands.ts:86 m4ScopedPermissionSchema [value]
+WARN src/simulation/core/m4Commands.ts:95 m4CombatOrderConditionSchema [value]
+WARN src/simulation/core/m4Commands.ts:130 m4CombatObjectiveSchema [value]
+WARN src/simulation/core/m4Content.ts:37 M4CombatActionId [type]
+WARN src/simulation/core/m4Content.ts:41 M4CombatOrderCondition [type]
+WARN src/simulation/core/m4Content.ts:135 M4Arena [type]
+WARN src/simulation/core/m4Content.ts:137 M4CombatStrategy [type]
+WARN src/simulation/core/m4State.ts:40 healthStateSchema [value]
+WARN src/simulation/core/m4State.ts:72 m4CharacterSchema [value]
+WARN src/simulation/core/m4State.ts:88 M4WorldStateObject [type]
+WARN src/simulation/core/m4Types.ts:17 M4_EVENT_FORMAT_VERSION [value]
+WARN src/simulation/core/m5Budget.ts:81 M5BudgetFailure [type]
+WARN src/simulation/core/m5Budget.ts:82 M5BudgetResult [type]
+WARN src/simulation/core/m5Commands.ts:52 startTrainingCommandSchema [value]
+WARN src/simulation/core/m5Commands.ts:61 startFreeTravelCommandSchema [value]
+WARN src/simulation/core/m5Commands.ts:70 avoidConflictCommandSchema [value]
+WARN src/simulation/core/m5Commands.ts:112 M5CommandKind [type]
+WARN src/simulation/core/m5Commands.ts:144 M5_MAX_COMMAND_RESULT_EVENTS [value]
+WARN src/simulation/core/m5Content.ts:53 M5ClanContent [type]
+WARN src/simulation/core/m5Engine.ts:133 M5CommandOutcome [type]
+WARN src/simulation/core/m5Engine.ts:138 M5MonthlyOutcome [type]
+WARN src/simulation/core/m5GenesisOffer.ts:16 M5_GENESIS_OFFER_DEADLINE_MONTH_INDEX [value]
+WARN src/simulation/core/m5GenesisOffer.ts:17 M5_GENESIS_OFFER_REWARD_QUANTITY [value]
+WARN src/simulation/core/m5GenesisOffer.ts:18 M5_GENESIS_OFFER_RESOURCE_ID [value]
+WARN src/simulation/core/m5GenesisOffer.ts:20 M5GenesisOfferInput [type]
+WARN src/simulation/core/m5GenesisOffer.ts:29 M5GenesisOffer [type]
+WARN src/simulation/core/m5Types.ts:76 M5_MAX_PUBLIC_COMMAND_EVENTS [value]
+WARN src/simulation/core/m5Types.ts:227 m5EntityRefSchema [value]
+WARN src/simulation/core/m5Types.ts:598 m5CharacterSchema [value]
+WARN src/simulation/core/m5Types.ts:627 M5WorldStateObject [type]
+WARN src/simulation/core/m5WorldCreation.ts:30 CreateM5WorldOptions [type]
+WARN src/simulation/core/m6Budget.ts:83 M6BudgetFailure [type]
+WARN src/simulation/core/m6Budget.ts:84 M6BudgetResult [type]
+WARN src/simulation/core/m6Commands.ts:48 foundVillageCommandSchema [value]
+WARN src/simulation/core/m6Commands.ts:62 foundInstitutionCommandSchema [value]
+WARN src/simulation/core/m6Commands.ts:72 startResearchCommandSchema [value]
+WARN src/simulation/core/m6Commands.ts:82 declareWarCommandSchema [value]
+WARN src/simulation/core/m6Commands.ts:91 proposePeaceCommandSchema [value]
+WARN src/simulation/core/m6Commands.ts:118 M6CommandKind [type]
+WARN src/simulation/core/m6Content.ts:115 M6InitialNation [type]
+WARN src/simulation/core/m6Engine.ts:213 M6CommandOutcome [type]
+WARN src/simulation/core/m6Engine.ts:218 M6MonthlyOutcome [type]
+WARN src/simulation/core/m6Engine.ts:1061 M6EconomyOperation [type]
+WARN src/simulation/core/m6Engine.ts:1103 M6EconomyTransferEffect [type]
+WARN src/simulation/core/m6Engine.ts:1650 applyM6EconomyOperations [value]
+WARN src/simulation/core/m6Engine.ts:1698 settleM6EconomyMonth [value]
+WARN src/simulation/core/m6Queries.ts:246 M6WarCostQuery [type]
+WARN src/simulation/core/m6WorldCreation.ts:24 CreateM6WorldOptions [type]
+WARN src/simulation/core/m6WorldCreation.ts:30 UpgradeM5StateToM6Options [type]
+WARN src/simulation/core/queries.ts:129 SnapshotProjection [type]
+WARN src/simulation/core/registry.ts:30 contentDefinitionSchema [value]
+WARN src/simulation/core/registry.ts:39 contentPackSchema [value]
+WARN src/simulation/core/registry.ts:224 M1Location [type]
+WARN src/simulation/core/registry.ts:587 M1_CHARACTER_PACK [value]
+WARN src/simulation/core/state.ts:21 CreateWorldOptions [type]
+WARN src/simulation/core/types.ts:19 MAX_RECENT_DECISIONS [value]
+WARN src/simulation/core/types.ts:23 M3_MAX_COMPLETED_TEACHINGS [value]
+WARN src/simulation/core/types.ts:31 MAX_MEMORIES [value]
+WARN src/simulation/core/types.ts:55 RELATIONSHIP_DIMENSION_NAMES [value]
+WARN src/simulation/core/types.ts:601 decisionEvidenceSchema [value]
+WARN src/simulation/core/types.ts:659 characterSchema [value]
+WARN src/simulation/core/types.ts:730 migrationSourceSchema [value]
+WARN src/simulation/core/types.ts:738 commandLogEntrySchema [value]
+WARN src/simulation/core/types.ts:859 RefinementCharacter [type]
+WARN src/simulation/core/types.ts:860 RefinementGoal [type]
+WARN src/simulation/core/types.ts:861 RefinementActivity [type]
+WARN src/simulation/core/types.ts:1080 M3PoliticsRefinementOptions [type]
+WARN src/simulation/core/types.ts:1230 M3WorldStateObject [type]
+WARN src/simulation/core/types.ts:1241 WorldStateRefinementInput [type]
+WARN src/simulation/core/types.ts:1251 M3WorldStateRefinementOptions [type]
+WARN src/simulation/economy/index.ts:34 EconomyRejectionCode [type]
+WARN src/simulation/economy/index.ts:263 TransferResourcesOperation [type]
+WARN src/simulation/economy/index.ts:272 ContractDeliveryOperation [type]
+WARN src/simulation/economy/index.ts:285 EscrowDepositOperation [type]
+WARN src/simulation/economy/index.ts:294 EscrowTerminalOperation [type]
+WARN src/simulation/economy/index.ts:308 ApplyEconomyOperationsInput [type]
+WARN src/simulation/economy/index.ts:316 EconomyOperationResult [type]
+WARN src/simulation/economy/index.ts:610 MonthlySettlementResourceContent [type]
+WARN src/simulation/economy/index.ts:621 EconomySettlementResourceSummary [type]
+WARN src/simulation/economy/index.ts:635 SettleEconomyMonthInput [type]
+WARN src/simulation/economy/index.ts:643 EconomySettlementResult [type]
+WARN src/simulation/economy/index.ts:791 CompactEconomyLedgerInput [type]
+WARN src/simulation/economy/index.ts:797 EconomyCompactionResult [type]
+WARN src/simulation/health/health.ts:8 HealthEventDraft [type]
+WARN src/simulation/politics/affiliation.ts:5 ApplyNewbornAffiliationInput [type]
+WARN src/simulation/politics/affiliation.ts:14 NewbornAffiliationResult [type]
+WARN src/simulation/politics/authority.ts:10 PoliticsAuthorizationMode [type]
+WARN src/simulation/politics/authority.ts:12 PoliticsAuthorizationResult [type]
+WARN src/simulation/politics/authority.ts:32 PoliticsAuthorityInput [type]
+WARN src/simulation/politics/authority.ts:85 PoliticsAuthorizationInput [type]
+WARN src/simulation/politics/clanLeadership.ts:44 ClanLeadershipInitMode [type]
+WARN src/simulation/politics/clanLeadership.ts:56 ClanLeaderChangedPayload [type]
+WARN src/simulation/politics/clanLeadership.ts:71 ClanLeaderChangeOperation [type]
+WARN src/simulation/politics/delegation.ts:22 SetPoliticsDelegationInput [type]
+WARN src/simulation/politics/delegation.ts:33 PoliticsDelegationGrantResult [type]
+WARN src/simulation/politics/delegation.ts:41 RevokePoliticsDelegationInput [type]
+WARN src/simulation/politics/delegation.ts:49 PoliticsDelegationRevokeResult [type]
+WARN src/simulation/politics/events.ts:22 delegationPayload [value]
+WARN src/simulation/politics/monthly.ts:23 PoliticsMonthlyBudgetResult [type]
+WARN src/simulation/politics/monthly.ts:27 PoliticsMonthlyInput [type]
+WARN src/simulation/politics/monthly.ts:37 PoliticsMonthlyResult [type]
+WARN src/simulation/politics/succession.ts:11 PoliticsSuccessionTier [type]
+WARN src/simulation/politics/succession.ts:13 PoliticsSuccessionCandidate [type]
+WARN src/simulation/politics/succession.ts:27 PoliticsSuccessionInput [type]
+WARN src/simulation/sandbox/m5Sandbox.ts:29 M5MortalityRules [type]
+WARN src/simulation/sandbox/m5Sandbox.ts:33 M5SandboxSettingsValidation [type]
+WARN src/simulation/sandbox/m5Sandbox.ts:124 M5SandboxEventDraft [type]
+WARN src/simulation/sandbox/m5Sandbox.ts:136 M5SandboxOperation [type]
+WARN src/simulation/sandbox/m5Sandbox.ts:141 SetSandboxSettingsResult [type]
+WARN src/simulation/travel/pathfinding.ts:4 RouteResult [type]
+WARN src/workers/m3EngineService.ts:23 M3_REGISTRY [value]
+WARN src/workers/m4EngineService.ts:25 M4EngineServiceOptions [type]
+WARN src/workers/m5EngineService.ts:100 M5EngineServiceOptions [type]
+WARN src/workers/m5Protocol.ts:20 M5CalendarView [type]
+WARN src/workers/m5Protocol.ts:83 M5ContentCounts [type]
+WARN src/workers/m5Protocol.ts:163 M5TechniqueMastery [type]
+WARN src/workers/m5Protocol.ts:259 M5CharacterLookupError [type]
+WARN src/workers/m5Protocol.ts:264 M5CharacterLookupResult [type]
+WARN src/workers/m5Protocol.ts:288 M5CancelledAdvanceResult [type]
+WARN src/workers/m5Protocol.ts:411 m5WorkerErrorSchema [value]
+WARN src/workers/m5Protocol.ts:415 M5WorkerErrorPayload [type]
+WARN src/workers/m5Protocol.ts:417 m5WorkerProgressSchema [value]
+WARN src/workers/m6EngineService.ts:87 M6EngineServiceOptions [type]
+WARN src/workers/m6Protocol.ts:24 M6CancelledAdvanceResult [type]
+WARN src/workers/m6Protocol.ts:120 m6WorkerErrorSchema [value]
+WARN src/workers/m6Protocol.ts:124 M6WorkerErrorPayload [type]
+WARN src/workers/m6Protocol.ts:126 m6WorkerProgressSchema [value]
+WARN src/workers/protocol.ts:15 CommandMessage [type]
+WARN src/workers/protocol.ts:20 QueryMessage [type]
+WARN src/workers/protocol.ts:26 CancelMessage [type]
+WARN src/workers/protocol.ts:35 CalendarView [type]
+WARN src/workers/protocol.ts:58 CommandResultMessage [type]
+WARN src/workers/protocol.ts:63 QueryResultMessage [type]
+WARN src/workers/protocol.ts:69 FaultMessage [type]
+dead-code: 0 dead, 1 allowlisted, 376 redundant-export warnings, 53 type-only unused (info)
+npm notice run shinobi-chronicles@0.1.0 test
+npm notice run vitest run --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28
+
+npm notice run shinobi-chronicles@0.1.0 baseline:m5
+npm notice run tsx tools/m5-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m5:longrun
+npm notice run tsx tools/m5-long-run-report.ts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m6
+npm notice run tsx tools/m6-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m6:scenarios
+npm notice run tsx tools/m6-scenario-report.mts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m1
+npm notice run tsx tools/m1-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m1:npc
+npm notice run tsx tools/m1-npc-distribution.ts --help
+
+ Test Files  158 passed (158)
+      Tests  1773 passed (1773)
+   Start at  07:14:17
+   Duration  955.53s (tests 99%, import 1%)
+
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
+dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
+dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
+dist/assets/m5Worker--ohkJBYK.js          658.22 kB
+dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
+dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 355ms
+npm notice run shinobi-chronicles@0.1.0 smoke:headless
+npm notice run tsx tools/headless-smoke.ts
+PASS determinism seed=m0-headless-smoke revision=24 hash=sha256:45c71fd2f970700d5eefc59ae5c100079232f3668e24290f343c91f7589399c7
+PASS archive round-trip bytes=4222 revision=24
+PASS save/load world=world_e5747f635f54 revision=24
+PASS recovery revision=24 quarantined=true reinstalled=24
+M0 headless smoke PASS
+npm notice run shinobi-chronicles@0.1.0 smoke:m4
+npm notice run npm run build && tsx tools/m4-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
+dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
+dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
+dist/assets/m5Worker--ohkJBYK.js          658.22 kB
+dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
+dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 337ms
+M4 fresh create -> NPC contract travel -> duel PASS
+M4 create -> travel -> combat -> reload -> reopen PASS
+M4 fresh create -> five travel contracts -> natural 2v2 squad PASS (m4-natural-squad-ui-1797615032369)
+M4 hostile duel UI PASS
+M4 hostile squad UI PASS
+M4 imported portable squad -> reload -> reopen PASS
+M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)
+CHECK_FINAL_EXIT:0
