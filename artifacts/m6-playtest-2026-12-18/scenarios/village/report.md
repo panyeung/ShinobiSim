@@ -20,15 +20,16 @@
 
 ### m6-campaign-1 (natural) — **completed**
 - months: 2/24; hash: `sha256:6ea4bdf95ae35c7ee5e55da3114a75dd76029a845800476031dee3cce09220ba`
+- tick ms p50/p95/p99: 182.9 / 255.2 / 255.2 (samples=2)
 - currency 144; pop 6000 + casualties 0; settlements 7; offices 7
-- first institution month: null; first emergence institution month: null
-- institutions any/emergence: 0/0; villages player/NPC: 1/0; wars declared/shortages: 0/0
+- first institution month: 2; first emergence institution month: 2
+- institutions any/emergence: 1/1; villages player/NPC: 1/0; wars declared/shortages: 0/0
 - knowledge invented: none; lost: none
 - nation change timeline: none
 
 ### m6-found-1 (staged) — **completed**
 - months: 19/24; hash: `sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8`
-- tick ms p50/p95/p99: 864.8 / 1047.2 / 1047.2 (samples=19)
+- tick ms p50/p95/p99: 1087.1 / 1384.4 / 1384.4 (samples=19)
 - currency 144; pop 6000 + casualties 0; settlements 7; offices 7
 - first institution month: 2; first emergence institution month: 2
 - institutions any/emergence: 8/8; villages player/NPC: 0/1; wars declared/shortages: 0/0
