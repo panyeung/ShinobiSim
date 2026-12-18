@@ -39,7 +39,7 @@ M6 验收门（`ROADMAP.md` M6 行原文）：
 | M6-AC-08 | 战争成本可核对：军需账本合计 = 各方各月应付（短缺月除外）；伤亡事件之和 = 人口净减；`war_ended` payload 含累计成本；currency 每月 144；`Σpop + casualtiesTotal = 6000`。 | G2 | D35、设计 §3.4–§3.5 | M6-T-06、M6-T-20 | 逐月核对表（`artifacts/m6-scenarios/war/`） |
 | M6-AC-09 | 和平：白和平命令（含 NPC 接受规则与 `PEACE_REFUSED`）、victory（转移前线定居点 + 赔款）、exhaustion（24 个月）、collapse（统治家族空缺 3 个月）、annexed 都有确定性结局；休战阻止同对再宣战（`WAR_TRUCE_ACTIVE`）。 | G2 | 设计 §3.4 | M6-T-20 | 暂存场景 + 属性测试 |
 | M6-AC-10 | 研究：`start_research` 与 NPC 起研遵守前置/权限/技能门槛；材料 `consumption` 账本存在；突破后 `knowledge_invented`(origin research) 且 `projectId` 可回溯。 | G3, R | 设计 §3.3 | M6-T-06、M6-T-21 | 属性测试 + 场景报告 |
-| M6-AC-11 | 失传与再发明：载体全亡且无档案馆保存 → `knowledge_lost`；档案馆解散触发同月判定；失传后效果加成不再出现于账本；可再研究并以 origin `reinvention` 再发明。 | G3 | 设计 §3.3 | M6-T-06、M6-T-21 | 暂存夹具场景 + 账本对照 |
+| M6-AC-11 | 失传与再发明：载体全亡且无档案馆保存 → `knowledge_lost`；档案馆解散/衰落当月月末清除对其的知识链接（零悬空，I-07）；无载体的条目在下一个 M6-2 失传判定，reason `archive_dissolved`；失传后效果加成不再出现于账本；可再研究并以 origin `reinvention` 再发明。 | G3 | 设计 §3.3 | M6-T-06、M6-T-21 | 暂存夹具场景 + 账本对照 |
 | M6-AC-12 | 知识传播：教学完成与学院每 6 个月的传承增加载体，每项每月 ≤1 条事件，载体 ≤8。 | G3, R | 设计 §5 | M6-T-06、M6-T-21 | 属性测试 |
 | M6-AC-13 | 经济扩展可观察：新村账户、制度产出加成、upkeep、研究/军需消耗、赔款转移均反映在账本且每月账本 ≤540（月 0 仍 256）。 | R | 设计 §7 | M6-T-06、M6-T-07 | 账本月计数报告 |
 | M6-AC-14 | 事件/预算：18 个新事件严格 schema、每类月上限、月硬上限 2,050、月 0 包络 838、迁移 42；预算守卫拒绝错配来源。 | B | 设计 §7 | M6-T-07 | `tests/unit/m6SharedContract.test.ts` |
@@ -117,7 +117,7 @@ M6 验收门（`ROADMAP.md` M6 行原文）：
 |---|---|---|---|---|---|
 | S-A `emergence`（M6-T-19） | `m6-campaign-1`、`m6-campaign-2`、`m6-campaign-3`（新世界，标准寿命） | 各 120 | 无玩家命令，仅 `advance`；受控角色死亡时按 M5 继承规则自动 | M6-AC-01 全部；报告：首个制度月、国家变化时间线（每条含 reason 与触发 ID）、NPC 建村出现数（目标 ≥2 个种子至少 1 次，作为分布报告而非硬门）、军需/战争出现数、`Σpop+casualties=6000`、currency 144、每月事件/账本不超上界；各种子 canonical hash 互不相同 | 约 2–3.5 min/种子，合计 ≤12 min |
 | S-B `war`（M6-T-20） | 暂存：`m6-war-1`、`m6-war-2`、`m6-war-3` | 各 ≤48（战争开始后 ≤24 个月内必须结束） | 暂存状态由 `tools/m6-scenario-report.mts` 在新世界上经「严格 schema 校验的状态构造」生成（相邻两国、挑衅条件成立、首都库存充足）；一个种子由玩家 `declare_war`，其余 NPC 宣战；再有一个种子执行 `propose_peace` | M6-AC-07/08/09 全部；逐月成本核对表；休战阻止再宣战；每个种子以 `victory/white_peace/exhaustion/collapse` 之一结束；对照基线：同种子的国库/粮食曲线 | 约 1–2 min/种子，合计 ≤6 min |
-| S-C `knowledge`（M6-T-21） | 自然短寿命：`m6-short-1`、`m6-short-2`、`m6-short-3`（沙盒 `lifespanScaleBp = 2500`，只用沙盒设置，标准规则不改）；暂存失传：`m6-know-1..3` | 自然各 96；暂存各 ≤36 | 无玩家命令；暂存夹具把某已知项的载体设为仅 1 人且高龄，并在另一暂存里把唯一存档馆解散 | M6-AC-10/11/12：至少 1 次 `knowledge_invented`(research) 与回溯链；暂存里至少 1 次 `knowledge_lost` 与对应 reason；失传后账本加成消失；可再发明（origin `reinvention`）；自然场景只报告分布，**不要求**必然出现失传，如实披露 | 约 2 min/种子（自然），≤1.5 min（暂存），合计 ≤12 min |
+| S-C `knowledge`（M6-T-21） | 自然短寿命：`m6-short-1`、`m6-short-2`、`m6-short-3`（沙盒 `lifespanScaleBp = 2500`，只用沙盒设置，标准规则不改）；暂存失传：`m6-know-1..3` | 自然各 96；暂存各 ≤36 | 无玩家命令；暂存夹具把某已知项的载体设为仅 1 人且高龄，并在另一暂存里把唯一存档馆解散 | M6-AC-10/11/12：至少 1 次 `knowledge_invented`(research) 与回溯链；暂存里至少 1 次 `knowledge_lost` 与对应 reason（档案馆解散夹具：唯一档案馆在月 N 解散时，该档案专属条目的 `knowledge_lost` 出现在**月 N+1**（下一个 M6-2），`reason = archive_dissolved`，不是解散当月 N）；失传后账本加成消失；可再发明（origin `reinvention`）；自然场景只报告分布，**不要求**必然出现失传，如实披露 | 约 2 min/种子（自然），≤1.5 min（暂存），合计 ≤12 min |
 | S-D `village`（M6-T-22） | `m6-campaign-1`（玩家路径）、`m6-found-1`（NPC 暂存） | ≤24 | 玩家旅行到目标省并 `found_village`（UI 与命令各一次）；NPC 暂存满足全部建村条件 | M6-AC-04 全部；总督非办公室持有者；`economy.settlements` 7 条、办公室 7 个 | ≤3 min |
 
 规则：
