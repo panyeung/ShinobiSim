@@ -318,9 +318,9 @@ export function renderMarkdown(report: MutationReport): string {
   return lines.join('\n');
 }
 
-export function validateCatalog(mutants: readonly Mutant[]): string[] {
+export function validateCatalog(mutants: readonly Mutant[], minCount = 12): string[] {
   const errors: string[] = [];
-  if (mutants.length < 12) errors.push(`catalog: expected at least 12 mutants, found ${mutants.length}`);
+  if (mutants.length < minCount) errors.push(`catalog: expected at least ${minCount} mutants, found ${mutants.length}`);
   const seen = new Set<string>();
   const testPattern = /^tests\/.+\.test\.ts$/;
   for (const mutant of mutants) {

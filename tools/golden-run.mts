@@ -38,7 +38,17 @@ import type { ContentRegistry } from '../src/simulation/core/registry';
 
 export const M6_GOLDEN_SCENARIO = 'm6-public-24m' as const;
 export const M6_GOLDEN_SEED = 'm6-golden-1';
-const M6_GOLDEN_FIXTURE = 'm6-public-24m';
+/** CLI-only M6 scenarios (design §8): not part of `npm test`, run by `npm run golden:run`. */
+export const M6_CLI_GOLDEN_SCENARIOS = ['m6-staged-war-36m', 'm6-natural-emergence-120m'] as const;
+export type M6CliGoldenScenario = (typeof M6_CLI_GOLDEN_SCENARIOS)[number];
+const M6_CLI_GOLDEN_SEEDS: Readonly<Record<M6CliGoldenScenario, string>> = Object.freeze({
+  'm6-staged-war-36m': 'm6-golden-staged-war-1',
+  'm6-natural-emergence-120m': 'm6-golden-natural-1',
+});
+const M6_CLI_GOLDEN_MONTHS: Readonly<Record<M6CliGoldenScenario, number>> = Object.freeze({
+  'm6-staged-war-36m': 36,
+  'm6-natural-emergence-120m': 120,
+});
 
 function fixturePath(scenario: string): string {
   return path.join('tests', 'fixtures', `golden-run-${scenario}.json`);
@@ -316,12 +326,12 @@ function m6ChooseGovernor(state: M6WorldState, controlledId: string): string | n
   return candidates[0] ?? null;
 }
 
-function buildM6Snapshot(ctx: M6GoldenContext): GoldenSnapshot {
+function buildM6Snapshot(ctx: M6GoldenContext, scenario: string = M6_GOLDEN_SCENARIO): GoldenSnapshot {
   assertM6GoldenStateValid(ctx.state, 'final');
   const state = ctx.state;
   return {
     schema: 'golden-run/1',
-    scenario: M6_GOLDEN_SCENARIO as unknown as GoldenScenarioId,
+    scenario: scenario as unknown as GoldenScenarioId,
     seed: ctx.seed,
     engineVersion: M6_ENGINE_VERSION,
     contentHash: ctx.registry.manifest().hash,
@@ -442,12 +452,152 @@ export function runM6GoldenScenario(): GoldenSnapshot {
   return buildM6Snapshot(ctx);
 }
 
+/**
+ * Staged war scenario (CLI-only): starts from a strict-schema staged state
+ * with one active war between the two initial nations, then advances 36 months
+ * so supply, campaigns, conquest/annexation, indemnity and truces are pinned
+ * on a fixed seed. Staging guarantees the war path; it does not prove natural
+ * war frequency.
+ */
+function runM6StagedWar36m(): GoldenSnapshot {
+  const scenario = 'm6-staged-war-36m' as const;
+  const seed = M6_CLI_GOLDEN_SEEDS[scenario];
+  const registry = createM6ContentRegistry();
+  const base = createM6World({ seed, registry });
+  const draft = structuredClone(base) as M6WorldState;
+  draft.civics.wars = [{
+    warId: 'war_000001',
+    aggressorNationId: 'nation_000001',
+    defenderNationId: 'nation_000002',
+    declaredMonthIndex: draft.clock.monthIndex,
+    score: 0,
+    cost: { foodA: 0, matsA: 0, foodD: 0, matsD: 0, casualtiesA: 0, casualtiesD: 0 },
+    vacantMonthsA: 0,
+    vacantMonthsD: 0,
+  }];
+  draft.civics.nextWarSerial = 2;
+  const parsed = M6_WORLD_SCHEMA.safeParse(draft);
+  if (!parsed.success) {
+    throw new Error(`golden m6 staged ${scenario} violates the M6 schema: ${parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
+  }
+  const state = draft;
+  const controlled = state.politics.controlledCharacterId;
+  const ctx: M6GoldenContext = {
+    seed,
+    registry,
+    tracker: new M6GoldenTracker(state),
+    state,
+    commands: [],
+    checkpoints: [],
+    controlledChain: controlled === null ? [] : [String(controlled)],
+    commandCounter: 0,
+  };
+  m6RecordCheckpoint(ctx, 'genesis');
+  while (ctx.state.clock.monthIndex < M6_CLI_GOLDEN_MONTHS[scenario]) {
+    m6AdvanceOneMonth(ctx);
+    const month = ctx.state.clock.monthIndex;
+    if (month % 6 === 0) m6RecordCheckpoint(ctx, `month-${month}`);
+  }
+  return buildM6Snapshot(ctx, scenario);
+}
+
+/**
+ * Natural emergence scenario (CLI-only): no commands, fixed seed, 120 months.
+ * Pins natural institution emergence, knowledge invention/transmission and
+ * village founding without staging.
+ */
+function runM6NaturalEmergence120m(): GoldenSnapshot {
+  const scenario = 'm6-natural-emergence-120m' as const;
+  const seed = M6_CLI_GOLDEN_SEEDS[scenario];
+  const registry = createM6ContentRegistry();
+  const state = createM6World({ seed, registry });
+  const controlled = state.politics.controlledCharacterId;
+  const ctx: M6GoldenContext = {
+    seed,
+    registry,
+    tracker: new M6GoldenTracker(state),
+    state,
+    commands: [],
+    checkpoints: [],
+    controlledChain: controlled === null ? [] : [String(controlled)],
+    commandCounter: 0,
+  };
+  m6RecordCheckpoint(ctx, 'genesis');
+  while (ctx.state.clock.monthIndex < M6_CLI_GOLDEN_MONTHS[scenario]) {
+    m6AdvanceOneMonth(ctx);
+    const month = ctx.state.clock.monthIndex;
+    if (month % 30 === 0) m6RecordCheckpoint(ctx, `month-${month}`);
+  }
+  return buildM6Snapshot(ctx, scenario);
+}
+
+function runM6CliGoldenScenario(scenario: M6CliGoldenScenario): GoldenSnapshot {
+  switch (scenario) {
+    case 'm6-staged-war-36m':
+      return runM6StagedWar36m();
+    case 'm6-natural-emergence-120m':
+      return runM6NaturalEmergence120m();
+  }
+}
+
+function runM6ScenarioCheck(input: {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly target: string;
+  readonly mode: 'check' | 'update';
+  readonly run: () => GoldenSnapshot;
+  readonly rows: ResultRow[];
+  readonly failures: string[];
+}): void {
+  const started = performance.now();
+  let snapshot: GoldenSnapshot;
+  try {
+    snapshot = input.run();
+  } catch (error) {
+    input.rows.push({
+      scenario: input.scenario,
+      seed: input.seed,
+      hash: '-',
+      elapsed: formatElapsed(performance.now() - started),
+      result: 'FAIL',
+    });
+    input.failures.push(`[${input.scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const elapsed = formatElapsed(performance.now() - started);
+  if (input.mode === 'update') {
+    mkdirSync(path.dirname(path.resolve(input.target)), { recursive: true });
+    writeFileSync(input.target, serialize(snapshot), 'utf8');
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+    console.log(`已写入快照: ${input.target}`);
+    return;
+  }
+  let expected: GoldenSnapshot | null = null;
+  try {
+    expected = JSON.parse(readFileSync(input.target, 'utf8')) as GoldenSnapshot;
+  } catch (error) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+    input.failures.push(`[${input.scenario}] 无法读取快照 ${input.target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+  }
+  if (expected === null) return;
+  const diff = diffSnapshots(expected, snapshot);
+  if (diff === null) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+  } else {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+    input.failures.push(formatGoldenMismatch(diff, input.scenario));
+  }
+}
+
 function main(): number {
   const args = process.argv.slice(2);
   const scenarioIndex = args.indexOf('--scenario');
   const scenarioValue = scenarioIndex >= 0 ? args[scenarioIndex + 1] : 'all';
-  const includeM6 = scenarioValue === 'all' || scenarioValue === M6_GOLDEN_SCENARIO;
-  const m6Only = scenarioValue === M6_GOLDEN_SCENARIO;
+  const isM6Single = scenarioValue === M6_GOLDEN_SCENARIO
+    || (M6_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
+  const includeM6 = scenarioValue === 'all' || isM6Single;
+  const m6Only = isM6Single;
   const mode = args.includes('--update') ? 'update' : 'check';
   const outIndex = args.indexOf('--out');
   const out = outIndex >= 0 ? args[outIndex + 1] ?? null : null;
@@ -507,46 +657,20 @@ function main(): number {
   }
 
   if (includeM6) {
-    const target = (m6Only ? out : null) ?? fixturePath(M6_GOLDEN_FIXTURE);
-    const started = performance.now();
-    let snapshot: GoldenSnapshot | null = null;
-    try {
-      snapshot = runM6GoldenScenario();
-    } catch (error) {
-      rows.push({
-        scenario: M6_GOLDEN_SCENARIO,
-        seed: M6_GOLDEN_SEED,
-        hash: '-',
-        elapsed: formatElapsed(performance.now() - started),
-        result: 'FAIL',
+    const m6Scenarios: readonly string[] = scenarioValue === 'all'
+      ? [M6_GOLDEN_SCENARIO, ...M6_CLI_GOLDEN_SCENARIOS]
+      : [scenarioValue];
+    for (const scenario of m6Scenarios) {
+      const isPublic = scenario === M6_GOLDEN_SCENARIO;
+      runM6ScenarioCheck({
+        scenario,
+        seed: isPublic ? M6_GOLDEN_SEED : M6_CLI_GOLDEN_SEEDS[scenario as M6CliGoldenScenario],
+        target: (m6Only ? out : null) ?? fixturePath(scenario),
+        mode,
+        run: isPublic ? runM6GoldenScenario : () => runM6CliGoldenScenario(scenario as M6CliGoldenScenario),
+        rows,
+        failures,
       });
-      failures.push(`[${M6_GOLDEN_SCENARIO}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    if (snapshot !== null) {
-      const elapsed = formatElapsed(performance.now() - started);
-      if (mode === 'update') {
-        mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
-        writeFileSync(target, serialize(snapshot), 'utf8');
-        rows.push({ scenario: M6_GOLDEN_SCENARIO, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
-        console.log(`已写入快照: ${target}`);
-      } else {
-        let expected: GoldenSnapshot | null = null;
-        try {
-          expected = JSON.parse(readFileSync(target, 'utf8')) as GoldenSnapshot;
-        } catch (error) {
-          rows.push({ scenario: M6_GOLDEN_SCENARIO, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
-          failures.push(`[${M6_GOLDEN_SCENARIO}] 无法读取快照 ${target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
-        }
-        if (expected !== null) {
-          const diff = diffSnapshots(expected, snapshot);
-          if (diff === null) {
-            rows.push({ scenario: M6_GOLDEN_SCENARIO, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
-          } else {
-            rows.push({ scenario: M6_GOLDEN_SCENARIO, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
-            failures.push(formatGoldenMismatch(diff, M6_GOLDEN_SCENARIO));
-          }
-        }
-      }
     }
   }
 
