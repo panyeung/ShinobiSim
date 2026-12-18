@@ -1340,13 +1340,38 @@ export function evaluateKnowledgeGate(input: {
   const bonusEvidence = input.staged.flatMap((seed) => seed.lossBonusEvidence);
   const bonusChecks = bonusEvidence.filter((entry) => entry.ok);
   const reinventionTraced = reinvented.length > 0 && traces.some((trace) => trace.origin === 'reinvention' && trace.traceable);
+  const reinventionPairs = input.staged.flatMap((seed) => {
+    const traceableReinventions = seed.inventionTraces
+      .filter((trace) => trace.origin === 'reinvention' && trace.traceable)
+      .sort((left, right) => left.inventionMonthIndex - right.inventionMonthIndex);
+    return seed.signals.knowledgeLost.map((loss) => {
+      const match = traceableReinventions.find((trace) =>
+        trace.knowledgeId === loss.knowledgeId && trace.inventionMonthIndex >= loss.monthIndex);
+      return {
+        seed: seed.seed,
+        knowledgeId: loss.knowledgeId,
+        lossMonthIndex: loss.monthIndex,
+        reinventionMonthIndex: match?.inventionMonthIndex ?? null,
+        ok: match !== undefined,
+      };
+    });
+  });
+  const unmatchedLosses = reinventionPairs.filter((pair) => !pair.ok);
+  const reinventionAfterLossOk = reinvented.length > 0
+    && reinventionTraced
+    && reinventionPairs.length > 0
+    && unmatchedLosses.length === 0;
   const naturalLossEvents = lossEvents.filter((entry) => entry.kind === 'natural').length;
   const checks: M6GateCheck[] = [
     { id: 'seeds-completed-without-invariant-violations', ok: failedSeeds.length === 0, detail: `${all.length - failedSeeds.length}/${all.length} seeds completed cleanly` },
     { id: 'research-invention-with-traceable-chain', ok: researchInvented.length > 0 && researchTraces.length > 0 && researchTraces.every((trace) => trace.traceable), detail: `${researchInvented.length} research inventions; ${researchTraces.filter((trace) => trace.traceable).length}/${researchTraces.length} traceable to research_started + materials consumption` },
     { id: 'staged-knowledge-loss-with-reason', ok: stagedLoss.length > 0, detail: `${stagedLoss.length} staged loss events (${stagedLoss.map((entry) => entry.reason).join(', ') || 'none'})` },
     { id: 'loss-removes-ledger-bonus', ok: bonusEvidence.length > 0 && bonusChecks.length === bonusEvidence.length, detail: `${bonusChecks.length}/${bonusEvidence.length} staged bonus-drop checks ok` },
-    { id: 'reinvention-after-loss', ok: reinvented.length > 0 && reinventionTraced, detail: `${reinvented.length} reinvention events; traceable=${String(reinventionTraced)}` },
+    {
+      id: 'reinvention-after-loss',
+      ok: reinventionAfterLossOk,
+      detail: `${reinventionPairs.length - unmatchedLosses.length}/${reinventionPairs.length} staged losses paired with a traceable same-seed same-knowledge reinvention at or after the loss month${unmatchedLosses.length > 0 ? `; unmatched: ${unmatchedLosses.map((pair) => `${pair.seed}:${pair.knowledgeId}@${pair.lossMonthIndex}`).join(', ')}` : ''}`,
+    },
     { id: 'natural-loss-reported-not-required', ok: true, detail: `natural knowledge_lost events observed: ${naturalLossEvents} (distribution only; protocol does not require natural loss)` },
   ];
   return {

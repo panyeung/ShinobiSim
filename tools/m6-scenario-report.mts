@@ -355,7 +355,7 @@ export function runEmergenceScenario(options: {
 // S-B war (staged)
 // ---------------------------------------------------------------------------
 
-type WarStaging = 'player_declares' | 'npc_declares' | 'player_peace';
+type WarStaging = 'player_declares' | 'npc_declares' | 'npc_declares_then_propose_peace';
 interface WarCurvePoint {
   readonly monthIndex: number;
   readonly nationId: string;
@@ -418,7 +418,7 @@ function runWarSeed(input: {
   const setupNotes: string[] = [];
   const setupEvents: M6ArchiveEvent[] = [];
   let state = createM6World({ seed, registry });
-  if (staging === 'npc_declares') {
+  if (staging === 'npc_declares' || staging === 'npc_declares_then_propose_peace') {
     // Legitimacy below M6_WAR_PROVOCATION_LEGITIMACY_BELOW_BP (4000) keeps
     // the M6_NPC_WAR_BP provocation true for both nations for the window, and
     // the staged capital stock keeps the declaration stock gate (food >= 16,
@@ -428,7 +428,7 @@ function runWarSeed(input: {
     setupNotes.push('staged state (strict schema validated): both nations legitimacyBP=0 so the NPC war provocation (legitimacy < 4000) holds, and both capitals hold food=600/materials=600 (accounts + month-0 ledger checkpoint) so the declaration stock gate holds for the full 48-month window');
   }
   const actorId = String(state.politics.controlledCharacterId);
-  if (staging === 'player_declares' || staging === 'player_peace') {
+  if (staging === 'player_declares') {
     const declared = applyScenarioCommand(state, {
       seed,
       label: 'declare-war',
@@ -490,13 +490,13 @@ function runWarSeed(input: {
   };
 
   const warActive = (): boolean => state.civics.wars.length > 0;
-  if (staging === 'player_peace') {
-    // Declare at month 0, resolve one war month, then propose white peace
+  if (staging === 'npc_declares_then_propose_peace') {
+    // Wait for the NPC declaration draw, then propose white peace each month
     // (retry each month while the NPC refuses until it accepts or the war ends).
     while (monthsCompleted < months) {
       const advanced = advanceOneMonth();
       if (rejection !== null || advanced.ended) break;
-      if (!warActive()) break;
+      if (!warActive()) continue;
       const peace = applyScenarioCommand(state, {
         seed,
         label: `propose-peace-${monthsCompleted}`,
@@ -713,7 +713,7 @@ export function runWarScenario(options: {
   const stagingFor = (index: number): WarStaging => {
     if (index === 0) return 'player_declares';
     if (index === 1) return 'npc_declares';
-    return 'player_peace';
+    return 'npc_declares_then_propose_peace';
   };
   const seedResults = options.seeds.map((seed, index) => runWarSeed({
     seed,
@@ -740,12 +740,19 @@ export function runWarScenario(options: {
     protocol,
     gate,
     invariantProblems,
-    seedRoles: seedResults.map((result, index) => ({
-      seed: result.seed,
-      staging: stagingFor(index),
-      evidenceKind: 'staged',
-      playerOrNpc: stagingFor(index) === 'npc_declares' ? 'npc_declares' : stagingFor(index) === 'player_peace' ? 'player_declares_then_propose_peace' : 'player_declares',
-    })),
+    seedRoles: seedResults.map((result, index) => {
+      const staging = stagingFor(index);
+      return {
+        seed: result.seed,
+        staging,
+        evidenceKind: 'staged',
+        playerOrNpc: staging === 'player_declares'
+          ? 'player_declares'
+          : staging === 'npc_declares'
+            ? 'npc_declares'
+            : 'npc_declares_then_player_propose_peace',
+      };
+    }),
     warCostReconciliation: seedResults.flatMap((result) => result.rows.map((row) => ({ seed: result.seed, ...row }))),
     populationReconciliation: seedResults.flatMap((result) => result.populationChecks.map((check) => ({ seed: result.seed, ...check }))),
     baselineDisclosure: 'Control curve = unmodified same-seed fresh world advanced the same number of months; staged legitimacy deltas and capital stock in m6-war-2 are a disclosed fixture cost.',
@@ -1157,7 +1164,7 @@ export function runKnowledgeScenario(options: {
     gate: evaluation.gate,
     distribution: evaluation.distribution,
     invariantProblems,
-    disclosure: 'Natural short-lifespan seeds report distributions only; the protocol does not require natural knowledge loss. Staged loss fixtures guarantee the loss/reinvention evidence.',
+    disclosure: 'Natural short-lifespan seeds report distributions only; the protocol does not require natural knowledge loss. Staged loss fixtures guarantee the loss/reinvention evidence. traceKnowledgeInventions scope: every non-initial knowledge_invented is traced to a research_started project with the same knowledgeId; traceable requires at least one host-settlement materials consumption ledger entry between startMonthIndex and inventionMonthIndex; inventionMonthIndex is the knowledge_invented event month; reinvention-after-loss pairs each staged seed knowledge_lost with a traceable same-seed, same-knowledgeId reinvention at inventionMonthIndex >= loss monthIndex.',
     components: {
       natural: { evidenceKind: 'natural', protocol: naturalProtocol, seeds: naturalResults },
       staged: {
@@ -1232,6 +1239,12 @@ function runVillagePlayerSeed(input: {
   let state = createM6World({ seed, registry });
   const actorId = String(state.politics.controlledCharacterId);
   const setupEvents: M6ArchiveEvent[] = [];
+  const timelineEvents: M6ArchiveEvent[] = [];
+  const tickDurationsMs: number[] = [];
+  const invariantProblems: string[] = [];
+  let rejection: { readonly monthIndex: number; readonly code: string; readonly message: string } | null = null;
+  let maxEventsPerMonth = 0;
+  let maxLedgerEntriesPerMonth = 0;
   const setupNotes: string[] = ['fresh M6 world (natural protocol seed m6-campaign-1), player command path'];
 
   const travel = applyScenarioCommand(state, {
@@ -1244,9 +1257,21 @@ function runVillagePlayerSeed(input: {
   if (travel.observation.status === 'applied') {
     state = travel.state;
     setupEvents.push(...travel.observation.events);
+    timelineEvents.push(...travel.observation.events);
     while (travelMonths < months - 1 && pointAt(state, actorId) !== TARGET_VILLAGE_PROVINCE) {
-      const outcome = driveM6Months({ seed, initialState: state, months: 1, checkInvariants: false });
-      if (outcome.rejection !== null) { setupNotes.push(`travel advance rejected: ${outcome.rejection.code}`); break; }
+      // Travel months use the same invariant-checked monthly drive as every
+      // other seed; events, tick durations, caps and problems are accumulated.
+      const outcome = driveM6Months({ seed, initialState: state, months: 1 });
+      tickDurationsMs.push(...outcome.tickDurationsMs);
+      timelineEvents.push(...outcome.events);
+      invariantProblems.push(...outcome.invariantProblems);
+      maxEventsPerMonth = Math.max(maxEventsPerMonth, outcome.maxEventsPerMonth);
+      maxLedgerEntriesPerMonth = Math.max(maxLedgerEntriesPerMonth, outcome.maxLedgerEntriesPerMonth);
+      if (outcome.rejection !== null) {
+        rejection = outcome.rejection;
+        setupNotes.push(`travel advance rejected at month ${outcome.rejection.monthIndex}: ${outcome.rejection.code}: ${outcome.rejection.message}`);
+        break;
+      }
       state = outcome.state;
       travelMonths += 1;
     }
@@ -1280,6 +1305,7 @@ function runVillagePlayerSeed(input: {
   } else {
     state = found.state;
     setupEvents.push(...found.observation.events);
+    timelineEvents.push(...found.observation.events);
     setupNotes.push('player found_village applied (trigger=player) and the run stopped after the founding month (protocol <=24 months)');
   }
   const findings: M6VillageFinding[] = setupEvents
@@ -1310,12 +1336,12 @@ function runVillagePlayerSeed(input: {
     monthsCompleted: state.clock.monthIndex,
     allowEarlyStop: true,
     finalState: state,
-    allEvents: setupEvents,
-    tickDurationsMs: [],
-    invariantProblems: [],
-    rejection: null,
-    maxEventsPerMonth: setupEvents.length,
-    maxLedgerEntriesPerMonth: state.economy.ledger.filter((entry) => entry.monthIndex === state.clock.monthIndex).length,
+    allEvents: timelineEvents,
+    tickDurationsMs,
+    invariantProblems,
+    rejection,
+    maxEventsPerMonth: Math.max(maxEventsPerMonth, setupEvents.length),
+    maxLedgerEntriesPerMonth: Math.max(maxLedgerEntriesPerMonth, state.economy.ledger.filter((entry) => entry.monthIndex === state.clock.monthIndex).length),
     setupNotes,
     setupEventCount: setupEvents.length,
     runtimeMs: performance.now() - started,
@@ -1507,11 +1533,26 @@ export function renderScenarioMarkdown(report: Record<string, unknown>): string 
   }
   const invariantProblems = report.invariantProblems as readonly string[] | undefined;
   lines.push(`- Invariant problems: ${invariantProblems?.length ?? 0}`);
+  if (typeof report.disclosure === 'string' && report.disclosure.length > 0) {
+    lines.push(`- Disclosure: ${report.disclosure}`);
+  }
   lines.push('', '## Gate checks', ...gateMarkdown(report.gate));
   if (invariantProblems !== undefined && invariantProblems.length > 0) {
     lines.push('', '## Invariant failures (scenario FAILED — not a valid collapse)');
     for (const problem of invariantProblems.slice(0, 20)) lines.push(`- ${problem}`);
     if (invariantProblems.length > 20) lines.push(`- … ${invariantProblems.length - 20} more (see report.json)`);
+  }
+  const seedRoles = report.seedRoles as readonly {
+    seed: string;
+    staging: string;
+    evidenceKind?: string;
+    playerOrNpc?: string;
+  }[] | undefined;
+  if (seedRoles !== undefined && seedRoles.length > 0) {
+    lines.push('', '## Seed roles');
+    for (const role of seedRoles) {
+      lines.push(`- ${role.seed}: staging=\`${role.staging}\`, role=\`${role.playerOrNpc ?? role.staging}\` (${role.evidenceKind ?? 'staged'})`);
+    }
   }
   const seeds = report.seeds as readonly {
     seed: string;
