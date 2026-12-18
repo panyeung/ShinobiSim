@@ -218,6 +218,7 @@ export function upgradeM5StateToM6(
     engineVersion: M6_ENGINE_VERSION,
     worldId,
     controllerId,
+    origin: targetOrigin,
     content,
     events: retained,
     eventSequence: sequence,
