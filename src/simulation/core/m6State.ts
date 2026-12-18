@@ -99,15 +99,21 @@ function refineM6ContentReferences(state: M6WorldState, context: z.RefinementCtx
 }
 
 function refineM6Clans(state: M6WorldState, context: z.RefinementCtx): void {
-  const expectedIds = [...(state.origin === 'new' ? M5_CLAN_IDS : M5_M3_CLAN_IDS)].sort(compareStableIds);
   const actualIds = state.politics.clans.map((clan) => clan.clanId).sort(compareStableIds);
-  if (actualIds.length !== expectedIds.length || actualIds.some((id, index) => id !== expectedIds[index])) {
+  const matches = (expectedIds: readonly string[]): boolean => {
+    const expected = [...expectedIds].sort(compareStableIds);
+    return actualIds.length === expected.length && actualIds.every((id, index) => id === expected[index]);
+  };
+  const valid = state.origin === 'new'
+    ? matches(M5_CLAN_IDS)
+    : matches(M5_M3_CLAN_IDS) || matches(M5_CLAN_IDS);
+  if (!valid) {
     context.addIssue({
       code: 'custom',
       path: ['politics', 'clans'],
       message: state.origin === 'new'
         ? 'A fresh M6 world must keep exactly the 4 frozen M5 clan IDs'
-        : 'A migrated M6 world must keep exactly the 2 frozen M3 clan IDs',
+        : 'A migrated M6 world must keep exactly the 2 frozen M3 clan IDs or the 4 frozen M5 clan IDs',
     });
   }
 }
