@@ -1,5 +1,11 @@
 # Changelog
 
+## M6 模块启动与设计记录（2026-12-17 HST；实现未开始，非验收）
+
+- architect 设计卡 `t_435ec611` @ `521f64a`（基线 main `303db85`）新增 `docs/M6_DESIGN.md` 与 `docs/M6_TEST_PLAN.md`：M6 在 M5 世界上增加确定性文明层 `civics`（6 个制度蓝图、建村 ≤4 且总定居点 ≤10/每省 ≤2、初始 2 国、抽象月度战争且不调用 M4 战斗解析器、12 项知识及发明/失传/再发明）；明确不做：战术战斗、占领状态、外交/联盟、新资源/制造，并披露全历史导出 >8 MiB 缺口不在 M6 修复。冻结版本 engine `0.8.0` / schema `8` / event format `6` / content pack `shinobi-m6@1.0.0` / durable+portable history `5` / outer envelope `1` / IndexedDB `shinobi-chronicles-m6`；D32 容量 512/128 不变；D33 性能沿用，M6 门 = 同机同日 civics 活跃月 tick p50 ≤ 1.5 × M5 基线，> 2.0 × 失败。
+- docs-sync 卡 `t_02a83e03`（本 worktree 合并 `wt/t_435ec611`）：`DECISIONS.md` 表末追加 D34（M6 版本/容量/定居点上限）与 D35（M6 战争范围与守恒），决定行计数 33→35；`DECISIONS.md:43` 校验句更新为 35 行；`tools/check-docs.ts` 与 `tests/tools/docsInventory.test.ts` 的 33 硬编码同步改为 35（TDD 先红后绿）；`DATA_SCHEMA.md` 追加简短「M6 schema 8」段并链接 `docs/M6_DESIGN.md`；`ROADMAP.md` M6 行标注进行中；`OPEN_QUESTIONS.md` Performance 行更新为 M6 性能门槛；`STATUS.md` 追加同日条目。
+- 本条目只记录 M6 启动与设计冻结；M6 实现与验收证据尚不存在，不表示 M6 验收通过。
+
 ## M5-91R Claude PR #5 审查处置与证据（2026-12-16 HST；自动化/脚本证据，人工/总监验收待定）
 
 - 总监指令（PR #5 comment `issuecomment-7794473608`）：D33 已确认（`DECISIONS.md` 未改，33 条决定）；F7 收紧（`tools/m4-browser-smoke.mts` `chooseByKeyboard` `selectOption` 回退仅限 `darwin`，非 macOS 保留严格键盘断言）；F2/F3 不记为总监接受的缺口（① headed `smoke:m5`、② reviewer 真实浏览器 UI QA（含经 UI 到达弟子继承第 1→2 代与 390×844 移动截图）、③ 新 SHA 上重跑 Claude 计划试玩审查；合并前 ①②③ PASS，PR #5 保持 OPEN/未合并；当前均待定）；完整历史导出约第 70–100 月后 >8 MiB 仍为已披露缺口等待总监决定。

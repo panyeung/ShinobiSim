@@ -9,7 +9,7 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 | M3 | Eight-province map, settlements, clans, offices, economy and contracts | Accepted after integration and Chrome playtest; see [M3 test plan](docs/M3_TEST_PLAN.md). |
 | M4 | Combat basics, duels/squads, conditional orders, injuries and recovery | Accepted 2026-12-08 after full automated checks, headed Edge smoke and visible Edge GUI playtest. Natural fresh-world 3v3 and reachability of the 1169/1200 safety envelope remain unproven and are not claimed. See [combat design](COMBAT_DESIGN.md), [M4 test plan](docs/M4_TEST_PLAN.md) and [implementation plan](docs/superpowers/plans/2026-12-05-m4-combat.md). |
 | M5 | Integrated playable miniature world, responsive UI, history, sandbox settings | Manual three-generation campaign; multiple seeds; save/load and mobile validation |
-| M6 | Modular institutions, village founding, nations, war, expanded research and economy | Emergent political change; war costs and peace; knowledge invention and loss |
+| M6 | Modular institutions, village founding, nations, war, expanded research and economy | In progress (2026-12-17, design recorded in [M6 design](docs/M6_DESIGN.md)); Emergent political change; war costs and peace; knowledge invention and loss |
 | M7 | Ruins, artifacts, creatures, contracts, spiritual realms and rare breakthroughs | Persistent provenance and autonomous supernatural actors; bounded power escalation |
 | M8 | Historical starts, snapshots, branches, Legends Mode, sharing | Branch isolation; historical selection; compatible replay and archive recovery |
 | M9 | Declarative rules, mod manager, visual editors, total conversions | Validated package loading; compatibility and security tests; custom scenario playable |
