@@ -151,7 +151,7 @@
             "player found_village applied (trigger=player) and the run stopped after the founding month (protocol <=24 months)"
           ],
           "setupEventCount": 2,
-          "runtimeMs": 1388,
+          "runtimeMs": 981,
           "findings": [
             {
               "seed": "m6-campaign-1",
@@ -229,33 +229,33 @@
           "worldId": "world_0c8859212bb4",
           "finalStateHash": "sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8",
           "tickDurationsMs": [
-            242.01116700004786,
-            456.3304159999825,
-            677.2257910002954,
-            955.2360000000335,
-            1184.7078329999931,
-            1478.3928340002894,
-            1690.0710830003954,
-            2024.0711250002496,
-            2185.6434160000645,
-            2477.421666999813,
-            2749.4318329999223,
-            2915.985667000059,
-            4057.880334000103,
-            4669.27729200013,
-            2864.90133399982,
-            2808.923833000008,
-            2821.862124999985,
-            2780.4284999999218,
-            2770.817500000354
+            171.28320800000802,
+            324.748207999859,
+            481.6561670000665,
+            684.3607499999925,
+            851.9005410000682,
+            1012.9110840000212,
+            1170.6695830002427,
+            1357.8996250000782,
+            1528.5151669997722,
+            1709.7119579999708,
+            1869.1566670001484,
+            2045.5898329997435,
+            2165.4705419996753,
+            2191.3624579999596,
+            2205.8300000000745,
+            2194.5941249998286,
+            2189.06804200029,
+            2200.7422080002725,
+            2182.2387500000186
           ],
           "tickLatencyMs": {
             "count": 19,
-            "min": 242.01116700004786,
-            "p50": 2477.421666999813,
-            "p95": 4669.27729200013,
-            "p99": 4669.27729200013,
-            "max": 4669.27729200013
+            "min": 171.28320800000802,
+            "p50": 1709.7119579999708,
+            "p95": 2205.8300000000745,
+            "p99": 2205.8300000000745,
+            "max": 2205.8300000000745
           },
           "invariantProblems": [],
           "maxEventsPerMonth": 208,
@@ -385,7 +385,7 @@
             "staged scenario (protocol NPC fixture seed m6-found-1): fresh world already satisfies every NPC founding demand gate for 5 of 6 frozen settlements (population 1000, currency >=23, food >=30, adjacent free province, eligible governor); no state mutation was required and the run stops on the first village_founded month (<=24 months)"
           ],
           "setupEventCount": 0,
-          "runtimeMs": 62503,
+          "runtimeMs": 42927,
           "findings": [
             {
               "seed": "m6-found-1",
@@ -512,7 +512,7 @@
         "player found_village applied (trigger=player) and the run stopped after the founding month (protocol <=24 months)"
       ],
       "setupEventCount": 2,
-      "runtimeMs": 1388,
+      "runtimeMs": 981,
       "findings": [
         {
           "seed": "m6-campaign-1",
@@ -572,33 +572,33 @@
       "worldId": "world_0c8859212bb4",
       "finalStateHash": "sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8",
       "tickDurationsMs": [
-        242.01116700004786,
-        456.3304159999825,
-        677.2257910002954,
-        955.2360000000335,
-        1184.7078329999931,
-        1478.3928340002894,
-        1690.0710830003954,
-        2024.0711250002496,
-        2185.6434160000645,
-        2477.421666999813,
-        2749.4318329999223,
-        2915.985667000059,
-        4057.880334000103,
-        4669.27729200013,
-        2864.90133399982,
-        2808.923833000008,
-        2821.862124999985,
-        2780.4284999999218,
-        2770.817500000354
+        171.28320800000802,
+        324.748207999859,
+        481.6561670000665,
+        684.3607499999925,
+        851.9005410000682,
+        1012.9110840000212,
+        1170.6695830002427,
+        1357.8996250000782,
+        1528.5151669997722,
+        1709.7119579999708,
+        1869.1566670001484,
+        2045.5898329997435,
+        2165.4705419996753,
+        2191.3624579999596,
+        2205.8300000000745,
+        2194.5941249998286,
+        2189.06804200029,
+        2200.7422080002725,
+        2182.2387500000186
       ],
       "tickLatencyMs": {
         "count": 19,
-        "min": 242.01116700004786,
-        "p50": 2477.421666999813,
-        "p95": 4669.27729200013,
-        "p99": 4669.27729200013,
-        "max": 4669.27729200013
+        "min": 171.28320800000802,
+        "p50": 1709.7119579999708,
+        "p95": 2205.8300000000745,
+        "p99": 2205.8300000000745,
+        "max": 2205.8300000000745
       },
       "invariantProblems": [],
       "maxEventsPerMonth": 208,
@@ -728,7 +728,7 @@
         "staged scenario (protocol NPC fixture seed m6-found-1): fresh world already satisfies every NPC founding demand gate for 5 of 6 frozen settlements (population 1000, currency >=23, food >=30, adjacent free province, eligible governor); no state mutation was required and the run stops on the first village_founded month (<=24 months)"
       ],
       "setupEventCount": 0,
-      "runtimeMs": 62503,
+      "runtimeMs": 42927,
       "findings": [
         {
           "seed": "m6-found-1",
@@ -779,10 +779,10 @@
   ],
   "metadata": {
     "command": "npm run report:m6:scenarios --",
-    "wallRuntimeMs": 3520868,
-    "measuredHead": "ac61da8400495e221daabdd017aedf4d3299e57e",
-    "measuredWorktreeClean": false,
-    "timestamp": "2026-12-18T10:05:32.212Z",
+    "wallRuntimeMs": 2429818,
+    "measuredHead": "a3b4d3a9cfd2e0cdf15a0bd01440d2c36c97b8fc",
+    "measuredWorktreeClean": true,
+    "timestamp": "2026-12-18T13:45:19.329Z",
     "engineVersion": "0.8.0",
     "contentPack": "shinobi-m6@1.0.0",
     "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
@@ -796,16 +796,16 @@
       "cpuModel": "Apple M4",
       "logicalCpuCount": 10,
       "totalMemoryBytes": 25769803776,
-      "freeMemoryBytesAtStart": 382107648
+      "freeMemoryBytesAtStart": 1059078144
     },
     "memory": {
-      "heapUsedBytes": 114037296,
-      "heapTotalBytes": 173850624,
-      "rssBytes": 242696192,
-      "externalBytes": 5168756,
-      "arrayBuffersBytes": 2493964
+      "heapUsedBytes": 99385224,
+      "heapTotalBytes": 167034880,
+      "rssBytes": 293912576,
+      "externalBytes": 5169723,
+      "arrayBuffersBytes": 2493830
     },
-    "reportBytes": 255071,
+    "reportBytes": 235007,
     "warExhaustionMonths": 24
   }
 }

@@ -28,7 +28,7 @@
 
 ### m6-found-1 (staged) — **completed**
 - months: 19/24; hash: `sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8`
-- tick ms p50/p95/p99: 2477.4 / 4669.3 / 4669.3 (samples=19)
+- tick ms p50/p95/p99: 1709.7 / 2205.8 / 2205.8 (samples=19)
 - currency 144; pop 6000 + casualties 0; settlements 7; offices 7
 - first institution month: 2; first emergence institution month: 2
 - institutions any/emergence: 8/8; villages player/NPC: 0/1; wars declared/shortages: 0/0

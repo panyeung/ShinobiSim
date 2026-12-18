@@ -1248,31 +1248,31 @@
       "worldId": "world_73be3b8f4d92",
       "finalStateHash": "sha256:287ad570bc5240214519c2f591840bfa0b2ddc33a733c4976fbf7985d507e502",
       "tickDurationsMs": [
-        192.99533300000002,
-        319.49754199999995,
-        463.89141599999994,
-        651.41175,
-        813.875583,
-        960.2732919999999,
-        1114.3242919999993,
-        1357.4582500000006,
-        1522.206791999999,
-        1700.560540999999,
-        1866.0094169999993,
-        2063.5120419999985,
-        2122.672959000003,
-        2153.527249999999,
-        2161.5620830000007,
-        2141.6993330000005,
-        2137.1089589999974
+        173.65970800002106,
+        325.2489169999026,
+        481.32345800008625,
+        676.6964170001447,
+        848.7683749999851,
+        1017.6302919997834,
+        1174.2377080000006,
+        1359.529749999987,
+        1531.7284170000348,
+        1711.936915999977,
+        1874.4901660000905,
+        2040.637708999915,
+        2142.177125000162,
+        2142.8780830001924,
+        2133.810291999951,
+        2150.6344579998404,
+        2156.270790999988
       ],
       "tickLatencyMs": {
         "count": 17,
-        "min": 192.99533300000002,
-        "p50": 1522.206791999999,
-        "p95": 2161.5620830000007,
-        "p99": 2161.5620830000007,
-        "max": 2161.5620830000007
+        "min": 173.65970800002106,
+        "p50": 1531.7284170000348,
+        "p95": 2156.270790999988,
+        "p99": 2156.270790999988,
+        "max": 2156.270790999988
       },
       "invariantProblems": [],
       "maxEventsPerMonth": 210,
@@ -1433,7 +1433,7 @@
         "staged state: fresh M6 world (strict schema validated) + player declare_war on nation_000002 at month 0"
       ],
       "setupEventCount": 1,
-      "runtimeMs": 72700,
+      "runtimeMs": 72909,
       "rows": [
         {
           "monthIndex": 1,
@@ -2827,31 +2827,31 @@
       "worldId": "world_029392d426c4",
       "finalStateHash": "sha256:bfa19447072aba239c18fc93c1483d9edd4ef9d9b43aa1342558469df0d02dc4",
       "tickDurationsMs": [
-        166.74158400000306,
-        317.72070799999346,
-        480.6407920000056,
-        672.7214999999997,
-        840.5316249999887,
-        1005.8402079999942,
-        1168.1017500000016,
-        1346.1350410000014,
-        1513.7583339999983,
-        1743.2582919999986,
-        1870.682958999998,
-        2032.4040420000092,
-        2120.2385829999985,
-        2153.3413750000036,
-        2145.9785830000037,
-        2154.7729580000014,
-        2156.225292000003
+        169.72266600001603,
+        325.5162499998696,
+        477.05829200008884,
+        675.5582090001553,
+        857.027291999897,
+        1008.2835409999825,
+        1173.5270420000888,
+        1353.062750000041,
+        1524.0592090000864,
+        1701.9366250000894,
+        1845.8540829999838,
+        2008.9984170000535,
+        2109.0025829998776,
+        2138.323417000007,
+        2130.137708999915,
+        2137.675583000062,
+        2141.127208000049
       ],
       "tickLatencyMs": {
         "count": 17,
-        "min": 166.74158400000306,
-        "p50": 1513.7583339999983,
-        "p95": 2156.225292000003,
-        "p99": 2156.225292000003,
-        "max": 2156.225292000003
+        "min": 169.72266600001603,
+        "p50": 1524.0592090000864,
+        "p95": 2141.127208000049,
+        "p99": 2141.127208000049,
+        "max": 2141.127208000049
       },
       "invariantProblems": [],
       "maxEventsPerMonth": 207,
@@ -3009,7 +3009,7 @@
         "staged state (strict schema validated): both nations legitimacyBP=0 so the NPC war provocation (legitimacy < 4000) holds, and both capitals hold food=600/materials=600 (accounts + month-0 ledger checkpoint) so the declaration stock gate holds for the full 48-month window"
       ],
       "setupEventCount": 0,
-      "runtimeMs": 73136,
+      "runtimeMs": 72666,
       "rows": [
         {
           "monthIndex": 15,
@@ -3927,15 +3927,15 @@
       "worldId": "world_bdd1d57ad96a",
       "finalStateHash": "sha256:1441581632592c12a890b9a484e1edd383d70fac6d7c11c640989a7f3ca726b2",
       "tickDurationsMs": [
-        170.5990420000162
+        171.70595899992622
       ],
       "tickLatencyMs": {
         "count": 1,
-        "min": 170.5990420000162,
-        "p50": 170.5990420000162,
-        "p95": 170.5990420000162,
-        "p99": 170.5990420000162,
-        "max": 170.5990420000162
+        "min": 171.70595899992622,
+        "p50": 171.70595899992622,
+        "p95": 171.70595899992622,
+        "p99": 171.70595899992622,
+        "max": 171.70595899992622
       },
       "invariantProblems": [],
       "maxEventsPerMonth": 155,
@@ -4017,7 +4017,7 @@
         "player propose_peace accepted as white_peace at month 1"
       ],
       "setupEventCount": 2,
-      "runtimeMs": 1038,
+      "runtimeMs": 1035,
       "rows": [
         {
           "monthIndex": 1,
@@ -4185,11 +4185,11 @@
     }
   ],
   "metadata": {
-    "command": "npm run report:m6:scenarios -- --scenario war",
-    "wallRuntimeMs": 146909,
-    "measuredHead": "3bc21263c92a7509eb87b914ed966302ede8343c",
-    "measuredWorktreeClean": false,
-    "timestamp": "2026-12-18T10:22:37.750Z",
+    "command": "npm run report:m6:scenarios --",
+    "wallRuntimeMs": 2429818,
+    "measuredHead": "a3b4d3a9cfd2e0cdf15a0bd01440d2c36c97b8fc",
+    "measuredWorktreeClean": true,
+    "timestamp": "2026-12-18T13:45:19.329Z",
     "engineVersion": "0.8.0",
     "contentPack": "shinobi-m6@1.0.0",
     "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
@@ -4203,16 +4203,16 @@
       "cpuModel": "Apple M4",
       "logicalCpuCount": 10,
       "totalMemoryBytes": 25769803776,
-      "freeMemoryBytesAtStart": 2000814080
+      "freeMemoryBytesAtStart": 1059078144
     },
     "memory": {
-      "heapUsedBytes": 132770560,
-      "heapTotalBytes": 185122816,
-      "rssBytes": 287391744,
-      "externalBytes": 4335234,
-      "arrayBuffersBytes": 1660442
+      "heapUsedBytes": 99385224,
+      "heapTotalBytes": 167034880,
+      "rssBytes": 293912576,
+      "externalBytes": 5169723,
+      "arrayBuffersBytes": 2493830
     },
-    "reportBytes": 72517,
+    "reportBytes": 235007,
     "warExhaustionMonths": 24
   }
 }
