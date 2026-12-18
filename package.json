@@ -20,6 +20,7 @@
     "smoke:browser": "npm run build && node tools/browser-smoke.mjs",
     "smoke:m4": "npm run build && tsx tools/m4-browser-smoke.mts",
     "smoke:m5": "npm run build && tsx tools/m5-browser-smoke.mts",
+    "smoke:m6": "npm run build && tsx tools/m6-browser-smoke.mts",
     "evidence:manifest": "tsx tools/evidence-manifest.mts",
     "gate:merge": "tsx tools/merge-gate.mts",
     "baseline:m1": "tsx tools/m1-performance-baseline.ts",
