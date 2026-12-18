@@ -222,6 +222,40 @@ export function stageM6State(
   return draft;
 }
 
+/**
+ * Capital food/materials stock staged into the S-B NPC-declaration seed so the
+ * declaration stock gate (food >= 16, materials >= 4) still holds at the end of
+ * the 48-month window. On the fresh world S1 materials drain to 0 by month 6
+ * and S4 food drops below 16 by month 8, which silently removes every NPC
+ * candidate and stops the war-declare draw for the rest of the run.
+ */
+export const M6_NPC_WAR_STAGED_CAPITAL_STOCK = 600;
+
+const CAPITAL_FOOD_RESOURCE_ID = 'shinobi-m3:resource-food';
+const CAPITAL_MATERIALS_RESOURCE_ID = 'shinobi-m3:resource-materials';
+
+/**
+ * Staged (strict schema validated) state for S-B `npc_declares` (M6-T-20):
+ * both nations' legitimacy is set below M6_WAR_PROVOCATION_LEGITIMACY_BELOW_BP
+ * so the NPC legitimacy provocation holds for the full window, and both
+ * capitals' food/materials are topped up to M6_NPC_WAR_STAGED_CAPITAL_STOCK.
+ * Settlement balances and the month-0 ledger checkpoint are raised together so
+ * the strict ledger reconciliation (`checkpoint + ledger deltas = balance`)
+ * still holds. Staged evidence only; never a natural run.
+ */
+export function stageNpcWarState(state: M6WorldState, seed: string): M6WorldState {
+  const capitalIds = new Set(state.civics.nations.map((nation) => String(nation.capitalSettlementId)));
+  return stageM6State(state, (draft) => {
+    for (const nation of draft.civics.nations) nation.legitimacyBP = 0;
+    for (const account of draft.economy.accounts) {
+      if (account.kind !== 'settlement' || !capitalIds.has(String(account.settlementId))) continue;
+      if (account.resourceId !== CAPITAL_FOOD_RESOURCE_ID && account.resourceId !== CAPITAL_MATERIALS_RESOURCE_ID) continue;
+      account.balance = M6_NPC_WAR_STAGED_CAPITAL_STOCK;
+      draft.economy.ledgerCheckpoint.balancesByAccountId[account.accountId] = M6_NPC_WAR_STAGED_CAPITAL_STOCK;
+    }
+  }, `war staging ${seed}`);
+}
+
 export interface M6CommandObservation {
   readonly status: 'applied' | 'rejected' | 'duplicate' | 'interrupted';
   readonly code: string | null;

@@ -51,6 +51,7 @@ import {
   reconcileWarPopulation,
   runtimeDetails,
   stageM6State,
+  stageNpcWarState,
   summarizeM6Latency,
   totalCurrency,
   totalPopulation,
@@ -418,12 +419,13 @@ function runWarSeed(input: {
   const setupEvents: M6ArchiveEvent[] = [];
   let state = createM6World({ seed, registry });
   if (staging === 'npc_declares') {
-    state = stageM6State(state, (draft) => {
-      // Legitimacy below M6_WAR_PROVOCATION_LEGITIMACY_BELOW_BP (4000) keeps
-      // the M6_NPC_WAR_BP provocation true for both nations for the window.
-      for (const nation of draft.civics.nations) nation.legitimacyBP = 0;
-    }, `war staging ${seed}`);
-    setupNotes.push('staged state (strict schema validated): both nations legitimacyBP=0 so the NPC war provocation (legitimacy < 4000) holds');
+    // Legitimacy below M6_WAR_PROVOCATION_LEGITIMACY_BELOW_BP (4000) keeps
+    // the M6_NPC_WAR_BP provocation true for both nations for the window, and
+    // the staged capital stock keeps the declaration stock gate (food >= 16,
+    // materials >= 4) true for the full 48-month window (fresh-world stock
+    // would make both nations ineligible by month 8 and stop every draw).
+    state = stageNpcWarState(state, seed);
+    setupNotes.push('staged state (strict schema validated): both nations legitimacyBP=0 so the NPC war provocation (legitimacy < 4000) holds, and both capitals hold food=600/materials=600 (accounts + month-0 ledger checkpoint) so the declaration stock gate holds for the full 48-month window');
   }
   const actorId = String(state.politics.controlledCharacterId);
   if (staging === 'player_declares' || staging === 'player_peace') {
@@ -746,7 +748,7 @@ export function runWarScenario(options: {
     })),
     warCostReconciliation: seedResults.flatMap((result) => result.rows.map((row) => ({ seed: result.seed, ...row }))),
     populationReconciliation: seedResults.flatMap((result) => result.populationChecks.map((check) => ({ seed: result.seed, ...check }))),
-    baselineDisclosure: 'Control curve = unmodified same-seed fresh world advanced the same number of months; staged legitimacy deltas in m6-war-2 are a disclosed fixture cost.',
+    baselineDisclosure: 'Control curve = unmodified same-seed fresh world advanced the same number of months; staged legitimacy deltas and capital stock in m6-war-2 are a disclosed fixture cost.',
     seeds: seedResults,
   };
   const reportProblems = validateScenarioReport(report as unknown as Parameters<typeof validateScenarioReport>[0]);
