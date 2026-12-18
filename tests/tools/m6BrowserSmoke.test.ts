@@ -1,0 +1,236 @@
+import { readFileSync } from 'node:fs';
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+// @ts-expect-error The M6 browser smoke CLI is a .mts module exporting pure helpers.
+import * as m6Smoke from '../../tools/m6-browser-smoke.mts';
+
+type M6SmokeReport = Parameters<typeof m6Smoke.buildM6SmokeSummary>[0];
+type M6SmokeSummary = ReturnType<typeof m6Smoke.buildM6SmokeSummary>;
+
+const {
+  buildM6SmokeSummary,
+  checkM6Conservation,
+  formatLocalDate,
+  isM6SmokePass,
+  m6ArtifactDirName,
+  m6ScreenshotName,
+  m6ScreenshotRelativePath,
+  m6SummaryJsonLines,
+  parseM6SmokeArgs,
+  readM6SettlementPopulation,
+  summarizeM6SettlementRows,
+  validateM6SmokeSummary,
+} = m6Smoke;
+
+function readScripts(): Record<string, string> {
+  const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  return packageJson.scripts;
+}
+
+function validReport(overrides: Partial<M6SmokeReport> = {}): M6SmokeReport {
+  return {
+    seed: 'm6-campaign-1',
+    worldId: 'world_9209f7956ffe',
+    month: 10,
+    revision: 18,
+    engine: 'chromium',
+    ua: 'HeadlessChrome/1254',
+    stagedImportUsed: false,
+    steps: [{ step: '01', name: 'fresh-civilization', passed: true }],
+    assertions: [{ name: 'fresh world ready', ok: true }],
+    screenshots: [
+      'artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-01-fresh-civilization-desktop.png',
+      'artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-01-fresh-civilization-mobile-390x844.png',
+    ],
+    observed: { worldId: 'world_9209f7956ffe' },
+    unverified: ['Non-Chromium browsers are not exercised.'],
+    ...overrides,
+  };
+}
+
+describe('M6 browser smoke tooling', () => {
+  it('[M6-T-24] registers only the exact smoke:m6 script and leaves every existing script unchanged', () => {
+    const scripts = readScripts();
+    expect(scripts['smoke:m6']).toBe('npm run build && tsx tools/m6-browser-smoke.mts');
+    expect(scripts).toEqual({
+      dev: 'vite',
+      build: 'npm run typecheck && vite build',
+      preview: 'vite preview --port 4173 --strictPort',
+      typecheck: 'tsc --noEmit',
+      lint: 'eslint . && tsx tools/dead-code-check.mts',
+      test: 'vitest run --maxWorkers=1',
+      'test:watch': 'vitest',
+      'smoke:headless': 'tsx tools/headless-smoke.ts',
+      'smoke:browser': 'npm run build && node tools/browser-smoke.mjs',
+      'smoke:m4': 'npm run build && tsx tools/m4-browser-smoke.mts',
+      'smoke:m5': 'npm run build && tsx tools/m5-browser-smoke.mts',
+      'smoke:m6': 'npm run build && tsx tools/m6-browser-smoke.mts',
+      'evidence:manifest': 'tsx tools/evidence-manifest.mts',
+      'gate:merge': 'tsx tools/merge-gate.mts',
+      'baseline:m1': 'tsx tools/m1-performance-baseline.ts',
+      'baseline:m2': 'tsx tools/m2-performance-baseline.ts',
+      'baseline:m5': 'tsx tools/m5-performance-baseline.ts',
+      'baseline:m6': 'tsx tools/m6-performance-baseline.ts',
+      'report:m1:npc': 'tsx tools/m1-npc-distribution.ts',
+      'report:m5:longrun': 'tsx tools/m5-long-run-report.ts',
+      'report:m6:scenarios': 'tsx tools/m6-scenario-report.mts',
+      'golden:run': 'tsx tools/golden-run.mts',
+      'docs:check': 'tsx tools/check-docs.ts',
+      'mutation:report': 'tsx tools/mutation-run.mts --out artifacts/m5.5-mutation --min-killed-rate 0.8',
+      'mutation:report:m6': 'tsx tools/mutation-run.mts --out artifacts/m6-mutation --min-killed-rate 0.8 --catalog m6',
+      check: 'npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4',
+    });
+  });
+
+  it('[M6-T-24] uses the M6 evidence directory and desktop/mobile screenshot names', () => {
+    const localDate = new Date(2026, 11, 18, 23, 45);
+    expect(formatLocalDate(localDate)).toBe('2026-12-18');
+    expect(formatLocalDate(new Date(2026, 0, 2, 0, 5))).toBe('2026-01-02');
+    expect(m6ArtifactDirName('2026-12-18')).toBe('m6-playtest-2026-12-18');
+    expect(m6ScreenshotName('world_9209f7956ffe', 4, 'research-started', 'desktop'))
+      .toBe('world_9209f7956ffe-04-research-started-desktop.png');
+    expect(m6ScreenshotName('world_9209f7956ffe', 9, 'war-campaign', 'mobile'))
+      .toBe('world_9209f7956ffe-09-war-campaign-mobile-390x844.png');
+    expect(m6ScreenshotRelativePath('2026-12-18', 'world_9209f7956ffe-09-war-campaign-mobile-390x844.png'))
+      .toBe('artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-09-war-campaign-mobile-390x844.png');
+  });
+
+  it('[M6-T-24] keeps the step, desktop and mobile screenshot naming invariant across generated inputs', () => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(/^world_[a-f0-9]{4,24}$/),
+        fc.integer({ min: 1, max: 99 }),
+        fc.stringMatching(/^[a-z][a-z0-9-]{1,24}$/),
+        (worldId, step, slug) => {
+          const date = '2026-12-18';
+          const desktop = m6ScreenshotName(worldId, step, slug, 'desktop');
+          const mobile = m6ScreenshotName(worldId, step, slug, 'mobile');
+          const prefix = `${worldId}-${String(step).padStart(2, '0')}-${slug}`;
+          expect(desktop).toBe(`${prefix}-desktop.png`);
+          expect(mobile).toBe(`${prefix}-mobile-390x844.png`);
+          expect(desktop).not.toBe(mobile);
+          expect(m6ScreenshotRelativePath(date, desktop)).toBe(`artifacts/m6-playtest-2026-12-18/smoke-m6/${desktop}`);
+          expect(m6ScreenshotRelativePath(date, mobile)).toBe(`artifacts/m6-playtest-2026-12-18/smoke-m6/${mobile}`);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('[M6-T-24] builds and validates the summary with a truthful stagedImportUsed marker', () => {
+    const natural = buildM6SmokeSummary(validReport());
+    expect(natural.kind).toBe('m6-browser-smoke-summary');
+    expect(natural.stagedImportUsed).toBe(false);
+    expect(natural.assertions).toMatchObject({ total: 1, passed: 1, failed: 0, failures: [] });
+    expect(validateM6SmokeSummary(natural)).toEqual([]);
+    expect(isM6SmokePass(natural)).toBe(true);
+
+    const staged = buildM6SmokeSummary(validReport({ stagedImportUsed: true }));
+    expect(staged.stagedImportUsed).toBe(true);
+    expect(validateM6SmokeSummary(staged)).toEqual([]);
+
+    const lines = m6SummaryJsonLines(staged);
+    expect(lines[0]).toBe('M6_SMOKE_SUMMARY_JSON_BEGIN');
+    expect(lines.at(-1)).toBe('M6_SMOKE_SUMMARY_JSON_END');
+    expect(lines.some((line) => line.includes('stagedImportUsed=true'))).toBe(true);
+    const parsed = JSON.parse(lines[lines.length - 2]!) as M6SmokeSummary;
+    expect(parsed.stagedImportUsed).toBe(true);
+    expect(parsed.kind).toBe('m6-browser-smoke-summary');
+  });
+
+  it('[M6-T-24] serializes stagedImportUsed truthfully for generated flags', () => {
+    fc.assert(
+      fc.property(fc.boolean(), (stagedImportUsed) => {
+        const summary = buildM6SmokeSummary(validReport({ stagedImportUsed }));
+        const lines = m6SummaryJsonLines(summary);
+        const parsed = JSON.parse(lines[lines.length - 2]!) as M6SmokeSummary;
+        expect(parsed.stagedImportUsed).toBe(stagedImportUsed);
+        expect(lines.some((line) => line === `stagedImportUsed=${String(stagedImportUsed)}`)).toBe(true);
+        expect(isM6SmokePass(parsed)).toBe(true);
+        expect(validateM6SmokeSummary(parsed)).toEqual([]);
+      }),
+      { numRuns: 20 },
+    );
+  });
+
+  it('[M6-T-24] rejects summaries with failed assertions, missing screenshots or a malformed staged marker', () => {
+    const failed = buildM6SmokeSummary(validReport({
+      assertions: [{ name: 'fresh world ready', ok: true }, { name: 'no horizontal overflow', ok: false }],
+    }));
+    expect(validateM6SmokeSummary(failed).join(' | ')).toContain('failed assertion');
+    expect(isM6SmokePass(failed)).toBe(false);
+
+    const noScreenshots = buildM6SmokeSummary(validReport({ screenshots: [] }));
+    expect(validateM6SmokeSummary(noScreenshots).join(' | ')).toContain('screenshot');
+
+    const desktopOnly = buildM6SmokeSummary(validReport({
+      screenshots: ['artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-01-fresh-civilization-desktop.png'],
+    }));
+    expect(validateM6SmokeSummary(desktopOnly).join(' | ')).toContain('mobile');
+
+    const malformed = { ...buildM6SmokeSummary(validReport()), stagedImportUsed: 'no' as unknown as boolean };
+    expect(validateM6SmokeSummary(malformed).join(' | ')).toContain('stagedImportUsed');
+
+    const noSteps = buildM6SmokeSummary(validReport({ steps: [] }));
+    expect(validateM6SmokeSummary(noSteps).join(' | ')).toContain('step');
+
+    const badWorld = buildM6SmokeSummary(validReport({ worldId: 'not-a-world' }));
+    expect(validateM6SmokeSummary(badWorld).join(' | ')).toContain('worldId');
+  });
+
+  it('[M6-T-24] parses zh-CN settlement population rows and checks population/currency conservation', () => {
+    expect(readM6SettlementPopulation('叶隐村 · 人口：800 · 所属：第一国')).toBe(800);
+    expect(readM6SettlementPopulation('第 1 新村（新村） · 人口：200 · 所属：第一国')).toBe(200);
+    expect(() => readM6SettlementPopulation('叶隐村 · 所属：第一国')).toThrow(/population/);
+    expect(summarizeM6SettlementRows([
+      '叶隐村 · 人口：800 · 所属：第一国',
+      '第 1 新村（新村） · 人口：200 · 所属：第一国',
+    ])).toBe(1000);
+
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 5000 }), { minLength: 1, maxLength: 12 }), (populations) => {
+        const rows = populations.map((population, index) => `定居点${index} · 人口：${population} · 所属：第一国`);
+        expect(summarizeM6SettlementRows(rows)).toBe(populations.reduce((sum, value) => sum + value, 0));
+      }),
+      { numRuns: 50 },
+    );
+
+    expect(checkM6Conservation({ population: 5921, casualties: 79, currency: 144 })).toEqual({ ok: true, problems: [] });
+    const badCurrency = checkM6Conservation({ population: 5921, casualties: 79, currency: 143 });
+    expect(badCurrency.ok).toBe(false);
+    expect(badCurrency.problems.join(' | ')).toContain('currency');
+    const badPopulation = checkM6Conservation({ population: 5990, casualties: 79, currency: 144 });
+    expect(badPopulation.ok).toBe(false);
+    expect(badPopulation.problems.join(' | ')).toContain('population');
+
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 6000 }),
+        fc.integer({ min: 0, max: 6000 }),
+        fc.integer({ min: 0, max: 300 }),
+        (population, casualties, currency) => {
+          const result = checkM6Conservation({ population, casualties, currency });
+          const populationViolation = population + casualties !== 6000;
+          const currencyViolation = currency !== 144;
+          expect(result.ok).toBe(!populationViolation && !currencyViolation);
+          expect(result.problems.length).toBe(Number(populationViolation) + Number(currencyViolation));
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('[M6-T-24] parses CLI arguments and --help without launching a browser', () => {
+    expect(parseM6SmokeArgs([])).toEqual({ help: false, port: null });
+    expect(parseM6SmokeArgs(['--help'])).toEqual({ help: true, port: null });
+    expect(parseM6SmokeArgs(['-h'])).toEqual({ help: true, port: null });
+    expect(parseM6SmokeArgs(['--port', '4321'])).toEqual({ help: false, port: 4321 });
+    expect(() => parseM6SmokeArgs(['--port', '0'])).toThrow(/port/);
+    expect(() => parseM6SmokeArgs(['--port'])).toThrow(/port/);
+    expect(() => parseM6SmokeArgs(['--unknown'])).toThrow(/unknown/i);
+  });
+});
