@@ -12,8 +12,8 @@ import {
   type GoldenScenarioId,
   type GoldenSnapshot,
 } from '../../tools/golden-run-lib';
-// @ts-expect-error The M6 golden CLI is a .mts module exporting the scenario runner.
-import { runM6GoldenScenario } from '../../tools/golden-run.mts';
+// @ts-expect-error The M6 golden CLI is a .mts module exporting the scenario runner and CLI-only scenario ids.
+import { M6_CLI_GOLDEN_SCENARIOS, runM6GoldenScenario } from '../../tools/golden-run.mts';
 
 const FIXTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 
@@ -71,6 +71,21 @@ describe('golden run snapshots', () => {
     ) as GoldenSnapshot;
     const actual = runM6GoldenScenario();
     assertMatchesFixture(expected, actual);
+  });
+
+  // CLI-only M6 scenarios (36 and 120 months, minutes each): only their pinned
+  // snapshots are registered here; `npm run golden:run` runs the scenarios.
+  it('registers the two CLI-only M6 scenarios with pinned snapshots', () => {
+    expect(M6_CLI_GOLDEN_SCENARIOS).toEqual(['m6-staged-war-36m', 'm6-natural-emergence-120m']);
+    for (const scenario of M6_CLI_GOLDEN_SCENARIOS as readonly string[]) {
+      const snapshot = JSON.parse(
+        readFileSync(path.join(FIXTURE_DIR, `golden-run-${scenario}.json`), 'utf8'),
+      ) as GoldenSnapshot;
+      expect(snapshot.schema).toBe('golden-run/1');
+      expect(snapshot.scenario as string).toBe(scenario);
+      expect(snapshot.final.monthIndex).toBe(scenario.endsWith('-36m') ? 36 : 120);
+      expect(snapshot.final.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    }
   });
 
   // Staging scenario: forceMortality + fastForwardToMonth prove absolute lineage-boundary

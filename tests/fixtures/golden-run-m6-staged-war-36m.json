@@ -1,0 +1,81 @@
+{
+  "schema": "golden-run/1",
+  "scenario": "m6-staged-war-36m",
+  "seed": "m6-golden-staged-war-1",
+  "engineVersion": "0.8.0",
+  "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
+  "hashVersion": "canonical-json-sha256-v1",
+  "lifespanScaleBp": 10000,
+  "commands": [],
+  "checkpoints": [
+    {
+      "label": "genesis",
+      "monthIndex": 0,
+      "revision": 0,
+      "hash": "sha256:500dd032fd13ff62bdd7386749788dc8e3004fbbcf201c8ac2b5bd25457750d0"
+    },
+    {
+      "label": "month-6",
+      "monthIndex": 6,
+      "revision": 6,
+      "hash": "sha256:f385f53ff0c208ead2caa7001abc1baba04810e80ae8099d80bbc0c68877847e"
+    },
+    {
+      "label": "month-12",
+      "monthIndex": 12,
+      "revision": 12,
+      "hash": "sha256:51d48a9b9801763790d3fb97e38819d34d9aa3b54324d917fe095abc591aa646"
+    },
+    {
+      "label": "month-18",
+      "monthIndex": 18,
+      "revision": 18,
+      "hash": "sha256:08ff675b0ab7ee1872d0af1d1c40d61f23659f6e44869433cde4fed11e4f45fb"
+    },
+    {
+      "label": "month-24",
+      "monthIndex": 24,
+      "revision": 24,
+      "hash": "sha256:73c25d69d5f78adfed99542ed4e8573b272a30898e017b11cf23cd37532495c5"
+    },
+    {
+      "label": "month-30",
+      "monthIndex": 30,
+      "revision": 30,
+      "hash": "sha256:38e7a996a312cdbec1df4ea0a2d1ef1a8d60f234987ebf9cd83fb8641223633d"
+    },
+    {
+      "label": "month-36",
+      "monthIndex": 36,
+      "revision": 36,
+      "hash": "sha256:24f48dd1c135477446de43374323ab188e618dcb0a8c950532651cffc78d79d8"
+    }
+  ],
+  "final": {
+    "monthIndex": 36,
+    "revision": 36,
+    "eventSequence": 6069,
+    "hash": "sha256:24f48dd1c135477446de43374323ab188e618dcb0a8c950532651cffc78d79d8",
+    "livingCharacters": 72,
+    "deceasedCharacters": 0,
+    "eventCount": 2050,
+    "eventTypeCounts": {
+      "activity_completed": 484,
+      "activity_started": 426,
+      "goal_cycle_completed": 163,
+      "goal_selected": 426,
+      "institution_founded": 3,
+      "institution_role_changed": 3,
+      "institution_status_changed": 4,
+      "knowledge_invented": 2,
+      "knowledge_transmitted": 9,
+      "month_advanced": 12,
+      "research_started": 1,
+      "settlement_month_settled": 91,
+      "skill_progressed": 426
+    },
+    "controlledChain": [
+      "character_203e510f66a8"
+    ]
+  }
+}
