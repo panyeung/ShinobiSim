@@ -1,4 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { openM6SaveStore } from '../../src/persistence/m6Store';
@@ -605,6 +606,59 @@ describe('M6 civilization actions (travel, training, save/export/import)', () =>
     const reason = byTestId(root, 'm6-train-reason');
     expect(reason.textContent).toBe(localizeM6Text('m6.reason.noSkill'));
     expect(byIdAttribute(root, train.getAttribute('aria-describedby') ?? '')).toBe(reason);
+  });
+
+  it('disables cancel advance with a zh-CN reason when idle and enables it while an advance is running', async () => {
+    const state = cloneWorld('m6-actions-cancel-idle');
+    let releaseAdvance: () => void = () => undefined;
+    const advanceGate = new Promise<void>((resolve) => {
+      releaseAdvance = resolve;
+    });
+    const base = staticClient(state);
+    const client: M6ClientPort = {
+      ...base,
+      advance: async (command) => {
+        await advanceGate;
+        return { status: 'applied', commandId: command.commandId, revision: state.revision, duplicate: false, events: [] };
+      },
+    };
+    const { root } = await mountWorld(client, state);
+
+    const cancel = byTestId(root, 'm6-cancel-advance');
+    expect(cancel.disabled).toBe(true);
+    const describedBy = cancel.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    const reason = byIdAttribute(root, describedBy!);
+    expect(reason).not.toBeNull();
+    expect(reason!.textContent).toBe(localizeM6Text('m6.reason.cancelNotRunning'));
+    expect(/[\u3400-\u9fff]/.test(reason!.textContent)).toBe(true);
+
+    click(byTestId(root, 'm6-advance'));
+    await waitFor(() => byTestId(root, 'm6-cancel-advance').disabled === false, 'cancel enabled while advancing');
+    expect(byIdAttribute(root, byTestId(root, 'm6-cancel-advance').getAttribute('aria-describedby') ?? '')!.textContent).toBe('');
+
+    releaseAdvance();
+    await waitFor(() => byTestId(root, 'm6-cancel-advance').disabled === true, 'cancel disabled after advance finishes');
+    expect(byTestId(root, 'm6-cancel-advance-reason').textContent).toBe(localizeM6Text('m6.reason.cancelNotRunning'));
+  });
+
+  it('keeps cancel advance disabled with its zh-CN reason for every freshly mounted world (fast-check)', async () => {
+    await fc.assert(fc.asyncProperty(fc.string({ maxLength: 24 }), async (seed) => {
+      const state = createM6World({ seed: `m6-actions-cancel-prop-${seed}` });
+      const { root, dispose } = await mountWorld(staticClient(state), state);
+      try {
+        const cancel = byTestId(root, 'm6-cancel-advance');
+        expect(cancel.disabled).toBe(true);
+        const describedBy = cancel.getAttribute('aria-describedby');
+        expect(describedBy).toBeTruthy();
+        const reason = byIdAttribute(root, describedBy!);
+        expect(reason).not.toBeNull();
+        expect(reason!.textContent).toBe(localizeM6Text('m6.reason.cancelNotRunning'));
+        expect(/[\u3400-\u9fff]/.test(reason!.textContent)).toBe(true);
+      } finally {
+        dispose();
+      }
+    }), { numRuns: 8, seed: 20261218 });
   });
 
   it('disables save, export, import, travel and training with zh-CN reasons before a world is loaded', () => {

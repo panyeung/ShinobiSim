@@ -242,16 +242,46 @@ describe('M6 Simplified Chinese localization', () => {
   });
 
   it('localizes every blueprint, knowledge entry and numbered nation name', () => {
+    const slugsByBlueprintId: Record<string, string> = {};
     for (const blueprintId of CIVICS_BLUEPRINT_IDS) {
+      const prefix = 'shinobi-m6:blueprint-';
+      expect(blueprintId.startsWith(prefix), blueprintId).toBe(true);
+      const slug = blueprintId.slice(prefix.length);
+      slugsByBlueprintId[blueprintId] = slug;
+      const key = `blueprint.m6.${slug}` as M6UiTextKey;
+      expect(Object.hasOwn(M6_UI_TEXT, key), key).toBe(true);
       const label = localizeM6BlueprintName(blueprintId);
       expect(hasChinese(label), blueprintId).toBe(true);
       expect(label).not.toContain('shinobi-m6:');
+      expect(label, blueprintId).toBe(localizeM6Text(key));
+      expect(label, blueprintId).not.toBe(localizeM6Text('m6.blueprint.unknown'));
     }
+    expect(Object.keys(slugsByBlueprintId)).toEqual([...CIVICS_BLUEPRINT_IDS]);
+
+    const knowledgeKeys: Record<string, string> = {
+      'shinobi-m6:knowledge-01': 'knowledge.m6.crop-rotation',
+      'shinobi-m6:knowledge-02': 'knowledge.m6.forged-tools',
+      'shinobi-m6:knowledge-03': 'knowledge.m6.record-keeping',
+      'shinobi-m6:knowledge-04': 'knowledge.m6.militia-drill',
+      'shinobi-m6:knowledge-05': 'knowledge.m6.irrigation',
+      'shinobi-m6:knowledge-06': 'knowledge.m6.smelting',
+      'shinobi-m6:knowledge-07': 'knowledge.m6.supply-trains',
+      'shinobi-m6:knowledge-08': 'knowledge.m6.fortification',
+      'shinobi-m6:knowledge-09': 'knowledge.m6.census',
+      'shinobi-m6:knowledge-10': 'knowledge.m6.law-codes',
+      'shinobi-m6:knowledge-11': 'knowledge.m6.sealing-lore',
+      'shinobi-m6:knowledge-12': 'knowledge.m6.forbidden-scroll',
+    };
+    expect(Object.keys(knowledgeKeys)).toEqual([...CIVICS_KNOWLEDGE_IDS]);
     for (const knowledgeId of CIVICS_KNOWLEDGE_IDS) {
+      const key = knowledgeKeys[knowledgeId] as M6UiTextKey;
+      expect(Object.hasOwn(M6_UI_TEXT, key), key).toBe(true);
       const label = localizeM6KnowledgeName(knowledgeId);
       expect(hasChinese(label), knowledgeId).toBe(true);
       expect(label).not.toContain('shinobi-m6:');
       expect(label).not.toMatch(/^[a-z-]+$/);
+      expect(label, knowledgeId).toBe(localizeM6Text(key));
+      expect(label, knowledgeId).not.toBe(localizeM6Text('m6.knowledge.unknown'));
     }
     for (let serial = 1; serial <= M6_MAX_NATIONS; serial += 1) {
       const key = `nation.m6.${serial}` as M6UiTextKey;
@@ -260,8 +290,11 @@ describe('M6 Simplified Chinese localization', () => {
       expect(label, `nation ${serial}`).toBe(localizeM6Text(key));
       expect(hasChinese(label)).toBe(true);
     }
+    expect(localizeM6NationName('nation_000009')).toBe(localizeM6Text('m6.nation.numbered', { serial: 9 }));
     expect(localizeM6NationName('nation_000009')).not.toContain('nation_');
+    expect(localizeM6BlueprintName('shinobi-m6:blueprint-unknown')).toBe(localizeM6Text('m6.blueprint.unknown'));
     expect(localizeM6BlueprintName('shinobi-m6:blueprint-unknown')).not.toContain('shinobi-m6:');
+    expect(localizeM6KnowledgeName('shinobi-m6:knowledge-99')).toBe(localizeM6Text('m6.knowledge.unknown'));
     expect(localizeM6KnowledgeName('shinobi-m6:knowledge-99')).not.toContain('shinobi-m6:');
   });
 
@@ -272,9 +305,16 @@ describe('M6 Simplified Chinese localization', () => {
     expect(localizeM6SettlementId('shinobi-m6:settlement-v9')).not.toContain('shinobi-m6:');
     expect(localizeM6RoleSlot('steward')).toBe(localizeM6Text('role.m6.steward'));
     expect(localizeM6RoleSlot('unknown-slot')).not.toContain('unknown-slot');
-    for (const slot of ['steward', 'scholar-1', 'scholar-2', 'keeper', 'captain', 'speaker']) {
-      expect(hasChinese(localizeM6RoleSlot(slot)), slot).toBe(true);
+    const roleSlots = ['steward', 'scholar-1', 'scholar-2', 'keeper', 'captain', 'speaker'] as const;
+    for (const slot of roleSlots) {
+      const key = `role.m6.${slot}` as M6UiTextKey;
+      expect(Object.hasOwn(M6_UI_TEXT, key), key).toBe(true);
+      const label = localizeM6RoleSlot(slot);
+      expect(hasChinese(label), slot).toBe(true);
+      expect(label, slot).toBe(localizeM6Text(key));
+      expect(label, slot).not.toBe(localizeM6Text('m6.role.unknown'));
     }
+    expect(localizeM6RoleSlot('unknown-slot')).toBe(localizeM6Text('m6.role.unknown'));
     expect(localizeM6InstitutionName('institution_000002')).toBe(localizeM6Text('m6.institution.numbered', { serial: 2 }));
     expect(localizeM6InstitutionName('garbage')).not.toContain('garbage');
     expect(localizeM6WarName('war_000003')).toBe(localizeM6Text('m6.war.numbered', { serial: 3 }));

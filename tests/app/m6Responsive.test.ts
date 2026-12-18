@@ -320,7 +320,7 @@ describe('M6 responsive and keyboard accessibility pass', () => {
     // Every disabled action button must name a visible zh-CN reason through aria-describedby.
     const actionButtons = collectElements(root, (element) =>
       element.tagName === 'BUTTON' && element.dataset.testid !== undefined
-      && element.dataset.testid !== 'm6-back' && element.dataset.testid !== 'm6-cancel-advance');
+      && element.dataset.testid !== 'm6-back');
     expect(actionButtons.length).toBeGreaterThan(0);
     for (const button of actionButtons) {
       const describedBy = button.getAttribute('aria-describedby');

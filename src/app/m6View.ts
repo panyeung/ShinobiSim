@@ -340,6 +340,11 @@ export function mountM6Playtest(
   advanceReason.dataset.testid = 'm6-advance-reason';
   advanceReason.setAttribute('id', 'm6-advance-reason');
   advanceButton.setAttribute('aria-describedby', 'm6-advance-reason');
+  const cancelAdvanceReason = el('p');
+  cancelAdvanceReason.className = 'action-reason m6-reason';
+  cancelAdvanceReason.dataset.testid = 'm6-cancel-advance-reason';
+  cancelAdvanceReason.setAttribute('id', 'm6-cancel-advance-reason');
+  cancelAdvanceButton.setAttribute('aria-describedby', 'm6-cancel-advance-reason');
   const advanceProgress = el('p');
   advanceProgress.dataset.testid = 'm6-advance-progress';
   advanceProgress.setAttribute('aria-live', 'polite');
@@ -351,6 +356,7 @@ export function mountM6Playtest(
     field('m6.advance.monthsLabel', advanceMonthsSelect),
     advanceButtons,
     advanceReason,
+    cancelAdvanceReason,
     advanceProgress,
     advancePolicy,
   );
@@ -1244,6 +1250,8 @@ export function mountM6Playtest(
     statusElement.dataset.tone = state.status.tone;
     advanceMonthsSelect.value = String(state.selectAdvanceMonths);
     advanceProgress.textContent = state.progressText;
+    cancelAdvanceButton.disabled = !state.advancing;
+    cancelAdvanceReason.textContent = state.advancing ? '' : localizeM6Text('m6.reason.cancelNotRunning');
     const data = state.data;
     const currentFlags = flags();
     const travelAvailability = m6TravelAvailability(data, state.travelDestination, currentFlags);
