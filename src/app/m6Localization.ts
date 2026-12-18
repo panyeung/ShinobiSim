@@ -109,6 +109,7 @@ export const M6_UI_TEXT = {
   'm6.reason.busy': '正在处理其他操作',
   'm6.reason.busyAdvancing': '正在推进月份',
   'm6.reason.refreshing': '正在刷新数据',
+  'm6.reason.cancelNotRunning': '当前没有正在进行的推进。',
   'm6.reason.noActor': '没有在世的受控角色',
   'm6.reason.officePermission': '需要该定居点的职权',
   'm6.reason.blueprintLocked': '该制度尚未解锁',
