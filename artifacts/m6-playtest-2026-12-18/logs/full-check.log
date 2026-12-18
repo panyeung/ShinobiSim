@@ -2,7 +2,7 @@ npm notice run shinobi-chronicles@0.1.0 check
 npm notice run npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4
 npm notice run shinobi-chronicles@0.1.0 docs:check
 npm notice run tsx tools/check-docs.ts
-docs:check passed (40 Markdown files, 35 decisions, local links, README scripts)
+docs:check passed (42 Markdown files, 35 decisions, local links, README scripts)
 npm notice run shinobi-chronicles@0.1.0 typecheck
 npm notice run tsc --noEmit
 npm notice run shinobi-chronicles@0.1.0 lint
@@ -89,7 +89,7 @@ WARN src/persistence/m5Store.ts:119 M5CorruptWorld [type]
 WARN src/persistence/m6Archive.ts:128 M6PortableArchiveContents [type]
 WARN src/persistence/m6Archive.ts:134 M6ArchiveValidationOptions [type]
 WARN src/persistence/m6Archive.ts:138 M6PortableHistoryChecksumBody [type]
-WARN src/persistence/m6Migration.ts:55 MigrateM6Options [type]
+WARN src/persistence/m6Migration.ts:57 MigrateM6Options [type]
 WARN src/persistence/m6Store.ts:66 M6SaveStoreOptions [type]
 WARN src/persistence/m6Store.ts:73 M6SaveOptions [type]
 WARN src/persistence/m6Store.ts:85 M6LoadedWorld [type]
@@ -372,7 +372,7 @@ WARN src/workers/m5Protocol.ts:288 M5CancelledAdvanceResult [type]
 WARN src/workers/m5Protocol.ts:411 m5WorkerErrorSchema [value]
 WARN src/workers/m5Protocol.ts:415 M5WorkerErrorPayload [type]
 WARN src/workers/m5Protocol.ts:417 m5WorkerProgressSchema [value]
-WARN src/workers/m6EngineService.ts:87 M6EngineServiceOptions [type]
+WARN src/workers/m6EngineService.ts:89 M6EngineServiceOptions [type]
 WARN src/workers/m6Protocol.ts:24 M6CancelledAdvanceResult [type]
 WARN src/workers/m6Protocol.ts:120 m6WorkerErrorSchema [value]
 WARN src/workers/m6Protocol.ts:124 M6WorkerErrorPayload [type]
@@ -384,11 +384,11 @@ WARN src/workers/protocol.ts:35 CalendarView [type]
 WARN src/workers/protocol.ts:58 CommandResultMessage [type]
 WARN src/workers/protocol.ts:63 QueryResultMessage [type]
 WARN src/workers/protocol.ts:69 FaultMessage [type]
-dead-code: 0 dead, 1 allowlisted, 376 redundant-export warnings, 53 type-only unused (info)
+dead-code: 0 dead, 1 allowlisted, 376 redundant-export warnings, 50 type-only unused (info)
 npm notice run shinobi-chronicles@0.1.0 test
 npm notice run vitest run --maxWorkers=1
 
- RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_8b5a7836
 
 npm notice run shinobi-chronicles@0.1.0 report:m6:scenarios
 npm notice run tsx tools/m6-scenario-report.mts --help
@@ -403,10 +403,10 @@ npm notice run tsx tools/m1-performance-baseline.ts --help
 npm notice run shinobi-chronicles@0.1.0 report:m1:npc
 npm notice run tsx tools/m1-npc-distribution.ts --help
 
- Test Files  158 passed (158)
-      Tests  1773 passed (1773)
-   Start at  06:06:05
-   Duration  1010.05s (tests 99%, import 1%)
+ Test Files  159 passed (159)
+      Tests  1796 passed (1796)
+   Start at  12:45:21
+   Duration  1067.07s (tests 99%, import 1%)
 
 npm notice run shinobi-chronicles@0.1.0 build
 npm notice run npm run typecheck && vite build
@@ -422,24 +422,24 @@ dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
 dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
 dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
 dist/assets/m5Worker--ohkJBYK.js          658.22 kB
-dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/m6EngineWorker-BCH00vID.js    882.24 kB
 dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
 dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
-dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
-dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
-dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
-dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
-dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
-dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
-dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
-dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+dist/assets/m4Content-cKUWXiKy.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-V9NWNAgq.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-BzFakEdF.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-DBfoe9si.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-Dwm31VYc.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CX9f91eC.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-CcA5g-2s.js             68.79 kB │ gzip:  17.60 kB │ map:   255.89 kB
+dist/assets/index-CIZPCv0m.js           1,016.47 kB │ gzip: 265.80 kB │ map: 4,665.41 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 510ms
+✓ built in 334ms
 npm notice run shinobi-chronicles@0.1.0 smoke:headless
 npm notice run tsx tools/headless-smoke.ts
 PASS determinism seed=m0-headless-smoke revision=24 hash=sha256:45c71fd2f970700d5eefc59ae5c100079232f3668e24290f343c91f7589399c7
@@ -463,29 +463,29 @@ dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
 dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
 dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
 dist/assets/m5Worker--ohkJBYK.js          658.22 kB
-dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/m6EngineWorker-BCH00vID.js    882.24 kB
 dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
 dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
-dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
-dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
-dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
-dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
-dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
-dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
-dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
-dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+dist/assets/m4Content-cKUWXiKy.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-V9NWNAgq.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-BzFakEdF.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-DBfoe9si.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-Dwm31VYc.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CX9f91eC.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-CcA5g-2s.js             68.79 kB │ gzip:  17.60 kB │ map:   255.89 kB
+dist/assets/index-CIZPCv0m.js           1,016.47 kB │ gzip: 265.80 kB │ map: 4,665.41 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 366ms
+✓ built in 325ms
 M4 fresh create -> NPC contract travel -> duel PASS
 M4 create -> travel -> combat -> reload -> reopen PASS
-M4 fresh create -> five travel contracts -> natural 2v2 squad PASS (m4-natural-squad-ui-1797610996617)
+M4 fresh create -> five travel contracts -> natural 2v2 squad PASS (m4-natural-squad-ui-1797635009212)
 M4 hostile duel UI PASS
 M4 hostile squad UI PASS
 M4 imported portable squad -> reload -> reopen PASS
 M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)
-CHECK_EXIT:0
+CHECK_EXIT=0

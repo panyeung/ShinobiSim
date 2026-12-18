@@ -12,7 +12,7 @@
 |---|---|
 | 主机/运行时 | Node `v26.12.1`（Hermes 内置）；`darwin arm64`；Apple M4（10 逻辑核）；内存 25,769,803,776 B（约 24 GiB）；macOS 27.2.0 |
 | 浏览器 | Playwright-core `1.65.1` + **Google Chrome for Testing 158.0.0.0**（`/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`，经 `CHROME_PATH` 指定）；**headless**；`smoke:m6` 实测 UA `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36`；非 Chromium/Firefox/Safari、非物理触屏、非屏幕阅读器、缓存后离线未覆盖 |
-| 构建 | Vite `8.4.0` 生产构建，**156 模块**；已知非阻塞 chunk 警告：入口 `index-CLxBHvPD.js` 1,016.24 kB（gzip 265.72 kB）、`m6EngineWorker-7Q24y6Ub.js` 881.36 kB、`m5Worker--ohkJBYK.js` 658.22 kB 等 >500 kB（`logs/full-check.log`） |
+| 构建 | Vite `8.4.0` 生产构建，**156 模块**；已知非阻塞 chunk 警告：入口 `index-CIZPCv0m.js` 1,016.47 kB（gzip 265.80 kB）、`m6EngineWorker-BCH00vID.js` 882.24 kB、`m5Worker--ohkJBYK.js` 658.22 kB 等 >500 kB（`logs/full-check.log`，集成头 `aae6ae2` 构建） |
 | 依赖 | `node_modules` 由 `npm ci --offline --ignore-scripts` 安装（148 包，未新增依赖，`package-lock.json` 未改） |
 | 版本/存储契约 | engine `0.8.0`、schema `8`、event format `6`、pack `shinobi-m6@1.0.0`、durable/portable history `5`、outer `1`、IndexedDB `shinobi-chronicles-m6` v1；容量 512/128；由 `tests/unit/m6SharedContract.test.ts` 与全量 Vitest 验证（见 §4/§5） |
 | 起始状态 | 正常入口新建 `m6-campaign-1`：月 0、revision 0、2 国、6 定居点、6 办公室、12 项知识（4 已知）、6 蓝图；72 名在世具名角色由 M5 冻结内容继承 |
@@ -20,9 +20,9 @@
 
 ## 2. 执行命令与真实结果
 
-所有命令在 `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28`、干净树（`438deda`）或仅含本卡新证据文件时执行；日志落 `artifacts/m6-playtest-2026-12-18/logs/`。注：为让场景/变异/基线工具在测量时 `measuredWorktreeClean=true`，场景与基线输出先写到 coder scratch 目录再原样复制进证据目录（JSON `metadata.command` 中的 `--output` 因而显示 scratch 路径；未改任何报告内容）。
+C16 原始命令在 `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28`、干净树（`438deda`）或仅含本卡新证据文件时执行；M6-C16-FIX 复核命令在 `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_8b5a7836`（`aae6ae2` + 本卡文档提交 `bfb23d2`，树干净）执行；日志落 `artifacts/m6-playtest-2026-12-18/logs/`。注：为让场景/变异/基线工具在测量时 `measuredWorktreeClean=true`，场景与基线输出先写到 coder scratch 目录再原样复制进证据目录（JSON `metadata.command` 中的 `--output` 因而显示 scratch 路径；未改任何报告内容）。
 
-### 2.1 `npm run check`（完整项目检查）— **passed（exit 0，两次）**
+### 2.1 `npm run check`（完整项目检查）— **passed（exit 0）**
 
 命令（`CHROME_PATH=<Chrome for Testing>`；日志 [`logs/full-check.log`](../artifacts/m6-playtest-2026-12-18/logs/full-check.log)）：
 
@@ -30,18 +30,18 @@
 CHROME_PATH="/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run check
 ```
 
-集成头 `438deda`（首次，树干净）真实结果：
+集成头 `aae6ae2` + 本卡文档修正（工作树 `wt/t_8b5a7836`，commit `bfb23d2`，树干净）真实结果（`logs/full-check.log` 已由 M6-C16-FIX 覆盖为本次完整输出）：
 
-- `npm run docs:check`：**passed**（`docs:check passed (40 Markdown files, 35 decisions, local links, README scripts)`）。
+- `npm run docs:check`：**passed**（`docs:check passed (42 Markdown files, 35 decisions, local links, README scripts)`）。
 - `npm run typecheck`：**passed**（`tsc --noEmit` 无诊断）。
-- `npm run lint`：**passed**（`eslint .` 无诊断；`dead-code: 0 dead, 1 allowlisted (m5Types.ts:110 with its existing allowlist entry), 376 redundant-export warnings, 53 type-only unused (info)`）。
-- `npm run test`（Vitest `--maxWorkers=1`）：**passed**，`Test Files 158 passed (158)` / `Tests 1773 passed (1773)`，Duration `1010.05s`（约 16.8 分钟）。新增相对 C14 的 1 个文件 / 6 测试来自 C15 的 `tests/performance/m6AdvanceValidation.test.ts`。
+- `npm run lint`：**passed**（`eslint .` 无诊断；`dead-code: 0 dead, 1 allowlisted (m5Types.ts:110 with its existing allowlist entry), 376 redundant-export warnings, 50 type-only unused (info)`）。
+- `npm run test`（Vitest `--maxWorkers=1`）：**passed**，`Test Files 159 passed (159)` / `Tests 1796 passed (1796)`，Duration `1067.07s`（约 17.8 分钟）。相对 C16（`438deda`）基线，集成头新增 1 个测试文件 `tests/workers/m6ImportChain.test.ts`（C10-FU2）与 23 个测试（C1-FIX/C7-FIX/C10-FU2/C12-FIX/C13-FIX 等）。
 - `npm run build`：**passed**，156 模块；已知非阻塞 chunk 警告如上节。
 - `npm run smoke:headless`：**passed**（`M0 headless smoke PASS`）。
 - `npm run smoke:m4`：**passed**（`M4 fresh create -> NPC contract travel -> duel PASS`、`M4 create -> travel -> combat -> reload -> reopen PASS`、`M4 fresh create -> five travel contracts -> natural 2v2 squad PASS`、`M4 hostile duel UI PASS`、`M4 hostile squad UI PASS`、`M4 imported portable squad -> reload -> reopen PASS`、`M4 browser smoke PASS`；运行产生的 3 张未跟踪 M4 截图已删除以保持树干净）。
 - exit 0（日志末 `CHECK_EXIT:0`）。
 
-最终文档写入后在同树复核一次：见 §2.9（`logs/full-check-final.log`）。
+C16 在 `438deda` 的两次历史 check 记录与日志 `logs/full-check-final.log` 保留为历史；本次 M6-C16-FIX 只跑一次集成头复核，见 §2.9。
 
 ### 2.2 `npm run smoke:m6`（M6 浏览器 smoke，M6-T-24）— **passed（exit 0）**
 
@@ -51,7 +51,7 @@ CHROME_PATH="/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google
 CHROME_PATH="/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" npm run smoke:m6
 ```
 
-真实结果：**11/11 步骤 PASS；断言 472/472 通过（469→472：C13-FIX 新增 3 个 `m6-cancel-advance` 未推进 disabled + zh-CN 原因审计点：fresh civilization / 白和平后 / 重开后），0 失败；`pageErrors=0`；`stagedImportUsed=false`**（全自然流程，未导入暂存存档）。worldId `world_9209f7956ffe`（seed `m6-campaign-1`），start 月 0 / revision 0，结束 **月 10 / revision 18**，checksum `sha256:02b95f9a88060ee727d13c3089a105bf4d602041e9f75c53b788ab44a6aca5d3`（保存前/重开后一致）；导出字节 1,905,063 (<8 MiB)。引擎：`chromium (playwright-core, Chrome for Testing)`，UA 见 §1；`observed.environment.headless: true`。
+真实结果：**11/11 步骤 PASS；断言 472/472 通过（较 C16 新增 3 个 `m6-cancel-advance` 未推进 disabled + zh-CN 原因审计点：fresh civilization / 白和平后 / 重开后），0 失败；`pageErrors=0`；`stagedImportUsed=false`**（全自然流程，未导入暂存存档）。worldId `world_9209f7956ffe`（seed `m6-campaign-1`），start 月 0 / revision 0，结束 **月 10 / revision 18**，checksum `sha256:02b95f9a88060ee727d13c3089a105bf4d602041e9f75c53b788ab44a6aca5d3`（保存前/重开后一致）；导出字节 1,905,063 (<8 MiB)。引擎：`chromium (playwright-core, Chrome for Testing)`，UA 见 §1；`observed.environment.headless: true`。
 
 - 步骤：01 `fresh-civilization` → 02 `training-workshop`（月 0 训练 + 建工坊）→ 03 `institution-academy`（月 1 建学院）→ 04 `research-started`（**玩家触发** `start_research`，`trigger=player`，`projectId=project_000001`，`knowledgeId=shinobi-m6:knowledge-05`，`scholarIds=[character_547e8e680321, character_6170382337a0]`，序列 246 / 月 1）→ 05 `travel`（到河畔渡口 `shinobi-m1:location-river-crossing` P2；旅行下拉框含 P7 但引擎只接受 `reach_location` 目的地，P7 可选不可达，见 §7.5）→ 06 `village-founded`（月 3 经 UI 建村 `shinobi-m6:settlement-v1`，父 `shinobi-m3:settlement-s1`，总督 `character_1774428ae4cb` 苏晴，200 迁移人口、12 currency + 12 food；UI 人口和 6000、导出人口和 6000；revision 9）→ 07 `knowledge-invented`（月 8 突破，灌溉 `knowledge-05` 载体 2 人；导出档案核对 `project_000001` 链 `research_started`→`knowledge_invented`）→ 08 `war-declared`（月 8 向 `nation_000002` 宣战，`war_000001`，revision 18）→ 09 `war-campaign`（月 9 战役 score 1 / 伤亡 A 10 D 30；月 10 score 2 / 伤亡 A 9 D 30；UI 累计 月9 `食物 8、材料 2、伤亡 40`、月10 `食物 14、材料 4、伤亡 79`；合法性 6650/6150→6900/5900）→ 10 `peace-truce`（白和平 `white_peace`，休战至月 22；休战期内宣战按钮禁用并显示 zh-CN 原因「休战期内不能宣战」；累计成本 foodA 7/matsA 2/foodD 7/matsD 2/casualtiesA 19/casualtiesD 60，`populationSum 5921 + casualtiesTotal 79 = 6000`，currency 144）→ 11 `save-reload-reopen`（保存 revision 18→刷新→localStorage 预填 worldId 重开：月 10 / revision 18、civics 与 hash 保持，历史表 200 行渲染窗口、8 行定居点）。
 - 每步桌面 `1280×900` + 移动 `390×844` 截图，共 22 张，落 [`artifacts/m6-playtest-2026-12-18/smoke-m6/`](../artifacts/m6-playtest-2026-12-18/smoke-m6/)（M6-C16-FIX 在集成头重跑后 22 张字节已变化——C13-FIX 改变取消推进按钮 disabled 态——并随本次刷新提交；`screenshots.sha256` 仍为 C16 `438deda` 的 58 张清单，见 §6/§7.11）。断言含无水平溢出（390<=390 / 1280<=1280）、关键控件在视口内、`:focus-visible` 轮廓、禁用动作 zh-CN 原因与 `aria-describedby` 审计（重开后 7 个制度禁用原因 + 研究/宣战/建村禁用原因 + 3 个 `m6-cancel-advance` 未推进禁用原因均读取到中文可读原因）。
@@ -174,15 +174,10 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-
 
 - **D33 门槛结论**：ratio = `527.71 / 972.51 = 0.5426×`（**0.54× ≤ 1.5× → passed**；硬失败线 2.0× 未触及）。C15 已先在 `artifacts/m6-performance/report.md` 记录「先剖析后有界优化」：剖析实测两个月末/月初全量 zod 校验占 `advanceM6Month` 86.1%（`structuredClone` 仅 0.2%），优化后 M6 p50 由 922.39→551.09 ms（C15 同机同日 M5 1011.48/1013.25 ms，0.544×）。本次独立复跑再次得到 0.54×。**M6 p50 低于 M5 基线已如实披露**（按 D33 是否追加 D 行重定基线由 architect 决定；本卡未改 `DECISIONS.md`）。高负载 M5 已测；M6 高负载不在 D33 门槛定义（门槛只要求 civics 活跃 M6 月 tick 对 M5 基线），未运行。
 
-### 2.9 最终树复核 `npm run check`（写入本报告与状态后）— **passed（exit 0）**
+### 2.9 最终树复核与历史日志 — **passed（exit 0）**
 
-在包含 `docs/M6_PLAYTEST.md` 与本卡全部新证据文件的工作树上复跑同一命令（`CHROME_PATH=<Chrome for Testing> npm run check`，日志 [`logs/full-check-final.log`](../artifacts/m6-playtest-2026-12-18/logs/full-check-final.log)）：
-
-- `docs:check passed (41 Markdown files, 35 decisions, local links, README scripts)`（新增本报告后 40→41）。
-- `typecheck` 无诊断；`lint` 无诊断（`dead-code: 0 dead, 1 allowlisted, 376 redundant-export warnings, 53 type-only unused (info)`）。
-- `Test Files 158 passed (158)` / `Tests 1773 passed (1773)`，Duration `955.53s`。
-- `build` 156 模块通过（同上 chunk 警告）；`smoke:headless`（`M0 headless smoke PASS`）与 `smoke:m4`（六条 PASS 行 + `M4 browser smoke PASS`）通过。
-- 末行 `CHECK_FINAL_EXIT:0`（`smoke:m4` 产生的 3 张未跟踪 M4 截图已清理）。（在最终 doc 小修后另跑 `npm run docs:check` → 41 md / 35 decisions exit 0、`tests/tools/docsInventory.test.ts` → 1 文件 / 1 测试通过，见交接 metadata。）
+- 本次 M6-C16-FIX 复核（集成头 `aae6ae2`，commit `bfb23d2`，树干净）见 §2.1，完整日志即 `logs/full-check.log`（末行 `CHECK_EXIT:0`；`smoke:m4` 产生的 3 张未跟踪 M4 截图已清理）。
+- C16 在 `438deda` 上的两次历史 check（`logs/full-check-final.log` 为当时最终树复核，`logs/full-check.log` 原为当时首跑）保留为历史证据；本报告当前计数/哈希/耗时统一以 §2.1 的集成头复核结果为准。
 
 ## 3. 验收项目记录（`M6-AC-01`–`M6-AC-26`）
 
@@ -191,7 +186,7 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-
 | ID | 状态 | 记录与证据 |
 |---|---|---|
 | M6-AC-01 | **passed**（自动化 CLI，自然） | S-A emergence：3/3 种子 120 月完成、3 种子国家变化（9 条 founding 均在关闭枚举且可追溯）、3/3 有 emergence 制度、hash 互异、0 invariant；见 §2.5 与 `scenarios/emergence/report.md`。 |
-| M6-AC-02 | **passed**（自动化） | 6 蓝图/角色槽补缺/upkeep/产出加成/declining/dissolved 迁移由 `tests/unit/civics/institutions*.test.ts`、`tests/integration/m6Property.test.ts`、mutation MUT-20..27 与 S-A 场景（制度 23/17/22 个，0 invariant）覆盖；含于 `npm test`（158 文件 / 1773 测试全过）。 |
+| M6-AC-02 | **passed**（自动化） | 6 蓝图/角色槽补缺/upkeep/产出加成/declining/dissolved 迁移由 `tests/unit/civics/institutions*.test.ts`、`tests/integration/m6Property.test.ts`、mutation MUT-20..27 与 S-A 场景（制度 23/17/22 个，0 invariant）覆盖；含于 `npm test`（159 文件 / 1796 测试全过）。 |
 | M6-AC-03 | **passed**（自动化 Chromium + 单元） | `smoke:m6` 步骤 02–03 经 UI 建工坊/学院；禁用原因断言见 `tests/app/m6Ui.test.ts`（成本不足/无权限/已存在/未解锁 `BLUEPRINT_LOCKED` 等 zh-CN 原因）与 smoke 重开后 7 个禁用原因审计；截图 `smoke-m6/*-02-*`、`*-03-*`。 |
 | M6-AC-04 | **passed**（暂存 + 自然 + UI） | S-D village gate PASSED（玩家路径与 NPC 暂存路径，成本 12 currency+12 food、200 迁移、总督非持有者、7/7 定居点与办公室、currency 144、pop 6000）；属性 `tests/unit/civics/villages.property.test.ts`；UI 路径 `smoke:m6` 步骤 06（v1、苏晴、200 人、12/12、Σpop 6000、revision 9）。 |
 | M6-AC-05 | **passed**（自动化） | `tests/unit/m6Content.test.ts` 与内容/registry 哈希断言；M3/M4/M5 冻结 ID 与初始经济不变；`m3/m4/m5-portable-archive.json`、M5 golden 快照对 `origin/main` 字节无 diff（§2.7）。 |
@@ -221,9 +216,9 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-
 
 | ID | 状态 | 记录与证据 |
 |---|---|---|
-| M6-T-01 | **passed** | `npm run check` exit 0（158 文件 / 1773 测试，1010.05 s；docs:check 40→41 md/35 decisions；build 156 模块；smoke:headless PASS；smoke:m4 PASS）；`logs/full-check.log`、`logs/full-check-final.log`。 |
-| M6-T-02 | **passed** | `npm run docs:check` exit 0：0 重复 Markdown、0 断链、35 条决定、README scripts 齐全（最终 41 Markdown files）；见 §2.1/§2.9 日志。 |
-| M6-T-03 | **passed** | `tests/unit/civics/**` 与 `tests/unit/m6Content.test.ts` 含于全量 `npm test`（158 文件 / 1773 测试通过）；未单独重复运行聚焦子集。 |
+| M6-T-01 | **passed** | `npm run check` exit 0（集成头 `aae6ae2`：159 文件 / 1796 测试，1067.07 s；docs:check 42 md/35 decisions；build 156 模块；smoke:headless PASS；smoke:m4 PASS）；`logs/full-check.log`（历史 `logs/full-check-final.log` 见 §2.9）。 |
+| M6-T-02 | **passed** | `npm run docs:check` exit 0：0 重复 Markdown、0 断链、35 条决定、README scripts 齐全（集成头 42 Markdown files）；见 §2.1 日志。 |
+| M6-T-03 | **passed** | `tests/unit/civics/**` 与 `tests/unit/m6Content.test.ts` 含于全量 `npm test`（159 文件 / 1796 测试通过）；未单独重复运行聚焦子集。 |
 | M6-T-04 | **passed** | `tests/integration/m6*.test.ts`（m6Engine/m6Commands/m6Determinism/m6GoldenReconcile/m6InstitutionRejection/m6Property）含于全量 `npm test` 通过。 |
 | M6-T-05 | **passed** | `tests/integration/m6Determinism.test.ts` 与 `m5Determinism.test.ts` 含于全量 `npm test`；golden `m6-public-24m` hash `sha256:2b72d75e…3980` PASS。 |
 | M6-T-06 | **passed** | `tests/unit/civics/**` 属性（institutions、villages、knowledge、monthly、war/nation 分布）与 `tests/integration/m6Property.test.ts` I-01..I-12 含于全量 `npm test` 通过；四场景 0 invariant。 |
@@ -246,13 +241,13 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-
 | M6-T-23 | **passed** | 实际 `npm run baseline:m5` 与 `baseline:m6` 同机同日 exit 0，p50 972.51 vs 527.71 ms = 0.54×≤1.5× passed，clean=true，invariantFailures=0；报告/日志见 §2.8。 |
 | M6-T-24 | **passed** | 实际 `npm run smoke:m6` exit 0：11/11 步、472/472 断言、pageErrors=0、stagedImportUsed=false、22 PNG；`logs/smoke-m6.log` + `smoke-m6/`（§2.2）。 |
 | M6-T-25 | **unverified** | reviewer 真实浏览器 QA 由子卡 `t_d6e935a8` 执行（本轮未发生）；人工/总监试玩未发生；不声称通过（§7/§9）。 |
-| M6-T-26 | **passed** | `npm run check` 内 `npm run build` exit 0，156 模块；已知非阻塞 chunk 警告（入口 1,016.24 kB、m6EngineWorker 881.36 kB、m5Worker 658.22 kB）已记录（§1、§2.1）。 |
+| M6-T-26 | **passed** | `npm run check` 内 `npm run build` exit 0，156 模块；已知非阻塞 chunk 警告（入口 `index-CIZPCv0m.js` 1,016.47 kB、`m6EngineWorker-BCH00vID.js` 882.24 kB、`m5Worker--ohkJBYK.js` 658.22 kB）已记录（§1、§2.1）。 |
 | M6-T-27 | **passed** | `npm run check` 内 `npm run smoke:headless` exit 0，`M0 headless smoke PASS`；`logs/full-check.log`。 |
 | M6-T-28 | **unverified** | 机械合并闸门由集成/orchestrator 卡执行（`npm run evidence:manifest -- m6` → PR CI → `npm run gate:merge -- m6 <PR>`）；本卡禁碰 `artifacts/m6/**`，未运行、不声称通过。 |
 
 ## 5. 持久化 / 迁移 / 导出记录（`M6-P-01`–`M6-P-11`，含版本拒绝矩阵）
 
-C9 存档测试文件（全部含于 2026-12-18 全量 `npm test`：**158 文件 / 1773 测试全部通过**，`logs/full-check.log` 与 `logs/full-check-final.log`；本卡不重复造存档证据）：`tests/persistence/m6Persistence.test.ts`（[M6-P-01]..[M6-P-11]）、`tests/persistence/m5Compat*.test.ts`（M5 既有回归）、`tests/tools/m6CompatFixtures.test.ts`（M6-T-12/AC-16 pin 链与 canary）、`tests/unit/m6SharedContract.test.ts`（版本常量/512-128 容量/预算）。
+C9 存档测试文件（全部含于 2026-12-18 全量 `npm test`：**159 文件 / 1796 测试全部通过**（集成头 `aae6ae2`），`logs/full-check.log`；本卡不重复造存档证据）：`tests/persistence/m6Persistence.test.ts`（[M6-P-01]..[M6-P-11]）、`tests/persistence/m5Compat*.test.ts`（M5 既有回归）、`tests/tools/m6CompatFixtures.test.ts`（M6-T-12/AC-16 pin 链与 canary）、`tests/unit/m6SharedContract.test.ts`（版本常量/512-128 容量/预算）。
 
 | ID | 状态 | 记录与证据 |
 |---|---|---|
@@ -263,7 +258,7 @@ C9 存档测试文件（全部含于 2026-12-18 全量 `npm test`：**158 文件
 | M6-P-05 | **passed** | `m6Persistence.test.ts` `[M6-P-05]`：M5→M6（fresh 与迁移型 M5）、M4/M3/M2/M1/M0 经冻结迁移器链到 M6；源字节/历史/身份保留、v6 标记唯一、civics 初始状态一致、≤42 迁移事件、幂等与源变化冲突不写；`m6CompatFixtures.test.ts` 钉住 hash 链。 |
 | M6-P-06 | **passed** | `m6Persistence.test.ts` `[M6-P-06]` 导出→全新分区导入→重开状态/civics/sandbox/hash 一致、无重复事件；`tests/app/m6Actions.test.ts`（真实引擎 + 本地化导入失败）与 `smoke:m6` 导出 1,905,063 B。**浏览器 `smoke:m6` 未实际点击导入文件（`stagedImportUsed=false`，只断言导入控件存在/标签/可访问性），已披露。** |
 | M6-P-07 | **passed**（隔离/单写锁）；分支/fork **not applicable**（M8） | `m6Persistence.test.ts` `[M6-P-07]` 两世界互不影响、每世界锁只读；`smoke:m5` 步骤 17 同世界第二标签页只读（`logs/smoke-m5.log`）；分支/fork 属 M8，not applicable（原因：M8 范围）。 |
-| M6-P-08 | **passed** | 版本拒绝矩阵：`m6Persistence.test.ts` `[M6-P-08]`（冻结 M2/M3/M4/M5 读取器与验证器拒绝 M6 状态/事件/头/便携包；M6 读取器拒绝 M5 状态、更低版本、更高格式、缺失/多余 v6 标记）+ `m6CompatFixtures.test.ts`（冻结 M5 读取器拒绝 m6 canary `IMPORT_INCOMPATIBLE`）；含于全量 `npm test`（158 文件 / 1773 测试通过）。 |
+| M6-P-08 | **passed** | 版本拒绝矩阵：`m6Persistence.test.ts` `[M6-P-08]`（冻结 M2/M3/M4/M5 读取器与验证器拒绝 M6 状态/事件/头/便携包；M6 读取器拒绝 M5 状态、更低版本、更高格式、缺失/多余 v6 标记）+ `m6CompatFixtures.test.ts`（冻结 M5 读取器拒绝 m6 canary `IMPORT_INCOMPATIBLE`）；含于全量 `npm test`（159 文件 / 1796 测试通过）。 |
 | M6-P-09 | **not applicable** | 缺失 mod：mod 加载器属 M9 延期范围，本轮无 mod 机制；不记通过（原因已列）。 |
 | M6-P-10 | **passed** | `m6Persistence.test.ts` `[M6-P-10]` 沙盒 `lifespanScaleBp` 保存/重开/导出导入保持且默认规则不变；`m5Sandbox` 默认回归含于全量 `npm test`；`smoke:m5` 步骤 12 走真实 `set_sandbox_settings` 10000→2500。 |
 | M6-P-11 | **passed**（披露缺口） | 导出可行月数内 round-trip 由 `[M6-P-01]/[M6-P-06]` 与 `smoke:m6`（1,905,063 B）覆盖；超限 UI 拒绝原因由 `[M6-P-04]`/`m6Actions` 覆盖；全历史导出 >8 MiB 缺口按 R2 在 §7 与交接 gaps 明示**不修复**（PR 正文缺口由集成卡列示）。 |
