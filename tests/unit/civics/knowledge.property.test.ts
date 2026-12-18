@@ -326,8 +326,29 @@ describe('property 1: carriers stay bounded, unique, sorted and reference charac
       run(input);
     }), { seed: 20261217, numRuns: 60 });
 
-    const sampledMax = fc.sample(arb, 120).map((input) => run(input));
+    const sampledMax = fc.sample(arb, { numRuns: 120, seed: 20261217 }).map((input) => run(input));
     expect(Math.max(...sampledMax)).toBe(RULES.maxKnowledgeCarriers);
+
+    // Deterministic witness: four known entries start with four carriers and
+    // receive one new teacher-completed learner each month until the cap.
+    const witness: Sample<typeof arb> = {
+      aliveTail: [true, true, true, true, true, true],
+      skillXPs: Array.from({ length: 14 }, () => 160),
+      initialCarriers: [
+        ['character-1', 'character-2', 'character-3', 'character-4'],
+        ['character-1', 'character-2', 'character-3', 'character-4'],
+        ['character-1', 'character-2', 'character-3', 'character-4'],
+        ['character-1', 'character-2', 'character-3', 'character-4'],
+      ],
+      academyCount: 0,
+      academyScholars: ['character-1', 'character-1', 'character-1', 'character-1'],
+      teachingCompletions: Array.from({ length: 10 }, (_, offset) => ({
+        teacherIndex: 0,
+        learnerIndex: 4 + offset,
+      })),
+      hasArchive: false,
+    };
+    expect(run(witness)).toBe(RULES.maxKnowledgeCarriers);
   });
 });
 
@@ -437,8 +458,20 @@ describe('property 2: known knowledge always has known prerequisites (prerequisi
       run(input);
     }), { seed: 20261217, numRuns: 120 });
 
-    const sampled = fc.sample(arb, 200).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 200, seed: 20261217 }).map((input) => run(input));
     expect(sampled.some((outcome) => outcome.liveCarrierCascadeLosses > 0)).toBe(true);
+
+    // Deterministic witness: K09 loses its only (dead) carrier while K10 is
+    // known with a live carrier; the prerequisite cascade then loses K10.
+    const witness: Sample<typeof arb> = {
+      mode: 'general',
+      alive: [false, false, false, true],
+      knownFlags: [false, false, false, false, true, true, false, false],
+      lostFlags: [false, false, false, false, false, false, false, false],
+      carrierPicks: [3, 3, 3, 3, 0, 3, 0, 0, 0, 0],
+      hasArchive: false,
+    };
+    expect(run(witness).liveCarrierCascadeLosses).toBeGreaterThan(0);
   });
 });
 
@@ -538,11 +571,17 @@ describe('property 3: loss happens iff carriers are empty and no active archive 
       run(input);
     }), { seed: 20261217, numRuns: 150 });
 
-    const sampled = fc.sample(arb, 240).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 240, seed: 20261217 }).map((input) => run(input));
     expect(sampled.some((outcome) => outcome.partialDeath)).toBe(true);
     expect(sampled.some((outcome) => outcome.fullDeath)).toBe(true);
     expect(sampled.some((outcome) => outcome.archiveDissolvedLoss)).toBe(true);
     expect(sampled.some((outcome) => outcome.protectedLoss)).toBe(true);
+
+    // Deterministic witnesses for each loss/protection branch.
+    expect(run({ targetAlive: [true, false, false], archiveMode: 'none' }).partialDeath).toBe(true);
+    expect(run({ targetAlive: [false, false, false], archiveMode: 'none' }).fullDeath).toBe(true);
+    expect(run({ targetAlive: [false, false, false], archiveMode: 'dissolvedArchive' }).archiveDissolvedLoss).toBe(true);
+    expect(run({ targetAlive: [false, false, false], archiveMode: 'archivesTarget' }).protectedLoss).toBe(true);
   });
 });
 
@@ -718,9 +757,20 @@ describe('property 4: invention events map one-to-one to research projects and e
       run(input);
     }), { seed: 20261217, numRuns: 70 });
 
-    const sampled = fc.sample(arb, 90).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 90, seed: 20261217 }).map((input) => run(input));
     expect(sampled.reduce((sum, outcome) => sum + outcome.inventions, 0)).toBeGreaterThan(0);
     expect(sampled.reduce((sum, outcome) => sum + outcome.busyRejections, 0)).toBeGreaterThan(0);
+
+    // Deterministic witness: one research start (plus its duplicate rejection)
+    // invents K05 within three months when the research draw is 0.
+    const witness: Sample<typeof arb> = {
+      skillXPs: [400, 400, 400],
+      attempts: [{ month: 1, knowledgeId: K05, academyIndex: 0, actorIndex: 0 }],
+      draws: [0],
+    };
+    const outcome = run(witness);
+    expect(outcome.inventions).toBeGreaterThan(0);
+    expect(outcome.busyRejections).toBeGreaterThan(0);
   });
 });
 
@@ -848,11 +898,32 @@ describe('property 5: transmissions respect monthly caps and name the right sour
       run(input);
     }), { seed: 20261217, numRuns: 140 });
 
-    const sampled = fc.sample(arb, 220).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 220, seed: 20261217 }).map((input) => run(input));
     expect(sampled.some((outcome) => outcome.teachingEvents > 0)).toBe(true);
     expect(sampled.some((outcome) => outcome.academyEvents > 0)).toBe(true);
     expect(sampled.some((outcome) => outcome.maxCarriers === RULES.maxKnowledgeCarriers)).toBe(true);
     expect(sampled.some((outcome) => outcome.skipped)).toBe(true);
+
+    // Deterministic witness: month 6 has an academy cycle, K01 starts at the
+    // carrier cap, one valid and one skipped teaching completion are supplied.
+    const witness: Sample<typeof arb> = {
+      aliveTail: Array.from({ length: 10 }, () => true),
+      knownFlags: Array.from({ length: 8 }, () => false),
+      assumedCarrierCounts: [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      carrierOffsets: Array.from({ length: 12 }, () => 0),
+      academyCount: 1,
+      academyScholars: [0, 1, 0, 1],
+      teachingCompletions: [
+        { teacherIndex: 0, learnerIndex: 8 },
+        { teacherIndex: 0, learnerIndex: 0 },
+      ],
+      monthIndex: 6,
+    };
+    const outcome = run(witness);
+    expect(outcome.teachingEvents).toBeGreaterThan(0);
+    expect(outcome.academyEvents).toBeGreaterThan(0);
+    expect(outcome.maxCarriers).toBe(RULES.maxKnowledgeCarriers);
+    expect(outcome.skipped).toBe(true);
   });
 });
 
@@ -992,7 +1063,7 @@ describe('property 6: reinvention uses the reinvention origin and stays learnabl
       expect(outcome).toEqual({ invented: true, taught: true });
     }), { seed: 20261217, numRuns: 50 });
 
-    const sampled = fc.sample(arb, 60).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 60, seed: 20261217 }).map((input) => run(input));
     expect(sampled.every((outcome) => outcome.invented && outcome.taught)).toBe(true);
   });
 });
@@ -1062,9 +1133,29 @@ describe('property 7: research consumption, stall cancellation and capped breakt
       run(input);
     }), { seed: 20261217, numRuns: 150 });
 
-    const sampled = fc.sample(arb, 200).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 200, seed: 20261217 }).map((input) => run(input));
     expect(sampled.some((outcome) => outcome.paid)).toBe(true);
     expect(sampled.some((outcome) => !outcome.paid)).toBe(true);
+
+    // Deterministic witnesses: enough materials for K05's monthly cost (2) and none.
+    const paidWitness: Sample<typeof arb> = {
+      targetId: K05,
+      materialsBalance: 6,
+      skillXPs: [0, 0],
+      projectPoints: 0,
+      stalledMonths: 0,
+      overshootMonths: 0,
+    };
+    const unpaidWitness: Sample<typeof arb> = {
+      targetId: K05,
+      materialsBalance: 0,
+      skillXPs: [0, 0],
+      projectPoints: 0,
+      stalledMonths: 0,
+      overshootMonths: 0,
+    };
+    expect(run(paidWitness).paid).toBe(true);
+    expect(run(unpaidWitness).paid).toBe(false);
   });
 
   it('cancels exactly on the third consecutive stalled month and never charges during stalls', () => {
@@ -1145,7 +1236,12 @@ describe('property 7: research consumption, stall cancellation and capped breakt
       run(input);
     }), { seed: 20261217, numRuns: 100 });
 
-    expect(new Set(fc.sample(arb, 60).map((input) => run(input).monthsToCancel)).size).toBe(3);
+    expect(new Set(fc.sample(arb, { numRuns: 60, seed: 20261217 }).map((input) => run(input).monthsToCancel)).size).toBe(3);
+
+    // Deterministic witnesses for all three monthsToCancel values.
+    const witnessMonths = new Set([0, 1, 2].map((initialStalledMonths) =>
+      run({ initialStalledMonths, initialPoints: 0, skillXPs: [0, 0] }).monthsToCancel));
+    expect([...witnessMonths].sort()).toEqual([1, 2, 3]);
   });
 
   it('invents iff the draw beats the capped 3500 + 1500 * overshoot probability', () => {
@@ -1212,9 +1308,21 @@ describe('property 7: research consumption, stall cancellation and capped breakt
       run(input);
     }), { seed: 20261217, numRuns: 180 });
 
-    const sampled = fc.sample(arb, 200).map((input) => run(input));
+    const sampled = fc.sample(arb, { numRuns: 200, seed: 20261217 }).map((input) => run(input));
     expect(sampled.some((outcome) => outcome.invented)).toBe(true);
     expect(sampled.some((outcome) => outcome.probability === 10_000)).toBe(true);
     expect(sampled.some((outcome) => outcome.probability === 3500)).toBe(true);
+
+    // Deterministic witnesses for the base and capped breakthrough probabilities.
+    const baseProbability: Sample<typeof arb> = {
+      overshootMonths: 0,
+      draw: 0,
+      reached: true,
+      skillXPs: [60, 60],
+    };
+    const minimumOutcome = run(baseProbability);
+    expect(minimumOutcome.probability).toBe(3500);
+    expect(minimumOutcome.invented).toBe(true);
+    expect(run({ ...baseProbability, overshootMonths: 5 }).probability).toBe(10_000);
   });
 });
