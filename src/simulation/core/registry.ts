@@ -314,6 +314,24 @@ export const contentManifestSchema = z
 export type ContentManifest = z.infer<typeof contentManifestSchema>;
 
 /**
+ * Additive M6 content registration (M6 design §3): the strict M6 record
+ * schemas and pack definitions live in `m6Content.ts`; these constants keep the
+ * newly registered kinds and pack identity alongside the registry. M1–M5
+ * content, definitions and hashes are untouched.
+ */
+export const M6_CONTENT_DEFINITION_KINDS = deepFreeze([
+  'm6_blueprint',
+  'm6_knowledge',
+  'm6_rules',
+] as const);
+export type M6ContentDefinitionKind = (typeof M6_CONTENT_DEFINITION_KINDS)[number];
+export const M6_CONTENT_PACK_REGISTRATION = deepFreeze({
+  id: 'shinobi-m6',
+  version: '1.0.0',
+  packVersion: 'shinobi-m6@1.0.0',
+} as const);
+
+/**
  * Immutable content definitions pinned into every world. M2 pins its approved
  * simulation rules in the core manifest so rule changes alter world identity.
  */
@@ -383,6 +401,21 @@ export class ContentRegistry {
 
   manifest(): ContentManifest {
     return this.manifestValue;
+  }
+
+  /**
+   * Registers additional content packs on top of this registry. Existing packs
+   * are rebuilt from their exact definitions and versions, so every base pack
+   * keeps its hash; the returned registry is a new value and this one is not
+   * mutated.
+   */
+  withPacks(...packs: readonly ContentPack[]): ContentRegistry {
+    const existingPacks: ContentPack[] = this.manifestValue.packs.map(({ id, version }) => ({
+      id,
+      version,
+      definitions: this.definitionList.filter((definition) => definition.id.startsWith(`${id}:`)),
+    }));
+    return new ContentRegistry([...existingPacks, ...packs]);
   }
 
   m1Content(): M1Content | null {
