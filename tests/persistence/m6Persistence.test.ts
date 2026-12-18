@@ -82,7 +82,7 @@ import { createM3MapRegistry, createM1Registry } from '../../src/simulation/core
 import { createM5ContentRegistry } from '../../src/simulation/core/m5Content';
 import { advanceM5Month } from '../../src/simulation/core/m5Engine';
 import { M5_OFFICE_PROVINCE_BY_ID } from '../../src/simulation/core/m5State';
-import type { M5WorldState } from '../../src/simulation/core/m5Types';
+import { M5_CLAN_IDS, type M5WorldState } from '../../src/simulation/core/m5Types';
 import { createM6ContentRegistry, m6Content } from '../../src/simulation/core/m6Content';
 import {
   advanceM6Month,
@@ -614,6 +614,92 @@ describe('M6 migration (M6-P-05)', () => {
     expect(migration.state.politics.clans.map((clan) => clan.clanId).sort(compareStableIds)).toEqual(
       m5Fixture.state.politics.clans.map((clan) => clan.clanId).sort(compareStableIds),
     );
+  });
+
+  it('[M6-P-05] round-trips the migrated fresh M5 fixture and rejects resealed clan tampering without writing storage', async () => {
+    const { m5Fixture } = data;
+    const migration = migrateM5WorldToM6(m5Fixture.state, m5Fixture.objectiveEvents, { registry: REGISTRY });
+    expect(migration.state.origin).toBe(`migrated:${migration.migrationId}`);
+    expect(migration.state.politics.clans.map((clan) => clan.clanId).sort(compareStableIds))
+      .toEqual([...M5_CLAN_IDS].sort(compareStableIds));
+    const archive = createM6PortableArchive(migration.state, 1_700_000_000_000, migration.history.events, OPTIONS);
+    const text = serializeM6PortableArchive(archive);
+    const parsed = parseM6PortableArchive(text, OPTIONS);
+    expect(hashM6WorldState(parsed.state)).toBe(hashM6WorldState(migration.state));
+    expect(hashCanonical(parsed.state)).toBe(hashCanonical(migration.state));
+    expect(hashCanonical(validateM6ArchiveState(parsed.state, parsed.history, OPTIONS)))
+      .toBe(hashCanonical(migration.state));
+    expect(parsed.objectiveEvents).toEqual(migration.history.events);
+
+    // Portable envelopes carry no durable header; re-seal the outer state checksum and
+    // portable history checksum so rejection is caused by the clan refinement, not a checksum.
+    const sealTampered = (mutate: (state: M6WorldState) => void): string => {
+      const copy = JSON.parse(text) as {
+        checksum: string;
+        state: M6WorldState;
+        objectiveHistory: { checksum: string; [key: string]: unknown };
+      };
+      mutate(copy.state);
+      copy.checksum = hashCanonical(copy.state);
+      const historyBody = { ...copy.objectiveHistory };
+      delete (historyBody as { checksum?: string }).checksum;
+      copy.objectiveHistory.checksum = m6PortableHistoryChecksum(
+        historyBody as unknown as Parameters<typeof m6PortableHistoryChecksum>[0],
+      );
+      return JSON.stringify(copy);
+    };
+    const tamperedTexts = [
+      sealTampered((state) => {
+        state.politics.clans = state.politics.clans
+          .filter((clan) => clan.clanId !== 'shinobi-m5:clan-2') as never;
+        const remainingClanIds = new Set(state.politics.clans.map((clan) => clan.clanId));
+        state.politics.clanMemberships = state.politics.clanMemberships
+          .filter((membership) => remainingClanIds.has(membership.clanId)) as never;
+      }),
+      sealTampered((state) => {
+        state.politics.clans = state.politics.clans.map((clan) =>
+          clan.clanId === 'shinobi-m5:clan-2' ? { ...clan, clanId: 'toString' as never } : clan) as never;
+        state.politics.clanMemberships = state.politics.clanMemberships.map((membership) =>
+          membership.clanId === 'shinobi-m5:clan-2'
+            ? { ...membership, clanId: 'toString' as never }
+            : membership) as never;
+      }),
+    ];
+    const expectedMessage = 'A migrated M6 world must keep exactly the 2 frozen M3 clan IDs or the 4 frozen M5 clan IDs';
+
+    const factory = new IDBFactory();
+    const dbName = 'm6-store-migrated-clan-tamper';
+    const existing = data.fresh;
+    const store = openM6SaveStore({ indexedDB: factory, dbName, now: () => 75 });
+    await store.save(existing, existing.events, REGISTRY, { expectedPreviousRevision: null });
+    const before = await snapshotM6Raw(factory, dbName);
+    for (const tamperedText of tamperedTexts) {
+      let caught: unknown;
+      try {
+        parseM6PortableArchive(tamperedText, OPTIONS);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(ArchiveError);
+      expect((caught as ArchiveError).code).toBe('IMPORT_INVALID_STATE');
+      expect((caught as ArchiveError).message).toContain(expectedMessage);
+
+      let installCaught: unknown;
+      try {
+        await store.installPortableArchive(tamperedText, REGISTRY);
+      } catch (error) {
+        installCaught = error;
+      }
+      expect(installCaught).toBeInstanceOf(ArchiveError);
+      expect((installCaught as ArchiveError).code).toBe('IMPORT_INVALID_STATE');
+      expect((installCaught as ArchiveError).message).toContain(expectedMessage);
+    }
+    const loaded = await store.loadM6(existing.worldId, REGISTRY);
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status === 'loaded') expect(hashCanonical(loaded.state)).toBe(hashCanonical(existing));
+    expect(await snapshotM6Raw(factory, dbName)).toEqual(before);
+    expect(await store.loadM6(migration.state.worldId, REGISTRY)).toEqual({ status: 'empty' });
+    store.close();
   });
 
   it('[M6-P-05] migrates a migrated M5 world deterministically, idempotently and changes identity when the source advances', () => {
