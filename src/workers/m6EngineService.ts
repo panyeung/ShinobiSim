@@ -59,6 +59,8 @@ import {
   migrateM0ArchiveToM6,
   migrateM1ArchiveToM6,
   migrateM2SourceToM6,
+  migrateM3PortableWorldToM6,
+  migrateM4PortableWorldToM6,
   type M6MigrationResult,
 } from '../persistence/m6Migration';
 import { parseM2PortableSource } from '../persistence/m3Source';
@@ -705,11 +707,19 @@ export class M6EngineService {
       const outcome = await this.store.migratePortableM5World(text, this.registry);
       return structuredClone(outcome.state);
     }
-    if (engineVersion === '0.6.0' || schemaVersion === 6 || engineVersion === '0.5.0' || schemaVersion === 5) {
-      throw new M6ServiceError(
-        'IMPORT_INCOMPATIBLE',
-        'Portable M4/M3 archives must be upgraded to M5 before importing into M6',
-      );
+    if (engineVersion === '0.6.0' || schemaVersion === 6) {
+      try {
+        return await this.installMigratedArchive(migrateM4PortableWorldToM6(text, { registry: this.registry }));
+      } catch (error) {
+        throw legacyImportError(error);
+      }
+    }
+    if (engineVersion === '0.5.0' || schemaVersion === 5) {
+      try {
+        return await this.installMigratedArchive(migrateM3PortableWorldToM6(text, { registry: this.registry }));
+      } catch (error) {
+        throw legacyImportError(error);
+      }
     }
     if (engineVersion === '0.4.0' || schemaVersion === 4) {
       try {
