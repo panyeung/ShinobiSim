@@ -8,7 +8,7 @@ import {
   m5CommandSchema,
   type M5RejectionCode,
 } from './m5Commands';
-import { M6_MAX_COMBAT_COMMAND_EVENTS } from './m6Types';
+import { M6_MAX_ADVANCE_RESULT_EVENTS, M6_MAX_COMBAT_COMMAND_EVENTS } from './m6Types';
 import { actorIdSchema, commandIdSchema } from './types';
 
 /** Rejection literals introduced by M6 without widening the frozen M3/M4/M5 unions. */
@@ -120,6 +120,7 @@ export type M6CommandKind = (typeof M6_COMMAND_KINDS)[number];
 /** Closed per-command event-group caps (advance spans whole months). */
 export const M6_COMMAND_EVENT_CAPS: Readonly<Record<M6CommandKind, number>> = Object.freeze({
   ...M5_COMMAND_EVENT_CAPS,
+  advance: M6_MAX_ADVANCE_RESULT_EVENTS,
   start_combat: M6_MAX_COMBAT_COMMAND_EVENTS,
   found_village: 1,
   found_institution: 3,

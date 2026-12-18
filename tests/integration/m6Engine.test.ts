@@ -434,15 +434,18 @@ describe('M6 monthly pipeline stages and budget guard', () => {
       return 0;
     };
     let lastM5Index = -1;
+    let maxM6Index = -1;
     let maxRank = 0;
     views.forEach((view, index) => {
       const rank = stageRank(view.budgetClass);
       if (rank === 0) {
         lastM5Index = index;
+        expect(maxM6Index, `M5 event ${view.type} at ${index} after M6 event at ${maxM6Index}`).toBe(-1);
       } else {
         expect(index).toBeGreaterThan(lastM5Index);
         expect(rank).toBeGreaterThanOrEqual(maxRank);
         maxRank = rank;
+        maxM6Index = index;
       }
     });
     expect(views.some((view) => view.budgetClass === 'institution_monthly')).toBe(true);

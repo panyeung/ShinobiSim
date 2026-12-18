@@ -780,9 +780,18 @@ const m6WarEndedSchema = m6Event(
   },
   { path: ['payload'], message: 'War outcome must match its winner, transfer and indemnity fields' },
 ).refine(
-  (event) => event.payload.truceUntilMonthIndex > event.monthIndex
-    && event.payload.truceUntilMonthIndex <= event.monthIndex + M6_TRUCE_MONTHS_VICTORY,
-  { path: ['payload', 'truceUntilMonthIndex'], message: 'A truce must end after the current month and within 24 months' },
+  (event) => {
+    const { outcome } = event.payload;
+    const maxTruce = outcome === 'victory' || outcome === 'annexed'
+      ? M6_TRUCE_MONTHS_VICTORY
+      : M6_TRUCE_MONTHS_OTHER;
+    return event.payload.truceUntilMonthIndex > event.monthIndex
+      && event.payload.truceUntilMonthIndex <= event.monthIndex + maxTruce;
+  },
+  {
+    path: ['payload', 'truceUntilMonthIndex'],
+    message: 'A truce must end after the current month and within 24 months after a victory-class outcome (victory, annexed) or 12 months otherwise',
+  },
 ).refine(
   (event) => hasExactRefs(event.participants, [
     ref('war', event.payload.warId),

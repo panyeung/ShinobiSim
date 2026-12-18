@@ -702,6 +702,69 @@ describe('M6 event catalog and strict schemas', () => {
     expect(M6Types.m6EmittedEventSchema.safeParse({ ...warPeace, budgetClass: 'war_monthly' }).success).toBe(false);
   });
 
+  it('bounds war_ended truce by outcome: 24 months for victory-class (victory, annexed), 12 for every other outcome', () => {
+    const warOutcomes = ['victory', 'white_peace', 'exhaustion', 'collapse', 'annexed'] as const;
+    type WarOutcome = (typeof warOutcomes)[number];
+    const sample = validEventSamples().find((entry) => entry.type === 'war_ended')!.event;
+    const buildWarEnded = (outcome: WarOutcome, truceUntilMonthIndex: number, monthIndex = 10) => {
+      const event = structuredClone(sample) as {
+        monthIndex: number;
+        payload: Record<string, unknown>;
+        budgetClass: string;
+        participants: M6Ref[];
+      };
+      event.monthIndex = monthIndex;
+      const winnerNationId = outcome === 'victory' || outcome === 'annexed' ? NATION_1 : null;
+      const transferredSettlementId = outcome === 'victory' ? S4 : null;
+      event.payload = {
+        warId: WAR_1,
+        outcome,
+        winnerNationId,
+        transferredSettlementId,
+        indemnityCurrency: winnerNationId === null ? 0 : M6Types.M6_WAR_INDEMNITY_MAX,
+        truceUntilMonthIndex,
+        cost: { foodA: 4, matsA: 1, foodD: 4, matsD: 1, casualtiesA: 2, casualtiesD: 6 },
+      };
+      event.budgetClass = outcome === 'white_peace' ? 'public_command' : 'war_monthly';
+      event.participants = canonicalRefs([
+        { kind: 'war', id: WAR_1 },
+        ...(winnerNationId === null ? [] : [{ kind: 'nation' as const, id: winnerNationId }]),
+        ...(transferredSettlementId === null ? [] : [{ kind: 'settlement' as const, id: transferredSettlementId }]),
+      ]);
+      return event;
+    };
+
+    for (const outcome of ['victory', 'annexed'] as const) {
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 24)).success, `${outcome} at +24`).toBe(true);
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 25)).success, `${outcome} at +25`).toBe(false);
+    }
+    for (const outcome of ['white_peace', 'exhaustion', 'collapse'] as const) {
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 12)).success, `${outcome} at +12`).toBe(true);
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 13)).success, `${outcome} at +13`).toBe(false);
+    }
+    for (const outcome of warOutcomes) {
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10)).success, `${outcome} at month`).toBe(false);
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 9)).success, `${outcome} before month`).toBe(false);
+    }
+    fc.assert(fc.property(
+      fc.oneof(
+        { weight: 2, arbitrary: fc.constant('annexed' as const) },
+        { weight: 1, arbitrary: fc.constantFrom(...warOutcomes) },
+      ),
+      fc.integer({ min: 2, max: 100_000 }),
+      fc.integer({ min: -2, max: 30 }),
+      (outcome, monthIndex, delta) => {
+        const maxTruce = outcome === 'victory' || outcome === 'annexed'
+          ? M6Types.M6_TRUCE_MONTHS_VICTORY
+          : M6Types.M6_TRUCE_MONTHS_OTHER;
+        const parsed = M6Types.m6EmittedEventSchema.safeParse(
+          buildWarEnded(outcome, monthIndex + delta, monthIndex),
+        );
+        expect(parsed.success, `${outcome} month=${monthIndex} delta=${delta}`).toBe(delta > 0 && delta <= maxTruce);
+      },
+    ), { seed: 20261218, numRuns: 100 });
+  });
+
   it('rejects a canonical event larger than 4,096 UTF-8 bytes', () => {
     const longId = (prefix: string, index: number) => `${prefix}${String(index).padStart(2, '0')}${'x'.repeat(60)}`;
     const members = Array.from({ length: 10 }, (_, index) => longId('m', index)).sort(compareStableIds);
@@ -820,10 +883,12 @@ describe('M6 command catalog, strict payloads and rejection codes', () => {
     expect(Object.keys(M6_COMMAND_EVENT_CAPS).sort(compareStableIds))
       .toEqual([...M6_COMMAND_KINDS].sort(compareStableIds));
     for (const kind of M5_COMMAND_KINDS) {
-      if (kind === 'start_combat') continue;
+      if (kind === 'start_combat' || kind === 'advance') continue;
       expect(M6_COMMAND_EVENT_CAPS[kind]).toBe(M5_COMMAND_EVENT_CAPS[kind]);
     }
     expect(M6_COMMAND_EVENT_CAPS.start_combat).toBe(342);
+    expect(M6_COMMAND_EVENT_CAPS.advance).toBe(M6Types.M6_MAX_ADVANCE_RESULT_EVENTS);
+    expect(M6_COMMAND_EVENT_CAPS.advance).toBe(1_230_000);
     expect(M6_COMMAND_EVENT_CAPS.found_village).toBe(1);
     expect(M6_COMMAND_EVENT_CAPS.found_institution).toBe(3);
     expect(M6_COMMAND_EVENT_CAPS.start_research).toBe(1);
