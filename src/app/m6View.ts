@@ -1,12 +1,15 @@
 import type { M6WorldState } from '../simulation/core/m6Types';
 import {
   M6_ADVANCE_MONTH_OPTIONS,
+  M6_TRAINING_SKILL_IDS,
   buildM6AdvanceCommand,
   buildM6DeclareWarCommand,
   buildM6FoundInstitutionCommand,
   buildM6FoundVillageCommand,
+  buildM6FreeTravelCommand,
   buildM6ProposePeaceCommand,
   buildM6StartResearchCommand,
+  buildM6TrainingCommand,
   m6ActiveAcademies,
   m6AdjacentProvinces,
   m6AdvanceAvailability,
@@ -26,6 +29,11 @@ import {
   m6RejectionText,
   m6ResearchableKnowledge,
   m6StartResearchAvailability,
+  m6TrainingAvailability,
+  m6TrainingSkillOptions,
+  m6TravelAvailability,
+  m6TravelDestinationOptions,
+  m6WorldActionAvailability,
   type M6ActionFlags,
   type M6Availability,
   type M6ClientPort,
@@ -74,6 +82,9 @@ interface ViewState {
   villageProvince: string;
   villageGovernor: string;
   characterId: string;
+  travelDestination: string;
+  trainingSkill: string;
+  exportText: string;
   progressText: string;
 }
 
@@ -180,6 +191,9 @@ export function mountM6Playtest(
     villageProvince: '',
     villageGovernor: '',
     characterId: initialState.politics.controlledCharacterId ?? '',
+    travelDestination: '',
+    trainingSkill: M6_TRAINING_SKILL_IDS[0],
+    exportText: '',
     progressText: localizeM6Text('m6.advance.idle'),
   };
   let disposed = false;
@@ -248,6 +262,19 @@ export function mountM6Playtest(
         ?? data.state.characters.find((character) => character.status === 'living')?.characterId
         ?? characterIds[0]
         ?? '';
+    }
+    const destinationIds = m6TravelDestinationOptions().map((option) => option.value);
+    if (!destinationIds.includes(state.travelDestination)) {
+      const controlledId = data.state.politics.controlledCharacterId;
+      const actorLocation = controlledId === null
+        ? null
+        : data.state.characters.find((character) => character.characterId === controlledId)?.locationId ?? null;
+      state.travelDestination = destinationIds.find((provinceId) => provinceId !== actorLocation)
+        ?? destinationIds[0]
+        ?? '';
+    }
+    if (!(M6_TRAINING_SKILL_IDS as readonly string[]).includes(state.trainingSkill)) {
+      state.trainingSkill = M6_TRAINING_SKILL_IDS[0];
     }
   }
 
@@ -409,6 +436,103 @@ export function mountM6Playtest(
   columnLeft.append(nationsSection, institutionsSection, knowledgeSection);
   columnRight.append(warsSection, settlementsSection, characterSection);
 
+  const actionsSection = makeSection('m6-actions', 'm6-actions-heading', 'm6.actions.heading');
+
+  const travelControls = el('div');
+  travelControls.className = 'm6-action-block';
+  const travelHeading = makeText('h3', 'm6.actions.travelHeading');
+  const travelDestinationSelect = makeSelect(
+    'm6-travel-destination',
+    m6TravelDestinationOptions(),
+    state.travelDestination,
+    (value) => {
+      state.travelDestination = value;
+      render();
+    },
+  );
+  const travelButton = makeButton('m6.travel.start', 'm6-travel');
+  const travelReason = el('p');
+  travelReason.className = 'action-reason m6-reason';
+  travelReason.dataset.testid = 'm6-travel-reason';
+  travelReason.setAttribute('id', 'm6-travel-reason');
+  travelButton.setAttribute('aria-describedby', 'm6-travel-reason');
+  travelButton.addEventListener('click', () => {
+    void runNonAdvanceCommand('start_free_travel', (input) => buildM6FreeTravelCommand({
+      ...input,
+      destinationProvinceId: state.travelDestination,
+    }));
+  });
+  travelControls.append(
+    travelHeading,
+    field('m6.travel.destinationLabel', travelDestinationSelect),
+    travelButton,
+    travelReason,
+  );
+
+  const trainingControls = el('div');
+  trainingControls.className = 'm6-action-block';
+  const trainingHeading = makeText('h3', 'm6.actions.trainingHeading');
+  const trainingSkillSelect = makeSelect(
+    'm6-train-skill',
+    m6TrainingSkillOptions(),
+    state.trainingSkill,
+    (value) => {
+      state.trainingSkill = value;
+      render();
+    },
+  );
+  const trainButton = makeButton('m6.train.start', 'm6-train');
+  const trainReason = el('p');
+  trainReason.className = 'action-reason m6-reason';
+  trainReason.dataset.testid = 'm6-train-reason';
+  trainReason.setAttribute('id', 'm6-train-reason');
+  trainButton.setAttribute('aria-describedby', 'm6-train-reason');
+  trainButton.addEventListener('click', () => {
+    void runNonAdvanceCommand('start_training', (input) => buildM6TrainingCommand({
+      ...input,
+      skillId: state.trainingSkill,
+    }));
+  });
+  trainingControls.append(
+    trainingHeading,
+    field('m6.train.skillLabel', trainingSkillSelect),
+    trainButton,
+    trainReason,
+  );
+
+  const worldControls = el('div');
+  worldControls.className = 'm6-action-block';
+  const worldActionsHeading = makeText('h3', 'm6.actions.worldHeading');
+  const worldButtons = el('div');
+  worldButtons.className = 'buttons';
+  const saveButton = makeButton('m6.world.save', 'm6-save');
+  const exportButton = makeButton('m6.world.export', 'm6-export');
+  const importButton = makeButton('m6.world.import', 'm6-import');
+  const importFileInput = el('input');
+  importFileInput.type = 'file';
+  importFileInput.accept = 'application/json,.json';
+  importFileInput.className = 'm6-visually-hidden';
+  importFileInput.dataset.testid = 'm6-import-file';
+  importFileInput.setAttribute('aria-label', localizeM6Text('m6.world.importFileLabel'));
+  worldButtons.append(saveButton, exportButton, importButton, importFileInput);
+  const worldActionReason = el('p');
+  worldActionReason.className = 'action-reason m6-reason';
+  worldActionReason.dataset.testid = 'm6-world-action-reason';
+  worldActionReason.setAttribute('id', 'm6-world-action-reason');
+  for (const button of [saveButton, exportButton, importButton]) {
+    button.setAttribute('aria-describedby', 'm6-world-action-reason');
+  }
+  const exportOutputLabel = makeText('p', 'm6.world.exportOutputLabel');
+  exportOutputLabel.className = 'm6-table-label';
+  exportOutputLabel.setAttribute('id', 'm6-export-output-label');
+  const exportOutput = el('pre');
+  exportOutput.className = 'm6-export-output';
+  exportOutput.dataset.testid = 'm6-export-output';
+  exportOutput.setAttribute('id', 'm6-export-output');
+  exportOutput.setAttribute('aria-labelledby', 'm6-export-output-label');
+  worldControls.append(worldActionsHeading, worldButtons, worldActionReason, exportOutputLabel, exportOutput);
+  actionsSection.append(travelControls, trainingControls, worldControls);
+
   const historySection = makeSection('m6-history', 'm6-history-heading', 'm6.section.history');
   const historyLabelId = 'm6-history-table-label';
   const historyLabel = makeText('p', 'm6.history.tableLabel', undefined, 'm6-history-table-label');
@@ -435,7 +559,7 @@ export function mountM6Playtest(
   historyScroll.append(historyTable);
   historySection.append(historyLabel, historyScroll);
 
-  view.append(worldSection, layout, historySection);
+  view.append(worldSection, layout, actionsSection, historySection);
 
   /* ----------------------------------------------------------------------- */
   /* Command execution                                                       */
@@ -572,6 +696,87 @@ export function mountM6Playtest(
   cancelAdvanceButton.addEventListener('click', () => {
     if (state.activeAdvanceId === null) return;
     void client.cancel(state.activeAdvanceId);
+  });
+
+  function offerDownload(filename: string, text: string): void {
+    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' || typeof Blob === 'undefined') return;
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = el('a');
+    link.href = url;
+    link.download = filename;
+    if (typeof link.click === 'function') link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function runSaveWorld(): Promise<void> {
+    if (!m6WorldActionAvailability(state.data, flags()).enabled) return;
+    state.busy = true;
+    render();
+    try {
+      const outcome = await client.save();
+      state.status = { tone: 'good', text: localizeM6Text('m6.status.saved', { revision: outcome.revision }) };
+    } catch (error) {
+      state.status = { tone: 'bad', text: localizeM6Text('m6.status.saveFailed', { message: describeM6Error(error) }) };
+    } finally {
+      state.busy = false;
+      if (!disposed) render();
+    }
+  }
+
+  async function runExportWorld(): Promise<void> {
+    if (!m6WorldActionAvailability(state.data, flags()).enabled) return;
+    const worldId = state.data!.state.worldId;
+    state.busy = true;
+    render();
+    try {
+      const text = await client.exportPortable(worldId);
+      state.exportText = text;
+      offerDownload(`${worldId}.json`, text);
+      const bytes = new TextEncoder().encode(text).byteLength;
+      state.status = { tone: 'good', text: localizeM6Text('m6.status.exported', { bytes }) };
+    } catch (error) {
+      state.status = { tone: 'bad', text: localizeM6Text('m6.status.exportFailed', { message: describeM6Error(error) }) };
+    } finally {
+      state.busy = false;
+      if (!disposed) render();
+    }
+  }
+
+  async function runImportFile(file: { text(): Promise<string> }): Promise<void> {
+    if (!m6WorldActionAvailability(state.data, flags()).enabled) return;
+    state.busy = true;
+    render();
+    try {
+      const text = await file.text();
+      const imported = await client.importPortable(text);
+      state.data = await m6FetchViewData(client, imported);
+      state.exportText = '';
+      normalizeSelections();
+      state.status = { tone: 'good', text: localizeM6Text('m6.status.imported', { revision: imported.revision }) };
+    } catch (error) {
+      state.status = { tone: 'bad', text: localizeM6Text('m6.status.importFailed', { message: describeM6Error(error) }) };
+    } finally {
+      state.busy = false;
+      if (!disposed) render();
+    }
+  }
+
+  saveButton.addEventListener('click', () => void runSaveWorld());
+  exportButton.addEventListener('click', () => void runExportWorld());
+  importButton.addEventListener('click', () => {
+    if (!m6WorldActionAvailability(state.data, flags()).enabled) return;
+    importFileInput.click();
+  });
+  importFileInput.addEventListener('change', () => {
+    const file = importFileInput.files?.[0] ?? null;
+    if (file === null) return;
+    void (async () => {
+      try {
+        await runImportFile(file);
+      } finally {
+        importFileInput.value = '';
+      }
+    })();
   });
 
   /* ----------------------------------------------------------------------- */
@@ -1040,6 +1245,21 @@ export function mountM6Playtest(
     advanceMonthsSelect.value = String(state.selectAdvanceMonths);
     advanceProgress.textContent = state.progressText;
     const data = state.data;
+    const currentFlags = flags();
+    const travelAvailability = m6TravelAvailability(data, state.travelDestination, currentFlags);
+    travelDestinationSelect.value = state.travelDestination;
+    travelButton.disabled = !travelAvailability.enabled;
+    travelReason.textContent = travelAvailability.reason;
+    const trainingAvailability = m6TrainingAvailability(data, state.trainingSkill, currentFlags);
+    trainingSkillSelect.value = state.trainingSkill;
+    trainButton.disabled = !trainingAvailability.enabled;
+    trainReason.textContent = trainingAvailability.reason;
+    const worldAvailability = m6WorldActionAvailability(data, currentFlags);
+    saveButton.disabled = !worldAvailability.enabled;
+    exportButton.disabled = !worldAvailability.enabled;
+    importButton.disabled = !worldAvailability.enabled;
+    worldActionReason.textContent = worldAvailability.reason;
+    exportOutput.textContent = state.exportText;
     if (!data) {
       worldSummary.textContent = localizeM6Text('m6.status.loading');
       worldControlled.textContent = localizeM6Text('m6.world.controlled', { name: localizeM6Text('m6.text.none') });
