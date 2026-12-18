@@ -1,6 +1,6 @@
 {
   "schema": "mutation-report/1",
-  "head": "a2a947ec325b221dd954452db84979d3ea5f622d",
+  "head": "9972952df185666b65c1a6dcb01d9c79b33243f9",
   "dirty": false,
   "minKilledRate": 0.8,
   "counts": {
@@ -11,8 +11,8 @@
   },
   "killedRate": 1,
   "gatePass": true,
-  "durationMs": 7845,
-  "generatedAt": "2026-12-18T09:36:12.617Z",
+  "durationMs": 5923,
+  "generatedAt": "2026-12-18T10:13:50.327Z",
   "mutants": [
     {
       "id": "MUT-20",
@@ -28,7 +28,7 @@
       "line": 950,
       "status": "killed",
       "reason": null,
-      "durationMs": 676
+      "durationMs": 543
     },
     {
       "id": "MUT-21",
@@ -44,7 +44,7 @@
       "line": 1097,
       "status": "killed",
       "reason": null,
-      "durationMs": 671
+      "durationMs": 549
     },
     {
       "id": "MUT-22",
@@ -60,7 +60,7 @@
       "line": 1006,
       "status": "killed",
       "reason": null,
-      "durationMs": 673
+      "durationMs": 530
     },
     {
       "id": "MUT-23",
@@ -76,7 +76,7 @@
       "line": 528,
       "status": "killed",
       "reason": null,
-      "durationMs": 671
+      "durationMs": 498
     },
     {
       "id": "MUT-24",
@@ -92,7 +92,7 @@
       "line": 811,
       "status": "killed",
       "reason": null,
-      "durationMs": 655
+      "durationMs": 480
     },
     {
       "id": "MUT-25",
@@ -108,7 +108,7 @@
       "line": 811,
       "status": "killed",
       "reason": null,
-      "durationMs": 655
+      "durationMs": 484
     },
     {
       "id": "MUT-26",
@@ -124,7 +124,7 @@
       "line": 604,
       "status": "killed",
       "reason": null,
-      "durationMs": 668
+      "durationMs": 475
     },
     {
       "id": "MUT-27",
@@ -140,7 +140,7 @@
       "line": 462,
       "status": "killed",
       "reason": null,
-      "durationMs": 666
+      "durationMs": 498
     }
   ]
 }
