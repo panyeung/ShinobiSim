@@ -62,6 +62,7 @@ M7（遗迹/神器/生物/超自然）、M8（历史起点/快照/分支/Legends
 - 事件边界：v6 标记之前允许格式 1–5（含 M5 复制过来的 v4/v5 标记），标记之后每个事件必须是 v6；整库只有 1 个 v6 `world_upgraded`，固定在 `worldUpgradedSequence`。
 - 迁移新增事件：1（v6 标记）+ 6（`nation_formed`×2 与 `knowledge_invented`×4，origin `initial`，预算类 `migration`；新世界同一批事件用 `initialization`）。`M6_MAX_MIGRATION_EVENTS = 35 + 1 + 6 = 42`；迁移源月事件上限 `M6_MAX_MIGRATION_SOURCE_MONTH_EVENTS = 1,850`（M5 月上限）。
 - 迁移出的 civics 初始状态与新世界完全相同的纯函数 `createInitialCivics(state, content)`：2 个国家（按 M3 家族，不依赖 M5 的 2 个新家族）、4 项初始知识及载体、0 个制度、0 个新村、0 场战争。初始知识 `i`（1..4）的载体 = `M5_M3_CLAN_IDS[(i-1) % 2]` 家族的活跃成员里稳定 ID 最小的 2 个在世角色（不足则取现有；0 个则该项起始为 `lost`）。
+- 迁移源 M5 可为 fresh M5（4 家族）或迁移型 M5（2 个 M3 家族）；迁移后 `origin='migrated'` 保留源家族集合（2 个 M3 家族，或全部 4 个 M5 家族），civics 初始状态仍只用 M3 家族。
 
 **验证器分工**：冻结的 M0–M5 验证器、迁移器、存档读取器、测试一字不改；M6 严格验证器 `createM6WorldStateSchema` 在 `m6State.ts`，对冻结的 `refineWorldStateReferences`/`refineM3*` 函数只复用、不修改；凡写死 6 的字段（`politics.offices`、`economy.settlements`）在 `m6Types.ts` 用 `.extend` 覆盖为 6..10；`refineM3PoliticsReferences` 对 7–10 个办公室的容忍度**未验证**，契约卡第一步必须用属性测试证实，不成立时在 M6 内复制并参数化该函数（不改冻结原函数）。冻结 M5 读取器对任何 M6 状态/事件/头/便携包必须拒绝（M6-P-08）。
 
@@ -190,6 +191,8 @@ M7（遗迹/神器/生物/超自然）、M8（历史起点/快照/分支/Legends
 | I-10 | 账本：沿用 M5 全部账本不变量，月上限改为 540（月 0 仍 256）、保留尾巴 1,080；M6 不新增 reason；paired 转移仍需两条相反 delta。 |
 | I-11 | 事件：格式边界（§2）、预算类与来源配对、月包络 ≤ 2,050、月 0 ≤ 838；每个事件 ≤4,096 字节、参与者规范排序。 |
 | I-12 | 序列计数器严格大于已出现的最大序号；dissolved 实例与已结束战争不留在状态里。 |
+
+家族集合（`refineM6Clans`）：`origin='new'` 时 `politics.clans` 恰为 4 个冻结 M5 家族 ID；`origin≠'new'`（迁移）时恰为 2 个冻结 M3 家族 ID，或全部 4 个冻结 M5 家族 ID；其余组合（1/3/5 个、混合、重复、未知 ID）一律拒绝。
 
 ### 4.3 受控涌现的确定性约束
 
