@@ -7,6 +7,7 @@ import { createM5World } from '../../src/simulation/core/m5WorldCreation';
 import { createM5ContentRegistry } from '../../src/simulation/core/m5Content';
 import { M5_OFFICE_PROVINCE_BY_ID, createM5WorldStateSchema } from '../../src/simulation/core/m5State';
 import {
+  M5_CLAN_IDS,
   M5_M3_CLAN_IDS,
   M5_SETTLEMENT_IDS,
   type M5WorldState,
@@ -1467,5 +1468,161 @@ describe('M6 I-12 sequence counters and civics strict schema', () => {
     addInstitution(state, { blueprintId: BLUEPRINT.granary, settlementId: S1 });
     state.civics.institutions[0]!.status = 'dissolved' as never;
     expectInvalid(state, 'dissolved persisted');
+  });
+});
+
+const FRESH_CLAN_MESSAGE = 'A fresh M6 world must keep exactly the 4 frozen M5 clan IDs';
+const MIGRATED_CLAN_MESSAGE = 'A migrated M6 world must keep exactly the 2 frozen M3 clan IDs or the 4 frozen M5 clan IDs';
+
+function toMigratedFixture(base: M6WorldState): M6WorldState {
+  const migrated = structuredClone(base);
+  const marker = migrated.events.find((event) => event.sequence === migrated.worldUpgradedSequence) as unknown as {
+    payload: { migrationId: string; targetOrigin: string };
+  };
+  const origin = `migrated:${marker.payload.migrationId}` as M6WorldState['origin'];
+  migrated.origin = origin;
+  migrated.worldId = deriveStableId('world', canonicalJson([
+    migrated.engineVersion, migrated.schemaVersion, migrated.content.hash, migrated.seed, origin,
+  ])) as M6WorldState['worldId'];
+  migrated.controllerId = deriveStableId(
+    'player', `${migrated.engineVersion}|${migrated.worldId}|controller|${migrated.seed}`,
+  ) as M6WorldState['controllerId'];
+  marker.payload.targetOrigin = origin;
+  return migrated;
+}
+
+const MIGRATED_BASE = toMigratedFixture(BASE);
+const CLAN_LEADER_BY_ID = new Map(BASE.politics.clans.map((clan) => [clan.clanId, clan.leaderCharacterId]));
+
+function stateWithClans(origin: 'new' | 'migrated', clanIds: readonly string[]): M6WorldState {
+  const base = origin === 'new' ? BASE : MIGRATED_BASE;
+  const state = structuredClone(base);
+  const clanSet = new Set(clanIds);
+  state.politics.clans = clanIds.map((clanId) => ({
+    clanId,
+    leaderCharacterId: CLAN_LEADER_BY_ID.get(clanId) ?? null,
+  })) as never;
+  state.politics.clanMemberships = base.politics.clanMemberships
+    .filter((membership) => clanSet.has(membership.clanId))
+    .map((membership) => structuredClone(membership)) as never;
+  const sorted = [...clanIds].sort(compareStableIds);
+  if (sorted.length > 0) {
+    const fallbackClanId = sorted[0]!;
+    for (const nation of state.civics.nations) {
+      if (!clanSet.has(nation.rulingClanId)) nation.rulingClanId = fallbackClanId as never;
+    }
+  }
+  return state;
+}
+
+describe('M6 clan refinement contract across origin and clan multisets', () => {
+  it('keeps migrated 4-M5 and 2-M3 clans valid while rejecting 3-clan, mixed, duplicate, prototype-key and new+2-M3 sets', () => {
+    expect(MIGRATED_BASE.origin.startsWith('migrated:')).toBe(true);
+    expect(MIGRATED_BASE.politics.clans).toHaveLength(4);
+    expect(MIGRATED_BASE.politics.clans.map((clan) => clan.clanId).sort(compareStableIds))
+      .toEqual([...M5_CLAN_IDS].sort(compareStableIds));
+    expect(MIGRATED_BASE.politics.clans.every((clan) => clan.leaderCharacterId !== null)).toBe(true);
+    expectValid(MIGRATED_BASE, 'migrated baseline with 4 M5 clans');
+
+    expectValid(stateWithClans('migrated', M5_CLAN_IDS), 'migrated + 4 M5 clans');
+    expectValid(stateWithClans('migrated', M5_M3_CLAN_IDS), 'migrated + 2 M3 clans');
+    expectValid(stateWithClans('new', M5_CLAN_IDS), 'new + 4 M5 clans');
+
+    const cases: Array<[string, 'new' | 'migrated', readonly string[], string]> = [
+      ['migrated + 3 M5 clans', 'migrated', M5_CLAN_IDS.slice(0, 3), MIGRATED_CLAN_MESSAGE],
+      ['migrated + mixed 2 clans', 'migrated', ['shinobi-m3:clan-s1-s3', 'shinobi-m5:clan-1'], MIGRATED_CLAN_MESSAGE],
+      ['migrated + duplicate clan IDs', 'migrated', ['shinobi-m3:clan-s1-s3', 'shinobi-m3:clan-s1-s3'], MIGRATED_CLAN_MESSAGE],
+      ['migrated + toString clan ID', 'migrated', ['shinobi-m3:clan-s1-s3', 'toString'], MIGRATED_CLAN_MESSAGE],
+      ['new + 2 M3 clans', 'new', M5_M3_CLAN_IDS, FRESH_CLAN_MESSAGE],
+    ];
+    for (const [label, origin, clanIds, message] of cases) {
+      const state = stateWithClans(origin, clanIds);
+      const issues = expectInvalid(state, label);
+      expect(issues, label).toContain(`politics.clans: ${message}`);
+    }
+  });
+
+  it('property: accepts a clan multiset iff it matches the origin contract (fast-check, non-vacuous)', () => {
+    const protoKeys = ['toString', 'constructor', '__proto__'] as const;
+    const extras = ['shinobi-m5:clan-3', ...protoKeys] as const;
+    const pickId = fc.constantFrom(...M5_CLAN_IDS, ...extras);
+    const originArb = fc.constantFrom<'new' | 'migrated'>('new', 'migrated');
+    const shuffled = (pool: readonly string[], size: number) =>
+      fc.shuffledSubarray([...pool], { minLength: size, maxLength: size });
+    const inputArb = fc.oneof(
+      fc.tuple(originArb, shuffled(M5_CLAN_IDS, 4)),
+      fc.tuple(originArb, shuffled(M5_M3_CLAN_IDS, 2)),
+      fc.tuple(originArb, shuffled(['shinobi-m3:clan-s1-s3', 'shinobi-m5:clan-1'], 2)),
+      fc.tuple(originArb, shuffled(M5_CLAN_IDS, 3)),
+      fc.tuple(originArb, fc.tuple(pickId, fc.array(pickId, { maxLength: 3 }))
+        .map(([first, rest]) => [first, first, ...rest].slice(0, 4))),
+      fc.tuple(originArb, fc.array(fc.constantFrom(...protoKeys), { minLength: 2, maxLength: 4 })),
+      fc.tuple(originArb, fc.array(pickId, { minLength: 1, maxLength: 1 })),
+      fc.tuple(originArb, fc.array(pickId, { minLength: 5, maxLength: 5 })),
+      fc.tuple(originArb, fc.array(fc.oneof(pickId, fc.string({ minLength: 1, maxLength: 20 })), {
+        minLength: 0,
+        maxLength: 5,
+      })),
+    );
+    const hits = {
+      acceptedNew4M5: 0,
+      acceptedMigrated4M5: 0,
+      acceptedMigrated2M3: 0,
+      rejectedMigrated3: 0,
+      rejectedMixed2: 0,
+      rejectedDuplicate: 0,
+      rejectedSize1: 0,
+      rejectedSize5: 0,
+      rejectedUnknown: 0,
+      rejectedPrototypeKey: 0,
+      rejectedNew2M3: 0,
+    };
+
+    fc.assert(fc.property(inputArb, ([origin, clanIds]) => {
+      const sorted = [...clanIds].sort(compareStableIds);
+      const isExact = (expected: readonly string[]) => {
+        const wanted = [...expected].sort(compareStableIds);
+        return sorted.length === wanted.length && sorted.every((id, index) => id === wanted[index]);
+      };
+      const isM5 = isExact(M5_CLAN_IDS);
+      const isM3 = isExact(M5_M3_CLAN_IDS);
+      const expectedAccept = (origin === 'new' && isM5)
+        || (origin === 'migrated' && (isM3 || isM5));
+      const state = stateWithClans(origin, clanIds);
+      const parsed = schema.safeParse(state);
+      const detail = parsed.success
+        ? ''
+        : parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join(' | ');
+      expect(parsed.success, `origin=${origin} clans=${clanIds.join(',')} issues=${detail}`).toBe(expectedAccept);
+
+      if (!expectedAccept && clanIds.length >= 2 && clanIds.length <= 4) {
+        const expectedMessage = origin === 'new' ? FRESH_CLAN_MESSAGE : MIGRATED_CLAN_MESSAGE;
+        const hasClanIssue = !parsed.success && parsed.error.issues.some((issue) =>
+          issue.path.join('.') === 'politics.clans' && issue.message === expectedMessage);
+        expect(hasClanIssue, `origin=${origin} clans=${clanIds.join(',')} issues=${detail}`).toBe(true);
+      }
+
+      if (origin === 'new' && isM5) hits.acceptedNew4M5 += 1;
+      if (origin === 'migrated' && isM5) hits.acceptedMigrated4M5 += 1;
+      if (origin === 'migrated' && isM3) hits.acceptedMigrated2M3 += 1;
+      if (origin === 'new' && isM3) hits.rejectedNew2M3 += 1;
+      if (origin === 'migrated' && clanIds.length === 3 && new Set(clanIds).size === 3
+        && sorted.every((id) => (M5_CLAN_IDS as readonly string[]).includes(id))) {
+        hits.rejectedMigrated3 += 1;
+      }
+      if (isExact(['shinobi-m3:clan-s1-s3', 'shinobi-m5:clan-1'])) hits.rejectedMixed2 += 1;
+      if (new Set(clanIds).size < clanIds.length) hits.rejectedDuplicate += 1;
+      if (clanIds.length === 1) hits.rejectedSize1 += 1;
+      if (clanIds.length === 5) hits.rejectedSize5 += 1;
+      if (clanIds.length >= 2 && clanIds.length <= 4 && new Set(clanIds).size === clanIds.length
+        && clanIds.some((id) => !(M5_CLAN_IDS as readonly string[]).includes(id))) {
+        hits.rejectedUnknown += 1;
+      }
+      if (clanIds.some((id) => (protoKeys as readonly string[]).includes(id))) hits.rejectedPrototypeKey += 1;
+    }), { seed: 20261217, numRuns: 400 });
+
+    for (const [category, count] of Object.entries(hits)) {
+      expect(count, `category ${category} must be generated at least once`).toBeGreaterThan(0);
+    }
   });
 });
