@@ -26,9 +26,9 @@ import {
   type CivicsAccountProjection,
 } from './economyEffects';
 import {
-  foundInstitution,
   resolveInstitutionEmergence,
   resolveInstitutionMonthly,
+  type CivicsCharacterProjection,
   type CivicsInstitutionBlueprintContent,
   type CivicsInstitutionEventDraft,
   type CivicsRngSource,
@@ -36,6 +36,7 @@ import {
 } from './institutions';
 import {
   advanceResearchMonth,
+  detachInactiveArchiveLinks,
   resolveKnowledgeMonthly,
   startResearch,
   type CivicsKnowledgeCharacterProjection,
@@ -347,7 +348,7 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
   };
 
   const characterById = new Map(input.characters.map((character) => [character.characterId, character]));
-  const institutionCharacters = (): import('./institutions').CivicsCharacterProjection[] =>
+  const institutionCharacters = (): CivicsCharacterProjection[] =>
     input.characters.map((character) => ({
       characterId: character.characterId,
       alive: character.alive,
@@ -640,6 +641,11 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
   civics.institutions = instMonthly.patch.institutions.map((entry) => ({ ...entry, roles: { ...entry.roles } }));
   civics.nextInstitutionSerial = instMonthly.patch.nextInstitutionSerial;
   for (const draft of instMonthly.events) events.push(institutionEvent(draft));
+  civics.knowledge = detachInactiveArchiveLinks({
+    knowledge: civics.knowledge,
+    institutions: civics.institutions,
+    blueprints: knowledgeBlueprintContent(),
+  });
 
   const instEmergence = resolveInstitutionEmergence({
     monthIndex,
@@ -965,6 +971,3 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
     },
   };
 }
-
-// Keep the unused import reference for `foundInstitution` type checks in tests.
-export { foundInstitution };

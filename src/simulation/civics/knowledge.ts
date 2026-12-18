@@ -491,6 +491,33 @@ export function advanceResearchMonth(input: ResearchMonthlyInput): CivicsResearc
 }
 
 /**
+ * Detaches archive links that no longer point at an active archive institution
+ * (missing institution, non-active status or non-archive blueprint). Pure and
+ * idempotent: input is not mutated, order and every other field are preserved.
+ */
+export function detachInactiveArchiveLinks(input: {
+  readonly knowledge: readonly CivicsKnowledge[];
+  readonly institutions: readonly CivicsInstitution[];
+  readonly blueprints: readonly CivicsKnowledgeBlueprintContent[];
+}): CivicsKnowledge[] {
+  const blueprintById = new Map<string, CivicsKnowledgeBlueprintContent>();
+  for (const blueprint of input.blueprints) blueprintById.set(blueprint.blueprintId, blueprint);
+  const institutionById = new Map<string, CivicsInstitution>();
+  for (const institution of input.institutions) institutionById.set(institution.institutionId, institution);
+  const working = cloneKnowledge(input.knowledge);
+  for (const entry of working) {
+    if (entry.archivedInInstitutionId === null) continue;
+    const institution = institutionById.get(entry.archivedInInstitutionId);
+    if (!institution
+      || institution.status !== 'active'
+      || archiveBlueprint(institution, blueprintById) === undefined) {
+      entry.archivedInInstitutionId = null;
+    }
+  }
+  return working;
+}
+
+/**
  * M6-2 knowledge stage. Phase order (design §5):
  * 1. normalize/clean carriers (dead or missing characters are removed);
  * 2. cancel invalid research (dissolved host, known target, stalled >= 3,
@@ -525,6 +552,12 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
   const working = cloneKnowledge(input.knowledge);
   const workingById = mapKnowledge(working);
   const events: CivicsKnowledgeEventDraft[] = [];
+  // Snapshot before carrier cleanup: a known entry with no carriers at month
+  // start was already unlinked by an archive dissolution/decline in an earlier
+  // month, so losing it now is `archive_dissolved`, not `carriers_dead`.
+  const zeroCarriersAtMonthStart = new Set(
+    working.filter((entry) => entry.carrierIds.length === 0).map((entry) => entry.knowledgeId),
+  );
 
   // -- Phase 1: clean dead carriers and normalize lost/unknown entries.
   for (const entry of working) {
@@ -745,6 +778,7 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
     if (entry.status !== 'known') continue;
     if (entry.carrierIds.length > 0 || entry.archivedInInstitutionId !== null) continue;
     const reason: 'carriers_dead' | 'archive_dissolved' = archiveDissolvedThisMonth.has(entry.knowledgeId)
+      || zeroCarriersAtMonthStart.has(entry.knowledgeId)
       ? 'archive_dissolved'
       : 'carriers_dead';
     entry.status = 'lost';
