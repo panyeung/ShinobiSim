@@ -14,24 +14,24 @@ dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
 dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
 dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
 dist/assets/m5Worker--ohkJBYK.js          658.22 kB
-dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/m6EngineWorker-BCH00vID.js    882.24 kB
 dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
 dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
-dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
-dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
-dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
-dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
-dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
-dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
-dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
-dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+dist/assets/m4Content-cKUWXiKy.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-V9NWNAgq.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-BzFakEdF.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-DBfoe9si.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-Dwm31VYc.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CX9f91eC.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-CcA5g-2s.js             68.79 kB │ gzip:  17.60 kB │ map:   255.89 kB
+dist/assets/index-CIZPCv0m.js           1,016.47 kB │ gzip: 265.80 kB │ map: 4,665.41 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 328ms
+✓ built in 518ms
 M6 smoke engine: chromium (playwright-core, Chrome for Testing)
 M6 smoke UA: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
 M6 smoke stagedImportUsed=false
@@ -80,6 +80,7 @@ PASS: institution panel lists all six settlements
 PASS: only the S1 settlement where the actor holds office can found an institution
 PASS: institution blocks without office permission show the zh-CN reason
 PASS: fresh civilization: disabled actions are present for the reason audit
+PASS: fresh civilization: disabled m6-cancel-advance shows a readable zh-CN reason
 PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
 PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
 PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
@@ -377,6 +378,7 @@ PASS: truce block reason is shown in zh-CN
 PASS: both nations show the truce until month 22 after white peace
 PASS: history page records the white peace, truce and cumulative war cost in zh-CN
 PASS: after white peace: disabled actions are present for the reason audit
+PASS: after white peace: disabled m6-cancel-advance shows a readable zh-CN reason
 PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
 PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
 PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
@@ -503,6 +505,7 @@ PASS: save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
 PASS: save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)
 M6 smoke step 11-save-reload-reopen PASS
 PASS: reopened civilization: disabled actions are present for the reason audit
+PASS: reopened civilization: disabled m6-cancel-advance shows a readable zh-CN reason
 PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
 PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
 PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
@@ -585,8 +588,8 @@ stagedImportUsed=false
     }
   ],
   "assertions": {
-    "total": 469,
-    "passed": 469,
+    "total": 472,
+    "passed": 472,
     "failed": 0,
     "failures": [],
     "log": [
@@ -635,6 +638,7 @@ stagedImportUsed=false
       "PASS only the S1 settlement where the actor holds office can found an institution",
       "PASS institution blocks without office permission show the zh-CN reason",
       "PASS fresh civilization: disabled actions are present for the reason audit",
+      "PASS fresh civilization: disabled m6-cancel-advance shows a readable zh-CN reason",
       "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
@@ -923,6 +927,7 @@ stagedImportUsed=false
       "PASS both nations show the truce until month 22 after white peace",
       "PASS history page records the white peace, truce and cumulative war cost in zh-CN",
       "PASS after white peace: disabled actions are present for the reason audit",
+      "PASS after white peace: disabled m6-cancel-advance shows a readable zh-CN reason",
       "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
@@ -1047,6 +1052,7 @@ stagedImportUsed=false
       "PASS save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
       "PASS save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
       "PASS reopened civilization: disabled actions are present for the reason audit",
+      "PASS reopened civilization: disabled m6-cancel-advance shows a readable zh-CN reason",
       "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
       "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
@@ -1198,7 +1204,7 @@ stagedImportUsed=false
     "pageErrors": 0,
     "steps": 11,
     "screenshots": 22,
-    "finishedAt": "2026-12-18T17:03:49.685Z"
+    "finishedAt": "2026-12-18T22:22:57.502Z"
   },
   "unverified": [
     "Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M6 smoke (headless Chromium via playwright-core).",
