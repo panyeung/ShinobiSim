@@ -1,7 +1,6 @@
 // Reviewer scratch: build a staged M6 knowledge-loss state (carriers_dead) and serialize it as a portable archive.
 // Mirrors the S-C staged knowledge fixture setup in tools/m6-scenario-report.mts (reviewer QA fixture, not committed).
 import { compareStableIds, formatSequenceId } from '/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28/src/simulation/core/ids';
-import { m6Content } from '/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28/src/simulation/core/m6Content';
 import { RngStreams } from '/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28/src/simulation/core/rng';
 import { createM6World } from '/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28/src/simulation/core/m6WorldCreation';
 import { createM6ContentRegistry } from '/Users/panyeung/Projects/ShinobiSim/.worktrees/t_82574c28/src/simulation/core/m6Content';
@@ -72,15 +71,15 @@ Object.assign(target, { status: 'known', inventedMonthIndex: 0, inventorId: cont
 draft.civics.institutions.push({
   institutionId: formatSequenceId('institution', 1), blueprintId: BLUEPRINT_GRANARY, settlementId: S1,
   status: 'active', foundedMonthIndex: 0, roles: { steward: granarySteward }, unpaidMonths: 0, vacantMonths: 0, decliningMonths: 0,
-} as any);
+} as unknown as (typeof draft.civics.institutions)[number]);
 draft.civics.institutions.push({
   institutionId: formatSequenceId('institution', 2), blueprintId: BLUEPRINT_WORKSHOP, settlementId: S1,
   status: 'active', foundedMonthIndex: 0, roles: { steward: workshopSteward }, unpaidMonths: 0, vacantMonths: 0, decliningMonths: 0,
-} as any);
+} as unknown as (typeof draft.civics.institutions)[number]);
 draft.civics.institutions.push({
   institutionId: formatSequenceId('institution', 3), blueprintId: BLUEPRINT_ACADEMY, settlementId: S1,
   status: 'active', foundedMonthIndex: 0, roles: { 'scholar-1': controlledId, 'scholar-2': scholarA }, unpaidMonths: 0, vacantMonths: 0, decliningMonths: 0,
-} as any);
+} as unknown as (typeof draft.civics.institutions)[number]);
 draft.civics.nextInstitutionSerial = 4 as typeof draft.civics.nextInstitutionSerial;
 
 const schema = createM6WorldStateSchema(M5_OFFICE_PROVINCE_BY_ID);
