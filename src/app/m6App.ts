@@ -49,6 +49,7 @@ import {
   localizeM6KnowledgeName,
   localizeM6NationName,
   localizeM6ProjectName,
+  localizeM6ProvinceId,
   localizeM6Rejection,
   localizeM6RoleSlot,
   localizeM6SettlementId,
@@ -172,6 +173,34 @@ export function m6BlueprintUpkeepText(blueprintId: string): string {
 
 export const M6_ADVANCE_MONTH_OPTIONS = [1, 12, 60] as const;
 
+export interface M6OptionSpec {
+  readonly value: string;
+  readonly label: string;
+}
+
+export const M6_TRAINING_SKILL_IDS = ['taijutsu', 'ninjutsu', 'genjutsu'] as const;
+export type M6TrainingSkillId = (typeof M6_TRAINING_SKILL_IDS)[number];
+
+const M6_TRAINING_SKILL_LABEL_KEYS: Readonly<Record<M6TrainingSkillId, M6UiTextKey>> = {
+  taijutsu: 'm6.train.skill.taijutsu',
+  ninjutsu: 'm6.train.skill.ninjutsu',
+  genjutsu: 'm6.train.skill.genjutsu',
+};
+
+export function m6TravelDestinationOptions(): readonly M6OptionSpec[] {
+  return M5_PROVINCE_IDS.map((provinceId) => ({
+    value: provinceId,
+    label: localizeM6ProvinceId(provinceId),
+  }));
+}
+
+export function m6TrainingSkillOptions(): readonly M6OptionSpec[] {
+  return M6_TRAINING_SKILL_IDS.map((skillId) => ({
+    value: skillId,
+    label: localizeM6Text(M6_TRAINING_SKILL_LABEL_KEYS[skillId]),
+  }));
+}
+
 export function m6CommandId(worldId: string, revision: number, kind: string, sequence: number): string {
   return deriveStableId('cmd', `m6-ui|${worldId}|${revision}|${kind}|${sequence}`);
 }
@@ -230,6 +259,46 @@ const RESOURCE_CURRENCY = M6_RESOURCE_IDS[2];
 
 export function m6AdvanceAvailability(view: M6ViewData | null, flags: M6ActionFlags = IDLE_FLAGS): M6Availability {
   return commonGate(view, flags) ?? allowed();
+}
+
+export function m6TravelAvailability(
+  view: M6ViewData | null,
+  destinationProvinceId: string,
+  flags: M6ActionFlags = IDLE_FLAGS,
+): M6Availability {
+  const gate = commonGate(view, flags);
+  if (gate) return gate;
+  const actor = actorOf(view!)!;
+  if (actor.activeActivityId !== null) return blocked('m6.reason.actorBusy');
+  if (!PROVINCE_SET.has(destinationProvinceId)) return blocked('m6.reason.invalidDestination');
+  if (destinationProvinceId === actor.locationId) return blocked('m6.reason.alreadyAtDestination');
+  return allowed();
+}
+
+export function m6TrainingAvailability(
+  view: M6ViewData | null,
+  skillId: string,
+  flags: M6ActionFlags = IDLE_FLAGS,
+): M6Availability {
+  const gate = commonGate(view, flags);
+  if (gate) return gate;
+  const actor = actorOf(view!)!;
+  if (actor.activeActivityId !== null) return blocked('m6.reason.actorBusy');
+  if (!(M6_TRAINING_SKILL_IDS as readonly string[]).includes(skillId)) return blocked('m6.reason.invalidSkill');
+  const skills = actor.skills as unknown as Record<string, { readonly xp?: number } | undefined>;
+  if (skills[skillId] === undefined) return blocked('m6.reason.noSkill');
+  return allowed();
+}
+
+export function m6WorldActionAvailability(
+  view: M6ViewData | null,
+  flags: M6ActionFlags = IDLE_FLAGS,
+): M6Availability {
+  if (flags.busy) return blocked('m6.reason.busy');
+  if (flags.advancing) return blocked('m6.reason.busyAdvancing');
+  if (flags.refreshing) return blocked('m6.reason.refreshing');
+  if (view === null) return blocked('m6.reason.noWorld');
+  return allowed();
 }
 
 function hasSettlementPermission(state: M6WorldState, characterId: string, permission: string): boolean {
@@ -650,6 +719,46 @@ export function buildM6FoundVillageCommand(input: {
     },
   });
   if (parsed.kind !== 'found_village') throw new Error(localizeM6Text('m6.error.generic'));
+  return parsed;
+}
+
+export function buildM6FreeTravelCommand(input: {
+  readonly commandId: string;
+  readonly actorId: string;
+  readonly expectedRevision: number;
+  readonly destinationProvinceId: string;
+}): M6NonAdvanceCommand {
+  const parsed = m6CommandSchema.parse({
+    commandId: input.commandId,
+    actorId: input.actorId,
+    expectedRevision: input.expectedRevision,
+    kind: 'start_free_travel',
+    payload: {
+      actingCharacterId: input.actorId,
+      destinationProvinceId: input.destinationProvinceId,
+    },
+  });
+  if (parsed.kind !== 'start_free_travel') throw new Error(localizeM6Text('m6.error.generic'));
+  return parsed;
+}
+
+export function buildM6TrainingCommand(input: {
+  readonly commandId: string;
+  readonly actorId: string;
+  readonly expectedRevision: number;
+  readonly skillId: string;
+}): M6NonAdvanceCommand {
+  const parsed = m6CommandSchema.parse({
+    commandId: input.commandId,
+    actorId: input.actorId,
+    expectedRevision: input.expectedRevision,
+    kind: 'start_training',
+    payload: {
+      actingCharacterId: input.actorId,
+      skillId: input.skillId,
+    },
+  });
+  if (parsed.kind !== 'start_training') throw new Error(localizeM6Text('m6.error.generic'));
   return parsed;
 }
 

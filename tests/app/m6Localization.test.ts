@@ -353,6 +353,49 @@ describe('M6 Simplified Chinese localization', () => {
     }
   });
 
+  it('localizes the civilization actions controls, skill names, reasons and statuses in zh-CN', () => {
+    const actionKeys = [
+      'm6.actions.heading',
+      'm6.actions.travelHeading',
+      'm6.actions.trainingHeading',
+      'm6.actions.worldHeading',
+      'm6.travel.destinationLabel',
+      'm6.travel.start',
+      'm6.train.skillLabel',
+      'm6.train.start',
+      'm6.world.save',
+      'm6.world.export',
+      'm6.world.import',
+      'm6.world.importFileLabel',
+      'm6.world.exportOutputLabel',
+      'm6.reason.actorBusy',
+      'm6.reason.invalidDestination',
+      'm6.reason.alreadyAtDestination',
+      'm6.reason.invalidSkill',
+      'm6.reason.noSkill',
+      'm6.reason.noWorld',
+      'm6.status.saved',
+      'm6.status.exported',
+      'm6.status.imported',
+      'm6.status.importFailed',
+      'm6.status.saveFailed',
+      'm6.status.exportFailed',
+    ] as const;
+    for (const key of actionKeys) {
+      expect(Object.hasOwn(M6_UI_TEXT, key), key).toBe(true);
+      const value = localizeM6Text(key);
+      expect(value.trim().length, key).toBeGreaterThan(0);
+      expect(hasChinese(value), key).toBe(true);
+    }
+    for (const skillId of ['taijutsu', 'ninjutsu', 'genjutsu'] as const) {
+      const key = `m6.train.skill.${skillId}` as M6UiTextKey;
+      expect(Object.hasOwn(M6_UI_TEXT, key), key).toBe(true);
+      const label = localizeM6Text(key);
+      expect(hasChinese(label), key).toBe(true);
+      expect(label, key).not.toMatch(/[a-z]/);
+    }
+  });
+
   it('interpolates placeholders and preserves unknown placeholder names', () => {
     expect(localizeM6Text('m6.nations.legitimacy', { value: 6000 })).toContain('6000');
     expect(localizeM6Text('m6.world.summary', { month: 3, revision: 7 })).toContain('第 3 月');

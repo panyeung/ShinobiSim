@@ -338,4 +338,37 @@ describe('M6 responsive and keyboard accessibility pass', () => {
     expect(allByTestId(root, 'm6-institution-found')[0]!.disabled).toBe(false);
     expect(allByTestId(root, 'm6-institution-found')[1]!.disabled).toBe(true);
   });
+
+  it('includes the travel, training and save/export/import controls in a deterministic tab order with mobile-safe styles', async () => {
+    const doc = new FakeDocument();
+    vi.stubGlobal('document', doc);
+    const state = createM6World({ seed: 'm6-responsive-actions' });
+    const root = doc.createElement('div');
+    mountM6Playtest(root as unknown as HTMLElement, staticClient(state), state, () => undefined);
+    await waitFor(() => maybeTestId(root, 'm6-status')?.textContent?.includes('就绪') === true, 'ready status');
+
+    const focusable = collectElements(root, (element) =>
+      ['BUTTON', 'SELECT', 'INPUT', 'A'].includes(element.tagName) || element.tabIndex === 0);
+    const indexOf = (testId: string): number => focusable.findIndex((element) => element.dataset.testid === testId);
+    for (const testId of [
+      'm6-travel-destination', 'm6-travel', 'm6-train-skill', 'm6-train',
+      'm6-save', 'm6-export', 'm6-import', 'm6-import-file',
+    ]) {
+      expect(indexOf(testId), testId).toBeGreaterThanOrEqual(0);
+      expect(byTestId(root, testId).hidden, testId).toBe(false);
+    }
+    expect(indexOf('m6-travel')).toBeGreaterThan(indexOf('m6-travel-destination'));
+    expect(indexOf('m6-train-skill')).toBeGreaterThan(indexOf('m6-travel'));
+    expect(indexOf('m6-train')).toBeGreaterThan(indexOf('m6-train-skill'));
+    expect(indexOf('m6-save')).toBeGreaterThan(indexOf('m6-train'));
+    expect(indexOf('m6-export')).toBeGreaterThan(indexOf('m6-save'));
+    expect(indexOf('m6-import')).toBeGreaterThan(indexOf('m6-export'));
+    expect(indexOf('m6-import-file')).toBeGreaterThan(indexOf('m6-import'));
+
+    expect(byTestId(root, 'm6-actions').className).toContain('m6-panel');
+    const css = readFileSync(new URL('../../src/app/styles.css', import.meta.url), 'utf8');
+    const m6Block = css.slice(css.indexOf('.m6-entry'), css.indexOf('.m5-entry'));
+    expect(m6Block).toMatch(/\.m6-view \.m6-visually-hidden\s*\{[^}]*clip:\s*rect\(0 0 0 0\)/s);
+    expect(m6Block).toMatch(/\.m6-export-output\s*\{[^}]*max-width:\s*100%[^}]*overflow-wrap:\s*anywhere/s);
+  });
 });
