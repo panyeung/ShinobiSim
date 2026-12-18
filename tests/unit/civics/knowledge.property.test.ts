@@ -774,7 +774,7 @@ describe('property 4: invention events map one-to-one to research projects and e
   });
 });
 
-describe('property 5: transmissions respect monthly caps and name the right source', () => {
+describe('property 5: transmissions respect the shared monthly cap and name the right source', () => {
   const charIds = Array.from({ length: 12 }, (_, index) => `character-${index + 1}`);
   const arb = fc.record({
     aliveTail: fc.array(fc.boolean(), { minLength: 10, maxLength: 10 }),
@@ -847,6 +847,8 @@ describe('property 5: transmissions respect monthly caps and name the right sour
 
     const transmitted = eventsOfType(result.events, 'knowledge_transmitted');
     const teachingCounts = new Map<string, number>();
+    const monthlyCounts = new Map<string, number>();
+    const teachingByTeacher = new Map<string, number>();
     const learnersByKnowledge = new Map<string, string[]>();
     let teachingEvents = 0;
     let academyEvents = 0;
@@ -856,12 +858,14 @@ describe('property 5: transmissions respect monthly caps and name the right sour
       expect(characterById.get(learnerId)?.alive).toBe(true);
       expect(inputById.get(knowledgeId)!.carrierIds).not.toContain(learnerId);
       expect(outputById.get(knowledgeId)!.carrierIds).toContain(learnerId);
+      monthlyCounts.set(knowledgeId, (monthlyCounts.get(knowledgeId) ?? 0) + 1);
       if (via === 'teaching') {
         teachingEvents += 1;
         expect(teacherId).not.toBeNull();
         expect(inputById.get(knowledgeId)!.carrierIds).toContain(teacherId!);
         expect(teacherId).not.toBe(learnerId);
         teachingCounts.set(knowledgeId, (teachingCounts.get(knowledgeId) ?? 0) + 1);
+        teachingByTeacher.set(teacherId!, (teachingByTeacher.get(teacherId!) ?? 0) + 1);
       } else {
         academyEvents += 1;
         expect(teacherId).toBeNull();
@@ -872,6 +876,10 @@ describe('property 5: transmissions respect monthly caps and name the right sour
       learnersByKnowledge.set(knowledgeId, list);
     }
     for (const count of teachingCounts.values()) expect(count).toBeLessThanOrEqual(1);
+    // Shared monthly cap: teaching and every academy transmit each knowledge at
+    // most once per month and the month total stays within the 12-event bucket.
+    for (const count of monthlyCounts.values()) expect(count).toBeLessThanOrEqual(1);
+    expect(transmitted.length).toBeLessThanOrEqual(12);
     expect(academyEvents).toBeLessThanOrEqual(activeAcademies.length * RULES.academyTransmissionKnowledgePerCycle);
     if (input.monthIndex % RULES.academyTransmissionIntervalMonths !== 0) {
       expect(academyEvents).toBe(0);
@@ -890,6 +898,11 @@ describe('property 5: transmissions respect monthly caps and name the right sour
       academyEvents,
       maxCarriers: Math.max(0, ...result.patch.knowledge.map((entry) => entry.carrierIds.length)),
       skipped: completions.length > teachingEvents,
+      totalTransmissions: transmitted.length,
+      duplicateKnowledge: [...monthlyCounts.values()].some((count) => count > 1),
+      multiKnowledgeTeaching: [...teachingByTeacher.values()].some((count) => count >= 2),
+      twoAcademies: activeAcademies.length === 2,
+      sameMonthMultipleCompletions: completions.length >= 2 && teachingEvents >= 2,
     };
   };
 
@@ -903,19 +916,27 @@ describe('property 5: transmissions respect monthly caps and name the right sour
     expect(sampled.some((outcome) => outcome.academyEvents > 0)).toBe(true);
     expect(sampled.some((outcome) => outcome.maxCarriers === RULES.maxKnowledgeCarriers)).toBe(true);
     expect(sampled.some((outcome) => outcome.skipped)).toBe(true);
+    expect(sampled.some((outcome) => outcome.multiKnowledgeTeaching)).toBe(true);
+    expect(sampled.some((outcome) => outcome.twoAcademies)).toBe(true);
+    expect(sampled.some((outcome) => outcome.sameMonthMultipleCompletions)).toBe(true);
+    expect(sampled.every((outcome) => outcome.totalTransmissions <= 12 && !outcome.duplicateKnowledge)).toBe(true);
 
     // Deterministic witness: month 6 has an academy cycle, K01 starts at the
-    // carrier cap, one valid and one skipped teaching completion are supplied.
+    // carrier cap, K05 is known and carried off the teacher; the first
+    // completion teaches K02..K04, later completions are skipped while the
+    // academy still transmits K05.
     const witness: Sample<typeof arb> = {
       aliveTail: Array.from({ length: 10 }, () => true),
-      knownFlags: Array.from({ length: 8 }, () => false),
+      knownFlags: [true, false, false, false, false, false, false, false],
       assumedCarrierCounts: [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      carrierOffsets: Array.from({ length: 12 }, () => 0),
+      carrierOffsets: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
       academyCount: 1,
       academyScholars: [0, 1, 0, 1],
       teachingCompletions: [
         { teacherIndex: 0, learnerIndex: 8 },
+        { teacherIndex: 0, learnerIndex: 9 },
         { teacherIndex: 0, learnerIndex: 0 },
+        { teacherIndex: 0, learnerIndex: 1 },
       ],
       monthIndex: 6,
     };
@@ -924,6 +945,50 @@ describe('property 5: transmissions respect monthly caps and name the right sour
     expect(outcome.academyEvents).toBeGreaterThan(0);
     expect(outcome.maxCarriers).toBe(RULES.maxKnowledgeCarriers);
     expect(outcome.skipped).toBe(true);
+
+    // Deterministic witness: two multi-knowledge teachers teach K01..K04 to two
+    // learners with two active academies in the same month; the shared
+    // transmitted set keeps the academy phase from duplicating any knowledge.
+    const multiWitness: Sample<typeof arb> = {
+      aliveTail: Array.from({ length: 10 }, () => true),
+      knownFlags: Array.from({ length: 8 }, () => false),
+      assumedCarrierCounts: [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1],
+      carrierOffsets: [0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+      academyCount: 2,
+      academyScholars: [4, 5, 4, 5],
+      teachingCompletions: [
+        { teacherIndex: 0, learnerIndex: 8 },
+        { teacherIndex: 2, learnerIndex: 9 },
+      ],
+      monthIndex: 6,
+    };
+    const multiOutcome = run(multiWitness);
+    expect(multiOutcome.teachingEvents).toBe(4);
+    expect(multiOutcome.multiKnowledgeTeaching).toBe(true);
+    expect(multiOutcome.twoAcademies).toBe(true);
+    expect(multiOutcome.sameMonthMultipleCompletions).toBe(true);
+    expect(multiOutcome.totalTransmissions).toBe(4);
+    expect(multiOutcome.duplicateKnowledge).toBe(false);
+
+    // Deterministic witness: a teacher carrying all 12 known entries reaches
+    // the 12-event monthly transmission bucket and the next completion emits none.
+    const capWitness: Sample<typeof arb> = {
+      aliveTail: Array.from({ length: 10 }, () => true),
+      knownFlags: Array.from({ length: 8 }, () => true),
+      assumedCarrierCounts: Array.from({ length: 12 }, () => 1),
+      carrierOffsets: Array.from({ length: 12 }, () => 0),
+      academyCount: 0,
+      academyScholars: [0, 0, 0, 0],
+      teachingCompletions: [
+        { teacherIndex: 0, learnerIndex: 1 },
+        { teacherIndex: 0, learnerIndex: 2 },
+      ],
+      monthIndex: 1,
+    };
+    const capOutcome = run(capWitness);
+    expect(capOutcome.teachingEvents).toBe(12);
+    expect(capOutcome.totalTransmissions).toBe(12);
+    expect(capOutcome.duplicateKnowledge).toBe(false);
   });
 });
 

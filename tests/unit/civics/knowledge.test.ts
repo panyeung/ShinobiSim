@@ -647,6 +647,88 @@ describe('resolveKnowledgeMonthly: transmissions', () => {
     expect(eventsOfType(result.events, 'knowledge_transmitted')).toEqual([]);
   });
 
+  it('teaches every knowledge a carrier teacher holds that the learner lacks, one event per knowledge', () => {
+    const knowledge = knowledgeState({
+      carriers: {
+        [K01]: ['character-1'],
+        [K02]: ['character-1'],
+        [K03]: ['character-1'],
+        [K04]: ['character-1'],
+      },
+    });
+    const result = resolveKnowledgeMonthly(monthlyInput({
+      knowledge,
+      teachingCompletions: [{ teacherId: 'character-1', learnerId: 'character-2' }],
+    }));
+    const transmitted = eventsOfType(result.events, 'knowledge_transmitted');
+    expect(transmitted.map((event) => event.payload)).toEqual([
+      { knowledgeId: K01, learnerId: 'character-2', teacherId: 'character-1', via: 'teaching' },
+      { knowledgeId: K02, learnerId: 'character-2', teacherId: 'character-1', via: 'teaching' },
+      { knowledgeId: K03, learnerId: 'character-2', teacherId: 'character-1', via: 'teaching' },
+      { knowledgeId: K04, learnerId: 'character-2', teacherId: 'character-1', via: 'teaching' },
+    ]);
+    for (const knowledgeId of [K01, K02, K03, K04]) {
+      const output = result.patch.knowledge.find((entry) => entry.knowledgeId === knowledgeId)!;
+      expect(output.carrierIds).toEqual(['character-1', 'character-2']);
+    }
+  });
+
+  it('shares one monthly transmitted set across every active academy so a knowledge is transmitted once', () => {
+    const fullCarriers = ['character-1', 'character-2', 'character-3', 'character-4', 'character-5', 'character-6', 'character-7', 'character-8'];
+    const knowledge = knowledgeState({
+      carriers: {
+        [K01]: ['character-1'],
+        [K02]: fullCarriers,
+        [K03]: fullCarriers,
+        [K04]: fullCarriers,
+      },
+    });
+    const academyA = makeAcademy(1, 'character-1', 'character-9');
+    const academyB = makeAcademy(2, 'character-1', 'character-10');
+    const result = resolveKnowledgeMonthly(monthlyInput({
+      monthIndex: 6,
+      knowledge,
+      characters: characters([
+        ...fullCarriers.map((characterId) => ({ characterId })),
+        { characterId: 'character-9' },
+        { characterId: 'character-10' },
+      ]),
+      institutions: [academyB, academyA],
+    }));
+    const transmitted = eventsOfType(result.events, 'knowledge_transmitted');
+    expect(transmitted.map((event) => event.payload)).toEqual([
+      { knowledgeId: K01, learnerId: 'character-9', teacherId: null, via: 'academy' },
+    ]);
+    const k01 = result.patch.knowledge.find((entry) => entry.knowledgeId === K01)!;
+    expect(k01.carrierIds).toEqual(['character-1', 'character-9']);
+  });
+
+  it('stops the month at 12 transmissions across completions and academy phases', () => {
+    const knowledge = knowledgeState({
+      known: CIVICS_KNOWLEDGE_IDS,
+      carriers: Object.fromEntries(CIVICS_KNOWLEDGE_IDS.map((knowledgeId) => [knowledgeId, ['character-1']])),
+    });
+    const result = resolveKnowledgeMonthly(monthlyInput({
+      monthIndex: 6,
+      knowledge,
+      characters: characters([
+        { characterId: 'character-1' },
+        { characterId: 'character-2' },
+        { characterId: 'character-3' },
+      ]),
+      institutions: [makeAcademy(1, 'character-1', 'character-2')],
+      teachingCompletions: [
+        { teacherId: 'character-1', learnerId: 'character-2' },
+        { teacherId: 'character-1', learnerId: 'character-3' },
+      ],
+    }));
+    const transmitted = eventsOfType(result.events, 'knowledge_transmitted');
+    expect(transmitted).toHaveLength(12);
+    expect(transmitted.every((event) => event.payload.via === 'teaching')).toBe(true);
+    expect(transmitted.every((event) => event.payload.learnerId === 'character-2')).toBe(true);
+    expect(transmitted.map((event) => event.payload.knowledgeId)).toEqual([...CIVICS_KNOWLEDGE_IDS].sort(compareStableIds));
+  });
+
   it('transmits one knowledge per active academy every six months with a scholar learner', () => {
     const academy = makeAcademy(1, 'character-1', 'character-2');
     const knowledge = knowledgeState({
