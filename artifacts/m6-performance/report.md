@@ -138,7 +138,7 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 \
 | `npm run golden:run` | 0 | 5 个场景全部 PASS（耗时 42.6/3.0/49.5/81.5/281.5 s，共约 9.4 min）：`public-24m` `33441a2f…15ae`、`lineage-staged` `1f648e80…6c64`、`m6-public-24m` `2b72d75e…3980`、`m6-staged-war-36m` `24f48dd1…d79d8`、`m6-natural-emergence-120m` `8efa6fdb…34e5`（五哈希与 `6e17bb4` 一致） |
 | `npm run typecheck` | 0 | tsc --noEmit 干净 |
 | `npm run lint` | 0 | eslint 干净；dead-code 0 dead, 1 allowlisted（需基线既有 lint 修复 `75a5e07`，见 §6） |
-| `CHROME_PATH=... npm run check` | [[CHECK_EXIT]] | [[CHECK_SUMMARY]] |
+| `CHROME_PATH=... npm run check` | 0 | `docs:check` passed（42 Markdown files, 35 decisions）；typecheck/lint 干净；Test Files **158 passed (158)**，Tests **1781 passed (1781)**，Duration **1286.27 s**；build ok；`smoke:headless` PASS（M0 hash `sha256:45c71fd2…99c7`）；`smoke:m4` PASS（6 条场景）；已删除生成的 3 张未跟踪 m4 PNG |
 | `node artifacts/m6-performance/analyze-cpu-profile.mjs artifacts/m6-performance/profiles/CPU.20261218.084259.97867.0.001.cpuprofile artifacts/m6-performance/profile-summary-after2.json` | 0 | 817 样本 / 4318.93 ms；`advanceM6Month` 子树 1706.16 ms（`parse` 891.15 / `safeParse` 569.11 / `structuredClone` 10.26） |
 | `npm run baseline:m5 ... --output .../m5-baseline-after2.json` | 0 | p50 1079.71 ms；36 样本；high-load p50 1341.83；invariantFailures=0 |
 | `npm run baseline:m6 ... --m5-baseline .../m5-baseline-after2.json --output .../m6-baseline-after2.json` | 0 | p50 1034.55 ms；12/12 月；ratio 0.958× passed；archiveValidated=true；invariantFailures=0 |
