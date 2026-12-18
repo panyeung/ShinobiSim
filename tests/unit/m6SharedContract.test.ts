@@ -702,7 +702,7 @@ describe('M6 event catalog and strict schemas', () => {
     expect(M6Types.m6EmittedEventSchema.safeParse({ ...warPeace, budgetClass: 'war_monthly' }).success).toBe(false);
   });
 
-  it('bounds war_ended truce by outcome: 24 months for victory, 12 for every other outcome', () => {
+  it('bounds war_ended truce by outcome: 24 months for victory-class (victory, annexed), 12 for every other outcome', () => {
     const warOutcomes = ['victory', 'white_peace', 'exhaustion', 'collapse', 'annexed'] as const;
     type WarOutcome = (typeof warOutcomes)[number];
     const sample = validEventSamples().find((entry) => entry.type === 'war_ended')!.event;
@@ -734,9 +734,11 @@ describe('M6 event catalog and strict schemas', () => {
       return event;
     };
 
-    expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded('victory', 10 + 24)).success).toBe(true);
-    expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded('victory', 10 + 25)).success).toBe(false);
-    for (const outcome of ['white_peace', 'exhaustion', 'collapse', 'annexed'] as const) {
+    for (const outcome of ['victory', 'annexed'] as const) {
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 24)).success, `${outcome} at +24`).toBe(true);
+      expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 25)).success, `${outcome} at +25`).toBe(false);
+    }
+    for (const outcome of ['white_peace', 'exhaustion', 'collapse'] as const) {
       expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 12)).success, `${outcome} at +12`).toBe(true);
       expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 10 + 13)).success, `${outcome} at +13`).toBe(false);
     }
@@ -745,11 +747,16 @@ describe('M6 event catalog and strict schemas', () => {
       expect(M6Types.m6EmittedEventSchema.safeParse(buildWarEnded(outcome, 9)).success, `${outcome} before month`).toBe(false);
     }
     fc.assert(fc.property(
-      fc.constantFrom(...warOutcomes),
+      fc.oneof(
+        { weight: 2, arbitrary: fc.constant('annexed' as const) },
+        { weight: 1, arbitrary: fc.constantFrom(...warOutcomes) },
+      ),
       fc.integer({ min: 2, max: 100_000 }),
       fc.integer({ min: -2, max: 30 }),
       (outcome, monthIndex, delta) => {
-        const maxTruce = outcome === 'victory' ? M6Types.M6_TRUCE_MONTHS_VICTORY : M6Types.M6_TRUCE_MONTHS_OTHER;
+        const maxTruce = outcome === 'victory' || outcome === 'annexed'
+          ? M6Types.M6_TRUCE_MONTHS_VICTORY
+          : M6Types.M6_TRUCE_MONTHS_OTHER;
         const parsed = M6Types.m6EmittedEventSchema.safeParse(
           buildWarEnded(outcome, monthIndex + delta, monthIndex),
         );
