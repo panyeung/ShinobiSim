@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest';
 
 import { formatSequenceId, deriveStableId } from '../../src/simulation/core/ids';
 import { M6_MAX_EVENTS, type M6ArchiveEvent, type M6WorldState } from '../../src/simulation/core/m6Types';
-import { createM6ContentRegistry } from '../../src/simulation/core/m6Content';
+import { createM6ContentRegistry, M6_CONTENT_RULES } from '../../src/simulation/core/m6Content';
 import { createM6World } from '../../src/simulation/core/m6WorldCreation';
 import {
   M6_PROTOCOL_MONTHS,
   M6_PROTOCOL_SEEDS,
   M6_SCENARIO_EVIDENCE_KIND,
   M6_SCENARIO_NAMES,
+  M6_NPC_WAR_STAGED_CAPITAL_STOCK,
   M6_WAR_END_OUTCOMES,
   buildWarMonthEntries,
   buildProtocolStamp,
@@ -27,6 +28,8 @@ import {
   extractScenarioSignals,
   reconcileWarMonthEntry,
   reconcileWarPopulation,
+  stageM6State,
+  stageNpcWarState,
   traceKnowledgeInventions,
   validateScenarioReport,
   warSupplyCost,
@@ -793,6 +796,50 @@ describe('M6 report structure: natural/staged labels, seed freeze and failure ho
     expect(markdown).toContain('# M6 scenario report — emergence');
     expect(markdown).toContain('Protocol compliant: `false`');
   }, 60_000);
+});
+
+describe('M6 staged NPC war state construction (S-B npc_declares)', () => {
+  it('property: every generated seed yields a schema-valid staged state whose capitals satisfy the declaration stock gate and provocation threshold', () => {
+    const registry = createM6ContentRegistry();
+    const declaration = M6_CONTENT_RULES.war.declaration;
+    fc.assert(fc.property(fc.string({ minLength: 1, maxLength: 40 }), (seed) => {
+      const base = createM6World({ seed, registry });
+      const staged = stageNpcWarState(base, seed);
+      expect(staged.civics.nations.length).toBe(2);
+      for (const nation of staged.civics.nations) {
+        expect(nation.legitimacyBP).toBeLessThan(declaration.provocationLegitimacyBelowBP);
+        const capitalAccounts = staged.economy.accounts.filter((account) =>
+          account.kind === 'settlement' && account.settlementId === nation.capitalSettlementId);
+        for (const resourceId of [FOOD, MATERIALS]) {
+          const account = capitalAccounts.find((candidate) => candidate.resourceId === resourceId);
+          expect(account).toBeDefined();
+          expect(account!.balance).toBe(M6_NPC_WAR_STAGED_CAPITAL_STOCK);
+          expect(staged.economy.ledgerCheckpoint.balancesByAccountId[account!.accountId]).toBe(M6_NPC_WAR_STAGED_CAPITAL_STOCK);
+        }
+        const food = capitalAccounts.find((candidate) => candidate.resourceId === FOOD)!.balance;
+        const materials = capitalAccounts.find((candidate) => candidate.resourceId === MATERIALS)!.balance;
+        expect(food).toBeGreaterThanOrEqual(declaration.capitalMinFood);
+        expect(materials).toBeGreaterThanOrEqual(declaration.capitalMinMaterials);
+      }
+      // The staged stock must be enough to survive the declaration window: the
+      // fresh world drains S1 materials to 0 by month 6 and S4 food below 16 by
+      // month 8, so a staging below the window drain would silently stop draws.
+      expect(M6_NPC_WAR_STAGED_CAPITAL_STOCK).toBeGreaterThanOrEqual(
+        declaration.capitalMinMaterials * M6_PROTOCOL_MONTHS.warMaxAfterDeclaration,
+      );
+    }), { numRuns: 5 });
+  }, 60_000);
+
+  it('rejects an unmirrored stock top-up (checkpoint reconciliation) and a fresh world misses the provocation floor', () => {
+    const registry = createM6ContentRegistry();
+    const base = createM6World({ seed: 'm6-war-2', registry });
+    expect(() => stageM6State(base, (draft) => {
+      const account = draft.economy.accounts.find((candidate) => candidate.kind === 'settlement' && candidate.resourceId === MATERIALS);
+      if (account === undefined) throw new Error('no settlement materials account');
+      account.balance += 100;
+    }, 'unmirrored-stock')).toThrow(/does not reconcile with checkpoint and ledger/);
+    expect(base.civics.nations.some((nation) => nation.legitimacyBP >= M6_CONTENT_RULES.war.declaration.provocationLegitimacyBelowBP)).toBe(true);
+  });
 });
 
 describe('M6 scenario signal extraction', () => {

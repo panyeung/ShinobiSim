@@ -27,10 +27,10 @@
 - nation change timeline: none
 
 ### m6-found-1 (staged) — **completed**
-- months: 18/24; hash: `sha256:f287edfda32c97bb04e8bff23289aa3616c86591ae89e89ead1542803c800220`
-- tick ms p50/p95/p99: 1399.6 / 2019.7 / 2019.7 (samples=18)
+- months: 19/24; hash: `sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8`
+- tick ms p50/p95/p99: 1709.7 / 2205.8 / 2205.8 (samples=19)
 - currency 144; pop 6000 + casualties 0; settlements 7; offices 7
 - first institution month: 2; first emergence institution month: 2
-- institutions any/emergence: 7/7; villages player/NPC: 0/1; wars declared/shortages: 0/0
-- knowledge invented: 05:research@7, 06:research@10, 07:research@12, 08:research@14, 09:research@15; lost: none
-- nation change timeline: 18:settlement_nation_changed:founding:shinobi-m6:settlement-v1+nation_000002
+- institutions any/emergence: 8/8; villages player/NPC: 0/1; wars declared/shortages: 0/0
+- knowledge invented: 05:research@7, 06:research@10, 07:research@12, 08:research@14, 09:research@15, 11:research@19; lost: none
+- nation change timeline: 19:settlement_nation_changed:founding:shinobi-m6:settlement-v1+nation_000001
