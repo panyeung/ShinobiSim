@@ -36,6 +36,7 @@ import {
 } from './institutions';
 import {
   advanceResearchMonth,
+  cancelInactiveResearchProjects,
   detachInactiveArchiveLinks,
   resolveKnowledgeMonthly,
   startResearch,
@@ -646,6 +647,18 @@ export function runM6CivicsMonthly(input: CivicsMonthlyInput): M6CivicsMonthlyRe
     institutions: civics.institutions,
     blueprints: knowledgeBlueprintContent(),
   });
+  const cancelledResearch = cancelInactiveResearchProjects({
+    research: civics.research,
+    institutions: civics.institutions,
+    blueprints: knowledgeBlueprintContent(),
+  });
+  civics.research = cancelledResearch.research.map((project) => ({ ...project }));
+  for (const cancelled of cancelledResearch.cancelled) {
+    events.push(knowledgeEvent({
+      type: 'research_cancelled',
+      payload: { projectId: cancelled.projectId, reason: cancelled.reason },
+    }));
+  }
 
   const instEmergence = resolveInstitutionEmergence({
     monthIndex,

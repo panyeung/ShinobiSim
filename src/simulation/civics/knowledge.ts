@@ -518,6 +518,38 @@ export function detachInactiveArchiveLinks(input: {
 }
 
 /**
+ * Cancels research projects whose host is no longer a valid host (missing
+ * institution, non-active status or non-academy blueprint), mirroring the
+ * active-academy host rule used by research advance and the M6-2 stage. Pure
+ * and idempotent: input is not mutated, retained projects keep input order and
+ * fields, and cancelled entries are sorted by `projectId`.
+ */
+export function cancelInactiveResearchProjects(input: {
+  readonly research: readonly CivicsResearch[];
+  readonly institutions: readonly CivicsInstitution[];
+  readonly blueprints: readonly CivicsKnowledgeBlueprintContent[];
+}): { research: CivicsResearch[]; cancelled: { projectId: string; reason: 'institution_dissolved' }[] } {
+  const blueprintById = new Map<string, CivicsKnowledgeBlueprintContent>();
+  for (const blueprint of input.blueprints) blueprintById.set(blueprint.blueprintId, blueprint);
+  const institutionById = new Map<string, CivicsInstitution>();
+  for (const institution of input.institutions) institutionById.set(institution.institutionId, institution);
+  const research: CivicsResearch[] = [];
+  const cancelled: { projectId: string; reason: 'institution_dissolved' }[] = [];
+  for (const project of input.research) {
+    const institution = institutionById.get(project.institutionId);
+    if (institution !== undefined
+      && institution.status === 'active'
+      && academyBlueprint(institution, blueprintById) !== undefined) {
+      research.push({ ...project });
+      continue;
+    }
+    cancelled.push({ projectId: project.projectId, reason: 'institution_dissolved' });
+  }
+  cancelled.sort((left, right) => compareStableIds(left.projectId, right.projectId));
+  return { research, cancelled };
+}
+
+/**
  * M6-2 knowledge stage. Phase order (design §5):
  * 1. normalize/clean carriers (dead or missing characters are removed);
  * 2. cancel invalid research (dissolved host, known target, stalled >= 3,
