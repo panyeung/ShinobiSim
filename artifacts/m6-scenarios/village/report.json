@@ -1,0 +1,811 @@
+{
+  "schemaVersion": "m6-scenario-report@1",
+  "id": "M6-T-22",
+  "gateId": "M6-AC-04",
+  "scenario": "village",
+  "evidenceKind": "mixed",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m6-campaign-1",
+      "m6-found-1"
+    ],
+    "expectedSeeds": [
+      "m6-campaign-1",
+      "m6-found-1"
+    ],
+    "seedsFrozen": true,
+    "months": 24,
+    "expectedMonths": 24,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M6-AC-04",
+    "status": "passed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": true,
+        "detail": "2/2 seeds completed cleanly"
+      },
+      {
+        "id": "player-village-command-path",
+        "ok": true,
+        "detail": "1 player village foundings"
+      },
+      {
+        "id": "npc-staged-village-path",
+        "ok": true,
+        "detail": "1 NPC village foundings"
+      },
+      {
+        "id": "governor-is-not-office-holder",
+        "ok": true,
+        "detail": "2/2 governors held no office before founding"
+      },
+      {
+        "id": "seven-settlements-and-seven-offices",
+        "ok": true,
+        "detail": "m6-campaign-1:7/7, m6-found-1:7/7"
+      },
+      {
+        "id": "currency-and-population-conserved",
+        "ok": true,
+        "detail": "m6-campaign-1:currency=144:pop=6000, m6-found-1:currency=144:pop=6000"
+      }
+    ]
+  },
+  "uiPathCoveredByCli": false,
+  "uiPathDisclosure": "The CLI scenario covers the player travel (start_free_travel) + found_village command path and the staged NPC fixture; the UI create-world/found-village path is covered by smoke:m6 (C14) and reviewer real-browser QA (C16), not by this tool.",
+  "invariantProblems": [],
+  "components": {
+    "player": {
+      "evidenceKind": "natural",
+      "protocol": {
+        "seeds": [
+          "m6-campaign-1"
+        ],
+        "expectedSeeds": [
+          "m6-campaign-1"
+        ],
+        "seedsFrozen": true,
+        "months": 24,
+        "expectedMonths": 24,
+        "monthsMatchProtocol": true,
+        "protocolCompliant": true
+      },
+      "seeds": [
+        {
+          "seed": "m6-campaign-1",
+          "evidenceKind": "natural",
+          "monthsRequested": 24,
+          "monthsCompleted": 2,
+          "earlyStop": true,
+          "status": "completed",
+          "failure": null,
+          "rejection": null,
+          "worldId": "world_9209f7956ffe",
+          "finalStateHash": "sha256:6ea4bdf95ae35c7ee5e55da3114a75dd76029a845800476031dee3cce09220ba",
+          "tickDurationsMs": [],
+          "tickLatencyMs": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "invariantProblems": [],
+          "maxEventsPerMonth": 2,
+          "maxLedgerEntriesPerMonth": 30,
+          "signals": {
+            "eventCounts": {
+              "free_travel_started": 1,
+              "village_founded": 1
+            },
+            "institutionFoundedAny": 0,
+            "institutionFoundedEmergence": 0,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": null,
+            "firstEmergenceInstitutionMonth": null,
+            "npcVillageFoundings": 0,
+            "playerVillageFoundings": 1,
+            "npcVillageFoundingMonths": [],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 0,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 0,
+            "knowledgeInvented": [],
+            "knowledgeLost": [],
+            "knowledgeTransmitted": 0,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 72,
+            "characterRecords": 72,
+            "settlements": 7,
+            "offices": 7,
+            "nations": 2,
+            "institutions": 1,
+            "villages": 1,
+            "knowledgeKnown": 4,
+            "knowledgeLost": 0,
+            "research": 0,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "fresh M6 world (natural protocol seed m6-campaign-1), player command path",
+            "player travelled via start_free_travel command to shinobi-m1:location-river-crossing in 2 month(s)",
+            "player found_village applied (trigger=player) and the run stopped after the founding month (protocol <=24 months)"
+          ],
+          "setupEventCount": 2,
+          "runtimeMs": 1388,
+          "findings": [
+            {
+              "seed": "m6-campaign-1",
+              "evidenceKind": "natural",
+              "trigger": "player",
+              "settlementId": "shinobi-m6:settlement-v1",
+              "parentSettlementId": "shinobi-m3:settlement-s1",
+              "provinceId": "shinobi-m1:location-river-crossing",
+              "governorCharacterId": "character_1774428ae4cb",
+              "governorHeldOfficeBefore": false,
+              "settlementsAfter": 7,
+              "officesAfter": 7,
+              "villagesAfter": 1,
+              "currencyAfter": 144,
+              "totalPopulationAfter": 6000,
+              "monthIndex": 2
+            }
+          ],
+          "summary": {
+            "seed": "m6-campaign-1",
+            "evidenceKind": "natural",
+            "status": "completed",
+            "invariantProblems": [],
+            "findings": [
+              {
+                "seed": "m6-campaign-1",
+                "evidenceKind": "natural",
+                "trigger": "player",
+                "settlementId": "shinobi-m6:settlement-v1",
+                "parentSettlementId": "shinobi-m3:settlement-s1",
+                "provinceId": "shinobi-m1:location-river-crossing",
+                "governorCharacterId": "character_1774428ae4cb",
+                "governorHeldOfficeBefore": false,
+                "settlementsAfter": 7,
+                "officesAfter": 7,
+                "villagesAfter": 1,
+                "currencyAfter": 144,
+                "totalPopulationAfter": 6000,
+                "monthIndex": 2
+              }
+            ],
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "settlements": 7,
+            "offices": 7
+          }
+        }
+      ]
+    },
+    "npc": {
+      "evidenceKind": "staged",
+      "protocol": {
+        "seeds": [
+          "m6-found-1"
+        ],
+        "expectedSeeds": [
+          "m6-found-1"
+        ],
+        "seedsFrozen": true,
+        "months": 24,
+        "expectedMonths": 24,
+        "monthsMatchProtocol": true,
+        "protocolCompliant": true
+      },
+      "seeds": [
+        {
+          "seed": "m6-found-1",
+          "evidenceKind": "staged",
+          "monthsRequested": 24,
+          "monthsCompleted": 19,
+          "earlyStop": true,
+          "status": "completed",
+          "failure": null,
+          "rejection": null,
+          "worldId": "world_0c8859212bb4",
+          "finalStateHash": "sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8",
+          "tickDurationsMs": [
+            242.01116700004786,
+            456.3304159999825,
+            677.2257910002954,
+            955.2360000000335,
+            1184.7078329999931,
+            1478.3928340002894,
+            1690.0710830003954,
+            2024.0711250002496,
+            2185.6434160000645,
+            2477.421666999813,
+            2749.4318329999223,
+            2915.985667000059,
+            4057.880334000103,
+            4669.27729200013,
+            2864.90133399982,
+            2808.923833000008,
+            2821.862124999985,
+            2780.4284999999218,
+            2770.817500000354
+          ],
+          "tickLatencyMs": {
+            "count": 19,
+            "min": 242.01116700004786,
+            "p50": 2477.421666999813,
+            "p95": 4669.27729200013,
+            "p99": 4669.27729200013,
+            "max": 4669.27729200013
+          },
+          "invariantProblems": [],
+          "maxEventsPerMonth": 208,
+          "maxLedgerEntriesPerMonth": 36,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 636,
+              "activity_started": 707,
+              "contract_accepted": 1,
+              "contract_completed": 1,
+              "contract_settled": 1,
+              "goal_cycle_completed": 223,
+              "goal_selected": 706,
+              "institution_founded": 8,
+              "institution_role_changed": 12,
+              "knowledge_invented": 6,
+              "knowledge_transmitted": 7,
+              "month_advanced": 19,
+              "research_started": 8,
+              "settlement_month_settled": 114,
+              "settlement_nation_changed": 1,
+              "skill_progressed": 635,
+              "travel_edge_arrived": 3,
+              "village_founded": 1
+            },
+            "institutionFoundedAny": 8,
+            "institutionFoundedEmergence": 8,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 2,
+            "firstEmergenceInstitutionMonth": 2,
+            "npcVillageFoundings": 1,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [
+              19
+            ],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 8,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 8,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 7,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "research",
+                "inventorId": "character_0a1893e891f5",
+                "projectId": "project_000001"
+              },
+              {
+                "monthIndex": 10,
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "inventorId": "character_0a1893e891f5",
+                "projectId": "project_000002"
+              },
+              {
+                "monthIndex": 12,
+                "knowledgeId": "shinobi-m6:knowledge-07",
+                "origin": "research",
+                "inventorId": "character_0a1893e891f5",
+                "projectId": "project_000003"
+              },
+              {
+                "monthIndex": 14,
+                "knowledgeId": "shinobi-m6:knowledge-08",
+                "origin": "research",
+                "inventorId": "character_55f80545461a",
+                "projectId": "project_000004"
+              },
+              {
+                "monthIndex": 15,
+                "knowledgeId": "shinobi-m6:knowledge-09",
+                "origin": "research",
+                "inventorId": "character_0a1893e891f5",
+                "projectId": "project_000005"
+              },
+              {
+                "monthIndex": 19,
+                "knowledgeId": "shinobi-m6:knowledge-11",
+                "origin": "research",
+                "inventorId": "character_55f80545461a",
+                "projectId": "project_000006"
+              }
+            ],
+            "knowledgeLost": [],
+            "knowledgeTransmitted": 7,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [
+              {
+                "monthIndex": 19,
+                "type": "settlement_nation_changed",
+                "reason": "founding",
+                "reasonValid": true,
+                "triggerIds": [
+                  "shinobi-m6:settlement-v1",
+                  "nation_000001"
+                ],
+                "participantCount": 2,
+                "causalRefCount": 0,
+                "traceable": true
+              }
+            ],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 72,
+            "characterRecords": 72,
+            "settlements": 7,
+            "offices": 7,
+            "nations": 2,
+            "institutions": 8,
+            "villages": 1,
+            "knowledgeKnown": 10,
+            "knowledgeLost": 0,
+            "research": 2,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "staged scenario (protocol NPC fixture seed m6-found-1): fresh world already satisfies every NPC founding demand gate for 5 of 6 frozen settlements (population 1000, currency >=23, food >=30, adjacent free province, eligible governor); no state mutation was required and the run stops on the first village_founded month (<=24 months)"
+          ],
+          "setupEventCount": 0,
+          "runtimeMs": 62503,
+          "findings": [
+            {
+              "seed": "m6-found-1",
+              "evidenceKind": "staged",
+              "trigger": "emergence",
+              "settlementId": "shinobi-m6:settlement-v1",
+              "parentSettlementId": "shinobi-m3:settlement-s1",
+              "provinceId": "shinobi-m1:location-river-crossing",
+              "governorCharacterId": "character_0a1893e891f5",
+              "governorHeldOfficeBefore": false,
+              "settlementsAfter": 7,
+              "officesAfter": 7,
+              "villagesAfter": 1,
+              "currencyAfter": 144,
+              "totalPopulationAfter": 6000,
+              "monthIndex": 19
+            }
+          ],
+          "summary": {
+            "seed": "m6-found-1",
+            "evidenceKind": "staged",
+            "status": "completed",
+            "invariantProblems": [],
+            "findings": [
+              {
+                "seed": "m6-found-1",
+                "evidenceKind": "staged",
+                "trigger": "emergence",
+                "settlementId": "shinobi-m6:settlement-v1",
+                "parentSettlementId": "shinobi-m3:settlement-s1",
+                "provinceId": "shinobi-m1:location-river-crossing",
+                "governorCharacterId": "character_0a1893e891f5",
+                "governorHeldOfficeBefore": false,
+                "settlementsAfter": 7,
+                "officesAfter": 7,
+                "villagesAfter": 1,
+                "currencyAfter": 144,
+                "totalPopulationAfter": 6000,
+                "monthIndex": 19
+              }
+            ],
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "settlements": 7,
+            "offices": 7
+          }
+        }
+      ]
+    }
+  },
+  "seeds": [
+    {
+      "seed": "m6-campaign-1",
+      "evidenceKind": "natural",
+      "monthsRequested": 24,
+      "monthsCompleted": 2,
+      "earlyStop": true,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_9209f7956ffe",
+      "finalStateHash": "sha256:6ea4bdf95ae35c7ee5e55da3114a75dd76029a845800476031dee3cce09220ba",
+      "tickDurationsMs": [],
+      "tickLatencyMs": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 2,
+      "maxLedgerEntriesPerMonth": 30,
+      "signals": {
+        "eventCounts": {
+          "free_travel_started": 1,
+          "village_founded": 1
+        },
+        "institutionFoundedAny": 0,
+        "institutionFoundedEmergence": 0,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": null,
+        "firstEmergenceInstitutionMonth": null,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 1,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 0,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 0,
+        "knowledgeInvented": [],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 7,
+        "offices": 7,
+        "nations": 2,
+        "institutions": 1,
+        "villages": 1,
+        "knowledgeKnown": 4,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world (natural protocol seed m6-campaign-1), player command path",
+        "player travelled via start_free_travel command to shinobi-m1:location-river-crossing in 2 month(s)",
+        "player found_village applied (trigger=player) and the run stopped after the founding month (protocol <=24 months)"
+      ],
+      "setupEventCount": 2,
+      "runtimeMs": 1388,
+      "findings": [
+        {
+          "seed": "m6-campaign-1",
+          "evidenceKind": "natural",
+          "trigger": "player",
+          "settlementId": "shinobi-m6:settlement-v1",
+          "parentSettlementId": "shinobi-m3:settlement-s1",
+          "provinceId": "shinobi-m1:location-river-crossing",
+          "governorCharacterId": "character_1774428ae4cb",
+          "governorHeldOfficeBefore": false,
+          "settlementsAfter": 7,
+          "officesAfter": 7,
+          "villagesAfter": 1,
+          "currencyAfter": 144,
+          "totalPopulationAfter": 6000,
+          "monthIndex": 2
+        }
+      ],
+      "summary": {
+        "seed": "m6-campaign-1",
+        "evidenceKind": "natural",
+        "status": "completed",
+        "invariantProblems": [],
+        "findings": [
+          {
+            "seed": "m6-campaign-1",
+            "evidenceKind": "natural",
+            "trigger": "player",
+            "settlementId": "shinobi-m6:settlement-v1",
+            "parentSettlementId": "shinobi-m3:settlement-s1",
+            "provinceId": "shinobi-m1:location-river-crossing",
+            "governorCharacterId": "character_1774428ae4cb",
+            "governorHeldOfficeBefore": false,
+            "settlementsAfter": 7,
+            "officesAfter": 7,
+            "villagesAfter": 1,
+            "currencyAfter": 144,
+            "totalPopulationAfter": 6000,
+            "monthIndex": 2
+          }
+        ],
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "settlements": 7,
+        "offices": 7
+      }
+    },
+    {
+      "seed": "m6-found-1",
+      "evidenceKind": "staged",
+      "monthsRequested": 24,
+      "monthsCompleted": 19,
+      "earlyStop": true,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_0c8859212bb4",
+      "finalStateHash": "sha256:a55d04c92a188c5d43bd2391f4268c0ce464aa1830e75c48392d8d2b72b13ee8",
+      "tickDurationsMs": [
+        242.01116700004786,
+        456.3304159999825,
+        677.2257910002954,
+        955.2360000000335,
+        1184.7078329999931,
+        1478.3928340002894,
+        1690.0710830003954,
+        2024.0711250002496,
+        2185.6434160000645,
+        2477.421666999813,
+        2749.4318329999223,
+        2915.985667000059,
+        4057.880334000103,
+        4669.27729200013,
+        2864.90133399982,
+        2808.923833000008,
+        2821.862124999985,
+        2780.4284999999218,
+        2770.817500000354
+      ],
+      "tickLatencyMs": {
+        "count": 19,
+        "min": 242.01116700004786,
+        "p50": 2477.421666999813,
+        "p95": 4669.27729200013,
+        "p99": 4669.27729200013,
+        "max": 4669.27729200013
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 208,
+      "maxLedgerEntriesPerMonth": 36,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 636,
+          "activity_started": 707,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 223,
+          "goal_selected": 706,
+          "institution_founded": 8,
+          "institution_role_changed": 12,
+          "knowledge_invented": 6,
+          "knowledge_transmitted": 7,
+          "month_advanced": 19,
+          "research_started": 8,
+          "settlement_month_settled": 114,
+          "settlement_nation_changed": 1,
+          "skill_progressed": 635,
+          "travel_edge_arrived": 3,
+          "village_founded": 1
+        },
+        "institutionFoundedAny": 8,
+        "institutionFoundedEmergence": 8,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 2,
+        "firstEmergenceInstitutionMonth": 2,
+        "npcVillageFoundings": 1,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          19
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 8,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 8,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 7,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_0a1893e891f5",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 10,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_0a1893e891f5",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 12,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_0a1893e891f5",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 14,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_55f80545461a",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 15,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_0a1893e891f5",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 19,
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "inventorId": "character_55f80545461a",
+            "projectId": "project_000006"
+          }
+        ],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 7,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 19,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 7,
+        "offices": 7,
+        "nations": 2,
+        "institutions": 8,
+        "villages": 1,
+        "knowledgeKnown": 10,
+        "knowledgeLost": 0,
+        "research": 2,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "staged scenario (protocol NPC fixture seed m6-found-1): fresh world already satisfies every NPC founding demand gate for 5 of 6 frozen settlements (population 1000, currency >=23, food >=30, adjacent free province, eligible governor); no state mutation was required and the run stops on the first village_founded month (<=24 months)"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 62503,
+      "findings": [
+        {
+          "seed": "m6-found-1",
+          "evidenceKind": "staged",
+          "trigger": "emergence",
+          "settlementId": "shinobi-m6:settlement-v1",
+          "parentSettlementId": "shinobi-m3:settlement-s1",
+          "provinceId": "shinobi-m1:location-river-crossing",
+          "governorCharacterId": "character_0a1893e891f5",
+          "governorHeldOfficeBefore": false,
+          "settlementsAfter": 7,
+          "officesAfter": 7,
+          "villagesAfter": 1,
+          "currencyAfter": 144,
+          "totalPopulationAfter": 6000,
+          "monthIndex": 19
+        }
+      ],
+      "summary": {
+        "seed": "m6-found-1",
+        "evidenceKind": "staged",
+        "status": "completed",
+        "invariantProblems": [],
+        "findings": [
+          {
+            "seed": "m6-found-1",
+            "evidenceKind": "staged",
+            "trigger": "emergence",
+            "settlementId": "shinobi-m6:settlement-v1",
+            "parentSettlementId": "shinobi-m3:settlement-s1",
+            "provinceId": "shinobi-m1:location-river-crossing",
+            "governorCharacterId": "character_0a1893e891f5",
+            "governorHeldOfficeBefore": false,
+            "settlementsAfter": 7,
+            "officesAfter": 7,
+            "villagesAfter": 1,
+            "currencyAfter": 144,
+            "totalPopulationAfter": 6000,
+            "monthIndex": 19
+          }
+        ],
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "settlements": 7,
+        "offices": 7
+      }
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m6:scenarios --",
+    "wallRuntimeMs": 3520868,
+    "measuredHead": "ac61da8400495e221daabdd017aedf4d3299e57e",
+    "measuredWorktreeClean": false,
+    "timestamp": "2026-12-18T10:05:32.212Z",
+    "engineVersion": "0.8.0",
+    "contentPack": "shinobi-m6@1.0.0",
+    "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
+    "m6EventTypes": 18,
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 382107648
+    },
+    "memory": {
+      "heapUsedBytes": 114037296,
+      "heapTotalBytes": 173850624,
+      "rssBytes": 242696192,
+      "externalBytes": 5168756,
+      "arrayBuffersBytes": 2493964
+    },
+    "reportBytes": 255071,
+    "warExhaustionMonths": 24
+  }
+}

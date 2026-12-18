@@ -1,0 +1,1257 @@
+{
+  "schemaVersion": "m6-scenario-report@1",
+  "id": "M6-T-19",
+  "gateId": "M6-AC-01",
+  "scenario": "emergence",
+  "evidenceKind": "natural",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m6-campaign-1",
+      "m6-campaign-2",
+      "m6-campaign-3"
+    ],
+    "expectedSeeds": [
+      "m6-campaign-1",
+      "m6-campaign-2",
+      "m6-campaign-3"
+    ],
+    "seedsFrozen": true,
+    "months": 120,
+    "expectedMonths": 120,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M6-AC-01",
+    "status": "passed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": true,
+        "detail": "3/3 seeds completed cleanly"
+      },
+      {
+        "id": "at-least-two-seeds-with-nation-change",
+        "ok": true,
+        "detail": "3 seeds show a political change (need >=2)"
+      },
+      {
+        "id": "nation-change-reasons-in-closed-enum",
+        "ok": true,
+        "detail": "9/9 changes have an enum reason"
+      },
+      {
+        "id": "nation-change-traceable-triggers",
+        "ok": true,
+        "detail": "9/9 changes are traceable"
+      },
+      {
+        "id": "all-seeds-show-emergence-institution",
+        "ok": true,
+        "detail": "3/3 seeds founded an institution by emergence"
+      },
+      {
+        "id": "canonical-hashes-distinct",
+        "ok": true,
+        "detail": "3/3 distinct canonical hashes"
+      }
+    ]
+  },
+  "invariantProblems": [],
+  "distribution": {
+    "npcVillageTargetMet": true,
+    "seedsWithNpcVillage": 3,
+    "seedsWithNationChange": 3,
+    "seedsWithEmergenceInstitution": 3,
+    "distinctHashes": 3,
+    "firstInstitutionMonths": [
+      {
+        "seed": "m6-campaign-1",
+        "month": 2
+      },
+      {
+        "seed": "m6-campaign-2",
+        "month": 5
+      },
+      {
+        "seed": "m6-campaign-3",
+        "month": 1
+      }
+    ],
+    "firstEmergenceInstitutionMonths": [
+      {
+        "seed": "m6-campaign-1",
+        "month": 2
+      },
+      {
+        "seed": "m6-campaign-2",
+        "month": 5
+      },
+      {
+        "seed": "m6-campaign-3",
+        "month": 1
+      }
+    ],
+    "nationChangeCounts": [
+      {
+        "seed": "m6-campaign-1",
+        "count": 4
+      },
+      {
+        "seed": "m6-campaign-2",
+        "count": 2
+      },
+      {
+        "seed": "m6-campaign-3",
+        "count": 3
+      }
+    ],
+    "npcVillageFoundings": [
+      {
+        "seed": "m6-campaign-1",
+        "count": 4
+      },
+      {
+        "seed": "m6-campaign-2",
+        "count": 2
+      },
+      {
+        "seed": "m6-campaign-3",
+        "count": 3
+      }
+    ],
+    "warDeclared": [
+      {
+        "seed": "m6-campaign-1",
+        "count": 0
+      },
+      {
+        "seed": "m6-campaign-2",
+        "count": 0
+      },
+      {
+        "seed": "m6-campaign-3",
+        "count": 0
+      }
+    ],
+    "warSupplyShortages": [
+      {
+        "seed": "m6-campaign-1",
+        "count": 0
+      },
+      {
+        "seed": "m6-campaign-2",
+        "count": 0
+      },
+      {
+        "seed": "m6-campaign-3",
+        "count": 0
+      }
+    ]
+  },
+  "nationChangeTimeline": [
+    {
+      "seed": "m6-campaign-1",
+      "monthIndex": 4,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v1",
+        "nation_000002"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-1",
+      "monthIndex": 8,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v2",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-1",
+      "monthIndex": 35,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v3",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-1",
+      "monthIndex": 106,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v4",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-2",
+      "monthIndex": 27,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v1",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-2",
+      "monthIndex": 57,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v2",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-3",
+      "monthIndex": 1,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v1",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-3",
+      "monthIndex": 16,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v2",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    },
+    {
+      "seed": "m6-campaign-3",
+      "monthIndex": 57,
+      "type": "settlement_nation_changed",
+      "reason": "founding",
+      "reasonValid": true,
+      "triggerIds": [
+        "shinobi-m6:settlement-v3",
+        "nation_000001"
+      ],
+      "participantCount": 2,
+      "causalRefCount": 0,
+      "traceable": true
+    }
+  ],
+  "seeds": [
+    {
+      "seed": "m6-campaign-1",
+      "evidenceKind": "natural",
+      "monthsRequested": 120,
+      "monthsCompleted": 120,
+      "earlyStop": false,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_9209f7956ffe",
+      "finalStateHash": "sha256:25ca7b619191d66f51ef2bb25008e0386f562a04217e5c8322b59a0401220375",
+      "tickDurationsMs": [
+        297.86945799999995,
+        491.53808300000014,
+        687.3252500000001,
+        958.3401250000002,
+        1183.5438749999998,
+        1427.4701670000004,
+        1636.9787500000002,
+        1889.2605839999997,
+        2134.7533750000002,
+        2346.8773330000004,
+        2595.629249999998,
+        2842.1671669999996,
+        2959.5292500000032,
+        2962.864416000004,
+        2972.4126250000045,
+        3031.493083000001,
+        2987.3096250000017,
+        2999.0673749999987,
+        3008.652415999997,
+        2964.662583999998,
+        2990.4339580000014,
+        3010.007375000001,
+        2968.0740829999995,
+        3054.3672090000036,
+        3018.1835830000055,
+        2981.5792079999956,
+        3001.4171249999927,
+        3029.5102909999987,
+        2986.996834000005,
+        2844.7229160000134,
+        2570.014624999996,
+        2552.7922499999986,
+        2560.733666999993,
+        2852.295708999998,
+        2975.7020829999965,
+        2997.8232080000016,
+        2698.1876660000125,
+        2559.643666000018,
+        2584.4872909999976,
+        2564.0230000000156,
+        2545.5078750000102,
+        2574.642125000013,
+        2572.098874999996,
+        2608.968124999985,
+        2625.6093330000003,
+        2601.6414159999986,
+        2605.089290999982,
+        2691.0002499999828,
+        2871.4838750000054,
+        2611.3470420000085,
+        2601.3821670000034,
+        2608.300542000012,
+        2581.064374999987,
+        2679.1749999999884,
+        2611.19883400001,
+        2572.478374999977,
+        2551.2767919999897,
+        2616.141292000015,
+        2577.8919999999925,
+        2996.0764159999962,
+        2988.569832999987,
+        3072.9432910000032,
+        3044.325125000003,
+        2981.9209580000024,
+        2650.093958000012,
+        2598.140167000005,
+        2578.3294999999925,
+        2601.1564589999907,
+        2592.135249999992,
+        2601.469000000041,
+        2575.938458999968,
+        2589.0770839999896,
+        2612.7363749999786,
+        2225.653166999982,
+        2174.1720420000493,
+        2167.7631669999682,
+        2397.4496250000084,
+        2564.635500000033,
+        2583.6336669999873,
+        2611.999332999985,
+        2574.1477919999743,
+        2628.4551659999997,
+        2639.6594160000095,
+        2610.1561670000083,
+        2562.7628339999937,
+        2564.7180420000223,
+        2557.580874999985,
+        2575.624332999985,
+        2600.059249999991,
+        2569.7684160000063,
+        2607.3637089999975,
+        2589.404042000009,
+        2565.668458,
+        2569.4857910000137,
+        2556.7212500000023,
+        2661.451666000008,
+        2574.657750000013,
+        2221.2666249999893,
+        2233.954334000009,
+        2212.732250000001,
+        2237.4216250000172,
+        2186.043249999988,
+        2178.6957909999765,
+        2185.581208000018,
+        2179.503874999995,
+        2188.0780410000007,
+        2179.4763340000063,
+        2183.4937909999862,
+        2496.136083999998,
+        2622.0932080000057,
+        2197.988916000002,
+        2193.598333000031,
+        2263.837750000006,
+        2645.9782910000067,
+        2313.6726670000353,
+        2220.8119580000057,
+        2233.596542000014,
+        2218.6181250000373,
+        2231.57720900001,
+        2174.540708000015
+      ],
+      "tickLatencyMs": {
+        "count": 120,
+        "min": 297.86945799999995,
+        "p50": 2581.064374999987,
+        "p95": 3010.007375000001,
+        "p99": 3054.3672090000036,
+        "max": 3072.9432910000032
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 213,
+      "maxLedgerEntriesPerMonth": 58,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 4257,
+          "activity_started": 4257,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 1431,
+          "goal_selected": 4256,
+          "institution_founded": 23,
+          "institution_role_changed": 31,
+          "institution_status_changed": 8,
+          "knowledge_invented": 8,
+          "knowledge_transmitted": 72,
+          "month_advanced": 120,
+          "research_started": 8,
+          "settlement_month_settled": 1047,
+          "settlement_nation_changed": 4,
+          "skill_progressed": 4256,
+          "travel_edge_arrived": 4,
+          "village_founded": 4
+        },
+        "institutionFoundedAny": 23,
+        "institutionFoundedEmergence": 23,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 2,
+        "firstEmergenceInstitutionMonth": 2,
+        "npcVillageFoundings": 4,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          4,
+          8,
+          35,
+          106
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 8,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 8,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 10,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_149b1dabc284",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 10,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_1c5e5084a124",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 11,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_0e429238e5f0",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 11,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_75b0b9b5dba7",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 16,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_149b1dabc284",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 17,
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "inventorId": "character_1c5e5084a124",
+            "projectId": "project_000006"
+          },
+          {
+            "monthIndex": 19,
+            "knowledgeId": "shinobi-m6:knowledge-10",
+            "origin": "research",
+            "inventorId": "character_149b1dabc284",
+            "projectId": "project_000007"
+          },
+          {
+            "monthIndex": 24,
+            "knowledgeId": "shinobi-m6:knowledge-12",
+            "origin": "research",
+            "inventorId": "character_1c5e5084a124",
+            "projectId": "project_000008"
+          }
+        ],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 72,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 4,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000002"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 8,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v2",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 35,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v3",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 106,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v4",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 10,
+        "offices": 10,
+        "nations": 2,
+        "institutions": 19,
+        "villages": 4,
+        "knowledgeKnown": 12,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world (createM6World); advance only, no player commands"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 447234
+    },
+    {
+      "seed": "m6-campaign-2",
+      "evidenceKind": "natural",
+      "monthsRequested": 120,
+      "monthsCompleted": 120,
+      "earlyStop": false,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_ca3a893b5f33",
+      "finalStateHash": "sha256:60585c75d730da9821c3bd05791ce0a5b762bcfa31928fb031690d256a821fc8",
+      "tickDurationsMs": [
+        167.75216699996963,
+        321.6667080000043,
+        477.6502079999773,
+        665.799040999962,
+        832.6474589999998,
+        1001.3892499999492,
+        1165.480333000014,
+        1332.5515409999643,
+        1505.9273340000072,
+        1671.8765410000342,
+        1877.7146660000435,
+        2001.1824999999953,
+        2192.777833,
+        2800.4697499999893,
+        2433.3234999999986,
+        2185.2592080000322,
+        2155.1625420000055,
+        2151.353415999969,
+        2143.6413750000065,
+        2182.4194579999894,
+        2150.6418330000015,
+        2167.461874999979,
+        2171.893207999994,
+        2705.3830420000013,
+        2871.3037919999915,
+        2775.1743750000023,
+        2597.339624999964,
+        2940.256417000026,
+        2935.887042000075,
+        2973.6251660001,
+        2953.9609590000473,
+        2975.0659999999916,
+        2960.504208999919,
+        2978.9472499999683,
+        2982.1989590000594,
+        2993.0990000000456,
+        2962.1715829999885,
+        2966.895499999984,
+        2997.8661660000216,
+        2985.0445410000393,
+        3003.153750000056,
+        2962.3713339999085,
+        2982.9763749999693,
+        2980.7825000000885,
+        2971.6620829999447,
+        2798.0531249999767,
+        2931.3688749999274,
+        3010.4019160000607,
+        3001.722165999934,
+        3012.5537920000497,
+        2963.7190420000115,
+        2978.4894999999087,
+        2951.3163749999367,
+        2999.20550000004,
+        2960.6580420000246,
+        3066.2771659999853,
+        3093.0675000000047,
+        2975.590334000066,
+        3002.1447499999776,
+        2971.6114589999197,
+        2940.9955000000773,
+        3117.2397499999497,
+        3055.576999999932,
+        2628.0725000000093,
+        3000.9563339999877,
+        3022.5830000001006,
+        3043.998499999987,
+        2690.342958000023,
+        2692.207374999998,
+        2467.6395000000484,
+        2237.3062079999363,
+        2690.0750830000034,
+        2646.1613330000546,
+        2741.6465000000317,
+        2734.115958999959,
+        2634.4787079999223,
+        2580.1230000000214,
+        2603.2332079999615,
+        2549.6275000000605,
+        2558.236459000036,
+        2572.8862499999814,
+        2594.8809159999946,
+        2555.4136660000077,
+        2946.197374999989,
+        3033.687166000018,
+        3001.6294999999227,
+        2988.9627500000643,
+        3032.702457999927,
+        2982.147833999945,
+        2945.073250000016,
+        2968.121000000043,
+        3020.1712080000434,
+        3011.1250840000575,
+        2965.018374999985,
+        3002.2436669999734,
+        2979.386541999993,
+        2988.4756670000497,
+        2990.219999999972,
+        2979.4139999999898,
+        2934.823166999966,
+        3005.0707499999553,
+        2963.2277079999913,
+        2974.447582999943,
+        2947.184041999979,
+        2971.2201670000795,
+        2662.583832999924,
+        2671.891834000009,
+        2573.1494579999708,
+        2599.6851250000764,
+        2602.9158329999773,
+        2589.6402089999756,
+        2578.598999999929,
+        2591.352749999962,
+        2597.2571250000037,
+        2629.50008300005,
+        2935.8476670000236,
+        2616.7641669999575,
+        2556.019583999994,
+        2553.7730420000153,
+        2586.2181669999845
+      ],
+      "tickLatencyMs": {
+        "count": 120,
+        "min": 167.75216699996963,
+        "p50": 2931.3688749999274,
+        "p95": 3032.702457999927,
+        "p99": 3093.0675000000047,
+        "max": 3117.2397499999497
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 203,
+      "maxLedgerEntriesPerMonth": 46,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 4257,
+          "activity_started": 4258,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 1427,
+          "goal_selected": 4257,
+          "institution_founded": 17,
+          "institution_role_changed": 23,
+          "institution_status_changed": 4,
+          "knowledge_invented": 8,
+          "knowledge_transmitted": 72,
+          "month_advanced": 120,
+          "research_started": 8,
+          "settlement_month_settled": 876,
+          "settlement_nation_changed": 2,
+          "skill_progressed": 4256,
+          "travel_edge_arrived": 2,
+          "village_founded": 2
+        },
+        "institutionFoundedAny": 17,
+        "institutionFoundedEmergence": 17,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 5,
+        "firstEmergenceInstitutionMonth": 5,
+        "npcVillageFoundings": 2,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          27,
+          57
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 8,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 8,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 16,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_1835d2065699",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 17,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_195932ea7e19",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 17,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_260d1b5d5a57",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 19,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_1835d2065699",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 19,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_195932ea7e19",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 23,
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "inventorId": "character_260d1b5d5a57",
+            "projectId": "project_000006"
+          },
+          {
+            "monthIndex": 24,
+            "knowledgeId": "shinobi-m6:knowledge-10",
+            "origin": "research",
+            "inventorId": "character_195932ea7e19",
+            "projectId": "project_000007"
+          },
+          {
+            "monthIndex": 29,
+            "knowledgeId": "shinobi-m6:knowledge-12",
+            "origin": "research",
+            "inventorId": "character_260d1b5d5a57",
+            "projectId": "project_000008"
+          }
+        ],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 72,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 27,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 57,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v2",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 8,
+        "offices": 8,
+        "nations": 2,
+        "institutions": 15,
+        "villages": 2,
+        "knowledgeKnown": 12,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world (createM6World); advance only, no player commands"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 468348
+    },
+    {
+      "seed": "m6-campaign-3",
+      "evidenceKind": "natural",
+      "monthsRequested": 120,
+      "monthsCompleted": 120,
+      "earlyStop": false,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_e3d7a9bbf2b7",
+      "finalStateHash": "sha256:e2382ebd911d82aa624b14f3f41ffa9aaa6be4767586f79eb1944e0871124113",
+      "tickDurationsMs": [
+        206.51266699994449,
+        398.545124999946,
+        575.0130829999689,
+        809.4714590000222,
+        1040.6682920000749,
+        1232.8056660000002,
+        1423.8714169999585,
+        1663.63816699991,
+        1848.015834000078,
+        2184.1485000000102,
+        2339.6418330000015,
+        2483.128374999971,
+        2703.24195899989,
+        3024.194916999899,
+        2873.045291999937,
+        2716.733790999977,
+        2771.047915999894,
+        2765.219999999972,
+        2578.2851670000236,
+        2557.4119159999536,
+        2894.5175000000745,
+        2968.5575409999583,
+        3038.503458000021,
+        3012.841250000056,
+        3017.1160839999793,
+        2998.5421659999993,
+        2962.6387089999625,
+        2974.7690840000287,
+        2988.4148750000168,
+        3028.0330829999875,
+        2988.239624999929,
+        2997.113167000003,
+        2954.194999999949,
+        2993.0250409999862,
+        2988.194082999951,
+        2986.30329099996,
+        3001.1442080000415,
+        2761.3801669999957,
+        2883.3607079999056,
+        3037.003749999916,
+        2994.388082999969,
+        2660.4285000001546,
+        2586.5153339998797,
+        2595.511625000043,
+        2590.5963329998776,
+        2598.657207999844,
+        2581.2070420000236,
+        2609.6816669998225,
+        2637.297125000041,
+        2614.06416599988,
+        2568.6759999999776,
+        2624.70862499997,
+        2625.400375000201,
+        2943.3042089999653,
+        3053.044833000051,
+        3024.21325000003,
+        2910.9174999999814,
+        2897.6557909999974,
+        2969.088665999938,
+        3025.1336250000168,
+        3013.5530000000726,
+        3030.5083339998964,
+        2955.9207920001354,
+        2958.7315840001684,
+        3020.165124999825,
+        2984.358166999882,
+        2943.4482080000453,
+        2979.6831249999814,
+        3002.6625830000266,
+        2991.1459580000956,
+        2937.013167000143,
+        2976.397333999863,
+        2970.8000000000466,
+        2989.043583000079,
+        3017.886625000043,
+        2916.840291999979,
+        2647.0875829998404,
+        2977.0849999999627,
+        2667.2191250000615,
+        2651.121250000084,
+        2579.1037920000963,
+        2620.2984579999465,
+        2581.1873329998925,
+        2553.735875000013,
+        2545.9212499998976,
+        2597.285416000057,
+        2580.07016699994,
+        2626.9128330000676,
+        3318.063792000059,
+        2659.9933750000782,
+        2612.77037500008,
+        2617.1410420001484,
+        2619.724084000103,
+        2900.84449999989,
+        2609.1470000001136,
+        2577.8748749999795,
+        2581.0006669999566,
+        2612.2684579999186,
+        2577.5249169999734,
+        2702.9571660000365,
+        2662.122165999841,
+        4384.872750000097,
+        4344.261666000122,
+        2701.217166000046,
+        2638.39291699999,
+        2638.4079170001205,
+        2602.8738329999615,
+        2594.009874999989,
+        2553.2190410001203,
+        2611.4254580000415,
+        2615.063958000159,
+        2588.13666700013,
+        2614.552417000057,
+        2635.742125000106,
+        2596.922375000082,
+        2591.0832500001416,
+        2659.61183300009,
+        2683.421374999918,
+        2604.59620800009,
+        2600.9991250000894
+      ],
+      "tickLatencyMs": {
+        "count": 120,
+        "min": 206.51266699994449,
+        "p50": 2660.4285000001546,
+        "p95": 3030.5083339998964,
+        "p99": 4344.261666000122,
+        "max": 4384.872750000097
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 212,
+      "maxLedgerEntriesPerMonth": 52,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 4257,
+          "activity_started": 4258,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 1431,
+          "goal_selected": 4257,
+          "institution_founded": 22,
+          "institution_role_changed": 31,
+          "institution_status_changed": 8,
+          "knowledge_invented": 8,
+          "knowledge_transmitted": 72,
+          "month_advanced": 120,
+          "research_cancelled": 1,
+          "research_started": 9,
+          "settlement_month_settled": 1006,
+          "settlement_nation_changed": 3,
+          "skill_progressed": 4256,
+          "travel_edge_arrived": 2,
+          "village_founded": 3
+        },
+        "institutionFoundedAny": 22,
+        "institutionFoundedEmergence": 22,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 3,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          1,
+          16,
+          57
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 9,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 9,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 8,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_075c52d38c2e",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 9,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_1eb11b0517ac",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 10,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_2e066ff55e05",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 12,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_0cc4353d8b25",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 12,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_224c3ef108c8",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 16,
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "inventorId": "character_2e066ff55e05",
+            "projectId": "project_000008"
+          },
+          {
+            "monthIndex": 18,
+            "knowledgeId": "shinobi-m6:knowledge-10",
+            "origin": "research",
+            "inventorId": "character_075c52d38c2e",
+            "projectId": "project_000007"
+          },
+          {
+            "monthIndex": 20,
+            "knowledgeId": "shinobi-m6:knowledge-12",
+            "origin": "research",
+            "inventorId": "character_2e066ff55e05",
+            "projectId": "project_000009"
+          }
+        ],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 72,
+        "researchCancelled": 1,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 1,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 16,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v2",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 57,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v3",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 9,
+        "offices": 9,
+        "nations": 2,
+        "institutions": 18,
+        "villages": 3,
+        "knowledgeKnown": 12,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world (createM6World); advance only, no player commands"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 476489
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m6:scenarios --",
+    "wallRuntimeMs": 3520868,
+    "measuredHead": "ac61da8400495e221daabdd017aedf4d3299e57e",
+    "measuredWorktreeClean": false,
+    "timestamp": "2026-12-18T10:05:32.212Z",
+    "engineVersion": "0.8.0",
+    "contentPack": "shinobi-m6@1.0.0",
+    "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
+    "m6EventTypes": 18,
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 382107648
+    },
+    "memory": {
+      "heapUsedBytes": 114037296,
+      "heapTotalBytes": 173850624,
+      "rssBytes": 242696192,
+      "externalBytes": 5168756,
+      "arrayBuffersBytes": 2493964
+    },
+    "reportBytes": 255071,
+    "warExhaustionMonths": 24
+  }
+}

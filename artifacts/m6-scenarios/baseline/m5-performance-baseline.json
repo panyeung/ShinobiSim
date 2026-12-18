@@ -1,0 +1,287 @@
+{
+  "id": "M5-PERF-01",
+  "seeds": [
+    "m5-perf-1",
+    "m5-perf-2",
+    "m5-perf-3"
+  ],
+  "months": 12,
+  "highLoadSeed": "m5-perf-1",
+  "highLoadMonths": 6,
+  "warmupMonths": 1,
+  "fixture": {
+    "livingNamedCharacters": 72,
+    "clans": 4,
+    "initialEventCount": 81,
+    "productionCharacterTemplates": 66
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m5-perf-1",
+        "runtimeMs": 105.75245899999999,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 81
+      },
+      {
+        "seed": "m5-perf-2",
+        "runtimeMs": 62.582790999999986,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 81
+      },
+      {
+        "seed": "m5-perf-3",
+        "runtimeMs": 58.969457999999975,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 81
+      }
+    ],
+    "runtimeMs": {
+      "count": 3,
+      "min": 58.969457999999975,
+      "p50": 62.582790999999986,
+      "p90": 105.75245899999999,
+      "max": 105.75245899999999
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m5-perf-1",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 1,
+      "monthsCompleted": 13,
+      "tickDurationsMs": [
+        300.52533400000004,
+        425.7489160000001,
+        603.5449170000002,
+        745.7995839999999,
+        897.1475829999999,
+        1022.0386669999998,
+        1179.3490000000002,
+        1363.1314169999996,
+        1545.2532500000007,
+        1695.3682499999995,
+        1785.2577920000003,
+        1802.1460000000006
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 300.52533400000004,
+        "p50": 1022.0386669999998,
+        "p95": 1802.1460000000006,
+        "p99": 1802.1460000000006,
+        "max": 1802.1460000000006
+      },
+      "finalStateHash": "sha256:12c9dbafc7c579059bfffeb5ccb7895e5844fec2606e1cd3714a288ce5c107a7",
+      "livingAtEnd": 72,
+      "peakLivingCharacters": 72,
+      "characterRecords": 72,
+      "storage": {
+        "stateJsonBytes": 1139833,
+        "eventsJsonBytes": 957927,
+        "portableArchiveBytes": 2098739,
+        "portableArchiveOutcome": "exported",
+        "portableArchiveLimitBytes": 8388608,
+        "archiveEventCount": 2175,
+        "archiveFloorSequence": 1,
+        "headSequence": 2175,
+        "rollingWindowEventCount": 1850
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 13534.461792
+    },
+    {
+      "seed": "m5-perf-2",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 1,
+      "monthsCompleted": 13,
+      "tickDurationsMs": [
+        298.4368749999994,
+        437.2257499999978,
+        618.7224999999999,
+        773.5935830000017,
+        921.9732499999991,
+        1071.612709000001,
+        1234.082792000001,
+        1381.9755000000005,
+        1535.0346250000002,
+        1676.3921249999985,
+        1771.7202499999985,
+        1785.7968330000003
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 298.4368749999994,
+        "p50": 1071.612709000001,
+        "p95": 1785.7968330000003,
+        "p99": 1785.7968330000003,
+        "max": 1785.7968330000003
+      },
+      "finalStateHash": "sha256:e4e0d403fa9f6ca3b07cf5216bc5237ab2ca243828669df3e2c91183646c101b",
+      "livingAtEnd": 72,
+      "peakLivingCharacters": 72,
+      "characterRecords": 72,
+      "storage": {
+        "stateJsonBytes": 1138803,
+        "eventsJsonBytes": 956471,
+        "portableArchiveBytes": 2096253,
+        "portableArchiveOutcome": "exported",
+        "portableArchiveLimitBytes": 8388608,
+        "archiveEventCount": 2172,
+        "archiveFloorSequence": 1,
+        "headSequence": 2172,
+        "rollingWindowEventCount": 1850
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 13662.651459
+    },
+    {
+      "seed": "m5-perf-3",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 1,
+      "monthsCompleted": 13,
+      "tickDurationsMs": [
+        294.1202090000006,
+        431.17095900000277,
+        610.296792000001,
+        771.1463749999966,
+        914.755790999996,
+        1053.5619579999984,
+        1220.930250000005,
+        1374.0822909999988,
+        1534.054707999996,
+        1686.498541999994,
+        1786.2845000000016,
+        1797.1338340000002
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 294.1202090000006,
+        "p50": 1053.5619579999984,
+        "p95": 1797.1338340000002,
+        "p99": 1797.1338340000002,
+        "max": 1797.1338340000002
+      },
+      "finalStateHash": "sha256:babd90d251d8a2ef8e5723fe10b299a738c8a3ebd2ecbb46592ab9424fe12507",
+      "livingAtEnd": 72,
+      "peakLivingCharacters": 72,
+      "characterRecords": 72,
+      "storage": {
+        "stateJsonBytes": 1138169,
+        "eventsJsonBytes": 951548,
+        "portableArchiveBytes": 2090696,
+        "portableArchiveOutcome": "exported",
+        "portableArchiveLimitBytes": 8388608,
+        "archiveEventCount": 2160,
+        "archiveFloorSequence": 1,
+        "headSequence": 2160,
+        "rollingWindowEventCount": 1850
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 13629.014500000005
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 36,
+    "min": 294.1202090000006,
+    "p50": 1071.612709000001,
+    "p95": 1797.1338340000002,
+    "p99": 1802.1460000000006,
+    "max": 1802.1460000000006
+  },
+  "highLoad": {
+    "seed": "m5-perf-1",
+    "targetLivingCharacters": 128,
+    "rosterLivingCharacters": 128,
+    "birthsCreated": 56,
+    "setupMonthsAdvanced": 1,
+    "setupRuntimeMs": 11240.047625,
+    "monthsRequested": 6,
+    "monthsMeasured": 6,
+    "warmupMonths": 1,
+    "monthsCompleted": 8,
+    "tickDurationsMs": [
+      808.8176660000026,
+      1097.9049589999995,
+      1355.6742920000106,
+      1608.416041999997,
+      1774.4423750000133,
+      1823.7929580000055
+    ],
+    "tickLatencyMs": {
+      "count": 6,
+      "min": 808.8176660000026,
+      "p50": 1355.6742920000106,
+      "p95": 1823.7929580000055,
+      "p99": 1823.7929580000055,
+      "max": 1823.7929580000055
+    },
+    "finalStateHash": "sha256:0dc4b2276e170018f1f06e3bb5060c68bd1725646507b6bb0dbe6ef283ce5e33",
+    "livingAtEnd": 128,
+    "peakLivingCharacters": 128,
+    "characterRecords": 128,
+    "storage": {
+      "stateJsonBytes": 1265479,
+      "eventsJsonBytes": 1057226,
+      "portableArchiveBytes": 2323684,
+      "portableArchiveOutcome": "exported",
+      "portableArchiveLimitBytes": 8388608,
+      "archiveEventCount": 2400,
+      "archiveFloorSequence": 1,
+      "headSequence": 2400,
+      "rollingWindowEventCount": 1850
+    },
+    "archiveValidated": true,
+    "invariantFailures": [],
+    "runtimeMs": 9030.482084000003
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 33128496,
+      "heapTotalBytes": 51773440,
+      "rssBytes": 119160832,
+      "externalBytes": 4027591,
+      "arrayBuffersBytes": 1347876
+    },
+    "peak": {
+      "heapUsedBytes": 114809496,
+      "rssBytes": 273596416
+    },
+    "after": {
+      "heapUsedBytes": 98377728,
+      "heapTotalBytes": 158580736,
+      "rssBytes": 271122432,
+      "externalBytes": 5150737,
+      "arrayBuffersBytes": 2470982
+    }
+  },
+  "runtime": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 2397798400
+  },
+  "invariantFailures": [],
+  "command": "npm run baseline:m5 -- --seeds m5-perf-1,m5-perf-2,m5-perf-3 --months 12 --high-load-seed m5-perf-1 --high-load-months 6 --warmup-months 1 --output artifacts/m6-scenarios/baseline/m5-performance-baseline.json",
+  "wallRuntimeMs": 76436.64125,
+  "measuredHead": "3bc21263c92a7509eb87b914ed966302ede8343c",
+  "measuredWorktreeClean": false,
+  "timestamp": "2026-12-18T10:39:02.534Z"
+}
