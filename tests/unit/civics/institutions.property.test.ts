@@ -190,6 +190,7 @@ function makeInstitution(
 }
 
 const six = <T>(arb: fc.Arbitrary<T>): fc.Arbitrary<T[]> => fc.array(arb, { minLength: 6, maxLength: 6 });
+type Sample<A> = A extends fc.Arbitrary<infer T> ? T : never;
 
 const costArb: fc.Arbitrary<CivicsBlueprintResourceCost> = fc.record({
   food: fc.integer({ min: 0, max: 15 }),
@@ -367,8 +368,16 @@ describe('property 1: one non-dissolved institution per (settlement, blueprint)'
       }
     }), { seed: 20261217, numRuns: 60 });
 
-    const sampled = fc.sample(sequenceArb, 80);
+    const sampled = fc.sample(sequenceArb, { numRuns: 80, seed: 20261217 });
     expect(sampled.some((requests) => new Set(requests.map((request) => `${request.settlementId}|${request.blueprintId}`)).size < requests.length)).toBe(true);
+
+    // Deterministic witness: the same (settlement, blueprint) pair requested twice.
+    const duplicateRequests = [
+      { settlementId: S1, blueprintId: BLUEPRINT.granary },
+      { settlementId: S1, blueprintId: BLUEPRINT.granary },
+    ];
+    expect(new Set(duplicateRequests.map((request) => `${request.settlementId}|${request.blueprintId}`)).size)
+      .toBeLessThan(duplicateRequests.length);
   });
 });
 
@@ -427,13 +436,40 @@ describe('property 2: unpaid upkeep never partially deducts', () => {
       }
     }), { seed: 20261217, numRuns: 120 });
 
-    const sampled = fc.sample(arb, 200);
+    const sampled = fc.sample(arb, { numRuns: 200, seed: 20261217 });
     expect(sampled.some((input) => input.upkeeps.some((upkeep, index) =>
       upkeep.materials > 0
       && input.foodBalances[index]! >= upkeep.food
       && input.materialBalances[index]! < upkeep.materials))).toBe(true);
     expect(sampled.some((input) => input.upkeeps.some((upkeep, index) =>
       input.foodBalances[index]! >= upkeep.food && input.materialBalances[index]! >= upkeep.materials))).toBe(true);
+
+    // Deterministic witnesses: food is affordable while materials are short, and a payable upkeep.
+    const foodOkMaterialsShort: Sample<typeof arb> = {
+      upkeeps: [
+        { food: 0, materials: 5 },
+        { food: 0, materials: 0 },
+        { food: 0, materials: 0 },
+        { food: 0, materials: 0 },
+        { food: 0, materials: 0 },
+        { food: 0, materials: 0 },
+      ],
+      foodBalances: [0, 0, 0, 0, 0, 0],
+      materialBalances: [0, 0, 0, 0, 0, 0],
+      unpaidBefore: [0, 0, 0, 0, 0, 0],
+    };
+    expect(foodOkMaterialsShort.upkeeps.some((upkeep, index) =>
+      upkeep.materials > 0
+      && foodOkMaterialsShort.foodBalances[index]! >= upkeep.food
+      && foodOkMaterialsShort.materialBalances[index]! < upkeep.materials)).toBe(true);
+    const payable: Sample<typeof arb> = {
+      upkeeps: Array.from({ length: 6 }, () => ({ food: 0, materials: 0 })),
+      foodBalances: [0, 0, 0, 0, 0, 0],
+      materialBalances: [0, 0, 0, 0, 0, 0],
+      unpaidBefore: [0, 0, 0, 0, 0, 0],
+    };
+    expect(payable.upkeeps.some((upkeep, index) =>
+      payable.foodBalances[index]! >= upkeep.food && payable.materialBalances[index]! >= upkeep.materials)).toBe(true);
   });
 
   it('handles several institutions sharing one settlement sequentially without overdrawing', () => {
@@ -606,7 +642,7 @@ describe('property 3: lifecycle transition graph and thresholds', () => {
     }), { seed: 20261217, numRuns: 150 });
 
     const observed = new Set<string>();
-    for (const input of fc.sample(arb, 300)) {
+    for (const input of fc.sample(arb, { numRuns: 300, seed: 20261217 })) {
       const { statusEvents } = evaluate(input);
       for (const event of statusEvents) {
         observed.add(`${event.payload.from}>${event.payload.to}:${event.payload.reason}`);
@@ -617,6 +653,25 @@ describe('property 3: lifecycle transition graph and thresholds', () => {
     expect(observed.has('active>dissolved:roles_vacant')).toBe(true);
     expect(observed.has('declining>dissolved:roles_vacant')).toBe(true);
     expect(observed.has('declining>dissolved:decline_timeout')).toBe(true);
+
+    // Deterministic witnesses for each allowed transition edge.
+    const witnessInputs: Sample<typeof arb>[] = [
+      { status: 'active', unpaidMonths: RULES.unpaidMonthsToDecline, decliningMonths: 0, vacantMonths: 0, hasHolder: true, hasReplacement: false },
+      { status: 'declining', unpaidMonths: 0, decliningMonths: 5, vacantMonths: 0, hasHolder: true, hasReplacement: false },
+      { status: 'active', unpaidMonths: 0, decliningMonths: 0, vacantMonths: RULES.vacantMonthsToDissolve - 1, hasHolder: false, hasReplacement: false },
+      { status: 'declining', unpaidMonths: 1, decliningMonths: 0, vacantMonths: RULES.vacantMonthsToDissolve - 1, hasHolder: false, hasReplacement: false },
+      { status: 'declining', unpaidMonths: 1, decliningMonths: RULES.decliningMonthsToDissolve - 1, vacantMonths: 0, hasHolder: true, hasReplacement: false },
+    ];
+    const witnessEdges = new Set<string>();
+    for (const input of witnessInputs) {
+      const { statusEvents } = evaluate(input);
+      for (const event of statusEvents) witnessEdges.add(`${event.payload.from}>${event.payload.to}:${event.payload.reason}`);
+    }
+    expect(witnessEdges.has('active>declining:upkeep_unpaid')).toBe(true);
+    expect(witnessEdges.has('declining>active:recovered')).toBe(true);
+    expect(witnessEdges.has('active>dissolved:roles_vacant')).toBe(true);
+    expect(witnessEdges.has('declining>dissolved:roles_vacant')).toBe(true);
+    expect(witnessEdges.has('declining>dissolved:decline_timeout')).toBe(true);
   });
 
   it('is acyclic over multi-month sequences: dissolved is terminal and recover only returns to active', () => {
@@ -674,12 +729,30 @@ describe('property 3: lifecycle transition graph and thresholds', () => {
     }), { seed: 20261217, numRuns: 80 });
 
     const observed = new Set<string>();
-    for (const input of fc.sample(arb, 100)) {
+    for (const input of fc.sample(arb, { numRuns: 100, seed: 20261217 })) {
       for (const edge of runSequence(input)) observed.add(edge);
     }
     expect(observed.has('active>declining:upkeep_unpaid')).toBe(true);
     expect(observed.has('declining>active:recovered')).toBe(true);
     expect(observed.has('declining>dissolved:decline_timeout')).toBe(true);
+
+    // Deterministic witnesses: decline then recover through unpaid, and decline timeout at the threshold.
+    const declineThenRecover: Sample<typeof arb> = {
+      status: 'active',
+      unpaidMonths: RULES.unpaidMonthsToDecline - 1,
+      decliningMonths: 0,
+      pays: Array.from({ length: 20 }, (_, index) => index !== 0),
+    };
+    const declineTimeout: Sample<typeof arb> = {
+      status: 'declining',
+      unpaidMonths: 1,
+      decliningMonths: RULES.decliningMonthsToDissolve - 1,
+      pays: Array.from({ length: 20 }, () => false),
+    };
+    const witnessEdges = new Set([...runSequence(declineThenRecover), ...runSequence(declineTimeout)]);
+    expect(witnessEdges.has('active>declining:upkeep_unpaid')).toBe(true);
+    expect(witnessEdges.has('declining>active:recovered')).toBe(true);
+    expect(witnessEdges.has('declining>dissolved:decline_timeout')).toBe(true);
   });
 });
 
@@ -732,8 +805,7 @@ describe('property 4: role holder uniqueness', () => {
       }
     }), { seed: 20261217, numRuns: 60 });
 
-    const sampled = fc.sample(sequenceArb, 80);
-    const sampleAssigned = sampled.map((requests) => {
+    const countAssigned = (requests: Sample<typeof sequenceArb>) => {
       let institutions: CivicsInstitution[] = [];
       let nextSerial = 1;
       for (const request of requests) {
@@ -758,8 +830,14 @@ describe('property 4: role holder uniqueness', () => {
         }
       }
       return allRoleHolders(institutions).length;
-    });
+    };
+    const sampleAssigned = fc.sample(sequenceArb, { numRuns: 80, seed: 20261217 }).map(countAssigned);
     expect(sampleAssigned.some((count) => count >= 4)).toBe(true);
+
+    // Deterministic witness: four successful foundings in distinct settlements each fill a role.
+    const witnessRequests: Sample<typeof sequenceArb> = ([S1, S2, S3, S4] as const)
+      .map((settlementId) => ({ settlementId, blueprintId: BLUEPRINT.granary }));
+    expect(countAssigned(witnessRequests)).toBeGreaterThanOrEqual(4);
   });
 
   it('cleans dead, unavailable and duplicate holders during the monthly pass', () => {
@@ -839,7 +917,7 @@ describe('property 4: role holder uniqueness', () => {
 
     const reasons = new Set<string>();
     let duplicateReduced = false;
-    for (const input of fc.sample(arb, 120)) {
+    for (const input of fc.sample(arb, { numRuns: 120, seed: 20261217 })) {
       const inputHolders: string[] = [];
       for (const item of input.institutions) {
         const blueprint = BLUEPRINT_BY_ID.get(item.blueprintId)!;
@@ -858,6 +936,59 @@ describe('property 4: role holder uniqueness', () => {
     expect(reasons.has('holder_unavailable')).toBe(true);
     expect(reasons.has('assigned')).toBe(true);
     expect(duplicateReduced).toBe(true);
+
+    // Deterministic witnesses for each cleanup reason and duplicate reduction.
+    const charFact = (
+      overrides: Partial<{ alive: boolean; ageMonths: number; locationId: typeof P1 | typeof P2 | typeof P3; imprisoned: boolean }> = {},
+    ): Sample<typeof arb>['characters'][number] => ({
+      alive: true,
+      ageMonths: 300,
+      locationId: P1,
+      imprisoned: false,
+      ...overrides,
+    });
+    const witnessInputs: Sample<typeof arb>[] = [
+      {
+        characters: [charFact({ alive: false }), charFact({ locationId: P2 }), charFact({ locationId: P3 }), charFact({ locationId: P2 })],
+        institutions: [{ blueprintId: BLUEPRINT.granary, settlementId: S1, slotHolders: ['character-1', 'none'] }],
+      },
+      {
+        characters: [charFact({ locationId: P2 }), charFact({ locationId: P2 }), charFact({ locationId: P3 }), charFact({ locationId: P2 })],
+        institutions: [{ blueprintId: BLUEPRINT.granary, settlementId: S1, slotHolders: ['character-1', 'none'] }],
+      },
+      {
+        characters: [charFact(), charFact({ locationId: P2 }), charFact({ locationId: P3 }), charFact({ locationId: P2 })],
+        institutions: [{ blueprintId: BLUEPRINT.granary, settlementId: S1, slotHolders: ['none', 'none'] }],
+      },
+      {
+        characters: [charFact(), charFact({ locationId: P2 }), charFact({ locationId: P3 }), charFact({ locationId: P2 })],
+        institutions: [
+          { blueprintId: BLUEPRINT.granary, settlementId: S1, slotHolders: ['character-1', 'none'] },
+          { blueprintId: BLUEPRINT.academy, settlementId: S1, slotHolders: ['character-1', 'character-1'] },
+        ],
+      },
+    ];
+    const witnessReasons = new Set<string>();
+    let witnessDuplicateReduced = false;
+    for (const input of witnessInputs) {
+      const inputHolders: string[] = [];
+      for (const item of input.institutions) {
+        const blueprint = BLUEPRINT_BY_ID.get(item.blueprintId)!;
+        blueprint.roleSlots.forEach((_, slotIndex) => {
+          const choice = item.slotHolders[slotIndex];
+          if (choice && choice !== 'none') inputHolders.push(choice);
+        });
+      }
+      const hadDuplicate = new Set(inputHolders).size < inputHolders.length;
+      const result = run(input);
+      for (const event of roleEventsOf(result.events)) witnessReasons.add(event.payload.reason);
+      const outputHolders = allRoleHolders(result.patch.institutions);
+      if (hadDuplicate && new Set(outputHolders).size === outputHolders.length) witnessDuplicateReduced = true;
+    }
+    expect(witnessReasons.has('holder_died')).toBe(true);
+    expect(witnessReasons.has('holder_unavailable')).toBe(true);
+    expect(witnessReasons.has('assigned')).toBe(true);
+    expect(witnessDuplicateReduced).toBe(true);
   });
 });
 
@@ -989,13 +1120,31 @@ describe('property 5: ledger merge per (settlement, resource)', () => {
 
     let sawMultiProduction = false;
     let sawMultiConsumption = false;
-    for (const input of fc.sample(arb, 100)) {
+    for (const input of fc.sample(arb, { numRuns: 100, seed: 20261217 })) {
       const { productionContributors, consumptionContributors } = run(input);
       if ([...productionContributors.values()].some((count) => count >= 2)) sawMultiProduction = true;
       if ([...consumptionContributors.values()].some((count) => count >= 2)) sawMultiConsumption = true;
     }
     expect(sawMultiProduction).toBe(true);
     expect(sawMultiConsumption).toBe(true);
+
+    // Deterministic witness: two active institutions in S1 both produce food and both pay upkeep.
+    const witness: Sample<typeof arb> = {
+      blueprints: [
+        Array.from({ length: 6 }, () => ({ food: 0, materials: 0 })),
+        Array.from({ length: 6 }, () => ({ food: 1, materials: 1 })),
+        Array.from({ length: 6 }, () => ({ kind: 'host_food_per_month' as const, amount: 1 })),
+      ],
+      institutions: [
+        { blueprintIndex: 0, settlementId: S1, status: 'active' },
+        { blueprintIndex: 1, settlementId: S1, status: 'active' },
+      ],
+      knowledgeStatuses: Array.from({ length: 12 }, () => 'unknown' as const),
+      balances: [20, 20, 20, 20],
+    };
+    const witnessOutcome = run(witness);
+    expect([...witnessOutcome.productionContributors.values()].some((count) => count >= 2)).toBe(true);
+    expect([...witnessOutcome.consumptionContributors.values()].some((count) => count >= 2)).toBe(true);
   });
 
   it('production order is deterministic by settlement and resource', () => {
@@ -1095,7 +1244,7 @@ describe('property 6: founding cost never overdraws', () => {
       run(input);
     }), { seed: 20261217, numRuns: 150 });
 
-    const sampled = fc.sample(arb, 200);
+    const sampled = fc.sample(arb, { numRuns: 200, seed: 20261217 });
     let success = 0;
     let boundary = 0;
     let foodOkMaterialsShort = 0;
@@ -1113,6 +1262,33 @@ describe('property 6: founding cost never overdraws', () => {
       const materialBalance = Math.max(0, input.cost.materials + input.materialDelta);
       return foodBalance < input.cost.food || materialBalance < input.cost.materials;
     })).toBe(true);
+
+    // Deterministic witnesses: exact-boundary affordability, materials short while food is covered, and insufficient stock.
+    const boundaryWitness: Sample<typeof arb> = {
+      cost: { food: 2, materials: 2 },
+      foodDelta: 0,
+      materialDelta: 0,
+    };
+    const boundaryOutcome = run(boundaryWitness);
+    expect(boundaryOutcome.affordable).toBe(true);
+    expect(boundaryOutcome.boundary).toBe(true);
+    const materialsShortWitness: Sample<typeof arb> = {
+      cost: { food: 2, materials: 4 },
+      foodDelta: 0,
+      materialDelta: -2,
+    };
+    const materialsShortOutcome = run(materialsShortWitness);
+    expect(materialsShortOutcome.affordable).toBe(false);
+    expect(materialsShortOutcome.foodOkMaterialsShort).toBe(true);
+    const insufficientWitness: Sample<typeof arb> = {
+      cost: { food: 4, materials: 4 },
+      foodDelta: -4,
+      materialDelta: -4,
+    };
+    const insufficientOutcome = run(insufficientWitness);
+    expect(insufficientOutcome.affordable).toBe(false);
+    expect(Math.max(0, insufficientWitness.cost.food + insufficientWitness.foodDelta) < insufficientWitness.cost.food
+      || Math.max(0, insufficientWitness.cost.materials + insufficientWitness.materialDelta) < insufficientWitness.cost.materials).toBe(true);
   });
 });
 
@@ -1213,9 +1389,38 @@ describe('property 7: emergence only when demand holds, at most two per month', 
       run(input);
     }), { seed: 20261217, numRuns: 80 });
 
-    const counts = fc.sample(arb, 120).map((input) => run(input));
+    const counts = fc.sample(arb, { numRuns: 120, seed: 20261217 }).map((input) => run(input));
     expect(counts.some((count) => count > 0)).toBe(true);
     expect(counts.some((count) => count === 0)).toBe(true);
+
+    // Deterministic witnesses: food 80 satisfies the granary demand (with a passing roll),
+    // while food 0 and materials 3 satisfy no blueprint demand.
+    const foundingWitness: Sample<typeof arb> = {
+      legit1: 8000,
+      legit2: 8000,
+      atWar1: false,
+      atWar2: false,
+      capital1: S1,
+      capital2: S4,
+      foodBalances: Array.from({ length: 6 }, () => 80),
+      materialBalances: Array.from({ length: 6 }, () => 3),
+      academySettlements: [],
+      draws: [0],
+    };
+    expect(run(foundingWitness)).toBeGreaterThan(0);
+    const noDemandWitness: Sample<typeof arb> = {
+      legit1: 8000,
+      legit2: 8000,
+      atWar1: false,
+      atWar2: false,
+      capital1: S1,
+      capital2: S4,
+      foodBalances: Array.from({ length: 6 }, () => 0),
+      materialBalances: Array.from({ length: 6 }, () => 3),
+      academySettlements: [],
+      draws: [0],
+    };
+    expect(run(noDemandWitness)).toBe(0);
   });
 
   it('does not draw at all when every candidate demand condition is false', () => {
