@@ -142,9 +142,9 @@ M7（遗迹/神器/生物/超自然）、M8（历史起点/快照/分支/Legends
 | 强度 | `floor(Σ成员人口/100) + Σ active garrison(5 + k-04 的 3 + k-08 的 5)`；短缺则 `floor(强度/2)`；防守方 `floor(×(10000 + 2000 + k-08 的 500)/10000)` | |
 | 战役 | 进攻胜率 `floor(10000×A/(A+D'))` BP，抽取 1 次 `m6_war_campaign`；胜方 `score±1` | `A,D' ≥ 1` |
 | 伤亡 | 前线定居点（防守方人口最大的非首都成员，无则首都）：败方损失 `max(1, floor(pop×300/10000))`，胜方（取其人口最大的成员）损失 `max(1, floor(pop×100/10000))` | 只减少 `population`，累计 `casualtiesTotal` |
-| 胜负 | `|score| = 3` → `victory`：胜方获前线定居点（非首都则转移；若该点即败方唯一成员/首都则败方整体并入、败方国家消亡 `annexed`）；败方首都向胜方首都转移 `min(6, 败方首都 currency)` | 转移用 `public_transfer`（2 条账本） |
+| 胜负 | `|score| = 3` → `victory`：胜方获前线定居点（非首都则转移；若该点即败方唯一成员/首都则败方整体并入、败方国家消亡 `annexed`，`annexed` 属 victory 类）；败方首都向胜方首都转移 `min(6, 败方首都 currency)` | 转移用 `public_transfer`（2 条账本） |
 | 其它结局 | `white_peace`（命令，NPC 接受规则见 §6）、`exhaustion`（满 24 个月）、`collapse`（任一方统治家族首领空缺连续 3 个月） | 无转移 |
-| 休战 | victory 24 个月；其它 12 个月；到期自动清除 | |
+| 休战 | victory 类（victory、annexed）24 个月；其它结局 12 个月；到期自动清除 | |
 
 ### 3.5 三个验收门的可观察判据
 
@@ -271,7 +271,7 @@ M6 规则：
 | `war_declared` | war_monthly / public_command | warId, aggressorNationId, defenderNationId, reason `player\|border\|legitimacy\|famine` |
 | `war_campaign_resolved` | war_monthly | warId, advantageNationId, frontSettlementId, strengthA, strengthD, rollBP, casualtiesA, casualtiesD, scoreAfter |
 | `war_supply_shortage` | war_monthly | warId, nationId, foodShort, materialsShort |
-| `war_ended` | war_monthly / public_command | warId, outcome `victory\|white_peace\|exhaustion\|collapse\|annexed`, winnerNationId \| null, transferredSettlementId \| null, indemnityCurrency, truceUntilMonthIndex, cost{…累计…} |
+| `war_ended` | war_monthly / public_command | warId, outcome `victory\|white_peace\|exhaustion\|collapse\|annexed`, winnerNationId \| null, transferredSettlementId \| null, indemnityCurrency, truceUntilMonthIndex, cost{…累计…}；`truceUntilMonthIndex` 严格大于事件 `monthIndex`，且 victory 类（victory、annexed）≤ `monthIndex + 24`、其它合法 outcome ≤ `monthIndex + 12` |
 
 **预算重算（M6 容量下，沿用 `m5Types.ts:71-110` 的算式，常量放 `m6Types.ts`，全部用属性/算术测试 `tests/unit/m6SharedContract.test.ts` 复核）**
 
