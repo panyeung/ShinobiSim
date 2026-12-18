@@ -150,7 +150,7 @@ export class M6EngineClient {
 }
 
 export function createM6EngineClient(
-  worker = new Worker(new URL('./m6Worker.ts', import.meta.url), { type: 'module' }),
+  worker = new Worker(new URL('./m6EngineWorker.ts', import.meta.url), { type: 'module' }),
 ): M6EngineClient {
   return new M6EngineClient(worker);
 }

@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { M6EngineClient, M6WorkerError, createM6EngineClient } from '../../src/workers/m6EngineClient';
@@ -314,5 +318,19 @@ describe('M6 engine worker client', () => {
       code: 'CLIENT_CLOSED',
     });
     expect(worker.listenerCounts()).toEqual({ message: 0, error: 0 });
+  });
+});
+
+describe('[M6-C10-FIX] default M6 worker wiring', () => {
+  it('default worker URL resolves to an existing worker module', () => {
+    const workersDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/workers');
+    const source = readFileSync(path.join(workersDir, 'm6EngineClient.ts'), 'utf8');
+    const match = /new\s+Worker\s*\(\s*new\s+URL\s*\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/.exec(source);
+    expect(match).not.toBeNull();
+    const specifier = match?.[1] ?? '';
+    expect(specifier).toMatch(/^\.\/[^/]+\.ts$/);
+    const target = path.resolve(workersDir, specifier);
+    expect(path.basename(target)).toBe('m6EngineWorker.ts');
+    expect(existsSync(target)).toBe(true);
   });
 });
