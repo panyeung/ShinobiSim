@@ -19,7 +19,7 @@ import {
   type MutantResult,
   type MutationIo,
 } from '../../tools/mutation-lib';
-import { MUTANTS } from '../../tools/mutation-catalog';
+import { M6_MUTANTS, MUTANTS } from '../../tools/mutation-catalog';
 
 const mutant = (overrides: Partial<Mutant> = {}): Mutant => ({
   id: 'MUT-01',
@@ -244,6 +244,14 @@ describe('validateCatalog', () => {
     expect(validateCatalog(MUTANTS)).toEqual([]);
   });
 
+  it('accepts the 8-mutant M6 catalog only with its explicit minimum', () => {
+    expect(M6_MUTANTS).toHaveLength(8);
+    expect(validateCatalog(M6_MUTANTS, 8)).toEqual([]);
+    expect(validateCatalog([...MUTANTS, ...M6_MUTANTS])).toEqual([]);
+    expect(validateCatalog(M6_MUTANTS).some((error) => error.includes('at least 12'))).toBe(true);
+    expect(validateCatalog(M6_MUTANTS, 9).some((error) => error.includes('at least 9'))).toBe(true);
+  });
+
   it('rejects duplicate ids, no-ops, bad test paths, non-src files and short catalogs', () => {
     const twelve = Array.from({ length: 12 }, (_, index) => mutant({ id: `MUT-${String(index + 1).padStart(2, '0')}` }));
     expect(validateCatalog(twelve)).toEqual([]);
@@ -389,6 +397,25 @@ describe('curated mutant anchors', () => {
 
   it('lists only test files that exist in this worktree', () => {
     for (const entry of MUTANTS) {
+      expect(entry.tests.length, `${entry.id} tests`).toBeGreaterThan(0);
+      for (const test of entry.tests) {
+        expect(existsSync(path.resolve(process.cwd(), test)), `${entry.id} test ${test}`).toBe(true);
+      }
+    }
+  });
+
+  it('contains 8 M6 mutants (MUT-20..27) whose anchors each appear exactly once under src/simulation', () => {
+    expect(M6_MUTANTS.map((entry) => entry.id)).toEqual([
+      'MUT-20', 'MUT-21', 'MUT-22', 'MUT-23', 'MUT-24', 'MUT-25', 'MUT-26', 'MUT-27',
+    ]);
+    expect(new Set([...MUTANTS, ...M6_MUTANTS].map((entry) => entry.id)).size).toBe(27);
+    for (const entry of M6_MUTANTS) {
+      expect(entry.file.startsWith('src/simulation/'), `${entry.id} target file`).toBe(true);
+      const source = readFileSync(path.resolve(process.cwd(), entry.file), 'utf8');
+      const occurrences = source.split(entry.find).length - 1;
+      expect(occurrences, `${entry.id} anchor occurrences in ${entry.file}`).toBe(1);
+      expect(lineOf(source, entry.find), `${entry.id} anchor line`).toBeGreaterThan(0);
+      expect(entry.replace, `${entry.id} replace differs`).not.toBe(entry.find);
       expect(entry.tests.length, `${entry.id} tests`).toBeGreaterThan(0);
       for (const test of entry.tests) {
         expect(existsSync(path.resolve(process.cwd(), test)), `${entry.id} test ${test}`).toBe(true);

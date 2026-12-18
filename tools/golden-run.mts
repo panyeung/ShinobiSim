@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 import {
   GOLDEN_SCENARIO_SEEDS,
@@ -9,11 +10,47 @@ import {
   formatGoldenMismatch,
   parseGoldenCliArgs,
   runGoldenScenario,
+  type GoldenCheckpointEntry,
+  type GoldenCommandEntry,
   type GoldenScenarioId,
   type GoldenSnapshot,
 } from './golden-run-lib';
+import { compareStableIds, deriveStableId } from '../src/simulation/core/ids';
+import { createM6ContentRegistry } from '../src/simulation/core/m6Content';
+import {
+  advanceM6Month,
+  executeM6Command,
+  type M6ArchiveBudgetContext,
+  type M6CommandResult,
+} from '../src/simulation/core/m6Engine';
+import { hashM6WorldState, createM6WorldStateSchema } from '../src/simulation/core/m6State';
+import {
+  M6_ENGINE_VERSION,
+  type M6ArchiveEvent,
+  type M6BudgetClass,
+  type M6WorldState,
+} from '../src/simulation/core/m6Types';
+import { createM6World } from '../src/simulation/core/m6WorldCreation';
+import { M5_OFFICE_PROVINCE_BY_ID } from '../src/simulation/core/m5State';
+import { HASH_VERSION } from '../src/simulation/core/hash';
+import type { M3ArchivedContractFacts } from '../src/simulation/contracts/archiveFacts';
+import type { ContentRegistry } from '../src/simulation/core/registry';
 
-function fixturePath(scenario: GoldenScenarioId): string {
+export const M6_GOLDEN_SCENARIO = 'm6-public-24m' as const;
+export const M6_GOLDEN_SEED = 'm6-golden-1';
+/** CLI-only M6 scenarios (design §8): not part of `npm test`, run by `npm run golden:run`. */
+export const M6_CLI_GOLDEN_SCENARIOS = ['m6-staged-war-36m', 'm6-natural-emergence-120m'] as const;
+export type M6CliGoldenScenario = (typeof M6_CLI_GOLDEN_SCENARIOS)[number];
+const M6_CLI_GOLDEN_SEEDS: Readonly<Record<M6CliGoldenScenario, string>> = Object.freeze({
+  'm6-staged-war-36m': 'm6-golden-staged-war-1',
+  'm6-natural-emergence-120m': 'm6-golden-natural-1',
+});
+const M6_CLI_GOLDEN_MONTHS: Readonly<Record<M6CliGoldenScenario, number>> = Object.freeze({
+  'm6-staged-war-36m': 36,
+  'm6-natural-emergence-120m': 120,
+});
+
+function fixturePath(scenario: string): string {
   return path.join('tests', 'fixtures', `golden-run-${scenario}.json`);
 }
 
@@ -33,55 +70,607 @@ interface ResultRow {
   readonly result: 'PASS' | 'FAIL';
 }
 
-function main(): number {
-  let options;
-  try {
-    options = parseGoldenCliArgs(process.argv.slice(2));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    return 1;
+interface M6GoldenContext {
+  readonly seed: string;
+  readonly registry: ContentRegistry;
+  readonly tracker: M6GoldenTracker;
+  state: M6WorldState;
+  readonly commands: GoldenCommandEntry[];
+  readonly checkpoints: GoldenCheckpointEntry[];
+  readonly controlledChain: string[];
+  commandCounter: number;
+}
+
+const M6_WORLD_SCHEMA = createM6WorldStateSchema(M5_OFFICE_PROVINCE_BY_ID);
+
+function eventBudgetFields(event: M6ArchiveEvent): {
+  readonly budgetClass: M6BudgetClass;
+  readonly commandExecutionId: string | null;
+} | null {
+  const candidate = event as { readonly budgetClass?: unknown; readonly commandExecutionId?: unknown };
+  if (typeof candidate.budgetClass !== 'string') return null;
+  if (typeof candidate.commandExecutionId !== 'string' && candidate.commandExecutionId !== null) return null;
+  return {
+    budgetClass: candidate.budgetClass as M6BudgetClass,
+    commandExecutionId: candidate.commandExecutionId,
+  };
+}
+
+function contractIdOf(event: M6ArchiveEvent): string | null {
+  const participants = (event as { participants?: readonly { kind?: string; id?: string }[] }).participants ?? [];
+  const participant = participants.find((entry) => entry.kind === 'contract' && typeof entry.id === 'string');
+  if (participant?.id) return participant.id;
+  const payload = (event as { payload?: Record<string, unknown> }).payload;
+  return typeof payload?.contractId === 'string' ? payload.contractId : null;
+}
+
+function settlementIdOf(event: M6ArchiveEvent): string | null {
+  if (event.type !== 'settlement_month_settled') return null;
+  const payload = (event as { payload?: Record<string, unknown> }).payload;
+  return typeof payload?.settlementId === 'string' ? payload.settlementId : null;
+}
+
+class M6GoldenTracker {
+  readonly events: M6ArchiveEvent[];
+  private monthEvents: M6ArchiveEvent[];
+
+  constructor(state: M6WorldState) {
+    this.events = [...state.events];
+    this.monthEvents = state.events.filter((event) => event.monthIndex === state.clock.monthIndex);
   }
+
+  onAdvanceMonth(emitted: readonly M6ArchiveEvent[]): void {
+    this.events.push(...emitted);
+    this.monthEvents = [...emitted];
+  }
+
+  onCommand(emitted: readonly M6ArchiveEvent[]): void {
+    this.events.push(...emitted);
+    this.monthEvents.push(...emitted);
+  }
+
+  private contractFactsFor(state: M6WorldState): Readonly<Record<string, M3ArchivedContractFacts>> {
+    return Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    }])) as unknown as Readonly<Record<string, M3ArchivedContractFacts>>;
+  }
+
+  currentArchive(state: M6WorldState): M6ArchiveBudgetContext {
+    const monthIndex = state.clock.monthIndex;
+    const monthlyId = deriveStableId('cmd', `m6-month|${state.worldId}|${monthIndex}`);
+    const groups = new Map<string, M6ArchiveEvent[]>();
+    for (const event of this.monthEvents) {
+      const fields = eventBudgetFields(event);
+      if (!fields || fields.commandExecutionId === null) continue;
+      const group = groups.get(fields.commandExecutionId) ?? [];
+      group.push(event);
+      groups.set(fields.commandExecutionId, group);
+    }
+    const emissions: M6ArchiveBudgetContext['budget']['emissions'][number][] = [];
+    for (const event of this.monthEvents) {
+      const fields = eventBudgetFields(event);
+      if (!fields) throw new Error(`m6 golden: event ${event.id} lacks M6 budget fields`);
+      const { budgetClass, commandExecutionId } = fields;
+      let source: M6ArchiveBudgetContext['budget']['emissions'][number]['source'];
+      if (commandExecutionId === null) {
+        source = budgetClass === 'initialization'
+          ? 'initialization'
+          : budgetClass === 'migration'
+            ? 'migration'
+            : 'ordinary_command';
+      } else if (commandExecutionId === monthlyId) {
+        source = 'advance';
+      } else if (budgetClass === 'player_action') {
+        source = 'player_action_command';
+      } else if (budgetClass === 'sandbox') {
+        source = 'sandbox_command';
+      } else if (budgetClass === 'captivity') {
+        source = 'captivity_command';
+      } else if (groups.get(commandExecutionId)?.some((entry) => entry.type === 'combat_encounter_started')) {
+        source = 'combat_command';
+      } else {
+        source = 'ordinary_command';
+      }
+      emissions.push({
+        budgetClass,
+        source,
+        commandExecutionId,
+        contractId: budgetClass === 'contract_monthly' ? contractIdOf(event) : null,
+        settlementId: budgetClass === 'economy_monthly' ? settlementIdOf(event) : null,
+      });
+    }
+    return {
+      worldId: state.worldId,
+      headRevision: state.revision,
+      contractFactsById: this.contractFactsFor(state),
+      budget: {
+        monthIndex,
+        targetMonthStatus: 'current',
+        unclassifiedLegacyEvents: 0,
+        emissions,
+        activeContractIdsAtMonthEntry: state.contracts.map(({ contractId }) => contractId).sort(compareStableIds),
+        ledgerEntryCount: state.economy.ledger.filter((entry) => entry.monthIndex === monthIndex).length,
+        retainedLedgerSuffixCount: state.economy.ledger.length,
+      },
+    };
+  }
+
+  nextArchive(state: M6WorldState): M6ArchiveBudgetContext {
+    const monthIndex = state.clock.monthIndex + 1;
+    return {
+      worldId: state.worldId,
+      headRevision: state.revision,
+      contractFactsById: this.contractFactsFor(state),
+      budget: {
+        monthIndex,
+        targetMonthStatus: 'next',
+        unclassifiedLegacyEvents: 0,
+        emissions: [],
+        activeContractIdsAtMonthEntry: state.contracts.map(({ contractId }) => contractId).sort(compareStableIds),
+        ledgerEntryCount: 0,
+        retainedLedgerSuffixCount: state.economy.ledger.filter((entry) => entry.monthIndex >= monthIndex - 1).length,
+      },
+    };
+  }
+}
+
+function assertM6GoldenStateValid(state: M6WorldState, label: string): void {
+  const parsed = M6_WORLD_SCHEMA.safeParse(state);
+  if (!parsed.success) {
+    throw new Error(`golden m6 ${label} violates the M6 schema: ${parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
+  }
+}
+
+function m6ControlledCharacterId(ctx: M6GoldenContext): string {
+  const controlled = ctx.state.politics.controlledCharacterId;
+  if (controlled === null) throw new Error(`golden m6: no controlled character at month ${ctx.state.clock.monthIndex}`);
+  return String(controlled);
+}
+
+function m6NextCommandId(ctx: M6GoldenContext): string {
+  ctx.commandCounter += 1;
+  return `cmd-m6-golden-${String(ctx.commandCounter).padStart(2, '0')}`;
+}
+
+function m6RecordCheckpoint(ctx: M6GoldenContext, label: string): void {
+  assertM6GoldenStateValid(ctx.state, label);
+  ctx.checkpoints.push({
+    label,
+    monthIndex: ctx.state.clock.monthIndex,
+    revision: ctx.state.revision,
+    hash: hashM6WorldState(ctx.state),
+  });
+}
+
+function m6TrackControlled(ctx: M6GoldenContext): void {
+  const next = ctx.state.politics.controlledCharacterId;
+  if (next === null) return;
+  const value = String(next);
+  const previous = ctx.controlledChain[ctx.controlledChain.length - 1] ?? null;
+  if (value !== previous) ctx.controlledChain.push(value);
+}
+
+function m6IssueCommand(
+  ctx: M6GoldenContext,
+  kind: string,
+  payload: Record<string, unknown>,
+): M6CommandResult {
+  const actorId = m6ControlledCharacterId(ctx);
+  const commandId = m6NextCommandId(ctx);
+  const outcome = executeM6Command(ctx.state, {
+    commandId,
+    actorId,
+    expectedRevision: ctx.state.revision,
+    kind,
+    payload,
+  }, ctx.tracker.currentArchive(ctx.state));
+  const result = outcome.result;
+  ctx.commands.push({
+    commandId,
+    kind,
+    status: result.status,
+    code: result.status === 'rejected' ? result.code : null,
+  });
+  if (result.status === 'applied' || result.status === 'interrupted') {
+    ctx.state = outcome.state;
+    ctx.tracker.onCommand(result.events);
+    m6TrackControlled(ctx);
+  } else if (hashM6WorldState(outcome.state) !== hashM6WorldState(ctx.state)) {
+    throw new Error(`golden m6: ${result.status} command ${commandId} mutated the world`);
+  }
+  return result;
+}
+
+function m6AdvanceOneMonth(ctx: M6GoldenContext): void {
+  const outcome = advanceM6Month({
+    state: ctx.state,
+    archive: ctx.tracker.nextArchive(ctx.state),
+    interruptionPolicy: 'none',
+  });
+  if (outcome.result.status !== 'applied') {
+    const detail = outcome.result.status === 'rejected'
+      ? `${outcome.result.code} ${outcome.result.message}`
+      : `status=${outcome.result.status}`;
+    throw new Error(`golden m6: month ${outcome.result.monthIndex} did not apply: ${detail}`);
+  }
+  ctx.state = outcome.state;
+  ctx.tracker.onAdvanceMonth(outcome.result.events);
+  m6TrackControlled(ctx);
+}
+
+function m6EventTypeCounts(events: readonly M6ArchiveEvent[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const event of events) counts[event.type] = (counts[event.type] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => compareStableIds(left, right)));
+}
+
+function m6ChooseGovernor(state: M6WorldState, controlledId: string): string | null {
+  const held = new Set(state.politics.offices
+    .map((office) => office.holderId)
+    .filter((id) => id !== null)
+    .map((id) => String(id)));
+  const candidates = state.characters
+    .filter((character) => character.status === 'living'
+      && character.ageMonths >= 192
+      && !held.has(String(character.characterId))
+      && String(character.characterId) !== controlledId
+      && (character.locationId === 'shinobi-m1:location-hidden-leaf'
+        || character.locationId === 'shinobi-m1:location-river-crossing')
+      && state.politics.clanMemberships.some((membership) =>
+        String(membership.characterId) === String(character.characterId) && membership.status === 'active'))
+    .map((character) => String(character.characterId))
+    .sort(compareStableIds);
+  return candidates[0] ?? null;
+}
+
+function buildM6Snapshot(ctx: M6GoldenContext, scenario: string = M6_GOLDEN_SCENARIO): GoldenSnapshot {
+  assertM6GoldenStateValid(ctx.state, 'final');
+  const state = ctx.state;
+  return {
+    schema: 'golden-run/1',
+    scenario: scenario as unknown as GoldenScenarioId,
+    seed: ctx.seed,
+    engineVersion: M6_ENGINE_VERSION,
+    contentHash: ctx.registry.manifest().hash,
+    hashVersion: HASH_VERSION,
+    lifespanScaleBp: state.sandbox.lifespanScaleBp,
+    commands: ctx.commands,
+    checkpoints: ctx.checkpoints,
+    final: {
+      monthIndex: state.clock.monthIndex,
+      revision: state.revision,
+      eventSequence: state.eventSequence,
+      hash: hashM6WorldState(state),
+      livingCharacters: state.characters.filter((character) => character.status === 'living').length,
+      deceasedCharacters: state.characters.filter((character) => character.status === 'deceased').length,
+      eventCount: state.events.length,
+      eventTypeCounts: m6EventTypeCounts(state.events),
+      controlledChain: ctx.controlledChain,
+    },
+  };
+}
+
+/**
+ * M6 public-command golden bot: fixed seed, 24 months, deterministic public
+ * commands touching the new M6 command surface plus emergent NPC civics.
+ * Exported so `tests/integration/golden-run.test.ts` can pin the snapshot.
+ */
+export function runM6GoldenScenario(): GoldenSnapshot {
+  const registry = createM6ContentRegistry();
+  const state = createM6World({ seed: M6_GOLDEN_SEED, registry });
+  const controlled = state.politics.controlledCharacterId;
+  const ctx: M6GoldenContext = {
+    seed: M6_GOLDEN_SEED,
+    registry,
+    tracker: new M6GoldenTracker(state),
+    state,
+    commands: [],
+    checkpoints: [],
+    controlledChain: controlled === null ? [] : [String(controlled)],
+    commandCounter: 0,
+  };
+  m6RecordCheckpoint(ctx, 'genesis');
+  const controlledId = m6ControlledCharacterId(ctx);
+  const s1 = 'shinobi-m3:settlement-s1';
+
+  m6IssueCommand(ctx, 'found_institution', {
+    actingCharacterId: controlledId,
+    settlementId: s1,
+    blueprintId: 'shinobi-m6:blueprint-granary',
+  });
+  // Rejection path: the granary already exists at S1.
+  m6IssueCommand(ctx, 'found_institution', {
+    actingCharacterId: controlledId,
+    settlementId: s1,
+    blueprintId: 'shinobi-m6:blueprint-granary',
+  });
+  m6IssueCommand(ctx, 'found_institution', {
+    actingCharacterId: controlledId,
+    settlementId: s1,
+    blueprintId: 'shinobi-m6:blueprint-workshop',
+  });
+
+  m6AdvanceOneMonth(ctx);
+  m6AdvanceOneMonth(ctx);
+  m6IssueCommand(ctx, 'found_institution', {
+    actingCharacterId: controlledId,
+    settlementId: s1,
+    blueprintId: 'shinobi-m6:blueprint-academy',
+  });
+  // The controlled character is not an academy scholar: deterministic rejection.
+  m6IssueCommand(ctx, 'start_research', {
+    actingCharacterId: controlledId,
+    institutionId: 'institution_000002',
+    knowledgeId: 'shinobi-m6:knowledge-05',
+  });
+
+  m6AdvanceOneMonth(ctx);
+  m6IssueCommand(ctx, 'start_free_travel', {
+    actingCharacterId: controlledId,
+    destinationProvinceId: 'shinobi-m1:location-river-crossing',
+  });
+  let guard = 0;
+  while (guard < 6 && ctx.state.clock.monthIndex < 24) {
+    const controlledCharacter = ctx.state.characters.find((character) =>
+      String(character.characterId) === controlledId);
+    if (controlledCharacter?.locationId === 'shinobi-m1:location-river-crossing') break;
+    m6AdvanceOneMonth(ctx);
+    guard += 1;
+  }
+  if (ctx.state.politics.controlledCharacterId !== null) {
+    const governor = m6ChooseGovernor(ctx.state, controlledId);
+    if (governor !== null) {
+      m6IssueCommand(ctx, 'found_village', {
+        actingCharacterId: controlledId,
+        parentSettlementId: s1,
+        provinceId: 'shinobi-m1:location-river-crossing',
+        governorCharacterId: governor,
+      });
+    }
+    // Rejection path: the rival nation is not adjacent / lacks stock here.
+    m6IssueCommand(ctx, 'declare_war', {
+      actingCharacterId: controlledId,
+      targetNationId: 'nation_000002',
+    });
+    // Rejection path: no such war exists.
+    m6IssueCommand(ctx, 'propose_peace', {
+      actingCharacterId: controlledId,
+      warId: 'war_000001',
+    });
+  }
+
+  while (ctx.state.clock.monthIndex < 24) {
+    m6AdvanceOneMonth(ctx);
+    const month = ctx.state.clock.monthIndex;
+    if (month === 6 || month === 12 || month === 18 || month === 24) {
+      m6RecordCheckpoint(ctx, `month-${month}`);
+    }
+  }
+  return buildM6Snapshot(ctx);
+}
+
+/**
+ * Staged war scenario (CLI-only): starts from a strict-schema staged state
+ * with one active war between the two initial nations, then advances 36 months
+ * so supply, campaigns, conquest/annexation, indemnity and truces are pinned
+ * on a fixed seed. Staging guarantees the war path; it does not prove natural
+ * war frequency.
+ */
+function runM6StagedWar36m(): GoldenSnapshot {
+  const scenario = 'm6-staged-war-36m' as const;
+  const seed = M6_CLI_GOLDEN_SEEDS[scenario];
+  const registry = createM6ContentRegistry();
+  const base = createM6World({ seed, registry });
+  const draft = structuredClone(base) as M6WorldState;
+  draft.civics.wars = [{
+    warId: 'war_000001',
+    aggressorNationId: 'nation_000001',
+    defenderNationId: 'nation_000002',
+    declaredMonthIndex: draft.clock.monthIndex,
+    score: 0,
+    cost: { foodA: 0, matsA: 0, foodD: 0, matsD: 0, casualtiesA: 0, casualtiesD: 0 },
+    vacantMonthsA: 0,
+    vacantMonthsD: 0,
+  }];
+  draft.civics.nextWarSerial = 2;
+  const parsed = M6_WORLD_SCHEMA.safeParse(draft);
+  if (!parsed.success) {
+    throw new Error(`golden m6 staged ${scenario} violates the M6 schema: ${parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
+  }
+  const state = draft;
+  const controlled = state.politics.controlledCharacterId;
+  const ctx: M6GoldenContext = {
+    seed,
+    registry,
+    tracker: new M6GoldenTracker(state),
+    state,
+    commands: [],
+    checkpoints: [],
+    controlledChain: controlled === null ? [] : [String(controlled)],
+    commandCounter: 0,
+  };
+  m6RecordCheckpoint(ctx, 'genesis');
+  while (ctx.state.clock.monthIndex < M6_CLI_GOLDEN_MONTHS[scenario]) {
+    m6AdvanceOneMonth(ctx);
+    const month = ctx.state.clock.monthIndex;
+    if (month % 6 === 0) m6RecordCheckpoint(ctx, `month-${month}`);
+  }
+  return buildM6Snapshot(ctx, scenario);
+}
+
+/**
+ * Natural emergence scenario (CLI-only): no commands, fixed seed, 120 months.
+ * Pins natural institution emergence, knowledge invention/transmission and
+ * village founding without staging.
+ */
+function runM6NaturalEmergence120m(): GoldenSnapshot {
+  const scenario = 'm6-natural-emergence-120m' as const;
+  const seed = M6_CLI_GOLDEN_SEEDS[scenario];
+  const registry = createM6ContentRegistry();
+  const state = createM6World({ seed, registry });
+  const controlled = state.politics.controlledCharacterId;
+  const ctx: M6GoldenContext = {
+    seed,
+    registry,
+    tracker: new M6GoldenTracker(state),
+    state,
+    commands: [],
+    checkpoints: [],
+    controlledChain: controlled === null ? [] : [String(controlled)],
+    commandCounter: 0,
+  };
+  m6RecordCheckpoint(ctx, 'genesis');
+  while (ctx.state.clock.monthIndex < M6_CLI_GOLDEN_MONTHS[scenario]) {
+    m6AdvanceOneMonth(ctx);
+    const month = ctx.state.clock.monthIndex;
+    if (month % 30 === 0) m6RecordCheckpoint(ctx, `month-${month}`);
+  }
+  return buildM6Snapshot(ctx, scenario);
+}
+
+function runM6CliGoldenScenario(scenario: M6CliGoldenScenario): GoldenSnapshot {
+  switch (scenario) {
+    case 'm6-staged-war-36m':
+      return runM6StagedWar36m();
+    case 'm6-natural-emergence-120m':
+      return runM6NaturalEmergence120m();
+  }
+}
+
+function runM6ScenarioCheck(input: {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly target: string;
+  readonly mode: 'check' | 'update';
+  readonly run: () => GoldenSnapshot;
+  readonly rows: ResultRow[];
+  readonly failures: string[];
+}): void {
+  const started = performance.now();
+  let snapshot: GoldenSnapshot;
+  try {
+    snapshot = input.run();
+  } catch (error) {
+    input.rows.push({
+      scenario: input.scenario,
+      seed: input.seed,
+      hash: '-',
+      elapsed: formatElapsed(performance.now() - started),
+      result: 'FAIL',
+    });
+    input.failures.push(`[${input.scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const elapsed = formatElapsed(performance.now() - started);
+  if (input.mode === 'update') {
+    mkdirSync(path.dirname(path.resolve(input.target)), { recursive: true });
+    writeFileSync(input.target, serialize(snapshot), 'utf8');
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+    console.log(`已写入快照: ${input.target}`);
+    return;
+  }
+  let expected: GoldenSnapshot | null = null;
+  try {
+    expected = JSON.parse(readFileSync(input.target, 'utf8')) as GoldenSnapshot;
+  } catch (error) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+    input.failures.push(`[${input.scenario}] 无法读取快照 ${input.target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+  }
+  if (expected === null) return;
+  const diff = diffSnapshots(expected, snapshot);
+  if (diff === null) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+  } else {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+    input.failures.push(formatGoldenMismatch(diff, input.scenario));
+  }
+}
+
+function main(): number {
+  const args = process.argv.slice(2);
+  const scenarioIndex = args.indexOf('--scenario');
+  const scenarioValue = scenarioIndex >= 0 ? args[scenarioIndex + 1] : 'all';
+  const isM6Single = scenarioValue === M6_GOLDEN_SCENARIO
+    || (M6_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
+  const includeM6 = scenarioValue === 'all' || isM6Single;
+  const m6Only = isM6Single;
+  const mode = args.includes('--update') ? 'update' : 'check';
+  const outIndex = args.indexOf('--out');
+  const out = outIndex >= 0 ? args[outIndex + 1] ?? null : null;
+
   const rows: ResultRow[] = [];
   const failures: string[] = [];
-  for (const scenario of options.scenarios) {
-    const target = options.out ?? fixturePath(scenario);
-    const started = performance.now();
-    let snapshot: GoldenSnapshot;
+
+  if (!m6Only) {
+    let options;
     try {
-      snapshot = runGoldenScenario(scenario);
+      options = parseGoldenCliArgs(args);
     } catch (error) {
-      rows.push({
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+    for (const scenario of options.scenarios) {
+      const target = options.out ?? fixturePath(scenario);
+      const started = performance.now();
+      let snapshot: GoldenSnapshot;
+      try {
+        snapshot = runGoldenScenario(scenario);
+      } catch (error) {
+        rows.push({
+          scenario,
+          seed: GOLDEN_SCENARIO_SEEDS[scenario],
+          hash: '-',
+          elapsed: formatElapsed(performance.now() - started),
+          result: 'FAIL',
+        });
+        failures.push(`[${scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+      const elapsed = formatElapsed(performance.now() - started);
+      if (options.mode === 'update') {
+        mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
+        writeFileSync(target, serialize(snapshot), 'utf8');
+        rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+        console.log(`已写入快照: ${target}`);
+        continue;
+      }
+      let expected: GoldenSnapshot;
+      try {
+        expected = JSON.parse(readFileSync(target, 'utf8')) as GoldenSnapshot;
+      } catch (error) {
+        rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+        failures.push(`[${scenario}] 无法读取快照 ${target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+        continue;
+      }
+      const diff = diffSnapshots(expected, snapshot);
+      if (diff === null) {
+        rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
+      } else {
+        rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
+        failures.push(formatGoldenMismatch(diff, scenario));
+      }
+    }
+  }
+
+  if (includeM6) {
+    const m6Scenarios: readonly string[] = scenarioValue === 'all'
+      ? [M6_GOLDEN_SCENARIO, ...M6_CLI_GOLDEN_SCENARIOS]
+      : [scenarioValue];
+    for (const scenario of m6Scenarios) {
+      const isPublic = scenario === M6_GOLDEN_SCENARIO;
+      runM6ScenarioCheck({
         scenario,
-        seed: GOLDEN_SCENARIO_SEEDS[scenario],
-        hash: '-',
-        elapsed: formatElapsed(performance.now() - started),
-        result: 'FAIL',
+        seed: isPublic ? M6_GOLDEN_SEED : M6_CLI_GOLDEN_SEEDS[scenario as M6CliGoldenScenario],
+        target: (m6Only ? out : null) ?? fixturePath(scenario),
+        mode,
+        run: isPublic ? runM6GoldenScenario : () => runM6CliGoldenScenario(scenario as M6CliGoldenScenario),
+        rows,
+        failures,
       });
-      failures.push(`[${scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
-      continue;
-    }
-    const elapsed = formatElapsed(performance.now() - started);
-    if (options.mode === 'update') {
-      mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
-      writeFileSync(target, serialize(snapshot), 'utf8');
-      rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
-      console.log(`已写入快照: ${target}`);
-      continue;
-    }
-    let expected: GoldenSnapshot;
-    try {
-      expected = JSON.parse(readFileSync(target, 'utf8')) as GoldenSnapshot;
-    } catch (error) {
-      rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
-      failures.push(`[${scenario}] 无法读取快照 ${target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
-      continue;
-    }
-    const diff = diffSnapshots(expected, snapshot);
-    if (diff === null) {
-      rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'PASS' });
-    } else {
-      rows.push({ scenario, seed: snapshot.seed, hash: snapshot.final.hash, elapsed, result: 'FAIL' });
-      failures.push(formatGoldenMismatch(diff, scenario));
     }
   }
 
@@ -99,4 +688,7 @@ function main(): number {
   return 0;
 }
 
-process.exitCode = main();
+const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+if (import.meta.url === invokedPath) {
+  process.exitCode = main();
+}

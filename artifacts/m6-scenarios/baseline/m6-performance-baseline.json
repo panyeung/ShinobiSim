@@ -1,0 +1,160 @@
+{
+  "id": "M6-PERF-01",
+  "seeds": [
+    "m6-campaign-1"
+  ],
+  "months": 12,
+  "warmupMonths": 0,
+  "fixture": {
+    "engineVersion": "0.8.0",
+    "schemaVersion": 8,
+    "eventFormatVersion": 6,
+    "contentPack": "shinobi-m6@1.0.0",
+    "frozenSettlements": 6,
+    "initialNations": 2,
+    "knowledgeEntries": 12,
+    "initialKnownKnowledge": 4,
+    "initialCurrency": 144,
+    "initialPopulation": 6000,
+    "blueprints": 6
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m6-campaign-1",
+        "runtimeMs": 120.51554199999998,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 88,
+        "settlements": 6,
+        "nations": 2,
+        "knowledgeEntries": 12,
+        "knownKnowledgeEntries": 4
+      }
+    ],
+    "runtimeMs": {
+      "count": 1,
+      "min": 120.51554199999998,
+      "p50": 120.51554199999998,
+      "p95": 120.51554199999998,
+      "p99": 120.51554199999998,
+      "max": 120.51554199999998
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m6-campaign-1",
+      "monthsRequested": 12,
+      "monthsMeasured": 10,
+      "warmupMonths": 0,
+      "monthsCompleted": 10,
+      "rejection": {
+        "monthIndex": 11,
+        "code": "INVARIANT_VIOLATION",
+        "message": "M6 civics economy rejected: INSUFFICIENT_RESOURCES"
+      },
+      "tickDurationsMs": [
+        187.875291,
+        316.20670800000005,
+        459.654583,
+        655.0347499999998,
+        813.2473749999999,
+        963.9009589999996,
+        1113.8959590000004,
+        1298.420583,
+        1456.542958,
+        1614.7043329999997
+      ],
+      "tickLatencyMs": {
+        "count": 10,
+        "min": 187.875291,
+        "p50": 813.2473749999999,
+        "p95": 1614.7043329999997,
+        "p99": 1614.7043329999997,
+        "max": 1614.7043329999997
+      },
+      "finalStateHash": "sha256:2c22fdafa061370acd55d829516458cd3e0288535d216bbb0f015f22d6be8acf",
+      "livingAtEnd": 72,
+      "settlementsAtEnd": 8,
+      "nationsAtEnd": 2,
+      "institutionsAtEnd": 10,
+      "villagesAtEnd": 2,
+      "trucesAtEnd": 0,
+      "casualtiesTotal": 0,
+      "storage": {
+        "stateJsonBytes": 1083090,
+        "eventsJsonBytes": 782851,
+        "portableArchiveBytes": null,
+        "portableArchiveOutcome": "unavailable_m6_archive_not_in_branch",
+        "archiveEventCount": 1750,
+        "rollingWindowEventCount": 1750,
+        "ledgerEntryCount": 92
+      },
+      "archiveValidated": true,
+      "invariantFailures": [
+        "advance rejected at month 11: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES"
+      ],
+      "runtimeMs": 14367.73875
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 10,
+    "min": 187.875291,
+    "p50": 813.2473749999999,
+    "p95": 1614.7043329999997,
+    "p99": 1614.7043329999997,
+    "max": 1614.7043329999997
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 34296848,
+      "heapTotalBytes": 60047360,
+      "rssBytes": 138690560,
+      "externalBytes": 4018986,
+      "arrayBuffersBytes": 1338178
+    },
+    "peak": {
+      "heapUsedBytes": 64809832,
+      "rssBytes": 238190592
+    },
+    "after": {
+      "heapUsedBytes": 81121904,
+      "heapTotalBytes": 151830528,
+      "rssBytes": 245628928,
+      "externalBytes": 5035037,
+      "arrayBuffersBytes": 2354189
+    }
+  },
+  "runtime": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 1847017472
+  },
+  "archiveValidationMethod": "strict M6 world-state/history schema (createM6WorldStateSchema) + m6ArchiveEventSchema per retained event + currency total; C9 m6Archive portable validation is not present in this branch",
+  "comparison": {
+    "m5P50Ms": 1025.3646670000003,
+    "m6P50Ms": 813.2473749999999,
+    "ratio": 0.7931298992185769,
+    "verdict": "passed",
+    "thresholdPassRatio": 1.5,
+    "thresholdFailRatio": 2
+  },
+  "comparisonProvisional": true,
+  "comparisonNote": "PROVISIONAL: at least one seed did not complete the requested months cleanly (see scenarios[].rejection / invariantFailures); the p50 ratio is not acceptance evidence until the engine defect is fixed and the baseline is re-run.",
+  "invariantFailures": [
+    "m6-campaign-1: advance rejected at month 11: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES"
+  ],
+  "command": "npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-baseline artifacts/m6-scenarios/baseline/m5-performance-baseline.json --output artifacts/m6-scenarios/baseline/m6-performance-baseline.json",
+  "m5BaselineSource": "/Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b9a8ae3/artifacts/m6-scenarios/baseline/m5-performance-baseline.json",
+  "wallRuntimeMs": 17126,
+  "measuredHead": "445ca3dab7fdf834b0e4a68b9276156239ffb581",
+  "measuredWorktreeClean": false,
+  "timestamp": "2026-12-18T07:13:36.180Z"
+}

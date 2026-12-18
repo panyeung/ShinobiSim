@@ -1,0 +1,4078 @@
+{
+  "schemaVersion": "m6-scenario-report@1",
+  "id": "M6-T-21",
+  "gateId": "M6-AC-10/11/12",
+  "scenario": "knowledge",
+  "evidenceKind": "mixed",
+  "status": "failed",
+  "protocol": {
+    "seeds": [
+      "m6-short-1",
+      "m6-short-2",
+      "m6-short-3",
+      "m6-know-1",
+      "m6-know-2",
+      "m6-know-3"
+    ],
+    "expectedSeeds": [
+      "m6-short-1",
+      "m6-short-2",
+      "m6-short-3",
+      "m6-know-1",
+      "m6-know-2",
+      "m6-know-3"
+    ],
+    "seedsFrozen": true,
+    "months": 96,
+    "expectedMonths": 96,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M6-AC-10/11/12",
+    "status": "failed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": false,
+        "detail": "2/6 seeds completed cleanly"
+      },
+      {
+        "id": "research-invention-with-traceable-chain",
+        "ok": true,
+        "detail": "14 research inventions; 14/14 traceable to research_started + materials consumption"
+      },
+      {
+        "id": "staged-knowledge-loss-with-reason",
+        "ok": true,
+        "detail": "3 staged loss events (carriers_dead, archive_dissolved, carriers_dead)"
+      },
+      {
+        "id": "loss-removes-ledger-bonus",
+        "ok": true,
+        "detail": "3/3 staged bonus-drop checks ok"
+      },
+      {
+        "id": "reinvention-after-loss",
+        "ok": true,
+        "detail": "5 reinvention events; traceable=true"
+      },
+      {
+        "id": "natural-loss-reported-not-required",
+        "ok": true,
+        "detail": "natural knowledge_lost events observed: 8 (distribution only; protocol does not require natural loss)"
+      }
+    ]
+  },
+  "distribution": {
+    "naturalLossEvents": 8,
+    "naturalInventedResearch": 14
+  },
+  "invariantProblems": [
+    "m6-short-1: advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+    "m6-short-1: run stopped early at month 4 of 96",
+    "m6-short-3: advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+    "m6-short-3: run stopped early at month 17 of 96",
+    "m6-know-1: advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+    "m6-know-1: run stopped early at month 5 of 36",
+    "m6-know-3: advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+    "m6-know-3: run stopped early at month 6 of 36"
+  ],
+  "disclosure": "Natural short-lifespan seeds report distributions only; the protocol does not require natural knowledge loss. Staged loss fixtures guarantee the loss/reinvention evidence.",
+  "components": {
+    "natural": {
+      "evidenceKind": "natural",
+      "protocol": {
+        "seeds": [
+          "m6-short-1",
+          "m6-short-2",
+          "m6-short-3"
+        ],
+        "expectedSeeds": [
+          "m6-short-1",
+          "m6-short-2",
+          "m6-short-3"
+        ],
+        "seedsFrozen": true,
+        "months": 96,
+        "expectedMonths": 96,
+        "monthsMatchProtocol": true,
+        "protocolCompliant": true
+      },
+      "seeds": [
+        {
+          "seed": "m6-short-1",
+          "evidenceKind": "natural",
+          "monthsRequested": 96,
+          "monthsCompleted": 4,
+          "earlyStop": true,
+          "status": "failed",
+          "failure": "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "rejection": {
+            "monthIndex": 5,
+            "code": "INVARIANT_VIOLATION",
+            "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+          },
+          "worldId": "world_81cfeaa2067b",
+          "finalStateHash": "sha256:188a7381b0fe1f2646451b21b618739d8d3c67b7f5de4059689d9b9ab34c73bf",
+          "tickDurationsMs": [
+            189.38066699999996,
+            310.4043750000001,
+            436.17266599999994,
+            610.1592499999999
+          ],
+          "tickLatencyMs": {
+            "count": 4,
+            "min": 189.38066699999996,
+            "p50": 310.4043750000001,
+            "p95": 610.1592499999999,
+            "p99": 610.1592499999999,
+            "max": 610.1592499999999
+          },
+          "invariantProblems": [
+            "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+            "run stopped early at month 4 of 96"
+          ],
+          "maxEventsPerMonth": 188,
+          "maxLedgerEntriesPerMonth": 28,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 130,
+              "activity_started": 131,
+              "character_died": 14,
+              "contract_accepted": 1,
+              "goal_cycle_completed": 51,
+              "goal_selected": 130,
+              "institution_founded": 2,
+              "institution_role_changed": 4,
+              "month_advanced": 4,
+              "research_started": 2,
+              "sandbox_settings_changed": 1,
+              "settlement_month_settled": 24,
+              "skill_progressed": 130
+            },
+            "institutionFoundedAny": 2,
+            "institutionFoundedEmergence": 2,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 0,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 2,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 2,
+            "knowledgeInvented": [],
+            "knowledgeLost": [],
+            "knowledgeTransmitted": 0,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 58,
+            "characterRecords": 72,
+            "settlements": 6,
+            "offices": 6,
+            "nations": 2,
+            "institutions": 2,
+            "villages": 0,
+            "knowledgeKnown": 4,
+            "knowledgeLost": 0,
+            "research": 2,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+          ],
+          "setupEventCount": 1,
+          "runtimeMs": 3281,
+          "inventionTraces": [],
+          "summary": {
+            "seed": "m6-short-1",
+            "evidenceKind": "natural",
+            "status": "failed",
+            "invariantProblems": [
+              "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+              "run stopped early at month 4 of 96"
+            ],
+            "signals": {
+              "knowledgeInvented": [],
+              "knowledgeLost": [],
+              "researchStartedAny": 2
+            },
+            "inventionTraces": [],
+            "lossBonusEvidence": []
+          }
+        },
+        {
+          "seed": "m6-short-2",
+          "evidenceKind": "natural",
+          "monthsRequested": 96,
+          "monthsCompleted": 96,
+          "earlyStop": false,
+          "status": "completed",
+          "failure": null,
+          "rejection": null,
+          "worldId": "world_ac7e1ade7af3",
+          "finalStateHash": "sha256:8735ca51ce65be5acadd19b9f270c8de5895f97580e58427f06172ce83e3f799",
+          "tickDurationsMs": [
+            159.6193330000001,
+            294.8311670000003,
+            429.4452919999994,
+            593.6952499999998,
+            724.5535,
+            846.7446250000003,
+            961.5219579999994,
+            1096.7721249999995,
+            1203.1748329999991,
+            1310.383667,
+            1414.4892500000005,
+            1504.1319589999985,
+            1590.2342500000013,
+            1686.2329580000005,
+            1750.3573749999996,
+            1831.5594999999994,
+            1897.637375000002,
+            1941.1538340000043,
+            1961.8009170000005,
+            1962.3441250000033,
+            1959.6786250000005,
+            1971.468832999999,
+            1968.3202910000036,
+            1968.377916999998,
+            1965.013291000003,
+            1975.9294999999984,
+            1999.3007499999949,
+            1975.3953330000004,
+            1975.2637079999913,
+            1982.7473750000063,
+            1971.3647079999937,
+            1974.1650829999999,
+            1972.9121670000022,
+            1964.6708749999962,
+            1972.2472500000003,
+            1972.8662909999985,
+            1977.3717919999908,
+            1977.2825420000008,
+            1978.6799160000082,
+            1992.787875000009,
+            1984.6600409999955,
+            1987.278999999995,
+            1981.4453749999957,
+            1981.4924170000013,
+            1988.0208330000023,
+            1984.0724999999948,
+            1984.0788750000065,
+            1994.3347079999949,
+            1990.8955829999904,
+            1986.615208000003,
+            1989.9446249999892,
+            1988.4964999999793,
+            1982.6405420000083,
+            1996.811915999977,
+            1995.023749999993,
+            1997.6840000000084,
+            1997.0854169999948,
+            1996.336083000002,
+            1994.6992500000051,
+            1997.8144590000156,
+            2001.820875000005,
+            2000.7580000000016,
+            2005.3622920000053,
+            1998.6455000000133,
+            2000.0786659999867,
+            2001.1844169999822,
+            2002.047917000018,
+            2141.37279199998,
+            2050.6997499999998,
+            2043.6782919999969,
+            2040.0691660000011,
+            2039.9427500000165,
+            2033.6588340000017,
+            2031.417958999984,
+            2141.6937090000138,
+            2026.5769169999985,
+            2084.943667000014,
+            2042.8430420000223,
+            2028.2387499999895,
+            2068.2768750000105,
+            2038.9827499999956,
+            2076.4001670000143,
+            2068.319458999991,
+            2045.9027499999793,
+            2059.491707999987,
+            2032.4493749999965,
+            2064.2368750000023,
+            2146.505792000011,
+            2067.5135829999927,
+            2065.7817920000234,
+            2116.635957999999,
+            2046.0489579999994,
+            2059.899666000012,
+            2053.1725839999854,
+            2052.3847079999978,
+            2055.3502500000177
+          ],
+          "tickLatencyMs": {
+            "count": 96,
+            "min": 159.6193330000001,
+            "p50": 1988.4964999999793,
+            "p95": 2084.943667000014,
+            "p99": 2146.505792000011,
+            "max": 2146.505792000011
+          },
+          "invariantProblems": [],
+          "maxEventsPerMonth": 186,
+          "maxLedgerEntriesPerMonth": 34,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 672,
+              "activity_started": 672,
+              "character_died": 71,
+              "clan_leader_changed": 27,
+              "contract_accepted": 1,
+              "contract_completed": 1,
+              "contract_settled": 1,
+              "controlled_character_changed": 1,
+              "goal_cycle_completed": 235,
+              "goal_selected": 671,
+              "institution_founded": 5,
+              "institution_role_changed": 21,
+              "institution_status_changed": 4,
+              "knowledge_invented": 4,
+              "knowledge_lost": 8,
+              "knowledge_transmitted": 5,
+              "month_advanced": 96,
+              "nation_ruler_changed": 13,
+              "office_vacated": 6,
+              "research_cancelled": 2,
+              "research_started": 6,
+              "sandbox_settings_changed": 1,
+              "settlement_month_settled": 576,
+              "skill_progressed": 671,
+              "travel_edge_arrived": 3
+            },
+            "institutionFoundedAny": 5,
+            "institutionFoundedEmergence": 5,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 0,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 6,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 6,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 7,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "research",
+                "inventorId": "character_0956dc0a479d",
+                "projectId": "project_000001"
+              },
+              {
+                "monthIndex": 12,
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "inventorId": "character_0956dc0a479d",
+                "projectId": "project_000002"
+              },
+              {
+                "monthIndex": 17,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "inventorId": "character_2485a101d125",
+                "projectId": "project_000004"
+              },
+              {
+                "monthIndex": 31,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "inventorId": "character_7bd472c1697b",
+                "projectId": "project_000006"
+              }
+            ],
+            "knowledgeLost": [
+              {
+                "monthIndex": 13,
+                "knowledgeId": "shinobi-m6:knowledge-04",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 13,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 21,
+                "knowledgeId": "shinobi-m6:knowledge-02",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 21,
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 22,
+                "knowledgeId": "shinobi-m6:knowledge-03",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 29,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 53,
+                "knowledgeId": "shinobi-m6:knowledge-01",
+                "reason": "carriers_dead"
+              },
+              {
+                "monthIndex": 53,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "carriers_dead"
+              }
+            ],
+            "knowledgeTransmitted": 5,
+            "researchCancelled": 2,
+            "nationChangeTimeline": [],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 1,
+            "characterRecords": 72,
+            "settlements": 6,
+            "offices": 6,
+            "nations": 2,
+            "institutions": 1,
+            "villages": 0,
+            "knowledgeKnown": 0,
+            "knowledgeLost": 6,
+            "research": 0,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+          ],
+          "setupEventCount": 1,
+          "runtimeMs": 267204,
+          "inventionTraces": [
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "research",
+              "projectId": "project_000001",
+              "startMonthIndex": 3,
+              "inventionMonthIndex": 7,
+              "materialConsumptionMonths": [
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "projectId": "project_000002",
+              "startMonthIndex": 7,
+              "inventionMonthIndex": 12,
+              "materialConsumptionMonths": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "projectId": "project_000004",
+              "startMonthIndex": 13,
+              "inventionMonthIndex": 17,
+              "materialConsumptionMonths": [
+                13,
+                14,
+                15,
+                16,
+                17
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "projectId": "project_000006",
+              "startMonthIndex": 29,
+              "inventionMonthIndex": 31,
+              "materialConsumptionMonths": [
+                29,
+                30,
+                31
+              ],
+              "traceable": true
+            }
+          ],
+          "summary": {
+            "seed": "m6-short-2",
+            "evidenceKind": "natural",
+            "status": "completed",
+            "invariantProblems": [],
+            "signals": {
+              "knowledgeInvented": [
+                {
+                  "monthIndex": 7,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "research",
+                  "inventorId": "character_0956dc0a479d",
+                  "projectId": "project_000001"
+                },
+                {
+                  "monthIndex": 12,
+                  "knowledgeId": "shinobi-m6:knowledge-06",
+                  "origin": "research",
+                  "inventorId": "character_0956dc0a479d",
+                  "projectId": "project_000002"
+                },
+                {
+                  "monthIndex": 17,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "reinvention",
+                  "inventorId": "character_2485a101d125",
+                  "projectId": "project_000004"
+                },
+                {
+                  "monthIndex": 31,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "reinvention",
+                  "inventorId": "character_7bd472c1697b",
+                  "projectId": "project_000006"
+                }
+              ],
+              "knowledgeLost": [
+                {
+                  "monthIndex": 13,
+                  "knowledgeId": "shinobi-m6:knowledge-04",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 13,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 21,
+                  "knowledgeId": "shinobi-m6:knowledge-02",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 21,
+                  "knowledgeId": "shinobi-m6:knowledge-06",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 22,
+                  "knowledgeId": "shinobi-m6:knowledge-03",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 29,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 53,
+                  "knowledgeId": "shinobi-m6:knowledge-01",
+                  "reason": "carriers_dead"
+                },
+                {
+                  "monthIndex": 53,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "carriers_dead"
+                }
+              ],
+              "researchStartedAny": 6
+            },
+            "inventionTraces": [
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "research",
+                "projectId": "project_000001",
+                "startMonthIndex": 3,
+                "inventionMonthIndex": 7,
+                "materialConsumptionMonths": [
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "projectId": "project_000002",
+                "startMonthIndex": 7,
+                "inventionMonthIndex": 12,
+                "materialConsumptionMonths": [
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "projectId": "project_000004",
+                "startMonthIndex": 13,
+                "inventionMonthIndex": 17,
+                "materialConsumptionMonths": [
+                  13,
+                  14,
+                  15,
+                  16,
+                  17
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "projectId": "project_000006",
+                "startMonthIndex": 29,
+                "inventionMonthIndex": 31,
+                "materialConsumptionMonths": [
+                  29,
+                  30,
+                  31
+                ],
+                "traceable": true
+              }
+            ],
+            "lossBonusEvidence": []
+          }
+        },
+        {
+          "seed": "m6-short-3",
+          "evidenceKind": "natural",
+          "monthsRequested": 96,
+          "monthsCompleted": 17,
+          "earlyStop": true,
+          "status": "failed",
+          "failure": "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "rejection": {
+            "monthIndex": 18,
+            "code": "INVARIANT_VIOLATION",
+            "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+          },
+          "worldId": "world_8a78c69310ef",
+          "finalStateHash": "sha256:8b68a5739479d60ed510f5d88d13b00bfbb44dc4c37d3936bfdec40937263c05",
+          "tickDurationsMs": [
+            155.36341699998593,
+            302.20383299997775,
+            428.6232079999754,
+            594.641249999986,
+            724.3490000000456,
+            841.5480830000015,
+            952.2755419999594,
+            1077.07483399997,
+            1176.147874999966,
+            1287.8794580000103,
+            1392.437208999996,
+            1484.052416999999,
+            1594.6454169999924,
+            1675.3675419999636,
+            1769.20983300003,
+            1863.2985410000547,
+            1909.3304169999901
+          ],
+          "tickLatencyMs": {
+            "count": 17,
+            "min": 155.36341699998593,
+            "p50": 1176.147874999966,
+            "p95": 1909.3304169999901,
+            "p99": 1909.3304169999901,
+            "max": 1909.3304169999901
+          },
+          "invariantProblems": [
+            "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+            "run stopped early at month 17 of 96"
+          ],
+          "maxEventsPerMonth": 183,
+          "maxLedgerEntriesPerMonth": 34,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 392,
+              "activity_started": 422,
+              "character_died": 41,
+              "clan_leader_changed": 3,
+              "contract_accepted": 1,
+              "contract_completed": 1,
+              "contract_settled": 1,
+              "goal_cycle_completed": 137,
+              "goal_selected": 421,
+              "institution_founded": 7,
+              "institution_role_changed": 16,
+              "knowledge_invented": 5,
+              "knowledge_transmitted": 3,
+              "month_advanced": 17,
+              "nation_ruler_changed": 1,
+              "office_vacated": 4,
+              "research_started": 7,
+              "sandbox_settings_changed": 1,
+              "settlement_month_settled": 102,
+              "skill_progressed": 391,
+              "travel_edge_arrived": 2
+            },
+            "institutionFoundedAny": 7,
+            "institutionFoundedEmergence": 7,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 0,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 7,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 7,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 8,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "research",
+                "inventorId": "character_2b5f4bc38234",
+                "projectId": "project_000001"
+              },
+              {
+                "monthIndex": 12,
+                "knowledgeId": "shinobi-m6:knowledge-07",
+                "origin": "research",
+                "inventorId": "character_295422ab2151",
+                "projectId": "project_000003"
+              },
+              {
+                "monthIndex": 13,
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "inventorId": "character_58e16d472f01",
+                "projectId": "project_000002"
+              },
+              {
+                "monthIndex": 15,
+                "knowledgeId": "shinobi-m6:knowledge-09",
+                "origin": "research",
+                "inventorId": "character_58e16d472f01",
+                "projectId": "project_000005"
+              },
+              {
+                "monthIndex": 17,
+                "knowledgeId": "shinobi-m6:knowledge-08",
+                "origin": "research",
+                "inventorId": "character_295422ab2151",
+                "projectId": "project_000004"
+              }
+            ],
+            "knowledgeLost": [],
+            "knowledgeTransmitted": 3,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 31,
+            "characterRecords": 72,
+            "settlements": 6,
+            "offices": 6,
+            "nations": 2,
+            "institutions": 7,
+            "villages": 0,
+            "knowledgeKnown": 9,
+            "knowledgeLost": 0,
+            "research": 2,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+          ],
+          "setupEventCount": 1,
+          "runtimeMs": 31106,
+          "inventionTraces": [
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "research",
+              "projectId": "project_000001",
+              "startMonthIndex": 4,
+              "inventionMonthIndex": 8,
+              "materialConsumptionMonths": [
+                4,
+                5,
+                6,
+                7,
+                8
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-07",
+              "origin": "research",
+              "projectId": "project_000003",
+              "startMonthIndex": 8,
+              "inventionMonthIndex": 12,
+              "materialConsumptionMonths": [
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "projectId": "project_000002",
+              "startMonthIndex": 8,
+              "inventionMonthIndex": 13,
+              "materialConsumptionMonths": [
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-09",
+              "origin": "research",
+              "projectId": "project_000005",
+              "startMonthIndex": 13,
+              "inventionMonthIndex": 15,
+              "materialConsumptionMonths": [
+                13,
+                14,
+                15
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-08",
+              "origin": "research",
+              "projectId": "project_000004",
+              "startMonthIndex": 12,
+              "inventionMonthIndex": 17,
+              "materialConsumptionMonths": [
+                12,
+                13,
+                14,
+                15,
+                16,
+                17
+              ],
+              "traceable": true
+            }
+          ],
+          "summary": {
+            "seed": "m6-short-3",
+            "evidenceKind": "natural",
+            "status": "failed",
+            "invariantProblems": [
+              "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+              "run stopped early at month 17 of 96"
+            ],
+            "signals": {
+              "knowledgeInvented": [
+                {
+                  "monthIndex": 8,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "research",
+                  "inventorId": "character_2b5f4bc38234",
+                  "projectId": "project_000001"
+                },
+                {
+                  "monthIndex": 12,
+                  "knowledgeId": "shinobi-m6:knowledge-07",
+                  "origin": "research",
+                  "inventorId": "character_295422ab2151",
+                  "projectId": "project_000003"
+                },
+                {
+                  "monthIndex": 13,
+                  "knowledgeId": "shinobi-m6:knowledge-06",
+                  "origin": "research",
+                  "inventorId": "character_58e16d472f01",
+                  "projectId": "project_000002"
+                },
+                {
+                  "monthIndex": 15,
+                  "knowledgeId": "shinobi-m6:knowledge-09",
+                  "origin": "research",
+                  "inventorId": "character_58e16d472f01",
+                  "projectId": "project_000005"
+                },
+                {
+                  "monthIndex": 17,
+                  "knowledgeId": "shinobi-m6:knowledge-08",
+                  "origin": "research",
+                  "inventorId": "character_295422ab2151",
+                  "projectId": "project_000004"
+                }
+              ],
+              "knowledgeLost": [],
+              "researchStartedAny": 7
+            },
+            "inventionTraces": [
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "research",
+                "projectId": "project_000001",
+                "startMonthIndex": 4,
+                "inventionMonthIndex": 8,
+                "materialConsumptionMonths": [
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-07",
+                "origin": "research",
+                "projectId": "project_000003",
+                "startMonthIndex": 8,
+                "inventionMonthIndex": 12,
+                "materialConsumptionMonths": [
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "projectId": "project_000002",
+                "startMonthIndex": 8,
+                "inventionMonthIndex": 13,
+                "materialConsumptionMonths": [
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-09",
+                "origin": "research",
+                "projectId": "project_000005",
+                "startMonthIndex": 13,
+                "inventionMonthIndex": 15,
+                "materialConsumptionMonths": [
+                  13,
+                  14,
+                  15
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-08",
+                "origin": "research",
+                "projectId": "project_000004",
+                "startMonthIndex": 12,
+                "inventionMonthIndex": 17,
+                "materialConsumptionMonths": [
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17
+                ],
+                "traceable": true
+              }
+            ],
+            "lossBonusEvidence": []
+          }
+        }
+      ]
+    },
+    "staged": {
+      "evidenceKind": "staged",
+      "protocol": {
+        "seeds": [
+          "m6-know-1",
+          "m6-know-2",
+          "m6-know-3"
+        ],
+        "expectedSeeds": [
+          "m6-know-1",
+          "m6-know-2",
+          "m6-know-3"
+        ],
+        "seedsFrozen": true,
+        "months": 36,
+        "expectedMonths": 36,
+        "monthsMatchProtocol": true,
+        "protocolCompliant": true
+      },
+      "seeds": [
+        {
+          "seed": "m6-know-1",
+          "evidenceKind": "staged",
+          "monthsRequested": 36,
+          "monthsCompleted": 5,
+          "earlyStop": true,
+          "status": "failed",
+          "failure": "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "rejection": {
+            "monthIndex": 6,
+            "code": "INVARIANT_VIOLATION",
+            "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+          },
+          "worldId": "world_a0c46f1e58df",
+          "finalStateHash": "sha256:7be3e738030622b819a64749c4dc4a31e92c74b65f8e1781fa8d18fcfe5e8fa8",
+          "tickDurationsMs": [
+            156.32699999999022,
+            301.9633749999921,
+            442.7785000000149,
+            630.7783749999944,
+            788.1983330000076
+          ],
+          "tickLatencyMs": {
+            "count": 5,
+            "min": 156.32699999999022,
+            "p50": 442.7785000000149,
+            "p95": 788.1983330000076,
+            "p99": 788.1983330000076,
+            "max": 788.1983330000076
+          },
+          "invariantProblems": [
+            "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+            "run stopped early at month 5 of 36"
+          ],
+          "maxEventsPerMonth": 210,
+          "maxLedgerEntriesPerMonth": 38,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 140,
+              "activity_started": 209,
+              "character_died": 1,
+              "contract_accepted": 1,
+              "contract_completed": 1,
+              "contract_settled": 1,
+              "goal_cycle_completed": 58,
+              "goal_selected": 208,
+              "institution_founded": 6,
+              "institution_role_changed": 11,
+              "knowledge_invented": 1,
+              "knowledge_lost": 1,
+              "month_advanced": 5,
+              "research_started": 5,
+              "settlement_month_settled": 30,
+              "skill_progressed": 139,
+              "travel_edge_arrived": 1
+            },
+            "institutionFoundedAny": 6,
+            "institutionFoundedEmergence": 6,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 0,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 5,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 5,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 4,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "inventorId": "character_0c12bd085119",
+                "projectId": "project_000001"
+              }
+            ],
+            "knowledgeLost": [
+              {
+                "monthIndex": 1,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "carriers_dead"
+              }
+            ],
+            "knowledgeTransmitted": 0,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 71,
+            "characterRecords": 72,
+            "settlements": 6,
+            "offices": 6,
+            "nations": 2,
+            "institutions": 9,
+            "villages": 0,
+            "knowledgeKnown": 5,
+            "knowledgeLost": 0,
+            "research": 4,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "staged state (strict schema validated): knowledge-05 known with a single elderly carrier character_16f990747c68 (aged to birthMonthIndex=-1200; expected mortality month 1)",
+            "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+          ],
+          "setupEventCount": 0,
+          "runtimeMs": 4589,
+          "inventionTraces": [
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "projectId": "project_000001",
+              "startMonthIndex": 1,
+              "inventionMonthIndex": 4,
+              "materialConsumptionMonths": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "traceable": true
+            }
+          ],
+          "lossBonusEvidence": [
+            {
+              "seed": "m6-know-1",
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "lossMonthIndex": 1,
+              "lossReason": "carriers_dead",
+              "hostSettlementId": "shinobi-m3:settlement-s1",
+              "productionBeforeLoss": 20,
+              "productionAfterLoss": 18,
+              "expectedDrop": 2,
+              "observedDrop": 2,
+              "ok": true
+            }
+          ],
+          "summary": {
+            "seed": "m6-know-1",
+            "evidenceKind": "staged",
+            "status": "failed",
+            "invariantProblems": [
+              "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+              "run stopped early at month 5 of 36"
+            ],
+            "signals": {
+              "knowledgeInvented": [
+                {
+                  "monthIndex": 4,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "reinvention",
+                  "inventorId": "character_0c12bd085119",
+                  "projectId": "project_000001"
+                }
+              ],
+              "knowledgeLost": [
+                {
+                  "monthIndex": 1,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "carriers_dead"
+                }
+              ],
+              "researchStartedAny": 5
+            },
+            "inventionTraces": [
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "projectId": "project_000001",
+                "startMonthIndex": 1,
+                "inventionMonthIndex": 4,
+                "materialConsumptionMonths": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "traceable": true
+              }
+            ],
+            "lossBonusEvidence": [
+              {
+                "seed": "m6-know-1",
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "lossMonthIndex": 1,
+                "lossReason": "carriers_dead",
+                "hostSettlementId": "shinobi-m3:settlement-s1",
+                "productionBeforeLoss": 20,
+                "productionAfterLoss": 18,
+                "expectedDrop": 2,
+                "observedDrop": 2,
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "seed": "m6-know-2",
+          "evidenceKind": "staged",
+          "monthsRequested": 36,
+          "monthsCompleted": 36,
+          "earlyStop": false,
+          "status": "completed",
+          "failure": null,
+          "rejection": null,
+          "worldId": "world_fda86306aeb4",
+          "finalStateHash": "sha256:3a928f71803e6fcad4df576c85106f70be16b8ec405f11d8c3d40ab3f84057ec",
+          "tickDurationsMs": [
+            156.9624579999945,
+            298.41775000002235,
+            442.04087500000605,
+            620.1658340000431,
+            773.5744999999879,
+            928.357416999992,
+            1075.310832999996,
+            1239.8646250000456,
+            1391.5547910000314,
+            1554.028249999974,
+            1701.5320420000353,
+            1857.4018749999814,
+            1971.239459000004,
+            1994.2735840000096,
+            1986.7895000000135,
+            2000.2569590000203,
+            1984.3323329999694,
+            2000.2308339999872,
+            1986.328709000023,
+            1997.0978750000359,
+            1983.9405830000178,
+            1995.1315000000177,
+            1988.1221249999944,
+            1979.2372500000056,
+            1992.2588749999995,
+            1995.346583000035,
+            2000.0613749999902,
+            1991.6767910000053,
+            2023.2852079999866,
+            2046.0521660000086,
+            2054.7853749999776,
+            2061.567625000025,
+            2060.486957999994,
+            2060.2864169999957,
+            2046.9272919999785,
+            2050.4580419999547
+          ],
+          "tickLatencyMs": {
+            "count": 36,
+            "min": 156.9624579999945,
+            "p50": 1986.7895000000135,
+            "p95": 2060.486957999994,
+            "p99": 2061.567625000025,
+            "max": 2061.567625000025
+          },
+          "invariantProblems": [],
+          "maxEventsPerMonth": 206,
+          "maxLedgerEntriesPerMonth": 40,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 1275,
+              "activity_started": 1276,
+              "contract_accepted": 1,
+              "contract_completed": 1,
+              "contract_settled": 1,
+              "goal_cycle_completed": 435,
+              "goal_selected": 1275,
+              "institution_founded": 10,
+              "institution_role_changed": 1,
+              "institution_status_changed": 8,
+              "knowledge_invented": 8,
+              "knowledge_lost": 1,
+              "knowledge_transmitted": 6,
+              "month_advanced": 36,
+              "research_started": 8,
+              "settlement_month_settled": 221,
+              "settlement_nation_changed": 2,
+              "skill_progressed": 1274,
+              "travel_edge_arrived": 3,
+              "village_founded": 2
+            },
+            "institutionFoundedAny": 10,
+            "institutionFoundedEmergence": 10,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 2,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [
+              32,
+              35
+            ],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 8,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 8,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 5,
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000001"
+              },
+              {
+                "monthIndex": 8,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000002"
+              },
+              {
+                "monthIndex": 11,
+                "knowledgeId": "shinobi-m6:knowledge-07",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000003"
+              },
+              {
+                "monthIndex": 14,
+                "knowledgeId": "shinobi-m6:knowledge-08",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000004"
+              },
+              {
+                "monthIndex": 20,
+                "knowledgeId": "shinobi-m6:knowledge-09",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000005"
+              },
+              {
+                "monthIndex": 27,
+                "knowledgeId": "shinobi-m6:knowledge-10",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000006"
+              },
+              {
+                "monthIndex": 30,
+                "knowledgeId": "shinobi-m6:knowledge-11",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000007"
+              },
+              {
+                "monthIndex": 35,
+                "knowledgeId": "shinobi-m6:knowledge-12",
+                "origin": "research",
+                "inventorId": "character_0608623ab62f",
+                "projectId": "project_000008"
+              }
+            ],
+            "knowledgeLost": [
+              {
+                "monthIndex": 2,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "archive_dissolved"
+              }
+            ],
+            "knowledgeTransmitted": 6,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [
+              {
+                "monthIndex": 32,
+                "type": "settlement_nation_changed",
+                "reason": "founding",
+                "reasonValid": true,
+                "triggerIds": [
+                  "shinobi-m6:settlement-v1",
+                  "nation_000001"
+                ],
+                "participantCount": 2,
+                "causalRefCount": 0,
+                "traceable": true
+              },
+              {
+                "monthIndex": 35,
+                "type": "settlement_nation_changed",
+                "reason": "founding",
+                "reasonValid": true,
+                "triggerIds": [
+                  "shinobi-m6:settlement-v2",
+                  "nation_000001"
+                ],
+                "participantCount": 2,
+                "causalRefCount": 0,
+                "traceable": true
+              }
+            ],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 72,
+            "characterRecords": 72,
+            "settlements": 8,
+            "offices": 8,
+            "nations": 2,
+            "institutions": 6,
+            "villages": 2,
+            "knowledgeKnown": 12,
+            "knowledgeLost": 0,
+            "research": 0,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "staged state (strict schema validated): knowledge-05 known with archive-only storage in institution_000004 (vacant keeper, vacantMonths=toDissolve-1, no candidates in province) so the archive dissolves and loss fires with reason archive_dissolved",
+            "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+          ],
+          "setupEventCount": 0,
+          "runtimeMs": 90217,
+          "inventionTraces": [
+            {
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "projectId": "project_000001",
+              "startMonthIndex": 1,
+              "inventionMonthIndex": 5,
+              "materialConsumptionMonths": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "projectId": "project_000002",
+              "startMonthIndex": 5,
+              "inventionMonthIndex": 8,
+              "materialConsumptionMonths": [
+                5,
+                6,
+                7,
+                8
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-07",
+              "origin": "research",
+              "projectId": "project_000003",
+              "startMonthIndex": 8,
+              "inventionMonthIndex": 11,
+              "materialConsumptionMonths": [
+                8,
+                9,
+                10,
+                11
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-08",
+              "origin": "research",
+              "projectId": "project_000004",
+              "startMonthIndex": 11,
+              "inventionMonthIndex": 14,
+              "materialConsumptionMonths": [
+                11,
+                12,
+                13,
+                14
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-09",
+              "origin": "research",
+              "projectId": "project_000005",
+              "startMonthIndex": 14,
+              "inventionMonthIndex": 20,
+              "materialConsumptionMonths": [
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-10",
+              "origin": "research",
+              "projectId": "project_000006",
+              "startMonthIndex": 20,
+              "inventionMonthIndex": 27,
+              "materialConsumptionMonths": [
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-11",
+              "origin": "research",
+              "projectId": "project_000007",
+              "startMonthIndex": 27,
+              "inventionMonthIndex": 30,
+              "materialConsumptionMonths": [
+                27,
+                28,
+                29,
+                30
+              ],
+              "traceable": true
+            },
+            {
+              "knowledgeId": "shinobi-m6:knowledge-12",
+              "origin": "research",
+              "projectId": "project_000008",
+              "startMonthIndex": 30,
+              "inventionMonthIndex": 35,
+              "materialConsumptionMonths": [
+                30,
+                31,
+                32,
+                33,
+                34,
+                35
+              ],
+              "traceable": true
+            }
+          ],
+          "lossBonusEvidence": [
+            {
+              "seed": "m6-know-2",
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "lossMonthIndex": 2,
+              "lossReason": "archive_dissolved",
+              "hostSettlementId": "shinobi-m3:settlement-s1",
+              "productionBeforeLoss": 20,
+              "productionAfterLoss": 18,
+              "expectedDrop": 2,
+              "observedDrop": 2,
+              "ok": true
+            }
+          ],
+          "summary": {
+            "seed": "m6-know-2",
+            "evidenceKind": "staged",
+            "status": "completed",
+            "invariantProblems": [],
+            "signals": {
+              "knowledgeInvented": [
+                {
+                  "monthIndex": 5,
+                  "knowledgeId": "shinobi-m6:knowledge-06",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000001"
+                },
+                {
+                  "monthIndex": 8,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "reinvention",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000002"
+                },
+                {
+                  "monthIndex": 11,
+                  "knowledgeId": "shinobi-m6:knowledge-07",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000003"
+                },
+                {
+                  "monthIndex": 14,
+                  "knowledgeId": "shinobi-m6:knowledge-08",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000004"
+                },
+                {
+                  "monthIndex": 20,
+                  "knowledgeId": "shinobi-m6:knowledge-09",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000005"
+                },
+                {
+                  "monthIndex": 27,
+                  "knowledgeId": "shinobi-m6:knowledge-10",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000006"
+                },
+                {
+                  "monthIndex": 30,
+                  "knowledgeId": "shinobi-m6:knowledge-11",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000007"
+                },
+                {
+                  "monthIndex": 35,
+                  "knowledgeId": "shinobi-m6:knowledge-12",
+                  "origin": "research",
+                  "inventorId": "character_0608623ab62f",
+                  "projectId": "project_000008"
+                }
+              ],
+              "knowledgeLost": [
+                {
+                  "monthIndex": 2,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "archive_dissolved"
+                }
+              ],
+              "researchStartedAny": 8
+            },
+            "inventionTraces": [
+              {
+                "knowledgeId": "shinobi-m6:knowledge-06",
+                "origin": "research",
+                "projectId": "project_000001",
+                "startMonthIndex": 1,
+                "inventionMonthIndex": 5,
+                "materialConsumptionMonths": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "projectId": "project_000002",
+                "startMonthIndex": 5,
+                "inventionMonthIndex": 8,
+                "materialConsumptionMonths": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-07",
+                "origin": "research",
+                "projectId": "project_000003",
+                "startMonthIndex": 8,
+                "inventionMonthIndex": 11,
+                "materialConsumptionMonths": [
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-08",
+                "origin": "research",
+                "projectId": "project_000004",
+                "startMonthIndex": 11,
+                "inventionMonthIndex": 14,
+                "materialConsumptionMonths": [
+                  11,
+                  12,
+                  13,
+                  14
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-09",
+                "origin": "research",
+                "projectId": "project_000005",
+                "startMonthIndex": 14,
+                "inventionMonthIndex": 20,
+                "materialConsumptionMonths": [
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-10",
+                "origin": "research",
+                "projectId": "project_000006",
+                "startMonthIndex": 20,
+                "inventionMonthIndex": 27,
+                "materialConsumptionMonths": [
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-11",
+                "origin": "research",
+                "projectId": "project_000007",
+                "startMonthIndex": 27,
+                "inventionMonthIndex": 30,
+                "materialConsumptionMonths": [
+                  27,
+                  28,
+                  29,
+                  30
+                ],
+                "traceable": true
+              },
+              {
+                "knowledgeId": "shinobi-m6:knowledge-12",
+                "origin": "research",
+                "projectId": "project_000008",
+                "startMonthIndex": 30,
+                "inventionMonthIndex": 35,
+                "materialConsumptionMonths": [
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35
+                ],
+                "traceable": true
+              }
+            ],
+            "lossBonusEvidence": [
+              {
+                "seed": "m6-know-2",
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "lossMonthIndex": 2,
+                "lossReason": "archive_dissolved",
+                "hostSettlementId": "shinobi-m3:settlement-s1",
+                "productionBeforeLoss": 20,
+                "productionAfterLoss": 18,
+                "expectedDrop": 2,
+                "observedDrop": 2,
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "seed": "m6-know-3",
+          "evidenceKind": "staged",
+          "monthsRequested": 36,
+          "monthsCompleted": 6,
+          "earlyStop": true,
+          "status": "failed",
+          "failure": "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+          "rejection": {
+            "monthIndex": 7,
+            "code": "INVARIANT_VIOLATION",
+            "message": "M6 civics economy rejected: INSUFFICIENT_RESOURCES"
+          },
+          "worldId": "world_d003be9dd7af",
+          "finalStateHash": "sha256:8e695b77ed1627c4a4131e055056d853adfa43cba31f675258bbf85fc8f4a6d5",
+          "tickDurationsMs": [
+            161.77016600000206,
+            308.15266700001666,
+            458.9659170000232,
+            648.6339579999913,
+            801.6998749999912,
+            958.4362500000279
+          ],
+          "tickLatencyMs": {
+            "count": 6,
+            "min": 161.77016600000206,
+            "p50": 458.9659170000232,
+            "p95": 958.4362500000279,
+            "p99": 958.4362500000279,
+            "max": 958.4362500000279
+          },
+          "invariantProblems": [
+            "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+            "run stopped early at month 6 of 36"
+          ],
+          "maxEventsPerMonth": 205,
+          "maxLedgerEntriesPerMonth": 40,
+          "signals": {
+            "eventCounts": {
+              "activity_completed": 207,
+              "activity_started": 208,
+              "character_died": 1,
+              "contract_accepted": 1,
+              "goal_cycle_completed": 69,
+              "goal_selected": 207,
+              "institution_founded": 5,
+              "institution_role_changed": 7,
+              "knowledge_invented": 1,
+              "knowledge_lost": 1,
+              "knowledge_transmitted": 3,
+              "month_advanced": 6,
+              "research_started": 4,
+              "settlement_month_settled": 40,
+              "settlement_nation_changed": 1,
+              "skill_progressed": 207,
+              "travel_edge_arrived": 2,
+              "village_founded": 1
+            },
+            "institutionFoundedAny": 5,
+            "institutionFoundedEmergence": 5,
+            "institutionFoundedPlayer": 0,
+            "firstInstitutionMonth": 1,
+            "firstEmergenceInstitutionMonth": 1,
+            "npcVillageFoundings": 1,
+            "playerVillageFoundings": 0,
+            "npcVillageFoundingMonths": [
+              2
+            ],
+            "warDeclared": 0,
+            "warDeclaredPlayer": 0,
+            "warDeclaredNpc": 0,
+            "warCampaigns": 0,
+            "warSupplyShortages": 0,
+            "warEnded": [],
+            "researchStartedAny": 4,
+            "researchStartedPlayer": 0,
+            "researchStartedEmergence": 4,
+            "knowledgeInvented": [
+              {
+                "monthIndex": 5,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "inventorId": "character_0722b2964dcc",
+                "projectId": "project_000001"
+              }
+            ],
+            "knowledgeLost": [
+              {
+                "monthIndex": 1,
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "reason": "carriers_dead"
+              }
+            ],
+            "knowledgeTransmitted": 3,
+            "researchCancelled": 0,
+            "nationChangeTimeline": [
+              {
+                "monthIndex": 2,
+                "type": "settlement_nation_changed",
+                "reason": "founding",
+                "reasonValid": true,
+                "triggerIds": [
+                  "shinobi-m6:settlement-v1",
+                  "nation_000001"
+                ],
+                "participantCount": 2,
+                "causalRefCount": 0,
+                "traceable": true
+              }
+            ],
+            "secessionFormations": 0
+          },
+          "stateSummary": {
+            "living": 71,
+            "characterRecords": 72,
+            "settlements": 7,
+            "offices": 7,
+            "nations": 2,
+            "institutions": 8,
+            "villages": 1,
+            "knowledgeKnown": 5,
+            "knowledgeLost": 0,
+            "research": 3,
+            "warsOpen": 0,
+            "truces": 0,
+            "currencyTotal": 144,
+            "totalPopulation": 6000,
+            "casualtiesTotal": 0
+          },
+          "setupNotes": [
+            "staged state (strict schema validated): knowledge-05 known with a single elderly carrier character_e4a09ae39725 (aged to birthMonthIndex=-1200; expected mortality month 1)",
+            "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+          ],
+          "setupEventCount": 0,
+          "runtimeMs": 5724,
+          "inventionTraces": [
+            {
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "projectId": "project_000001",
+              "startMonthIndex": 1,
+              "inventionMonthIndex": 5,
+              "materialConsumptionMonths": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "traceable": true
+            }
+          ],
+          "lossBonusEvidence": [
+            {
+              "seed": "m6-know-3",
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "lossMonthIndex": 1,
+              "lossReason": "carriers_dead",
+              "hostSettlementId": "shinobi-m3:settlement-s1",
+              "productionBeforeLoss": 20,
+              "productionAfterLoss": 18,
+              "expectedDrop": 2,
+              "observedDrop": 2,
+              "ok": true
+            }
+          ],
+          "summary": {
+            "seed": "m6-know-3",
+            "evidenceKind": "staged",
+            "status": "failed",
+            "invariantProblems": [
+              "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+              "run stopped early at month 6 of 36"
+            ],
+            "signals": {
+              "knowledgeInvented": [
+                {
+                  "monthIndex": 5,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "origin": "reinvention",
+                  "inventorId": "character_0722b2964dcc",
+                  "projectId": "project_000001"
+                }
+              ],
+              "knowledgeLost": [
+                {
+                  "monthIndex": 1,
+                  "knowledgeId": "shinobi-m6:knowledge-05",
+                  "reason": "carriers_dead"
+                }
+              ],
+              "researchStartedAny": 4
+            },
+            "inventionTraces": [
+              {
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "origin": "reinvention",
+                "projectId": "project_000001",
+                "startMonthIndex": 1,
+                "inventionMonthIndex": 5,
+                "materialConsumptionMonths": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "traceable": true
+              }
+            ],
+            "lossBonusEvidence": [
+              {
+                "seed": "m6-know-3",
+                "knowledgeId": "shinobi-m6:knowledge-05",
+                "lossMonthIndex": 1,
+                "lossReason": "carriers_dead",
+                "hostSettlementId": "shinobi-m3:settlement-s1",
+                "productionBeforeLoss": 20,
+                "productionAfterLoss": 18,
+                "expectedDrop": 2,
+                "observedDrop": 2,
+                "ok": true
+              }
+            ]
+          }
+        }
+      ],
+      "fixtureDesign": [
+        {
+          "seed": "m6-know-1",
+          "months": 36,
+          "lossMode": "carriers_dead"
+        },
+        {
+          "seed": "m6-know-2",
+          "months": 36,
+          "lossMode": "archive_dissolved"
+        },
+        {
+          "seed": "m6-know-3",
+          "months": 36,
+          "lossMode": "carriers_dead"
+        }
+      ]
+    }
+  },
+  "seeds": [
+    {
+      "seed": "m6-short-1",
+      "evidenceKind": "natural",
+      "monthsRequested": 96,
+      "monthsCompleted": 4,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+      "rejection": {
+        "monthIndex": 5,
+        "code": "INVARIANT_VIOLATION",
+        "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      },
+      "worldId": "world_81cfeaa2067b",
+      "finalStateHash": "sha256:188a7381b0fe1f2646451b21b618739d8d3c67b7f5de4059689d9b9ab34c73bf",
+      "tickDurationsMs": [
+        189.38066699999996,
+        310.4043750000001,
+        436.17266599999994,
+        610.1592499999999
+      ],
+      "tickLatencyMs": {
+        "count": 4,
+        "min": 189.38066699999996,
+        "p50": 310.4043750000001,
+        "p95": 610.1592499999999,
+        "p99": 610.1592499999999,
+        "max": 610.1592499999999
+      },
+      "invariantProblems": [
+        "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+        "run stopped early at month 4 of 96"
+      ],
+      "maxEventsPerMonth": 188,
+      "maxLedgerEntriesPerMonth": 28,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 130,
+          "activity_started": 131,
+          "character_died": 14,
+          "contract_accepted": 1,
+          "goal_cycle_completed": 51,
+          "goal_selected": 130,
+          "institution_founded": 2,
+          "institution_role_changed": 4,
+          "month_advanced": 4,
+          "research_started": 2,
+          "sandbox_settings_changed": 1,
+          "settlement_month_settled": 24,
+          "skill_progressed": 130
+        },
+        "institutionFoundedAny": 2,
+        "institutionFoundedEmergence": 2,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 2,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 2,
+        "knowledgeInvented": [],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 58,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 2,
+        "villages": 0,
+        "knowledgeKnown": 4,
+        "knowledgeLost": 0,
+        "research": 2,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+      ],
+      "setupEventCount": 1,
+      "runtimeMs": 3281,
+      "inventionTraces": [],
+      "summary": {
+        "seed": "m6-short-1",
+        "evidenceKind": "natural",
+        "status": "failed",
+        "invariantProblems": [
+          "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "run stopped early at month 4 of 96"
+        ],
+        "signals": {
+          "knowledgeInvented": [],
+          "knowledgeLost": [],
+          "researchStartedAny": 2
+        },
+        "inventionTraces": [],
+        "lossBonusEvidence": []
+      }
+    },
+    {
+      "seed": "m6-short-2",
+      "evidenceKind": "natural",
+      "monthsRequested": 96,
+      "monthsCompleted": 96,
+      "earlyStop": false,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_ac7e1ade7af3",
+      "finalStateHash": "sha256:8735ca51ce65be5acadd19b9f270c8de5895f97580e58427f06172ce83e3f799",
+      "tickDurationsMs": [
+        159.6193330000001,
+        294.8311670000003,
+        429.4452919999994,
+        593.6952499999998,
+        724.5535,
+        846.7446250000003,
+        961.5219579999994,
+        1096.7721249999995,
+        1203.1748329999991,
+        1310.383667,
+        1414.4892500000005,
+        1504.1319589999985,
+        1590.2342500000013,
+        1686.2329580000005,
+        1750.3573749999996,
+        1831.5594999999994,
+        1897.637375000002,
+        1941.1538340000043,
+        1961.8009170000005,
+        1962.3441250000033,
+        1959.6786250000005,
+        1971.468832999999,
+        1968.3202910000036,
+        1968.377916999998,
+        1965.013291000003,
+        1975.9294999999984,
+        1999.3007499999949,
+        1975.3953330000004,
+        1975.2637079999913,
+        1982.7473750000063,
+        1971.3647079999937,
+        1974.1650829999999,
+        1972.9121670000022,
+        1964.6708749999962,
+        1972.2472500000003,
+        1972.8662909999985,
+        1977.3717919999908,
+        1977.2825420000008,
+        1978.6799160000082,
+        1992.787875000009,
+        1984.6600409999955,
+        1987.278999999995,
+        1981.4453749999957,
+        1981.4924170000013,
+        1988.0208330000023,
+        1984.0724999999948,
+        1984.0788750000065,
+        1994.3347079999949,
+        1990.8955829999904,
+        1986.615208000003,
+        1989.9446249999892,
+        1988.4964999999793,
+        1982.6405420000083,
+        1996.811915999977,
+        1995.023749999993,
+        1997.6840000000084,
+        1997.0854169999948,
+        1996.336083000002,
+        1994.6992500000051,
+        1997.8144590000156,
+        2001.820875000005,
+        2000.7580000000016,
+        2005.3622920000053,
+        1998.6455000000133,
+        2000.0786659999867,
+        2001.1844169999822,
+        2002.047917000018,
+        2141.37279199998,
+        2050.6997499999998,
+        2043.6782919999969,
+        2040.0691660000011,
+        2039.9427500000165,
+        2033.6588340000017,
+        2031.417958999984,
+        2141.6937090000138,
+        2026.5769169999985,
+        2084.943667000014,
+        2042.8430420000223,
+        2028.2387499999895,
+        2068.2768750000105,
+        2038.9827499999956,
+        2076.4001670000143,
+        2068.319458999991,
+        2045.9027499999793,
+        2059.491707999987,
+        2032.4493749999965,
+        2064.2368750000023,
+        2146.505792000011,
+        2067.5135829999927,
+        2065.7817920000234,
+        2116.635957999999,
+        2046.0489579999994,
+        2059.899666000012,
+        2053.1725839999854,
+        2052.3847079999978,
+        2055.3502500000177
+      ],
+      "tickLatencyMs": {
+        "count": 96,
+        "min": 159.6193330000001,
+        "p50": 1988.4964999999793,
+        "p95": 2084.943667000014,
+        "p99": 2146.505792000011,
+        "max": 2146.505792000011
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 186,
+      "maxLedgerEntriesPerMonth": 34,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 672,
+          "activity_started": 672,
+          "character_died": 71,
+          "clan_leader_changed": 27,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "controlled_character_changed": 1,
+          "goal_cycle_completed": 235,
+          "goal_selected": 671,
+          "institution_founded": 5,
+          "institution_role_changed": 21,
+          "institution_status_changed": 4,
+          "knowledge_invented": 4,
+          "knowledge_lost": 8,
+          "knowledge_transmitted": 5,
+          "month_advanced": 96,
+          "nation_ruler_changed": 13,
+          "office_vacated": 6,
+          "research_cancelled": 2,
+          "research_started": 6,
+          "sandbox_settings_changed": 1,
+          "settlement_month_settled": 576,
+          "skill_progressed": 671,
+          "travel_edge_arrived": 3
+        },
+        "institutionFoundedAny": 5,
+        "institutionFoundedEmergence": 5,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 6,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 6,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 7,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_0956dc0a479d",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 12,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_0956dc0a479d",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 17,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "inventorId": "character_2485a101d125",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 31,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "inventorId": "character_7bd472c1697b",
+            "projectId": "project_000006"
+          }
+        ],
+        "knowledgeLost": [
+          {
+            "monthIndex": 13,
+            "knowledgeId": "shinobi-m6:knowledge-04",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 13,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 21,
+            "knowledgeId": "shinobi-m6:knowledge-02",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 21,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 22,
+            "knowledgeId": "shinobi-m6:knowledge-03",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 29,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 53,
+            "knowledgeId": "shinobi-m6:knowledge-01",
+            "reason": "carriers_dead"
+          },
+          {
+            "monthIndex": 53,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "carriers_dead"
+          }
+        ],
+        "knowledgeTransmitted": 5,
+        "researchCancelled": 2,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 1,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 1,
+        "villages": 0,
+        "knowledgeKnown": 0,
+        "knowledgeLost": 6,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+      ],
+      "setupEventCount": 1,
+      "runtimeMs": 267204,
+      "inventionTraces": [
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "research",
+          "projectId": "project_000001",
+          "startMonthIndex": 3,
+          "inventionMonthIndex": 7,
+          "materialConsumptionMonths": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-06",
+          "origin": "research",
+          "projectId": "project_000002",
+          "startMonthIndex": 7,
+          "inventionMonthIndex": 12,
+          "materialConsumptionMonths": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "reinvention",
+          "projectId": "project_000004",
+          "startMonthIndex": 13,
+          "inventionMonthIndex": 17,
+          "materialConsumptionMonths": [
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "reinvention",
+          "projectId": "project_000006",
+          "startMonthIndex": 29,
+          "inventionMonthIndex": 31,
+          "materialConsumptionMonths": [
+            29,
+            30,
+            31
+          ],
+          "traceable": true
+        }
+      ],
+      "summary": {
+        "seed": "m6-short-2",
+        "evidenceKind": "natural",
+        "status": "completed",
+        "invariantProblems": [],
+        "signals": {
+          "knowledgeInvented": [
+            {
+              "monthIndex": 7,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "research",
+              "inventorId": "character_0956dc0a479d",
+              "projectId": "project_000001"
+            },
+            {
+              "monthIndex": 12,
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "inventorId": "character_0956dc0a479d",
+              "projectId": "project_000002"
+            },
+            {
+              "monthIndex": 17,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "inventorId": "character_2485a101d125",
+              "projectId": "project_000004"
+            },
+            {
+              "monthIndex": 31,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "inventorId": "character_7bd472c1697b",
+              "projectId": "project_000006"
+            }
+          ],
+          "knowledgeLost": [
+            {
+              "monthIndex": 13,
+              "knowledgeId": "shinobi-m6:knowledge-04",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 13,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 21,
+              "knowledgeId": "shinobi-m6:knowledge-02",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 21,
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 22,
+              "knowledgeId": "shinobi-m6:knowledge-03",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 29,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 53,
+              "knowledgeId": "shinobi-m6:knowledge-01",
+              "reason": "carriers_dead"
+            },
+            {
+              "monthIndex": 53,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "carriers_dead"
+            }
+          ],
+          "researchStartedAny": 6
+        },
+        "inventionTraces": [
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "projectId": "project_000001",
+            "startMonthIndex": 3,
+            "inventionMonthIndex": 7,
+            "materialConsumptionMonths": [
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "projectId": "project_000002",
+            "startMonthIndex": 7,
+            "inventionMonthIndex": 12,
+            "materialConsumptionMonths": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "projectId": "project_000004",
+            "startMonthIndex": 13,
+            "inventionMonthIndex": 17,
+            "materialConsumptionMonths": [
+              13,
+              14,
+              15,
+              16,
+              17
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "projectId": "project_000006",
+            "startMonthIndex": 29,
+            "inventionMonthIndex": 31,
+            "materialConsumptionMonths": [
+              29,
+              30,
+              31
+            ],
+            "traceable": true
+          }
+        ],
+        "lossBonusEvidence": []
+      }
+    },
+    {
+      "seed": "m6-short-3",
+      "evidenceKind": "natural",
+      "monthsRequested": 96,
+      "monthsCompleted": 17,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+      "rejection": {
+        "monthIndex": 18,
+        "code": "INVARIANT_VIOLATION",
+        "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      },
+      "worldId": "world_8a78c69310ef",
+      "finalStateHash": "sha256:8b68a5739479d60ed510f5d88d13b00bfbb44dc4c37d3936bfdec40937263c05",
+      "tickDurationsMs": [
+        155.36341699998593,
+        302.20383299997775,
+        428.6232079999754,
+        594.641249999986,
+        724.3490000000456,
+        841.5480830000015,
+        952.2755419999594,
+        1077.07483399997,
+        1176.147874999966,
+        1287.8794580000103,
+        1392.437208999996,
+        1484.052416999999,
+        1594.6454169999924,
+        1675.3675419999636,
+        1769.20983300003,
+        1863.2985410000547,
+        1909.3304169999901
+      ],
+      "tickLatencyMs": {
+        "count": 17,
+        "min": 155.36341699998593,
+        "p50": 1176.147874999966,
+        "p95": 1909.3304169999901,
+        "p99": 1909.3304169999901,
+        "max": 1909.3304169999901
+      },
+      "invariantProblems": [
+        "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+        "run stopped early at month 17 of 96"
+      ],
+      "maxEventsPerMonth": 183,
+      "maxLedgerEntriesPerMonth": 34,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 392,
+          "activity_started": 422,
+          "character_died": 41,
+          "clan_leader_changed": 3,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 137,
+          "goal_selected": 421,
+          "institution_founded": 7,
+          "institution_role_changed": 16,
+          "knowledge_invented": 5,
+          "knowledge_transmitted": 3,
+          "month_advanced": 17,
+          "nation_ruler_changed": 1,
+          "office_vacated": 4,
+          "research_started": 7,
+          "sandbox_settings_changed": 1,
+          "settlement_month_settled": 102,
+          "skill_progressed": 391,
+          "travel_edge_arrived": 2
+        },
+        "institutionFoundedAny": 7,
+        "institutionFoundedEmergence": 7,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 7,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 7,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 8,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "inventorId": "character_2b5f4bc38234",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 12,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_295422ab2151",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 13,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_58e16d472f01",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 15,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_58e16d472f01",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 17,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_295422ab2151",
+            "projectId": "project_000004"
+          }
+        ],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 3,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 31,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 7,
+        "villages": 0,
+        "knowledgeKnown": 9,
+        "knowledgeLost": 0,
+        "research": 2,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "fresh M6 world + set_sandbox_settings lifespanScaleBp=2500 at month 0; advance only afterwards"
+      ],
+      "setupEventCount": 1,
+      "runtimeMs": 31106,
+      "inventionTraces": [
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "research",
+          "projectId": "project_000001",
+          "startMonthIndex": 4,
+          "inventionMonthIndex": 8,
+          "materialConsumptionMonths": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-07",
+          "origin": "research",
+          "projectId": "project_000003",
+          "startMonthIndex": 8,
+          "inventionMonthIndex": 12,
+          "materialConsumptionMonths": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-06",
+          "origin": "research",
+          "projectId": "project_000002",
+          "startMonthIndex": 8,
+          "inventionMonthIndex": 13,
+          "materialConsumptionMonths": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-09",
+          "origin": "research",
+          "projectId": "project_000005",
+          "startMonthIndex": 13,
+          "inventionMonthIndex": 15,
+          "materialConsumptionMonths": [
+            13,
+            14,
+            15
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-08",
+          "origin": "research",
+          "projectId": "project_000004",
+          "startMonthIndex": 12,
+          "inventionMonthIndex": 17,
+          "materialConsumptionMonths": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "traceable": true
+        }
+      ],
+      "summary": {
+        "seed": "m6-short-3",
+        "evidenceKind": "natural",
+        "status": "failed",
+        "invariantProblems": [
+          "advance rejected at month 18: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      1,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "run stopped early at month 17 of 96"
+        ],
+        "signals": {
+          "knowledgeInvented": [
+            {
+              "monthIndex": 8,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "research",
+              "inventorId": "character_2b5f4bc38234",
+              "projectId": "project_000001"
+            },
+            {
+              "monthIndex": 12,
+              "knowledgeId": "shinobi-m6:knowledge-07",
+              "origin": "research",
+              "inventorId": "character_295422ab2151",
+              "projectId": "project_000003"
+            },
+            {
+              "monthIndex": 13,
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "inventorId": "character_58e16d472f01",
+              "projectId": "project_000002"
+            },
+            {
+              "monthIndex": 15,
+              "knowledgeId": "shinobi-m6:knowledge-09",
+              "origin": "research",
+              "inventorId": "character_58e16d472f01",
+              "projectId": "project_000005"
+            },
+            {
+              "monthIndex": 17,
+              "knowledgeId": "shinobi-m6:knowledge-08",
+              "origin": "research",
+              "inventorId": "character_295422ab2151",
+              "projectId": "project_000004"
+            }
+          ],
+          "knowledgeLost": [],
+          "researchStartedAny": 7
+        },
+        "inventionTraces": [
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "research",
+            "projectId": "project_000001",
+            "startMonthIndex": 4,
+            "inventionMonthIndex": 8,
+            "materialConsumptionMonths": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "projectId": "project_000003",
+            "startMonthIndex": 8,
+            "inventionMonthIndex": 12,
+            "materialConsumptionMonths": [
+              8,
+              9,
+              10,
+              11,
+              12
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "projectId": "project_000002",
+            "startMonthIndex": 8,
+            "inventionMonthIndex": 13,
+            "materialConsumptionMonths": [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "projectId": "project_000005",
+            "startMonthIndex": 13,
+            "inventionMonthIndex": 15,
+            "materialConsumptionMonths": [
+              13,
+              14,
+              15
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "projectId": "project_000004",
+            "startMonthIndex": 12,
+            "inventionMonthIndex": 17,
+            "materialConsumptionMonths": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17
+            ],
+            "traceable": true
+          }
+        ],
+        "lossBonusEvidence": []
+      }
+    },
+    {
+      "seed": "m6-know-1",
+      "evidenceKind": "staged",
+      "monthsRequested": 36,
+      "monthsCompleted": 5,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+      "rejection": {
+        "monthIndex": 6,
+        "code": "INVARIANT_VIOLATION",
+        "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      },
+      "worldId": "world_a0c46f1e58df",
+      "finalStateHash": "sha256:7be3e738030622b819a64749c4dc4a31e92c74b65f8e1781fa8d18fcfe5e8fa8",
+      "tickDurationsMs": [
+        156.32699999999022,
+        301.9633749999921,
+        442.7785000000149,
+        630.7783749999944,
+        788.1983330000076
+      ],
+      "tickLatencyMs": {
+        "count": 5,
+        "min": 156.32699999999022,
+        "p50": 442.7785000000149,
+        "p95": 788.1983330000076,
+        "p99": 788.1983330000076,
+        "max": 788.1983330000076
+      },
+      "invariantProblems": [
+        "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+        "run stopped early at month 5 of 36"
+      ],
+      "maxEventsPerMonth": 210,
+      "maxLedgerEntriesPerMonth": 38,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 140,
+          "activity_started": 209,
+          "character_died": 1,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 58,
+          "goal_selected": 208,
+          "institution_founded": 6,
+          "institution_role_changed": 11,
+          "knowledge_invented": 1,
+          "knowledge_lost": 1,
+          "month_advanced": 5,
+          "research_started": 5,
+          "settlement_month_settled": 30,
+          "skill_progressed": 139,
+          "travel_edge_arrived": 1
+        },
+        "institutionFoundedAny": 6,
+        "institutionFoundedEmergence": 6,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 5,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 5,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 4,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "inventorId": "character_0c12bd085119",
+            "projectId": "project_000001"
+          }
+        ],
+        "knowledgeLost": [
+          {
+            "monthIndex": 1,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "carriers_dead"
+          }
+        ],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 71,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 9,
+        "villages": 0,
+        "knowledgeKnown": 5,
+        "knowledgeLost": 0,
+        "research": 4,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "staged state (strict schema validated): knowledge-05 known with a single elderly carrier character_16f990747c68 (aged to birthMonthIndex=-1200; expected mortality month 1)",
+        "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 4589,
+      "inventionTraces": [
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "reinvention",
+          "projectId": "project_000001",
+          "startMonthIndex": 1,
+          "inventionMonthIndex": 4,
+          "materialConsumptionMonths": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "traceable": true
+        }
+      ],
+      "lossBonusEvidence": [
+        {
+          "seed": "m6-know-1",
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "lossMonthIndex": 1,
+          "lossReason": "carriers_dead",
+          "hostSettlementId": "shinobi-m3:settlement-s1",
+          "productionBeforeLoss": 20,
+          "productionAfterLoss": 18,
+          "expectedDrop": 2,
+          "observedDrop": 2,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "seed": "m6-know-1",
+        "evidenceKind": "staged",
+        "status": "failed",
+        "invariantProblems": [
+          "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      2,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+          "run stopped early at month 5 of 36"
+        ],
+        "signals": {
+          "knowledgeInvented": [
+            {
+              "monthIndex": 4,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "inventorId": "character_0c12bd085119",
+              "projectId": "project_000001"
+            }
+          ],
+          "knowledgeLost": [
+            {
+              "monthIndex": 1,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "carriers_dead"
+            }
+          ],
+          "researchStartedAny": 5
+        },
+        "inventionTraces": [
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "projectId": "project_000001",
+            "startMonthIndex": 1,
+            "inventionMonthIndex": 4,
+            "materialConsumptionMonths": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "traceable": true
+          }
+        ],
+        "lossBonusEvidence": [
+          {
+            "seed": "m6-know-1",
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "lossMonthIndex": 1,
+            "lossReason": "carriers_dead",
+            "hostSettlementId": "shinobi-m3:settlement-s1",
+            "productionBeforeLoss": 20,
+            "productionAfterLoss": 18,
+            "expectedDrop": 2,
+            "observedDrop": 2,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": "m6-know-2",
+      "evidenceKind": "staged",
+      "monthsRequested": 36,
+      "monthsCompleted": 36,
+      "earlyStop": false,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_fda86306aeb4",
+      "finalStateHash": "sha256:3a928f71803e6fcad4df576c85106f70be16b8ec405f11d8c3d40ab3f84057ec",
+      "tickDurationsMs": [
+        156.9624579999945,
+        298.41775000002235,
+        442.04087500000605,
+        620.1658340000431,
+        773.5744999999879,
+        928.357416999992,
+        1075.310832999996,
+        1239.8646250000456,
+        1391.5547910000314,
+        1554.028249999974,
+        1701.5320420000353,
+        1857.4018749999814,
+        1971.239459000004,
+        1994.2735840000096,
+        1986.7895000000135,
+        2000.2569590000203,
+        1984.3323329999694,
+        2000.2308339999872,
+        1986.328709000023,
+        1997.0978750000359,
+        1983.9405830000178,
+        1995.1315000000177,
+        1988.1221249999944,
+        1979.2372500000056,
+        1992.2588749999995,
+        1995.346583000035,
+        2000.0613749999902,
+        1991.6767910000053,
+        2023.2852079999866,
+        2046.0521660000086,
+        2054.7853749999776,
+        2061.567625000025,
+        2060.486957999994,
+        2060.2864169999957,
+        2046.9272919999785,
+        2050.4580419999547
+      ],
+      "tickLatencyMs": {
+        "count": 36,
+        "min": 156.9624579999945,
+        "p50": 1986.7895000000135,
+        "p95": 2060.486957999994,
+        "p99": 2061.567625000025,
+        "max": 2061.567625000025
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 206,
+      "maxLedgerEntriesPerMonth": 40,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 1275,
+          "activity_started": 1276,
+          "contract_accepted": 1,
+          "contract_completed": 1,
+          "contract_settled": 1,
+          "goal_cycle_completed": 435,
+          "goal_selected": 1275,
+          "institution_founded": 10,
+          "institution_role_changed": 1,
+          "institution_status_changed": 8,
+          "knowledge_invented": 8,
+          "knowledge_lost": 1,
+          "knowledge_transmitted": 6,
+          "month_advanced": 36,
+          "research_started": 8,
+          "settlement_month_settled": 221,
+          "settlement_nation_changed": 2,
+          "skill_progressed": 1274,
+          "travel_edge_arrived": 3,
+          "village_founded": 2
+        },
+        "institutionFoundedAny": 10,
+        "institutionFoundedEmergence": 10,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 2,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          32,
+          35
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 8,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 8,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 5,
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000001"
+          },
+          {
+            "monthIndex": 8,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000002"
+          },
+          {
+            "monthIndex": 11,
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000003"
+          },
+          {
+            "monthIndex": 14,
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000004"
+          },
+          {
+            "monthIndex": 20,
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000005"
+          },
+          {
+            "monthIndex": 27,
+            "knowledgeId": "shinobi-m6:knowledge-10",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000006"
+          },
+          {
+            "monthIndex": 30,
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000007"
+          },
+          {
+            "monthIndex": 35,
+            "knowledgeId": "shinobi-m6:knowledge-12",
+            "origin": "research",
+            "inventorId": "character_0608623ab62f",
+            "projectId": "project_000008"
+          }
+        ],
+        "knowledgeLost": [
+          {
+            "monthIndex": 2,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "archive_dissolved"
+          }
+        ],
+        "knowledgeTransmitted": 6,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 32,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          },
+          {
+            "monthIndex": 35,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v2",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 8,
+        "offices": 8,
+        "nations": 2,
+        "institutions": 6,
+        "villages": 2,
+        "knowledgeKnown": 12,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "staged state (strict schema validated): knowledge-05 known with archive-only storage in institution_000004 (vacant keeper, vacantMonths=toDissolve-1, no candidates in province) so the archive dissolves and loss fires with reason archive_dissolved",
+        "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 90217,
+      "inventionTraces": [
+        {
+          "knowledgeId": "shinobi-m6:knowledge-06",
+          "origin": "research",
+          "projectId": "project_000001",
+          "startMonthIndex": 1,
+          "inventionMonthIndex": 5,
+          "materialConsumptionMonths": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "reinvention",
+          "projectId": "project_000002",
+          "startMonthIndex": 5,
+          "inventionMonthIndex": 8,
+          "materialConsumptionMonths": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-07",
+          "origin": "research",
+          "projectId": "project_000003",
+          "startMonthIndex": 8,
+          "inventionMonthIndex": 11,
+          "materialConsumptionMonths": [
+            8,
+            9,
+            10,
+            11
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-08",
+          "origin": "research",
+          "projectId": "project_000004",
+          "startMonthIndex": 11,
+          "inventionMonthIndex": 14,
+          "materialConsumptionMonths": [
+            11,
+            12,
+            13,
+            14
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-09",
+          "origin": "research",
+          "projectId": "project_000005",
+          "startMonthIndex": 14,
+          "inventionMonthIndex": 20,
+          "materialConsumptionMonths": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-10",
+          "origin": "research",
+          "projectId": "project_000006",
+          "startMonthIndex": 20,
+          "inventionMonthIndex": 27,
+          "materialConsumptionMonths": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-11",
+          "origin": "research",
+          "projectId": "project_000007",
+          "startMonthIndex": 27,
+          "inventionMonthIndex": 30,
+          "materialConsumptionMonths": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "traceable": true
+        },
+        {
+          "knowledgeId": "shinobi-m6:knowledge-12",
+          "origin": "research",
+          "projectId": "project_000008",
+          "startMonthIndex": 30,
+          "inventionMonthIndex": 35,
+          "materialConsumptionMonths": [
+            30,
+            31,
+            32,
+            33,
+            34,
+            35
+          ],
+          "traceable": true
+        }
+      ],
+      "lossBonusEvidence": [
+        {
+          "seed": "m6-know-2",
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "lossMonthIndex": 2,
+          "lossReason": "archive_dissolved",
+          "hostSettlementId": "shinobi-m3:settlement-s1",
+          "productionBeforeLoss": 20,
+          "productionAfterLoss": 18,
+          "expectedDrop": 2,
+          "observedDrop": 2,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "seed": "m6-know-2",
+        "evidenceKind": "staged",
+        "status": "completed",
+        "invariantProblems": [],
+        "signals": {
+          "knowledgeInvented": [
+            {
+              "monthIndex": 5,
+              "knowledgeId": "shinobi-m6:knowledge-06",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000001"
+            },
+            {
+              "monthIndex": 8,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000002"
+            },
+            {
+              "monthIndex": 11,
+              "knowledgeId": "shinobi-m6:knowledge-07",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000003"
+            },
+            {
+              "monthIndex": 14,
+              "knowledgeId": "shinobi-m6:knowledge-08",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000004"
+            },
+            {
+              "monthIndex": 20,
+              "knowledgeId": "shinobi-m6:knowledge-09",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000005"
+            },
+            {
+              "monthIndex": 27,
+              "knowledgeId": "shinobi-m6:knowledge-10",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000006"
+            },
+            {
+              "monthIndex": 30,
+              "knowledgeId": "shinobi-m6:knowledge-11",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000007"
+            },
+            {
+              "monthIndex": 35,
+              "knowledgeId": "shinobi-m6:knowledge-12",
+              "origin": "research",
+              "inventorId": "character_0608623ab62f",
+              "projectId": "project_000008"
+            }
+          ],
+          "knowledgeLost": [
+            {
+              "monthIndex": 2,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "archive_dissolved"
+            }
+          ],
+          "researchStartedAny": 8
+        },
+        "inventionTraces": [
+          {
+            "knowledgeId": "shinobi-m6:knowledge-06",
+            "origin": "research",
+            "projectId": "project_000001",
+            "startMonthIndex": 1,
+            "inventionMonthIndex": 5,
+            "materialConsumptionMonths": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "projectId": "project_000002",
+            "startMonthIndex": 5,
+            "inventionMonthIndex": 8,
+            "materialConsumptionMonths": [
+              5,
+              6,
+              7,
+              8
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-07",
+            "origin": "research",
+            "projectId": "project_000003",
+            "startMonthIndex": 8,
+            "inventionMonthIndex": 11,
+            "materialConsumptionMonths": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-08",
+            "origin": "research",
+            "projectId": "project_000004",
+            "startMonthIndex": 11,
+            "inventionMonthIndex": 14,
+            "materialConsumptionMonths": [
+              11,
+              12,
+              13,
+              14
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-09",
+            "origin": "research",
+            "projectId": "project_000005",
+            "startMonthIndex": 14,
+            "inventionMonthIndex": 20,
+            "materialConsumptionMonths": [
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-10",
+            "origin": "research",
+            "projectId": "project_000006",
+            "startMonthIndex": 20,
+            "inventionMonthIndex": 27,
+            "materialConsumptionMonths": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-11",
+            "origin": "research",
+            "projectId": "project_000007",
+            "startMonthIndex": 27,
+            "inventionMonthIndex": 30,
+            "materialConsumptionMonths": [
+              27,
+              28,
+              29,
+              30
+            ],
+            "traceable": true
+          },
+          {
+            "knowledgeId": "shinobi-m6:knowledge-12",
+            "origin": "research",
+            "projectId": "project_000008",
+            "startMonthIndex": 30,
+            "inventionMonthIndex": 35,
+            "materialConsumptionMonths": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35
+            ],
+            "traceable": true
+          }
+        ],
+        "lossBonusEvidence": [
+          {
+            "seed": "m6-know-2",
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "lossMonthIndex": 2,
+            "lossReason": "archive_dissolved",
+            "hostSettlementId": "shinobi-m3:settlement-s1",
+            "productionBeforeLoss": 20,
+            "productionAfterLoss": 18,
+            "expectedDrop": 2,
+            "observedDrop": 2,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": "m6-know-3",
+      "evidenceKind": "staged",
+      "monthsRequested": 36,
+      "monthsCompleted": 6,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+      "rejection": {
+        "monthIndex": 7,
+        "code": "INVARIANT_VIOLATION",
+        "message": "M6 civics economy rejected: INSUFFICIENT_RESOURCES"
+      },
+      "worldId": "world_d003be9dd7af",
+      "finalStateHash": "sha256:8e695b77ed1627c4a4131e055056d853adfa43cba31f675258bbf85fc8f4a6d5",
+      "tickDurationsMs": [
+        161.77016600000206,
+        308.15266700001666,
+        458.9659170000232,
+        648.6339579999913,
+        801.6998749999912,
+        958.4362500000279
+      ],
+      "tickLatencyMs": {
+        "count": 6,
+        "min": 161.77016600000206,
+        "p50": 458.9659170000232,
+        "p95": 958.4362500000279,
+        "p99": 958.4362500000279,
+        "max": 958.4362500000279
+      },
+      "invariantProblems": [
+        "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+        "run stopped early at month 6 of 36"
+      ],
+      "maxEventsPerMonth": 205,
+      "maxLedgerEntriesPerMonth": 40,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 207,
+          "activity_started": 208,
+          "character_died": 1,
+          "contract_accepted": 1,
+          "goal_cycle_completed": 69,
+          "goal_selected": 207,
+          "institution_founded": 5,
+          "institution_role_changed": 7,
+          "knowledge_invented": 1,
+          "knowledge_lost": 1,
+          "knowledge_transmitted": 3,
+          "month_advanced": 6,
+          "research_started": 4,
+          "settlement_month_settled": 40,
+          "settlement_nation_changed": 1,
+          "skill_progressed": 207,
+          "travel_edge_arrived": 2,
+          "village_founded": 1
+        },
+        "institutionFoundedAny": 5,
+        "institutionFoundedEmergence": 5,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 1,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [
+          2
+        ],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 4,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 4,
+        "knowledgeInvented": [
+          {
+            "monthIndex": 5,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "inventorId": "character_0722b2964dcc",
+            "projectId": "project_000001"
+          }
+        ],
+        "knowledgeLost": [
+          {
+            "monthIndex": 1,
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "reason": "carriers_dead"
+          }
+        ],
+        "knowledgeTransmitted": 3,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [
+          {
+            "monthIndex": 2,
+            "type": "settlement_nation_changed",
+            "reason": "founding",
+            "reasonValid": true,
+            "triggerIds": [
+              "shinobi-m6:settlement-v1",
+              "nation_000001"
+            ],
+            "participantCount": 2,
+            "causalRefCount": 0,
+            "traceable": true
+          }
+        ],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 71,
+        "characterRecords": 72,
+        "settlements": 7,
+        "offices": 7,
+        "nations": 2,
+        "institutions": 8,
+        "villages": 1,
+        "knowledgeKnown": 5,
+        "knowledgeLost": 0,
+        "research": 3,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "staged state (strict schema validated): knowledge-05 known with a single elderly carrier character_e4a09ae39725 (aged to birthMonthIndex=-1200; expected mortality month 1)",
+        "staged active granary + workshop + academy at S1 (role holders in S1 province, two skillXP=600 scholars) so research k-06 then k-05 runs and the granary k-05 +2 food bonus is observable in the S1 production ledger"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 5724,
+      "inventionTraces": [
+        {
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "origin": "reinvention",
+          "projectId": "project_000001",
+          "startMonthIndex": 1,
+          "inventionMonthIndex": 5,
+          "materialConsumptionMonths": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "traceable": true
+        }
+      ],
+      "lossBonusEvidence": [
+        {
+          "seed": "m6-know-3",
+          "knowledgeId": "shinobi-m6:knowledge-05",
+          "lossMonthIndex": 1,
+          "lossReason": "carriers_dead",
+          "hostSettlementId": "shinobi-m3:settlement-s1",
+          "productionBeforeLoss": 20,
+          "productionAfterLoss": 18,
+          "expectedDrop": 2,
+          "observedDrop": 2,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "seed": "m6-know-3",
+        "evidenceKind": "staged",
+        "status": "failed",
+        "invariantProblems": [
+          "advance rejected at month 7: INVARIANT_VIOLATION: M6 civics economy rejected: INSUFFICIENT_RESOURCES",
+          "run stopped early at month 6 of 36"
+        ],
+        "signals": {
+          "knowledgeInvented": [
+            {
+              "monthIndex": 5,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "origin": "reinvention",
+              "inventorId": "character_0722b2964dcc",
+              "projectId": "project_000001"
+            }
+          ],
+          "knowledgeLost": [
+            {
+              "monthIndex": 1,
+              "knowledgeId": "shinobi-m6:knowledge-05",
+              "reason": "carriers_dead"
+            }
+          ],
+          "researchStartedAny": 4
+        },
+        "inventionTraces": [
+          {
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "origin": "reinvention",
+            "projectId": "project_000001",
+            "startMonthIndex": 1,
+            "inventionMonthIndex": 5,
+            "materialConsumptionMonths": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "traceable": true
+          }
+        ],
+        "lossBonusEvidence": [
+          {
+            "seed": "m6-know-3",
+            "knowledgeId": "shinobi-m6:knowledge-05",
+            "lossMonthIndex": 1,
+            "lossReason": "carriers_dead",
+            "hostSettlementId": "shinobi-m3:settlement-s1",
+            "productionBeforeLoss": 20,
+            "productionAfterLoss": 18,
+            "expectedDrop": 2,
+            "observedDrop": 2,
+            "ok": true
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m6:scenarios -- --scenario knowledge",
+    "wallRuntimeMs": 402184,
+    "measuredHead": "445ca3dab7fdf834b0e4a68b9276156239ffb581",
+    "measuredWorktreeClean": false,
+    "timestamp": "2026-12-18T07:11:05.715Z",
+    "engineVersion": "0.8.0",
+    "contentPack": "shinobi-m6@1.0.0",
+    "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
+    "m6EventTypes": 18,
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 145997824
+    },
+    "memory": {
+      "heapUsedBytes": 117288160,
+      "heapTotalBytes": 170983424,
+      "rssBytes": 266141696,
+      "externalBytes": 4651756,
+      "arrayBuffersBytes": 1976964
+    },
+    "reportBytes": 79446,
+    "warExhaustionMonths": 24
+  }
+}

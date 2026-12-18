@@ -159,3 +159,77 @@ export const MUTANTS: readonly Mutant[] = [
     note: 'applyEconomyOperations accepts incomplete budget history',
   },
 ];
+
+/**
+ * M6 civics mutation catalog (design §8 layer 3, test plan M6-T-10). Kept
+ * separate from the 19-entry M5 `MUTANTS` catalog so `npm run mutation:report`
+ * keeps its exact M5 behaviour and `npm run mutation:report:m6` runs only these
+ * eight. Every anchor appears exactly once in its target file under
+ * src/simulation/** and lists the smallest killer test file.
+ */
+export const M6_MUTANTS: readonly Mutant[] = [
+  {
+    id: 'MUT-20',
+    file: 'src/simulation/civics/war.ts',
+    find: 'if (amount <= 0) continue;',
+    replace: 'if (amount >= 0) continue;',
+    tests: ['tests/unit/civics/war.test.ts'],
+    note: 'war monthly supply is never deducted (consumption operations are skipped)',
+  },
+  {
+    id: 'MUT-21',
+    file: 'src/simulation/civics/war.ts',
+    find: "          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });",
+    replace: "          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });\n        economyOperations.push({\n          kind: 'transfer_resources',\n          sourceAccountId: accountIdOf(loserCapital, WAR_RESOURCE_IDS.currency),\n          destinationAccountId: accountIdOf(winnerCapital, WAR_RESOURCE_IDS.currency),\n          resourceId: WAR_RESOURCE_IDS.currency,\n          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });",
+    tests: ['tests/unit/civics/war.test.ts'],
+    note: 'war indemnity is booked twice (duplicate transfer_resources operation)',
+  },
+  {
+    id: 'MUT-22',
+    file: 'src/simulation/civics/war.ts',
+    find: 'war.score = Math.max(-limit, Math.min(limit, war.score + (aggressorWon ? 1 : -1)));',
+    replace: 'war.score = Math.max(-limit, Math.min(limit, war.score + (aggressorWon ? -1 : 1)));',
+    tests: ['tests/unit/civics/war.test.ts'],
+    note: 'campaign outcome moves the war score in the opposite direction',
+  },
+  {
+    id: 'MUT-23',
+    file: 'src/simulation/civics/war.ts',
+    find: "  if (hasActiveTruce(truces, aggressor.nationId, target.nationId, monthIndex)) return 'WAR_TRUCE_ACTIVE';",
+    replace: "  if (false && hasActiveTruce(truces, aggressor.nationId, target.nationId, monthIndex)) return 'WAR_TRUCE_ACTIVE';",
+    tests: ['tests/unit/civics/war.test.ts'],
+    note: 'the active-truce declaration check is deleted, so a truce no longer blocks war',
+  },
+  {
+    id: 'MUT-24',
+    file: 'src/simulation/civics/knowledge.ts',
+    find: '    if (entry.carrierIds.length > 0 || entry.archivedInInstitutionId !== null) continue;',
+    replace: '    if (entry.carrierIds.length === 0 && entry.archivedInInstitutionId === null) continue;',
+    tests: ['tests/unit/civics/knowledge.test.ts'],
+    note: 'knowledge loss condition is inverted (entries with carriers or an archive are lost)',
+  },
+  {
+    id: 'MUT-25',
+    file: 'src/simulation/civics/knowledge.ts',
+    find: '    if (entry.carrierIds.length > 0 || entry.archivedInInstitutionId !== null) continue;',
+    replace: '    if (entry.carrierIds.length > 0) continue;',
+    tests: ['tests/unit/civics/knowledge.test.ts'],
+    note: 'an archive no longer protects zero-carrier knowledge from loss',
+  },
+  {
+    id: 'MUT-26',
+    file: 'src/simulation/civics/villages.ts',
+    find: '        population: rules.migrants,',
+    replace: '        population: rules.migrants + 1,',
+    tests: ['tests/unit/civics/villages.property.test.ts'],
+    note: 'village founding creates one extra person, breaking total population conservation',
+  },
+  {
+    id: 'MUT-27',
+    file: 'src/simulation/civics/villages.ts',
+    find: '  if (provinceCount + 1 > rules.maxSettlementsPerProvince) {',
+    replace: '  if (provinceCount + 1 > rules.maxSettlementsPerProvince + 1) {',
+    tests: ['tests/unit/civics/villages.property.test.ts'],
+    note: 'per-province settlement cap is off by one and allows one extra settlement',
+  },
+];

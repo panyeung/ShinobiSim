@@ -6,31 +6,36 @@
       "inputSha256": "3b795c8e230e575c4402959f432e9ced2e14e1010ec1c40fae35384b02e67c2f",
       "hashM5WorldState": "sha256:6832b759227159f66109b0fabc24e02b60f9d6d6b80dcfa42e258a768099f6f0",
       "migrationId": "6c885a73ba24a7f8026377b432e87b1bda5de3afa9cac5bb6d83e4e80379749d",
-      "eventCount": 10
+      "eventCount": 10,
+      "hashM6WorldState": "sha256:46d91a6a57472e763e78ff5943e5d65696412f4687879ed54081f68cf871415b"
     },
     "m1-fixture": {
       "inputSha256": "301dafd77c662f96451948959a1b55191a61f10c5fbdcff65361e8044ddc1018",
       "rebindNote": "fixture state re-bound to the production M1 registry manifest (m1test pack is refused by frozen M2->M3)",
       "hashM5WorldState": "sha256:5d72245fe4adcf0dfcf46cb03567ba6f2a3d12d3da5c19421cc6596486adac38",
       "migrationId": "ac8be514c93871b5051fc399d4cca9be010b993478d9f73f5f3d15e90f7c0dbc",
-      "eventCount": 7
+      "eventCount": 7,
+      "hashM6WorldState": "sha256:5692f746f8288a1f3cec03ee8eda84aecc20ace04835bd09edd4637c82718a2c"
     },
     "m2-source": {
       "seed": "compat-m2-1",
       "months": 3,
       "hashM5WorldState": "sha256:4331dffd889d423d51c1b48b6dd56a64cd185e70b756d9ff8609d05e44aa3633",
       "migrationId": "81d17d2962faaa58d62b4444293db5bb934182e9c685a68899f62748db661c71",
-      "eventCount": 26
+      "eventCount": 26,
+      "hashM6WorldState": "sha256:832eec828aaca7020bedb405c5b38edb7d222bb472552b5adf121b230c278f2e"
     },
     "m3-portable": {
       "hashM5WorldState": "sha256:1c9cc8a210f6b1c78578ea5b3bd0054e20bca7ad403341f9b6744e8ea8fd387e",
       "migrationId": "2de8516c47ca854b58dc57d70eefe4570e1acccf4e95d1a4113ba02c44ae18d3",
-      "eventCount": 58
+      "eventCount": 58,
+      "hashM6WorldState": "sha256:0cbd55220100fa3155c30726fdebb75a53e7b7aa6c0b8b1c70130188f54e0bef"
     },
     "m4-portable": {
       "hashM5WorldState": "sha256:e90352a83a6fab01d823b29ef1d12fc4ac2c82f5d308bbafeac0698c2e24df03",
       "migrationId": "4e0fe54a9f04f2f4a2f72b2e276e0e2ca30214810e90cd01dfe8914f8639fd5b",
-      "eventCount": 59
+      "eventCount": 59,
+      "hashM6WorldState": "sha256:b242abf68a8626f0ea2232cbdaf465bea13114da13c14dd937a9f32bb36fc3e1"
     }
   },
   "fixtures": {
@@ -53,7 +58,19 @@
       "sha256": "d69432004c35f77300ec5d5b9096566e8c3247afa165b9f27f2e17eb5448d44b",
       "hashM5WorldState": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
       "checksum": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
-      "eventCount": 524
+      "eventCount": 524,
+      "hashM6WorldState": "sha256:da4b474e294f15b4217eb0d2391b8ef278e20877a0b9db317131f5659268988e"
+    },
+    "m6-portable-archive.json": {
+      "seed": "compat-m6-1",
+      "monthsAdvanced": 36,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "da351043934bea46e119180366433a1d4f46870dd60862c0b7461b5078ce2e6f",
+      "hashM6WorldState": "sha256:e5eda8a86ecc0b0e83c917e7e0ba20ee2b3d93da7496f806a7d90412aa0b4e1f",
+      "checksum": "sha256:e5eda8a86ecc0b0e83c917e7e0ba20ee2b3d93da7496f806a7d90412aa0b4e1f",
+      "eventCount": 5961,
+      "institutionCount": 7,
+      "knowledgeChangeCount": 25
     }
   }
 }
