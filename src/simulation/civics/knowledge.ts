@@ -20,12 +20,13 @@
  */
 import { compareStableIds, formatSequenceId } from '../core/ids';
 import { M6_RNG_STREAMS } from './streams';
-import type {
-  CivicsBlueprintId,
-  CivicsInstitution,
-  CivicsKnowledge,
-  CivicsKnowledgeId,
-  CivicsResearch,
+import {
+  CIVICS_BLUEPRINT_REQUIRED_KNOWLEDGE,
+  type CivicsBlueprintId,
+  type CivicsInstitution,
+  type CivicsKnowledge,
+  type CivicsKnowledgeId,
+  type CivicsResearch,
 } from './types';
 import {
   CIVICS_RESOURCE_IDS,
@@ -556,8 +557,12 @@ export function cancelInactiveResearchProjects(input: {
  *    missing prerequisite);
  * 3. teaching transmissions (at most one per knowledge per month);
  * 4. academy transmissions every `academyTransmissionIntervalMonths`;
- * 5. archive maintenance (clear dissolved links, enforce capacity, load the
- *    most vulnerable known entries);
+ * 5. archive maintenance: clear dissolved links, enforce capacity (the
+ *    archive's own required knowledge is protected from eviction), force-place
+ *    an active archive's blueprint required knowledge when it has no carrier
+ *    and no active-archive link (evicting the archive's most-carried
+ *    non-required entry when full), then load free slots most vulnerable
+ *    first;
  * 6. breakthrough draws on `m6_research` and invention (origin research or
  *    reinvention);
  * 7. loss detection with a same-month cascade across the prerequisite DAG:
@@ -715,11 +720,47 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
     ? input.rules.archiveCapacityWithSealingLore
     : input.rules.archiveCapacityBase;
   for (const archive of activeArchives) {
+    const requiredKnowledgeId = CIVICS_BLUEPRINT_REQUIRED_KNOWLEDGE[archive.blueprintId];
     const linked = working
       .filter((entry) => entry.status === 'known' && entry.archivedInInstitutionId === archive.institutionId)
-      .sort((left, right) =>
-        left.carrierIds.length - right.carrierIds.length || compareStableIds(left.knowledgeId, right.knowledgeId));
+      .sort((left, right) => {
+        // `slice(archiveCapacity)` drops the tail, so the archive's own required
+        // knowledge sorts first to keep it last in eviction order.
+        const leftRequired = requiredKnowledgeId !== null && left.knowledgeId === requiredKnowledgeId;
+        const rightRequired = requiredKnowledgeId !== null && right.knowledgeId === requiredKnowledgeId;
+        if (leftRequired !== rightRequired) return leftRequired ? -1 : 1;
+        return left.carrierIds.length - right.carrierIds.length || compareStableIds(left.knowledgeId, right.knowledgeId);
+      });
     for (const evicted of linked.slice(archiveCapacity)) evicted.archivedInInstitutionId = null;
+  }
+  // -- Phase 5b: protect each active archive's blueprint required knowledge.
+  // A known required entry with no carrier and no active-archive link would be
+  // lost in Phase 7; force it into the archive, evicting the most-carried
+  // non-required linked entry when the archive is full (tie: larger id).
+  for (const archive of activeArchives) {
+    const requiredKnowledgeId = CIVICS_BLUEPRINT_REQUIRED_KNOWLEDGE[archive.blueprintId];
+    if (requiredKnowledgeId === null) continue;
+    const requiredEntry = workingById.get(requiredKnowledgeId);
+    if (!requiredEntry
+      || requiredEntry.status !== 'known'
+      || requiredEntry.carrierIds.length > 0
+      || requiredEntry.archivedInInstitutionId !== null) {
+      continue;
+    }
+    const linkedKnown = working.filter((entry) =>
+      entry.status === 'known'
+      && entry.archivedInInstitutionId === archive.institutionId
+      && entry.knowledgeId !== requiredKnowledgeId);
+    if (linkedKnown.length < archiveCapacity) {
+      requiredEntry.archivedInInstitutionId = archive.institutionId;
+      continue;
+    }
+    const evicted = linkedKnown.sort((left, right) =>
+      right.carrierIds.length - left.carrierIds.length
+      || compareStableIds(right.knowledgeId, left.knowledgeId))[0];
+    if (evicted === undefined) continue;
+    evicted.archivedInInstitutionId = null;
+    requiredEntry.archivedInInstitutionId = archive.institutionId;
   }
   const assignedThisFill = new Set<string>();
   for (const archive of activeArchives) {
