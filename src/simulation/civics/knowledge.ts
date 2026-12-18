@@ -224,6 +224,14 @@ export interface CivicsKnowledgeMonthlyResult {
 
 const ACCOUNT_KEY_SEPARATOR = '\u0000';
 
+/**
+ * Monthly transmission bucket of the frozen `knowledge_monthly` budget class:
+ * `M6_KNOWLEDGE_MONTHLY_CAP` (m6Types.ts, design §7) is
+ * `10 cancel + 10 invention + 12 transmission + 12 loss + 10 NPC research-start`,
+ * and M6-AC-12 caps each knowledge item at one transmitted event per month.
+ */
+const KNOWLEDGE_MONTHLY_TRANSMISSION_CAP = 12;
+
 function accountKey(settlementId: string, resourceId: string): string {
   return `${settlementId}${ACCOUNT_KEY_SEPARATOR}${resourceId}`;
 }
@@ -555,8 +563,10 @@ export function cancelInactiveResearchProjects(input: {
  * 1. normalize/clean carriers (dead or missing characters are removed);
  * 2. cancel invalid research (dissolved host, known target, stalled >= 3,
  *    missing prerequisite);
- * 3. teaching transmissions (at most one per knowledge per month);
- * 4. academy transmissions every `academyTransmissionIntervalMonths`;
+ * 3. teaching transmissions (each knowledge at most once per month; a carrier
+ *    teacher teaches every eligible knowledge it holds);
+ * 4. academy transmissions every `academyTransmissionIntervalMonths`, sharing
+ *    the same monthly transmitted set and 12-event bucket;
  * 5. archive maintenance: clear dissolved links, enforce capacity (the
  *    archive's own required knowledge is protected from eviction), force-place
  *    an active archive's blueprint required knowledge when it has no carrier
@@ -639,31 +649,36 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
     research.push(project);
   }
 
-  // -- Phase 3: teaching transmissions (max one per knowledge per month).
+  // -- Phase 3: teaching transmissions. One shared monthly set keeps each
+  // knowledge at one event per month; a carrier teacher teaches every eligible
+  // knowledge it holds until the monthly 12-event bucket is reached.
+  const transmittedThisMonth = new Set<string>();
   const teachingCompletions = [...input.teachingCompletions].sort((left, right) =>
     compareStableIds(left.teacherId, right.teacherId) || compareStableIds(left.learnerId, right.learnerId));
-  const teachingCounts = new Map<string, number>();
+  const knowledgeCandidates = [...working].sort(byKnowledgeId);
   for (const completion of teachingCompletions) {
+    if (transmittedThisMonth.size >= KNOWLEDGE_MONTHLY_TRANSMISSION_CAP) break;
     const { teacherId, learnerId } = completion;
     if (teacherId === learnerId) continue;
     if (characterById.get(teacherId)?.alive !== true || characterById.get(learnerId)?.alive !== true) continue;
-    const candidates = [...working].sort(byKnowledgeId);
-    const chosen = candidates.find((entry) =>
-      entry.status === 'known'
-      && entry.carrierIds.includes(teacherId)
-      && !entry.carrierIds.includes(learnerId)
-      && entry.carrierIds.length < input.rules.maxKnowledgeCarriers
-      && (teachingCounts.get(entry.knowledgeId) ?? 0) === 0);
-    if (!chosen) continue;
-    chosen.carrierIds = sortUnique([...chosen.carrierIds, learnerId]);
-    teachingCounts.set(chosen.knowledgeId, 1);
-    events.push({
-      type: 'knowledge_transmitted',
-      payload: { knowledgeId: chosen.knowledgeId, learnerId, teacherId, via: 'teaching' },
-    });
+    for (const entry of knowledgeCandidates) {
+      if (transmittedThisMonth.size >= KNOWLEDGE_MONTHLY_TRANSMISSION_CAP) break;
+      if (entry.status !== 'known'
+        || !entry.carrierIds.includes(teacherId)
+        || entry.carrierIds.includes(learnerId)
+        || entry.carrierIds.length >= input.rules.maxKnowledgeCarriers
+        || transmittedThisMonth.has(entry.knowledgeId)) continue;
+      entry.carrierIds = sortUnique([...entry.carrierIds, learnerId]);
+      transmittedThisMonth.add(entry.knowledgeId);
+      events.push({
+        type: 'knowledge_transmitted',
+        payload: { knowledgeId: entry.knowledgeId, learnerId, teacherId, via: 'teaching' },
+      });
+    }
   }
 
-  // -- Phase 4: academy transmissions every N months for every active academy.
+  // -- Phase 4: academy transmissions every N months for every active academy,
+  // sharing the month's transmitted set and 12-event bucket.
   const interval = input.rules.academyTransmissionIntervalMonths;
   if (interval > 0 && input.monthIndex % interval === 0) {
     const academies = [...input.institutions]
@@ -672,14 +687,14 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
     for (const academy of academies) {
       const scholars = livingRoleHolders(academy, characterById);
       if (scholars.length === 0) continue;
-      const transmittedThisCycle = new Set<string>();
       const perCycle = Math.max(0, input.rules.academyTransmissionKnowledgePerCycle);
       for (let index = 0; index < perCycle; index += 1) {
+        if (transmittedThisMonth.size >= KNOWLEDGE_MONTHLY_TRANSMISSION_CAP) break;
         const candidates = working
           .filter((entry) =>
             entry.status === 'known'
             && entry.carrierIds.length < input.rules.maxKnowledgeCarriers
-            && !transmittedThisCycle.has(entry.knowledgeId)
+            && !transmittedThisMonth.has(entry.knowledgeId)
             && scholars.some((scholarId) => !entry.carrierIds.includes(scholarId)))
           .sort((left, right) =>
             left.carrierIds.length - right.carrierIds.length || compareStableIds(left.knowledgeId, right.knowledgeId));
@@ -688,7 +703,7 @@ export function resolveKnowledgeMonthly(input: KnowledgeMonthlyInput): CivicsKno
         const learnerId = scholars.find((scholarId) => !chosen.carrierIds.includes(scholarId));
         if (!learnerId) break;
         chosen.carrierIds = sortUnique([...chosen.carrierIds, learnerId]);
-        transmittedThisCycle.add(chosen.knowledgeId);
+        transmittedThisMonth.add(chosen.knowledgeId);
         events.push({
           type: 'knowledge_transmitted',
           payload: { knowledgeId: chosen.knowledgeId, learnerId, teacherId: null, via: 'academy' },
