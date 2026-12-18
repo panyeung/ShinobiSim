@@ -112,7 +112,7 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 \
 | `npm run golden:run` | 0 | `public-24m` sha256 `33441a2f…15ae` PASS；`lineage-staged` `1f648e80…6c64` PASS；`m6-public-24m` `2b72d75e…3980` PASS（与 C8/C12 相同） |
 | `npm run typecheck` | 0 | tsc --noEmit 干净 |
 | `npm run lint` | 0 | eslint 干净；dead-code 0 dead, 1 allowlisted（与基线同） |
-| `npm run check` | 见交接 metadata | 完整输出与退出码记录在交接（构建/测试/smoke 以真实运行结果为准） |
+| `npm run check`（`CHROME_PATH` 指向本机 Brave） | 0 | `CHECK_EXIT=0`；docs:check passed（38 Markdown files, 33 decisions）；typecheck/lint 干净；Test Files 146 passed (146)，Tests 1634 passed (1634)，Duration 820.79 s；build ok；`smoke:headless` PASS（M0 hash `sha256:45c71fd2…99c7`）；`smoke:m4` PASS |
 
 ## 6. 残余风险与未验证项
 
