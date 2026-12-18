@@ -101,7 +101,7 @@ M6 验收门（`ROADMAP.md` M6 行原文）：
 | M6-P-02 | 中断写入（提交中注入失败/关闭页面）→ 重启校验 | 保留上一有效检查点；不覆盖损坏源；无部分提交的 revision/事件/命令幂等记录；civics 与 economy 不出现半更新。 | PERSISTENCE.md 提交协议 |
 | M6-P-03 | 损坏/篡改导入（改 checksum、截断、改版本、civics 非法引用如不存在的国家/蓝图、人口和 ≠6000、currency ≠144） | 明确拒绝，不静默重置，不改写现有存档。 | M5-P-03 先例 |
 | M6-P-04 | 导出 UTF-8 字节 8,388,608 接受 / 8,388,609 拒绝 | `EXPORT_TOO_LARGE`，无部分输出，不压缩，不改写源。 | PERSISTENCE.md |
-| M6-P-05 | M5→M6 迁移（强制）及 M4→M6、M3→M6、M2→M6、M1→M6、M0→M6 链 | 源按冻结验证器验证，源字节/历史/身份保持；目标保留完整历史、floor、unavailable 计数、`sourceHistoryDigest`、迁移标记；v6 标记唯一；civics 初始状态 = `createInitialCivics`；迁移月事件 ≤42；相同源快照幂等，源变化冲突且不写入。 | 设计 §2 |
+| M6-P-05 | M5→M6 迁移（强制）及 M4→M6、M3→M6、M2→M6、M1→M6、M0→M6 链 | 源按冻结验证器验证，源字节/历史/身份保持；目标保留完整历史、floor、unavailable 计数、`sourceHistoryDigest`、迁移标记；v6 标记唯一；civics 初始状态 = `createInitialCivics`；迁移月事件 ≤42；相同源快照幂等，源变化冲突且不写入。 | 设计 §2；源可为 fresh M5（4 家族）或迁移型 M5（2 家族）；迁移后保留源家族集合；M6-AC-16 不变 |
 | M6-P-06 | 导出 → 导入全新分区 → 重开 | 状态、civics、沙盒设置、档案、hash 一致，无重复事件或重复奖励。 | M5-P-06 先例 |
 | M6-P-07 | 世界/时间线隔离 | 两个世界互不影响；同世界第二标签页只读（Web Locks）；分支/fork 属 M8，记 not applicable + 原因。 | ROADMAP M8 |
 | M6-P-08 | 版本拒绝矩阵 | 冻结 M2/M3/M4/M5 读取器与验证器拒绝 M6 状态/事件/头/便携包；M6 读取器拒绝 M5 状态、更低版本与更高格式；缺失/多余 v6 标记拒绝。 | D34 |
