@@ -4,9 +4,11 @@ import { createEngineClient } from '../workers/engineClient';
 import { createM3EngineClient, type M3EngineClient } from '../workers/m3EngineClient';
 import type { M4EngineClient } from '../workers/m4EngineClient';
 import type { M5EngineClient } from '../workers/m5EngineClient';
+import type { M6EngineClient } from '../workers/m6EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
 import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
+import type { M6WorldState } from '../simulation/core/m6Types';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
@@ -18,6 +20,7 @@ import {
   localizeUiDom,
   localizeUiText,
 } from './localization';
+import { describeM6Error, localizeM6Text } from './m6Localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -34,13 +37,16 @@ let app: DiagnosticApp;
 let m3Client: M3EngineClient | null = null;
 let m4Client: M4EngineClient | null = null;
 let m5Client: M5EngineClient | null = null;
+let m6Client: M6EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
 let disposeM4View: () => void = () => undefined;
 let disposeM5View: () => void = () => undefined;
-let mode: 'm2' | 'm3' | 'm4' | 'm5' = 'm2';
+let disposeM6View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' = 'm2';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
 let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
 let lastM5WorldId = window.localStorage.getItem('shinobi:m5-world') ?? '';
+let lastM6WorldId = window.localStorage.getItem('shinobi:m6-world') ?? '';
 
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
@@ -55,6 +61,11 @@ async function getM4Client(): Promise<M4EngineClient> {
 async function getM5Client(): Promise<M5EngineClient> {
   m5Client ??= (await import('../workers/m5EngineClient')).createM5EngineClient();
   return m5Client;
+}
+
+async function getM6Client(): Promise<M6EngineClient> {
+  m6Client ??= (await import('../workers/m6EngineClient')).createM6EngineClient();
+  return m6Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -399,6 +410,120 @@ function appendM5EntryControls(): void {
   root.append(section);
 }
 
+function appendM6EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card m6-entry';
+  section.setAttribute('aria-labelledby', 'm6-entry-heading');
+  section.dataset.testid = 'm6-entry';
+
+  const heading = document.createElement('h2');
+  heading.id = 'm6-entry-heading';
+  heading.textContent = localizeM6Text('m6.entry.heading');
+  section.append(heading);
+
+  const seedLabel = document.createElement('label');
+  seedLabel.className = 'seed-field';
+  const seedInput = document.createElement('input');
+  seedInput.dataset.testid = 'm6-seed';
+  seedInput.type = 'text';
+  seedInput.value = 'm6-campaign-1';
+  seedInput.autocomplete = 'off';
+  seedLabel.append(localizeM6Text('m6.entry.seedLabel'), seedInput);
+  section.append(seedLabel);
+
+  const worldLabel = document.createElement('label');
+  worldLabel.className = 'seed-field';
+  const worldInput = document.createElement('input');
+  worldInput.dataset.testid = 'm6-world-id';
+  worldInput.type = 'text';
+  worldInput.value = lastM6WorldId;
+  worldInput.autocomplete = 'off';
+  worldLabel.append(localizeM6Text('m6.entry.worldLabel'), worldInput);
+  section.append(worldLabel);
+
+  const sourceLabel = document.createElement('label');
+  sourceLabel.className = 'seed-field';
+  const sourceInput = document.createElement('input');
+  sourceInput.dataset.testid = 'm6-source-world-id';
+  sourceInput.type = 'text';
+  sourceInput.autocomplete = 'off';
+  sourceLabel.append(localizeM6Text('m6.entry.sourceLabel'), sourceInput);
+  section.append(sourceLabel);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  const createButton = document.createElement('button');
+  createButton.dataset.testid = 'm6-create';
+  createButton.textContent = localizeM6Text('m6.entry.create');
+  const loadButton = document.createElement('button');
+  loadButton.dataset.testid = 'm6-load';
+  loadButton.textContent = localizeM6Text('m6.entry.open');
+  const migrateButton = document.createElement('button');
+  migrateButton.dataset.testid = 'm6-migrate';
+  migrateButton.textContent = localizeM6Text('m6.entry.migrate');
+  buttons.append(createButton, loadButton, migrateButton);
+  section.append(buttons);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm6-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = localizeM6Text('m6.entry.initialStatus');
+  section.append(status);
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+  const enterM6 = async (action: () => Promise<M6WorldState>): Promise<void> => {
+    if (mode !== 'm2') return;
+    createButton.disabled = true;
+    loadButton.disabled = true;
+    migrateButton.disabled = true;
+    setStatus(localizeM6Text('m6.entry.opening'), 'idle');
+    try {
+      const state = await action();
+      const { mountM6Playtest } = await import('./m6View');
+      const client = await getM6Client();
+      lastM6WorldId = state.worldId;
+      window.localStorage.setItem('shinobi:m6-world', lastM6WorldId);
+      mode = 'm6';
+      disposeApp();
+      root.replaceChildren();
+      disposeM6View = mountM6Playtest(root, client, state, () => {
+        disposeM6View();
+        m6Client?.close();
+        m6Client = null;
+        mode = 'm2';
+        renderM2();
+      });
+    } catch (error) {
+      setStatus(localizeM6Text('m6.entry.unavailable', { message: describeM6Error(error) }), 'bad');
+    } finally {
+      createButton.disabled = false;
+      loadButton.disabled = false;
+      migrateButton.disabled = false;
+    }
+  };
+
+  createButton.addEventListener('click', () => void enterM6(() => {
+    return getM6Client().then((client) => client.create(seedInput.value));
+  }));
+  loadButton.addEventListener('click', () => void enterM6(() => {
+    const worldId = worldInput.value.trim();
+    if (!worldId) throw new Error(localizeM6Text('m6.entry.needWorldId'));
+    return getM6Client().then((client) => client.load(worldId));
+  }));
+  migrateButton.addEventListener('click', () => void enterM6(() => {
+    const worldId = sourceInput.value.trim();
+    if (!worldId) throw new Error(localizeM6Text('m6.entry.needSourceId'));
+    return getM6Client().then((client) => client.migrateStored(worldId));
+  }));
+
+  root.append(section);
+}
+
 function appendM3ModeControls(): void {
   const section = document.createElement('section');
   section.className = 'card';
@@ -452,6 +577,7 @@ function renderM2(): void {
   appendM3EntryControls();
   appendM4EntryControls();
   appendM5EntryControls();
+  appendM6EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
@@ -461,6 +587,8 @@ window.addEventListener('beforeunload', () => {
   m4Client?.close();
   disposeM5View();
   m5Client?.close();
+  disposeM6View();
+  m6Client?.close();
   store.close();
 });
 
