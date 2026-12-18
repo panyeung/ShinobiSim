@@ -317,15 +317,15 @@ function officeProvinceOverlay(
 }
 
 /**
- * Strict-schema validation of an engine-produced state, keyed by object
- * identity and the office->province overlay used for that validation. Engine
- * functions never mutate a committed state in place, so the full strict parse
- * repeated at the start of the next command/month for the exact same object is
- * redundant. Every other object (fresh, cloned, imported, or a mutated copy)
- * still takes the full month-start check, and an engine-produced object mutated
- * in place is still rejected by the strict parse before any commit.
+ * Strict-schema validation of an engine-produced state can be skipped at the
+ * start of the next month only inside ONE top-level advance call (M6 design
+ * §11): the loop in `executeM6Command` creates a fresh local overlay map for
+ * that call and seeds it with the state it already validated at entry. No
+ * cache survives across top-level calls, so every top-level `advanceM6Month`
+ * and command entry validates its input state with the full strict schema,
+ * even when the object was returned by the previous engine call.
  */
-const engineValidatedStateOverlays = new WeakMap<M6WorldState, string>();
+type ScopedValidatedStateOverlays = WeakMap<M6WorldState, string>;
 
 function officeProvinceOverlayKey(overlay: Readonly<Record<string, string>>): string {
   return Object.entries(overlay)
@@ -2359,11 +2359,9 @@ export function executeM6Command(
   const officeProvinceById = officeProvinceOverlay(state, m4Pack);
   const overlayKey = officeProvinceOverlayKey(officeProvinceById);
   const schema = createM6WorldStateSchema(officeProvinceById);
-  if (engineValidatedStateOverlays.get(state) !== overlayKey) {
-    const validState = schema.safeParse(state);
-    if (!validState.success) {
-      return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', formatIssues(validState.error.issues));
-    }
+  const validState = schema.safeParse(state);
+  if (!validState.success) {
+    return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', formatIssues(validState.error.issues));
   }
   if (archive.worldId !== state.worldId || archive.headRevision !== state.revision
     || archive.budget.monthIndex !== state.clock.monthIndex
@@ -2377,6 +2375,11 @@ export function executeM6Command(
 
   if (command.kind === 'advance') {
     let current = state;
+    // Call-scoped validation skip: this top-level command already validated
+    // `state` above, and every month of this loop validates its own draft
+    // before commit. Nothing survives past this command.
+    const validatedStateOverlays: ScopedValidatedStateOverlays = new WeakMap();
+    validatedStateOverlays.set(state, overlayKey);
     const allEvents: M6ArchiveEvent[] = [];
     let interrupted: { readonly pauseReason: 'CONTROLLED_CHARACTER_DIED' | 'FOCUSED_CHARACTER_DIED'; readonly eventId: string } | null = null;
     let completedMonths = 0;
@@ -2398,11 +2401,11 @@ export function executeM6Command(
             .filter((entry) => entry.monthIndex >= monthIndex - 1).length,
         },
       };
-      const outcome = advanceM6Month({
+      const outcome = advanceM6MonthInternal({
         state: current,
         archive: monthArchive,
         interruptionPolicy: command.payload.interruptionPolicy,
-      });
+      }, validatedStateOverlays);
       if (outcome.result.status === 'rejected') {
         return rejectM6(state, command.commandId, outcome.result.code, outcome.result.message);
       }
@@ -2432,7 +2435,6 @@ export function executeM6Command(
     } catch (error) {
       return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M5 state');
     }
-    engineValidatedStateOverlays.set(draft, overlayKey);
     const rawResult = interrupted === null
       ? {
         status: 'applied' as const,
@@ -3866,7 +3868,6 @@ export function executeM6Command(
   } catch (error) {
     return rejectM6(state, command.commandId, 'INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M5 state');
   }
-  engineValidatedStateOverlays.set(draft, overlayKey);
 
   if (command.kind === 'start_combat' && command.payload.interruptionPolicy === 'important-events') {
     const controlledDied = combatDeaths.some((death) => death.characterId === controlledCharacterId);
@@ -3907,11 +3908,11 @@ export function executeM6Command(
  * Every producer runs against a clone; the whole month commits one revision or
  * rejects untouched.
  */
-export function advanceM6Month(input: {
+function advanceM6MonthInternal(input: {
   readonly state: M6WorldState;
   readonly archive: M6ArchiveBudgetContext;
   readonly interruptionPolicy: 'none' | 'important-events';
-}): M6MonthlyOutcome {
+}, validatedStateOverlays: ScopedValidatedStateOverlays | null): M6MonthlyOutcome {
   const { state, archive } = input;
   const monthIndex = state.clock.monthIndex + 1;
   const rejectMonth = (code: M6RejectionCode, message: string): M6MonthlyOutcome => ({
@@ -3946,7 +3947,7 @@ export function advanceM6Month(input: {
   const officeProvinceById = officeProvinceOverlay(state, m4Pack);
   const overlayKey = officeProvinceOverlayKey(officeProvinceById);
   const schema = createM6WorldStateSchema(officeProvinceById);
-  if (engineValidatedStateOverlays.get(state) !== overlayKey) {
+  if (validatedStateOverlays?.get(state) !== overlayKey) {
     const valid = schema.safeParse(state);
     if (!valid.success) return rejectMonth('INVARIANT_VIOLATION', formatIssues(valid.error.issues));
   }
@@ -4680,7 +4681,7 @@ export function advanceM6Month(input: {
     });
     if (draft.commandLog.length > MAX_COMMAND_LOG) draft.commandLog.splice(0, draft.commandLog.length - MAX_COMMAND_LOG);
     schema.parse(draft);
-    engineValidatedStateOverlays.set(draft, overlayKey);
+    validatedStateOverlays?.set(draft, overlayKey);
 
     const controlledDied = controlledAtStart !== null && affected.includes(controlledAtStart);
     const focusedDied = focusedAtStart !== null && affected.includes(focusedAtStart);
@@ -4704,4 +4705,18 @@ export function advanceM6Month(input: {
     if (error instanceof M6MonthFailure) return rejectMonth(error.code, error.message);
     return rejectMonth('INVARIANT_VIOLATION', error instanceof Error ? error.message : 'M5 monthly transaction failed');
   }
+}
+
+/**
+ * Top-level monthly advance entry point. Always runs the full strict
+ * month-start validation of `input.state`: the validation skip is scoped to
+ * a single top-level advance command and is passed only to the internal
+ * function by `executeM6Command`.
+ */
+export function advanceM6Month(input: {
+  readonly state: M6WorldState;
+  readonly archive: M6ArchiveBudgetContext;
+  readonly interruptionPolicy: 'none' | 'important-events';
+}): M6MonthlyOutcome {
+  return advanceM6MonthInternal(input, null);
 }
