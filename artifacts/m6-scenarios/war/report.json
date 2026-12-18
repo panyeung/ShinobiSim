@@ -1,0 +1,1582 @@
+{
+  "schemaVersion": "m6-scenario-report@1",
+  "id": "M6-T-20",
+  "gateId": "M6-AC-07/08/09",
+  "scenario": "war",
+  "evidenceKind": "staged",
+  "status": "failed",
+  "protocol": {
+    "seeds": [
+      "m6-war-1",
+      "m6-war-2",
+      "m6-war-3"
+    ],
+    "expectedSeeds": [
+      "m6-war-1",
+      "m6-war-2",
+      "m6-war-3"
+    ],
+    "seedsFrozen": true,
+    "months": 48,
+    "expectedMonths": 48,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M6-AC-07/08/09",
+    "status": "failed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": false,
+        "detail": "1/3 seeds completed cleanly"
+      },
+      {
+        "id": "all-seeds-declare-war",
+        "ok": false,
+        "detail": "2/3 seeds declared a war"
+      },
+      {
+        "id": "all-wars-end-in-allowed-outcomes",
+        "ok": true,
+        "detail": "1 war endings: white_peace"
+      },
+      {
+        "id": "war-duration-at-most-24-months",
+        "ok": false,
+        "detail": "max durations: m6-war-1=none, m6-war-2=none, m6-war-3=1"
+      },
+      {
+        "id": "war-supply-and-casualty-reconciliation",
+        "ok": true,
+        "detail": "12/12 side-month rows reconcile"
+      },
+      {
+        "id": "population-casualty-reconciliation",
+        "ok": true,
+        "detail": "10/10 month checks reconcile"
+      },
+      {
+        "id": "currency-144-and-population-6000",
+        "ok": true,
+        "detail": "currency 144,144,144; pop+casualties 6000,6000,6000"
+      },
+      {
+        "id": "truce-blocks-redeclaration",
+        "ok": true,
+        "detail": "war_000001:recorded=true:redeclare=WAR_TRUCE_ACTIVE"
+      }
+    ]
+  },
+  "invariantProblems": [
+    "m6-war-1: advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+    "m6-war-2: advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+  ],
+  "seedRoles": [
+    {
+      "seed": "m6-war-1",
+      "staging": "player_declares",
+      "evidenceKind": "staged",
+      "playerOrNpc": "player_declares"
+    },
+    {
+      "seed": "m6-war-2",
+      "staging": "npc_declares",
+      "evidenceKind": "staged",
+      "playerOrNpc": "npc_declares"
+    },
+    {
+      "seed": "m6-war-3",
+      "staging": "player_peace",
+      "evidenceKind": "staged",
+      "playerOrNpc": "player_declares_then_propose_peace"
+    }
+  ],
+  "warCostReconciliation": [
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 1,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 10,
+      "campaignCasualties": 10,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 1,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 30,
+      "campaignCasualties": 30,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 2,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 30,
+      "campaignCasualties": 30,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 2,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 10,
+      "campaignCasualties": 10,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 3,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 10,
+      "campaignCasualties": 10,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 3,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 30,
+      "campaignCasualties": 30,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 4,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": true,
+      "expectedFood": 0,
+      "expectedMaterials": 0,
+      "costFoodDelta": 0,
+      "costMaterialsDelta": 0,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 29,
+      "campaignCasualties": 29,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 4,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 9,
+      "campaignCasualties": 9,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 5,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": true,
+      "expectedFood": 0,
+      "expectedMaterials": 0,
+      "costFoodDelta": 0,
+      "costMaterialsDelta": 0,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 9,
+      "campaignCasualties": 9,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 5,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 29,
+      "campaignCasualties": 29,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-3",
+      "monthIndex": 1,
+      "warId": "war_000001",
+      "nationId": "nation_000001",
+      "role": "aggressor",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 10,
+      "campaignCasualties": 10,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-3",
+      "monthIndex": 1,
+      "warId": "war_000001",
+      "nationId": "nation_000002",
+      "role": "defender",
+      "shortage": false,
+      "expectedFood": 4,
+      "expectedMaterials": 1,
+      "costFoodDelta": 4,
+      "costMaterialsDelta": 1,
+      "ledgerFoodFound": true,
+      "ledgerMaterialsFound": true,
+      "casualtiesDelta": 30,
+      "campaignCasualties": 30,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "populationReconciliation": [
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 1,
+      "populationBefore": 6000,
+      "populationAfter": 5960,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 40,
+      "campaignCasualties": 40,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 2,
+      "populationBefore": 5960,
+      "populationAfter": 5920,
+      "casualtiesTotalBefore": 40,
+      "casualtiesTotalAfter": 80,
+      "campaignCasualties": 40,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 3,
+      "populationBefore": 5920,
+      "populationAfter": 5880,
+      "casualtiesTotalBefore": 80,
+      "casualtiesTotalAfter": 120,
+      "campaignCasualties": 40,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 4,
+      "populationBefore": 5880,
+      "populationAfter": 5842,
+      "casualtiesTotalBefore": 120,
+      "casualtiesTotalAfter": 158,
+      "campaignCasualties": 38,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-1",
+      "monthIndex": 5,
+      "populationBefore": 5842,
+      "populationAfter": 5804,
+      "casualtiesTotalBefore": 158,
+      "casualtiesTotalAfter": 196,
+      "campaignCasualties": 38,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-2",
+      "monthIndex": 1,
+      "populationBefore": 6000,
+      "populationAfter": 6000,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 0,
+      "campaignCasualties": 0,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-2",
+      "monthIndex": 2,
+      "populationBefore": 6000,
+      "populationAfter": 6000,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 0,
+      "campaignCasualties": 0,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-2",
+      "monthIndex": 3,
+      "populationBefore": 6000,
+      "populationAfter": 6000,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 0,
+      "campaignCasualties": 0,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-2",
+      "monthIndex": 4,
+      "populationBefore": 6000,
+      "populationAfter": 6000,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 0,
+      "campaignCasualties": 0,
+      "ok": true,
+      "problems": []
+    },
+    {
+      "seed": "m6-war-3",
+      "monthIndex": 1,
+      "populationBefore": 6000,
+      "populationAfter": 5960,
+      "casualtiesTotalBefore": 0,
+      "casualtiesTotalAfter": 40,
+      "campaignCasualties": 40,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "baselineDisclosure": "Control curve = unmodified same-seed fresh world advanced the same number of months; staged legitimacy deltas in m6-war-2 are a disclosed fixture cost.",
+  "seeds": [
+    {
+      "seed": "m6-war-1",
+      "evidenceKind": "staged",
+      "monthsRequested": 48,
+      "monthsCompleted": 5,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+      "rejection": {
+        "monthIndex": 6,
+        "code": "INVARIANT_VIOLATION",
+        "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      },
+      "worldId": "world_73be3b8f4d92",
+      "finalStateHash": "sha256:54aef52a1fe16924f427d5407f90f3304969d3132a977e93d13168357cb32ce2",
+      "tickDurationsMs": [
+        190.993333,
+        308.43674999999996,
+        451.91254200000003,
+        639.2004159999999,
+        799.0425409999998
+      ],
+      "tickLatencyMs": {
+        "count": 5,
+        "min": 190.993333,
+        "p50": 451.91254200000003,
+        "p95": 799.0425409999998,
+        "p99": 799.0425409999998,
+        "max": 799.0425409999998
+      },
+      "invariantProblems": [
+        "advance rejected at month 6: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      ],
+      "maxEventsPerMonth": 210,
+      "maxLedgerEntriesPerMonth": 31,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 140,
+          "activity_started": 211,
+          "contract_accepted": 1,
+          "goal_cycle_completed": 58,
+          "goal_selected": 210,
+          "institution_founded": 4,
+          "institution_role_changed": 6,
+          "month_advanced": 5,
+          "research_started": 2,
+          "settlement_month_settled": 30,
+          "skill_progressed": 140,
+          "travel_edge_arrived": 2,
+          "war_campaign_resolved": 5,
+          "war_declared": 1,
+          "war_supply_shortage": 2
+        },
+        "institutionFoundedAny": 4,
+        "institutionFoundedEmergence": 4,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 1,
+        "warDeclaredPlayer": 1,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 5,
+        "warSupplyShortages": 2,
+        "warEnded": [],
+        "researchStartedAny": 2,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 2,
+        "knowledgeInvented": [],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 4,
+        "villages": 0,
+        "knowledgeKnown": 4,
+        "knowledgeLost": 0,
+        "research": 2,
+        "warsOpen": 1,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 5804,
+        "casualtiesTotal": 196
+      },
+      "setupNotes": [
+        "staged state: fresh M6 world (strict schema validated) + player declare_war on nation_000002 at month 0"
+      ],
+      "setupEventCount": 1,
+      "runtimeMs": 8418,
+      "rows": [
+        {
+          "monthIndex": 1,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 10,
+          "campaignCasualties": 10,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 1,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 30,
+          "campaignCasualties": 30,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 2,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 30,
+          "campaignCasualties": 30,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 2,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 10,
+          "campaignCasualties": 10,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 3,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 10,
+          "campaignCasualties": 10,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 3,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 30,
+          "campaignCasualties": 30,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 4,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": true,
+          "expectedFood": 0,
+          "expectedMaterials": 0,
+          "costFoodDelta": 0,
+          "costMaterialsDelta": 0,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 29,
+          "campaignCasualties": 29,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 4,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 9,
+          "campaignCasualties": 9,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 5,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": true,
+          "expectedFood": 0,
+          "expectedMaterials": 0,
+          "costFoodDelta": 0,
+          "costMaterialsDelta": 0,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 9,
+          "campaignCasualties": 9,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 5,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 29,
+          "campaignCasualties": 29,
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "populationChecks": [
+        {
+          "monthIndex": 1,
+          "populationBefore": 6000,
+          "populationAfter": 5960,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 40,
+          "campaignCasualties": 40,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 2,
+          "populationBefore": 5960,
+          "populationAfter": 5920,
+          "casualtiesTotalBefore": 40,
+          "casualtiesTotalAfter": 80,
+          "campaignCasualties": 40,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 3,
+          "populationBefore": 5920,
+          "populationAfter": 5880,
+          "casualtiesTotalBefore": 80,
+          "casualtiesTotalAfter": 120,
+          "campaignCasualties": 40,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 4,
+          "populationBefore": 5880,
+          "populationAfter": 5842,
+          "casualtiesTotalBefore": 120,
+          "casualtiesTotalAfter": 158,
+          "campaignCasualties": 38,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 5,
+          "populationBefore": 5842,
+          "populationAfter": 5804,
+          "casualtiesTotalBefore": 158,
+          "casualtiesTotalAfter": 196,
+          "campaignCasualties": 38,
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "warsEnded": [],
+      "declarations": [
+        {
+          "monthIndex": 0,
+          "warId": "war_000001",
+          "aggressorNationId": "nation_000001",
+          "defenderNationId": "nation_000002",
+          "reason": "player"
+        }
+      ],
+      "truceChecks": [],
+      "maxWarDurationMonths": null,
+      "currencyTotal": 144,
+      "totalPopulation": 5804,
+      "casualtiesTotal": 196,
+      "baselineCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 49,
+          "materials": 5,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 21,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 56,
+          "materials": 4,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 24,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 63,
+          "materials": 3,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 27,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 70,
+          "materials": 2,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 30,
+          "currency": 24
+        },
+        {
+          "monthIndex": 5,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 77,
+          "materials": 1,
+          "currency": 24
+        },
+        {
+          "monthIndex": 5,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 33,
+          "currency": 24
+        }
+      ],
+      "warCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 45,
+          "materials": 4,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 26,
+          "materials": 20,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 48,
+          "materials": 2,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 22,
+          "materials": 22,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 51,
+          "materials": 0,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 18,
+          "materials": 24,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 58,
+          "materials": 0,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 14,
+          "materials": 26,
+          "currency": 24
+        },
+        {
+          "monthIndex": 5,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 65,
+          "materials": 0,
+          "currency": 24
+        },
+        {
+          "monthIndex": 5,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 10,
+          "materials": 28,
+          "currency": 24
+        }
+      ],
+      "warTimeline": [
+        {
+          "monthIndex": 0,
+          "warId": "war_000001",
+          "aggressorNationId": "nation_000001",
+          "defenderNationId": "nation_000002",
+          "reason": "player"
+        }
+      ]
+    },
+    {
+      "seed": "m6-war-2",
+      "evidenceKind": "staged",
+      "monthsRequested": 48,
+      "monthsCompleted": 4,
+      "earlyStop": true,
+      "status": "failed",
+      "failure": "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]",
+      "rejection": {
+        "monthIndex": 5,
+        "code": "INVARIANT_VIOLATION",
+        "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      },
+      "worldId": "world_029392d426c4",
+      "finalStateHash": "sha256:10b0e2abaab03bcd9db31e2d0a0dbd8621bd9057de87bbf0b9ea5e683f930ebd",
+      "tickDurationsMs": [
+        160.5114169999997,
+        311.9225000000006,
+        455.91462499999943,
+        640.9969170000004
+      ],
+      "tickLatencyMs": {
+        "count": 4,
+        "min": 160.5114169999997,
+        "p50": 311.9225000000006,
+        "p95": 640.9969170000004,
+        "p99": 640.9969170000004,
+        "max": 640.9969170000004
+      },
+      "invariantProblems": [
+        "advance rejected at month 5: INVARIANT_VIOLATION: [\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"civics\",\n      \"research\",\n      0,\n      \"institutionId\"\n    ],\n    \"message\": \"Research host must be an active academy\"\n  }\n]"
+      ],
+      "maxEventsPerMonth": 206,
+      "maxLedgerEntriesPerMonth": 31,
+      "signals": {
+        "eventCounts": {
+          "activity_completed": 140,
+          "activity_started": 141,
+          "contract_accepted": 1,
+          "goal_cycle_completed": 57,
+          "goal_selected": 140,
+          "institution_founded": 6,
+          "institution_role_changed": 7,
+          "month_advanced": 4,
+          "research_started": 1,
+          "settlement_month_settled": 24,
+          "skill_progressed": 140,
+          "travel_edge_arrived": 2
+        },
+        "institutionFoundedAny": 6,
+        "institutionFoundedEmergence": 6,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 0,
+        "warDeclaredPlayer": 0,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 0,
+        "warSupplyShortages": 0,
+        "warEnded": [],
+        "researchStartedAny": 1,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 1,
+        "knowledgeInvented": [],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 6,
+        "villages": 0,
+        "knowledgeKnown": 4,
+        "knowledgeLost": 0,
+        "research": 1,
+        "warsOpen": 0,
+        "truces": 0,
+        "currencyTotal": 144,
+        "totalPopulation": 6000,
+        "casualtiesTotal": 0
+      },
+      "setupNotes": [
+        "staged state (strict schema validated): both nations legitimacyBP=0 so the NPC war provocation (legitimacy < 4000) holds"
+      ],
+      "setupEventCount": 0,
+      "runtimeMs": 5747,
+      "rows": [],
+      "populationChecks": [
+        {
+          "monthIndex": 1,
+          "populationBefore": 6000,
+          "populationAfter": 6000,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 0,
+          "campaignCasualties": 0,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 2,
+          "populationBefore": 6000,
+          "populationAfter": 6000,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 0,
+          "campaignCasualties": 0,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 3,
+          "populationBefore": 6000,
+          "populationAfter": 6000,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 0,
+          "campaignCasualties": 0,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 4,
+          "populationBefore": 6000,
+          "populationAfter": 6000,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 0,
+          "campaignCasualties": 0,
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "warsEnded": [],
+      "declarations": [],
+      "truceChecks": [],
+      "maxWarDurationMonths": null,
+      "currencyTotal": 144,
+      "totalPopulation": 6000,
+      "casualtiesTotal": 0,
+      "baselineCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 49,
+          "materials": 5,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 22,
+          "materials": 17,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 56,
+          "materials": 4,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 21,
+          "materials": 20,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 63,
+          "materials": 3,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 20,
+          "materials": 21,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 70,
+          "materials": 2,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 19,
+          "materials": 22,
+          "currency": 24
+        }
+      ],
+      "warCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 49,
+          "materials": 5,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 21,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 56,
+          "materials": 4,
+          "currency": 24
+        },
+        {
+          "monthIndex": 2,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 24,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 63,
+          "materials": 3,
+          "currency": 24
+        },
+        {
+          "monthIndex": 3,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 22,
+          "materials": 27,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 70,
+          "materials": 2,
+          "currency": 24
+        },
+        {
+          "monthIndex": 4,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 21,
+          "materials": 30,
+          "currency": 24
+        }
+      ],
+      "warTimeline": []
+    },
+    {
+      "seed": "m6-war-3",
+      "evidenceKind": "staged",
+      "monthsRequested": 48,
+      "monthsCompleted": 1,
+      "earlyStop": true,
+      "status": "completed",
+      "failure": null,
+      "rejection": null,
+      "worldId": "world_bdd1d57ad96a",
+      "finalStateHash": "sha256:1441581632592c12a890b9a484e1edd383d70fac6d7c11c640989a7f3ca726b2",
+      "tickDurationsMs": [
+        158.62329200000022
+      ],
+      "tickLatencyMs": {
+        "count": 1,
+        "min": 158.62329200000022,
+        "p50": 158.62329200000022,
+        "p95": 158.62329200000022,
+        "p99": 158.62329200000022,
+        "max": 158.62329200000022
+      },
+      "invariantProblems": [],
+      "maxEventsPerMonth": 155,
+      "maxLedgerEntriesPerMonth": 31,
+      "signals": {
+        "eventCounts": {
+          "activity_started": 71,
+          "contract_accepted": 1,
+          "goal_selected": 70,
+          "institution_founded": 2,
+          "institution_role_changed": 3,
+          "month_advanced": 1,
+          "settlement_month_settled": 6,
+          "war_campaign_resolved": 1,
+          "war_declared": 1,
+          "war_ended": 1
+        },
+        "institutionFoundedAny": 2,
+        "institutionFoundedEmergence": 2,
+        "institutionFoundedPlayer": 0,
+        "firstInstitutionMonth": 1,
+        "firstEmergenceInstitutionMonth": 1,
+        "npcVillageFoundings": 0,
+        "playerVillageFoundings": 0,
+        "npcVillageFoundingMonths": [],
+        "warDeclared": 1,
+        "warDeclaredPlayer": 1,
+        "warDeclaredNpc": 0,
+        "warCampaigns": 1,
+        "warSupplyShortages": 0,
+        "warEnded": [
+          {
+            "monthIndex": 1,
+            "warId": "war_000001",
+            "outcome": "white_peace",
+            "winnerNationId": null,
+            "transferredSettlementId": null,
+            "indemnityCurrency": 0,
+            "truceUntilMonthIndex": 13,
+            "cost": {
+              "foodA": 4,
+              "matsA": 1,
+              "foodD": 4,
+              "matsD": 1,
+              "casualtiesA": 10,
+              "casualtiesD": 30
+            }
+          }
+        ],
+        "researchStartedAny": 0,
+        "researchStartedPlayer": 0,
+        "researchStartedEmergence": 0,
+        "knowledgeInvented": [],
+        "knowledgeLost": [],
+        "knowledgeTransmitted": 0,
+        "researchCancelled": 0,
+        "nationChangeTimeline": [],
+        "secessionFormations": 0
+      },
+      "stateSummary": {
+        "living": 72,
+        "characterRecords": 72,
+        "settlements": 6,
+        "offices": 6,
+        "nations": 2,
+        "institutions": 2,
+        "villages": 0,
+        "knowledgeKnown": 4,
+        "knowledgeLost": 0,
+        "research": 0,
+        "warsOpen": 0,
+        "truces": 1,
+        "currencyTotal": 144,
+        "totalPopulation": 5960,
+        "casualtiesTotal": 40
+      },
+      "setupNotes": [
+        "staged state: fresh M6 world (strict schema validated) + player declare_war on nation_000002 at month 0",
+        "player propose_peace accepted as white_peace at month 1"
+      ],
+      "setupEventCount": 2,
+      "runtimeMs": 967,
+      "rows": [
+        {
+          "monthIndex": 1,
+          "warId": "war_000001",
+          "nationId": "nation_000001",
+          "role": "aggressor",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 10,
+          "campaignCasualties": 10,
+          "ok": true,
+          "problems": []
+        },
+        {
+          "monthIndex": 1,
+          "warId": "war_000001",
+          "nationId": "nation_000002",
+          "role": "defender",
+          "shortage": false,
+          "expectedFood": 4,
+          "expectedMaterials": 1,
+          "costFoodDelta": 4,
+          "costMaterialsDelta": 1,
+          "ledgerFoodFound": true,
+          "ledgerMaterialsFound": true,
+          "casualtiesDelta": 30,
+          "campaignCasualties": 30,
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "populationChecks": [
+        {
+          "monthIndex": 1,
+          "populationBefore": 6000,
+          "populationAfter": 5960,
+          "casualtiesTotalBefore": 0,
+          "casualtiesTotalAfter": 40,
+          "campaignCasualties": 40,
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "warsEnded": [
+        {
+          "monthIndex": 1,
+          "warId": "war_000001",
+          "outcome": "white_peace",
+          "winnerNationId": null,
+          "transferredSettlementId": null,
+          "indemnityCurrency": 0,
+          "truceUntilMonthIndex": 13,
+          "cost": {
+            "foodA": 4,
+            "matsA": 1,
+            "foodD": 4,
+            "matsD": 1,
+            "casualtiesA": 10,
+            "casualtiesD": 30
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "monthIndex": 0,
+          "warId": "war_000001",
+          "aggressorNationId": "nation_000001",
+          "defenderNationId": "nation_000002",
+          "reason": "player"
+        }
+      ],
+      "truceChecks": [
+        {
+          "warId": "war_000001",
+          "truceRecorded": true,
+          "redeclareCode": "WAR_TRUCE_ACTIVE"
+        }
+      ],
+      "maxWarDurationMonths": 1,
+      "currencyTotal": 144,
+      "totalPopulation": 5960,
+      "casualtiesTotal": 40,
+      "baselineCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 49,
+          "materials": 5,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 21,
+          "currency": 24
+        }
+      ],
+      "warCurve": [
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 42,
+          "materials": 6,
+          "currency": 24
+        },
+        {
+          "monthIndex": 0,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 30,
+          "materials": 18,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000001",
+          "capitalSettlementId": "shinobi-m3:settlement-s1",
+          "food": 45,
+          "materials": 4,
+          "currency": 24
+        },
+        {
+          "monthIndex": 1,
+          "nationId": "nation_000002",
+          "capitalSettlementId": "shinobi-m3:settlement-s4",
+          "food": 26,
+          "materials": 20,
+          "currency": 24
+        }
+      ],
+      "warTimeline": [
+        {
+          "monthIndex": 0,
+          "warId": "war_000001",
+          "aggressorNationId": "nation_000001",
+          "defenderNationId": "nation_000002",
+          "reason": "player"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m6:scenarios -- --scenario war",
+    "wallRuntimeMs": 15152,
+    "measuredHead": "445ca3dab7fdf834b0e4a68b9276156239ffb581",
+    "measuredWorktreeClean": false,
+    "timestamp": "2026-12-18T07:03:41.392Z",
+    "engineVersion": "0.8.0",
+    "contentPack": "shinobi-m6@1.0.0",
+    "contentHash": "sha256:5377799f7d132ef261ed2814b2e13546cb66180eafcc15b8b636e5fe4aba58dc",
+    "m6EventTypes": 18,
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 536281088
+    },
+    "memory": {
+      "heapUsedBytes": 114833184,
+      "heapTotalBytes": 165036032,
+      "rssBytes": 247529472,
+      "externalBytes": 4255915,
+      "arrayBuffersBytes": 1576200
+    },
+    "reportBytes": 28999,
+    "warExhaustionMonths": 24
+  }
+}
