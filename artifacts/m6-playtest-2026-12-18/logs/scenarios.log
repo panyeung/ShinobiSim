@@ -1,0 +1,7 @@
+npm notice run shinobi-chronicles@0.1.0 report:m6:scenarios
+npm notice run tsx tools/m6-scenario-report.mts --output /Users/panyeung/.hermes/profiles/coder/cache/scratch/m6-c16/scenarios
+[emergence] status=passed gate=M6-AC-01:passed report=../../../../.hermes/profiles/coder/cache/scratch/m6-c16/scenarios/emergence/report.json
+[war] status=passed gate=M6-AC-07/08/09:passed report=../../../../.hermes/profiles/coder/cache/scratch/m6-c16/scenarios/war/report.json
+[knowledge] status=passed gate=M6-AC-10/11/12:passed report=../../../../.hermes/profiles/coder/cache/scratch/m6-c16/scenarios/knowledge/report.json
+[village] status=passed gate=M6-AC-04:passed report=../../../../.hermes/profiles/coder/cache/scratch/m6-c16/scenarios/village/report.json
+SCENARIOS_EXIT:0

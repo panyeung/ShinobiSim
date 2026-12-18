@@ -1,0 +1,466 @@
+{
+  "profileFile": "artifacts/m6-performance/profiles/CPU.20261218.042435.55083.0.001.cpuprofile",
+  "totalSampledMs": 3472.08,
+  "sampleCount": 568,
+  "nodes": 2037,
+  "categories": [
+    {
+      "category": "zod",
+      "selfMs": 2644.27,
+      "selfPct": 76.16,
+      "inclusiveMs": 57611.47
+    },
+    {
+      "category": "unknown",
+      "selfMs": 561.31,
+      "selfPct": 16.17,
+      "inclusiveMs": 11563.21
+    },
+    {
+      "category": "engine-core",
+      "selfMs": 129.95,
+      "selfPct": 3.74,
+      "inclusiveMs": 6695.6
+    },
+    {
+      "category": "node-internal",
+      "selfMs": 83.54,
+      "selfPct": 2.41,
+      "inclusiveMs": 6297.75
+    },
+    {
+      "category": "tsx-esbuild",
+      "selfMs": 20.38,
+      "selfPct": 0.59,
+      "inclusiveMs": 289.31
+    },
+    {
+      "category": "civics",
+      "selfMs": 18.39,
+      "selfPct": 0.53,
+      "inclusiveMs": 84.46
+    },
+    {
+      "category": "other-node-modules",
+      "selfMs": 8.95,
+      "selfPct": 0.26,
+      "inclusiveMs": 26.29
+    },
+    {
+      "category": "src-other",
+      "selfMs": 5.31,
+      "selfPct": 0.15,
+      "inclusiveMs": 362.64
+    },
+    {
+      "category": "tools",
+      "selfMs": 0,
+      "selfPct": 0,
+      "inclusiveMs": 19087.56
+    }
+  ],
+  "topSelf": [
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1239",
+      "totalMs": 466.77,
+      "pct": 13.44
+    },
+    {
+      "key": "finalizeIssue @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:573",
+      "totalMs": 448.76,
+      "pct": 12.92
+    },
+    {
+      "key": "inst._zod.run @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:97",
+      "totalMs": 394.58,
+      "pct": 11.36
+    },
+    {
+      "key": "(anonymous) @ :3",
+      "totalMs": 363.31,
+      "pct": 10.46
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1199",
+      "totalMs": 303.28,
+      "pct": 8.73
+    },
+    {
+      "key": "runChecks @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:34",
+      "totalMs": 237.21,
+      "pct": 6.83
+    },
+    {
+      "key": "handleCatchall @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:951",
+      "totalMs": 133.54,
+      "pct": 3.85
+    },
+    {
+      "key": "joinValues @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:24",
+      "totalMs": 110.71,
+      "pct": 3.19
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/locales/en.js:59",
+      "totalMs": 92.98,
+      "pct": 2.68
+    },
+    {
+      "key": "(garbage collector) @ :0",
+      "totalMs": 81,
+      "pct": 2.33
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:856",
+      "totalMs": 62.15,
+      "pct": 1.79
+    },
+    {
+      "key": "serialize @ .worktrees/t_f24a1f3e/src/simulation/core/hash.ts:1",
+      "totalMs": 58.68,
+      "pct": 1.69
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:2044",
+      "totalMs": 48.36,
+      "pct": 1.39
+    },
+    {
+      "key": "(program) @ :0",
+      "totalMs": 45.59,
+      "pct": 1.31
+    },
+    {
+      "key": "explicitlyAborted @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:531",
+      "totalMs": 41.51,
+      "pct": 1.2
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:159",
+      "totalMs": 29.1,
+      "pct": 0.84
+    },
+    {
+      "key": "aborted @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:520",
+      "totalMs": 28.86,
+      "pct": 0.83
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:826",
+      "totalMs": 26.64,
+      "pct": 0.77
+    },
+    {
+      "key": "RegExp: ^evt_[0-9a-z]{6,32}$ @ :0",
+      "totalMs": 26.41,
+      "pct": 0.76
+    },
+    {
+      "key": "spawnSync @ node:internal/child_process:1160",
+      "totalMs": 25.19,
+      "pct": 0.73
+    },
+    {
+      "key": "compileSourceTextModule @ node:internal/modules/esm/utils:338",
+      "totalMs": 23.82,
+      "pct": 0.69
+    },
+    {
+      "key": "RegExp: ^[A-Za-z0-9][A-Za-z0-9._:#-]{0,159}$ @ :0",
+      "totalMs": 23.49,
+      "pct": 0.68
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1265",
+      "totalMs": 23.21,
+      "pct": 0.67
+    },
+    {
+      "key": "inst._zod.check @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/checks.js:90",
+      "totalMs": 18.02,
+      "pct": 0.52
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:542",
+      "totalMs": 17.85,
+      "pct": 0.51
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:2017",
+      "totalMs": 15.79,
+      "pct": 0.45
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:2151",
+      "totalMs": 15.54,
+      "pct": 0.45
+    },
+    {
+      "key": "(idle) @ :0",
+      "totalMs": 12.95,
+      "pct": 0.37
+    },
+    {
+      "key": "normalizeString @ node:path:92",
+      "totalMs": 11.75,
+      "pct": 0.34
+    },
+    {
+      "key": "handleUnionResults @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1223",
+      "totalMs": 10.12,
+      "pct": 0.29
+    },
+    {
+      "key": "I @ .worktrees/t_f24a1f3e/node_modules/tsx/dist/index-DE3OBZuV.mjs:1",
+      "totalMs": 10.09,
+      "pct": 0.29
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/civics/villages.ts:1",
+      "totalMs": 9.77,
+      "pct": 0.28
+    },
+    {
+      "key": "deriveStableId @ .worktrees/t_f24a1f3e/src/simulation/core/ids.ts:1",
+      "totalMs": 9.15,
+      "pct": 0.26
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:747",
+      "totalMs": 9.02,
+      "pct": 0.26
+    },
+    {
+      "key": "config @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/core.js:137",
+      "totalMs": 9.01,
+      "pct": 0.26
+    },
+    {
+      "key": "isObject @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:215",
+      "totalMs": 9.01,
+      "pct": 0.26
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1003",
+      "totalMs": 9,
+      "pct": 0.26
+    },
+    {
+      "key": "inst._zod.check @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/checks.js:292",
+      "totalMs": 9,
+      "pct": 0.26
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/core/types.ts:1",
+      "totalMs": 8.9,
+      "pct": 0.26
+    },
+    {
+      "key": "inst._zod.check @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/checks.js:29",
+      "totalMs": 8.87,
+      "pct": 0.26
+    }
+  ],
+  "topInclusive": [
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1265",
+      "totalMs": 12357.5,
+      "pct": 355.91
+    },
+    {
+      "key": "inst._zod.run @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:97",
+      "totalMs": 10205.52,
+      "pct": 293.93
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/tools/m6-performance-baseline.ts:1",
+      "totalMs": 6146.5,
+      "pct": 177.03
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1199",
+      "totalMs": 5048.89,
+      "pct": 145.41
+    },
+    {
+      "key": "safeParse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/classic/schemas.js:140",
+      "totalMs": 4766.7,
+      "pct": 137.29
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/parse.js:41",
+      "totalMs": 4766.7,
+      "pct": 137.29
+    },
+    {
+      "key": "(anonymous) @ :3",
+      "totalMs": 4647.86,
+      "pct": 133.86
+    },
+    {
+      "key": "(root) @ :0",
+      "totalMs": 3472.08,
+      "pct": 100
+    },
+    {
+      "key": "runChecks @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:34",
+      "totalMs": 3268.57,
+      "pct": 94.14
+    },
+    {
+      "key": "run @ node:internal/modules/esm/module_job:558",
+      "totalMs": 3245.27,
+      "pct": 93.47
+    },
+    {
+      "key": "evaluate @ :0",
+      "totalMs": 3245.27,
+      "pct": 93.47
+    },
+    {
+      "key": "main @ .worktrees/t_f24a1f3e/tools/m6-performance-baseline.ts:1",
+      "totalMs": 3189.27,
+      "pct": 91.85
+    },
+    {
+      "key": "runM6PerformanceBaseline @ .worktrees/t_f24a1f3e/tools/m6-performance-baseline.ts:1",
+      "totalMs": 3164.08,
+      "pct": 91.13
+    },
+    {
+      "key": "runBaselineScenario @ .worktrees/t_f24a1f3e/tools/m6-performance-baseline.ts:1",
+      "totalMs": 2957.23,
+      "pct": 85.17
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/api.js:980",
+      "totalMs": 2871.69,
+      "pct": 82.71
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:826",
+      "totalMs": 2739.94,
+      "pct": 78.91
+    },
+    {
+      "key": "inst._zod.parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:856",
+      "totalMs": 2713.02,
+      "pct": 78.14
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1239",
+      "totalMs": 2239.13,
+      "pct": 64.49
+    },
+    {
+      "key": "driveM6Months @ .worktrees/t_f24a1f3e/tools/m6-harness.ts:1",
+      "totalMs": 1874.81,
+      "pct": 54
+    },
+    {
+      "key": "wrapped @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/memoizer.js:231",
+      "totalMs": 1526.14,
+      "pct": 43.95
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/core/m6Types.ts:1",
+      "totalMs": 1329.39,
+      "pct": 38.29
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/core/m5Types.ts:1",
+      "totalMs": 1295.61,
+      "pct": 37.32
+    },
+    {
+      "key": "handleUnionResults @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/schemas.js:1223",
+      "totalMs": 1145.09,
+      "pct": 32.98
+    },
+    {
+      "key": "_parse @ .worktrees/t_f24a1f3e/node_modules/zod/v4/classic/schemas.js:134",
+      "totalMs": 1122.01,
+      "pct": 32.32
+    },
+    {
+      "key": "fn @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/parse.js:9",
+      "totalMs": 1122.01,
+      "pct": 32.32
+    },
+    {
+      "key": "advanceM6Month @ .worktrees/t_f24a1f3e/src/simulation/core/m6Engine.ts:1",
+      "totalMs": 1120.55,
+      "pct": 32.27
+    },
+    {
+      "key": "checkM6WorldInvariants @ .worktrees/t_f24a1f3e/src/simulation/core/m6State.ts:1",
+      "totalMs": 1089.06,
+      "pct": 31.37
+    },
+    {
+      "key": "validateM6BaselineArchive @ .worktrees/t_f24a1f3e/tools/m6-performance-baseline.ts:1",
+      "totalMs": 1001.4,
+      "pct": 28.84
+    },
+    {
+      "key": "checkM6MonthInvariants @ .worktrees/t_f24a1f3e/tools/m6-harness.ts:1",
+      "totalMs": 754.26,
+      "pct": 21.72
+    },
+    {
+      "key": "finalizeIssue @ .worktrees/t_f24a1f3e/node_modules/zod/v4/core/util.js:573",
+      "totalMs": 658.99,
+      "pct": 18.98
+    },
+    {
+      "key": "getOrCreateModuleJob @ node:internal/modules/esm/loader:603",
+      "totalMs": 365.72,
+      "pct": 10.53
+    },
+    {
+      "key": "afterResolve @ node:internal/modules/esm/loader:613",
+      "totalMs": 340.49,
+      "pct": 9.81
+    },
+    {
+      "key": "#getOrCreateModuleJobAfterResolve @ node:internal/modules/esm/loader:529",
+      "totalMs": 340.49,
+      "pct": 9.81
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/core/m6Engine.ts:1",
+      "totalMs": 319.54,
+      "pct": 9.2
+    },
+    {
+      "key": "ModuleJob @ node:internal/modules/esm/module_job:354",
+      "totalMs": 296.26,
+      "pct": 8.53
+    },
+    {
+      "key": "link @ node:internal/modules/esm/module_job:385",
+      "totalMs": 296.26,
+      "pct": 8.53
+    },
+    {
+      "key": "syncLink @ node:internal/modules/esm/module_job:261",
+      "totalMs": 296.26,
+      "pct": 8.53
+    },
+    {
+      "key": "createM6World @ .worktrees/t_f24a1f3e/src/simulation/core/m6WorldCreation.ts:1",
+      "totalMs": 266.33,
+      "pct": 7.67
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/src/simulation/core/m4Types.ts:1",
+      "totalMs": 230.58,
+      "pct": 6.64
+    },
+    {
+      "key": "(anonymous) @ .worktrees/t_f24a1f3e/node_modules/zod/v4/locales/en.js:59",
+      "totalMs": 210.41,
+      "pct": 6.06
+    }
+  ]
+}

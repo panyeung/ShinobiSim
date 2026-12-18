@@ -1,0 +1,1212 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:m6
+npm notice run npm run build && tsx tools/m6-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
+dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
+dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
+dist/assets/m5Worker--ohkJBYK.js          658.22 kB
+dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
+dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 328ms
+M6 smoke engine: chromium (playwright-core, Chrome for Testing)
+M6 smoke UA: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+M6 smoke stagedImportUsed=false
+PASS: M6 entry seed defaults to m6-campaign-1
+PASS: M6 entry heading is localized in zh-CN
+PASS: m6 entry desktop: m6-seed is present
+PASS: m6 entry desktop: m6-seed is visible
+PASS: m6 entry desktop: m6-seed stays within the 1280px viewport
+PASS: m6 entry desktop: m6-create is present
+PASS: m6 entry desktop: m6-create is visible
+PASS: m6 entry desktop: m6-create stays within the 1280px viewport
+PASS: m6 entry desktop: m6-seed matches :focus-visible
+PASS: m6 entry desktop: m6-seed shows a visible focus outline
+PASS: m6 entry desktop: m6-create matches :focus-visible
+PASS: m6 entry desktop: m6-create shows a visible focus outline
+PASS: m6 entry mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: m6 entry mobile: m6-seed is present
+PASS: m6 entry mobile: m6-seed is visible
+PASS: m6 entry mobile: m6-seed stays within the 390px viewport
+PASS: m6 entry mobile: m6-create is present
+PASS: m6 entry mobile: m6-create is visible
+PASS: m6 entry mobile: m6-create stays within the 390px viewport
+PASS: fresh M6 world id is exposed through the entry last-world storage key
+PASS: fresh M6 world starts at month 0 revision 0
+PASS: civilization section m6-nations is titled 国家
+PASS: civilization section m6-institutions is titled 制度
+PASS: civilization section m6-knowledge is titled 知识
+PASS: civilization section m6-wars is titled 战争
+PASS: civilization section m6-settlements is titled 定居点
+PASS: civilization actions section is present
+PASS: actions section names travel, training and save/export/import in zh-CN
+PASS: fresh world lists two nations
+PASS: first nation row shows name, legitimacy, ruler and peace state
+PASS: second nation row shows name and peace state
+PASS: fresh world lists six settlements
+PASS: fresh settlement rows sum to 6000 people
+PASS: knowledge table lists 12 entries with 4 known and 8 unknown
+PASS: irrigation starts unknown
+PASS: research start is disabled before an academy exists
+PASS: disabled research explains that no academy is active
+PASS: village parent defaults to S1
+PASS: village province defaults to river-crossing
+PASS: village founding is disabled before travelling
+PASS: disabled village founding explains the actor is not in the target province
+PASS: institution panel lists all six settlements
+PASS: only the S1 settlement where the actor holds office can found an institution
+PASS: institution blocks without office permission show the zh-CN reason
+PASS: fresh civilization: disabled actions are present for the reason audit
+PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-research-start shows a readable zh-CN reason
+PASS: fresh civilization: disabled m6-village-found shows a readable zh-CN reason
+PASS: fresh desktop: m6-back is present
+PASS: fresh desktop: m6-back is visible
+PASS: fresh desktop: m6-back stays within the 1280px viewport
+PASS: fresh desktop: m6-advance-months is present
+PASS: fresh desktop: m6-advance-months is visible
+PASS: fresh desktop: m6-advance-months stays within the 1280px viewport
+PASS: fresh desktop: m6-advance is present
+PASS: fresh desktop: m6-advance is visible
+PASS: fresh desktop: m6-advance stays within the 1280px viewport
+PASS: fresh desktop: m6-research-academy is present
+PASS: fresh desktop: m6-research-academy is visible
+PASS: fresh desktop: m6-research-academy stays within the 1280px viewport
+PASS: fresh desktop: m6-research-knowledge is present
+PASS: fresh desktop: m6-research-knowledge is visible
+PASS: fresh desktop: m6-research-knowledge stays within the 1280px viewport
+PASS: fresh desktop: m6-research-start is present
+PASS: fresh desktop: m6-research-start is visible
+PASS: fresh desktop: m6-research-start stays within the 1280px viewport
+PASS: fresh desktop: m6-war-target is present
+PASS: fresh desktop: m6-war-target is visible
+PASS: fresh desktop: m6-war-target stays within the 1280px viewport
+PASS: fresh desktop: m6-war-declare is present
+PASS: fresh desktop: m6-war-declare is visible
+PASS: fresh desktop: m6-war-declare stays within the 1280px viewport
+PASS: fresh desktop: m6-village-parent is present
+PASS: fresh desktop: m6-village-parent is visible
+PASS: fresh desktop: m6-village-parent stays within the 1280px viewport
+PASS: fresh desktop: m6-village-province is present
+PASS: fresh desktop: m6-village-province is visible
+PASS: fresh desktop: m6-village-province stays within the 1280px viewport
+PASS: fresh desktop: m6-village-governor is present
+PASS: fresh desktop: m6-village-governor is visible
+PASS: fresh desktop: m6-village-governor stays within the 1280px viewport
+PASS: fresh desktop: m6-village-found is present
+PASS: fresh desktop: m6-village-found is visible
+PASS: fresh desktop: m6-village-found stays within the 1280px viewport
+PASS: fresh desktop: m6-character-select is present
+PASS: fresh desktop: m6-character-select is visible
+PASS: fresh desktop: m6-character-select stays within the 1280px viewport
+PASS: fresh desktop: m6-travel-destination is present
+PASS: fresh desktop: m6-travel-destination is visible
+PASS: fresh desktop: m6-travel-destination stays within the 1280px viewport
+PASS: fresh desktop: m6-travel is present
+PASS: fresh desktop: m6-travel is visible
+PASS: fresh desktop: m6-travel stays within the 1280px viewport
+PASS: fresh desktop: m6-train-skill is present
+PASS: fresh desktop: m6-train-skill is visible
+PASS: fresh desktop: m6-train-skill stays within the 1280px viewport
+PASS: fresh desktop: m6-train is present
+PASS: fresh desktop: m6-train is visible
+PASS: fresh desktop: m6-train stays within the 1280px viewport
+PASS: fresh desktop: m6-save is present
+PASS: fresh desktop: m6-save is visible
+PASS: fresh desktop: m6-save stays within the 1280px viewport
+PASS: fresh desktop: m6-export is present
+PASS: fresh desktop: m6-export is visible
+PASS: fresh desktop: m6-export stays within the 1280px viewport
+PASS: fresh desktop: m6-import is present
+PASS: fresh desktop: m6-import is visible
+PASS: fresh desktop: m6-import stays within the 1280px viewport
+PASS: fresh desktop: m6-history-scroll is present
+PASS: fresh desktop: m6-history-scroll is visible
+PASS: fresh desktop: m6-history-scroll stays within the 1280px viewport
+PASS: fresh desktop: m6-advance matches :focus-visible
+PASS: fresh desktop: m6-advance shows a visible focus outline
+PASS: fresh desktop: m6-institution-found matches :focus-visible
+PASS: fresh desktop: m6-institution-found shows a visible focus outline
+PASS: fresh desktop: m6-travel-destination matches :focus-visible
+PASS: fresh desktop: m6-travel-destination shows a visible focus outline
+PASS: fresh desktop: m6-save matches :focus-visible
+PASS: fresh desktop: m6-save shows a visible focus outline
+PASS: fresh desktop: m6-history-scroll matches :focus-visible
+PASS: fresh desktop: m6-history-scroll shows a visible focus outline
+PASS: fresh mobile: m6-back is present
+PASS: fresh mobile: m6-back is visible
+PASS: fresh mobile: m6-back stays within the 390px viewport
+PASS: fresh mobile: m6-advance-months is present
+PASS: fresh mobile: m6-advance-months is visible
+PASS: fresh mobile: m6-advance-months stays within the 390px viewport
+PASS: fresh mobile: m6-advance is present
+PASS: fresh mobile: m6-advance is visible
+PASS: fresh mobile: m6-advance stays within the 390px viewport
+PASS: fresh mobile: m6-research-academy is present
+PASS: fresh mobile: m6-research-academy is visible
+PASS: fresh mobile: m6-research-academy stays within the 390px viewport
+PASS: fresh mobile: m6-research-knowledge is present
+PASS: fresh mobile: m6-research-knowledge is visible
+PASS: fresh mobile: m6-research-knowledge stays within the 390px viewport
+PASS: fresh mobile: m6-research-start is present
+PASS: fresh mobile: m6-research-start is visible
+PASS: fresh mobile: m6-research-start stays within the 390px viewport
+PASS: fresh mobile: m6-war-target is present
+PASS: fresh mobile: m6-war-target is visible
+PASS: fresh mobile: m6-war-target stays within the 390px viewport
+PASS: fresh mobile: m6-war-declare is present
+PASS: fresh mobile: m6-war-declare is visible
+PASS: fresh mobile: m6-war-declare stays within the 390px viewport
+PASS: fresh mobile: m6-village-parent is present
+PASS: fresh mobile: m6-village-parent is visible
+PASS: fresh mobile: m6-village-parent stays within the 390px viewport
+PASS: fresh mobile: m6-village-province is present
+PASS: fresh mobile: m6-village-province is visible
+PASS: fresh mobile: m6-village-province stays within the 390px viewport
+PASS: fresh mobile: m6-village-governor is present
+PASS: fresh mobile: m6-village-governor is visible
+PASS: fresh mobile: m6-village-governor stays within the 390px viewport
+PASS: fresh mobile: m6-village-found is present
+PASS: fresh mobile: m6-village-found is visible
+PASS: fresh mobile: m6-village-found stays within the 390px viewport
+PASS: fresh mobile: m6-character-select is present
+PASS: fresh mobile: m6-character-select is visible
+PASS: fresh mobile: m6-character-select stays within the 390px viewport
+PASS: fresh mobile: m6-travel-destination is present
+PASS: fresh mobile: m6-travel-destination is visible
+PASS: fresh mobile: m6-travel-destination stays within the 390px viewport
+PASS: fresh mobile: m6-travel is present
+PASS: fresh mobile: m6-travel is visible
+PASS: fresh mobile: m6-travel stays within the 390px viewport
+PASS: fresh mobile: m6-train-skill is present
+PASS: fresh mobile: m6-train-skill is visible
+PASS: fresh mobile: m6-train-skill stays within the 390px viewport
+PASS: fresh mobile: m6-train is present
+PASS: fresh mobile: m6-train is visible
+PASS: fresh mobile: m6-train stays within the 390px viewport
+PASS: fresh mobile: m6-save is present
+PASS: fresh mobile: m6-save is visible
+PASS: fresh mobile: m6-save stays within the 390px viewport
+PASS: fresh mobile: m6-export is present
+PASS: fresh mobile: m6-export is visible
+PASS: fresh mobile: m6-export stays within the 390px viewport
+PASS: fresh mobile: m6-import is present
+PASS: fresh mobile: m6-import is visible
+PASS: fresh mobile: m6-import stays within the 390px viewport
+PASS: fresh mobile: m6-history-scroll is present
+PASS: fresh mobile: m6-history-scroll is visible
+PASS: fresh mobile: m6-history-scroll stays within the 390px viewport
+PASS: fresh mobile: m6-advance matches :focus-visible
+PASS: fresh mobile: m6-advance shows a visible focus outline
+PASS: fresh-civilization desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: fresh-civilization mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 01-fresh-civilization PASS
+PASS: training skill defaults to taijutsu
+PASS: train control is enabled on the fresh world
+PASS: start_training: command was not rejected
+PASS: start_training: command status confirms applied
+PASS: train control is disabled while training
+PASS: busy train control explains why it is disabled
+PASS: S1 workshop founding is enabled at month 0
+PASS: found_institution(workshop): command was not rejected
+PASS: found_institution(workshop): command status confirms applied
+PASS: S1 institution list shows the workshop
+PASS: workshop row shows active status, steward role slot and monthly upkeep
+PASS: history records the workshop founding cost in zh-CN
+PASS: history records the steward role slot event in zh-CN
+PASS: training-workshop desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: training-workshop mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 02-training-workshop PASS
+PASS: advance to month 1: advance was not rejected
+PASS: advance reaches month 1
+PASS: S1 academy founding is enabled at month 1 after training
+PASS: found_institution(academy): command was not rejected
+PASS: found_institution(academy): command status confirms applied
+PASS: S1 institution list shows the academy
+PASS: academy row shows active status, both scholar slots and monthly upkeep
+PASS: history records the academy founding cost in zh-CN
+PASS: history records academy scholar role slot events in zh-CN
+PASS: controlled character inspector names the actor
+PASS: character inspector shows the controlled actor as an academy scholar
+PASS: character inspector shows the actor as ruler of 第一国
+PASS: research academy options list active academies with zh-CN labels
+PASS: research academy defaults to the active academy
+PASS: research target defaults to irrigation (knowledge-05)
+PASS: research start is enabled for the trained academy scholar
+PASS: academy desktop: m6-research-start matches :focus-visible
+PASS: academy desktop: m6-research-start shows a visible focus outline
+PASS: institution-academy desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: institution-academy mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 03-institution-academy PASS
+PASS: start_research: command was not rejected
+PASS: start_research: command status confirms applied
+PASS: research project row shows the freshly started irrigation project
+PASS: research start is disabled once the research slot is busy
+PASS: busy research control explains the occupied slot
+PASS: history page records research_started for irrigation at month 1 in zh-CN
+PASS: research-started desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: research-started mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 04-research-started PASS
+PASS: travel control is enabled for the idle actor
+PASS: start_free_travel: command was not rejected
+PASS: start_free_travel: command status confirms applied
+PASS: travel control is disabled while travelling
+PASS: busy travel control explains why it is disabled
+PASS: travel desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: travel mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 05-travel PASS
+PASS: advance to month 2: advance was not rejected
+PASS: advance reaches month 2
+PASS: advance to month 3: advance was not rejected
+PASS: advance reaches month 3
+PASS: actor is idle again after arriving at river-crossing
+PASS: travel control explains the actor is already at the selected destination
+PASS: governor options use zh-CN names, not raw character ids
+PASS: village founding cost is shown in zh-CN
+PASS: village founding is enabled after travelling with an eligible governor
+PASS: found_village: command was not rejected
+PASS: found_village: command status confirms applied
+PASS: settlement page lists seven settlements after founding the village
+PASS: new village row shows 200 migrants and nation membership
+PASS: parent settlement population drops to 800 (1000 - 200 migrants)
+PASS: settlement page population sum stays 6000 after village founding
+PASS: history page records the village founding with migrants and ledger transfers in zh-CN
+PASS: the new village joins 第一国
+PASS: export output text is written to the m6-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: month-3 export has the same world id and expected revision
+PASS: month-3 export is at month 3
+PASS: exported village_founded event records the UI-selected parent, province, governor and migrants
+PASS: exported village_founded event records the 12 currency and 12 food transfer
+PASS: month-3 ledger records the 12 currency transfer from S1 to the new village
+PASS: month-3 ledger records the 12 food transfer from S1 to the new village
+PASS: month-3 exported state conserves population and currency
+PASS: month-3 ledger contains the +3 materials civics production (workshop output 2 + forged-tools 1)
+PASS: month-3 ledger contains the -2 research materials consumption
+PASS: month-3 ledger contains the -2 institution upkeep consumption
+PASS: exported research_started event is player-triggered
+PASS: exported research_started event lists the controlled actor as a scholar
+PASS: village-founded desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: village-founded mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 06-village-founded PASS
+PASS: advance to month 4: advance was not rejected
+PASS: advance reaches month 4
+PASS: advance to month 5: advance was not rejected
+PASS: advance reaches month 5
+PASS: advance to month 6: advance was not rejected
+PASS: advance reaches month 6
+PASS: advance to month 7: advance was not rejected
+PASS: advance reaches month 7
+PASS: advance to month 8: advance was not rejected
+PASS: advance reaches month 8
+PASS: irrigation reaches a research breakthrough by month 12
+PASS: knowledge table shows irrigation as known after the breakthrough
+PASS: invented knowledge has at least one living carrier
+PASS: history page records knowledge_invented for irrigation in zh-CN
+PASS: knowledge_invented follows the month-1 research_started in event sequence order
+PASS: the month-1 research_started row has aged out of the newest 200-event history window
+PASS: knowledge-invented desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: knowledge-invented mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 07-knowledge-invented PASS
+PASS: war target selector offers only the rival nation 第二国
+PASS: war declaration is enabled for the ruling actor
+PASS: declare_war: command was not rejected
+PASS: declare_war: command status confirms applied
+PASS: war list shows one active war
+PASS: war line names both nations and the war in zh-CN
+PASS: war row shows the monthly supply rule in zh-CN
+PASS: war row starts with zero cumulative cost and casualties
+PASS: war row starts at score 0
+PASS: war row shows the declaration month duration
+PASS: both nations show the at-war state
+PASS: history page records war_declared caused by the player in zh-CN
+PASS: war-declared desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: war-declared mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 08-war-declared PASS
+PASS: advance to month 9: advance was not rejected
+PASS: advance reaches month 9
+PASS: month-9 campaign raises the war score to 1
+PASS: month-9 war duration is 2 months
+PASS: month-9 war row shows cumulative cost 8 food, 2 materials and 40 casualties
+PASS: month-9 campaign shifts both nations' legitimacy
+PASS: history page records the month-9 campaign result in zh-CN
+PASS: advance to month 10: advance was not rejected
+PASS: advance reaches month 10
+PASS: month-10 campaign raises the war score to 2
+PASS: month-10 war duration is 3 months
+PASS: month-10 war row shows cumulative cost 14 food, 4 materials and 79 casualties
+PASS: month-10 campaign shifts both nations' legitimacy
+PASS: history page records the month-10 campaign result in zh-CN
+PASS: war-campaign desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: war-campaign mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 09-war-campaign PASS
+PASS: propose peace is enabled for the war
+PASS: propose_peace: command was not rejected
+PASS: propose_peace: command status confirms applied
+PASS: war list is empty after the white peace
+PASS: war declaration is disabled during the truce
+PASS: truce block reason is shown in zh-CN
+PASS: both nations show the truce until month 22 after white peace
+PASS: history page records the white peace, truce and cumulative war cost in zh-CN
+PASS: after white peace: disabled actions are present for the reason audit
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-institution-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-research-start shows a readable zh-CN reason
+PASS: after white peace: disabled m6-war-declare shows a readable zh-CN reason
+PASS: after white peace: disabled m6-village-found shows a readable zh-CN reason
+PASS: after white peace: disabled m6-travel shows a readable zh-CN reason
+PASS: peace-truce desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: peace-truce mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 10-peace-truce PASS
+PASS: export output text is written to the m6-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: post-peace export matches the UI world, month and revision
+PASS: post-war state conserves population+casualties=6000 and currency=144 (population 5921, casualties 79, currency 144)
+PASS: exported knowledge_invented follows the player research project (same projectId)
+PASS: exported war_declared names 第二国 as defender with the player reason
+PASS: exported history contains two war campaigns
+PASS: exported war_ended records the white peace, no winner and the month-22 truce
+PASS: exported war_ended cost reconciles supply and casualties for both sides
+PASS: exported civics state records the truce until month 22
+PASS: exported civics state has no active wars
+PASS: exported civics state marks irrigation as known
+PASS: exported civics state includes the player-founded village
+PASS: month-9 ledger records the capital war food supply consumption (-4)
+PASS: month-9 ledger records the capital war materials supply consumption (-1)
+PASS: save confirms the stored revision in zh-CN
+PASS: M6 entry prefills the last stored world id after reload
+PASS: reopened world preserves month and revision
+PASS: reopened world preserves the invented knowledge status
+PASS: reopened world preserves the empty war list
+PASS: reopened world preserves the nation truce display
+PASS: reopened world preserves every settlement row
+PASS: reopened world preserves the history row window
+PASS: reopened world preserves the character inspector
+PASS: reopened world keeps the truce block on war declaration
+PASS: export output text is written to the m6-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: reopened export preserves the canonical state checksum (hash)
+PASS: reopened export preserves revision, month and the full civics state
+PASS: reopened export preserves settlement populations
+PASS: reopened exported state is byte-for-byte identical to the pre-reload state
+PASS: hidden import file input is present in the actions section
+PASS: import control is a file input
+PASS: import control accepts JSON archive files
+PASS: import control aria-label: zh-CN text is shown
+PASS: import file input stays visually hidden for keyboard users
+PASS: reopened mobile: m6-back is present
+PASS: reopened mobile: m6-back is visible
+PASS: reopened mobile: m6-back stays within the 390px viewport
+PASS: reopened mobile: m6-advance-months is present
+PASS: reopened mobile: m6-advance-months is visible
+PASS: reopened mobile: m6-advance-months stays within the 390px viewport
+PASS: reopened mobile: m6-advance is present
+PASS: reopened mobile: m6-advance is visible
+PASS: reopened mobile: m6-advance stays within the 390px viewport
+PASS: reopened mobile: m6-research-academy is present
+PASS: reopened mobile: m6-research-academy is visible
+PASS: reopened mobile: m6-research-academy stays within the 390px viewport
+PASS: reopened mobile: m6-research-knowledge is present
+PASS: reopened mobile: m6-research-knowledge is visible
+PASS: reopened mobile: m6-research-knowledge stays within the 390px viewport
+PASS: reopened mobile: m6-research-start is present
+PASS: reopened mobile: m6-research-start is visible
+PASS: reopened mobile: m6-research-start stays within the 390px viewport
+PASS: reopened mobile: m6-war-target is present
+PASS: reopened mobile: m6-war-target is visible
+PASS: reopened mobile: m6-war-target stays within the 390px viewport
+PASS: reopened mobile: m6-war-declare is present
+PASS: reopened mobile: m6-war-declare is visible
+PASS: reopened mobile: m6-war-declare stays within the 390px viewport
+PASS: reopened mobile: m6-village-parent is present
+PASS: reopened mobile: m6-village-parent is visible
+PASS: reopened mobile: m6-village-parent stays within the 390px viewport
+PASS: reopened mobile: m6-village-province is present
+PASS: reopened mobile: m6-village-province is visible
+PASS: reopened mobile: m6-village-province stays within the 390px viewport
+PASS: reopened mobile: m6-village-governor is present
+PASS: reopened mobile: m6-village-governor is visible
+PASS: reopened mobile: m6-village-governor stays within the 390px viewport
+PASS: reopened mobile: m6-village-found is present
+PASS: reopened mobile: m6-village-found is visible
+PASS: reopened mobile: m6-village-found stays within the 390px viewport
+PASS: reopened mobile: m6-character-select is present
+PASS: reopened mobile: m6-character-select is visible
+PASS: reopened mobile: m6-character-select stays within the 390px viewport
+PASS: reopened mobile: m6-travel-destination is present
+PASS: reopened mobile: m6-travel-destination is visible
+PASS: reopened mobile: m6-travel-destination stays within the 390px viewport
+PASS: reopened mobile: m6-travel is present
+PASS: reopened mobile: m6-travel is visible
+PASS: reopened mobile: m6-travel stays within the 390px viewport
+PASS: reopened mobile: m6-train-skill is present
+PASS: reopened mobile: m6-train-skill is visible
+PASS: reopened mobile: m6-train-skill stays within the 390px viewport
+PASS: reopened mobile: m6-train is present
+PASS: reopened mobile: m6-train is visible
+PASS: reopened mobile: m6-train stays within the 390px viewport
+PASS: reopened mobile: m6-save is present
+PASS: reopened mobile: m6-save is visible
+PASS: reopened mobile: m6-save stays within the 390px viewport
+PASS: reopened mobile: m6-export is present
+PASS: reopened mobile: m6-export is visible
+PASS: reopened mobile: m6-export stays within the 390px viewport
+PASS: reopened mobile: m6-import is present
+PASS: reopened mobile: m6-import is visible
+PASS: reopened mobile: m6-import stays within the 390px viewport
+PASS: reopened mobile: m6-history-scroll is present
+PASS: reopened mobile: m6-history-scroll is visible
+PASS: reopened mobile: m6-history-scroll stays within the 390px viewport
+PASS: reopened mobile: m6-save matches :focus-visible
+PASS: reopened mobile: m6-save shows a visible focus outline
+PASS: reopened mobile: m6-travel-destination matches :focus-visible
+PASS: reopened mobile: m6-travel-destination shows a visible focus outline
+PASS: reopened mobile: m6-history-scroll matches :focus-visible
+PASS: reopened mobile: m6-history-scroll shows a visible focus outline
+PASS: save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M6 smoke step 11-save-reload-reopen PASS
+PASS: reopened civilization: disabled actions are present for the reason audit
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-institution-found shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-research-start shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-war-declare shows a readable zh-CN reason
+PASS: reopened civilization: disabled m6-village-found shows a readable zh-CN reason
+PASS: generated smoke summary passes its own contract validation
+PASS: no browser page or console errors across the M6 flow
+stagedImportUsed=false
+M6_SMOKE_SUMMARY_JSON_BEGIN
+stagedImportUsed=false
+{
+  "kind": "m6-browser-smoke-summary",
+  "seed": "m6-campaign-1",
+  "worldId": "world_9209f7956ffe",
+  "month": 10,
+  "revision": 18,
+  "engine": "chromium (playwright-core, Chrome for Testing)",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "stagedImportUsed": false,
+  "steps": [
+    {
+      "step": "01",
+      "name": "fresh-civilization",
+      "passed": true
+    },
+    {
+      "step": "02",
+      "name": "training-workshop",
+      "passed": true
+    },
+    {
+      "step": "03",
+      "name": "institution-academy",
+      "passed": true
+    },
+    {
+      "step": "04",
+      "name": "research-started",
+      "passed": true
+    },
+    {
+      "step": "05",
+      "name": "travel",
+      "passed": true
+    },
+    {
+      "step": "06",
+      "name": "village-founded",
+      "passed": true
+    },
+    {
+      "step": "07",
+      "name": "knowledge-invented",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "war-declared",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "war-campaign",
+      "passed": true
+    },
+    {
+      "step": "10",
+      "name": "peace-truce",
+      "passed": true
+    },
+    {
+      "step": "11",
+      "name": "save-reload-reopen",
+      "passed": true
+    }
+  ],
+  "assertions": {
+    "total": 469,
+    "passed": 469,
+    "failed": 0,
+    "failures": [],
+    "log": [
+      "PASS M6 entry seed defaults to m6-campaign-1",
+      "PASS M6 entry heading is localized in zh-CN",
+      "PASS m6 entry desktop: m6-seed is present",
+      "PASS m6 entry desktop: m6-seed is visible",
+      "PASS m6 entry desktop: m6-seed stays within the 1280px viewport",
+      "PASS m6 entry desktop: m6-create is present",
+      "PASS m6 entry desktop: m6-create is visible",
+      "PASS m6 entry desktop: m6-create stays within the 1280px viewport",
+      "PASS m6 entry desktop: m6-seed matches :focus-visible",
+      "PASS m6 entry desktop: m6-seed shows a visible focus outline",
+      "PASS m6 entry desktop: m6-create matches :focus-visible",
+      "PASS m6 entry desktop: m6-create shows a visible focus outline",
+      "PASS m6 entry mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS m6 entry mobile: m6-seed is present",
+      "PASS m6 entry mobile: m6-seed is visible",
+      "PASS m6 entry mobile: m6-seed stays within the 390px viewport",
+      "PASS m6 entry mobile: m6-create is present",
+      "PASS m6 entry mobile: m6-create is visible",
+      "PASS m6 entry mobile: m6-create stays within the 390px viewport",
+      "PASS fresh M6 world id is exposed through the entry last-world storage key",
+      "PASS fresh M6 world starts at month 0 revision 0",
+      "PASS civilization section m6-nations is titled 国家",
+      "PASS civilization section m6-institutions is titled 制度",
+      "PASS civilization section m6-knowledge is titled 知识",
+      "PASS civilization section m6-wars is titled 战争",
+      "PASS civilization section m6-settlements is titled 定居点",
+      "PASS civilization actions section is present",
+      "PASS actions section names travel, training and save/export/import in zh-CN",
+      "PASS fresh world lists two nations",
+      "PASS first nation row shows name, legitimacy, ruler and peace state",
+      "PASS second nation row shows name and peace state",
+      "PASS fresh world lists six settlements",
+      "PASS fresh settlement rows sum to 6000 people",
+      "PASS knowledge table lists 12 entries with 4 known and 8 unknown",
+      "PASS irrigation starts unknown",
+      "PASS research start is disabled before an academy exists",
+      "PASS disabled research explains that no academy is active",
+      "PASS village parent defaults to S1",
+      "PASS village province defaults to river-crossing",
+      "PASS village founding is disabled before travelling",
+      "PASS disabled village founding explains the actor is not in the target province",
+      "PASS institution panel lists all six settlements",
+      "PASS only the S1 settlement where the actor holds office can found an institution",
+      "PASS institution blocks without office permission show the zh-CN reason",
+      "PASS fresh civilization: disabled actions are present for the reason audit",
+      "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-research-start shows a readable zh-CN reason",
+      "PASS fresh civilization: disabled m6-village-found shows a readable zh-CN reason",
+      "PASS fresh desktop: m6-back is present",
+      "PASS fresh desktop: m6-back is visible",
+      "PASS fresh desktop: m6-back stays within the 1280px viewport",
+      "PASS fresh desktop: m6-advance-months is present",
+      "PASS fresh desktop: m6-advance-months is visible",
+      "PASS fresh desktop: m6-advance-months stays within the 1280px viewport",
+      "PASS fresh desktop: m6-advance is present",
+      "PASS fresh desktop: m6-advance is visible",
+      "PASS fresh desktop: m6-advance stays within the 1280px viewport",
+      "PASS fresh desktop: m6-research-academy is present",
+      "PASS fresh desktop: m6-research-academy is visible",
+      "PASS fresh desktop: m6-research-academy stays within the 1280px viewport",
+      "PASS fresh desktop: m6-research-knowledge is present",
+      "PASS fresh desktop: m6-research-knowledge is visible",
+      "PASS fresh desktop: m6-research-knowledge stays within the 1280px viewport",
+      "PASS fresh desktop: m6-research-start is present",
+      "PASS fresh desktop: m6-research-start is visible",
+      "PASS fresh desktop: m6-research-start stays within the 1280px viewport",
+      "PASS fresh desktop: m6-war-target is present",
+      "PASS fresh desktop: m6-war-target is visible",
+      "PASS fresh desktop: m6-war-target stays within the 1280px viewport",
+      "PASS fresh desktop: m6-war-declare is present",
+      "PASS fresh desktop: m6-war-declare is visible",
+      "PASS fresh desktop: m6-war-declare stays within the 1280px viewport",
+      "PASS fresh desktop: m6-village-parent is present",
+      "PASS fresh desktop: m6-village-parent is visible",
+      "PASS fresh desktop: m6-village-parent stays within the 1280px viewport",
+      "PASS fresh desktop: m6-village-province is present",
+      "PASS fresh desktop: m6-village-province is visible",
+      "PASS fresh desktop: m6-village-province stays within the 1280px viewport",
+      "PASS fresh desktop: m6-village-governor is present",
+      "PASS fresh desktop: m6-village-governor is visible",
+      "PASS fresh desktop: m6-village-governor stays within the 1280px viewport",
+      "PASS fresh desktop: m6-village-found is present",
+      "PASS fresh desktop: m6-village-found is visible",
+      "PASS fresh desktop: m6-village-found stays within the 1280px viewport",
+      "PASS fresh desktop: m6-character-select is present",
+      "PASS fresh desktop: m6-character-select is visible",
+      "PASS fresh desktop: m6-character-select stays within the 1280px viewport",
+      "PASS fresh desktop: m6-travel-destination is present",
+      "PASS fresh desktop: m6-travel-destination is visible",
+      "PASS fresh desktop: m6-travel-destination stays within the 1280px viewport",
+      "PASS fresh desktop: m6-travel is present",
+      "PASS fresh desktop: m6-travel is visible",
+      "PASS fresh desktop: m6-travel stays within the 1280px viewport",
+      "PASS fresh desktop: m6-train-skill is present",
+      "PASS fresh desktop: m6-train-skill is visible",
+      "PASS fresh desktop: m6-train-skill stays within the 1280px viewport",
+      "PASS fresh desktop: m6-train is present",
+      "PASS fresh desktop: m6-train is visible",
+      "PASS fresh desktop: m6-train stays within the 1280px viewport",
+      "PASS fresh desktop: m6-save is present",
+      "PASS fresh desktop: m6-save is visible",
+      "PASS fresh desktop: m6-save stays within the 1280px viewport",
+      "PASS fresh desktop: m6-export is present",
+      "PASS fresh desktop: m6-export is visible",
+      "PASS fresh desktop: m6-export stays within the 1280px viewport",
+      "PASS fresh desktop: m6-import is present",
+      "PASS fresh desktop: m6-import is visible",
+      "PASS fresh desktop: m6-import stays within the 1280px viewport",
+      "PASS fresh desktop: m6-history-scroll is present",
+      "PASS fresh desktop: m6-history-scroll is visible",
+      "PASS fresh desktop: m6-history-scroll stays within the 1280px viewport",
+      "PASS fresh desktop: m6-advance matches :focus-visible",
+      "PASS fresh desktop: m6-advance shows a visible focus outline",
+      "PASS fresh desktop: m6-institution-found matches :focus-visible",
+      "PASS fresh desktop: m6-institution-found shows a visible focus outline",
+      "PASS fresh desktop: m6-travel-destination matches :focus-visible",
+      "PASS fresh desktop: m6-travel-destination shows a visible focus outline",
+      "PASS fresh desktop: m6-save matches :focus-visible",
+      "PASS fresh desktop: m6-save shows a visible focus outline",
+      "PASS fresh desktop: m6-history-scroll matches :focus-visible",
+      "PASS fresh desktop: m6-history-scroll shows a visible focus outline",
+      "PASS fresh mobile: m6-back is present",
+      "PASS fresh mobile: m6-back is visible",
+      "PASS fresh mobile: m6-back stays within the 390px viewport",
+      "PASS fresh mobile: m6-advance-months is present",
+      "PASS fresh mobile: m6-advance-months is visible",
+      "PASS fresh mobile: m6-advance-months stays within the 390px viewport",
+      "PASS fresh mobile: m6-advance is present",
+      "PASS fresh mobile: m6-advance is visible",
+      "PASS fresh mobile: m6-advance stays within the 390px viewport",
+      "PASS fresh mobile: m6-research-academy is present",
+      "PASS fresh mobile: m6-research-academy is visible",
+      "PASS fresh mobile: m6-research-academy stays within the 390px viewport",
+      "PASS fresh mobile: m6-research-knowledge is present",
+      "PASS fresh mobile: m6-research-knowledge is visible",
+      "PASS fresh mobile: m6-research-knowledge stays within the 390px viewport",
+      "PASS fresh mobile: m6-research-start is present",
+      "PASS fresh mobile: m6-research-start is visible",
+      "PASS fresh mobile: m6-research-start stays within the 390px viewport",
+      "PASS fresh mobile: m6-war-target is present",
+      "PASS fresh mobile: m6-war-target is visible",
+      "PASS fresh mobile: m6-war-target stays within the 390px viewport",
+      "PASS fresh mobile: m6-war-declare is present",
+      "PASS fresh mobile: m6-war-declare is visible",
+      "PASS fresh mobile: m6-war-declare stays within the 390px viewport",
+      "PASS fresh mobile: m6-village-parent is present",
+      "PASS fresh mobile: m6-village-parent is visible",
+      "PASS fresh mobile: m6-village-parent stays within the 390px viewport",
+      "PASS fresh mobile: m6-village-province is present",
+      "PASS fresh mobile: m6-village-province is visible",
+      "PASS fresh mobile: m6-village-province stays within the 390px viewport",
+      "PASS fresh mobile: m6-village-governor is present",
+      "PASS fresh mobile: m6-village-governor is visible",
+      "PASS fresh mobile: m6-village-governor stays within the 390px viewport",
+      "PASS fresh mobile: m6-village-found is present",
+      "PASS fresh mobile: m6-village-found is visible",
+      "PASS fresh mobile: m6-village-found stays within the 390px viewport",
+      "PASS fresh mobile: m6-character-select is present",
+      "PASS fresh mobile: m6-character-select is visible",
+      "PASS fresh mobile: m6-character-select stays within the 390px viewport",
+      "PASS fresh mobile: m6-travel-destination is present",
+      "PASS fresh mobile: m6-travel-destination is visible",
+      "PASS fresh mobile: m6-travel-destination stays within the 390px viewport",
+      "PASS fresh mobile: m6-travel is present",
+      "PASS fresh mobile: m6-travel is visible",
+      "PASS fresh mobile: m6-travel stays within the 390px viewport",
+      "PASS fresh mobile: m6-train-skill is present",
+      "PASS fresh mobile: m6-train-skill is visible",
+      "PASS fresh mobile: m6-train-skill stays within the 390px viewport",
+      "PASS fresh mobile: m6-train is present",
+      "PASS fresh mobile: m6-train is visible",
+      "PASS fresh mobile: m6-train stays within the 390px viewport",
+      "PASS fresh mobile: m6-save is present",
+      "PASS fresh mobile: m6-save is visible",
+      "PASS fresh mobile: m6-save stays within the 390px viewport",
+      "PASS fresh mobile: m6-export is present",
+      "PASS fresh mobile: m6-export is visible",
+      "PASS fresh mobile: m6-export stays within the 390px viewport",
+      "PASS fresh mobile: m6-import is present",
+      "PASS fresh mobile: m6-import is visible",
+      "PASS fresh mobile: m6-import stays within the 390px viewport",
+      "PASS fresh mobile: m6-history-scroll is present",
+      "PASS fresh mobile: m6-history-scroll is visible",
+      "PASS fresh mobile: m6-history-scroll stays within the 390px viewport",
+      "PASS fresh mobile: m6-advance matches :focus-visible",
+      "PASS fresh mobile: m6-advance shows a visible focus outline",
+      "PASS fresh-civilization desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS fresh-civilization mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS training skill defaults to taijutsu",
+      "PASS train control is enabled on the fresh world",
+      "PASS start_training: command was not rejected",
+      "PASS start_training: command status confirms applied",
+      "PASS train control is disabled while training",
+      "PASS busy train control explains why it is disabled",
+      "PASS S1 workshop founding is enabled at month 0",
+      "PASS found_institution(workshop): command was not rejected",
+      "PASS found_institution(workshop): command status confirms applied",
+      "PASS S1 institution list shows the workshop",
+      "PASS workshop row shows active status, steward role slot and monthly upkeep",
+      "PASS history records the workshop founding cost in zh-CN",
+      "PASS history records the steward role slot event in zh-CN",
+      "PASS training-workshop desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS training-workshop mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 1: advance was not rejected",
+      "PASS advance reaches month 1",
+      "PASS S1 academy founding is enabled at month 1 after training",
+      "PASS found_institution(academy): command was not rejected",
+      "PASS found_institution(academy): command status confirms applied",
+      "PASS S1 institution list shows the academy",
+      "PASS academy row shows active status, both scholar slots and monthly upkeep",
+      "PASS history records the academy founding cost in zh-CN",
+      "PASS history records academy scholar role slot events in zh-CN",
+      "PASS controlled character inspector names the actor",
+      "PASS character inspector shows the controlled actor as an academy scholar",
+      "PASS character inspector shows the actor as ruler of 第一国",
+      "PASS research academy options list active academies with zh-CN labels",
+      "PASS research academy defaults to the active academy",
+      "PASS research target defaults to irrigation (knowledge-05)",
+      "PASS research start is enabled for the trained academy scholar",
+      "PASS academy desktop: m6-research-start matches :focus-visible",
+      "PASS academy desktop: m6-research-start shows a visible focus outline",
+      "PASS institution-academy desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS institution-academy mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS start_research: command was not rejected",
+      "PASS start_research: command status confirms applied",
+      "PASS research project row shows the freshly started irrigation project",
+      "PASS research start is disabled once the research slot is busy",
+      "PASS busy research control explains the occupied slot",
+      "PASS history page records research_started for irrigation at month 1 in zh-CN",
+      "PASS research-started desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS research-started mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS travel control is enabled for the idle actor",
+      "PASS start_free_travel: command was not rejected",
+      "PASS start_free_travel: command status confirms applied",
+      "PASS travel control is disabled while travelling",
+      "PASS busy travel control explains why it is disabled",
+      "PASS travel desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS travel mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 2: advance was not rejected",
+      "PASS advance reaches month 2",
+      "PASS advance to month 3: advance was not rejected",
+      "PASS advance reaches month 3",
+      "PASS actor is idle again after arriving at river-crossing",
+      "PASS travel control explains the actor is already at the selected destination",
+      "PASS governor options use zh-CN names, not raw character ids",
+      "PASS village founding cost is shown in zh-CN",
+      "PASS village founding is enabled after travelling with an eligible governor",
+      "PASS found_village: command was not rejected",
+      "PASS found_village: command status confirms applied",
+      "PASS settlement page lists seven settlements after founding the village",
+      "PASS new village row shows 200 migrants and nation membership",
+      "PASS parent settlement population drops to 800 (1000 - 200 migrants)",
+      "PASS settlement page population sum stays 6000 after village founding",
+      "PASS history page records the village founding with migrants and ledger transfers in zh-CN",
+      "PASS the new village joins 第一国",
+      "PASS export output text is written to the m6-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS month-3 export has the same world id and expected revision",
+      "PASS month-3 export is at month 3",
+      "PASS exported village_founded event records the UI-selected parent, province, governor and migrants",
+      "PASS exported village_founded event records the 12 currency and 12 food transfer",
+      "PASS month-3 ledger records the 12 currency transfer from S1 to the new village",
+      "PASS month-3 ledger records the 12 food transfer from S1 to the new village",
+      "PASS month-3 exported state conserves population and currency",
+      "PASS month-3 ledger contains the +3 materials civics production (workshop output 2 + forged-tools 1)",
+      "PASS month-3 ledger contains the -2 research materials consumption",
+      "PASS month-3 ledger contains the -2 institution upkeep consumption",
+      "PASS exported research_started event is player-triggered",
+      "PASS exported research_started event lists the controlled actor as a scholar",
+      "PASS village-founded desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS village-founded mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 4: advance was not rejected",
+      "PASS advance reaches month 4",
+      "PASS advance to month 5: advance was not rejected",
+      "PASS advance reaches month 5",
+      "PASS advance to month 6: advance was not rejected",
+      "PASS advance reaches month 6",
+      "PASS advance to month 7: advance was not rejected",
+      "PASS advance reaches month 7",
+      "PASS advance to month 8: advance was not rejected",
+      "PASS advance reaches month 8",
+      "PASS irrigation reaches a research breakthrough by month 12",
+      "PASS knowledge table shows irrigation as known after the breakthrough",
+      "PASS invented knowledge has at least one living carrier",
+      "PASS history page records knowledge_invented for irrigation in zh-CN",
+      "PASS knowledge_invented follows the month-1 research_started in event sequence order",
+      "PASS the month-1 research_started row has aged out of the newest 200-event history window",
+      "PASS knowledge-invented desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS knowledge-invented mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS war target selector offers only the rival nation 第二国",
+      "PASS war declaration is enabled for the ruling actor",
+      "PASS declare_war: command was not rejected",
+      "PASS declare_war: command status confirms applied",
+      "PASS war list shows one active war",
+      "PASS war line names both nations and the war in zh-CN",
+      "PASS war row shows the monthly supply rule in zh-CN",
+      "PASS war row starts with zero cumulative cost and casualties",
+      "PASS war row starts at score 0",
+      "PASS war row shows the declaration month duration",
+      "PASS both nations show the at-war state",
+      "PASS history page records war_declared caused by the player in zh-CN",
+      "PASS war-declared desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS war-declared mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 9: advance was not rejected",
+      "PASS advance reaches month 9",
+      "PASS month-9 campaign raises the war score to 1",
+      "PASS month-9 war duration is 2 months",
+      "PASS month-9 war row shows cumulative cost 8 food, 2 materials and 40 casualties",
+      "PASS month-9 campaign shifts both nations' legitimacy",
+      "PASS history page records the month-9 campaign result in zh-CN",
+      "PASS advance to month 10: advance was not rejected",
+      "PASS advance reaches month 10",
+      "PASS month-10 campaign raises the war score to 2",
+      "PASS month-10 war duration is 3 months",
+      "PASS month-10 war row shows cumulative cost 14 food, 4 materials and 79 casualties",
+      "PASS month-10 campaign shifts both nations' legitimacy",
+      "PASS history page records the month-10 campaign result in zh-CN",
+      "PASS war-campaign desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS war-campaign mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS propose peace is enabled for the war",
+      "PASS propose_peace: command was not rejected",
+      "PASS propose_peace: command status confirms applied",
+      "PASS war list is empty after the white peace",
+      "PASS war declaration is disabled during the truce",
+      "PASS truce block reason is shown in zh-CN",
+      "PASS both nations show the truce until month 22 after white peace",
+      "PASS history page records the white peace, truce and cumulative war cost in zh-CN",
+      "PASS after white peace: disabled actions are present for the reason audit",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-research-start shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-war-declare shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-village-found shows a readable zh-CN reason",
+      "PASS after white peace: disabled m6-travel shows a readable zh-CN reason",
+      "PASS peace-truce desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS peace-truce mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS export output text is written to the m6-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS post-peace export matches the UI world, month and revision",
+      "PASS post-war state conserves population+casualties=6000 and currency=144 (population 5921, casualties 79, currency 144)",
+      "PASS exported knowledge_invented follows the player research project (same projectId)",
+      "PASS exported war_declared names 第二国 as defender with the player reason",
+      "PASS exported history contains two war campaigns",
+      "PASS exported war_ended records the white peace, no winner and the month-22 truce",
+      "PASS exported war_ended cost reconciles supply and casualties for both sides",
+      "PASS exported civics state records the truce until month 22",
+      "PASS exported civics state has no active wars",
+      "PASS exported civics state marks irrigation as known",
+      "PASS exported civics state includes the player-founded village",
+      "PASS month-9 ledger records the capital war food supply consumption (-4)",
+      "PASS month-9 ledger records the capital war materials supply consumption (-1)",
+      "PASS save confirms the stored revision in zh-CN",
+      "PASS M6 entry prefills the last stored world id after reload",
+      "PASS reopened world preserves month and revision",
+      "PASS reopened world preserves the invented knowledge status",
+      "PASS reopened world preserves the empty war list",
+      "PASS reopened world preserves the nation truce display",
+      "PASS reopened world preserves every settlement row",
+      "PASS reopened world preserves the history row window",
+      "PASS reopened world preserves the character inspector",
+      "PASS reopened world keeps the truce block on war declaration",
+      "PASS export output text is written to the m6-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS reopened export preserves the canonical state checksum (hash)",
+      "PASS reopened export preserves revision, month and the full civics state",
+      "PASS reopened export preserves settlement populations",
+      "PASS reopened exported state is byte-for-byte identical to the pre-reload state",
+      "PASS hidden import file input is present in the actions section",
+      "PASS import control is a file input",
+      "PASS import control accepts JSON archive files",
+      "PASS import control aria-label: zh-CN text is shown",
+      "PASS import file input stays visually hidden for keyboard users",
+      "PASS reopened mobile: m6-back is present",
+      "PASS reopened mobile: m6-back is visible",
+      "PASS reopened mobile: m6-back stays within the 390px viewport",
+      "PASS reopened mobile: m6-advance-months is present",
+      "PASS reopened mobile: m6-advance-months is visible",
+      "PASS reopened mobile: m6-advance-months stays within the 390px viewport",
+      "PASS reopened mobile: m6-advance is present",
+      "PASS reopened mobile: m6-advance is visible",
+      "PASS reopened mobile: m6-advance stays within the 390px viewport",
+      "PASS reopened mobile: m6-research-academy is present",
+      "PASS reopened mobile: m6-research-academy is visible",
+      "PASS reopened mobile: m6-research-academy stays within the 390px viewport",
+      "PASS reopened mobile: m6-research-knowledge is present",
+      "PASS reopened mobile: m6-research-knowledge is visible",
+      "PASS reopened mobile: m6-research-knowledge stays within the 390px viewport",
+      "PASS reopened mobile: m6-research-start is present",
+      "PASS reopened mobile: m6-research-start is visible",
+      "PASS reopened mobile: m6-research-start stays within the 390px viewport",
+      "PASS reopened mobile: m6-war-target is present",
+      "PASS reopened mobile: m6-war-target is visible",
+      "PASS reopened mobile: m6-war-target stays within the 390px viewport",
+      "PASS reopened mobile: m6-war-declare is present",
+      "PASS reopened mobile: m6-war-declare is visible",
+      "PASS reopened mobile: m6-war-declare stays within the 390px viewport",
+      "PASS reopened mobile: m6-village-parent is present",
+      "PASS reopened mobile: m6-village-parent is visible",
+      "PASS reopened mobile: m6-village-parent stays within the 390px viewport",
+      "PASS reopened mobile: m6-village-province is present",
+      "PASS reopened mobile: m6-village-province is visible",
+      "PASS reopened mobile: m6-village-province stays within the 390px viewport",
+      "PASS reopened mobile: m6-village-governor is present",
+      "PASS reopened mobile: m6-village-governor is visible",
+      "PASS reopened mobile: m6-village-governor stays within the 390px viewport",
+      "PASS reopened mobile: m6-village-found is present",
+      "PASS reopened mobile: m6-village-found is visible",
+      "PASS reopened mobile: m6-village-found stays within the 390px viewport",
+      "PASS reopened mobile: m6-character-select is present",
+      "PASS reopened mobile: m6-character-select is visible",
+      "PASS reopened mobile: m6-character-select stays within the 390px viewport",
+      "PASS reopened mobile: m6-travel-destination is present",
+      "PASS reopened mobile: m6-travel-destination is visible",
+      "PASS reopened mobile: m6-travel-destination stays within the 390px viewport",
+      "PASS reopened mobile: m6-travel is present",
+      "PASS reopened mobile: m6-travel is visible",
+      "PASS reopened mobile: m6-travel stays within the 390px viewport",
+      "PASS reopened mobile: m6-train-skill is present",
+      "PASS reopened mobile: m6-train-skill is visible",
+      "PASS reopened mobile: m6-train-skill stays within the 390px viewport",
+      "PASS reopened mobile: m6-train is present",
+      "PASS reopened mobile: m6-train is visible",
+      "PASS reopened mobile: m6-train stays within the 390px viewport",
+      "PASS reopened mobile: m6-save is present",
+      "PASS reopened mobile: m6-save is visible",
+      "PASS reopened mobile: m6-save stays within the 390px viewport",
+      "PASS reopened mobile: m6-export is present",
+      "PASS reopened mobile: m6-export is visible",
+      "PASS reopened mobile: m6-export stays within the 390px viewport",
+      "PASS reopened mobile: m6-import is present",
+      "PASS reopened mobile: m6-import is visible",
+      "PASS reopened mobile: m6-import stays within the 390px viewport",
+      "PASS reopened mobile: m6-history-scroll is present",
+      "PASS reopened mobile: m6-history-scroll is visible",
+      "PASS reopened mobile: m6-history-scroll stays within the 390px viewport",
+      "PASS reopened mobile: m6-save matches :focus-visible",
+      "PASS reopened mobile: m6-save shows a visible focus outline",
+      "PASS reopened mobile: m6-travel-destination matches :focus-visible",
+      "PASS reopened mobile: m6-travel-destination shows a visible focus outline",
+      "PASS reopened mobile: m6-history-scroll matches :focus-visible",
+      "PASS reopened mobile: m6-history-scroll shows a visible focus outline",
+      "PASS save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS reopened civilization: disabled actions are present for the reason audit",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-institution-found shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-research-start shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-war-declare shows a readable zh-CN reason",
+      "PASS reopened civilization: disabled m6-village-found shows a readable zh-CN reason",
+      "PASS generated smoke summary passes its own contract validation",
+      "PASS no browser page or console errors across the M6 flow"
+    ]
+  },
+  "screenshots": [
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-01-fresh-civilization-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-01-fresh-civilization-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-02-training-workshop-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-02-training-workshop-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-03-institution-academy-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-03-institution-academy-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-04-research-started-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-04-research-started-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-05-travel-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-05-travel-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-06-village-founded-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-06-village-founded-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-07-knowledge-invented-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-07-knowledge-invented-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-08-war-declared-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-08-war-declared-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-09-war-campaign-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-09-war-campaign-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-10-peace-truce-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-10-peace-truce-mobile-390x844.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-11-save-reload-reopen-desktop.png",
+    "artifacts/m6-playtest-2026-12-18/smoke-m6/world_9209f7956ffe-11-save-reload-reopen-mobile-390x844.png"
+  ],
+  "observed": {
+    "environment": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "arch": "arm64",
+      "chromePath": "/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "headless": true
+    },
+    "researchStarted": {
+      "sequence": 246,
+      "month": "1",
+      "text": "研究开始：灌溉 开始研究（制度 2，学者：第1席位持有者、褚炎）"
+    },
+    "village": {
+      "settlementId": "shinobi-m6:settlement-v1",
+      "parentSettlementId": "shinobi-m3:settlement-s1",
+      "provinceId": "shinobi-m1:location-river-crossing",
+      "governorCharacterId": "character_1774428ae4cb",
+      "governorLabel": "苏晴",
+      "migrants": 200,
+      "transferred": {
+        "currency": 12,
+        "food": 12
+      },
+      "uiPopulationSum": 6000,
+      "exportedPopulationSum": 6000,
+      "revision": 9
+    },
+    "researchStart": {
+      "projectId": "project_000001",
+      "knowledgeId": "shinobi-m6:knowledge-05",
+      "trigger": "player",
+      "scholarIds": [
+        "character_547e8e680321",
+        "character_6170382337a0"
+      ]
+    },
+    "historyWindow": {
+      "limit": 200,
+      "researchStartedSequence": 246,
+      "knowledgeInventedSequence": 1436,
+      "knowledgeInventedMonth": "8",
+      "knowledgeInventedText": "知识发明：灌溉 经研究发明（发明者：褚炎，载体 2 人）",
+      "researchStartedVisibleAtBreakthrough": false
+    },
+    "breakthrough": {
+      "month": 8,
+      "knowledgeId": "shinobi-m6:knowledge-05",
+      "carriers": 2
+    },
+    "war": {
+      "warId": "war_000001",
+      "declaredMonth": 8,
+      "declaredRevision": 18,
+      "campaigns": [
+        {
+          "sequence": 1595,
+          "month": 9,
+          "scoreAfter": 1,
+          "casualtiesA": 10,
+          "casualtiesD": 30
+        },
+        {
+          "sequence": 1775,
+          "month": 10,
+          "scoreAfter": 2,
+          "casualtiesA": 9,
+          "casualtiesD": 30
+        }
+      ],
+      "outcome": "white_peace",
+      "truceUntilMonthIndex": 22,
+      "cost": {
+        "foodA": 7,
+        "matsA": 2,
+        "foodD": 7,
+        "matsD": 2,
+        "casualtiesA": 19,
+        "casualtiesD": 60
+      },
+      "uiRows": {
+        "month9": "累计：食物 8、材料 2、伤亡 40",
+        "month10": "累计：食物 14、材料 4、伤亡 79",
+        "legitimacy9": [
+          "合法性：6650/10000",
+          "合法性：6150/10000"
+        ],
+        "legitimacy10": [
+          "合法性：6900/10000",
+          "合法性：5900/10000"
+        ]
+      },
+      "populationSum": 5921,
+      "casualtiesTotal": 79,
+      "currencyTotal": 144
+    },
+    "postPeace": {
+      "month": 10,
+      "revision": 18,
+      "checksum": "sha256:02b95f9a88060ee727d13c3089a105bf4d602041e9f75c53b788ab44a6aca5d3",
+      "exportBytes": 1905063
+    },
+    "saveReopen": {
+      "savedRevision": 18,
+      "month": 10,
+      "checksumBeforeReload": "sha256:02b95f9a88060ee727d13c3089a105bf4d602041e9f75c53b788ab44a6aca5d3",
+      "checksumAfterReopen": "sha256:02b95f9a88060ee727d13c3089a105bf4d602041e9f75c53b788ab44a6aca5d3",
+      "historyRows": 200,
+      "settlementRows": 8
+    },
+    "pageErrors": 0,
+    "steps": 11,
+    "screenshots": 22,
+    "finishedAt": "2026-12-18T17:03:49.685Z"
+  },
+  "unverified": [
+    "Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M6 smoke (headless Chromium via playwright-core).",
+    "The M6 history table renders only the newest 200 events: research_started (month 1) is asserted on the history page right after it is issued and knowledge_invented (month 8) right after the breakthrough, while the research_started -> knowledge_invented project chain is additionally asserted from the exported portable archive.",
+    "The war/peace steps use only natural UI commands on the fresh seed; no staged archive is imported (stagedImportUsed=false), so the M6 import file control is asserted for presence, labelling and accessibility but no file is imported through it.",
+    "The player village is founded at river-crossing (P2) reached by start_free_travel; the engine travel action only accepts the reach_location destinations (river-crossing/training-ground), so province P7 is not reachable through the travel control.",
+    "Reviewer real-browser QA screenshots and the multi-seed scenario/golden evidence belong to the C16 reviewer QA card, not to this smoke."
+  ]
+}
+M6_SMOKE_SUMMARY_JSON_END
+SMOKE_M6_EXIT:0
