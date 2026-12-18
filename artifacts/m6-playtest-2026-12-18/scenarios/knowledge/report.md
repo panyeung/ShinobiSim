@@ -6,6 +6,7 @@
 - Protocol compliant: `true` (seeds frozen: `true`; months match: `true`)
 - Seeds: m6-short-1, m6-short-2, m6-short-3, m6-know-1, m6-know-2, m6-know-3; months: 96
 - Invariant problems: 0
+- Disclosure: Natural short-lifespan seeds report distributions only; the protocol does not require natural knowledge loss. Staged loss fixtures guarantee the loss/reinvention evidence. traceKnowledgeInventions scope: every non-initial knowledge_invented is traced to a research_started project with the same knowledgeId; traceable requires at least one host-settlement materials consumption ledger entry between startMonthIndex and inventionMonthIndex; inventionMonthIndex is the knowledge_invented event month; reinvention-after-loss pairs each staged seed knowledge_lost with a traceable same-seed, same-knowledgeId reinvention at inventionMonthIndex >= loss monthIndex.
 
 ## Gate checks
 - Gate `M6-AC-10/11/12`: **PASSED**
@@ -13,14 +14,14 @@
   - [x] `research-invention-with-traceable-chain` — 39 research inventions; 39/39 traceable to research_started + materials consumption
   - [x] `staged-knowledge-loss-with-reason` — 3 staged loss events (carriers_dead, archive_dissolved, carriers_dead)
   - [x] `loss-removes-ledger-bonus` — 3/3 staged bonus-drop checks ok
-  - [x] `reinvention-after-loss` — 5 reinvention events; traceable=true
+  - [x] `reinvention-after-loss` — 3/3 staged losses paired with a traceable same-seed same-knowledge reinvention at or after the loss month
   - [x] `natural-loss-reported-not-required` — natural knowledge_lost events observed: 32 (distribution only; protocol does not require natural loss)
 
 ## Per-seed results
 
 ### m6-short-1 (natural) — **completed**
 - months: 96/96; hash: `sha256:075a156c1091f1e7e64f33c2e9c7d4314ede2f2223e7fa09dca734a6e7c207ac`
-- tick ms p50/p95/p99: 1031.7 / 1053.4 / 1071.7 (samples=96)
+- tick ms p50/p95/p99: 1096.4 / 1118.6 / 1127.2 (samples=96)
 - currency 144; pop 6000 + casualties 0; settlements 6; offices 6
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 7/7; villages player/NPC: 0/0; wars declared/shortages: 0/0
@@ -29,7 +30,7 @@
 
 ### m6-short-2 (natural) — **completed**
 - months: 96/96; hash: `sha256:5b6bfb28ac025c0d88c32887d14cb3cab98c0526429210299ee9e74d9fabcbea`
-- tick ms p50/p95/p99: 1032.3 / 1053.1 / 1057.7 (samples=96)
+- tick ms p50/p95/p99: 1200.6 / 1980.5 / 2238.7 (samples=96)
 - currency 144; pop 6000 + casualties 0; settlements 6; offices 6
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 5/5; villages player/NPC: 0/0; wars declared/shortages: 0/0
@@ -38,7 +39,7 @@
 
 ### m6-short-3 (natural) — **completed**
 - months: 96/96; hash: `sha256:bf86eb1bd3d69286dd705d1086f47842f82c4f9336b4243f7108d6226d7da478`
-- tick ms p50/p95/p99: 1029.8 / 1053.4 / 1055.8 (samples=96)
+- tick ms p50/p95/p99: 1343.4 / 1763.5 / 2072.3 (samples=96)
 - currency 144; pop 6000 + casualties 0; settlements 6; offices 6
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 6/6; villages player/NPC: 0/0; wars declared/shortages: 0/0
@@ -47,7 +48,7 @@
 
 ### m6-know-1 (staged) — **completed**
 - months: 36/36; hash: `sha256:5e562f51e643095974be88863e31e790993ddb5bf959eadce400abe8948e4ea2`
-- tick ms p50/p95/p99: 1037.7 / 1046.1 / 1046.4 (samples=36)
+- tick ms p50/p95/p99: 1151.2 / 1330.6 / 1365.2 (samples=36)
 - currency 144; pop 6000 + casualties 0; settlements 7; offices 7
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 13/13; villages player/NPC: 0/1; wars declared/shortages: 0/0
@@ -56,7 +57,7 @@
 
 ### m6-know-2 (staged) — **completed**
 - months: 36/36; hash: `sha256:3a928f71803e6fcad4df576c85106f70be16b8ec405f11d8c3d40ab3f84057ec`
-- tick ms p50/p95/p99: 1039.7 / 1049.0 / 1052.2 (samples=36)
+- tick ms p50/p95/p99: 1306.8 / 1358.0 / 1399.9 (samples=36)
 - currency 144; pop 6000 + casualties 0; settlements 8; offices 8
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 10/10; villages player/NPC: 0/2; wars declared/shortages: 0/0
@@ -65,7 +66,7 @@
 
 ### m6-know-3 (staged) — **completed**
 - months: 36/36; hash: `sha256:288d0be9df5d99e98f5ad7cf47d34516432df2609664ab5362c907cc0b965dfa`
-- tick ms p50/p95/p99: 1038.8 / 1051.4 / 1055.2 (samples=36)
+- tick ms p50/p95/p99: 1302.6 / 1352.4 / 1357.4 (samples=36)
 - currency 144; pop 6000 + casualties 0; settlements 8; offices 8
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 14/14; villages player/NPC: 0/2; wars declared/shortages: 0/0

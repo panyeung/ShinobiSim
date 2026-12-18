@@ -485,9 +485,11 @@ describe('M6 war cost reconciliation and gate (M6-AC-07/08/09)', () => {
     expect(mismatch.problems.join(' ')).toContain('population drop 10 != campaign casualties 20');
   });
 
-  it('property: war supply rows reject any tampered ledger amount or cost delta', () => {
+  it('property: war supply rows reject any tampered ledger amount or removed entry', () => {
     const base = warMonthEntry();
     const baseRows = reconcileWarMonthEntry(base);
+    expect(baseRows.every((row) => row.ok)).toBe(true);
+
     fc.assert(fc.property(
       fc.integer({ min: 0, max: 6 }),
       fc.constantFrom<'food' | 'materials' | 'remove'>('food', 'materials', 'remove'),
@@ -497,8 +499,8 @@ describe('M6 war cost reconciliation and gate (M6-AC-07/08/09)', () => {
         const targetAccount = accountId(S1, mode === 'materials' ? MATERIALS : FOOD);
         if (mode === 'remove') {
           const filtered = ledger.filter((entry) => entry.accountId !== targetAccount || entry.resourceId !== FOOD);
-          const rowForAggressor = reconcileWarMonthEntry({ ...draft, ledger: filtered })[0]!;
-          return rowForAggressor.ok === false;
+          const rows = reconcileWarMonthEntry({ ...draft, ledger: filtered });
+          return rows[0]!.ok === false && rows[1]!.ok === true;
         }
         const resourceId = mode === 'materials' ? MATERIALS : FOOD;
         const original = ledger.find((entry) => entry.accountId === targetAccount) ?? ledgerEntry(targetAccount, resourceId, 0);
@@ -507,10 +509,51 @@ describe('M6 war cost reconciliation and gate (M6-AC-07/08/09)', () => {
           { ...original, delta: original.delta - delta },
         ];
         const rows = reconcileWarMonthEntry({ ...draft, ledger: mutated });
-        const changedExpected = rows.some((row, index) => row.ok !== baseRows[index]?.ok);
-        return delta === 0 ? true : !rows[0]!.ok || changedExpected || rows.every((row) => row.nationId !== NATION_1 || row.ok) === false ? rows.some((row) => !row.ok || delta === 0) : rows.some((row) => !row.ok);
+        if (delta === 0) return rows.every((row) => row.ok);
+        const tampered = rows[0]!;
+        return tampered.ok === false
+          && tampered.problems.some((problem) => problem.includes('missing ledger consumption entry'))
+          && rows[1]!.ok === true;
       },
-    ), { numRuns: 25 });
+    ), { numRuns: 25, seed: 20261218 });
+  });
+
+  it('property: war supply rows reject tampered warAfter.cost and warEnded.cost deltas', () => {
+    const base = warMonthEntry();
+    const endingBase: M6WarMonthEntry = {
+      ...base,
+      warBefore: warState('war_000001', { foodA: 8, matsA: 2, foodD: 8, matsD: 2, casualtiesA: 30, casualtiesD: 50 }),
+      warAfter: null,
+      ended: {
+        warId: 'war_000001',
+        outcome: 'victory',
+        winnerNationId: NATION_1,
+        indemnityCurrency: 6,
+        truceUntilMonthIndex: 30,
+        cost: { foodA: 12, matsA: 3, foodD: 12, matsD: 3, casualtiesA: 40, casualtiesD: 80 },
+      },
+    };
+    expect(reconcileWarMonthEntry(base).every((row) => row.ok)).toBe(true);
+    expect(reconcileWarMonthEntry(endingBase).every((row) => row.ok)).toBe(true);
+    fc.assert(fc.property(
+      fc.constantFrom<'warAfter' | 'warEnded'>('warAfter', 'warEnded'),
+      fc.constantFrom<'foodA' | 'matsA' | 'foodD' | 'matsD' | 'casualtiesA' | 'casualtiesD'>(
+        'foodA', 'matsA', 'foodD', 'matsD', 'casualtiesA', 'casualtiesD',
+      ),
+      fc.integer({ min: 1, max: 10 }),
+      (target, field, tamper) => {
+        const draft = structuredClone(target === 'warAfter' ? base : endingBase) as M6WarMonthEntry;
+        const cost = target === 'warAfter'
+          ? (draft.warAfter as M6WarStateLite).cost as unknown as Record<string, number>
+          : (draft.ended as NonNullable<M6WarMonthEntry['ended']>).cost as unknown as Record<string, number>;
+        cost[field] = (cost[field] ?? 0) + tamper;
+        const rows = reconcileWarMonthEntry(draft);
+        const tamperedIndex = field.endsWith('A') ? 0 : 1;
+        return rows[tamperedIndex]!.ok === false
+          && rows[tamperedIndex]!.problems.length > 0
+          && rows[1 - tamperedIndex]!.ok === true;
+      },
+    ), { numRuns: 30, seed: 20261218 });
   });
 
   it('passes the war gate only with reconciled rows, allowed endings, <=24 months and a truce-blocked redeclaration', () => {
@@ -648,6 +691,111 @@ describe('M6 knowledge traceability, loss bonus and gate (M6-AC-10/11/12)', () =
     });
     expect(noReinvention.gate.checks.find((check) => check.id === 'reinvention-after-loss')?.ok).toBe(false);
   });
+
+  it('rejects a staged loss whose matching reinvention is earlier than the loss or lives in another seed', () => {
+    const inventedResearch = {
+      monthIndex: 4, knowledgeId: 'shinobi-m6:knowledge-06', origin: 'research', inventorId: 'c1', projectId: 'project_000001',
+    };
+    const inventedReinvention = {
+      monthIndex: 4, knowledgeId: 'shinobi-m6:knowledge-05', origin: 'reinvention', inventorId: 'c1', projectId: 'project_000002',
+    };
+    const traceAt = (origin: string, knowledgeId: string, projectId: string, inventionMonthIndex: number) => ({
+      knowledgeId, origin, projectId, startMonthIndex: 1, inventionMonthIndex,
+      materialConsumptionMonths: [2], traceable: true,
+    });
+    const natural = [knowledgeSeed('m6-short-1')];
+    const lossAt = (monthIndex: number) => knowledgeSeed('m6-know-1', {
+      evidenceKind: 'staged',
+      signals: {
+        knowledgeInvented: [inventedResearch, inventedReinvention],
+        knowledgeLost: [{ monthIndex, knowledgeId: 'shinobi-m6:knowledge-05', reason: 'carriers_dead' }],
+        researchStartedAny: 2,
+      },
+      inventionTraces: [
+        traceAt('research', 'shinobi-m6:knowledge-06', 'project_000001', 4),
+        traceAt('reinvention', 'shinobi-m6:knowledge-05', 'project_000002', 4),
+      ],
+    });
+
+    const reinventionBeforeLoss = evaluateKnowledgeGate({ natural, staged: [lossAt(6)] });
+    expect(reinventionBeforeLoss.gate.checks.find((check) => check.id === 'reinvention-after-loss')?.ok).toBe(false);
+    expect(reinventionBeforeLoss.gate.status).toBe('failed');
+
+    const reinventionAtLossMonth = evaluateKnowledgeGate({ natural, staged: [lossAt(4)] });
+    expect(reinventionAtLossMonth.gate.checks.find((check) => check.id === 'reinvention-after-loss')?.ok).toBe(true);
+
+    const reinventionInAnotherSeed = evaluateKnowledgeGate({
+      natural,
+      staged: [
+        knowledgeSeed('m6-know-1', {
+          evidenceKind: 'staged',
+          signals: {
+            knowledgeInvented: [inventedResearch],
+            knowledgeLost: [{ monthIndex: 1, knowledgeId: 'shinobi-m6:knowledge-05', reason: 'carriers_dead' }],
+            researchStartedAny: 1,
+          },
+          inventionTraces: [traceAt('research', 'shinobi-m6:knowledge-06', 'project_000001', 4)],
+        }),
+        knowledgeSeed('m6-know-2', {
+          evidenceKind: 'staged',
+          signals: { knowledgeInvented: [inventedReinvention], knowledgeLost: [], researchStartedAny: 0 },
+          inventionTraces: [traceAt('reinvention', 'shinobi-m6:knowledge-05', 'project_000002', 8)],
+        }),
+      ],
+    });
+    expect(reinventionInAnotherSeed.gate.checks.find((check) => check.id === 'reinvention-after-loss')?.ok).toBe(false);
+  });
+
+  it('property: pairs each staged loss with a traceable same-seed, same-knowledge reinvention at or after the loss month', () => {
+    const natural = [knowledgeSeed('m6-short-1')];
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 40 }),
+      fc.integer({ min: 0, max: 40 }),
+      fc.boolean(),
+      fc.constantFrom('shinobi-m6:knowledge-05', 'shinobi-m6:knowledge-06'),
+      fc.constantFrom('shinobi-m6:knowledge-05', 'shinobi-m6:knowledge-06'),
+      (lossMonth, reinventionMonth, sameSeed, lossKnowledgeId, reinventionKnowledgeId) => {
+        const traceAt = (origin: string, knowledgeId: string, projectId: string, inventionMonthIndex: number) => ({
+          knowledgeId, origin, projectId,
+          startMonthIndex: Math.max(0, inventionMonthIndex - 2),
+          inventionMonthIndex,
+          materialConsumptionMonths: [Math.max(0, inventionMonthIndex - 1)],
+          traceable: true,
+        });
+        const inventedAt = (origin: string, knowledgeId: string, projectId: string, monthIndex: number) => ({
+          monthIndex, knowledgeId, origin, inventorId: 'c1', projectId,
+        });
+        const researchTrace = traceAt('research', 'shinobi-m6:knowledge-06', 'project_000001', 4);
+        const reinventionTrace = traceAt('reinvention', reinventionKnowledgeId, 'project_000002', reinventionMonth);
+        const lossSeed = knowledgeSeed('m6-know-1', {
+          evidenceKind: 'staged',
+          signals: {
+            knowledgeInvented: [
+              inventedAt('research', 'shinobi-m6:knowledge-06', 'project_000001', 4),
+              ...(sameSeed ? [inventedAt('reinvention', reinventionKnowledgeId, 'project_000002', reinventionMonth)] : []),
+            ],
+            knowledgeLost: [{ monthIndex: lossMonth, knowledgeId: lossKnowledgeId, reason: 'carriers_dead' }],
+            researchStartedAny: 1,
+          },
+          inventionTraces: sameSeed ? [researchTrace, reinventionTrace] : [researchTrace],
+        });
+        const otherSeed = knowledgeSeed('m6-know-2', {
+          evidenceKind: 'staged',
+          signals: {
+            knowledgeInvented: sameSeed ? [] : [inventedAt('reinvention', reinventionKnowledgeId, 'project_000002', reinventionMonth)],
+            knowledgeLost: [],
+            researchStartedAny: 0,
+          },
+          inventionTraces: sameSeed ? [] : [reinventionTrace],
+        });
+        const result = evaluateKnowledgeGate({ natural, staged: [lossSeed, otherSeed] });
+        const expected = sameSeed
+          && reinventionKnowledgeId === lossKnowledgeId
+          && reinventionMonth >= lossMonth;
+        return result.gate.checks.find((check) => check.id === 'reinvention-after-loss')?.ok === expected;
+      },
+    ), { numRuns: 40, seed: 20261218 });
+  });
 });
 
 describe('M6 village gate (M6-AC-04)', () => {
@@ -778,6 +926,26 @@ describe('M6 report structure: natural/staged labels, seed freeze and failure ho
       protocol: { ...protocolNatural, seedsFrozen: false, seeds: ['m6-custom'], protocolCompliant: false, monthsMatchProtocol: false },
     });
     expect(unfrozenClaim.some((problem) => problem.includes('without protocol-compliant seeds'))).toBe(true);
+  });
+
+  it('renders per-seed staging roles and disclosure notes in report.md', () => {
+    const markdown = renderScenarioMarkdown({
+      ...validReport(),
+      scenario: 'war',
+      evidenceKind: 'staged',
+      seeds: [],
+      seedRoles: [{
+        seed: 'm6-war-3',
+        staging: 'npc_declares_then_propose_peace',
+        evidenceKind: 'staged',
+        playerOrNpc: 'npc_declares_then_player_propose_peace',
+      }],
+      disclosure: 'traceKnowledgeInventions scope: inventionMonthIndex is the knowledge_invented event month.',
+    });
+    expect(markdown).toContain('## Seed roles');
+    expect(markdown).toContain('- m6-war-3: staging=`npc_declares_then_propose_peace`');
+    expect(markdown).toContain('npc_declares_then_player_propose_peace');
+    expect(markdown).toContain('- Disclosure: traceKnowledgeInventions scope:');
   });
 
   it('runs a bounded real emergence scenario through the report tool and stamps non-frozen seeds honestly', () => {

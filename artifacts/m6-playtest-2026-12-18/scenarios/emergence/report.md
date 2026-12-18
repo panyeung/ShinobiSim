@@ -20,7 +20,7 @@
 
 ### m6-campaign-1 (natural) — **completed**
 - months: 120/120; hash: `sha256:25ca7b619191d66f51ef2bb25008e0386f562a04217e5c8322b59a0401220375`
-- tick ms p50/p95/p99: 1046.3 / 1064.5 / 1068.3 (samples=120)
+- tick ms p50/p95/p99: 1117.4 / 1313.1 / 1335.7 (samples=120)
 - currency 144; pop 6000 + casualties 0; settlements 10; offices 10
 - first institution month: 2; first emergence institution month: 2
 - institutions any/emergence: 23/23; villages player/NPC: 0/4; wars declared/shortages: 0/0
@@ -29,7 +29,7 @@
 
 ### m6-campaign-2 (natural) — **completed**
 - months: 120/120; hash: `sha256:60585c75d730da9821c3bd05791ce0a5b762bcfa31928fb031690d256a821fc8`
-- tick ms p50/p95/p99: 1022.9 / 1032.9 / 1036.9 (samples=120)
+- tick ms p50/p95/p99: 1229.7 / 1336.5 / 1485.9 (samples=120)
 - currency 144; pop 6000 + casualties 0; settlements 8; offices 8
 - first institution month: 5; first emergence institution month: 5
 - institutions any/emergence: 17/17; villages player/NPC: 0/2; wars declared/shortages: 0/0
@@ -38,7 +38,7 @@
 
 ### m6-campaign-3 (natural) — **completed**
 - months: 120/120; hash: `sha256:e2382ebd911d82aa624b14f3f41ffa9aaa6be4767586f79eb1944e0871124113`
-- tick ms p50/p95/p99: 1022.9 / 1035.1 / 1041.6 (samples=120)
+- tick ms p50/p95/p99: 1067.5 / 1116.6 / 1141.4 (samples=120)
 - currency 144; pop 6000 + casualties 0; settlements 9; offices 9
 - first institution month: 1; first emergence institution month: 1
 - institutions any/emergence: 22/22; villages player/NPC: 0/3; wars declared/shortages: 0/0
