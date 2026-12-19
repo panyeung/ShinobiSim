@@ -1,0 +1,54 @@
+name: Revert failed main CI
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        description: 'main merge commit SHA to revert (empty = latest main commit)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  revert:
+    name: Open revert PR for failed main CI
+    if: github.event_name == 'workflow_dispatch' || ((github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out') && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Configure git identity for revert commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Require REVERT_PAT secret
+        env:
+          REVERT_PAT: ${{ secrets.REVERT_PAT }}
+        run: npx tsx tools/main-revert.ts check-secret
+      - name: Configure git credentials for REVERT_PAT
+        env:
+          GH_TOKEN: ${{ secrets.REVERT_PAT }}
+        run: gh auth setup-git
+      - name: Create revert PR
+        env:
+          GH_TOKEN: ${{ secrets.REVERT_PAT }}
+          REVERT_PAT: ${{ secrets.REVERT_PAT }}
+          REVERT_TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.event.inputs.head_sha }}
+          REVERT_RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: npx tsx tools/main-revert.ts run
