@@ -1,5 +1,11 @@
 # Changelog
 
+## M7 模块启动与设计记录（2026-12-18 HST；实现未开始，非验收）
+
+- architect 设计卡 `t_9adaa072` @ `9f83320`（基线 main `ca1fcc8`，M6 已合并 PR #7）新增 `docs/M7_DESIGN.md` 与 `docs/M7_TEST_PLAN.md`：M7 在未改动的 M0–M6 世界上新增严格状态切片 `supernatural`（4 处遗迹、≤8 个唯一文物实例带 provenance 追加链、4 只 AI-only 自主生物、≤8 份活跃超自然契约 `pact`、4 个灵界、3 条稀有突破路径与有界 awakened 层）；明确不做：永生/无限超越、高级灵界、可玩生物、生物繁衍、锻造/复制、M4 战斗解析器改动、超自然医术。R1：不重写冻结 `m5Engine.ts`/`m6Engine.ts`，M6 装配层提升进 `src/simulation/core/monthCore.ts` 并以前缀对照 ≥4 月守住等价。冻结版本 engine `0.9.0` / schema `9` / event format `7` / content pack `shinobi-m7@1.0.0` / durable+portable history `6` / outer envelope `1` / IndexedDB `shinobi-chronicles-m7`；D32 容量 512/128 不变；D33 性能沿用，M7 门 = 同机同日对照 M6 基线月 tick p50 ≤ 1.5×，> 2.0× 失败。
+- docs-sync 卡 `t_37e92360`（本 worktree 合并 `wt/t_9adaa072`）：`DECISIONS.md` 表末逐字追加 D36（M7 版本/容量/切片上限 + pact 命名）、D37（超自然范围/provenance/守恒/延期边界）与 D38（有界力量升级与稀有突破），决定行计数 35→38；`DECISIONS.md:45` 校验句更新为 38 行；`tools/check-docs.ts`（两处 `!== 35`、错误消息与通过输出）与 `tests/tools/docsInventory.test.ts`（fixture 长度与断言）同步改为 38；`OPEN_QUESTIONS.md` Supernatural 行按设计 §8 关闭并链接 `docs/M7_DESIGN.md`；`DATA_SCHEMA.md` 追加简短「M7 schema 9」段并链接 `docs/M7_DESIGN.md`/`docs/M7_TEST_PLAN.md`；`ROADMAP.md` M7 行标注进行中；`STATUS.md` 追加同日条目。
+- 本条目只记录 M7 启动与设计冻结；M7 实现与验收证据尚不存在，不表示 M7 验收通过。
+
 ## M6 模块启动与设计记录（2026-12-17 HST；实现未开始，非验收）
 
 - architect 设计卡 `t_435ec611` @ `521f64a`（基线 main `303db85`）新增 `docs/M6_DESIGN.md` 与 `docs/M6_TEST_PLAN.md`：M6 在 M5 世界上增加确定性文明层 `civics`（6 个制度蓝图、建村 ≤4 且总定居点 ≤10/每省 ≤2、初始 2 国、抽象月度战争且不调用 M4 战斗解析器、12 项知识及发明/失传/再发明）；明确不做：战术战斗、占领状态、外交/联盟、新资源/制造，并披露全历史导出 >8 MiB 缺口不在 M6 修复。冻结版本 engine `0.8.0` / schema `8` / event format `6` / content pack `shinobi-m6@1.0.0` / durable+portable history `5` / outer envelope `1` / IndexedDB `shinobi-chronicles-m6`；D32 容量 512/128 不变；D33 性能沿用，M6 门 = 同机同日 civics 活跃月 tick p50 ≤ 1.5 × M5 基线，> 2.0 × 失败。
