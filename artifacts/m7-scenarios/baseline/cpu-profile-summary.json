@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "m7-cpu-profile-summary@1",
+  "command": "node --cpu-prof --cpu-prof-dir <scratch>/cpu-prof --import <tsx loader> tools/m7-performance-baseline.ts --seeds m7-campaign-1 --months 3",
+  "target": "tools/m7-performance-baseline.ts (seed m7-campaign-1, 3 measured months, staged coverage fixture)",
+  "profileFile": "CPU.20261219.101519.27029.0.001.cpuprofile",
+  "profileSha256": "ecc7ffc528991d1242b98e3aa7f17f7a29318d1d49b9b9144aa05970a6ad366a",
+  "sampleCount": 532,
+  "totalSampledMs": 2946.67,
+  "topSelfTime": [
+    {
+      "function": "(anonymous) schemas.js:1238",
+      "selfMs": 408.84,
+      "percent": 13.87
+    },
+    {
+      "function": "finalizeIssue util.js:572",
+      "selfMs": 345.27,
+      "percent": 11.72
+    },
+    {
+      "function": "runChecks schemas.js:33",
+      "selfMs": 307.02,
+      "percent": 10.42
+    },
+    {
+      "function": "(anonymous) :2",
+      "selfMs": 279.49,
+      "percent": 9.48
+    },
+    {
+      "function": "inst._zod.run schemas.js:96",
+      "selfMs": 268.9,
+      "percent": 9.13
+    },
+    {
+      "function": "inst._zod.parse schemas.js:1198",
+      "selfMs": 260.34,
+      "percent": 8.84
+    },
+    {
+      "function": "serialize hash.ts:0",
+      "selfMs": 92.7,
+      "percent": 3.15
+    },
+    {
+      "function": "(garbage collector) :-1",
+      "selfMs": 86.75,
+      "percent": 2.94
+    },
+    {
+      "function": "inst._zod.parse schemas.js:2043",
+      "selfMs": 72.55,
+      "percent": 2.46
+    },
+    {
+      "function": "handleCatchall schemas.js:950",
+      "selfMs": 67.39,
+      "percent": 2.29
+    },
+    {
+      "function": "joinValues util.js:23",
+      "selfMs": 54.56,
+      "percent": 1.85
+    },
+    {
+      "function": "(program) :-1",
+      "selfMs": 48.66,
+      "percent": 1.65
+    },
+    {
+      "function": "(anonymous) en.js:58",
+      "selfMs": 39.24,
+      "percent": 1.33
+    },
+    {
+      "function": "compileSourceTextModule utils:337",
+      "selfMs": 34.76,
+      "percent": 1.18
+    },
+    {
+      "function": "getTypeName en.js:52",
+      "selfMs": 26.82,
+      "percent": 0.91
+    },
+    {
+      "function": "aborted util.js:519",
+      "selfMs": 25.76,
+      "percent": 0.87
+    },
+    {
+      "function": "spawnSync child_process:1159",
+      "selfMs": 24.35,
+      "percent": 0.83
+    },
+    {
+      "function": "inst._zod.parse schemas.js:2016",
+      "selfMs": 22.02,
+      "percent": 0.75
+    },
+    {
+      "function": "inst._zod.parse schemas.js:2150",
+      "selfMs": 22.0,
+      "percent": 0.75
+    },
+    {
+      "function": "inst._zod.check checks.js:268",
+      "selfMs": 21.06,
+      "percent": 0.71
+    }
+  ],
+  "byCategory": [
+    {
+      "category": "zod_schema_validation",
+      "ms": 2139.56,
+      "percent": 72.61
+    },
+    {
+      "category": "hash_canonical",
+      "ms": 92.7,
+      "percent": 3.15
+    },
+    {
+      "category": "structured_clone_gc",
+      "ms": 103.03,
+      "percent": 3.5
+    },
+    {
+      "category": "other",
+      "ms": 611.38,
+      "percent": 20.75
+    }
+  ],
+  "conclusion": "Zod schema validation dominates sampled self time (72.61% across zod schema runs, issue finalization and checks); hash canonical serialization is 3.15% and structuredClone/GC is 3.5%. No bounded optimization was applied in this card: the M7-C13 file scope forbids edits under src/**, the measured baseline vs M6 p50 already passes D33 (see m7-performance-baseline.json), and reducing per-month schema validation would require an engine/persistence-boundary decision registered by an architect card (evidence: m7-performance-baseline.json comparison)."
+}
