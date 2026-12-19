@@ -91,6 +91,8 @@ SHA-256 清单：`reviewer-browser/screenshots.sha256`（23 行）。已用 `fil
 5. 人工/总监试玩未发生；本报告仅为独立 reviewer 真实浏览器 QA，不替代 architect checkpoint 审查或总监验收。
 6. QA 过程中首轮因月 0 未启动训练导致 `start_research` 因「学者技能经验不足（至少 60）」禁用（符合规则），已清空存储重开并按计划补做训练后完成全程；历史中未训练的残留未混入最终证据。
 
+> **后续补充（2026-12-18，M6-EVIDENCE-SYNC）**：本报告 §4 与 §5 中的 C16 期数字（check 158 文件 / 1773 测试、基线 p50 972.51 vs 527.71 ms = 0.54×、smoke:m6 469/469 等）是 **QA 运行当时（`f4fb2f4`/C16）的真实记录**，原文保留不改；其中 972.51 / 527.71 的 0.54× 产生于已被 C15 审查拒绝（CHANGES REQUESTED）的 module-level 校验跳过实现，后续 C15-FIX 已回退为每顶层调用完整校验，**当前性能权威为 after2 0.958×**（M5 p50 1079.71 ms（36 样本）vs M6 p50 1034.55 ms（12 样本，12/12 月，`archiveValidated=true`，`invariantFailures=0`）；见 [`artifacts/m6-performance/report.md`](../artifacts/m6-performance/report.md) §1/§4/§5 与 `m5-baseline-after2.json` / `m6-baseline-after2.json`）。§4 关于「58 张截图 sha256 均与 `artifacts/` 真实文件一致；`sha256sum -c screenshots.sha256` 58/58 OK」的表述已按当前事实重新对应：本次 M6-EVIDENCE-SYNC 用 `npx tsx tools/screenshot-hash-manifest.mts --root artifacts/m6-playtest-2026-12-18 --include smoke-m5 --include smoke-m6 --write` 重生成 `screenshots.sha256`（58 行），在证据目录实测 `shasum -a 256 -c screenshots.sha256` → **58 OK / 0 FAILED**（C16 当时核对的是 `438deda` 的清单；其后 M6-C16-FIX 刷新 22 张 `smoke-m6/` PNG 致旧清单 22 行过期，本次已刷新并由 `tests/tools/screenshotsManifest.test.ts` 锁住）；`reviewer-browser/screenshots.sha256`（23 行）与生成器输出逐字节一致（diff 无差异）。§3 的 `vision_analyze` 目视记录（第 63 行）原文保留，本次未重做目视核对。
+
 ## 7. 可复现命令
 
 ```bash
