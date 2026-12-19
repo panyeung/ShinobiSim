@@ -4,7 +4,7 @@ import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
-import { CHECK_LABELS, buildManifest, renderManifestMd } from '../../tools/v2-gate';
+import { CHECK_LABELS, buildManifest, logFileName, renderManifestMd } from '../../tools/v2-gate';
 import type { CheckResult, Manifest } from '../../tools/v2-gate';
 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
@@ -122,8 +122,9 @@ describe('renderManifestMd', () => {
         manifest.checks.forEach((check, index) => {
           const label = Object.hasOwn(CHECK_LABELS, check.id) ? CHECK_LABELS[check.id]! : check.id;
           const outcome = check.exitCode === 0 ? '通过 (exit 0)' : `失败 (exit ${check.exitCode})`;
+          const safeFile = `${check.id.replace(/[^A-Za-z0-9._-]/gu, '-')}.log`;
           expect(lines[index + 2]).toBe(
-            `| ${check.id} | ${label} | ${check.command} | ${outcome} | artifacts/${meta.milestone}/logs/${check.id}.log |`,
+            `| ${check.id} | ${label} | ${check.command} | ${outcome} | artifacts/${meta.milestone}/logs/${safeFile} |`,
           );
         });
       }),
@@ -152,9 +153,9 @@ describe('renderManifestMd', () => {
       { id: 'toString', command: 'npm run toString', exitCode: 1, durationMs: 4 },
     ])).trimEnd().split('\n');
 
-    expect(lines[2]).toContain('| docs:check | 文档与决策检查 | npm run docs:check | 通过 (exit 0) | artifacts/m5.5/logs/docs:check.log |');
-    expect(lines[3]).toContain('| smoke:m5 | M5 浏览器冒烟 | npm run smoke:m5 | 失败 (exit 2) | artifacts/m5.5/logs/smoke:m5.log |');
-    expect(lines[4]).toContain('| custom:probe | custom:probe | npm run custom:probe | 通过 (exit 0) | artifacts/m5.5/logs/custom:probe.log |');
+    expect(lines[2]).toContain('| docs:check | 文档与决策检查 | npm run docs:check | 通过 (exit 0) | artifacts/m5.5/logs/docs-check.log |');
+    expect(lines[3]).toContain('| smoke:m5 | M5 浏览器冒烟 | npm run smoke:m5 | 失败 (exit 2) | artifacts/m5.5/logs/smoke-m5.log |');
+    expect(lines[4]).toContain('| custom:probe | custom:probe | npm run custom:probe | 通过 (exit 0) | artifacts/m5.5/logs/custom-probe.log |');
     expect(lines[5]).toContain('| toString | toString | npm run toString | 失败 (exit 1) | artifacts/m5.5/logs/toString.log |');
   });
 
@@ -168,6 +169,54 @@ describe('renderManifestMd', () => {
       }),
       OPTIONS,
     );
+  });
+});
+
+describe('logFileName', () => {
+  const CHECK_IDS = [
+    'docs:check',
+    'typecheck',
+    'lint',
+    'test',
+    'build',
+    'smoke:headless',
+    'smoke:m4',
+    'smoke:m5',
+    'smoke:m6',
+    'smoke:browser',
+    'custom:probe',
+  ] as const;
+
+  it('[M6-CI-MANIFEST-FIX] sanitizes known check ids to unique upload-artifact-safe log filenames', () => {
+    const names = CHECK_IDS.map((id) => logFileName(id));
+    for (const name of names) {
+      expect(name).toMatch(/^[A-Za-z0-9._-]+\.log$/u);
+    }
+    expect(new Set(names).size).toBe(CHECK_IDS.length);
+    expect(logFileName('docs:check')).toBe('docs-check.log');
+    expect(logFileName('smoke:headless')).toBe('smoke-headless.log');
+    expect(logFileName('smoke:m4')).toBe('smoke-m4.log');
+    expect(logFileName('smoke:m5')).toBe('smoke-m5.log');
+    expect(logFileName('smoke:m6')).toBe('smoke-m6.log');
+    expect(logFileName('smoke:browser')).toBe('smoke-browser.log');
+    expect(logFileName('custom:probe')).toBe('custom-probe.log');
+    expect(logFileName('toString')).toBe('toString.log');
+  });
+
+  it('[M6-CI-MANIFEST-FIX] keeps original check ids verbatim in manifest.json', () => {
+    const manifest = buildManifest(
+      CHECK_IDS.map((id, index) => ({ id, command: `npm run ${id}`, exitCode: 0, durationMs: index })),
+      {
+        milestone: 'm6',
+        head: 'abc1234',
+        dirty: false,
+        generatedAt: '2026-12-18T00:00:00.000Z',
+        finishedAt: '2026-12-18T00:01:00.000Z',
+        node: 'v26.12.1',
+      },
+    );
+    expect(manifest.checks.map((check) => check.id)).toEqual([...CHECK_IDS]);
+    expect(manifest.checks[0]!.id).toBe('docs:check');
   });
 });
 

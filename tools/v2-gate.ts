@@ -82,6 +82,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export function logFileName(id: string): string {
+  return `${id.replace(/[^A-Za-z0-9._-]/gu, '-')}.log`;
+}
+
 export function buildManifest(results: readonly CheckResult[], meta: ManifestMeta): Manifest {
   return {
     milestone: meta.milestone,
@@ -106,7 +110,7 @@ export function renderManifestMd(manifest: Manifest): string {
     '|---|---|---|---|---|',
     ...manifest.checks.map((check) => {
       const outcome = check.exitCode === 0 ? '通过 (exit 0)' : `失败 (exit ${check.exitCode})`;
-      return `| ${check.id} | ${checkLabel(check.id)} | ${check.command} | ${outcome} | artifacts/${manifest.milestone}/logs/${check.id}.log |`;
+      return `| ${check.id} | ${checkLabel(check.id)} | ${check.command} | ${outcome} | artifacts/${manifest.milestone}/logs/${logFileName(check.id)} |`;
     }),
   ];
   return `${lines.join('\n')}\n`;
