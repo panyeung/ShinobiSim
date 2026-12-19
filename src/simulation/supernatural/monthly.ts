@@ -43,6 +43,7 @@ import {
   type M7CreatureStatePatch,
 } from './creatures';
 import {
+  listNpcPactCandidates,
   resolvePactMonth,
   type PactAccountProjection,
   type PactCharacterProjection,
@@ -70,6 +71,7 @@ import type {
   M7ArtifactCapability,
   M7SupernaturalArtifactView,
   M7SupernaturalAwakenedView,
+  M7SupernaturalCreatureGoalView,
   M7SupernaturalCreatureView,
   M7SupernaturalPactView,
   M7SupernaturalRealmView,
@@ -323,6 +325,26 @@ function replaceRealm(realms: readonly M7SupernaturalRealmView[], next: M7Supern
   return realms.map((realm) => realm.realmId === next.realmId ? { ...next } : realm);
 }
 
+/**
+ * Read-only hypothetical copy: the queried creature's goal is treated as
+ * `seek_pact` only for `validateOfferEligibility`'s goal prerequisite. The
+ * copy is never written back to real state.
+ */
+function withHypotheticalSeekPactGoal(
+  creature: M7SupernaturalCreatureView,
+  monthIndex: number,
+): M7SupernaturalCreatureView {
+  if (creature.goals.some((goal) => goal.kind === 'seek_pact')) return creature;
+  const hypotheticalGoal: M7SupernaturalCreatureGoalView = {
+    goalId: `hypothetical-seek-pact|${creature.creatureId}|${monthIndex}`,
+    kind: 'seek_pact',
+    targetRef: null,
+    startedMonthIndex: monthIndex,
+    expiresMonthIndex: null,
+  };
+  return { ...creature, goals: [...creature.goals, hypotheticalGoal] };
+}
+
 // ---------------------------------------------------------------------------
 // Stage runner
 // ---------------------------------------------------------------------------
@@ -426,6 +448,52 @@ export function runM7MonthlyStages(input: M7MonthlyInput): M7MonthlyResult {
     }
 
     const activePactIds = pacts.map((pact) => pact.pactId);
+    // M7-2 pact-opportunity probe (D39): reuse the ordinary NPC pact
+    // eligibility (`pacts.ts#listNpcPactCandidates`) at the M7-2 point of the
+    // month. Only the queried creature's goal is treated as `seek_pact` in a
+    // read-only temporary projection; real state, RNG and events stay
+    // untouched. M7-3 revalidates against the real latest state before
+    // forming at most one NPC pact per month.
+    const m72PactCharacters: readonly PactCharacterProjection[] = liveCharacters.map((character) => ({
+      characterId: character.characterId,
+      status: character.status,
+      provinceId: character.provinceId,
+      realmBound: character.realmBound,
+      imprisoned: character.captive,
+    }));
+    const m72PactAccounts: readonly PactAccountProjection[] = input.accounts.map((account) => ({
+      settlementId: account.settlementId,
+      resourceId: account.resourceId,
+      balance: account.balance,
+    }));
+    const pactCandidateCache = new Map<string, boolean>();
+    const hasPactCandidateAtM72 = (queried: M7SupernaturalCreatureView): boolean => {
+      const cached = pactCandidateCache.get(queried.creatureId);
+      if (cached !== undefined) return cached;
+      const hypotheticalState: PactStateProjection = {
+        monthIndex,
+        characters: m72PactCharacters,
+        ruins,
+        creatures: creatures.map((creature) => creature.creatureId === queried.creatureId
+          ? withHypotheticalSeekPactGoal(creature, monthIndex)
+          : creature),
+        pacts,
+        realms,
+        nextPactSerial,
+        settlementIds: input.settlementIds,
+        accounts: m72PactAccounts,
+      };
+      const candidates = listNpcPactCandidates({
+        state: hypotheticalState,
+        content: content.pactContent,
+        limits: config.pact,
+        authority: input.authority,
+      });
+      const eligible = candidates.some((candidate) =>
+        candidate.patronRef.kind === 'creature' && candidate.patronRef.id === queried.creatureId);
+      pactCandidateCache.set(queried.creatureId, eligible);
+      return eligible;
+    };
     const creatureInput: M7CreatureMonthlyInput = {
       monthIndex,
       creatures,
@@ -443,14 +511,7 @@ export function runM7MonthlyStages(input: M7MonthlyInput): M7MonthlyResult {
         habitatProvinceIds: species.habitatProvinceIds,
       })),
       activePactIds,
-      hasPactCandidate: (creature) => liveCharacters.some((character) =>
-        character.status === 'living'
-        && !character.realmBound
-        && !character.captive
-        && character.provinceId !== null
-        && character.provinceId === creature.provinceId
-        && !pacts.some((pact) => pact.partnerCharacterId === character.characterId)
-        && input.settlementIds.some((settlementId) => input.authority.canSpend(character.characterId, settlementId))),
+      hasPactCandidate: hasPactCandidateAtM72,
       nextInt: (streamName, maxExclusive) => input.rng.nextInt(streamName as M7RngStreamName, maxExclusive),
       deriveStableId,
       config: config.creature,

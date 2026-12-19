@@ -207,7 +207,7 @@ function encounterEvents(events: readonly M7CreatureEventDraft[]) {
 }
 
 describe('M7-C5 selectCreatureGoal priority', () => {
-  it('prefers guard over hoard, hunt and seek_pact and picks the lowest ruin id in the province', () => {
+  it('prefers guard over hoard, seek_pact and hunt and picks the lowest ruin id in the province', () => {
     const choice = selectCreatureGoal({
       creature: creature(),
       ruins: [
@@ -238,7 +238,7 @@ describe('M7-C5 selectCreatureGoal priority', () => {
     expect(choice).toEqual({ kind: 'hoard', targetRef: { kind: 'ruin', id: 'shinobi-m7:ruin-a' } });
   });
 
-  it('hunts the lowest stable living, non-realm character id in the same province when no ruin is present', () => {
+  it('hunts the lowest stable living, non-realm character id in the same province when no ruin or pact candidate is present', () => {
     const choice = selectCreatureGoal({
       creature: creature(),
       ruins: [ruin('shinobi-m7:ruin-x', P.p1, { status: 'sealed' })],
@@ -250,10 +250,26 @@ describe('M7-C5 selectCreatureGoal priority', () => {
         character('char-realm'),
       ],
       realms: [realm('char-realm')],
-      hasPactCandidate: () => true,
+      hasPactCandidate: () => false,
       cooldownActive: false,
     });
     expect(choice).toEqual({ kind: 'hunt', targetRef: { kind: 'character', id: 'char-z' } });
+  });
+
+  it('prefers seek_pact over hunt when a pact candidate exists even though a hunt target is available', () => {
+    const choice = selectCreatureGoal({
+      creature: creature(),
+      ruins: [ruin('shinobi-m7:ruin-x', P.p1, { status: 'sealed' })],
+      characters: [
+        character('char-b', { alive: false }),
+        character('char-0', { provinceId: P.p1 }),
+        character('char-z', { provinceId: P.p4 }),
+      ],
+      realms: [realm('char-realm')],
+      hasPactCandidate: () => true,
+      cooldownActive: false,
+    });
+    expect(choice).toEqual({ kind: 'seek_pact', targetRef: null });
   });
 
   it('selects seek_pact when only a pact candidate exists and wander when nothing qualifies', () => {
@@ -539,6 +555,22 @@ describe('M7-C5 resolveCreatureMonthly', () => {
       { type: 'creature_goal_changed', payload: { creatureId: 'shinobi-m7:creature-ape', fromKind: 'hunt', toKind: 'wander', reason: 'decided' } },
     ]);
     expect(result.creaturePatches[0]!.goals).toEqual([goal('shinobi-m7:creature-ape', 5, 'wander')]);
+  });
+
+  it('keeps an unexpired seek_pact target even after candidates vanish and a ruin or hunt target appears', () => {
+    const held = goal('shinobi-m7:creature-ape', 4, 'seek_pact', { expiresMonthIndex: 7 });
+    const { result, nextInt } = runMonthly({
+      monthIndex: 5,
+      creatures: [creature({ goals: [held] })],
+      characters: [character('char-a')],
+      ruins: [ruin('shinobi-m7:ruin-a', P.p4, { status: 'open' })],
+      hasPactCandidate: () => false,
+      roll: 0,
+    });
+    expect(result.events).toEqual([]);
+    expect(result.creaturePatches[0]!.goals).toEqual([held]);
+    expect(result.creaturePatches[0]!.provinceId).toBe(P.p4);
+    expect(nextInt).not.toHaveBeenCalled();
   });
 
   it('expires a goal and emits reason expired when the reselected kind changes', () => {
