@@ -34,6 +34,9 @@ function parseArgs(args: readonly string[]): { milestone: string; includes: stri
     }
   }
   if (milestone === undefined || milestone.length === 0) usage('缺少 <milestone> 参数');
+  if (milestone.includes('/') || milestone.includes('\\') || milestone.includes('..')) {
+    usage('milestone 非法：不能包含 /、\\ 或 ..');
+  }
   return { milestone, includes };
 }
 

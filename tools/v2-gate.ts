@@ -42,6 +42,14 @@ export interface GateInput {
   manifest: unknown;
   prHead: unknown;
   prChecks: unknown;
+  ciRun: unknown;
+}
+
+export interface CiRun {
+  databaseId: number;
+  headSha: string;
+  status: string;
+  conclusion: string | null;
 }
 
 export interface GateVerdict {
@@ -58,7 +66,11 @@ export const CHECK_LABELS: Readonly<Record<string, string>> = {
   'smoke:headless': '无头冒烟',
   'smoke:m4': 'M4 浏览器冒烟',
   'smoke:m5': 'M5 浏览器冒烟',
+  'smoke:m6': 'M6 浏览器冒烟',
+  'smoke:browser': 'M2 浏览器冒烟',
 };
+
+const MILESTONE_SUBJECT_PATTERN = /(?:^|[^A-Za-z0-9])M(\d+(?:\.\d+)?)(?![0-9A-Za-z.])/u;
 
 const ALLOWED_PR_CHECK_STATES: ReadonlySet<string> = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 
@@ -98,6 +110,30 @@ export function renderManifestMd(manifest: Manifest): string {
     }),
   ];
   return `${lines.join('\n')}\n`;
+}
+
+export function resolveMilestoneFromSubject(subject: string): string | null {
+  if (typeof subject !== 'string') return null;
+  const match = MILESTONE_SUBJECT_PATTERN.exec(subject);
+  if (match === null || match[1] === undefined) return null;
+  return `m${match[1]}`;
+}
+
+export function selectCiRun(runs: unknown, head: unknown): CiRun | null {
+  if (!Array.isArray(runs) || typeof head !== 'string' || head.length === 0) return null;
+  let best: CiRun | null = null;
+  for (const raw of runs) {
+    if (!isRecord(raw)) continue;
+    const databaseId = raw.databaseId;
+    if (typeof databaseId !== 'number' || !Number.isFinite(databaseId)) continue;
+    if (raw.headSha !== head) continue;
+    const status = typeof raw.status === 'string' ? raw.status : '';
+    const conclusion = typeof raw.conclusion === 'string' ? raw.conclusion : null;
+    if (best === null || databaseId > best.databaseId) {
+      best = { databaseId, headSha: head, status, conclusion };
+    }
+  }
+  return best;
 }
 
 export function evaluateGate(input: GateInput): GateVerdict {
@@ -166,6 +202,23 @@ export function evaluateGate(input: GateInput): GateVerdict {
         badStates.push(`${name} = ${state}`);
       });
       if (badStates.length > 0) reasons.push(`PR CI 未全绿: ${badStates.join(', ')}`);
+    }
+
+    const ciRun = safe.ciRun;
+    if (!isRecord(ciRun)) {
+      reasons.push('CI run 信息缺失');
+    } else {
+      const runHead = ciRun.headSha;
+      if (typeof runHead !== 'string' || runHead !== prHead) {
+        const shownHead = typeof runHead === 'string' ? runHead : String(runHead);
+        reasons.push(`CI run headSha (${shownHead}) 与 PR head (${String(prHead)}) 不一致`);
+      }
+      if (ciRun.status !== 'completed') {
+        reasons.push(`CI run 未完成 (status=${String(ciRun.status)})`);
+      }
+      if (ciRun.conclusion !== 'success') {
+        reasons.push(`CI run conclusion 非 success (=${String(ciRun.conclusion)})`);
+      }
     }
 
     return { green: reasons.length === 0, reasons };
