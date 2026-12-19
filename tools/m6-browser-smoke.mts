@@ -20,6 +20,7 @@ const WORKSHOP_BLUEPRINT_ID = 'shinobi-m6:blueprint-workshop';
 const ACADEMY_BLUEPRINT_ID = 'shinobi-m6:blueprint-academy';
 const RESEARCH_KNOWLEDGE_ID = 'shinobi-m6:knowledge-05';
 const RIVER_CROSSING_PROVINCE_ID = 'shinobi-m1:location-river-crossing';
+const PROVINCE_P7_ID = 'shinobi-m3:province-p7';
 const TARGET_NATION_ID = 'nation_000002';
 const NATION_ONE_ID = 'nation_000001';
 const FOOD_RESOURCE_ID = 'shinobi-m3:resource-food';
@@ -27,6 +28,7 @@ const MATERIALS_RESOURCE_ID = 'shinobi-m3:resource-materials';
 const CURRENCY_RESOURCE_ID = 'shinobi-m3:resource-currency';
 const SMOKE_SUBDIRECTORY = 'smoke-m6';
 const HISTORY_WINDOW = 200;
+export const M6_PRODUCT_TITLE = '忍者编年史';
 
 const ENTRY_KEY_CONTROLS = ['m6-seed', 'm6-create'] as const;
 const UNIQUE_KEY_CONTROLS = [
@@ -384,7 +386,7 @@ const report: M6SmokeReport = {
     'Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M6 smoke (headless Chromium via playwright-core).',
     `The M6 history table renders only the newest ${HISTORY_WINDOW} events: research_started (month 1) is asserted on the history page right after it is issued and knowledge_invented (month 8) right after the breakthrough, while the research_started -> knowledge_invented project chain is additionally asserted from the exported portable archive.`,
     'The war/peace steps use only natural UI commands on the fresh seed; no staged archive is imported (stagedImportUsed=false), so the M6 import file control is asserted for presence, labelling and accessibility but no file is imported through it.',
-    'The player village is founded at river-crossing (P2) reached by start_free_travel; the engine travel action only accepts the reach_location destinations (river-crossing/training-ground), so province P7 is not reachable through the travel control.',
+    'The player village is founded at river-crossing (P2) reached by start_free_travel. Provinces without a reach_location goal template (P4-P8, including P7) stay in the destination selector but the travel control is disabled with a zh-CN reason; P7 is asserted disabled on the fresh world and P2 is asserted enabled.',
     'Reviewer real-browser QA screenshots and the multi-seed scenario/golden evidence belong to the C16 reviewer QA card, not to this smoke.',
   ],
 };
@@ -806,6 +808,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     /* Entry: M6 controls on the default diagnostics page                  */
     /* ------------------------------------------------------------------- */
     await page.locator('[data-testid="m6-entry"]').waitFor({ state: 'visible', timeout: 60_000 });
+    const entryTitle = await page.title();
+    recordCheck(entryTitle === M6_PRODUCT_TITLE,
+      'document.title is the stable product name on entry', entryTitle);
     recordCheck(await page.locator('[data-testid="m6-seed"]').inputValue() === SMOKE_SEED,
       'M6 entry seed defaults to m6-campaign-1');
     const entryHeading = await page.locator('[data-testid="m6-entry"] h2').textContent() ?? '';
@@ -822,6 +827,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     await page.locator('[data-testid="m6-create"]').click();
     await page.locator('[data-testid="m6-view"]').waitFor({ state: 'visible', timeout: 300_000 });
     await waitForM6Ready(page);
+    const viewTitle = await page.title();
+    recordCheck(viewTitle === M6_PRODUCT_TITLE,
+      'document.title stays the stable product name inside the M6 view', viewTitle);
     const worldId = await page.evaluate(() => window.localStorage.getItem('shinobi:m6-world') ?? '');
     recordCheck(/^world_[a-f0-9]+$/.test(worldId),
       'fresh M6 world id is exposed through the entry last-world storage key', worldId);
@@ -844,6 +852,15 @@ async function main(args: M6SmokeArgs): Promise<void> {
     const actionsText = await textOf(page, 'm6-actions');
     recordCheck(actionsText.includes('旅行') && actionsText.includes('训练') && actionsText.includes('存档与导入导出'),
       'actions section names travel, training and save/export/import in zh-CN');
+    await page.locator('[data-testid="m6-travel-destination"]').selectOption(PROVINCE_P7_ID);
+    recordCheck(await page.locator('[data-testid="m6-travel"]').isDisabled(),
+      'travel to P7 is disabled because no reach_location goal template targets it');
+    const p7TravelReason = await textOf(page, 'm6-travel-reason');
+    recordCheck(p7TravelReason === '当前无法前往该省',
+      'disabled P7 travel shows the zh-CN no-template reason', p7TravelReason);
+    await page.locator('[data-testid="m6-travel-destination"]').selectOption(RIVER_CROSSING_PROVINCE_ID);
+    recordCheck(await page.locator('[data-testid="m6-travel"]').isEnabled(),
+      'travel to river-crossing (P2) is enabled for the idle fresh actor');
     const nationRowsFresh = await page.locator('[data-testid="m6-nation-row"]').evaluateAll((rows) =>
       rows.map((row) => (row.textContent ?? '').trim()));
     recordCheck(nationRowsFresh.length === 2, 'fresh world lists two nations', String(nationRowsFresh.length));
@@ -1450,6 +1467,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     const snapshotBeforeReload = await captureUiSnapshot(page);
     await page.reload({ waitUntil: 'load' });
     await page.locator('[data-testid="m6-entry"]').waitFor({ state: 'visible', timeout: 60_000 });
+    const reloadedTitle = await page.title();
+    recordCheck(reloadedTitle === M6_PRODUCT_TITLE,
+      'document.title stays the stable product name after reload', reloadedTitle);
     const prefilledWorldId = await page.locator('[data-testid="m6-world-id"]').inputValue();
     recordCheck(prefilledWorldId === worldId,
       'M6 entry prefills the last stored world id after reload', prefilledWorldId);
