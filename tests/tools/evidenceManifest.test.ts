@@ -1,11 +1,23 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
-import { CHECK_LABELS, buildManifest, logFileName, renderManifestMd } from '../../tools/v2-gate';
+import {
+  CHECK_LABELS,
+  buildManifest,
+  logFileName,
+  planManifestChecks,
+  renderManifestMd,
+  requiredCheckIds,
+} from '../../tools/v2-gate';
 import type { CheckResult, Manifest } from '../../tools/v2-gate';
+
+const repoScripts = (JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
+  scripts: Record<string, string>;
+}).scripts;
 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
 const KNOWN_IDS = Object.keys(CHECK_LABELS);
@@ -217,6 +229,94 @@ describe('logFileName', () => {
     );
     expect(manifest.checks.map((check) => check.id)).toEqual([...CHECK_IDS]);
     expect(manifest.checks[0]!.id).toBe('docs:check');
+  });
+});
+
+describe('planManifestChecks', () => {
+  const SCRIPT_NAMES = Object.keys(repoScripts);
+  const arbInclude = fc.constantFrom(...SCRIPT_NAMES);
+
+  it('[M7-P0] plans required ids followed by unique optional includes for every supported milestone', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('m5.5', 'm6'), fc.array(arbInclude, { maxLength: 6 }), (milestone, includes) => {
+        const plan = planManifestChecks(milestone, includes, repoScripts);
+        expect(plan.ok).toBe(true);
+        if (!plan.ok) return;
+        const required = requiredCheckIds(milestone);
+        const expected = [...required];
+        for (const include of includes) if (!expected.includes(include)) expected.push(include);
+        expect(plan.checks).toEqual(expected);
+        expect(new Set(plan.checks).size).toBe(plan.checks.length);
+        for (const id of required) expect(plan.checks.filter((check) => check === id)).toHaveLength(1);
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P0] rejects unsupported milestones explicitly without falling back to the base set', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('m7', 'm5', 'M6', 'm6 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
+        (milestone) => {
+          const plan = planManifestChecks(milestone, [], repoScripts);
+          expect(plan.ok).toBe(false);
+          if (plan.ok) return;
+          expect(plan.code).toBe('unsupported-milestone');
+          expect(plan.message).toContain(milestone);
+        },
+      ),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P0] rejects the plan when any required script is deleted or not a valid script', () => {
+    for (const milestone of ['m5.5', 'm6'] as const) {
+      for (const id of requiredCheckIds(milestone)) {
+        const scripts: Record<string, unknown> = { ...repoScripts };
+        delete scripts[id];
+        const missing = planManifestChecks(milestone, [], scripts);
+        expect(missing.ok).toBe(false);
+        if (!missing.ok) {
+          expect(missing.code).toBe('missing-required-script');
+          expect(missing.message).toContain(id);
+        }
+
+        const invalid = planManifestChecks(milestone, [], { ...repoScripts, [id]: '   ' });
+        expect(invalid.ok).toBe(false);
+        if (!invalid.ok) {
+          expect(invalid.code).toBe('missing-required-script');
+          expect(invalid.message).toContain(id);
+        }
+      }
+    }
+  });
+
+  it('[M7-P0] rejects unknown or invalid optional includes instead of silently dropping them', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('nope:script', 'toString', '__proto__', 'constructor', '--flag'), (include) => {
+        const plan = planManifestChecks('m6', [include], repoScripts);
+        expect(plan.ok).toBe(false);
+        if (plan.ok) return;
+        expect(plan.code).toBe('unknown-include');
+        expect(plan.message).toContain(include);
+      }),
+      OPTIONS,
+    );
+
+    const invalidValue = planManifestChecks('m6', ['custom:probe'], { ...repoScripts, 'custom:probe': '  ' });
+    expect(invalidValue.ok).toBe(false);
+    if (!invalidValue.ok) {
+      expect(invalidValue.code).toBe('unknown-include');
+      expect(invalidValue.message).toContain('custom:probe');
+    }
+  });
+
+  it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {
+    const plan = planManifestChecks('m6', ['smoke:m5', 'smoke:browser', 'smoke:m5'], repoScripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toHaveLength(10);
+    expect(new Set(plan.checks).size).toBe(10);
   });
 });
 
