@@ -332,6 +332,22 @@ export const M6_CONTENT_PACK_REGISTRATION = deepFreeze({
 } as const);
 
 /**
+ * Additive M7 content registration (M7 design §3): the strict M7 record
+ * schemas and pack definitions live in `m7Content.ts`; these constants keep
+ * the newly registered kind and pack identity alongside the registry. M1–M6
+ * content, definitions and hashes are untouched.
+ */
+export const M7_CONTENT_DEFINITION_KINDS = deepFreeze([
+  'm7_blueprint',
+] as const);
+export type M7ContentDefinitionKind = (typeof M7_CONTENT_DEFINITION_KINDS)[number];
+export const M7_CONTENT_PACK_REGISTRATION = deepFreeze({
+  id: 'shinobi-m7',
+  version: '1.0.0',
+  packVersion: 'shinobi-m7@1.0.0',
+} as const);
+
+/**
  * Immutable content definitions pinned into every world. M2 pins its approved
  * simulation rules in the core manifest so rule changes alter world identity.
  */

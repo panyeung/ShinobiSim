@@ -51,8 +51,8 @@ for (const { file } of validationInventory) {
 
 const decisions = await readFile(path.join(root, 'DECISIONS.md'), 'utf8');
 const decisionIds = [...decisions.matchAll(/^\| D(\d{2}) \|/gmu)].map((match) => match[1]);
-if (decisionIds.length !== 35 || new Set(decisionIds).size !== 35) {
-  failures.push(`DECISIONS.md: expected 35 unique decision rows, found ${decisionIds.length}`);
+if (decisionIds.length !== 38 || new Set(decisionIds).size !== 38) {
+  failures.push(`DECISIONS.md: expected 38 unique decision rows, found ${decisionIds.length}`);
 }
 
 const readme = await readFile(path.join(root, 'README.md'), 'utf8');
@@ -67,5 +67,5 @@ if (failures.length > 0) {
   process.stderr.write(`${failures.join('\n')}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`docs:check passed (${validationInventory.length} Markdown files, 35 decisions, local links, README scripts)\n`);
+  process.stdout.write(`docs:check passed (${validationInventory.length} Markdown files, 38 decisions, local links, README scripts)\n`);
 }
