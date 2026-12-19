@@ -233,4 +233,12 @@ describe('M6 browser smoke tooling', () => {
     expect(() => parseM6SmokeArgs(['--port'])).toThrow(/port/);
     expect(() => parseM6SmokeArgs(['--unknown'])).toThrow(/unknown/i);
   });
+
+  it('[M7-U2] fixes the product document title without milestone or version markers', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const title = /<title>([^<]*)<\/title>/u.exec(html)?.[1] ?? '';
+    expect(title).toBe(m6Smoke.M6_PRODUCT_TITLE);
+    expect(m6Smoke.M6_PRODUCT_TITLE).toBe('忍者编年史');
+    expect(title).not.toMatch(/M\d|版本|v\d/iu);
+  });
 });
