@@ -29,6 +29,26 @@
  *   at the breach limit); (4) expiry `monthIndex >= startedMonthIndex +
  *   termMonths` -> `pact_ended(fulfilled)`. The newly formed NPC pact is
  *   active for step (3) in the same month (fixed stage order).
+ * - `pact_monthly` event budget (I-13, §6.2; `M7_PACT_MONTHLY_CAP = 24 = 8 x 3`,
+ *   injected through `limits.maxPactMonthlyEvents`): the engine rejects a whole
+ *   month atomically when a budget class exceeds its cap, so `resolvePactMonth`
+ *   self-limits its own `pact_monthly` drafts. Before step (2) it computes a
+ *   deterministic worst-case event count: one `pact_ended` per clean-up ending
+ *   plus, for each surviving pact, the worst tithe path (shortfall + breached +
+ *   at most one ending: `pact_ended(broken)` when the breach reaches the limit,
+ *   otherwise `pact_ended(fulfilled)` only if the pact is already due to
+ *   expire) — at most 3 events per pact; an NPC formation would add at most 3
+ *   events (`pact_formed` + its own shortfall, which cannot end in the same
+ *   month because content `termMonths >= 1`; the shortfall itself is
+ *   `pact_tithe_shortfall` + `pact_breached`, or 3 when `breachLimit <= 1`).
+ *   When `worstExisting + worstNew > maxPactMonthlyEvents` the month skips NPC
+ *   formation (design says at most 1/month, so 0 is legal), and the `m7_pact`
+ *   draw is NOT taken — the same replayable behaviour as "no candidates" —
+ *   while candidate ordering and the draw itself are unchanged whenever
+ *   formation runs. Without formation, valid I-06 inputs stay within the cap:
+ *   `c + 3 * (8 - c) <= 24` because each clean-up ending frees a slot, so the
+ *   estimate is never over-conservative below the reachable 24-event maximum
+ *   (the fixed 24-event test still hits exactly 24).
  * - `partner_died` clean-up also writes `pact_broken` memory (design §5.2
  *   "清 obligation/感情" and the card's clean-up note); fulfilled expiry keeps
  *   memory unchanged. Only non-fulfilled endings write `pact_broken`.
@@ -93,6 +113,8 @@ export interface PactLimits {
   readonly maxPactsPerRealmPatron: number;
   readonly breachLimit: number;
   readonly creatureMemoryCap: number;
+  /** `pact_monthly` event budget (§6.2, single source `M7_PACT_MONTHLY_CAP = 24`). */
+  readonly maxPactMonthlyEvents: number;
 }
 
 /** Injected `derivePoliticsAuthority` spend-authority口径（`account.spend:<settlementId>`). */
@@ -856,10 +878,29 @@ function accountKey(settlementId: string, resourceId: string): string {
 }
 
 /**
+ * Sound upper bound on the `pact_monthly` events one surviving pact can emit in
+ * steps (3)/(4): either the shortfall path that reaches the breach limit
+ * (shortfall + breached + ended broken = 3), or a non-ending shortfall
+ * (shortfall + breached = 2) plus `pact_ended(fulfilled)` when the pact is
+ * already due to expire (3). A fully paid pact emits at most the expiry event.
+ */
+function maxPactMonthlyEventsForPact(
+  pact: Pick<M7SupernaturalPactView, 'breachCount' | 'startedMonthIndex' | 'termMonths'>,
+  monthIndex: number,
+  breachLimit: number,
+): number {
+  const nextBreach = Math.min(breachLimit, pact.breachCount + 1);
+  if (nextBreach >= breachLimit) return 3;
+  return monthIndex >= pact.startedMonthIndex + pact.termMonths ? 3 : 2;
+}
+
+/**
  * M7-3 `pact_monthly`: (1) clean-up dead/unavailable partners and patrons,
- * (2) at most one NPC autonomous formation via one `m7_pact` draw,
- * (3) tithe every active pact (no partial debit; shortfall breaches),
- * (4) term expiry -> `pact_ended(fulfilled)`.
+ * (2) at most one NPC autonomous formation via one `m7_pact` draw, (3) tithe
+ * every active pact (no partial debit; shortfall breaches), (4) term expiry ->
+ * `pact_ended(fulfilled)`. Self-limits `pact_monthly` drafts to
+ * `limits.maxPactMonthlyEvents` by skipping NPC formation when the worst-case
+ * month would exceed the injected cap (see the file header).
  */
 export function resolvePactMonth(input: PactMonthInput): PactResult {
   const { state, content, limits, authority, rng } = input;
@@ -892,27 +933,41 @@ export function resolvePactMonth(input: PactMonthInput): PactResult {
     writePactBrokenMemory(working, state, pact, limits);
   }
 
-  // ---- (2) NPC autonomous formation (<=1 per month) ----------------------
+  // ---- (2) NPC autonomous formation (<=1 per month, budget permitting) ----
   const candidateState: PactStateProjection = { ...state, pacts: activeAfterCleanup };
   const candidates = listNpcPactCandidates({ state: candidateState, content, limits, authority });
   if (candidates.length > 0) {
-    const chosen = candidates[rng.nextInt(M7_RNG_STREAMS.pact, candidates.length)]!;
-    const rule = content.pactRule(chosen.kind);
-    const formed = createPactRecord(
-      formatSequenceId('pact', nextPactSerial),
-      chosen.kind,
-      rule,
-      chosen.patronRef,
-      chosen.characterId,
-      chosen.settlementId,
-      monthIndex,
-      'npc',
+    const cleanupEvents = events.length;
+    const worstExisting = activeAfterCleanup.reduce(
+      (total, pact) => total + maxPactMonthlyEventsForPact(pact, monthIndex, limits.breachLimit),
+      cleanupEvents,
     );
-    nextPactSerial += 1;
-    activeAfterCleanup.push(formed);
-    activeAfterCleanup.sort((left, right) => compareStableIds(left.pactId, right.pactId));
-    events.push(pactFormedDraft(formed));
-    writePactedMemory(working, state, formed, limits);
+    // A formed pact starts at breachCount 0 with content termMonths >= 1, so it
+    // never expires this month: 1 `pact_formed` + at most its own shortfall.
+    const worstNewPact = 1 + maxPactMonthlyEventsForPact(
+      { breachCount: 0, startedMonthIndex: monthIndex, termMonths: 1 },
+      monthIndex,
+      limits.breachLimit,
+    );
+    if (worstExisting + worstNewPact <= limits.maxPactMonthlyEvents) {
+      const chosen = candidates[rng.nextInt(M7_RNG_STREAMS.pact, candidates.length)]!;
+      const rule = content.pactRule(chosen.kind);
+      const formed = createPactRecord(
+        formatSequenceId('pact', nextPactSerial),
+        chosen.kind,
+        rule,
+        chosen.patronRef,
+        chosen.characterId,
+        chosen.settlementId,
+        monthIndex,
+        'npc',
+      );
+      nextPactSerial += 1;
+      activeAfterCleanup.push(formed);
+      activeAfterCleanup.sort((left, right) => compareStableIds(left.pactId, right.pactId));
+      events.push(pactFormedDraft(formed));
+      writePactedMemory(working, state, formed, limits);
+    }
   }
 
   // ---- (3) tithe ---------------------------------------------------------

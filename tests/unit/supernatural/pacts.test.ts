@@ -21,6 +21,7 @@ import {
   M7_PACT_BREACH_LIMIT,
   M7_PACT_GRANT_BP,
   M7_PACT_MAX_TERM_MONTHS,
+  M7_PACT_MONTHLY_CAP,
   m7ArchiveEventSchema,
   m7CreatureId,
   m7MemoryId,
@@ -80,6 +81,7 @@ const LIMITS: PactLimits = {
   maxPactsPerRealmPatron: M7_MAX_ACTIVE_PACTS_PER_PATRON_REALM,
   breachLimit: M7_PACT_BREACH_LIMIT,
   creatureMemoryCap: M7_CREATURE_MEMORY_CAP,
+  maxPactMonthlyEvents: M7_PACT_MONTHLY_CAP,
 };
 
 const PACT_CONTENT: PactContentProjection = {
@@ -448,6 +450,235 @@ function assertCreatureMemorySorted(update: PactCreatureUpdate | undefined): voi
       : compareStableIds(previous.memoryId, current.memoryId);
     expect(order).toBeLessThan(0);
   }
+}
+
+// ---------------------------------------------------------------------------
+// I-06 legal M7-3 pact_monthly generator
+// ---------------------------------------------------------------------------
+
+type PatronSlot = { readonly patronKind: 'creature' | 'ruin' | 'realm'; readonly patronId: string };
+
+/**
+ * Legal I-06 patron slots: every patron appears at most twice (the per-patron
+ * cap is 2 for creatures, ruins and realms), so sampling distinct slots can
+ * never put three pacts on one patron. Creature slots pick between `beast_bond`
+ * and `guardian_ward`; ruin slots are `spirit_covenant`; realm slots are
+ * `forbidden_bargain`.
+ */
+const PATRON_SLOTS: readonly PatronSlot[] = [
+  { patronKind: 'creature', patronId: CREATURE_IDS[0]! },
+  { patronKind: 'creature', patronId: CREATURE_IDS[0]! },
+  { patronKind: 'creature', patronId: CREATURE_IDS[1]! },
+  { patronKind: 'creature', patronId: CREATURE_IDS[1]! },
+  { patronKind: 'ruin', patronId: RUIN_IDS[0]! },
+  { patronKind: 'ruin', patronId: RUIN_IDS[0]! },
+  { patronKind: 'ruin', patronId: RUIN_IDS[1]! },
+  { patronKind: 'ruin', patronId: RUIN_IDS[1]! },
+  { patronKind: 'realm', patronId: REALM_IDS[0]! },
+  { patronKind: 'realm', patronId: REALM_IDS[0]! },
+  { patronKind: 'realm', patronId: REALM_IDS[1]! },
+  { patronKind: 'realm', patronId: REALM_IDS[1]! },
+];
+
+interface GeneratedPactSpec {
+  readonly partnerAlive: boolean;
+  readonly breachCount: number;
+  readonly expired: boolean;
+  readonly creatureKind: 'beast_bond' | 'guardian_ward';
+}
+
+interface LegalPactMonthRaw {
+  readonly slots: readonly PatronSlot[];
+  readonly perPact: readonly GeneratedPactSpec[];
+  readonly s1Food: number;
+  readonly s1Materials: number;
+  readonly s2Food: number;
+  readonly s2Materials: number;
+  readonly npcAuthorityGranted: boolean;
+  readonly npcAuthoritySlot: number;
+}
+
+const legalPactMonthArb: fc.Arbitrary<LegalPactMonthRaw> = fc.record({
+  slots: fc.shuffledSubarray([...PATRON_SLOTS], { minLength: 1, maxLength: M7_MAX_ACTIVE_PACTS }),
+  perPact: fc.array(
+    fc.record({
+      partnerAlive: fc.boolean(),
+      breachCount: fc.integer({ min: 0, max: M7_PACT_BREACH_LIMIT - 1 }),
+      expired: fc.boolean(),
+      creatureKind: fc.constantFrom('beast_bond' as const, 'guardian_ward' as const),
+    }),
+    { minLength: M7_MAX_ACTIVE_PACTS, maxLength: M7_MAX_ACTIVE_PACTS },
+  ),
+  s1Food: fc.integer({ min: 0, max: 24 }),
+  s1Materials: fc.integer({ min: 0, max: 24 }),
+  s2Food: fc.integer({ min: 0, max: 24 }),
+  s2Materials: fc.integer({ min: 0, max: 24 }),
+  npcAuthorityGranted: fc.boolean(),
+  npcAuthoritySlot: fc.integer({ min: 0, max: 11 }),
+});
+
+/**
+ * Worst-pressure family: a full 8-pact roster (legal slots), one partner dead
+ * this month (clean-up frees one slot), breachCount at limit-1, zero balances
+ * on every tithe account, an NPC candidate with spend authority. This is the
+ * class where clean-up + NPC formation + shortfalls used to exceed 24 drafts.
+ */
+const pressurePactMonthArb: fc.Arbitrary<LegalPactMonthRaw> = fc.record({
+  slots: fc.shuffledSubarray([...PATRON_SLOTS], {
+    minLength: M7_MAX_ACTIVE_PACTS,
+    maxLength: M7_MAX_ACTIVE_PACTS,
+  }),
+  deadIndex: fc.integer({ min: 0, max: M7_MAX_ACTIVE_PACTS - 1 }),
+  expired: fc.boolean(),
+  creatureKind: fc.constantFrom('beast_bond' as const, 'guardian_ward' as const),
+  npcAuthoritySlot: fc.integer({ min: 0, max: 11 }),
+}).map((raw): LegalPactMonthRaw => ({
+  slots: raw.slots,
+  perPact: Array.from({ length: M7_MAX_ACTIVE_PACTS }, (_, index) => ({
+    partnerAlive: index !== raw.deadIndex,
+    breachCount: M7_PACT_BREACH_LIMIT - 1,
+    expired: raw.expired,
+    creatureKind: raw.creatureKind,
+  })),
+  s1Food: 0,
+  s1Materials: 0,
+  s2Food: 0,
+  s2Materials: 0,
+  npcAuthorityGranted: true,
+  npcAuthoritySlot: raw.npcAuthoritySlot,
+}));
+
+const capPactMonthArb: fc.Arbitrary<LegalPactMonthRaw> = fc.oneof(
+  { weight: 3, arbitrary: legalPactMonthArb },
+  { weight: 1, arbitrary: pressurePactMonthArb },
+);
+
+function isPressurePactMonthCase(raw: LegalPactMonthRaw): boolean {
+  const used = raw.perPact.slice(0, raw.slots.length);
+  return raw.slots.length === M7_MAX_ACTIVE_PACTS
+    && used.filter((entry) => !entry.partnerAlive).length === 1
+    && used.every((entry) => entry.breachCount === LIMITS.breachLimit - 1)
+    && [raw.s1Food, raw.s1Materials, raw.s2Food, raw.s2Materials].every((balance) => balance === 0)
+    && raw.npcAuthorityGranted;
+}
+
+function buildLegalPactMonth(raw: LegalPactMonthRaw): { state: PactStateProjection; auth: PactAuthority } {
+  const pactCount = raw.slots.length;
+  const characters = Array.from({ length: 12 }, (_, index) => {
+    const spec = raw.perPact[index];
+    const alive = index >= pactCount || spec === undefined || spec.partnerAlive;
+    return character(CHAR(index + 1), P(0), alive ? {} : { status: 'deceased' });
+  });
+  const pacts: M7SupernaturalPactView[] = raw.slots.map((slot, index) => {
+    const spec = raw.perPact[index]!;
+    const kind = slot.patronKind === 'creature'
+      ? spec.creatureKind
+      : slot.patronKind === 'ruin'
+        ? 'spirit_covenant'
+        : 'forbidden_bargain';
+    const rule = PACT_ORACLE[kind];
+    return {
+      pactId: formatSequenceId('pact', index + 1),
+      kind,
+      patronRef: { kind: rule.patronKind, id: slot.patronId },
+      partnerCharacterId: CHAR(index + 1),
+      settlementId: index % 2 === 0 ? S1 : S2,
+      titheResourceId: rule.titheResourceId,
+      titheAmount: rule.titheAmount,
+      startedMonthIndex: 0,
+      termMonths: spec.expired ? 1 : M7_PACT_MAX_TERM_MONTHS,
+      breachCount: spec.breachCount,
+      trigger: 'player',
+    };
+  });
+  const state: PactStateProjection = {
+    monthIndex: 5,
+    characters,
+    creatures: [0, 1].map((index) => creature(index, P(0))),
+    ruins: [0, 1].map((index) => ruin(index, P(0), { wardBroken: true })),
+    realms: [0, 1].map((index) => realm(index, RUIN_IDS[index]!, { status: 'open' })),
+    pacts,
+    nextPactSerial: pactCount + 1,
+    settlementIds: [S1, S2],
+    accounts: [
+      { settlementId: S1, resourceId: 'food', balance: raw.s1Food },
+      { settlementId: S1, resourceId: 'materials', balance: raw.s1Materials },
+      { settlementId: S2, resourceId: 'food', balance: raw.s2Food },
+      { settlementId: S2, resourceId: 'materials', balance: raw.s2Materials },
+    ],
+  };
+  const pactlessCount = 12 - pactCount;
+  const npcCharacterId = CHAR(pactCount + (raw.npcAuthoritySlot % pactlessCount) + 1);
+  const auth = raw.npcAuthorityGranted ? authority([[npcCharacterId, S1]]) : NO_AUTHORITY;
+  return { state, auth };
+}
+
+/** Asserts the generated month state only contains I-06 legal pact inputs. */
+function assertLegalPactMonthInput(state: PactStateProjection): void {
+  expect(state.pacts.length).toBeLessThanOrEqual(LIMITS.maxActivePacts);
+  const perCharacter = new Map<string, number>();
+  const perPatron = new Map<string, number>();
+  const characterIds = new Set(state.characters.map((entry) => entry.characterId));
+  for (const entry of state.pacts) {
+    const rule = PACT_ORACLE[entry.kind];
+    expect(entry.patronRef.kind).toBe(rule.patronKind);
+    expect(entry.titheResourceId).toBe(rule.titheResourceId);
+    expect(entry.breachCount).toBeGreaterThanOrEqual(0);
+    expect(entry.breachCount).toBeLessThan(LIMITS.breachLimit);
+    expect(entry.startedMonthIndex).toBeLessThanOrEqual(state.monthIndex);
+    expect(entry.termMonths).toBeGreaterThanOrEqual(1);
+    expect(entry.termMonths).toBeLessThanOrEqual(M7_PACT_MAX_TERM_MONTHS);
+    expect(characterIds.has(entry.partnerCharacterId)).toBe(true);
+    perCharacter.set(entry.partnerCharacterId, (perCharacter.get(entry.partnerCharacterId) ?? 0) + 1);
+    const patronKey = `${entry.patronRef.kind}:${entry.patronRef.id}`;
+    perPatron.set(patronKey, (perPatron.get(patronKey) ?? 0) + 1);
+  }
+  for (const count of perCharacter.values()) {
+    expect(count).toBeLessThanOrEqual(LIMITS.maxPactsPerCharacter);
+  }
+  for (const [key, count] of perPatron.entries()) {
+    const patronKind = key.slice(0, key.indexOf(':'));
+    const cap = patronKind === 'creature'
+      ? LIMITS.maxPactsPerCreaturePatron
+      : patronKind === 'ruin'
+        ? LIMITS.maxPactsPerRuinPatron
+        : LIMITS.maxPactsPerRealmPatron;
+    expect(count).toBeLessThanOrEqual(cap);
+  }
+  const settlementIds = new Set(state.settlementIds);
+  for (const account of state.accounts) {
+    expect(settlementIds.has(account.settlementId)).toBe(true);
+    expect(account.balance).toBeGreaterThanOrEqual(0);
+  }
+  for (const entry of state.characters) {
+    expect(entry.status === 'living' || entry.status === 'deceased').toBe(true);
+  }
+}
+
+/** Shared property check: legal input -> bounded, valid, one outcome event per pact. */
+function checkLegalPactMonthCase(raw: LegalPactMonthRaw): PactResult {
+  const { state, auth } = buildLegalPactMonth(raw);
+  assertLegalPactMonthInput(state);
+  const rng = new RecordingRng();
+  const result = resolvePactMonth(monthlyInput({ state, authority: auth, rng }));
+  expect(result.events.length).toBeLessThanOrEqual(M7_PACT_MONTHLY_CAP);
+  expect(result.events.every((event) => event.budgetClass === 'pact_monthly')).toBe(true);
+  const formed = result.events.filter((event) => event.type === 'pact_formed');
+  expect(formed.length).toBeLessThanOrEqual(1);
+  for (const type of ['pact_tithe_shortfall', 'pact_breached', 'pact_ended'] as const) {
+    const ids = result.events.filter((event) => event.type === type)
+      .map((event) => (event.payload as { readonly pactId: string }).pactId);
+    expect(new Set(ids).size).toBe(ids.length);
+  }
+  // every removed original pact has exactly one pact_ended; formed pacts are only from NPC step
+  const removed = state.pacts.filter((entry) => !result.patch.pacts.some((after) => after.pactId === entry.pactId));
+  const endedOriginal = result.events.filter((event) =>
+    event.type === 'pact_ended' && state.pacts.some((entry) => entry.pactId === event.payload.pactId));
+  expect(endedOriginal).toHaveLength(removed.length);
+  expect(result.patch.pacts.length).toBeLessThanOrEqual(M7_MAX_ACTIVE_PACTS);
+  assertActivePactCollection(result.patch.pacts, result.patch.nextPactSerial, state);
+  expectAllDraftsValid(result, state.monthIndex);
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -2000,6 +2231,75 @@ describe('M7-C6 pact_monthly (M7-3)', () => {
     expectAllDraftsValid(result, 5);
   });
 
+  it('skips NPC formation without an m7_pact draw when clean-up + 8 worst-case pacts would exceed 24', () => {
+    // Reviewer repro: 8 legal pacts (breach 2, accounts 0), partner CHAR(1) dead
+    // -> clean-up 1 + 7 x 3 = 22; an NPC formation would add 3 -> 25 > 24.
+    const creatures = [0, 1].map((index) => creature(index, P(0)));
+    const ruins = [0, 1].map((index) => ruin(index, P(0), { wardBroken: true }));
+    const slotPlan = [
+      { kind: 'beast_bond', patronId: creatures[0]!.creatureId },
+      { kind: 'beast_bond', patronId: creatures[1]!.creatureId },
+      { kind: 'guardian_ward', patronId: creatures[0]!.creatureId },
+      { kind: 'guardian_ward', patronId: creatures[1]!.creatureId },
+      { kind: 'spirit_covenant', patronId: ruins[0]!.ruinId },
+      { kind: 'spirit_covenant', patronId: ruins[1]!.ruinId },
+      { kind: 'forbidden_bargain', patronId: REALM_IDS[0]! },
+      { kind: 'forbidden_bargain', patronId: REALM_IDS[1]! },
+    ] as const;
+    const existing: M7SupernaturalPactView[] = slotPlan.map((slot, index) => {
+      const rule = PACT_ORACLE[slot.kind];
+      return {
+        pactId: formatSequenceId('pact', index + 1),
+        kind: slot.kind,
+        patronRef: { kind: rule.patronKind, id: slot.patronId },
+        partnerCharacterId: CHAR(index + 1),
+        settlementId: S1,
+        titheResourceId: rule.titheResourceId,
+        titheAmount: rule.titheAmount,
+        startedMonthIndex: 0,
+        termMonths: 24,
+        breachCount: 2,
+        trigger: 'player',
+      };
+    });
+    const auth = authority([[CHAR(9), S1]]);
+    const state = baseState({
+      monthIndex: 5,
+      characters: Array.from({ length: 9 }, (_, index) => character(
+        CHAR(index + 1),
+        P(0),
+        index === 0 ? { status: 'deceased' } : {},
+      )),
+      creatures,
+      ruins,
+      realms: REALM_IDS.slice(0, 2).map((_, index) => realm(index, RUIN_IDS[index]!, { status: 'open' })),
+      pacts: existing,
+      nextPactSerial: 9,
+      settlementIds: [S1],
+      accounts: [
+        { settlementId: S1, resourceId: 'food', balance: 0 },
+        { settlementId: S1, resourceId: 'materials', balance: 0 },
+      ],
+    });
+    // after clean-up removes pact 1, an NPC candidate with authority exists
+    const candidates = listNpcPactCandidates({
+      state: { ...state, pacts: existing.slice(1) },
+      content: PACT_CONTENT,
+      limits: LIMITS,
+      authority: auth,
+    });
+    expect(candidates.length).toBeGreaterThan(0);
+    const rng = new RecordingRng();
+    const result = resolvePactMonth(monthlyInput({ state, authority: auth, rng }));
+    expect(rng.calls).toEqual([]);
+    expect(result.events.filter((event) => event.type === 'pact_formed')).toHaveLength(0);
+    expect(result.events).toHaveLength(22);
+    expect(result.events.length).toBeLessThanOrEqual(M7_PACT_MONTHLY_CAP);
+    expect(result.patch.pacts).toEqual([]);
+    expect(result.patch.nextPactSerial).toBe(9);
+    expectAllDraftsValid(result, 5);
+  });
+
   it('cleans only obligations that reference ended pacts and leaves active-pact obligations intact', () => {
     const arb = fc.record({
       activeKind: fc.constantFrom('beast_bond', 'spirit_covenant', 'guardian_ward', 'forbidden_bargain'),
@@ -2087,88 +2387,33 @@ describe('M7-C6 pact_monthly (M7-3)', () => {
   });
 
   it('never exceeds the pact_monthly event caps (24 = 8 x 3) and emits one outcome event per pact', () => {
-    const arb = fc.record({
-      pacts: fc.array(
-        fc.record({
-          kind: fc.constantFrom(...M7_PACT_KINDS),
-          partnerAlive: fc.boolean(),
-          breachCount: fc.integer({ min: 0, max: 2 }),
-          funded: fc.boolean(),
-          expired: fc.boolean(),
-        }),
-        { minLength: 1, maxLength: 8 },
-      ),
-      authority: fc.boolean(),
-    });
     fc.assert(
-      fc.property(arb, ({ pacts: raw, authority: hasNpcAuthority }) => {
-        const characters = Array.from({ length: 12 }, (_, index) => character(CHAR(index + 1), P(0), {
-          status: raw[index]?.partnerAlive === false ? 'deceased' : 'living',
-        }));
-        const creatures = [0, 1].map((index) => creature(index, P(0)));
-        const ruins = [0, 1].map((index) => ruin(index, P(0), { wardBroken: true }));
-        const realms = [0, 1].map((index) => realm(index, RUIN_IDS[index]!, { status: 'open' }));
-        const patronSlots = new Map<string, number>();
-        const pacts: M7SupernaturalPactView[] = raw.map((entry, index) => {
-          const rule = PACT_ORACLE[entry.kind];
-          const slot = patronSlots.get(rule.patronKind) ?? 0;
-          patronSlots.set(rule.patronKind, slot + 1);
-          const patronId = rule.patronKind === 'creature'
-            ? creatures[slot % creatures.length]!.creatureId
-            : rule.patronKind === 'ruin'
-              ? ruins[slot % ruins.length]!.ruinId
-              : realms[slot % realms.length]!.realmId;
-          return {
-            pactId: formatSequenceId('pact', index + 1),
-            kind: entry.kind,
-            patronRef: { kind: rule.patronKind, id: patronId },
-            partnerCharacterId: CHAR(index + 1),
-            settlementId: index % 2 === 0 ? S1 : S2,
-            titheResourceId: rule.titheResourceId,
-            titheAmount: rule.titheAmount,
-            startedMonthIndex: 0,
-            termMonths: entry.expired ? 1 : 24,
-            breachCount: entry.breachCount,
-            trigger: 'player',
-          };
-        });
-        const state: PactStateProjection = {
-          monthIndex: 5,
-          characters,
-          creatures,
-          ruins,
-          realms,
-          pacts,
-          nextPactSerial: pacts.length + 1,
-          settlementIds: [S1, S2],
-          accounts: [
-            { settlementId: S1, resourceId: 'food', balance: 20 },
-            { settlementId: S1, resourceId: 'materials', balance: 20 },
-            { settlementId: S2, resourceId: 'food', balance: raw[0]?.funded === false ? 0 : 20 },
-            { settlementId: S2, resourceId: 'materials', balance: raw[0]?.funded === false ? 0 : 20 },
-          ],
-        };
-        const auth = hasNpcAuthority ? authority([[CHAR(1), S1]]) : NO_AUTHORITY;
-        const rng = new RecordingRng();
-        const result = resolvePactMonth(monthlyInput({ state, authority: auth, rng }));
-        expect(result.events.length).toBeLessThanOrEqual(24);
-        const formed = result.events.filter((event) => event.type === 'pact_formed');
-        expect(formed.length).toBeLessThanOrEqual(1);
-        for (const type of ['pact_tithe_shortfall', 'pact_breached', 'pact_ended'] as const) {
-          const ids = result.events.filter((event) => event.type === type)
-            .map((event) => (event.payload as { readonly pactId: string }).pactId);
-          expect(new Set(ids).size).toBe(ids.length);
-        }
-        // every removed original pact has exactly one pact_ended; formed pacts are only from NPC step
-        const removed = pacts.filter((entry) => !result.patch.pacts.some((after) => after.pactId === entry.pactId));
-        const endedOriginal = result.events.filter((event) =>
-          event.type === 'pact_ended' && pacts.some((entry) => entry.pactId === event.payload.pactId));
-        expect(endedOriginal).toHaveLength(removed.length);
-        expect(result.patch.pacts.length).toBeLessThanOrEqual(M7_MAX_ACTIVE_PACTS);
-        assertActivePactCollection(result.patch.pacts, result.patch.nextPactSerial, state);
-        expectAllDraftsValid(result, 5);
+      fc.property(legalPactMonthArb, (raw) => {
+        checkLegalPactMonthCase(raw);
       }),
       { numRuns: 120 },
+    );
+  });
+
+  it('self-limits pact_monthly drafts to M7_PACT_MONTHLY_CAP when clean-up frees a slot in a full roster with NPC authority', () => {
+    let sawPressureClass = 0;
+    fc.assert(
+      fc.property(capPactMonthArb, (raw) => {
+        checkLegalPactMonthCase(raw);
+        if (isPressurePactMonthCase(raw)) sawPressureClass += 1;
+      }),
+      { numRuns: 120 },
+    );
+    // the generator really reaches cleanup + 8 pacts + breach 2 + zero balances + NPC authority
+    expect(sawPressureClass).toBeGreaterThan(0);
+  });
+
+  it('replays the pinned seed -865440383 with only I-06 legal inputs and the cap held', () => {
+    fc.assert(
+      fc.property(capPactMonthArb, (raw) => {
+        checkLegalPactMonthCase(raw);
+      }),
+      { numRuns: 120, seed: -865440383 },
     );
   });
 });
