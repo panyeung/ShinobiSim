@@ -490,3 +490,21 @@ M6 extends the validated M5 world shape with a strict `civics` slice while leavi
 | Settlements | 6 frozen S1–S6 plus at most 4 founded villages = at most 10; at most 2 settlements per province |
 
 `civics` adds the deterministic civilization layer in one strict state field: `nations`, `villages`, `institutions`, `knowledge` (12 entries), `research`, `wars`, `truces`, `casualtiesTotal`, serial counters and month cooldowns. `economy.settlements` becomes 6–10 entries with mutable `population` only through conserved village founding and war casualties; `politics.offices` becomes 6–10 (one authority office per settlement). Currency conservation stays at 144 and the new population invariant is `sum(settlements.population) + casualtiesTotal = 6000`. Migration directly accepts M5 (schema 7), with the M0–M5 chains routed through the frozen migration steps; M0–M5 readers reject M6.
+
+## M7 schema 9
+
+M7 extends the validated M6 world shape with a strict `supernatural` slice while leaving the frozen M0–M6 validators, stores and migrations unchanged. This section is a short pointer; the full contract is in [M7 design](docs/M7_DESIGN.md) and [M7 test plan](docs/M7_TEST_PLAN.md).
+
+| Item | Frozen value |
+|---|---|
+| Engine version | `0.9.0` |
+| World schema version | `9` |
+| Event format version | `7` |
+| Content pack | `shinobi-m7@1.0.0` |
+| Durable header + nested portable history | `6` |
+| Portable outer envelope | `1` (8 MiB export refusal unchanged) |
+| M7 IndexedDB database | `shinobi-chronicles-m7`, version `1`, object store `m7Worlds` (keyPath `worldId`) |
+| Capacity | D32 unchanged: 512 total character records / 128 living; M7 arrays are not character records |
+| M7 slice caps | 4 ruins, 4 creatures, at most 8 unique artifact instances, at most 8 active pacts, 4 realms, at most 6 awakened records per world lifetime |
+
+`supernatural` adds the bounded supernatural layer in one strict state field: `ruins`, `artifacts` (append-only `provenance`), `creatures`, `pacts` (active only), `realms`, `awakened`, serial counters and month cooldowns, governed by 16 invariants (I-01..I-16) and six dedicated M7 RNG streams. Migration directly accepts M6 (schema 8), with the M0–M6 chains routed through the frozen migration steps; M0–M6 readers reject M7.
