@@ -890,7 +890,7 @@ function main(): void {
     m6BaselineSource: m6Baseline?.source ?? null,
     wallRuntimeMs: Math.round(wallRuntimeMs),
     measuredHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
-    measuredWorktreeClean: execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim().length === 0,
+    measuredWorktreeClean: execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim().length === 0,
     timestamp: new Date().toISOString(),
   };
   if (options.output !== null) {
