@@ -181,10 +181,6 @@ function main(): number {
     }
   }
 
-  if (isRecord(manifest) && typeof manifest.milestone === 'string' && manifest.milestone !== milestone) {
-    extraReasons.push(`manifest.milestone (${manifest.milestone}) 与参数 milestone (${milestone}) 不一致`);
-  }
-
   const checksResult = fetchPrChecks(prNumber);
   let prChecks: unknown;
   if (checksResult.ok) {
@@ -194,7 +190,7 @@ function main(): number {
     prChecks = undefined;
   }
 
-  const verdict = evaluateGate({ pause, manifest, prHead, prChecks, ciRun: ciRunForGate });
+  const verdict = evaluateGate({ pause, milestone, manifest, prHead, prChecks, ciRun: ciRunForGate });
   const reasons = [...extraReasons, ...verdict.reasons];
   if (reasons.length === 0) {
     const greenRunId = isRecord(ciRunForGate) ? String(ciRunForGate.databaseId) : 'unknown';
