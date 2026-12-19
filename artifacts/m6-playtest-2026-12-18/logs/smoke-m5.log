@@ -1,0 +1,1366 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:m5
+npm notice run npm run build && tsx tools/m5-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.74 kB │ gzip:   0.51 kB
+dist/assets/engineWorker-BW0LrX2Q.js      262.50 kB
+dist/assets/m3Worker-BM3f0XB1.js          389.03 kB
+dist/assets/m4Worker-DEVe4Gue.js          475.76 kB
+dist/assets/m5Worker--ohkJBYK.js          658.22 kB
+dist/assets/m6EngineWorker-7Q24y6Ub.js    881.36 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-fwTC8PbF.js      1.62 kB │ gzip:   0.69 kB │ map:     5.42 kB
+dist/assets/m4Content-BL3HCg-u.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m6EngineClient-B_fbFTdZ.js      4.22 kB │ gzip:   1.64 kB │ map:    18.06 kB
+dist/assets/m5EngineClient-DQq7ECBv.js      4.90 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-BgoBmiad.js         17.60 kB │ gzip:   6.07 kB │ map:    52.99 kB
+dist/assets/m5App-C3wwGo_r.js              17.66 kB │ gzip:   4.86 kB │ map:    64.33 kB
+dist/assets/m5View-CdoiDnAI.js             67.01 kB │ gzip:  17.91 kB │ map:   229.46 kB
+dist/assets/m6View-BqB4sRSP.js             68.50 kB │ gzip:  17.55 kB │ map:   255.13 kB
+dist/assets/index-CLxBHvPD.js           1,016.24 kB │ gzip: 265.72 kB │ map: 4,664.82 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 310ms
+PASS: M5 browser smoke runs without WebGL
+PASS: starting profession selector defaults to none
+PASS: starting profession selector offers default plus four professions
+PASS: entry desktop: m5-profession is present
+PASS: entry desktop: m5-profession is visible
+PASS: entry desktop: m5-profession stays within the 1280px viewport
+PASS: entry desktop: m5-profession matches :focus-visible
+PASS: entry desktop: m5-profession shows a visible focus outline
+PASS: entry mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: entry mobile: m5-profession is present
+PASS: entry mobile: m5-profession is visible
+PASS: entry mobile: m5-profession stays within the 390px viewport
+PASS: fresh M5 world id is exposed on the summary data attribute
+PASS: fresh world uses seed m5-campaign-1
+PASS: fresh world starts at month 0
+PASS: fresh world starts at revision 0
+PASS: fresh content summary m5-content-named-npcs = 在世具名角色：72
+PASS: fresh content summary m5-content-clans = 家族：4
+PASS: fresh content summary m5-content-settlements = 定居点：6
+PASS: fresh content summary m5-content-bloodlines = 血脉：4
+PASS: fresh content summary m5-content-techniques = 技术：15
+PASS: fresh content summary m5-content-professions = 初始职业：4
+PASS: controlled character name is visible
+PASS: selected starting profession is shown on the controlled character
+PASS: clan panel lists four clans
+PASS: clan panel shows a leader for each clan
+PASS: clan panel exposes leadership change history
+PASS: fresh sandbox is marked standard
+PASS: fresh sandbox lifespanScaleBp is 10000
+PASS: fresh sandbox has no non-standard reason
+PASS: map lists eight provinces
+PASS: fresh desktop: m5-save matches :focus-visible
+PASS: fresh desktop: m5-save shows a visible focus outline
+PASS: fresh desktop: m5-train-skill matches :focus-visible
+PASS: fresh desktop: m5-train-skill shows a visible focus outline
+PASS: fresh desktop: m5-history-open matches :focus-visible
+PASS: fresh desktop: m5-history-open shows a visible focus outline
+PASS: fresh desktop: m5-save is present
+PASS: fresh desktop: m5-save is visible
+PASS: fresh desktop: m5-save stays within the 1280px viewport
+PASS: fresh desktop: m5-export is present
+PASS: fresh desktop: m5-export is visible
+PASS: fresh desktop: m5-export stays within the 1280px viewport
+PASS: fresh desktop: m5-import is present
+PASS: fresh desktop: m5-import is visible
+PASS: fresh desktop: m5-import stays within the 1280px viewport
+PASS: fresh desktop: m5-back is present
+PASS: fresh desktop: m5-back is visible
+PASS: fresh desktop: m5-back stays within the 1280px viewport
+PASS: fresh desktop: m5-advance-months is present
+PASS: fresh desktop: m5-advance-months is visible
+PASS: fresh desktop: m5-advance-months stays within the 1280px viewport
+PASS: fresh desktop: m5-advance is present
+PASS: fresh desktop: m5-advance is visible
+PASS: fresh desktop: m5-advance stays within the 1280px viewport
+PASS: fresh desktop: m5-train-skill is present
+PASS: fresh desktop: m5-train-skill is visible
+PASS: fresh desktop: m5-train-skill stays within the 1280px viewport
+PASS: fresh desktop: m5-train is present
+PASS: fresh desktop: m5-train is visible
+PASS: fresh desktop: m5-train stays within the 1280px viewport
+PASS: fresh desktop: m5-travel-destination is present
+PASS: fresh desktop: m5-travel-destination is visible
+PASS: fresh desktop: m5-travel-destination stays within the 1280px viewport
+PASS: fresh desktop: m5-travel is present
+PASS: fresh desktop: m5-travel is visible
+PASS: fresh desktop: m5-travel stays within the 1280px viewport
+PASS: fresh desktop: m5-contract-select is present
+PASS: fresh desktop: m5-contract-select is visible
+PASS: fresh desktop: m5-contract-select stays within the 1280px viewport
+PASS: fresh desktop: m5-accept-contract is present
+PASS: fresh desktop: m5-accept-contract is visible
+PASS: fresh desktop: m5-accept-contract stays within the 1280px viewport
+PASS: fresh desktop: m5-fight-mode is present
+PASS: fresh desktop: m5-fight-mode is visible
+PASS: fresh desktop: m5-fight-mode stays within the 1280px viewport
+PASS: fresh desktop: m5-start-combat is present
+PASS: fresh desktop: m5-start-combat is visible
+PASS: fresh desktop: m5-start-combat stays within the 1280px viewport
+PASS: fresh desktop: m5-teach-mode is present
+PASS: fresh desktop: m5-teach-mode is visible
+PASS: fresh desktop: m5-teach-mode stays within the 1280px viewport
+PASS: fresh desktop: m5-teach-other is present
+PASS: fresh desktop: m5-teach-other is visible
+PASS: fresh desktop: m5-teach-other stays within the 1280px viewport
+PASS: fresh desktop: m5-teach-skill is present
+PASS: fresh desktop: m5-teach-skill is visible
+PASS: fresh desktop: m5-teach-skill stays within the 1280px viewport
+PASS: fresh desktop: m5-teach is present
+PASS: fresh desktop: m5-teach is visible
+PASS: fresh desktop: m5-teach stays within the 1280px viewport
+PASS: fresh desktop: m5-sandbox-input is present
+PASS: fresh desktop: m5-sandbox-input is visible
+PASS: fresh desktop: m5-sandbox-input stays within the 1280px viewport
+PASS: fresh desktop: m5-sandbox-apply is present
+PASS: fresh desktop: m5-sandbox-apply is visible
+PASS: fresh desktop: m5-sandbox-apply stays within the 1280px viewport
+PASS: fresh desktop: m5-history-open is present
+PASS: fresh desktop: m5-history-open is visible
+PASS: fresh desktop: m5-history-open stays within the 1280px viewport
+PASS: fresh desktop: m5-history-type is present
+PASS: fresh desktop: m5-history-type is visible
+PASS: fresh desktop: m5-history-type stays within the 1280px viewport
+PASS: fresh desktop: m5-history-apply is present
+PASS: fresh desktop: m5-history-apply is visible
+PASS: fresh desktop: m5-history-apply stays within the 1280px viewport
+PASS: fresh desktop: m5-history-scroll is present
+PASS: fresh desktop: m5-history-scroll is visible
+PASS: fresh desktop: m5-history-scroll stays within the 1280px viewport
+PASS: fresh desktop: m5-history-bio-select is present
+PASS: fresh desktop: m5-history-bio-select is visible
+PASS: fresh desktop: m5-history-bio-select stays within the 1280px viewport
+PASS: fresh desktop: m5-history-bio-open is present
+PASS: fresh desktop: m5-history-bio-open is visible
+PASS: fresh desktop: m5-history-bio-open stays within the 1280px viewport
+PASS: fresh mobile: m5-save is present
+PASS: fresh mobile: m5-save is visible
+PASS: fresh mobile: m5-save stays within the 390px viewport
+PASS: fresh mobile: m5-export is present
+PASS: fresh mobile: m5-export is visible
+PASS: fresh mobile: m5-export stays within the 390px viewport
+PASS: fresh mobile: m5-import is present
+PASS: fresh mobile: m5-import is visible
+PASS: fresh mobile: m5-import stays within the 390px viewport
+PASS: fresh mobile: m5-back is present
+PASS: fresh mobile: m5-back is visible
+PASS: fresh mobile: m5-back stays within the 390px viewport
+PASS: fresh mobile: m5-advance-months is present
+PASS: fresh mobile: m5-advance-months is visible
+PASS: fresh mobile: m5-advance-months stays within the 390px viewport
+PASS: fresh mobile: m5-advance is present
+PASS: fresh mobile: m5-advance is visible
+PASS: fresh mobile: m5-advance stays within the 390px viewport
+PASS: fresh mobile: m5-train-skill is present
+PASS: fresh mobile: m5-train-skill is visible
+PASS: fresh mobile: m5-train-skill stays within the 390px viewport
+PASS: fresh mobile: m5-train is present
+PASS: fresh mobile: m5-train is visible
+PASS: fresh mobile: m5-train stays within the 390px viewport
+PASS: fresh mobile: m5-travel-destination is present
+PASS: fresh mobile: m5-travel-destination is visible
+PASS: fresh mobile: m5-travel-destination stays within the 390px viewport
+PASS: fresh mobile: m5-travel is present
+PASS: fresh mobile: m5-travel is visible
+PASS: fresh mobile: m5-travel stays within the 390px viewport
+PASS: fresh mobile: m5-contract-select is present
+PASS: fresh mobile: m5-contract-select is visible
+PASS: fresh mobile: m5-contract-select stays within the 390px viewport
+PASS: fresh mobile: m5-accept-contract is present
+PASS: fresh mobile: m5-accept-contract is visible
+PASS: fresh mobile: m5-accept-contract stays within the 390px viewport
+PASS: fresh mobile: m5-fight-mode is present
+PASS: fresh mobile: m5-fight-mode is visible
+PASS: fresh mobile: m5-fight-mode stays within the 390px viewport
+PASS: fresh mobile: m5-start-combat is present
+PASS: fresh mobile: m5-start-combat is visible
+PASS: fresh mobile: m5-start-combat stays within the 390px viewport
+PASS: fresh mobile: m5-teach-mode is present
+PASS: fresh mobile: m5-teach-mode is visible
+PASS: fresh mobile: m5-teach-mode stays within the 390px viewport
+PASS: fresh mobile: m5-teach-other is present
+PASS: fresh mobile: m5-teach-other is visible
+PASS: fresh mobile: m5-teach-other stays within the 390px viewport
+PASS: fresh mobile: m5-teach-skill is present
+PASS: fresh mobile: m5-teach-skill is visible
+PASS: fresh mobile: m5-teach-skill stays within the 390px viewport
+PASS: fresh mobile: m5-teach is present
+PASS: fresh mobile: m5-teach is visible
+PASS: fresh mobile: m5-teach stays within the 390px viewport
+PASS: fresh mobile: m5-sandbox-input is present
+PASS: fresh mobile: m5-sandbox-input is visible
+PASS: fresh mobile: m5-sandbox-input stays within the 390px viewport
+PASS: fresh mobile: m5-sandbox-apply is present
+PASS: fresh mobile: m5-sandbox-apply is visible
+PASS: fresh mobile: m5-sandbox-apply stays within the 390px viewport
+PASS: fresh mobile: m5-history-open is present
+PASS: fresh mobile: m5-history-open is visible
+PASS: fresh mobile: m5-history-open stays within the 390px viewport
+PASS: fresh mobile: m5-history-type is present
+PASS: fresh mobile: m5-history-type is visible
+PASS: fresh mobile: m5-history-type stays within the 390px viewport
+PASS: fresh mobile: m5-history-apply is present
+PASS: fresh mobile: m5-history-apply is visible
+PASS: fresh mobile: m5-history-apply stays within the 390px viewport
+PASS: fresh mobile: m5-history-scroll is present
+PASS: fresh mobile: m5-history-scroll is visible
+PASS: fresh mobile: m5-history-scroll stays within the 390px viewport
+PASS: fresh mobile: m5-history-bio-select is present
+PASS: fresh mobile: m5-history-bio-select is visible
+PASS: fresh mobile: m5-history-bio-select stays within the 390px viewport
+PASS: fresh mobile: m5-history-bio-open is present
+PASS: fresh mobile: m5-history-bio-open is visible
+PASS: fresh mobile: m5-history-bio-open stays within the 390px viewport
+PASS: fresh mobile: m5-save matches :focus-visible
+PASS: fresh mobile: m5-save shows a visible focus outline
+PASS: fresh mobile: m5-train-skill matches :focus-visible
+PASS: fresh mobile: m5-train-skill shows a visible focus outline
+PASS: fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: fresh-world mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 01-fresh-world PASS
+PASS: fresh world lists an open NPC-issued contract for selection
+PASS: fresh open NPC contract is listed as pending acceptance with a localized label
+PASS: fresh contract selector option uses a localized label
+PASS: accept-contract control is enabled on a fresh world without staged data
+PASS: fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 08-fresh-contract-offer PASS
+PASS: contract acceptance status names the fresh NPC-issued contract objective without a raw id
+PASS: contract list shows the accepted status on the fresh world
+PASS: accept-contract control disables after fresh-world acceptance
+PASS: accept-contract disabled reason is shown after fresh-world acceptance
+PASS: event feed records the fresh-world contract acceptance
+PASS: contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 09-contract-accepted PASS
+PASS: training mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: controlled character can train taijutsu
+PASS: mobile train control is enabled
+PASS: training activity is visible
+PASS: busy train control explains why it is disabled
+PASS: train is disabled while training
+PASS: training-mobile desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: training-mobile mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 02-training-mobile PASS
+PASS: advance reaches 第 1 月
+PASS: natural training raised taijutsu to the 100-XP teaching threshold
+PASS: saved world is listed as a stored world
+PASS: m5 entry prefills the last stored world id after reload
+PASS: mobile save/reload/reopen preserves month
+PASS: mobile save/reload/reopen preserves revision
+PASS: mobile save/reload/reopen preserves trained skill XP
+PASS: mobile save/reload/reopen preserves the selected profession
+PASS: mobile save/reload/reopen preserves idle state
+PASS: mobile-save-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: mobile-save-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 03-mobile-save-reopen PASS
+PASS: travel destination defaults to river-crossing
+PASS: travel control is enabled
+PASS: travel activity shows the destination
+PASS: travel route summary is visible
+PASS: travel expected arrival month is visible
+PASS: travel desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: travel mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 04-travel PASS
+PASS: advance reaches 第 2 月
+PASS: advance reaches 第 3 月
+PASS: travel arrival updates the controlled character province
+PASS: travel arrival returns the controlled character to idle
+PASS: event feed records the arrival event
+PASS: eligible avoid-conflict opponents are listed
+PASS: avoid-conflict control is enabled
+PASS: event feed records conflict_avoided
+PASS: avoid conflict leaves the controlled character idle
+PASS: avoid-conflict desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: avoid-conflict mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 05-avoid-conflict PASS
+PASS: advance reaches 第 4 月
+PASS: fight opponent choices are available after month 4
+PASS: a fight opponent is selected
+PASS: fight control is enabled: 
+PASS: fight defaults to a sparring encounter
+PASS: fight defaults to the defeat objective
+PASS: combat command status is good
+PASS: event feed records combat_encounter_resolved
+PASS: character panel keeps health visible after combat
+PASS: combat desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: combat mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 06-combat PASS
+PASS: teaching candidates exist at month 4
+PASS: player can start teaching as teacher through the normal UI
+PASS: pure-UI teaching selected 马遥 from the normal candidate list
+PASS: teaching start status is shown
+PASS: teaching activity identifies the player as teacher
+PASS: advance reaches 第 5 月
+PASS: teaching completes and returns the player to idle
+PASS: completed teaching and mentor links are visible
+PASS: relationships are visible after teaching
+PASS: character panel identifies the player as the teaching source
+PASS: clan panel shows the controlled character as clan leader
+PASS: clan panel remains complete with four clans
+PASS: teaching-relationships-clan desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: teaching-relationships-clan mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 07-teaching-relationships-clan PASS
+PASS: exported natural archive identifies the same world
+PASS: staged archive keeps the same world id
+PASS: staged archive preserves the controlled player before import
+PASS: staged archive advances revision through the real create_birth command
+M5 smoke staging: staged create_birth heir via real M5 engine command
+M5 smoke staging detail: {"worldId":"world_be595bbdd948","actorId":"character_3686696e884b","heirId":"character_0e60eceff078","revision":12,"monthIndex":5}
+PASS: staged import preserves the seed
+PASS: staged import preserves the month
+PASS: staged import preserves the revision
+PASS: staged heir archive preserves the accepted NPC contract without a raw id
+PASS: staged import preserves the teaching/relationship history
+PASS: staged import preserves the clan leader panel
+PASS: history view lists archive events
+PASS: history pagination label is shown
+PASS: history page is newest-first
+PASS: older history page shows earlier archive events
+PASS: history event-type filter returns only conflict_avoided events
+PASS: filtered history row describes the avoided conflict
+PASS: history archive metadata is shown
+PASS: history view reports the archive is complete
+PASS: history desktop: m5-history-scroll matches :focus-visible
+PASS: history desktop: m5-history-scroll shows a visible focus outline
+PASS: history desktop: m5-history-apply matches :focus-visible
+PASS: history desktop: m5-history-apply shows a visible focus outline
+PASS: history mobile: m5-history-scroll matches :focus-visible
+PASS: history mobile: m5-history-scroll shows a visible focus outline
+PASS: history-browse-filter desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: history-browse-filter mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 10-history-browse-filter PASS
+PASS: biography names the selected character
+PASS: biography reconciles archive counts
+PASS: biography shows relationship records
+PASS: biography shows completed teaching
+PASS: biography shows contract history
+PASS: biography shows avoid-conflict history
+PASS: biography shows clan leadership history
+PASS: history-biography desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: history-biography mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 11-history-biography PASS
+PASS: shortened scenario uses the approved 2500 bp value
+PASS: sandbox apply is disabled when the input equals the current value
+PASS: sandbox apply enables after entering a different lifespanScaleBp
+PASS: sandbox panel shows the shortened lifespanScaleBp
+PASS: sandbox panel marks the setting non-standard
+PASS: sandbox tag shows the non-standard label
+PASS: sandbox panel states standard rules were not rewritten
+PASS: sandbox panel records the audited change event
+PASS: event feed records sandbox_settings_changed
+PASS: event feed describes the sandbox change
+PASS: sandbox desktop: m5-sandbox-input matches :focus-visible
+PASS: sandbox desktop: m5-sandbox-input shows a visible focus outline
+PASS: sandbox mobile: m5-sandbox-input matches :focus-visible
+PASS: sandbox mobile: m5-sandbox-input shows a visible focus outline
+PASS: sandbox-settings desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: sandbox-settings mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 12-sandbox-settings PASS
+PASS: advance chunk 1 did not fail
+PASS: advance chunk 1 paused on controlled character death
+PASS: advance pause marks CONTROLLED_CHARACTER_DIED
+PASS: pause line names controlled character death
+PASS: succession transfers control to a new character after death
+PASS: character panel switches to the successor
+PASS: resume-with-heir control is enabled after succession
+PASS: resume control explains it continues with the new controlled character
+PASS: event feed records character_died
+PASS: event feed describes the death
+PASS: event feed records controlled_character_changed
+PASS: event feed describes control succession
+PASS: event feed records clan_leader_changed
+PASS: clan leadership history is visible after death
+PASS: clan leadership history names the successor
+PASS: clan panel shows the successor as current clan leader
+PASS: death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: death-succession mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 13-death-succession PASS
+PASS: deceased recipient contract is settled as failed in history/list
+PASS: save preserves the post-death revision
+PASS: saved post-death world appears in stored worlds
+PASS: m5 entry prefills the last stored world id after reload
+PASS: save/reload/reopen: world summary preserved
+PASS: save/reload/reopen: content summary preserved
+PASS: save/reload/reopen: health & character facts preserved
+PASS: save/reload/reopen: character panel preserved
+PASS: save/reload/reopen: contracts preserved
+PASS: save/reload/reopen: relationships & teaching biography preserved
+PASS: save/reload/reopen: clan & leadership preserved
+PASS: save/reload/reopen: sandbox settings preserved
+PASS: save/reload/reopen: archive history preserved
+PASS: save/reload/reopen: event feed preserved
+PASS: reopened world preserves the death month
+PASS: reopened world preserves the death revision
+PASS: reopened world preserves the event feed
+PASS: reopened world preserves sandbox settings
+PASS: save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 14-save-reload-reopen PASS
+PASS: exported archive after death identifies the same world
+PASS: fresh-partition import preserves the revision
+PASS: fresh-partition import preserves the month
+PASS: export/import fresh partition: world summary preserved
+PASS: export/import fresh partition: content summary preserved
+PASS: export/import fresh partition: health & character facts preserved
+PASS: export/import fresh partition: character panel preserved
+PASS: export/import fresh partition: contracts preserved
+PASS: export/import fresh partition: relationships & teaching biography preserved
+PASS: export/import fresh partition: clan & leadership preserved
+PASS: export/import fresh partition: sandbox settings preserved
+PASS: export/import fresh partition: archive history preserved
+PASS: export/import fresh partition: event feed preserved
+PASS: m5 entry prefills the last stored world id after reload
+PASS: fresh-partition imported reopen: world summary preserved
+PASS: fresh-partition imported reopen: content summary preserved
+PASS: fresh-partition imported reopen: health & character facts preserved
+PASS: fresh-partition imported reopen: character panel preserved
+PASS: fresh-partition imported reopen: contracts preserved
+PASS: fresh-partition imported reopen: relationships & teaching biography preserved
+PASS: fresh-partition imported reopen: clan & leadership preserved
+PASS: fresh-partition imported reopen: sandbox settings preserved
+PASS: fresh-partition imported reopen: archive history preserved
+PASS: fresh-partition imported reopen: event feed preserved
+PASS: export-import-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: export-import-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 15-export-import-reopen PASS
+PASS: mobile verification 390x844: no horizontal overflow (390 <= 390)
+PASS: mobile verification: m5-save is present
+PASS: mobile verification: m5-save is visible
+PASS: mobile verification: m5-save stays within the 390px viewport
+PASS: mobile verification: m5-export is present
+PASS: mobile verification: m5-export is visible
+PASS: mobile verification: m5-export stays within the 390px viewport
+PASS: mobile verification: m5-import is present
+PASS: mobile verification: m5-import is visible
+PASS: mobile verification: m5-import stays within the 390px viewport
+PASS: mobile verification: m5-back is present
+PASS: mobile verification: m5-back is visible
+PASS: mobile verification: m5-back stays within the 390px viewport
+PASS: mobile verification: m5-advance-months is present
+PASS: mobile verification: m5-advance-months is visible
+PASS: mobile verification: m5-advance-months stays within the 390px viewport
+PASS: mobile verification: m5-advance is present
+PASS: mobile verification: m5-advance is visible
+PASS: mobile verification: m5-advance stays within the 390px viewport
+PASS: mobile verification: m5-train-skill is present
+PASS: mobile verification: m5-train-skill is visible
+PASS: mobile verification: m5-train-skill stays within the 390px viewport
+PASS: mobile verification: m5-train is present
+PASS: mobile verification: m5-train is visible
+PASS: mobile verification: m5-train stays within the 390px viewport
+PASS: mobile verification: m5-travel-destination is present
+PASS: mobile verification: m5-travel-destination is visible
+PASS: mobile verification: m5-travel-destination stays within the 390px viewport
+PASS: mobile verification: m5-travel is present
+PASS: mobile verification: m5-travel is visible
+PASS: mobile verification: m5-travel stays within the 390px viewport
+PASS: mobile verification: m5-contract-select is present
+PASS: mobile verification: m5-contract-select is visible
+PASS: mobile verification: m5-contract-select stays within the 390px viewport
+PASS: mobile verification: m5-accept-contract is present
+PASS: mobile verification: m5-accept-contract is visible
+PASS: mobile verification: m5-accept-contract stays within the 390px viewport
+PASS: mobile verification: m5-fight-mode is present
+PASS: mobile verification: m5-fight-mode is visible
+PASS: mobile verification: m5-fight-mode stays within the 390px viewport
+PASS: mobile verification: m5-start-combat is present
+PASS: mobile verification: m5-start-combat is visible
+PASS: mobile verification: m5-start-combat stays within the 390px viewport
+PASS: mobile verification: m5-teach-mode is present
+PASS: mobile verification: m5-teach-mode is visible
+PASS: mobile verification: m5-teach-mode stays within the 390px viewport
+PASS: mobile verification: m5-teach-other is present
+PASS: mobile verification: m5-teach-other is visible
+PASS: mobile verification: m5-teach-other stays within the 390px viewport
+PASS: mobile verification: m5-teach-skill is present
+PASS: mobile verification: m5-teach-skill is visible
+PASS: mobile verification: m5-teach-skill stays within the 390px viewport
+PASS: mobile verification: m5-teach is present
+PASS: mobile verification: m5-teach is visible
+PASS: mobile verification: m5-teach stays within the 390px viewport
+PASS: mobile verification: m5-sandbox-input is present
+PASS: mobile verification: m5-sandbox-input is visible
+PASS: mobile verification: m5-sandbox-input stays within the 390px viewport
+PASS: mobile verification: m5-sandbox-apply is present
+PASS: mobile verification: m5-sandbox-apply is visible
+PASS: mobile verification: m5-sandbox-apply stays within the 390px viewport
+PASS: mobile verification: m5-history-open is present
+PASS: mobile verification: m5-history-open is visible
+PASS: mobile verification: m5-history-open stays within the 390px viewport
+PASS: mobile verification: m5-history-type is present
+PASS: mobile verification: m5-history-type is visible
+PASS: mobile verification: m5-history-type stays within the 390px viewport
+PASS: mobile verification: m5-history-apply is present
+PASS: mobile verification: m5-history-apply is visible
+PASS: mobile verification: m5-history-apply stays within the 390px viewport
+PASS: mobile verification: m5-history-scroll is present
+PASS: mobile verification: m5-history-scroll is visible
+PASS: mobile verification: m5-history-scroll stays within the 390px viewport
+PASS: mobile verification: m5-history-bio-select is present
+PASS: mobile verification: m5-history-bio-select is visible
+PASS: mobile verification: m5-history-bio-select stays within the 390px viewport
+PASS: mobile verification: m5-history-bio-open is present
+PASS: mobile verification: m5-history-bio-open is visible
+PASS: mobile verification: m5-history-bio-open stays within the 390px viewport
+PASS: mobile verification: m5-save matches :focus-visible
+PASS: mobile verification: m5-save shows a visible focus outline
+PASS: mobile verification: m5-history-open matches :focus-visible
+PASS: mobile verification: m5-history-open shows a visible focus outline
+PASS: mobile verification: m5-sandbox-input matches :focus-visible
+PASS: mobile verification: m5-sandbox-input shows a visible focus outline
+PASS: mobile history open/apply controls are operable
+PASS: mobile history table is operable
+PASS: mobile biography control opens the character biography
+PASS: mobile verification after history/bio: no horizontal overflow (390 <= 390)
+PASS: mobile-verification desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: mobile-verification mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 16-mobile-verification PASS
+PASS: first tab owns the world lock before opening a same-world second tab
+PASS: same-world second tab reports data-lock=locked
+PASS: same-world second tab shows read-only lock status text
+PASS: same-world second tab explains why writes and import are disabled
+PASS: same-world second tab disables m5-save
+PASS: same-world second tab disables m5-import
+PASS: same-world second tab disables m5-advance
+PASS: same-world second tab disables m5-advance-months
+PASS: same-world second tab disables m5-resume-advance
+PASS: same-world second tab disables m5-train
+PASS: same-world second tab disables m5-train-skill
+PASS: same-world second tab disables m5-travel
+PASS: same-world second tab disables m5-accept-contract
+PASS: same-world second tab disables m5-start-combat
+PASS: same-world second tab disables m5-teach
+PASS: same-world second tab disables m5-sandbox-apply
+PASS: same-world second tab keeps export-from-store available for read-only browsing
+PASS: same-world second tab keeps history browsing available
+PASS: same-world second tab reads the stored world revision
+PASS: same-world second tab refuses import with the explicit read-only reason
+PASS: same-world second tab writes and import leave its revision unchanged
+PASS: same-world second tab remains read-only after refused writes
+PASS: first tab remains the lock owner while the same-world second tab is open
+PASS: first tab advance control remains enabled while the second tab is read-only
+PASS: first tab can still advance while the same-world second tab is read-only
+PASS: first tab remains owned after advancing with the second tab open
+PASS: second tab stays read-only after the first tab advances
+M5 smoke step 17-second-tab-readonly PASS
+PASS: advance reaches 第 6 月
+PASS: pure-UI succession sandbox uses lifespanScaleBp 2500
+PASS: pure-UI successor ranking lists the living taught disciple as primary successor with a tier label
+PASS: pure-ui-successor-ranking desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pure-ui-successor-ranking mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 18-pure-ui-successor-ranking PASS
+PASS: advance chunk 1 did not fail
+PASS: advance chunk 1 paused on controlled character death
+PASS: pure-UI advance pauses on controlled character death
+PASS: pure-UI controlled death transfers control to the living taught disciple without staged import or create_birth
+PASS: pure-UI character panel switches to the disciple heir
+PASS: pure-UI natural world remains writable after succession
+PASS: pure-UI event feed records controlled_character_changed to the disciple heir
+PASS: pure-UI successor ranking reflects the new controlled character after succession
+PASS: pure-ui-death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pure-ui-death-succession mobile 390x844: no horizontal overflow (390 <= 390)
+M5 smoke step 19-pure-ui-death-succession PASS
+PASS: pure-UI heir can act after succession (train enabled)
+PASS: pure-UI heir performs a training action after succession
+PASS: no browser page or console errors across desktop/mobile flow
+M5_SMOKE_SUMMARY_JSON_BEGIN
+{
+  "kind": "m5-browser-smoke-summary",
+  "seed": "m5-campaign-1",
+  "worldId": "world_be595bbdd948",
+  "month": 6,
+  "revision": 14,
+  "steps": [
+    {
+      "step": "01",
+      "name": "fresh-world",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "fresh-contract-offer",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "contract-accepted",
+      "passed": true
+    },
+    {
+      "step": "02",
+      "name": "training-mobile",
+      "passed": true
+    },
+    {
+      "step": "03",
+      "name": "mobile-save-reopen",
+      "passed": true
+    },
+    {
+      "step": "04",
+      "name": "travel",
+      "passed": true
+    },
+    {
+      "step": "05",
+      "name": "avoid-conflict",
+      "passed": true
+    },
+    {
+      "step": "06",
+      "name": "combat",
+      "passed": true
+    },
+    {
+      "step": "07",
+      "name": "teaching-relationships-clan",
+      "passed": true
+    },
+    {
+      "step": "10",
+      "name": "history-browse-filter",
+      "passed": true
+    },
+    {
+      "step": "11",
+      "name": "history-biography",
+      "passed": true
+    },
+    {
+      "step": "12",
+      "name": "sandbox-settings",
+      "passed": true
+    },
+    {
+      "step": "13",
+      "name": "death-succession",
+      "passed": true
+    },
+    {
+      "step": "14",
+      "name": "save-reload-reopen",
+      "passed": true
+    },
+    {
+      "step": "15",
+      "name": "export-import-reopen",
+      "passed": true
+    },
+    {
+      "step": "16",
+      "name": "mobile-verification",
+      "passed": true
+    },
+    {
+      "step": "17",
+      "name": "second-tab-readonly",
+      "passed": true
+    },
+    {
+      "step": "18",
+      "name": "pure-ui-successor-ranking",
+      "passed": true
+    },
+    {
+      "step": "19",
+      "name": "pure-ui-death-succession",
+      "passed": true
+    }
+  ],
+  "assertions": {
+    "total": 525,
+    "passed": 525,
+    "failed": 0,
+    "failures": [],
+    "log": [
+      "PASS M5 browser smoke runs without WebGL",
+      "PASS starting profession selector defaults to none",
+      "PASS starting profession selector offers default plus four professions",
+      "PASS entry desktop: m5-profession is present",
+      "PASS entry desktop: m5-profession is visible",
+      "PASS entry desktop: m5-profession stays within the 1280px viewport",
+      "PASS entry desktop: m5-profession matches :focus-visible",
+      "PASS entry desktop: m5-profession shows a visible focus outline",
+      "PASS entry mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS entry mobile: m5-profession is present",
+      "PASS entry mobile: m5-profession is visible",
+      "PASS entry mobile: m5-profession stays within the 390px viewport",
+      "PASS fresh M5 world id is exposed on the summary data attribute",
+      "PASS fresh world uses seed m5-campaign-1",
+      "PASS fresh world starts at month 0",
+      "PASS fresh world starts at revision 0",
+      "PASS fresh content summary m5-content-named-npcs = 在世具名角色：72",
+      "PASS fresh content summary m5-content-clans = 家族：4",
+      "PASS fresh content summary m5-content-settlements = 定居点：6",
+      "PASS fresh content summary m5-content-bloodlines = 血脉：4",
+      "PASS fresh content summary m5-content-techniques = 技术：15",
+      "PASS fresh content summary m5-content-professions = 初始职业：4",
+      "PASS controlled character name is visible",
+      "PASS selected starting profession is shown on the controlled character",
+      "PASS clan panel lists four clans",
+      "PASS clan panel shows a leader for each clan",
+      "PASS clan panel exposes leadership change history",
+      "PASS fresh sandbox is marked standard",
+      "PASS fresh sandbox lifespanScaleBp is 10000",
+      "PASS fresh sandbox has no non-standard reason",
+      "PASS map lists eight provinces",
+      "PASS fresh desktop: m5-save matches :focus-visible",
+      "PASS fresh desktop: m5-save shows a visible focus outline",
+      "PASS fresh desktop: m5-train-skill matches :focus-visible",
+      "PASS fresh desktop: m5-train-skill shows a visible focus outline",
+      "PASS fresh desktop: m5-history-open matches :focus-visible",
+      "PASS fresh desktop: m5-history-open shows a visible focus outline",
+      "PASS fresh desktop: m5-save is present",
+      "PASS fresh desktop: m5-save is visible",
+      "PASS fresh desktop: m5-save stays within the 1280px viewport",
+      "PASS fresh desktop: m5-export is present",
+      "PASS fresh desktop: m5-export is visible",
+      "PASS fresh desktop: m5-export stays within the 1280px viewport",
+      "PASS fresh desktop: m5-import is present",
+      "PASS fresh desktop: m5-import is visible",
+      "PASS fresh desktop: m5-import stays within the 1280px viewport",
+      "PASS fresh desktop: m5-back is present",
+      "PASS fresh desktop: m5-back is visible",
+      "PASS fresh desktop: m5-back stays within the 1280px viewport",
+      "PASS fresh desktop: m5-advance-months is present",
+      "PASS fresh desktop: m5-advance-months is visible",
+      "PASS fresh desktop: m5-advance-months stays within the 1280px viewport",
+      "PASS fresh desktop: m5-advance is present",
+      "PASS fresh desktop: m5-advance is visible",
+      "PASS fresh desktop: m5-advance stays within the 1280px viewport",
+      "PASS fresh desktop: m5-train-skill is present",
+      "PASS fresh desktop: m5-train-skill is visible",
+      "PASS fresh desktop: m5-train-skill stays within the 1280px viewport",
+      "PASS fresh desktop: m5-train is present",
+      "PASS fresh desktop: m5-train is visible",
+      "PASS fresh desktop: m5-train stays within the 1280px viewport",
+      "PASS fresh desktop: m5-travel-destination is present",
+      "PASS fresh desktop: m5-travel-destination is visible",
+      "PASS fresh desktop: m5-travel-destination stays within the 1280px viewport",
+      "PASS fresh desktop: m5-travel is present",
+      "PASS fresh desktop: m5-travel is visible",
+      "PASS fresh desktop: m5-travel stays within the 1280px viewport",
+      "PASS fresh desktop: m5-contract-select is present",
+      "PASS fresh desktop: m5-contract-select is visible",
+      "PASS fresh desktop: m5-contract-select stays within the 1280px viewport",
+      "PASS fresh desktop: m5-accept-contract is present",
+      "PASS fresh desktop: m5-accept-contract is visible",
+      "PASS fresh desktop: m5-accept-contract stays within the 1280px viewport",
+      "PASS fresh desktop: m5-fight-mode is present",
+      "PASS fresh desktop: m5-fight-mode is visible",
+      "PASS fresh desktop: m5-fight-mode stays within the 1280px viewport",
+      "PASS fresh desktop: m5-start-combat is present",
+      "PASS fresh desktop: m5-start-combat is visible",
+      "PASS fresh desktop: m5-start-combat stays within the 1280px viewport",
+      "PASS fresh desktop: m5-teach-mode is present",
+      "PASS fresh desktop: m5-teach-mode is visible",
+      "PASS fresh desktop: m5-teach-mode stays within the 1280px viewport",
+      "PASS fresh desktop: m5-teach-other is present",
+      "PASS fresh desktop: m5-teach-other is visible",
+      "PASS fresh desktop: m5-teach-other stays within the 1280px viewport",
+      "PASS fresh desktop: m5-teach-skill is present",
+      "PASS fresh desktop: m5-teach-skill is visible",
+      "PASS fresh desktop: m5-teach-skill stays within the 1280px viewport",
+      "PASS fresh desktop: m5-teach is present",
+      "PASS fresh desktop: m5-teach is visible",
+      "PASS fresh desktop: m5-teach stays within the 1280px viewport",
+      "PASS fresh desktop: m5-sandbox-input is present",
+      "PASS fresh desktop: m5-sandbox-input is visible",
+      "PASS fresh desktop: m5-sandbox-input stays within the 1280px viewport",
+      "PASS fresh desktop: m5-sandbox-apply is present",
+      "PASS fresh desktop: m5-sandbox-apply is visible",
+      "PASS fresh desktop: m5-sandbox-apply stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-open is present",
+      "PASS fresh desktop: m5-history-open is visible",
+      "PASS fresh desktop: m5-history-open stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-type is present",
+      "PASS fresh desktop: m5-history-type is visible",
+      "PASS fresh desktop: m5-history-type stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-apply is present",
+      "PASS fresh desktop: m5-history-apply is visible",
+      "PASS fresh desktop: m5-history-apply stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-scroll is present",
+      "PASS fresh desktop: m5-history-scroll is visible",
+      "PASS fresh desktop: m5-history-scroll stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-bio-select is present",
+      "PASS fresh desktop: m5-history-bio-select is visible",
+      "PASS fresh desktop: m5-history-bio-select stays within the 1280px viewport",
+      "PASS fresh desktop: m5-history-bio-open is present",
+      "PASS fresh desktop: m5-history-bio-open is visible",
+      "PASS fresh desktop: m5-history-bio-open stays within the 1280px viewport",
+      "PASS fresh mobile: m5-save is present",
+      "PASS fresh mobile: m5-save is visible",
+      "PASS fresh mobile: m5-save stays within the 390px viewport",
+      "PASS fresh mobile: m5-export is present",
+      "PASS fresh mobile: m5-export is visible",
+      "PASS fresh mobile: m5-export stays within the 390px viewport",
+      "PASS fresh mobile: m5-import is present",
+      "PASS fresh mobile: m5-import is visible",
+      "PASS fresh mobile: m5-import stays within the 390px viewport",
+      "PASS fresh mobile: m5-back is present",
+      "PASS fresh mobile: m5-back is visible",
+      "PASS fresh mobile: m5-back stays within the 390px viewport",
+      "PASS fresh mobile: m5-advance-months is present",
+      "PASS fresh mobile: m5-advance-months is visible",
+      "PASS fresh mobile: m5-advance-months stays within the 390px viewport",
+      "PASS fresh mobile: m5-advance is present",
+      "PASS fresh mobile: m5-advance is visible",
+      "PASS fresh mobile: m5-advance stays within the 390px viewport",
+      "PASS fresh mobile: m5-train-skill is present",
+      "PASS fresh mobile: m5-train-skill is visible",
+      "PASS fresh mobile: m5-train-skill stays within the 390px viewport",
+      "PASS fresh mobile: m5-train is present",
+      "PASS fresh mobile: m5-train is visible",
+      "PASS fresh mobile: m5-train stays within the 390px viewport",
+      "PASS fresh mobile: m5-travel-destination is present",
+      "PASS fresh mobile: m5-travel-destination is visible",
+      "PASS fresh mobile: m5-travel-destination stays within the 390px viewport",
+      "PASS fresh mobile: m5-travel is present",
+      "PASS fresh mobile: m5-travel is visible",
+      "PASS fresh mobile: m5-travel stays within the 390px viewport",
+      "PASS fresh mobile: m5-contract-select is present",
+      "PASS fresh mobile: m5-contract-select is visible",
+      "PASS fresh mobile: m5-contract-select stays within the 390px viewport",
+      "PASS fresh mobile: m5-accept-contract is present",
+      "PASS fresh mobile: m5-accept-contract is visible",
+      "PASS fresh mobile: m5-accept-contract stays within the 390px viewport",
+      "PASS fresh mobile: m5-fight-mode is present",
+      "PASS fresh mobile: m5-fight-mode is visible",
+      "PASS fresh mobile: m5-fight-mode stays within the 390px viewport",
+      "PASS fresh mobile: m5-start-combat is present",
+      "PASS fresh mobile: m5-start-combat is visible",
+      "PASS fresh mobile: m5-start-combat stays within the 390px viewport",
+      "PASS fresh mobile: m5-teach-mode is present",
+      "PASS fresh mobile: m5-teach-mode is visible",
+      "PASS fresh mobile: m5-teach-mode stays within the 390px viewport",
+      "PASS fresh mobile: m5-teach-other is present",
+      "PASS fresh mobile: m5-teach-other is visible",
+      "PASS fresh mobile: m5-teach-other stays within the 390px viewport",
+      "PASS fresh mobile: m5-teach-skill is present",
+      "PASS fresh mobile: m5-teach-skill is visible",
+      "PASS fresh mobile: m5-teach-skill stays within the 390px viewport",
+      "PASS fresh mobile: m5-teach is present",
+      "PASS fresh mobile: m5-teach is visible",
+      "PASS fresh mobile: m5-teach stays within the 390px viewport",
+      "PASS fresh mobile: m5-sandbox-input is present",
+      "PASS fresh mobile: m5-sandbox-input is visible",
+      "PASS fresh mobile: m5-sandbox-input stays within the 390px viewport",
+      "PASS fresh mobile: m5-sandbox-apply is present",
+      "PASS fresh mobile: m5-sandbox-apply is visible",
+      "PASS fresh mobile: m5-sandbox-apply stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-open is present",
+      "PASS fresh mobile: m5-history-open is visible",
+      "PASS fresh mobile: m5-history-open stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-type is present",
+      "PASS fresh mobile: m5-history-type is visible",
+      "PASS fresh mobile: m5-history-type stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-apply is present",
+      "PASS fresh mobile: m5-history-apply is visible",
+      "PASS fresh mobile: m5-history-apply stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-scroll is present",
+      "PASS fresh mobile: m5-history-scroll is visible",
+      "PASS fresh mobile: m5-history-scroll stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-bio-select is present",
+      "PASS fresh mobile: m5-history-bio-select is visible",
+      "PASS fresh mobile: m5-history-bio-select stays within the 390px viewport",
+      "PASS fresh mobile: m5-history-bio-open is present",
+      "PASS fresh mobile: m5-history-bio-open is visible",
+      "PASS fresh mobile: m5-history-bio-open stays within the 390px viewport",
+      "PASS fresh mobile: m5-save matches :focus-visible",
+      "PASS fresh mobile: m5-save shows a visible focus outline",
+      "PASS fresh mobile: m5-train-skill matches :focus-visible",
+      "PASS fresh mobile: m5-train-skill shows a visible focus outline",
+      "PASS fresh-world desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS fresh-world mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS fresh world lists an open NPC-issued contract for selection",
+      "PASS fresh open NPC contract is listed as pending acceptance with a localized label",
+      "PASS fresh contract selector option uses a localized label",
+      "PASS accept-contract control is enabled on a fresh world without staged data",
+      "PASS fresh-contract-offer desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS fresh-contract-offer mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS contract acceptance status names the fresh NPC-issued contract objective without a raw id",
+      "PASS contract list shows the accepted status on the fresh world",
+      "PASS accept-contract control disables after fresh-world acceptance",
+      "PASS accept-contract disabled reason is shown after fresh-world acceptance",
+      "PASS event feed records the fresh-world contract acceptance",
+      "PASS contract-accepted desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS contract-accepted mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS training mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS controlled character can train taijutsu",
+      "PASS mobile train control is enabled",
+      "PASS training activity is visible",
+      "PASS busy train control explains why it is disabled",
+      "PASS train is disabled while training",
+      "PASS training-mobile desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS training-mobile mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance reaches 第 1 月",
+      "PASS natural training raised taijutsu to the 100-XP teaching threshold",
+      "PASS saved world is listed as a stored world",
+      "PASS m5 entry prefills the last stored world id after reload",
+      "PASS mobile save/reload/reopen preserves month",
+      "PASS mobile save/reload/reopen preserves revision",
+      "PASS mobile save/reload/reopen preserves trained skill XP",
+      "PASS mobile save/reload/reopen preserves the selected profession",
+      "PASS mobile save/reload/reopen preserves idle state",
+      "PASS mobile-save-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS mobile-save-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS travel destination defaults to river-crossing",
+      "PASS travel control is enabled",
+      "PASS travel activity shows the destination",
+      "PASS travel route summary is visible",
+      "PASS travel expected arrival month is visible",
+      "PASS travel desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS travel mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance reaches 第 2 月",
+      "PASS advance reaches 第 3 月",
+      "PASS travel arrival updates the controlled character province",
+      "PASS travel arrival returns the controlled character to idle",
+      "PASS event feed records the arrival event",
+      "PASS eligible avoid-conflict opponents are listed",
+      "PASS avoid-conflict control is enabled",
+      "PASS event feed records conflict_avoided",
+      "PASS avoid conflict leaves the controlled character idle",
+      "PASS avoid-conflict desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS avoid-conflict mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance reaches 第 4 月",
+      "PASS fight opponent choices are available after month 4",
+      "PASS a fight opponent is selected",
+      "PASS fight control is enabled: ",
+      "PASS fight defaults to a sparring encounter",
+      "PASS fight defaults to the defeat objective",
+      "PASS combat command status is good",
+      "PASS event feed records combat_encounter_resolved",
+      "PASS character panel keeps health visible after combat",
+      "PASS combat desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS combat mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS teaching candidates exist at month 4",
+      "PASS player can start teaching as teacher through the normal UI",
+      "PASS pure-UI teaching selected 马遥 from the normal candidate list",
+      "PASS teaching start status is shown",
+      "PASS teaching activity identifies the player as teacher",
+      "PASS advance reaches 第 5 月",
+      "PASS teaching completes and returns the player to idle",
+      "PASS completed teaching and mentor links are visible",
+      "PASS relationships are visible after teaching",
+      "PASS character panel identifies the player as the teaching source",
+      "PASS clan panel shows the controlled character as clan leader",
+      "PASS clan panel remains complete with four clans",
+      "PASS teaching-relationships-clan desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS teaching-relationships-clan mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS exported natural archive identifies the same world",
+      "PASS staged archive keeps the same world id",
+      "PASS staged archive preserves the controlled player before import",
+      "PASS staged archive advances revision through the real create_birth command",
+      "PASS staged import preserves the seed",
+      "PASS staged import preserves the month",
+      "PASS staged import preserves the revision",
+      "PASS staged heir archive preserves the accepted NPC contract without a raw id",
+      "PASS staged import preserves the teaching/relationship history",
+      "PASS staged import preserves the clan leader panel",
+      "PASS history view lists archive events",
+      "PASS history pagination label is shown",
+      "PASS history page is newest-first",
+      "PASS older history page shows earlier archive events",
+      "PASS history event-type filter returns only conflict_avoided events",
+      "PASS filtered history row describes the avoided conflict",
+      "PASS history archive metadata is shown",
+      "PASS history view reports the archive is complete",
+      "PASS history desktop: m5-history-scroll matches :focus-visible",
+      "PASS history desktop: m5-history-scroll shows a visible focus outline",
+      "PASS history desktop: m5-history-apply matches :focus-visible",
+      "PASS history desktop: m5-history-apply shows a visible focus outline",
+      "PASS history mobile: m5-history-scroll matches :focus-visible",
+      "PASS history mobile: m5-history-scroll shows a visible focus outline",
+      "PASS history-browse-filter desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS history-browse-filter mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS biography names the selected character",
+      "PASS biography reconciles archive counts",
+      "PASS biography shows relationship records",
+      "PASS biography shows completed teaching",
+      "PASS biography shows contract history",
+      "PASS biography shows avoid-conflict history",
+      "PASS biography shows clan leadership history",
+      "PASS history-biography desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS history-biography mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS shortened scenario uses the approved 2500 bp value",
+      "PASS sandbox apply is disabled when the input equals the current value",
+      "PASS sandbox apply enables after entering a different lifespanScaleBp",
+      "PASS sandbox panel shows the shortened lifespanScaleBp",
+      "PASS sandbox panel marks the setting non-standard",
+      "PASS sandbox tag shows the non-standard label",
+      "PASS sandbox panel states standard rules were not rewritten",
+      "PASS sandbox panel records the audited change event",
+      "PASS event feed records sandbox_settings_changed",
+      "PASS event feed describes the sandbox change",
+      "PASS sandbox desktop: m5-sandbox-input matches :focus-visible",
+      "PASS sandbox desktop: m5-sandbox-input shows a visible focus outline",
+      "PASS sandbox mobile: m5-sandbox-input matches :focus-visible",
+      "PASS sandbox mobile: m5-sandbox-input shows a visible focus outline",
+      "PASS sandbox-settings desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS sandbox-settings mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance chunk 1 did not fail",
+      "PASS advance chunk 1 paused on controlled character death",
+      "PASS advance pause marks CONTROLLED_CHARACTER_DIED",
+      "PASS pause line names controlled character death",
+      "PASS succession transfers control to a new character after death",
+      "PASS character panel switches to the successor",
+      "PASS resume-with-heir control is enabled after succession",
+      "PASS resume control explains it continues with the new controlled character",
+      "PASS event feed records character_died",
+      "PASS event feed describes the death",
+      "PASS event feed records controlled_character_changed",
+      "PASS event feed describes control succession",
+      "PASS event feed records clan_leader_changed",
+      "PASS clan leadership history is visible after death",
+      "PASS clan leadership history names the successor",
+      "PASS clan panel shows the successor as current clan leader",
+      "PASS death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS death-succession mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS deceased recipient contract is settled as failed in history/list",
+      "PASS save preserves the post-death revision",
+      "PASS saved post-death world appears in stored worlds",
+      "PASS m5 entry prefills the last stored world id after reload",
+      "PASS save/reload/reopen: world summary preserved",
+      "PASS save/reload/reopen: content summary preserved",
+      "PASS save/reload/reopen: health & character facts preserved",
+      "PASS save/reload/reopen: character panel preserved",
+      "PASS save/reload/reopen: contracts preserved",
+      "PASS save/reload/reopen: relationships & teaching biography preserved",
+      "PASS save/reload/reopen: clan & leadership preserved",
+      "PASS save/reload/reopen: sandbox settings preserved",
+      "PASS save/reload/reopen: archive history preserved",
+      "PASS save/reload/reopen: event feed preserved",
+      "PASS reopened world preserves the death month",
+      "PASS reopened world preserves the death revision",
+      "PASS reopened world preserves the event feed",
+      "PASS reopened world preserves sandbox settings",
+      "PASS save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS exported archive after death identifies the same world",
+      "PASS fresh-partition import preserves the revision",
+      "PASS fresh-partition import preserves the month",
+      "PASS export/import fresh partition: world summary preserved",
+      "PASS export/import fresh partition: content summary preserved",
+      "PASS export/import fresh partition: health & character facts preserved",
+      "PASS export/import fresh partition: character panel preserved",
+      "PASS export/import fresh partition: contracts preserved",
+      "PASS export/import fresh partition: relationships & teaching biography preserved",
+      "PASS export/import fresh partition: clan & leadership preserved",
+      "PASS export/import fresh partition: sandbox settings preserved",
+      "PASS export/import fresh partition: archive history preserved",
+      "PASS export/import fresh partition: event feed preserved",
+      "PASS m5 entry prefills the last stored world id after reload",
+      "PASS fresh-partition imported reopen: world summary preserved",
+      "PASS fresh-partition imported reopen: content summary preserved",
+      "PASS fresh-partition imported reopen: health & character facts preserved",
+      "PASS fresh-partition imported reopen: character panel preserved",
+      "PASS fresh-partition imported reopen: contracts preserved",
+      "PASS fresh-partition imported reopen: relationships & teaching biography preserved",
+      "PASS fresh-partition imported reopen: clan & leadership preserved",
+      "PASS fresh-partition imported reopen: sandbox settings preserved",
+      "PASS fresh-partition imported reopen: archive history preserved",
+      "PASS fresh-partition imported reopen: event feed preserved",
+      "PASS export-import-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS export-import-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS mobile verification 390x844: no horizontal overflow (390 <= 390)",
+      "PASS mobile verification: m5-save is present",
+      "PASS mobile verification: m5-save is visible",
+      "PASS mobile verification: m5-save stays within the 390px viewport",
+      "PASS mobile verification: m5-export is present",
+      "PASS mobile verification: m5-export is visible",
+      "PASS mobile verification: m5-export stays within the 390px viewport",
+      "PASS mobile verification: m5-import is present",
+      "PASS mobile verification: m5-import is visible",
+      "PASS mobile verification: m5-import stays within the 390px viewport",
+      "PASS mobile verification: m5-back is present",
+      "PASS mobile verification: m5-back is visible",
+      "PASS mobile verification: m5-back stays within the 390px viewport",
+      "PASS mobile verification: m5-advance-months is present",
+      "PASS mobile verification: m5-advance-months is visible",
+      "PASS mobile verification: m5-advance-months stays within the 390px viewport",
+      "PASS mobile verification: m5-advance is present",
+      "PASS mobile verification: m5-advance is visible",
+      "PASS mobile verification: m5-advance stays within the 390px viewport",
+      "PASS mobile verification: m5-train-skill is present",
+      "PASS mobile verification: m5-train-skill is visible",
+      "PASS mobile verification: m5-train-skill stays within the 390px viewport",
+      "PASS mobile verification: m5-train is present",
+      "PASS mobile verification: m5-train is visible",
+      "PASS mobile verification: m5-train stays within the 390px viewport",
+      "PASS mobile verification: m5-travel-destination is present",
+      "PASS mobile verification: m5-travel-destination is visible",
+      "PASS mobile verification: m5-travel-destination stays within the 390px viewport",
+      "PASS mobile verification: m5-travel is present",
+      "PASS mobile verification: m5-travel is visible",
+      "PASS mobile verification: m5-travel stays within the 390px viewport",
+      "PASS mobile verification: m5-contract-select is present",
+      "PASS mobile verification: m5-contract-select is visible",
+      "PASS mobile verification: m5-contract-select stays within the 390px viewport",
+      "PASS mobile verification: m5-accept-contract is present",
+      "PASS mobile verification: m5-accept-contract is visible",
+      "PASS mobile verification: m5-accept-contract stays within the 390px viewport",
+      "PASS mobile verification: m5-fight-mode is present",
+      "PASS mobile verification: m5-fight-mode is visible",
+      "PASS mobile verification: m5-fight-mode stays within the 390px viewport",
+      "PASS mobile verification: m5-start-combat is present",
+      "PASS mobile verification: m5-start-combat is visible",
+      "PASS mobile verification: m5-start-combat stays within the 390px viewport",
+      "PASS mobile verification: m5-teach-mode is present",
+      "PASS mobile verification: m5-teach-mode is visible",
+      "PASS mobile verification: m5-teach-mode stays within the 390px viewport",
+      "PASS mobile verification: m5-teach-other is present",
+      "PASS mobile verification: m5-teach-other is visible",
+      "PASS mobile verification: m5-teach-other stays within the 390px viewport",
+      "PASS mobile verification: m5-teach-skill is present",
+      "PASS mobile verification: m5-teach-skill is visible",
+      "PASS mobile verification: m5-teach-skill stays within the 390px viewport",
+      "PASS mobile verification: m5-teach is present",
+      "PASS mobile verification: m5-teach is visible",
+      "PASS mobile verification: m5-teach stays within the 390px viewport",
+      "PASS mobile verification: m5-sandbox-input is present",
+      "PASS mobile verification: m5-sandbox-input is visible",
+      "PASS mobile verification: m5-sandbox-input stays within the 390px viewport",
+      "PASS mobile verification: m5-sandbox-apply is present",
+      "PASS mobile verification: m5-sandbox-apply is visible",
+      "PASS mobile verification: m5-sandbox-apply stays within the 390px viewport",
+      "PASS mobile verification: m5-history-open is present",
+      "PASS mobile verification: m5-history-open is visible",
+      "PASS mobile verification: m5-history-open stays within the 390px viewport",
+      "PASS mobile verification: m5-history-type is present",
+      "PASS mobile verification: m5-history-type is visible",
+      "PASS mobile verification: m5-history-type stays within the 390px viewport",
+      "PASS mobile verification: m5-history-apply is present",
+      "PASS mobile verification: m5-history-apply is visible",
+      "PASS mobile verification: m5-history-apply stays within the 390px viewport",
+      "PASS mobile verification: m5-history-scroll is present",
+      "PASS mobile verification: m5-history-scroll is visible",
+      "PASS mobile verification: m5-history-scroll stays within the 390px viewport",
+      "PASS mobile verification: m5-history-bio-select is present",
+      "PASS mobile verification: m5-history-bio-select is visible",
+      "PASS mobile verification: m5-history-bio-select stays within the 390px viewport",
+      "PASS mobile verification: m5-history-bio-open is present",
+      "PASS mobile verification: m5-history-bio-open is visible",
+      "PASS mobile verification: m5-history-bio-open stays within the 390px viewport",
+      "PASS mobile verification: m5-save matches :focus-visible",
+      "PASS mobile verification: m5-save shows a visible focus outline",
+      "PASS mobile verification: m5-history-open matches :focus-visible",
+      "PASS mobile verification: m5-history-open shows a visible focus outline",
+      "PASS mobile verification: m5-sandbox-input matches :focus-visible",
+      "PASS mobile verification: m5-sandbox-input shows a visible focus outline",
+      "PASS mobile history open/apply controls are operable",
+      "PASS mobile history table is operable",
+      "PASS mobile biography control opens the character biography",
+      "PASS mobile verification after history/bio: no horizontal overflow (390 <= 390)",
+      "PASS mobile-verification desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS mobile-verification mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS first tab owns the world lock before opening a same-world second tab",
+      "PASS same-world second tab reports data-lock=locked",
+      "PASS same-world second tab shows read-only lock status text",
+      "PASS same-world second tab explains why writes and import are disabled",
+      "PASS same-world second tab disables m5-save",
+      "PASS same-world second tab disables m5-import",
+      "PASS same-world second tab disables m5-advance",
+      "PASS same-world second tab disables m5-advance-months",
+      "PASS same-world second tab disables m5-resume-advance",
+      "PASS same-world second tab disables m5-train",
+      "PASS same-world second tab disables m5-train-skill",
+      "PASS same-world second tab disables m5-travel",
+      "PASS same-world second tab disables m5-accept-contract",
+      "PASS same-world second tab disables m5-start-combat",
+      "PASS same-world second tab disables m5-teach",
+      "PASS same-world second tab disables m5-sandbox-apply",
+      "PASS same-world second tab keeps export-from-store available for read-only browsing",
+      "PASS same-world second tab keeps history browsing available",
+      "PASS same-world second tab reads the stored world revision",
+      "PASS same-world second tab refuses import with the explicit read-only reason",
+      "PASS same-world second tab writes and import leave its revision unchanged",
+      "PASS same-world second tab remains read-only after refused writes",
+      "PASS first tab remains the lock owner while the same-world second tab is open",
+      "PASS first tab advance control remains enabled while the second tab is read-only",
+      "PASS first tab can still advance while the same-world second tab is read-only",
+      "PASS first tab remains owned after advancing with the second tab open",
+      "PASS second tab stays read-only after the first tab advances",
+      "PASS advance reaches 第 6 月",
+      "PASS pure-UI succession sandbox uses lifespanScaleBp 2500",
+      "PASS pure-UI successor ranking lists the living taught disciple as primary successor with a tier label",
+      "PASS pure-ui-successor-ranking desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pure-ui-successor-ranking mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance chunk 1 did not fail",
+      "PASS advance chunk 1 paused on controlled character death",
+      "PASS pure-UI advance pauses on controlled character death",
+      "PASS pure-UI controlled death transfers control to the living taught disciple without staged import or create_birth",
+      "PASS pure-UI character panel switches to the disciple heir",
+      "PASS pure-UI natural world remains writable after succession",
+      "PASS pure-UI event feed records controlled_character_changed to the disciple heir",
+      "PASS pure-UI successor ranking reflects the new controlled character after succession",
+      "PASS pure-ui-death-succession desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pure-ui-death-succession mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS pure-UI heir can act after succession (train enabled)",
+      "PASS pure-UI heir performs a training action after succession",
+      "PASS no browser page or console errors across desktop/mobile flow"
+    ]
+  },
+  "screenshots": [
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-01-fresh-world-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-01-fresh-world-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-08-fresh-contract-offer-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-08-fresh-contract-offer-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-09-contract-accepted-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-09-contract-accepted-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-02-training-mobile-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-02-training-mobile-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-03-mobile-save-reopen-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-03-mobile-save-reopen-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-04-travel-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-04-travel-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-05-avoid-conflict-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-05-avoid-conflict-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-06-combat-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-06-combat-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-07-teaching-relationships-clan-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-07-teaching-relationships-clan-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-10-history-browse-filter-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-10-history-browse-filter-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-11-history-biography-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-11-history-biography-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-12-sandbox-settings-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-12-sandbox-settings-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-13-death-succession-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-13-death-succession-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-14-save-reload-reopen-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-14-save-reload-reopen-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-15-export-import-reopen-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-15-export-import-reopen-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-16-mobile-verification-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-16-mobile-verification-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-18-pure-ui-successor-ranking-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-18-pure-ui-successor-ranking-mobile-390x844.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-19-pure-ui-death-succession-desktop.png",
+    "artifacts/m5-playtest-2026-12-18/world_be595bbdd948-19-pure-ui-death-succession-mobile-390x844.png"
+  ],
+  "observed": {
+    "environment": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "arch": "arm64",
+      "chromePath": "/Users/panyeung/.hermes/tools/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "headless": true
+    },
+    "initialRevision": 0,
+    "initialMonth": "第 0 月",
+    "actorName": "第1席位持有者",
+    "startingProfession": {
+      "professionId": "shinobi-m5:profession-4",
+      "label": "学者"
+    },
+    "contract": {
+      "contractId": "contract_f733e09f90f1",
+      "source": "fresh-world-genesis-offer",
+      "stagedImport": false,
+      "stagedIssuerRewrite": false,
+      "acceptedMonth": 0,
+      "acceptedRevision": 1
+    },
+    "afterTraining": {
+      "month": 1,
+      "revision": 3
+    },
+    "avoidConflictControl": "m5-avoid-character_122a0c7d097a",
+    "teaching": {
+      "learnerId": "character_598e37c5b4e2",
+      "learnerName": "马遥",
+      "skillId": "taijutsu",
+      "status": "成功：已开始教学：第1席位持有者 教授 马遥（体术）。"
+    },
+    "afterTeaching": {
+      "month": 5,
+      "revision": 11
+    },
+    "naturalExportBytes": 1080283,
+    "lifespanScaleBp": 2500,
+    "death": {
+      "oldControlledName": "第1席位持有者",
+      "newControlledName": "凌风（eff078）",
+      "deathMonth": 6,
+      "revision": 14,
+      "chunksOfTwelve": 1,
+      "statusText": "提示：已暂停（受控角色死亡）：已完成 1/12 个月。",
+      "pauseReason": "CONTROLLED_CHARACTER_DIED",
+      "clanLeadershipEventObserved": true,
+      "leadershipHistory": "第 6 月 · 第一忍者集团：第1席位持有者 → 凌风（eff078）（继任）",
+      "savedRevision": 14
+    },
+    "exportedBytes": 1225583,
+    "sameWorldSecondTab": {
+      "lockState": "locked",
+      "lockText": "只读：另一个标签页正在使用当前世界。",
+      "readOnlyReason": "另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
+      "refusalStatus": "提示：另一个标签页正在使用当前世界，因此此标签页为只读：写入、推进、保存、导入和玩家命令均已禁用。",
+      "secondTabRevisionBefore": 14,
+      "secondTabRevisionAfter": 14,
+      "ownerRevisionBefore": 14,
+      "ownerRevisionAfter": 15
+    },
+    "pureUiSuccession": {
+      "seed": "m5-campaign-1",
+      "oldControlledName": "第1席位持有者",
+      "newControlledName": "马遥",
+      "taughtLearnerId": "character_598e37c5b4e2",
+      "taughtLearnerName": "马遥",
+      "rankingBefore": "继承顺位：1. 马遥（弟子，首选继承人）",
+      "rankingAfter": "暂无合格继承人：在世后代、血亲、社会子女与已完成教学的弟子中无人可继承。",
+      "deathMonth": 16,
+      "pauseReason": "CONTROLLED_CHARACTER_DIED",
+      "chunksOfTwelve": 1,
+      "stagedImportUsed": false,
+      "createBirthUsed": false,
+      "heirAction": "train:taijutsu"
+    },
+    "pageErrors": 0,
+    "finishedAt": "2026-12-18T17:08:33.489Z"
+  },
+  "staging": {
+    "note": "The fresh M5 world is created from the normal entry with seed m5-campaign-1. Steps 8-9 accept the NPC-issued genesis contract offered on that normally created fresh world through the normal contract panel, with no imported archive, no create_contract staging and no issuer rewriting. The M5 UI exposes neither create_contract nor create_birth controls. Before the shortened-lifespan death/succession step, a staged portable archive derived from the same naturally played world adds one child heir via the real create_birth command; the archive is imported through the normal M5 import file control into a fresh browser storage partition. All other actions (training, travel, avoid conflict, combat, teaching including choosing 马遥 from the normal candidate list, sandbox setting, saving, reloading, exporting/importing, history browsing and biographies) use the normal UI. Steps 18-19 then kill the controlled character on the untouched natural world through the pure UI with the taught disciple alive, proving disciple succession without staged import or create_birth. In the fresh storage partition, the UI is entered with a disposable seed before importing the exported archive because the M5 import control only mounts inside the M5 view.",
+    "staged": {
+      "worldId": "world_be595bbdd948",
+      "actorId": "character_3686696e884b",
+      "heirId": "character_0e60eceff078",
+      "revision": 12,
+      "monthIndex": 5,
+      "birthCommandId": "m5-smoke-stage-birth-11",
+      "exportedNaturalBytes": 1080283,
+      "stagedBytes": 1085499
+    },
+    "sandbox": {
+      "setting": "sandbox.lifespanScaleBp",
+      "standardValue": 10000,
+      "shortenedValue": 2500,
+      "approvedShortScenarioConstant": "M5_SHORT_SCENARIO_LIFESPAN_SCALE_BP",
+      "changedViaNormalCommand": "set_sandbox_settings"
+    }
+  },
+  "unverified": [
+    "Step 13 create_birth child-heir inheritance still relies on a staged create_birth command on a portable archive derived from the natural world and imported through the normal UI import control; the M5 UI has no create_birth control. Contract acceptance (steps 8-9) uses the normal fresh-world NPC genesis offer without staging, and pure-UI disciple succession is covered separately in steps 18-19 without staging.",
+    "The shortened lifespan scenario uses sandbox lifespanScaleBp=2500 via set_sandbox_settings (standard 10000 rules untouched); standard-lifespan aging/death is not exercised in this browser smoke.",
+    "A fresh storage partition has no M5 view until a world exists, so the export/import fresh-partition check first enters M5 with a disposable seed and then imports the exported archive; reference snapshots exclude the stored-world list.",
+    "Three-generation standard-lifespan campaign and multi-seed history comparison are outside this browser smoke (covered by M5-22 sibling/acceptance cards if present).",
+    "Non-Chromium browsers, physical touch devices, screen readers, and cached-offline behavior are not exercised by this smoke."
+  ]
+}
+M5_SMOKE_SUMMARY_JSON_END
+SMOKE_M5_EXIT:0

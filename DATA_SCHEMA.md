@@ -472,3 +472,21 @@ Each clan in `politics.clans` carries `leaderCharacterId: string|null` (`m5ClanS
 M5 accepts M4→M5 and the chains M0→…→M5, M1→…→M5, M2→M3→M4→M5 (through frozen migration steps) and M3→M5. The immediate source is validated by its frozen validator with its old bounds (M3 schema 5 / engine `0.5.0` or M4 schema 6 / engine `0.6.0`; M0/M1/M2 chains pass through the frozen M1→M2→M3→M4 chain). Source head, checkpoints, event bytes and identity are preserved byte-identically; no source event is rewritten or truncated. Migration appends exactly one v5 `world_upgraded` marker (sequence = source head + 1, month = source current month, class `migration`, null execution ID, participants/causalRefs empty). `sourceHistoryDigest` is lowercase SHA-256 over canonical JSON `{archiveFloorSequence, legacyEventsUnavailable, events}` for the validated available source range only; `migrationId` is lowercase SHA-256 over canonical JSON `[sourceWorldId, sourceArchiveFloorSequence, sourceLegacyEventsUnavailable, sourceHistoryDigest, targetContentHash]` (same formula as M4). Target origin is `'new'` for fresh creation (private M4 bootstrap) or `migrated:<migrationId>`; target worldId/controllerId follow the M5 identity formula with the M5 content manifest hash. Identical source snapshots are idempotent; a changed source snapshot conflicts without writing.
 
 State mapping to schema 7: `sandbox` defaults to `{settingsVersion:1, lifespanScaleBp:10000}`; all characters map with `bloodlineId: null`, `professionId: null`; no M5 content clans/characters are injected (migrated worlds keep only the source's 2 M3 clans with their initialized leaders); `healthByCharacterId` is preserved from M4 or initialized from M3 (living vitality/energy 1000, deceased 0, empty injuries/captivity/timestamps); counters, `currentMonthBudgetCounts` (13 classes), command execution IDs, combat encounter count and event counts are recomputed from complete validated history; the retained rolling event window keeps the last 1,850 events while the complete portable history preserves the full source range plus the v5 marker. Migration month uses `effectiveTotal = max(nominalCap, sourceMonthCount + migrationEventCount)`. Frozen M2/M3/M4 readers continue to reject schema 7 / v5 history and format-4 history. Migration overflow or any validation failure rejects atomically before writes with import/state error codes and no partial revision.
+
+## M6 schema 8
+
+M6 extends the validated M5 world shape with a strict `civics` slice while leaving the frozen M0–M5 validators, stores and migrations unchanged. This section is a short pointer; the full contract is in [M6 design](docs/M6_DESIGN.md) and [M6 test plan](docs/M6_TEST_PLAN.md).
+
+| Item | Frozen value |
+|---|---|
+| Engine version | `0.8.0` |
+| World schema version | `8` |
+| Event format version | `6` |
+| Content pack | `shinobi-m6@1.0.0` |
+| Durable header + nested portable history | `5` |
+| Portable outer envelope | `1` (8 MiB export refusal unchanged) |
+| M6 IndexedDB database | `shinobi-chronicles-m6`, version `1`, object store `m6Worlds` (keyPath `worldId`) |
+| Capacity | D32 unchanged: 512 total character records / 128 living |
+| Settlements | 6 frozen S1–S6 plus at most 4 founded villages = at most 10; at most 2 settlements per province |
+
+`civics` adds the deterministic civilization layer in one strict state field: `nations`, `villages`, `institutions`, `knowledge` (12 entries), `research`, `wars`, `truces`, `casualtiesTotal`, serial counters and month cooldowns. `economy.settlements` becomes 6–10 entries with mutable `population` only through conserved village founding and war casualties; `politics.offices` becomes 6–10 (one authority office per settlement). Currency conservation stays at 144 and the new population invariant is `sum(settlements.population) + casualtiesTotal = 6000`. Migration directly accepts M5 (schema 7), with the M0–M5 chains routed through the frozen migration steps; M0–M5 readers reject M6.

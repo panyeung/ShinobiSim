@@ -28,3 +28,10 @@ All scoped acceptance criteria met; independent review passed; critical/high def
 
 ## Defect workflow
 Record reproduction, expected/actual, severity, seed/revision, owner and regression test. Every confirmed bug fix must add a fast-check property test for the violated invariant across generated inputs. Write and run that property before implementation to demonstrate the failure, then keep a focused counterexample regression when it adds useful coverage; an example-only regression is insufficient. Implement the fix in an isolated branch, rerun relevant and full regression suites, obtain independent review, and integrate a verified commit. Never suppress tests to obtain green status.
+
+## Artifacts policy
+
+`artifacts/<milestone>-playtest-<date>/` commits evidence only: PNG, JSON, MD, logs and sha256 manifests.
+Driver and scratch scripts (`.ts` / `.mts`, or anything under a `scratch/` directory) are never committed — `.gitignore` blocks them; reviewer QA drivers stay in a scratch directory or are deleted before the evidence commit.
+`artifacts/**` does not participate in eslint (`eslint.config.js` ignores); lint covers source, tests and tools only.
+Exception: reproduction scripts referenced by approved M3/M5 docs stay tracked untouched — `artifacts/m3/map/measure-bundle.mjs`, and the five `.mts` files under `artifacts/m5-playtest-2026-12-15/`, `artifacts/m5-playtest-2026-12-16/` and `artifacts/m5-manual-playtest-2026-12-16/`.

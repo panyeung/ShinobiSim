@@ -52,6 +52,11 @@ const NOT_WORKERS = ban(['**/workers', '**/workers/**'], m('v2/layer', 'src/simu
 const NOT_PERSISTENCE = ban(['**/persistence', '**/persistence/**'], m('v2/layer', 'src/simulation must not import src/persistence (engine first, storage second).'));
 const NOT_TOOLS = ban(['**/tools/**', '**/tests/**'], m('v2/layer', 'src must not import tools or tests.'));
 const NOT_RNG_INTERNALS = ban(['**/rng'], m('v2/no-seed-bypass', 'RNG primitives (splitmix64Next, fnv1a64, seedTextToUint64) are private to src/simulation/core/rng.ts; use RngStreams.'), { importNames: ['splitmix64Next', 'fnv1a64', 'seedTextToUint64'] });
+// M6 design §8 layer 1: civics rules stay engine-agnostic (types live in civics; m6Types imports civics).
+const NOT_CIVICS_CORE = ban(
+  ['**/core/m*Engine*', '**/core/m6*'],
+  m('v2/layer', 'src/simulation/civics must stay engine-agnostic: no core m*Engine* or m6* imports (state and content are injected).'),
+);
 const ARCHIVE_MODULES = [
   '**/persistence/archive', '**/persistence/m4Archive', '**/persistence/m5Archive', '**/persistence/m3Source',
   '**/persistence/m3Migration', '**/persistence/m4Migration', '**/persistence/m5Migration',
@@ -71,8 +76,8 @@ const imports = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }
 const syntax = (...lists) => ({ 'no-restricted-syntax': ['error', ...lists.flat()] });
 
 export const CLOCK_OWNER_FILES = [
-  'src/persistence/{store,m3Store,m4Store,m5Store}.ts',
-  'src/app/{main,diagnosticApp,m4Playtest}.ts',
+  'src/persistence/{store,m3Store,m4Store,m5Store,m6Store}.ts',
+  'src/app/{main,diagnosticApp,m4Playtest,m6App}.ts',
 ];
 
 // NOTE: flat config REPLACES (does not merge) a rule's options when a later block sets the same rule,
@@ -88,6 +93,9 @@ export const v2Rules = [
   // the RNG module itself: the only place the primitives may live
   { files: ['src/simulation/core/rng.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  // civics pure rules: same simulation bans plus the M6 engine/m6-core import boundary (M6 design §8)
+  { files: ['src/simulation/civics/**/*.{ts,mts}'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_CIVICS_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/workers/**/*.{ts,mts}'],

@@ -1,0 +1,146 @@
+{
+  "id": "M6-PERF-01",
+  "seeds": [
+    "m6-campaign-1"
+  ],
+  "months": 4,
+  "warmupMonths": 0,
+  "fixture": {
+    "engineVersion": "0.8.0",
+    "schemaVersion": 8,
+    "eventFormatVersion": 6,
+    "contentPack": "shinobi-m6@1.0.0",
+    "frozenSettlements": 6,
+    "initialNations": 2,
+    "knowledgeEntries": 12,
+    "initialKnownKnowledge": 4,
+    "initialCurrency": 144,
+    "initialPopulation": 6000,
+    "blueprints": 6
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m6-campaign-1",
+        "runtimeMs": 148.284167,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 88,
+        "settlements": 6,
+        "nations": 2,
+        "knowledgeEntries": 12,
+        "knownKnowledgeEntries": 4
+      }
+    ],
+    "runtimeMs": {
+      "count": 1,
+      "min": 148.284167,
+      "p50": 148.284167,
+      "p95": 148.284167,
+      "p99": 148.284167,
+      "max": 148.284167
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m6-campaign-1",
+      "monthsRequested": 4,
+      "monthsMeasured": 4,
+      "warmupMonths": 0,
+      "monthsCompleted": 4,
+      "rejection": null,
+      "tickDurationsMs": [
+        215.789291,
+        340.200416,
+        496.99800000000005,
+        702.0496249999999
+      ],
+      "tickLatencyMs": {
+        "count": 4,
+        "min": 215.789291,
+        "p50": 340.200416,
+        "p95": 702.0496249999999,
+        "p99": 702.0496249999999,
+        "max": 702.0496249999999
+      },
+      "finalStateHash": "sha256:15959a52179c7c694125727e0d4b1034b7e9b7da24c1983c51d51d83661adcc1",
+      "livingAtEnd": 72,
+      "settlementsAtEnd": 7,
+      "nationsAtEnd": 2,
+      "institutionsAtEnd": 4,
+      "villagesAtEnd": 1,
+      "trucesAtEnd": 0,
+      "casualtiesTotal": 0,
+      "storage": {
+        "stateJsonBytes": 583118,
+        "eventsJsonBytes": 337769,
+        "portableArchiveBytes": null,
+        "portableArchiveOutcome": "unavailable_m6_archive_not_in_branch",
+        "archiveEventCount": 752,
+        "rollingWindowEventCount": 752,
+        "ledgerEntryCount": 61
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 2685.187292
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 4,
+    "min": 215.789291,
+    "p50": 340.200416,
+    "p95": 702.0496249999999,
+    "p99": 702.0496249999999,
+    "max": 702.0496249999999
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 29195776,
+      "heapTotalBytes": 62406656,
+      "rssBytes": 141410304,
+      "externalBytes": 4040509,
+      "arrayBuffersBytes": 1194675
+    },
+    "peak": {
+      "heapUsedBytes": 79118776,
+      "rssBytes": 223952896
+    },
+    "after": {
+      "heapUsedBytes": 88557648,
+      "heapTotalBytes": 136167424,
+      "rssBytes": 229883904,
+      "externalBytes": 4465686,
+      "arrayBuffersBytes": 1785931
+    }
+  },
+  "runtime": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 1340964864
+  },
+  "archiveValidationMethod": "strict M6 world-state/history schema (createM6WorldStateSchema) + m6ArchiveEventSchema per retained event + currency total; C9 m6Archive portable validation is not present in this branch",
+  "comparison": {
+    "m5P50Ms": 1061.6568750000006,
+    "m6P50Ms": 340.200416,
+    "ratio": 0.3204429076955771,
+    "verdict": "passed",
+    "thresholdPassRatio": 1.5,
+    "thresholdFailRatio": 2
+  },
+  "comparisonProvisional": false,
+  "comparisonNote": null,
+  "invariantFailures": [],
+  "command": "npm run baseline:m6 -- --seeds m6-campaign-1 --months 4 --warmup-months 0 --m5-baseline artifacts/m6-scenarios/baseline/m5-performance-baseline.json --output /Users/panyeung/.hermes/profiles/coder/cache/scratch/c15fix/profile-run-after2.json",
+  "m5BaselineSource": "/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a1ab99f4/artifacts/m6-scenarios/baseline/m5-performance-baseline.json",
+  "wallRuntimeMs": 4127,
+  "measuredHead": "2726814de9aa4c0ada22a8dcc202247c248538af",
+  "measuredWorktreeClean": true,
+  "timestamp": "2026-12-18T18:43:03.699Z"
+}

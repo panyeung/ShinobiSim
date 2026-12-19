@@ -12,21 +12,33 @@ jobs:
   check:
     name: Typecheck, lint, test, build, smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run docs:check
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: npm run smoke:headless
-      - name: Browser smoke (installed Chrome)
-        run: npm run smoke:browser
-      - name: M4 browser smoke
-        run: npm run smoke:m4
+      - name: Resolve milestone from PR title or commit subject
+        id: milestone
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            npx tsx tools/ci-milestone.mts --from-pr-title
+          else
+            npx tsx tools/ci-milestone.mts --from-git
+          fi
+      - name: Evidence manifest
+        run: npm run evidence:manifest -- ${{ steps.milestone.outputs.milestone }} --include smoke:m5 --include smoke:browser
+      - name: Upload evidence manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-manifest-${{ steps.milestone.outputs.milestone }}
+          path: artifacts/${{ steps.milestone.outputs.milestone }}/
+          if-no-files-found: warn

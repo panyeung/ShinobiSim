@@ -33,6 +33,8 @@ const nodeGlobals = {
 export default tseslint.config(
   {
     ignores: [
+      // artifacts/ is evidence only; lint covers src, tests and tools only.
+      'artifacts/**',
       'dist/**',
       'coverage/**',
       'node_modules/**',

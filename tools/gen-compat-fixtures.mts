@@ -13,6 +13,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import {
+  createM6PortableArchive,
+  parseM6PortableArchive,
+  serializeM6PortableArchive,
+} from '../src/persistence/m6Archive';
+import { migrateM5WorldToM6 } from '../src/persistence/m6Migration';
+import {
   createM3PortableArchive,
   parseM3PortableArchive,
   serializeM3PortableArchive,
@@ -41,16 +47,22 @@ import { normalizeM2Source } from '../src/persistence/m3Source';
 import { advanceM3Month, executeCommand, type M3ArchiveBudgetContext } from '../src/simulation/core/engine';
 import { advanceM4Month, type M4ArchiveBudgetContext } from '../src/simulation/core/m4Engine';
 import { advanceM5Month } from '../src/simulation/core/m5Engine';
+import { advanceM6Month } from '../src/simulation/core/m6Engine';
 import { hashCanonical } from '../src/simulation/core/hash';
 import { deriveStableId } from '../src/simulation/core/ids';
 import { createM5ContentRegistry } from '../src/simulation/core/m5Content';
+import { createM6ContentRegistry } from '../src/simulation/core/m6Content';
 import { hashM5WorldState, M5_OFFICE_PROVINCE_BY_ID } from '../src/simulation/core/m5State';
+import { hashM6WorldState } from '../src/simulation/core/m6State';
+import { createM6World } from '../src/simulation/core/m6WorldCreation';
 import type { M5ArchiveEvent } from '../src/simulation/core/m5Types';
+import type { M6ArchiveEvent } from '../src/simulation/core/m6Types';
 import { createM4Registry, m4Content } from '../src/simulation/core/m4Content';
 import { createM1Registry, createM3MapRegistry } from '../src/simulation/core/registry';
 import { createM3World, createWorld } from '../src/simulation/core/state';
 import { createM5World } from '../src/simulation/core/m5WorldCreation';
 import { M5RunArchiveTracker } from './m5-harness';
+import { m6NextArchive } from './m6-harness';
 
 const EXPORTED_AT_EPOCH_MS = 1_700_000_000_000;
 const MONTHS = 3;
@@ -58,10 +70,14 @@ const M2_SEED = 'compat-m2-1';
 const M3_SEED = 'compat-m3-1';
 const M4_SEED = 'compat-m4-1';
 const M5_SEED = 'compat-m5-1';
+const M6_SEED = 'compat-m6-1';
+const M6_MONTHS = 36;
 const FIXTURES_DIR = path.join(process.cwd(), 'tests', 'fixtures');
 
 const M5_REGISTRY = createM5ContentRegistry();
 const M5_OPTIONS = { officeProvinceById: M5_OFFICE_PROVINCE_BY_ID };
+const M6_REGISTRY = createM6ContentRegistry();
+const M6_OPTIONS = { officeProvinceById: M5_OFFICE_PROVINCE_BY_ID };
 
 function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -205,15 +221,56 @@ function buildM5FixtureText(): { readonly text: string; readonly stateHash: stri
   };
 }
 
+function buildM6FixtureText(): {
+  readonly text: string;
+  readonly stateHash: string;
+  readonly checksum: string;
+  readonly eventCount: number;
+  readonly institutionCount: number;
+  readonly knowledgeChangeCount: number;
+} {
+  let state = createM6World({ seed: M6_SEED, registry: M6_REGISTRY });
+  // Keep the complete history from the archive floor: the rolling state window
+  // drops old events, but the portable writer pins the v6 upgrade marker and
+  // needs the full event list.
+  const history: M6ArchiveEvent[] = [...(state.events as M6ArchiveEvent[])];
+  for (let month = 0; month < M6_MONTHS; month += 1) {
+    const outcome = advanceM6Month({
+      state,
+      archive: m6NextArchive(state),
+      interruptionPolicy: 'none',
+    });
+    if (outcome.result.status !== 'applied') throw new Error(`M6 month did not apply: ${outcome.result.status}`);
+    history.push(...(outcome.result.events as M6ArchiveEvent[]));
+    state = outcome.state;
+  }
+  const archive = createM6PortableArchive(state, EXPORTED_AT_EPOCH_MS, history, M6_OPTIONS);
+  const knowledgeChangeCount = history.filter((event) =>
+    event.type === 'knowledge_invented'
+    || event.type === 'knowledge_lost'
+    || event.type === 'knowledge_transmitted').length;
+  return {
+    text: serializeM6PortableArchive(archive),
+    stateHash: hashM6WorldState(state),
+    checksum: archive.checksum,
+    eventCount: history.length,
+    institutionCount: state.civics.institutions.length,
+    knowledgeChangeCount,
+  };
+}
+
 function chainPin(migration: ReturnType<typeof migrateM4WorldToM5>): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
+  const m6 = migrateM5WorldToM6(migration.state, migration.history.events, { registry: M6_REGISTRY });
   return {
     hashM5WorldState: hashM5WorldState(migration.state),
     migrationId: migration.migrationId,
     eventCount: migration.history.events.length,
+    hashM6WorldState: hashM6WorldState(m6.state),
   };
 }
 
@@ -222,6 +279,7 @@ function m0ChainPin(m0Text: string): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
   const raw: unknown = JSON.parse(m0Text);
   validateM0Archive(raw);
@@ -237,6 +295,7 @@ function m1ChainPin(m1Text: string): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
   const raw = JSON.parse(m1Text) as {
     engineVersion: string;
@@ -281,6 +340,7 @@ function m2ChainPin(): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
   const registry = createM1Registry();
   let state = createWorld({ seed: M2_SEED, registry });
@@ -307,6 +367,7 @@ function m3FixtureChainPin(m3Text: string): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
   const registry = createM3MapRegistry();
   const contents = parseM3PortableArchive(m3Text, registry);
@@ -317,6 +378,7 @@ function m4FixtureChainPin(m4Text: string): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
   readonly eventCount: number;
+  readonly hashM6WorldState: string;
 } {
   const contents = parseM4PortableArchive(m4Text, { officeProvinceById: frozenM4OfficeProvinces() });
   return chainPin(migrateM4WorldToM5(contents.state, contents.objectiveEvents, { registry: M5_REGISTRY }));
@@ -337,6 +399,13 @@ function main(): void {
   const parsedM5 = parseM5PortableArchive(m5Text, M5_OPTIONS);
   if (hashM5WorldState(parsedM5.state) !== m5Fixture.stateHash) {
     throw new Error('M5 fixture roundtrip changed its state hash');
+  }
+  const m5ToM6 = migrateM5WorldToM6(parsedM5.state, parsedM5.objectiveEvents, { registry: M6_REGISTRY });
+  const m6Fixture = buildM6FixtureText();
+  const m6Text = `${m6Fixture.text}\n`;
+  const parsedM6 = parseM6PortableArchive(m6Text, M6_OPTIONS);
+  if (hashM6WorldState(parsedM6.state) !== m6Fixture.stateHash) {
+    throw new Error('M6 fixture roundtrip changed its state hash');
   }
 
   const expected = {
@@ -370,6 +439,18 @@ function main(): void {
         hashM5WorldState: m5Fixture.stateHash,
         checksum: m5Fixture.checksum,
         eventCount: m5Fixture.eventCount,
+        hashM6WorldState: hashM6WorldState(m5ToM6.state),
+      },
+      'm6-portable-archive.json': {
+        seed: M6_SEED,
+        monthsAdvanced: M6_MONTHS,
+        exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
+        sha256: sha256(m6Text),
+        hashM6WorldState: m6Fixture.stateHash,
+        checksum: m6Fixture.checksum,
+        eventCount: m6Fixture.eventCount,
+        institutionCount: m6Fixture.institutionCount,
+        knowledgeChangeCount: m6Fixture.knowledgeChangeCount,
       },
     },
   };
@@ -378,12 +459,14 @@ function main(): void {
   writeFileSync(path.join(FIXTURES_DIR, 'm3-portable-archive.json'), m3Text);
   writeFileSync(path.join(FIXTURES_DIR, 'm4-portable-archive.json'), m4Text);
   writeFileSync(path.join(FIXTURES_DIR, 'm5-portable-archive.json'), m5Text);
+  writeFileSync(path.join(FIXTURES_DIR, 'm6-portable-archive.json'), m6Text);
   writeFileSync(path.join(FIXTURES_DIR, 'compat-expected.json'), expectedText);
 
   process.stdout.write('compat fixtures written:\n');
   process.stdout.write(`  m3-portable-archive.json sha256=${sha256(m3Text)}\n`);
   process.stdout.write(`  m4-portable-archive.json sha256=${sha256(m4Text)}\n`);
   process.stdout.write(`  m5-portable-archive.json sha256=${sha256(m5Text)} hash=${m5Fixture.stateHash}\n`);
+  process.stdout.write(`  m6-portable-archive.json sha256=${sha256(m6Text)} hash=${m6Fixture.stateHash} months=${M6_MONTHS} institutions=${m6Fixture.institutionCount} knowledgeChanges=${m6Fixture.knowledgeChangeCount}\n`);
   process.stdout.write(`  compat-expected.json sha256=${sha256(expectedText)}\n`);
 }
 
