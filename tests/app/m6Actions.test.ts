@@ -16,7 +16,10 @@ import {
 import type { M6WorldState } from '../../src/simulation/core/m6Types';
 import { createM6World } from '../../src/simulation/core/m6WorldCreation';
 import { M5_PROVINCE_IDS } from '../../src/simulation/core/m5Types';
-import type { M6EngineQueryResult } from '../../src/workers/m6Protocol';
+import type {
+  M6EngineQueryResult,
+  M6NonAdvanceCommand,
+} from '../../src/workers/m6Protocol';
 import { M6EngineService } from '../../src/workers/m6EngineService';
 import {
   m6ActiveAcademies,
@@ -574,6 +577,65 @@ describe('M6 civilization actions (travel, training, save/export/import)', () =>
     expect(reason.textContent).toBe(localizeM6Text('m6.reason.alreadyAtDestination'));
     expect(/[\u3400-\u9fff]/.test(reason.textContent)).toBe(true);
     expect(byIdAttribute(root, travel.getAttribute('aria-describedby') ?? '')).toBe(reason);
+  });
+
+  it('keeps every province option but disables P7 with a zh-CN no-template reason and enables P2', async () => {
+    const state = cloneWorld('m6-actions-p7-destination');
+    const actor = controlledActor(state);
+    actor.locationId = 'shinobi-m1:location-hidden-leaf';
+    actor.activeActivityId = null;
+    const { root } = await mountWorld(staticClient(state), state);
+    const destination = byTestId(root, 'm6-travel-destination');
+    expect(destination.options.map((option) => option.value)).toEqual([...M5_PROVINCE_IDS]);
+
+    destination.value = 'shinobi-m3:province-p7';
+    destination.dispatch('change');
+    const travel = byTestId(root, 'm6-travel');
+    expect(travel.disabled).toBe(true);
+    const reason = byTestId(root, 'm6-travel-reason');
+    expect(reason.textContent).toBe(localizeM6Text('m6.reason.noTravelGoalTemplate'));
+    expect(/[\u3400-\u9fff]/.test(reason.textContent)).toBe(true);
+    expect(byIdAttribute(root, travel.getAttribute('aria-describedby') ?? '')).toBe(reason);
+
+    destination.value = 'shinobi-m1:location-river-crossing';
+    destination.dispatch('change');
+    expect(byTestId(root, 'm6-travel').disabled).toBe(false);
+    expect(byTestId(root, 'm6-travel-reason').textContent).toBe('');
+  });
+
+  it('does not submit travel for a disabled destination and submits the enabled P2 command', async () => {
+    const state = cloneWorld('m6-actions-p7-submit');
+    const actor = controlledActor(state);
+    actor.locationId = 'shinobi-m1:location-hidden-leaf';
+    actor.activeActivityId = null;
+    const commands: M6NonAdvanceCommand[] = [];
+    const base = staticClient(state);
+    const client: M6ClientPort = {
+      ...base,
+      command: async (command) => {
+        commands.push(command);
+        return await base.command(command);
+      },
+    };
+    const { root } = await mountWorld(client, state);
+    const destination = byTestId(root, 'm6-travel-destination');
+
+    destination.value = 'shinobi-m3:province-p7';
+    destination.dispatch('change');
+    expect(byTestId(root, 'm6-travel').disabled).toBe(true);
+    click(byTestId(root, 'm6-travel'));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(commands).toHaveLength(0);
+
+    destination.value = 'shinobi-m1:location-river-crossing';
+    destination.dispatch('change');
+    expect(byTestId(root, 'm6-travel').disabled).toBe(false);
+    click(byTestId(root, 'm6-travel'));
+    await waitFor(() => commands.length === 1, 'enabled travel command submitted');
+    expect(commands[0]).toMatchObject({
+      kind: 'start_free_travel',
+      payload: { destinationProvinceId: 'shinobi-m1:location-river-crossing' },
+    });
   });
 
   it('disables travel and training with a zh-CN actor-busy reason when the controlled actor has an activity', async () => {
