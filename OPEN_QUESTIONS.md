@@ -42,7 +42,7 @@ OpenCode2 implements. These approvals do not amend the 31 binding decisions:
 | World scale | MVP and full-world counts are targets, not measured capacity | M3–M5 |
 | Performance | 200 ms monthly tick target superseded by DECISIONS.md D33 (M5 measured baseline: 72-NPC tick p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms; 128-living high-load p50 1279.39 ms; generation p50 58.27 ms); D33 is retained for M6, whose gate is same-machine same-day civics-active month-tick p50 ≤ 1.5 × M5 baseline (> 2.0 × fails; between is a disclosed deviation requiring reviewer check; see [M6 design](docs/M6_DESIGN.md) §11); 30 s prehistory target unbenchmarked | M6 gate |
 | Historical fast mode | Approximation policy and replay compatibility need validation | M5–M8 |
-| Supernatural | Exact immortality/transcendence limits and creature playability open | M7 |
+| Supernatural | Resolved by the M7 design (architect 2026-12-18): immortality and indefinite transcendence are out of M7 scope (see ROADMAP deferred scope); transcendence is a bounded awakened tier (three paths, at most six lifetime records, aging decay); creatures are AI-only autonomous actors and not playable characters; supernatural medicine beyond M4 health stays deferred | Resolved in the M7 design ([M7 design](docs/M7_DESIGN.md)) |
 | Archives | M2 proposes a durable objective-event archive and direct M0/M1 migrations; retention and timeline branches remain later-stage questions | M2–M8 |
 | Mods | DSL operations, schema and total-conversion boundaries open | M0–M9 |
 | Cloud | Provider, privacy, sync conflicts and cost not selected | Optional later |
