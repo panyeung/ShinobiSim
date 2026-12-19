@@ -664,6 +664,33 @@ describe('M7-C5 creature rule properties', () => {
     }), { seed: 20261219, numRuns: 40 });
   });
 
+  it('keeps memory ids unique across repeated same-month appends even after the cap evicts older entries', () => {
+    let sawAtLeastTen = false;
+    fc.assert(fc.property(
+      speciesRecordArb,
+      monthArb,
+      fc.integer({ min: 1, max: 20 }),
+      fc.constantFrom(...M7_CREATURE_MEMORY_KINDS),
+      (species, monthIndex, appends, kind) => {
+        const creatureId = m7CreatureId(species.speciesId);
+        let memory: readonly M7SupernaturalCreatureMemoryView[] = [];
+        for (let step = 1; step <= appends; step += 1) {
+          memory = appendCreatureMemory(creatureId, memory, {
+            monthIndex, kind, characterId: null, settlementId: null,
+          }, deriveStableId, CONFIG).memory;
+          const ids = memory.map((entry) => entry.memoryId);
+          expect(new Set(ids).size).toBe(ids.length);
+          expect(memory.length).toBeLessThanOrEqual(CONFIG.maxMemory);
+        }
+        if (appends >= 10) {
+          sawAtLeastTen = true;
+          expect(memory).toHaveLength(CONFIG.maxMemory);
+        }
+      },
+    ), { seed: 20261219, numRuns: 300 });
+    expect(sawAtLeastTen).toBe(true);
+  });
+
   it('appends memory with derived ids, sorts entries and drops only the oldest beyond the cap', () => {
     fc.assert(fc.property(
       memoryArb('shinobi-m7:creature-stone-ape', 50),
