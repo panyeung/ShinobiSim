@@ -105,3 +105,19 @@ npm run baseline:m6 -- --seeds m6-campaign-1 --months 2 --m5-baseline artifacts/
 npm run build && npx vite preview --port 4391 --strictPort --bypass-lock   # http://127.0.0.1:4391/ -> 200
 # 暂存失传夹具（reviewer 构造）：驱动脚本未入库，夹具见 artifacts/m6-playtest-2026-12-18/reviewer-browser/staged-knowledge-loss.json
 ```
+
+## 补测（2026-12-18，Lane 3 GUI 桌面窗口）
+
+> 本块由 reviewer 独立补测子卡 `t_5fd31956` 追加；上文（§1 第 14/19 行、§6 第 87 行等）关于「未使用 `computer_use`、真实 GUI 桌面窗口未覆盖」的记录**原文保留为历史**，不改写。
+
+- **被测 head**：`wt/t_669789e4` @ `2f394002a2c53e862225ca68c312a8b8883f1bea`（`git rev-parse HEAD` 核对一致）。
+- **执行时间**：2026-12-18 19:26:46–19:28:20 HST。
+- **方法**：先查 GUI 锁屏状态，再按结果走卡面分支。未进入分支 A（未构建、未起 preview、无 GUI 窗口可截图），按分支 B 落 capability blocker 证据。
+- **锁屏检查命令与原始输出**：`ioreg -n Root -d1 -a | grep -A3 CGSSessionScreenIsLocked` → `<key>CGSSessionScreenIsLocked</key>` / `<true/>` / `<key>CGSSessionScreenLockedTime</key>` / `<integer>1797656244</integer>`（锁屏在本次开工前已存在）。佐证：`pmset -g assertions` 中 `PreventUserIdleDisplaySleep 0`、`UserIsActive 1`（仅 HID 鼠标计数）。
+- **尝试动作与结果**：`open -a Safari` → exit 0 但无可见浏览器窗口；前台进程 = `Hermes Agent`；`computer_use(capture, mode=som)` → 1440×24 空白细条、0 元素；`computer_use(capture, app=screen, mode=vision)` → 1456×819 **仅壁纸**（金门大桥日落）、无应用窗口/菜单栏/Dock/登录控件；`computer_use(list_windows)` → 仅 2 个 Hermes Agent 窗口，**无 Safari/浏览器窗口**。
+- **引擎 / UA / 视口 / head**：桌面窗口路线**无法取得**（无任何可见应用窗口）；本卡不把既往 HeadlessChrome/CDP 视口模拟数据冒充为 GUI 桌面窗口证据。
+- **落盘证据 PNG**（非应用内容截图，而是锁屏环境证据）：`artifacts/m6-playtest-2026-12-18/gui-window-locked-2f39400-2026-12-18.png`，`1456×819` RGBA，sha256 `dd7cf43457b7b0d4b949d85b55d227b43ffba7ef360a4dbdd57dcaad3891a2b1`。放证据根目录而非 `reviewer-browser/`：`tests/tools/screenshotsManifest.test.ts:72-73` 硬锁该目录 manifest 为 23 条，本卡无权改 `tests/**`。`reviewer-browser/screenshots.sha256` 仍 23 行，生成器对拍 diff 无差异。
+- **vision_analyze 结论**：全屏抓图仅含壁纸照片，无应用窗口/标题栏/菜单栏/文本/Dock/密码框/登录控件；不是带应用内容的应用窗口，与壁纸-only 桌面或锁屏一致（缺少登录控件，单凭截图不足以单独证明锁屏，故以 `ioreg` 原始输出 + 驱动退化捕获共同判定）。
+- **子项状态 = 环境失败 capability blocker（未 MET）**。GUI 会话锁屏，`computer_use` 无法取得可见应用窗口；**不声称此子项 MET，也不自评 M6 整体通过**。
+- **证据说明文件**：[`artifacts/m6-playtest-2026-12-18/reviewer-browser/gui-window-supplement-2026-12-18.md`](../artifacts/m6-playtest-2026-12-18/reviewer-browser/gui-window-supplement-2026-12-18.md)（含全部原始命令输出、尝试动作、sha256、尺寸与复测条件）。
+- **复测条件**：Controller 解锁 GUI（确认 `ioreg ... CGSSessionScreenIsLocked` 返回 `<false/>`）后重跑一张同范围 reviewer 小卡；在 head `2f39400` 构建 + `vite preview`（必要时 `--bypass-lock`），`curl` 200，真实可见窗口进入 M6 文明页签，`computer_use` 桌面窗口截图 + `vision_analyze` 确认应用内容，再把 PNG/sha256/尺寸写回本报告并将子项标为 MET（补测）。新增 PNG 到 `reviewer-browser/` 时须由允许改 `tests/**` 的卡同步 `screenshotsManifest.test.ts` 的 23 条硬锁，否则 `npm run check` 变红。
