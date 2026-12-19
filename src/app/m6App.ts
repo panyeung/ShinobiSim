@@ -39,7 +39,9 @@ import type {
   M6NonAdvanceCommand,
 } from '../workers/m6Protocol';
 import { M5_PROVINCE_IDS } from '../simulation/core/m5Types';
+import { MAX_GOALS_PER_CHARACTER } from '../simulation/core/types';
 import { compareStableIds, deriveStableId } from '../simulation/core/ids';
+import { findRoute } from '../simulation/travel/pathfinding';
 import {
   localizeM6BlueprintName,
   localizeM6CharacterTemplateName,
@@ -149,6 +151,25 @@ function buildProvinceAdjacency(): Readonly<Record<string, readonly string[]>> {
 
 const PROVINCE_ADJACENCY = buildProvinceAdjacency();
 const PROVINCE_SET: ReadonlySet<string> = new Set(M5_PROVINCE_IDS);
+
+// Travel feasibility mirrors the frozen start_free_travel resolver: it is derived
+// from the pinned M1 content (locations, directed route edges, reach_location
+// goal templates) rather than a second hand-written destination list.
+const M1_TRAVEL_CONTENT = (() => {
+  const content = M6_CONTENT_REGISTRY.m1Content();
+  if (content === null) throw new Error(localizeM6Text('m6.error.generic'));
+  return content;
+})();
+const TRAVEL_LOCATION_SET: ReadonlySet<string> = new Set(
+  M1_TRAVEL_CONTENT.locations.map((location) => location.locationId),
+);
+const TRAVEL_GRAPH_NODE_SET: ReadonlySet<string> = new Set(
+  M1_TRAVEL_CONTENT.routeEdges.flatMap((edge) => [edge.fromLocationId, edge.toLocationId]),
+);
+const TRAVEL_TEMPLATE_DESTINATION_SET: ReadonlySet<string> = new Set(
+  M1_TRAVEL_CONTENT.goalTemplates.flatMap((template) =>
+    template.kind === 'reach_location' ? template.targetLocationIds : []),
+);
 
 export function m6AdjacentProvinces(provinceId: string): readonly string[] {
   return PROVINCE_ADJACENCY[provinceId] ?? [];
@@ -270,8 +291,24 @@ export function m6TravelAvailability(
   if (gate) return gate;
   const actor = actorOf(view!)!;
   if (actor.activeActivityId !== null) return blocked('m6.reason.actorBusy');
-  if (!PROVINCE_SET.has(destinationProvinceId)) return blocked('m6.reason.invalidDestination');
+  if (!TRAVEL_LOCATION_SET.has(destinationProvinceId)) return blocked('m6.reason.invalidDestination');
   if (destinationProvinceId === actor.locationId) return blocked('m6.reason.alreadyAtDestination');
+  if (!TRAVEL_GRAPH_NODE_SET.has(destinationProvinceId)) return blocked('m6.reason.locationNotAllowed');
+  const route = findRoute(M1_TRAVEL_CONTENT.routeEdges, actor.locationId, destinationProvinceId);
+  if (route.status === 'already_at_target') return blocked('m6.reason.alreadyAtDestination');
+  if (route.status === 'unreachable') return blocked('m6.reason.noRoute');
+  if (route.edgeIds.length === 0 || route.durationMonths <= 0) return blocked('m6.reason.noRoute');
+  const reusableGoal = view!.state.goals.some((goal) =>
+    goal.status === 'open'
+    && goal.kind === 'reach_location'
+    && goal.actorId === actor.characterId
+    && goal.targetId === destinationProvinceId);
+  if (!reusableGoal) {
+    if (actor.goalIds.length >= MAX_GOALS_PER_CHARACTER) return blocked('m6.reason.goalCapacity');
+    if (!TRAVEL_TEMPLATE_DESTINATION_SET.has(destinationProvinceId)) {
+      return blocked('m6.reason.noTravelGoalTemplate');
+    }
+  }
   return allowed();
 }
 

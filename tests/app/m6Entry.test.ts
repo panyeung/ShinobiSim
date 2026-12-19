@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { localizeM6Text } from '../../src/app/m6Localization';
+
 class FakeElement {
   readonly childNodes: Array<FakeElement | string> = [];
   readonly dataset: Record<string, string> = {};
@@ -86,7 +88,12 @@ describe('M6 civilization entry wiring', () => {
       migrateStored: vi.fn(async (sourceWorldId: string) => ({ worldId: `m5_migrated_${sourceWorldId}`, revision: 0 })),
       close: vi.fn(),
     };
-    const m6Mounts: Array<{ state: { worldId: string }; onBack: () => void; client: unknown }> = [];
+    const m6Mounts: Array<{
+      state: { worldId: string };
+      onBack: () => void;
+      client: unknown;
+      onWorldActivated?: (worldId: string) => void;
+    }> = [];
     const m5Mounts: Array<{ state: { worldId: string }; onBack: () => void }> = [];
 
     vi.doMock('../../src/app/styles.css', () => ({}));
@@ -134,14 +141,16 @@ describe('M6 civilization entry wiring', () => {
         client: unknown,
         state: { worldId: string },
         onBack: () => void,
+        onWorldActivated?: (worldId: string) => void,
       ) => {
-        m6Mounts.push({ state, onBack, client });
+        m6Mounts.push({ state, onBack, client, onWorldActivated });
         return () => undefined;
       },
     }));
 
     const root = makeElement('div');
     const storage = new Map<string, string>();
+    let failStorageWrites = false;
     vi.stubGlobal('document', {
       querySelector: () => root,
       createElement: (tag: string) => makeElement(tag),
@@ -149,7 +158,10 @@ describe('M6 civilization entry wiring', () => {
     vi.stubGlobal('window', {
       localStorage: {
         getItem: (key: string) => storage.get(key) ?? null,
-        setItem: (key: string, value: string) => storage.set(key, value),
+        setItem: (key: string, value: string) => {
+          if (failStorageWrites) throw new Error('storage full');
+          storage.set(key, value);
+        },
         removeItem: (key: string) => storage.delete(key),
       },
       addEventListener: vi.fn(),
@@ -172,10 +184,21 @@ describe('M6 civilization entry wiring', () => {
     expect(m6Mounts[0]!.client).toBe(m6Client);
     expect(storage.get('shinobi:m6-world')).toBe('m6_world_m6-campaign-1');
 
+    const onWorldActivated = m6Mounts[0]!.onWorldActivated;
+    expect(onWorldActivated).toBeTypeOf('function');
+    onWorldActivated!('m6_imported_world');
+    expect(storage.get('shinobi:m6-world')).toBe('m6_imported_world');
+    failStorageWrites = true;
+    expect(() => onWorldActivated!('m6_imported_unremembered'))
+      .toThrow(localizeM6Text('m6.entry.worldUnremembered'));
+    failStorageWrites = false;
+    expect(storage.get('shinobi:m6-world')).toBe('m6_imported_world');
+
     m6Mounts[0]!.onBack();
     await flushMicrotasks();
     expect(m6Client.close).toHaveBeenCalledTimes(1);
     expect(root.findById('m6-load')).not.toBeNull();
+    expect(root.findById('m6-world-id')!.value).toBe('m6_imported_unremembered');
 
     root.findById('m6-world-id')!.value = 'm6-saved-world';
     root.findById('m6-load')!.dispatch('click');

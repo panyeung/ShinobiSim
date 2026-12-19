@@ -1,0 +1,2127 @@
+{
+  "schemaVersion": "m7-scenario-report@1",
+  "id": "M7-T-22",
+  "scenario": "realm",
+  "evidenceKind": "staged",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m7-realm-1",
+      "m7-realm-2",
+      "m7-realm-3"
+    ],
+    "expectedSeeds": [
+      "m7-realm-1",
+      "m7-realm-2",
+      "m7-realm-3"
+    ],
+    "seedsFrozen": true,
+    "months": 24,
+    "expectedMonths": 24,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M7-AC-10",
+    "status": "passed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": true,
+        "detail": "3/3 seeds clean"
+      },
+      {
+        "id": "enter-realm-charges-materials-4-ledger",
+        "ok": true,
+        "detail": "2 enter_realm commands, all cost materials 4 with ledger -4 consumption entry"
+      },
+      {
+        "id": "three-passes-blessing-records-hidden-relic-once",
+        "ok": true,
+        "detail": "blessing events=1, trialPasses=3, recorded=1"
+      },
+      {
+        "id": "trapped-month-rejects-leave-then-exits-after-decay",
+        "ok": true,
+        "detail": "rejected=rejected/REALM_TRAPPED, stateUnchanged=true"
+      },
+      {
+        "id": "sealed-realm-rejects-enter",
+        "ok": true,
+        "detail": "sealedAttempt={\"status\":\"rejected\",\"code\":\"REALM_SEALED\"}"
+      },
+      {
+        "id": "twelve-month-timeout-forced-exit",
+        "ok": true,
+        "detail": "timeout exit: {\"monthIndex\":1,\"visit\":\"staged-timeout-visit\",\"monthsInsideAtEntry\":11,\"months\":[1]}"
+      },
+      {
+        "id": "three-failed-trials-ejected-exit",
+        "ok": true,
+        "detail": "ejected exit: {\"monthIndex\":6,\"visit\":\"visit-1\",\"outcomes\":[{\"outcome\":\"failed\",\"trialPasses\":0,\"fails\":1},{\"outcome\":\"passed\",\"trialPasses\":1,\"fails\":1},{\"outcome\":\"failed\",\"trialPasses\":1,\"fails\":2},{\"outcome\":\"passed\",\"trialPasses\":2,\"fails\":2},{\"outcome\":\"failed\",\"trialPasses\":2,\"fails\":3}],\"trappedMonths\":0}"
+      },
+      {
+        "id": "single-visitor-and-isolation",
+        "ok": true,
+        "detail": "18 visitor-present monthly observations; max visitors per realm = 1 and I-07 isolation audit passed"
+      },
+      {
+        "id": "exits-restore-visitor-to-gate-province",
+        "ok": true,
+        "detail": "4 exits, all restored to gate province"
+      },
+      {
+        "id": "realm-time-budget",
+        "ok": true,
+        "detail": "m7-realm-1:16/24, m7-realm-2:1/24, m7-realm-3:6/24"
+      }
+    ]
+  },
+  "selectionLog": {
+    "roles": [
+      "blessing-once",
+      "trapped-reject",
+      "timeout-and-ejected"
+    ],
+    "seedRoles": [
+      {
+        "seed": "m7-realm-1",
+        "role": "blessing-once"
+      },
+      {
+        "seed": "m7-realm-2",
+        "role": "trapped-reject"
+      },
+      {
+        "seed": "m7-realm-3",
+        "role": "timeout-and-ejected"
+      }
+    ],
+    "fixture": "ruin in a settlement province staged open/wardBroken with bound realm open; controlled actor staged at the gate or inside the realm as documented per episode"
+  },
+  "invariantProblems": [],
+  "seeds": [
+    {
+      "seed": "m7-realm-1",
+      "evidenceKind": "staged",
+      "role": "blessing-once",
+      "status": "completed",
+      "monthsUsed": 16,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-1",
+          "episode": "blessing-once",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open with wardBroken=true and bound realm realm_fba8f3bb76a8 open",
+            "controlled actor character_cec3cb173c01 (shinobi-m3:settlement-s1 account.spend holder) staged at the gate province; materials account raised +80 (checkpoint mirrored)",
+            "enter_realm issued by command; after a forced exit the episode re-enters by command when budget remains"
+          ],
+          "status": "completed",
+          "monthsCompleted": 16,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-realm-0",
+              "kind": "enter_realm",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            },
+            {
+              "label": "enter-realm-4",
+              "kind": "enter_realm",
+              "monthIndex": 4,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            }
+          ],
+          "enterCommands": [
+            {
+              "monthIndex": 0,
+              "status": "applied",
+              "settlementId": "shinobi-m3:settlement-s1",
+              "costMaterials": 4,
+              "ledgerCheck": {
+                "accountId": "account_cff39028771f",
+                "entries": [
+                  {
+                    "delta": -4
+                  }
+                ],
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "status": "applied",
+              "settlementId": "shinobi-m3:settlement-s1",
+              "costMaterials": 4,
+              "ledgerCheck": {
+                "accountId": "account_cff39028771f",
+                "entries": [
+                  {
+                    "delta": -4
+                  }
+                ],
+                "ok": true
+              }
+            }
+          ],
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 1,
+              "trialPasses": 0,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 0,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 2,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 3,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 3,
+              "trialPasses": 1,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 3
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "reason": "ejected"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            },
+            {
+              "monthIndex": 5,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 1,
+              "trialPasses": 1,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 0
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 6,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 7,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 3,
+              "trialPasses": 2,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 2,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 8,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 4,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "blessing",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 9,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 5,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 10,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 6,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 2,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "trapMonths": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 11,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 7,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 1,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 12,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 8,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 13,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 9,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 14,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 10,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 1,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "trapMonths": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 15,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 11,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 16,
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "reason": "timeout"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            }
+          ],
+          "exits": [
+            {
+              "monthIndex": 4,
+              "reason": "ejected",
+              "visitorCharacterId": "character_cec3cb173c01",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            },
+            {
+              "monthIndex": 16,
+              "reason": "timeout",
+              "visitorCharacterId": "character_cec3cb173c01",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            }
+          ],
+          "blessingEvents": [
+            {
+              "monthIndex": 8,
+              "eventId": "evt_000144",
+              "trialPasses": 3,
+              "artifactRecordedId": "evt_000145",
+              "artifactId": "artifact_87ad4306fd67",
+              "blueprintId": "shinobi-m7:artifact-ember-core",
+              "origin": "realm_blessing"
+            }
+          ],
+          "hiddenRelicRecordedCount": 1,
+          "trialOutcomes": {
+            "passed": 6,
+            "failed": 4,
+            "blessing": 1,
+            "trapped": 2
+          },
+          "isolationOk": true,
+          "maxVisitors": 1,
+          "maxEscalationBP": {
+            "total": 600,
+            "nonAwakened": 600
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535",
+      "episodeFinalStateHashes": [
+        "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+      ]
+    },
+    {
+      "seed": "m7-realm-2",
+      "evidenceKind": "staged",
+      "role": "trapped-reject",
+      "status": "completed",
+      "monthsUsed": 1,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-2",
+          "episode": "trapped-reject",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open/wardBroken and bound realm realm_fba8f3bb76a8 open",
+            "before staging, enter_realm is attempted against the fresh world's sealed realm realm_fba8f3bb76a8 (expect REALM_SEALED)",
+            "controlled actor character_be69c14d5519 staged as the realm visitor at location shinobi-m7:realm-location-ember-ward with trapMonths=1, monthsInside=0, enteredMonthIndex=0",
+            "leave_realm is attempted while trapped (expect REALM_TRAPPED); one advance month decrements trapMonths to 0 with no realm draw; leave_realm then succeeds"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-sealed-realm",
+              "kind": "enter_realm",
+              "monthIndex": 0,
+              "status": "rejected",
+              "code": "REALM_SEALED",
+              "message": "enter_realm rejected: REALM_SEALED",
+              "eventTypes": []
+            },
+            {
+              "label": "leave-trapped",
+              "kind": "leave_realm",
+              "monthIndex": 0,
+              "status": "rejected",
+              "code": "REALM_TRAPPED",
+              "message": "leave_realm rejected: REALM_TRAPPED",
+              "eventTypes": []
+            },
+            {
+              "label": "leave-after-decay",
+              "kind": "leave_realm",
+              "monthIndex": 1,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_exited"
+              ]
+            }
+          ],
+          "sealedAttempt": {
+            "status": "rejected",
+            "code": "REALM_SEALED"
+          },
+          "rejectedLeave": {
+            "status": "rejected",
+            "code": "REALM_TRAPPED",
+            "stateUnchanged": true
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "trapMonthsAfter": 0,
+              "monthsInsideAfter": 1,
+              "events": []
+            },
+            {
+              "monthIndex": 1,
+              "leaveApplied": true,
+              "exitReason": "player",
+              "actorLocationAfter": "shinobi-m1:location-hidden-leaf"
+            }
+          ],
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074",
+      "episodeFinalStateHashes": [
+        "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+      ]
+    },
+    {
+      "seed": "m7-realm-3",
+      "evidenceKind": "staged",
+      "role": "timeout-and-ejected",
+      "status": "completed",
+      "monthsUsed": 6,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-3",
+          "episode": "timeout-and-ejected",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open/wardBroken and bound realm realm_fba8f3bb76a8 open",
+            "controlled actor character_35d1fe9a9f8a staged as visitor with monthsInside=11, fails=0, trapMonths=0 -> one advance reaches 12 and forces timeout",
+            "after the timeout exit the episode issues enter_realm by command and advances until an ejected exit (3 failed trials) within the month budget"
+          ],
+          "status": "completed",
+          "monthsCompleted": 6,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-realm-visit-1",
+              "kind": "enter_realm",
+              "monthIndex": 1,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            }
+          ],
+          "visits": [
+            {
+              "label": "staged-timeout-visit",
+              "stagedNote": "staged inside realm with monthsInside=11, fails=0, trapMonths=0",
+              "startMonthsInside": 11,
+              "months": [
+                1
+              ],
+              "outcomes": [],
+              "trapped": 1,
+              "exitReason": "timeout"
+            },
+            {
+              "label": "visit-1",
+              "stagedNote": "entered by command",
+              "startMonthsInside": null,
+              "months": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "outcomes": [
+                {
+                  "outcome": "failed",
+                  "trialPasses": 0,
+                  "fails": 1
+                },
+                {
+                  "outcome": "passed",
+                  "trialPasses": 1,
+                  "fails": 1
+                },
+                {
+                  "outcome": "failed",
+                  "trialPasses": 1,
+                  "fails": 2
+                },
+                {
+                  "outcome": "passed",
+                  "trialPasses": 2,
+                  "fails": 2
+                },
+                {
+                  "outcome": "failed",
+                  "trialPasses": 2,
+                  "fails": 3
+                }
+              ],
+              "trapped": 0,
+              "exitReason": "ejected"
+            }
+          ],
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "visit": "staged-timeout-visit",
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "trapMonths": 2
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "reason": "timeout"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            },
+            {
+              "monthIndex": 2,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 1,
+              "trialPasses": 0,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 0,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 3,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 3,
+              "trialPasses": 1,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 5,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 4,
+              "trialPasses": 2,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "passed",
+                    "trialPasses": 2,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 6,
+              "visit": "visit-1",
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 2,
+                    "fails": 3
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "reason": "ejected"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            }
+          ],
+          "exits": [
+            {
+              "monthIndex": 1,
+              "visit": "staged-timeout-visit",
+              "reason": "timeout",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            },
+            {
+              "monthIndex": 6,
+              "visit": "visit-1",
+              "reason": "ejected",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            }
+          ],
+          "isolationOk": true,
+          "maxVisitors": 1,
+          "timeout": {
+            "monthIndex": 1,
+            "visit": "staged-timeout-visit",
+            "monthsInsideAtEntry": 11,
+            "months": [
+              1
+            ]
+          },
+          "ejected": {
+            "monthIndex": 6,
+            "visit": "visit-1",
+            "outcomes": [
+              {
+                "outcome": "failed",
+                "trialPasses": 0,
+                "fails": 1
+              },
+              {
+                "outcome": "passed",
+                "trialPasses": 1,
+                "fails": 1
+              },
+              {
+                "outcome": "failed",
+                "trialPasses": 1,
+                "fails": 2
+              },
+              {
+                "outcome": "passed",
+                "trialPasses": 2,
+                "fails": 2
+              },
+              {
+                "outcome": "failed",
+                "trialPasses": 2,
+                "fails": 3
+              }
+            ],
+            "trappedMonths": 0
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33",
+      "episodeFinalStateHashes": [
+        "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+      ]
+    }
+  ],
+  "seedReports": [
+    {
+      "seed": "m7-realm-1",
+      "evidenceKind": "staged",
+      "role": "blessing-once",
+      "status": "completed",
+      "monthsUsed": 16,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-1",
+          "episode": "blessing-once",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open with wardBroken=true and bound realm realm_fba8f3bb76a8 open",
+            "controlled actor character_cec3cb173c01 (shinobi-m3:settlement-s1 account.spend holder) staged at the gate province; materials account raised +80 (checkpoint mirrored)",
+            "enter_realm issued by command; after a forced exit the episode re-enters by command when budget remains"
+          ],
+          "status": "completed",
+          "monthsCompleted": 16,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-realm-0",
+              "kind": "enter_realm",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            },
+            {
+              "label": "enter-realm-4",
+              "kind": "enter_realm",
+              "monthIndex": 4,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            }
+          ],
+          "enterCommands": [
+            {
+              "monthIndex": 0,
+              "status": "applied",
+              "settlementId": "shinobi-m3:settlement-s1",
+              "costMaterials": 4,
+              "ledgerCheck": {
+                "accountId": "account_cff39028771f",
+                "entries": [
+                  {
+                    "delta": -4
+                  }
+                ],
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "status": "applied",
+              "settlementId": "shinobi-m3:settlement-s1",
+              "costMaterials": 4,
+              "ledgerCheck": {
+                "accountId": "account_cff39028771f",
+                "entries": [
+                  {
+                    "delta": -4
+                  }
+                ],
+                "ok": true
+              }
+            }
+          ],
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 1,
+              "trialPasses": 0,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 0,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 2,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 3,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 3,
+              "trialPasses": 1,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 3
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "reason": "ejected"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            },
+            {
+              "monthIndex": 5,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 1,
+              "trialPasses": 1,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 0
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 6,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 7,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 3,
+              "trialPasses": 2,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 2,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 8,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 4,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "blessing",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 9,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 5,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 10,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 6,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 2,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "trapMonths": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 11,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 7,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 1,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 12,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 8,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 13,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 9,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 14,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 10,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 1,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "trapMonths": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 15,
+              "visitorCharacterId": "character_cec3cb173c01",
+              "monthsInside": 11,
+              "trialPasses": 3,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 16,
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "outcome": "passed",
+                    "trialPasses": 3,
+                    "fails": 1
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_cec3cb173c01",
+                    "reason": "timeout"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            }
+          ],
+          "exits": [
+            {
+              "monthIndex": 4,
+              "reason": "ejected",
+              "visitorCharacterId": "character_cec3cb173c01",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            },
+            {
+              "monthIndex": 16,
+              "reason": "timeout",
+              "visitorCharacterId": "character_cec3cb173c01",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            }
+          ],
+          "blessingEvents": [
+            {
+              "monthIndex": 8,
+              "eventId": "evt_000144",
+              "trialPasses": 3,
+              "artifactRecordedId": "evt_000145",
+              "artifactId": "artifact_87ad4306fd67",
+              "blueprintId": "shinobi-m7:artifact-ember-core",
+              "origin": "realm_blessing"
+            }
+          ],
+          "hiddenRelicRecordedCount": 1,
+          "trialOutcomes": {
+            "passed": 6,
+            "failed": 4,
+            "blessing": 1,
+            "trapped": 2
+          },
+          "isolationOk": true,
+          "maxVisitors": 1,
+          "maxEscalationBP": {
+            "total": 600,
+            "nonAwakened": 600
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535",
+      "episodeFinalStateHashes": [
+        "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+      ]
+    },
+    {
+      "seed": "m7-realm-2",
+      "evidenceKind": "staged",
+      "role": "trapped-reject",
+      "status": "completed",
+      "monthsUsed": 1,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-2",
+          "episode": "trapped-reject",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open/wardBroken and bound realm realm_fba8f3bb76a8 open",
+            "before staging, enter_realm is attempted against the fresh world's sealed realm realm_fba8f3bb76a8 (expect REALM_SEALED)",
+            "controlled actor character_be69c14d5519 staged as the realm visitor at location shinobi-m7:realm-location-ember-ward with trapMonths=1, monthsInside=0, enteredMonthIndex=0",
+            "leave_realm is attempted while trapped (expect REALM_TRAPPED); one advance month decrements trapMonths to 0 with no realm draw; leave_realm then succeeds"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-sealed-realm",
+              "kind": "enter_realm",
+              "monthIndex": 0,
+              "status": "rejected",
+              "code": "REALM_SEALED",
+              "message": "enter_realm rejected: REALM_SEALED",
+              "eventTypes": []
+            },
+            {
+              "label": "leave-trapped",
+              "kind": "leave_realm",
+              "monthIndex": 0,
+              "status": "rejected",
+              "code": "REALM_TRAPPED",
+              "message": "leave_realm rejected: REALM_TRAPPED",
+              "eventTypes": []
+            },
+            {
+              "label": "leave-after-decay",
+              "kind": "leave_realm",
+              "monthIndex": 1,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_exited"
+              ]
+            }
+          ],
+          "sealedAttempt": {
+            "status": "rejected",
+            "code": "REALM_SEALED"
+          },
+          "rejectedLeave": {
+            "status": "rejected",
+            "code": "REALM_TRAPPED",
+            "stateUnchanged": true
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "trapMonthsAfter": 0,
+              "monthsInsideAfter": 1,
+              "events": []
+            },
+            {
+              "monthIndex": 1,
+              "leaveApplied": true,
+              "exitReason": "player",
+              "actorLocationAfter": "shinobi-m1:location-hidden-leaf"
+            }
+          ],
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074",
+      "episodeFinalStateHashes": [
+        "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+      ]
+    },
+    {
+      "seed": "m7-realm-3",
+      "evidenceKind": "staged",
+      "role": "timeout-and-ejected",
+      "status": "completed",
+      "monthsUsed": 6,
+      "monthsBudget": 24,
+      "episodes": [
+        {
+          "seed": "m7-realm-3",
+          "episode": "timeout-and-ejected",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf) staged open/wardBroken and bound realm realm_fba8f3bb76a8 open",
+            "controlled actor character_35d1fe9a9f8a staged as visitor with monthsInside=11, fails=0, trapMonths=0 -> one advance reaches 12 and forces timeout",
+            "after the timeout exit the episode issues enter_realm by command and advances until an ejected exit (3 failed trials) within the month budget"
+          ],
+          "status": "completed",
+          "monthsCompleted": 6,
+          "monthsBudget": 24,
+          "commands": [
+            {
+              "label": "enter-realm-visit-1",
+              "kind": "enter_realm",
+              "monthIndex": 1,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "realm_entered"
+              ]
+            }
+          ],
+          "visits": [
+            {
+              "label": "staged-timeout-visit",
+              "stagedNote": "staged inside realm with monthsInside=11, fails=0, trapMonths=0",
+              "startMonthsInside": 11,
+              "months": [
+                1
+              ],
+              "outcomes": [],
+              "trapped": 1,
+              "exitReason": "timeout"
+            },
+            {
+              "label": "visit-1",
+              "stagedNote": "entered by command",
+              "startMonthsInside": null,
+              "months": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "outcomes": [
+                {
+                  "outcome": "failed",
+                  "trialPasses": 0,
+                  "fails": 1
+                },
+                {
+                  "outcome": "passed",
+                  "trialPasses": 1,
+                  "fails": 1
+                },
+                {
+                  "outcome": "failed",
+                  "trialPasses": 1,
+                  "fails": 2
+                },
+                {
+                  "outcome": "passed",
+                  "trialPasses": 2,
+                  "fails": 2
+                },
+                {
+                  "outcome": "failed",
+                  "trialPasses": 2,
+                  "fails": 3
+                }
+              ],
+              "trapped": 0,
+              "exitReason": "ejected"
+            }
+          ],
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "visit": "staged-timeout-visit",
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trapped",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "trapMonths": 2
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "reason": "timeout"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            },
+            {
+              "monthIndex": 2,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 1,
+              "trialPasses": 0,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 0,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 3,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 2,
+              "trialPasses": 1,
+              "fails": 1,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "passed",
+                    "trialPasses": 1,
+                    "fails": 1
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 4,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 3,
+              "trialPasses": 1,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 1,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 5,
+              "visit": "visit-1",
+              "visitorCharacterId": "character_35d1fe9a9f8a",
+              "monthsInside": 4,
+              "trialPasses": 2,
+              "fails": 2,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "passed",
+                    "trialPasses": 2,
+                    "fails": 2
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 1,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m7:realm-location-ember-ward",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": true
+              }
+            },
+            {
+              "monthIndex": 6,
+              "visit": "visit-1",
+              "visitorCharacterId": null,
+              "monthsInside": 0,
+              "trialPasses": 0,
+              "fails": 0,
+              "trapMonths": 0,
+              "events": [
+                {
+                  "type": "realm_trial_resolved",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "outcome": "failed",
+                    "trialPasses": 2,
+                    "fails": 3
+                  }
+                },
+                {
+                  "type": "realm_exited",
+                  "payload": {
+                    "realmId": "realm_fba8f3bb76a8",
+                    "visitorCharacterId": "character_35d1fe9a9f8a",
+                    "reason": "ejected"
+                  }
+                }
+              ],
+              "isolation": {
+                "visitorsInRealmLocation": 0,
+                "otherCharactersAtRealmLocation": 0,
+                "visitorLocationId": "shinobi-m1:location-hidden-leaf",
+                "visitorAcceptedContracts": 0,
+                "visitorActiveActivityId": null,
+                "ok": false
+              }
+            }
+          ],
+          "exits": [
+            {
+              "monthIndex": 1,
+              "visit": "staged-timeout-visit",
+              "reason": "timeout",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            },
+            {
+              "monthIndex": 6,
+              "visit": "visit-1",
+              "reason": "ejected",
+              "visitorLocationAfter": "shinobi-m1:location-hidden-leaf",
+              "restoredToGateProvince": true
+            }
+          ],
+          "isolationOk": true,
+          "maxVisitors": 1,
+          "timeout": {
+            "monthIndex": 1,
+            "visit": "staged-timeout-visit",
+            "monthsInsideAtEntry": 11,
+            "months": [
+              1
+            ]
+          },
+          "ejected": {
+            "monthIndex": 6,
+            "visit": "visit-1",
+            "outcomes": [
+              {
+                "outcome": "failed",
+                "trialPasses": 0,
+                "fails": 1
+              },
+              {
+                "outcome": "passed",
+                "trialPasses": 1,
+                "fails": 1
+              },
+              {
+                "outcome": "failed",
+                "trialPasses": 1,
+                "fails": 2
+              },
+              {
+                "outcome": "passed",
+                "trialPasses": 2,
+                "fails": 2
+              },
+              {
+                "outcome": "failed",
+                "trialPasses": 2,
+                "fails": 3
+              }
+            ],
+            "trappedMonths": 0
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33",
+      "episodeFinalStateHashes": [
+        "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+      ]
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m7:scenarios -- --scenario realm",
+    "wallRuntimeMs": 49443.483791,
+    "measuredHead": {
+      "commit": "44edc7179ee3dddb934ebaec6689ee72e3e77c38",
+      "dirty": false,
+      "dirtyFileCount": 0,
+      "source": "git"
+    },
+    "versions": {
+      "engineVersion": "0.9.0",
+      "schemaVersion": 9,
+      "eventFormatVersion": 7,
+      "contentPackVersion": "shinobi-m7@1.0.0",
+      "contentHash": "sha256:15cc53a07e94a1c605429128393abcc85c0c919be51f244fc6197c3a16cf813d"
+    },
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 613826560
+    },
+    "memory": {
+      "peak": {
+        "heapUsedBytes": 81231264,
+        "rssBytes": 265814016
+      },
+      "end": {
+        "heapUsedBytes": 81190624,
+        "rssBytes": 265814016
+      }
+    },
+    "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
+  },
+  "scenarioSummary": {
+    "seeds": 3,
+    "monthsBudget": 24,
+    "wallRuntimeMs": 49443.456165999996
+  }
+}

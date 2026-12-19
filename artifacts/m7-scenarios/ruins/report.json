@@ -1,0 +1,4343 @@
+{
+  "schemaVersion": "m7-scenario-report@1",
+  "id": "M7-T-20",
+  "scenario": "ruins",
+  "evidenceKind": "staged",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m7-ruin-1",
+      "m7-ruin-2",
+      "m7-ruin-3"
+    ],
+    "expectedSeeds": [
+      "m7-ruin-1",
+      "m7-ruin-2",
+      "m7-ruin-3"
+    ],
+    "seedsFrozen": true,
+    "months": 24,
+    "expectedMonths": 24,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M7-AC-17",
+    "status": "passed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": true,
+        "detail": "3/3 seeds clean"
+      },
+      {
+        "id": "all-four-outcomes-observed",
+        "ok": true,
+        "detail": "outcomes observed: loot, lore, open, ward_strike across 72 applied explorations"
+      },
+      {
+        "id": "threshold-outcome-matches",
+        "ok": true,
+        "detail": "all 72 applied explorations match cautious/bold + guard-aware thresholds"
+      },
+      {
+        "id": "cautious-and-bold-covered",
+        "ok": true,
+        "detail": "cautious=36, bold=36"
+      },
+      {
+        "id": "guarded-and-unguarded-covered",
+        "ok": true,
+        "detail": "guarded=18, unguarded=54, wardBrokenRows=27, sealedRows=45"
+      },
+      {
+        "id": "ward-strike-vitality-250",
+        "ok": true,
+        "detail": "27 ward_strike rows, all vitality -250 floored at 1: true"
+      },
+      {
+        "id": "loot-blueprint-at-most-one-instance",
+        "ok": true,
+        "detail": "6 loot rows, artifactInstancesForBlueprint==1 and relic cleared: true"
+      },
+      {
+        "id": "seventh-exploration-rejected",
+        "ok": true,
+        "detail": "12/12 seventh explorations rejected RUIN_EXPLORATION_LIMIT"
+      },
+      {
+        "id": "collapse-120-cleans-holding-ruin-and-artifact",
+        "ok": true,
+        "detail": "ruin_collapsed + artifact_destroyed observed; held artifact null, remaining relic null, provenance last destroyed"
+      }
+    ]
+  },
+  "selectionLog": {
+    "explorationEpisodesPerSeed": 4,
+    "guardedRuinIndex": 0,
+    "wardBrokenRuinIndex": 2,
+    "collapseEpisodeSeed": "m7-ruin-3",
+    "collapseErosionStaging": "erosionMonths=119 then one real advance month",
+    "seedRoles": [
+      {
+        "seed": "m7-ruin-1",
+        "role": "four-outcome-explore-episodes"
+      },
+      {
+        "seed": "m7-ruin-2",
+        "role": "four-outcome-explore-episodes"
+      },
+      {
+        "seed": "m7-ruin-3",
+        "role": "four-outcome-explore-episodes"
+      }
+    ]
+  },
+  "invariantProblems": [],
+  "seeds": [
+    {
+      "seed": "m7-ruin-1",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 0,
+      "episodes": [
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p7",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 250,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 1,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:7ea2e342bfde3ed39ba8aac9144148bbaa548f01ad71c60d9119d34a300f35f0",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:cd44e623595259b6b429d1a3a20c039206e26b1ed56eed175c148003d2a43aef",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:f3d226c8cbfb85f610048ec3244b587fdae5bf642d37e909f7b06c81548182c7",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p5",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf",
+          "status": "completed"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf",
+      "episodeFinalStateHashes": [
+        "sha256:7ea2e342bfde3ed39ba8aac9144148bbaa548f01ad71c60d9119d34a300f35f0",
+        "sha256:cd44e623595259b6b429d1a3a20c039206e26b1ed56eed175c148003d2a43aef",
+        "sha256:f3d226c8cbfb85f610048ec3244b587fdae5bf642d37e909f7b06c81548182c7",
+        "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf"
+      ]
+    },
+    {
+      "seed": "m7-ruin-2",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 0,
+      "episodes": [
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p7",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 250,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 1,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:9d454b6dafac67d5cb7113b4441a5fdcbe27c9f929fc6f93e5adf77c8a38b7f6",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": "shinobi-m7:artifact-blade-of-first-clan",
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:ea6c0b8d92e9a82824b65b72c0141a1f8ee254439b927280310b75f64c0531df",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:b45e09e399545b1d69904569aba70838ab5de4a8b23250fac3747ddc6da5823e",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-river-crossing",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": "shinobi-m7:artifact-spirit-lantern",
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb",
+          "status": "completed"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb",
+      "episodeFinalStateHashes": [
+        "sha256:9d454b6dafac67d5cb7113b4441a5fdcbe27c9f929fc6f93e5adf77c8a38b7f6",
+        "sha256:ea6c0b8d92e9a82824b65b72c0141a1f8ee254439b927280310b75f64c0531df",
+        "sha256:b45e09e399545b1d69904569aba70838ab5de4a8b23250fac3747ddc6da5823e",
+        "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb"
+      ]
+    },
+    {
+      "seed": "m7-ruin-3",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 1,
+      "episodes": [
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p8",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-river-crossing",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "collapse",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_0a6c289494d3 staged open/wardBroken with erosionMonths=119 so one real advance month crosses the 120-month erosion threshold"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "ruinId": "ruin_0a6c289494d3",
+          "heldArtifactId": "artifact_227a8742e39b",
+          "collapseEvents": [
+            {
+              "type": "ruin_collapsed",
+              "payload": {
+                "ruinId": "ruin_0a6c289494d3",
+                "provinceId": "shinobi-m3:province-p8",
+                "destroyedArtifactIds": []
+              },
+              "eventId": "evt_000074"
+            },
+            {
+              "type": "artifact_destroyed",
+              "payload": {
+                "artifactId": "artifact_227a8742e39b",
+                "reason": "ruin_collapsed"
+              },
+              "eventId": "evt_000075"
+            }
+          ],
+          "after": {
+            "ruinStatus": "collapsed",
+            "erosionMonths": 120,
+            "heldArtifactId": null,
+            "remainingRelicBlueprintId": null,
+            "artifactHolder": {
+              "kind": "none",
+              "id": null
+            },
+            "artifactStatus": "destroyed"
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+          "tickLatencyMs": {
+            "count": 1,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+      "episodeFinalStateHashes": [
+        "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
+        "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
+        "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
+        "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
+        "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017"
+      ]
+    }
+  ],
+  "seedReports": [
+    {
+      "seed": "m7-ruin-1",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 0,
+      "episodes": [
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p7",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 250,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 1,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:7ea2e342bfde3ed39ba8aac9144148bbaa548f01ad71c60d9119d34a300f35f0",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:cd44e623595259b6b429d1a3a20c039206e26b1ed56eed175c148003d2a43aef",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:f3d226c8cbfb85f610048ec3244b587fdae5bf642d37e909f7b06c81548182c7",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-1",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p5",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4407,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 2957,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 6549,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 4557,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7072,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 5099,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf",
+          "status": "completed"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf",
+      "episodeFinalStateHashes": [
+        "sha256:7ea2e342bfde3ed39ba8aac9144148bbaa548f01ad71c60d9119d34a300f35f0",
+        "sha256:cd44e623595259b6b429d1a3a20c039206e26b1ed56eed175c148003d2a43aef",
+        "sha256:f3d226c8cbfb85f610048ec3244b587fdae5bf642d37e909f7b06c81548182c7",
+        "sha256:7dac0abc2ce769db5777056d8b024639036203ba9446ebbb6b8c685adf8463cf"
+      ]
+    },
+    {
+      "seed": "m7-ruin-2",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 0,
+      "episodes": [
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p7",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 250,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 1,
+              "vitalityAfter": 1,
+              "expectedVitality": 1,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:9d454b6dafac67d5cb7113b4441a5fdcbe27c9f929fc6f93e5adf77c8a38b7f6",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": "shinobi-m7:artifact-blade-of-first-clan",
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:ea6c0b8d92e9a82824b65b72c0141a1f8ee254439b927280310b75f64c0531df",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:b45e09e399545b1d69904569aba70838ab5de4a8b23250fac3747ddc6da5823e",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-2",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-river-crossing",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 7323,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": "shinobi-m7:artifact-spirit-lantern",
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6055,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1763,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 7633,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4479,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 8667,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb",
+          "status": "completed"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb",
+      "episodeFinalStateHashes": [
+        "sha256:9d454b6dafac67d5cb7113b4441a5fdcbe27c9f929fc6f93e5adf77c8a38b7f6",
+        "sha256:ea6c0b8d92e9a82824b65b72c0141a1f8ee254439b927280310b75f64c0531df",
+        "sha256:b45e09e399545b1d69904569aba70838ab5de4a8b23250fac3747ddc6da5823e",
+        "sha256:f5bcce023338f4b108a772e9282aece5b8a8514399591d5248a1165ee4cc58eb"
+      ]
+    },
+    {
+      "seed": "m7-ruin-3",
+      "evidenceKind": "staged",
+      "status": "completed",
+      "monthsUsed": 1,
+      "episodes": [
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_0a6c289494d3:guarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p8",
+            "ruin left sealed with wardBroken=false",
+            "a guarding creature was staged in the same province with goal kind=guard targeting this ruin"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3000,
+              "openThresholdBP": 4000,
+              "vitalityBefore": 500,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": true,
+              "effectiveWardBP": 7000,
+              "lootThresholdBP": 3500,
+              "openThresholdBP": 4500,
+              "vitalityBefore": 500,
+              "vitalityAfter": 250,
+              "expectedVitality": 250,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_417963ea14ad:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m3:province-p4",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7000,
+              "openThresholdBP": 8000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 3000,
+              "lootThresholdBP": 7500,
+              "openThresholdBP": 8500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_8c6d066911d1:unguarded:wardBroken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-training-ground",
+            "ruin staged open with wardBroken=true and its bound realm open"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5000,
+              "openThresholdBP": 6000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": true,
+              "guarded": false,
+              "effectiveWardBP": 5000,
+              "lootThresholdBP": 5500,
+              "openThresholdBP": 6500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 500,
+              "expectedVitality": 500,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "explore:ruin_eabe321735f9:unguarded:sealed",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled character staged at ruin province shinobi-m1:location-river-crossing",
+            "ruin left sealed with wardBroken=false"
+          ],
+          "monthsCompleted": 0,
+          "explorations": [
+            {
+              "index": 0,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 4762,
+              "outcome": "loot",
+              "expectedOutcome": "loot",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 1,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 1,
+              "eventTypes": [
+                "ruin_explored",
+                "artifact_recorded"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 1,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 733,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 2,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 2,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 1589,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 1000,
+              "expectedVitality": 1000,
+              "explorationCountAfter": 3,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 3,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 9027,
+              "outcome": "ward_strike",
+              "expectedOutcome": "ward_strike",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 1000,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 4,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 4,
+              "approach": "cautious",
+              "status": "applied",
+              "rollBP": 805,
+              "outcome": "lore",
+              "expectedOutcome": "lore",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6000,
+              "openThresholdBP": 7000,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 5,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored"
+              ],
+              "ok": true,
+              "problems": []
+            },
+            {
+              "index": 5,
+              "approach": "bold",
+              "status": "applied",
+              "rollBP": 6512,
+              "outcome": "open",
+              "expectedOutcome": "open",
+              "wardBrokenAtStart": false,
+              "guarded": false,
+              "effectiveWardBP": 4000,
+              "lootThresholdBP": 6500,
+              "openThresholdBP": 7500,
+              "vitalityBefore": 750,
+              "vitalityAfter": 750,
+              "expectedVitality": 750,
+              "explorationCountAfter": 6,
+              "remainingRelicBlueprintIdAfter": null,
+              "artifactInstancesForBlueprint": 0,
+              "eventTypes": [
+                "ruin_explored",
+                "ruin_opened",
+                "realm_gate_opened"
+              ],
+              "ok": true,
+              "problems": []
+            }
+          ],
+          "seventhAttempt": {
+            "status": "rejected",
+            "code": "RUIN_EXPLORATION_LIMIT",
+            "explorationCountBefore": 6
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
+          "status": "completed"
+        },
+        {
+          "seed": "m7-ruin-3",
+          "episode": "collapse",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_0a6c289494d3 staged open/wardBroken with erosionMonths=119 so one real advance month crosses the 120-month erosion threshold"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "ruinId": "ruin_0a6c289494d3",
+          "heldArtifactId": "artifact_227a8742e39b",
+          "collapseEvents": [
+            {
+              "type": "ruin_collapsed",
+              "payload": {
+                "ruinId": "ruin_0a6c289494d3",
+                "provinceId": "shinobi-m3:province-p8",
+                "destroyedArtifactIds": []
+              },
+              "eventId": "evt_000074"
+            },
+            {
+              "type": "artifact_destroyed",
+              "payload": {
+                "artifactId": "artifact_227a8742e39b",
+                "reason": "ruin_collapsed"
+              },
+              "eventId": "evt_000075"
+            }
+          ],
+          "after": {
+            "ruinStatus": "collapsed",
+            "erosionMonths": 120,
+            "heldArtifactId": null,
+            "remainingRelicBlueprintId": null,
+            "artifactHolder": {
+              "kind": "none",
+              "id": null
+            },
+            "artifactStatus": "destroyed"
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+          "tickLatencyMs": {
+            "count": 1,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+      "episodeFinalStateHashes": [
+        "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
+        "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
+        "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
+        "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
+        "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017"
+      ]
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m7:scenarios -- --scenario ruins",
+    "wallRuntimeMs": 8020.822625,
+    "measuredHead": {
+      "commit": "44edc7179ee3dddb934ebaec6689ee72e3e77c38",
+      "dirty": false,
+      "dirtyFileCount": 0,
+      "source": "git"
+    },
+    "versions": {
+      "engineVersion": "0.9.0",
+      "schemaVersion": 9,
+      "eventFormatVersion": 7,
+      "contentPackVersion": "shinobi-m7@1.0.0",
+      "contentHash": "sha256:15cc53a07e94a1c605429128393abcc85c0c919be51f244fc6197c3a16cf813d"
+    },
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 648986624
+    },
+    "memory": {
+      "peak": {
+        "heapUsedBytes": 124436152,
+        "rssBytes": 287031296
+      },
+      "end": {
+        "heapUsedBytes": 124446040,
+        "rssBytes": 287031296
+      }
+    },
+    "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
+  },
+  "scenarioSummary": {
+    "seeds": 3,
+    "monthsBudget": 24,
+    "wallRuntimeMs": 8020.79925
+  }
+}
