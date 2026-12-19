@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { buildManifest, renderManifestMd } from './v2-gate';
+import { buildManifest, logFileName, renderManifestMd } from './v2-gate';
 import type { CheckResult } from './v2-gate';
 
 const BASE_CHECKS = ['docs:check', 'typecheck', 'lint', 'test', 'build', 'smoke:headless', 'smoke:m4'] as const;
@@ -107,7 +107,7 @@ function main(): number {
     const startedAt = Date.now();
     const outcome = runNpmScript(id);
     const durationMs = Date.now() - startedAt;
-    writeFileSync(path.join(logsDir, `${id}.log`), `${outcome.stdout}${outcome.stderr}`);
+    writeFileSync(path.join(logsDir, logFileName(id)), `${outcome.stdout}${outcome.stderr}`);
     process.stdout.write(outcome.stdout);
     process.stderr.write(outcome.stderr);
     results.push({ id, command, exitCode: outcome.exitCode, durationMs });
