@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
@@ -138,6 +141,8 @@ describe('renderManifestMd', () => {
       'smoke:headless': '无头冒烟',
       'smoke:m4': 'M4 浏览器冒烟',
       'smoke:m5': 'M5 浏览器冒烟',
+      'smoke:m6': 'M6 浏览器冒烟',
+      'smoke:browser': 'M2 浏览器冒烟',
     });
 
     const lines = renderManifestMd(manifestFrom([
@@ -164,4 +169,19 @@ describe('renderManifestMd', () => {
       OPTIONS,
     );
   });
+});
+
+describe('evidence-manifest CLI milestone path safety', () => {
+  const projectRoot = process.cwd();
+  const tsx = path.join(projectRoot, 'node_modules/tsx/dist/cli.mjs');
+  const cli = path.join(projectRoot, 'tools/evidence-manifest.mts');
+
+  it.each(['../m6', 'm6/evil', 'm6\\evil', 'm6..', '..'])(
+    '[M6-CI-MANIFEST] rejects unsafe milestone %j with exit 2 before running any check',
+    (milestone) => {
+      const result = spawnSync(process.execPath, [tsx, cli, milestone], { cwd: projectRoot, encoding: 'utf8' });
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('Usage: npm run evidence:manifest');
+    },
+  );
 });

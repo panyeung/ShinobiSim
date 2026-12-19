@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
-import { evaluateGate } from '../../tools/v2-gate';
-import type { Manifest, ManifestCheck, PrCheck } from '../../tools/v2-gate';
+import { evaluateGate, selectCiRun } from '../../tools/v2-gate';
+import type { CiRun, Manifest, ManifestCheck, PrCheck } from '../../tools/v2-gate';
 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
 const ALLOWED_STATES = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
@@ -10,6 +10,7 @@ const FAILING_STATES = ['PENDING', 'FAILURE', 'QUEUED', 'IN_PROGRESS', 'ERROR', 
 
 const arbId = fc.string({ minLength: 1, maxLength: 12 });
 const arbHead = fc.stringMatching(/^[0-9a-f]{7,40}$/u);
+const arbDatabaseId = fc.integer({ min: 1, max: 1_000_000_000 });
 const arbManifestCheck: fc.Arbitrary<ManifestCheck> = fc.record({
   id: arbId,
   command: fc.string({ maxLength: 30 }),
@@ -56,6 +57,16 @@ function passingPrChecks(): PrCheck[] {
   ];
 }
 
+function passingCiRun(head: string, overrides: Partial<CiRun> = {}): CiRun {
+  return {
+    databaseId: 50436275818,
+    headSha: head,
+    status: 'completed',
+    conclusion: 'success',
+    ...overrides,
+  };
+}
+
 describe('evaluateGate', () => {
   it('[M5.5] rejects any manifest with a failed check and names the failing check', () => {
     fc.assert(
@@ -71,6 +82,7 @@ describe('evaluateGate', () => {
           manifest: { ...manifest, dirty: false, checks },
           prHead: manifest.head,
           prChecks,
+          ciRun: passingCiRun(manifest.head),
         });
 
         expect(result.green).toBe(false);
@@ -90,6 +102,7 @@ describe('evaluateGate', () => {
           manifest: cleanManifest({ head: manifestHead }),
           prHead,
           prChecks: passingPrChecks(),
+          ciRun: passingCiRun(prHead),
         });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
@@ -103,6 +116,7 @@ describe('evaluateGate', () => {
           manifest: cleanManifest({ head }),
           prHead: head,
           prChecks: passingPrChecks(),
+          ciRun: passingCiRun(head),
         });
         expect(result).toEqual({ green: true, reasons: [] });
       }),
@@ -113,7 +127,13 @@ describe('evaluateGate', () => {
   it('[M5.5] blocks when PR head is missing or not a string', () => {
     fc.assert(
       fc.property(fc.oneof(fc.constant(undefined), fc.constant(null), fc.integer(), fc.boolean(), fc.constant({})), (prHead) => {
-        const result = evaluateGate({ pause: false, manifest: cleanManifest(), prHead, prChecks: passingPrChecks() });
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead,
+          prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
+        });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
       }),
@@ -127,7 +147,13 @@ describe('evaluateGate', () => {
       fc.property(fc.constantFrom(...requiredKeys), (key) => {
         const manifest: Record<string, unknown> = { ...cleanManifest() };
         delete manifest[key];
-        const result = evaluateGate({ pause: false, manifest, prHead: cleanManifest().head, prChecks: passingPrChecks() });
+        const result = evaluateGate({
+          pause: false,
+          manifest,
+          prHead: cleanManifest().head,
+          prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
+        });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
       }),
@@ -151,6 +177,7 @@ describe('evaluateGate', () => {
           manifest,
           prHead: cleanManifest().head,
           prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
         });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
@@ -163,6 +190,7 @@ describe('evaluateGate', () => {
       manifest: cleanManifest({ checks: [] }),
       prHead: cleanManifest().head,
       prChecks: passingPrChecks(),
+      ciRun: passingCiRun(cleanManifest().head),
     }).green).toBe(false);
 
     fc.assert(
@@ -171,7 +199,13 @@ describe('evaluateGate', () => {
           ...cleanManifest(),
           checks: [{ id: 'typecheck', command: 'npm run typecheck', exitCode: 0, durationMs: 1, status: invalidStatus }],
         };
-        const result = evaluateGate({ pause: false, manifest, prHead: cleanManifest().head, prChecks: passingPrChecks() });
+        const result = evaluateGate({
+          pause: false,
+          manifest,
+          prHead: cleanManifest().head,
+          prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
+        });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
       }),
@@ -181,7 +215,13 @@ describe('evaluateGate', () => {
     fc.assert(
       fc.property(fc.constantFrom({}, { id: 'typecheck' }, { status: 'pass' }, null, 'pass', 42), (check) => {
         const manifest: Record<string, unknown> = { ...cleanManifest(), checks: [check] };
-        const result = evaluateGate({ pause: false, manifest, prHead: cleanManifest().head, prChecks: passingPrChecks() });
+        const result = evaluateGate({
+          pause: false,
+          manifest,
+          prHead: cleanManifest().head,
+          prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
+        });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
       }),
@@ -197,6 +237,7 @@ describe('evaluateGate', () => {
           manifest: cleanManifest({ dirty }),
           prHead: cleanManifest().head,
           prChecks: passingPrChecks(),
+          ciRun: passingCiRun(cleanManifest().head),
         });
         expect(result.green).toBe(false);
         expect(result.reasons.join('\n')).toContain('dirty');
@@ -213,6 +254,7 @@ describe('evaluateGate', () => {
           manifest: { ...manifest, dirty: false, checks: manifest.checks.map((check) => ({ ...check, status: 'pass' as const })) },
           prHead: manifest.head,
           prChecks,
+          ciRun: passingCiRun(manifest.head),
         });
         expect(result.green).toBe(false);
         expect(result.reasons.join('\n')).toContain('PAUSE');
@@ -235,6 +277,7 @@ describe('evaluateGate', () => {
             manifest: cleanManifest(),
             prHead: cleanManifest().head,
             prChecks: [...allowed, bad],
+            ciRun: passingCiRun(cleanManifest().head),
           });
           expect(result.green).toBe(false);
           const joined = result.reasons.join('\n');
@@ -247,7 +290,13 @@ describe('evaluateGate', () => {
 
     fc.assert(
       fc.property(fc.oneof(fc.constant(undefined), fc.constant(null), fc.constant([]), fc.constant({}), fc.integer(), fc.string()), (prChecks) => {
-        const result = evaluateGate({ pause: false, manifest: cleanManifest(), prHead: cleanManifest().head, prChecks });
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: cleanManifest().head,
+          prChecks,
+          ciRun: passingCiRun(cleanManifest().head),
+        });
         expect(result.green).toBe(false);
         expect(result.reasons.length).toBeGreaterThan(0);
       }),
@@ -259,14 +308,16 @@ describe('evaluateGate', () => {
     fc.assert(
       fc.property(
         arbHead,
+        arbDatabaseId,
         fc.array(arbAllowedCheck, { minLength: 1, maxLength: 6 }),
-        (head, prChecks) => {
+        (head, databaseId, prChecks) => {
           for (const check of prChecks) expect(ALLOWED_STATES.has(check.state)).toBe(true);
           const result = evaluateGate({
             pause: false,
             manifest: cleanManifest({ head }),
             prHead: head,
             prChecks,
+            ciRun: passingCiRun(head, { databaseId }),
           });
           expect(result).toEqual({ green: true, reasons: [] });
         },
@@ -281,6 +332,7 @@ describe('evaluateGate', () => {
       manifest: fc.jsonValue(),
       prHead: fc.jsonValue(),
       prChecks: fc.jsonValue(),
+      ciRun: fc.jsonValue(),
     });
     fc.assert(
       fc.property(arbInput, (input) => {
@@ -302,9 +354,220 @@ describe('evaluateGate', () => {
       manifest,
       prHead: manifest.head,
       prChecks: [{ name: 'ci', state: 'SUCCESS' }, { name: 'heavy-test', state: 'PENDING' }],
+      ciRun: passingCiRun(manifest.head),
     });
     expect(result.green).toBe(false);
     expect(result.reasons.join('\n')).toContain('heavy-test');
     expect(result.reasons.join('\n')).toContain('PENDING');
+  });
+});
+
+describe('evaluateGate CI run validation', () => {
+  const head = cleanManifest().head;
+
+  it('[M6-CI-MANIFEST] rejects any CI run whose conclusion is not exact lowercase success', () => {
+    const badConclusions: Array<string | null> = [
+      'failure',
+      'cancelled',
+      'skipped',
+      '',
+      'pending',
+      'SUCCESS',
+      'Success',
+      'success ',
+      'success\n',
+      null,
+    ];
+    fc.assert(
+      fc.property(fc.constantFrom(...badConclusions), (conclusion) => {
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: head,
+          prChecks: passingPrChecks(),
+          ciRun: { ...passingCiRun(head), conclusion },
+        });
+        expect(result.green).toBe(false);
+        const joined = result.reasons.join('\n');
+        expect(joined).toContain('CI run conclusion 非 success');
+        expect(joined).toContain(`=${String(conclusion)})`);
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M6-CI-MANIFEST] rejects any CI run whose status is not completed', () => {
+    const badStatuses = fc.oneof(
+      fc.string({ maxLength: 30 }).filter((status) => status !== 'completed'),
+      fc.constant(''),
+      fc.constant('COMPLETED'),
+      fc.constant('completed '),
+    );
+    fc.assert(
+      fc.property(badStatuses, (status) => {
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: head,
+          prChecks: passingPrChecks(),
+          ciRun: { ...passingCiRun(head), status },
+        });
+        expect(result.green).toBe(false);
+        const joined = result.reasons.join('\n');
+        expect(joined).toContain('CI run 未完成');
+        expect(joined).toContain(`status=${status}`);
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M6-CI-MANIFEST] rejects a CI run whose headSha differs from PR head or is not a string', () => {
+    fc.assert(
+      fc.property(arbHead, arbHead, (runHead, prHead) => {
+        fc.pre(runHead !== prHead);
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest({ head: prHead }),
+          prHead,
+          prChecks: passingPrChecks(),
+          ciRun: passingCiRun(runHead),
+        });
+        expect(result.green).toBe(false);
+        const joined = result.reasons.join('\n');
+        expect(joined).toContain('CI run headSha');
+        expect(joined).toContain(runHead);
+        expect(joined).toContain(prHead);
+        expect(joined).toContain('不一致');
+      }),
+      OPTIONS,
+    );
+
+    fc.assert(
+      fc.property(fc.oneof(fc.constant(undefined), fc.constant(null), fc.integer(), fc.boolean(), fc.constant({})), (headSha) => {
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: head,
+          prChecks: passingPrChecks(),
+          ciRun: { ...passingCiRun(head), headSha: headSha as unknown as string },
+        });
+        expect(result.green).toBe(false);
+        expect(result.reasons.join('\n')).toContain('CI run headSha');
+        expect(result.reasons.join('\n')).toContain('不一致');
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M6-CI-MANIFEST] rejects missing or non-object ciRun with fail-closed reasons', () => {
+    const garbage = fc.oneof(
+      fc.constant(undefined),
+      fc.constant(null),
+      fc.integer(),
+      fc.string(),
+      fc.boolean(),
+      fc.constant([]),
+      fc.constant([passingCiRun(head)]),
+    );
+    fc.assert(
+      fc.property(garbage, (ciRun) => {
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: head,
+          prChecks: passingPrChecks(),
+          ciRun,
+        });
+        expect(result.green).toBe(false);
+        expect(result.reasons.join('\n')).toContain('CI run 信息缺失');
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M6-CI-MANIFEST] is green iff ciRun is a completed successful run for the PR head and manifest/prChecks hold', () => {
+    const isValidCiRun = (value: unknown): boolean =>
+      typeof value === 'object'
+      && value !== null
+      && !Array.isArray(value)
+      && (value as Record<string, unknown>).headSha === head
+      && (value as Record<string, unknown>).status === 'completed'
+      && (value as Record<string, unknown>).conclusion === 'success';
+
+    fc.assert(
+      fc.property(fc.jsonValue(), (ciRun) => {
+        const result = evaluateGate({
+          pause: false,
+          manifest: cleanManifest(),
+          prHead: head,
+          prChecks: passingPrChecks(),
+          ciRun,
+        });
+        expect(result.green).toBe(isValidCiRun(ciRun));
+        if (!result.green) expect(result.reasons.join('\n')).toContain('CI run');
+      }),
+      { ...OPTIONS, numRuns: 300 },
+    );
+  });
+});
+
+describe('selectCiRun', () => {
+  it('[M6-CI-MANIFEST] picks the highest databaseId among runs matching the head and ignores other heads', () => {
+    const head = 'abc1234';
+    const arbRun = fc.record({
+      databaseId: arbDatabaseId,
+      headSha: fc.constantFrom(head, 'def5678', ''),
+      status: fc.constantFrom('completed', 'in_progress', 'queued'),
+      conclusion: fc.constantFrom<string | null>('success', 'failure', null),
+    });
+    fc.assert(
+      fc.property(fc.array(arbRun, { maxLength: 20 }), (runs) => {
+        const matching = runs.filter((run) => run.headSha === head);
+        const result = selectCiRun(runs, head);
+        if (matching.length === 0) {
+          expect(result).toBeNull();
+          return;
+        }
+        const maxId = Math.max(...matching.map((run) => run.databaseId));
+        const source = matching.find((run) => run.databaseId === maxId)!;
+        expect(result).not.toBeNull();
+        expect(result!.databaseId).toBe(maxId);
+        expect(result!.headSha).toBe(head);
+        expect(result!.status).toBe(source.status);
+        expect(result!.conclusion).toBe(source.conclusion);
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M6-CI-MANIFEST] returns null when no run matches the head', () => {
+    expect(selectCiRun([], 'abc1234')).toBeNull();
+    expect(selectCiRun([
+      { databaseId: 1, headSha: 'def5678', status: 'completed', conclusion: 'success' },
+      { databaseId: 2, headSha: 'abc12345', status: 'completed', conclusion: 'success' },
+    ], 'abc1234')).toBeNull();
+  });
+
+  it('[M6-CI-MANIFEST] ignores malformed entries and is total over arbitrary JSON', () => {
+    fc.assert(
+      fc.property(fc.jsonValue(), fc.jsonValue(), (runs, head) => {
+        const result = selectCiRun(runs, head);
+        if (result !== null && typeof result === 'object' && result !== undefined) {
+          expect(typeof result.databaseId).toBe('number');
+          expect(result.headSha).toBe(head);
+        }
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+    expect(selectCiRun(undefined, 'abc1234')).toBeNull();
+    expect(selectCiRun('not-an-array', 'abc1234')).toBeNull();
+    expect(selectCiRun({ databaseId: 1, headSha: 'abc1234' }, 'abc1234')).toBeNull();
+    expect(selectCiRun([null, 1, 'x', { databaseId: 'nope', headSha: 'abc1234' }], 'abc1234')).toBeNull();
+    expect(selectCiRun([
+      null,
+      { databaseId: 1, headSha: 'abc1234', status: 'completed', conclusion: 'success' },
+      { databaseId: 5, headSha: 'abc1234', status: 'completed', conclusion: 'success' },
+      { databaseId: 9, headSha: 'other', status: 'completed', conclusion: 'success' },
+    ], 'abc1234')).toEqual({ databaseId: 5, headSha: 'abc1234', status: 'completed', conclusion: 'success' });
   });
 });
