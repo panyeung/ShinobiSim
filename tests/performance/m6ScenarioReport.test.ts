@@ -193,19 +193,36 @@ function knowledgeSeed(seed: string, overrides: Partial<M6KnowledgeSeedSummary> 
   };
 }
 
+// npm 10 prints a `> pkg@version script` / `> command` banner on stdout before the script
+// output, while npm 12 keeps that banner off stdout (stderr `npm notice` lines are not
+// captured by execFileSync). Strip any leading banner so the usage comparison is
+// independent of the npm version running the test.
+function stripNpmRunBanner(stdout: string): string {
+  const lines = stdout.split(/\r?\n/);
+  while (lines.length > 0 && (lines[0].trim() === '' || lines[0].startsWith('>'))) {
+    lines.shift();
+  }
+  return lines.join('\n');
+}
+
 describe('M6 fixed-seed scenario protocol constants (M6-C12)', () => {
   it('exposes CLI help and the protocol scenario names', () => {
     const help = execFileSync(
       npmCommand,
-      ['run', 'report:m6:scenarios', '--', '--help'],
+      ['run', '--silent', 'report:m6:scenarios', '--', '--help'],
       { cwd: repositoryRoot, encoding: 'utf8', shell: process.platform === 'win32' },
     );
-    expect(help).toContain('npm run report:m6:scenarios --');
-    expect(help).toContain('--scenario');
-    expect(help).toContain('--seeds');
-    expect(help).toContain('--months');
-    expect(help).toContain('--output');
-    expect(helpText()).toBe(help.trimEnd());
+    const normalizedHelp = stripNpmRunBanner(help).trimEnd();
+    expect(normalizedHelp).toContain('npm run report:m6:scenarios --');
+    expect(normalizedHelp).toContain('--scenario');
+    expect(normalizedHelp).toContain('--seeds');
+    expect(normalizedHelp).toContain('--months');
+    expect(normalizedHelp).toContain('--output');
+    expect(helpText()).toBe(normalizedHelp);
+
+    const npm10Banner = '\n> shinobi-chronicles@0.1.0 report:m6:scenarios\n> tsx tools/m6-scenario-report.mts --help\n\n';
+    expect(stripNpmRunBanner(`${npm10Banner}${helpText()}\n`).trimEnd()).toBe(helpText());
+    expect(stripNpmRunBanner(`${helpText()}\n`).trimEnd()).toBe(helpText());
   });
 
   it('freezes distinct, non-empty protocol seeds and positive month budgets', () => {

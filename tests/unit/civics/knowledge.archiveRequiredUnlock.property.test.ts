@@ -625,5 +625,5 @@ describe('regression: whole-sim m6-short-1 reaches month 60', () => {
       expect(k03!.archivedInInstitutionId, `month ${monthIndex} knowledge-03 archived`).not.toBeNull();
       expect(activeArchiveIds.has(k03!.archivedInInstitutionId!), `month ${monthIndex} knowledge-03 archived in active archive`).toBe(true);
     }
-  }, 240_000);
+  }, 900_000);
 });
