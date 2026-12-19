@@ -171,9 +171,11 @@ export interface M7CreatureMemoryAppendResult {
 
 /**
  * Appends one memory entry: `memoryId = deriveStableId('memory',
- * '<creatureId>|<monthIndex>|<index>')` where `index` counts the creature's
- * existing memories recorded in the same month; entries stay sorted by
- * `(monthIndex, memoryId)` and the oldest beyond the cap is dropped.
+ * '<creatureId>|<monthIndex>|<index>')` where `index` is one past the highest
+ * index already used by the creature's memories recorded in the same month; entries
+ * stay sorted by `(monthIndex, memoryId)` and the oldest beyond the cap is dropped.
+ * Replaying the index derivation from 0 keeps the index monotonic after the cap
+ * evicts older same-month entries (a count-based index would be reused and collide).
  */
 export function appendCreatureMemory(
   creatureId: string,
@@ -182,7 +184,19 @@ export function appendCreatureMemory(
   deriveStableId: M7StableIdDeriver,
   config: M7CreatureRuleConfig,
 ): M7CreatureMemoryAppendResult {
-  const index = memory.filter((entry) => entry.monthIndex === draft.monthIndex).length;
+  const sameMonthIds = new Set(
+    memory
+      .filter((entry) => entry.monthIndex === draft.monthIndex)
+      .map((entry) => entry.memoryId),
+  );
+  let index = 0;
+  let matched = 0;
+  while (matched < sameMonthIds.size) {
+    if (sameMonthIds.has(deriveStableId('memory', `${creatureId}|${draft.monthIndex}|${index}`))) {
+      matched += 1;
+    }
+    index += 1;
+  }
   const memoryId = deriveStableId('memory', `${creatureId}|${draft.monthIndex}|${index}`);
   const entry: M7SupernaturalCreatureMemoryView = {
     memoryId,
