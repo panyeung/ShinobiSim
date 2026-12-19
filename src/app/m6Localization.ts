@@ -26,6 +26,7 @@ export const M6_UI_TEXT = {
   'm6.entry.unavailable': 'M6 暂不可用：{message}',
   'm6.entry.needWorldId': '请输入已保存的 M6 世界 ID',
   'm6.entry.needSourceId': '请输入已存储的 M5 来源世界 ID',
+  'm6.entry.worldUnremembered': '无法写入浏览器本地存储',
 
   // View header and world/advance controls
   'm6.title': '忍者编年史 M6 · 文明',
@@ -74,6 +75,7 @@ export const M6_UI_TEXT = {
   'm6.status.saved': '已保存 M6 世界，修订版 {revision}。',
   'm6.status.exported': '已导出 M6 世界存档（{bytes} 字节）。',
   'm6.status.imported': '已导入 M6 世界，修订版 {revision}。',
+  'm6.status.importedUnremembered': '已打开导入的 M6 世界（修订版 {revision}），但无法记住上次世界：{message}。刷新后请手动输入世界 ID {worldId} 重新打开。',
   'm6.status.importFailed': '导入 M6 世界失败：{message}',
   'm6.status.saveFailed': '保存 M6 世界失败：{message}',
   'm6.status.exportFailed': '导出 M6 世界失败：{message}',

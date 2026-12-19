@@ -28,6 +28,7 @@ const MATERIALS_RESOURCE_ID = 'shinobi-m3:resource-materials';
 const CURRENCY_RESOURCE_ID = 'shinobi-m3:resource-currency';
 const SMOKE_SUBDIRECTORY = 'smoke-m6';
 const HISTORY_WINDOW = 200;
+export const M6_PRODUCT_TITLE = '忍者编年史';
 
 const ENTRY_KEY_CONTROLS = ['m6-seed', 'm6-create'] as const;
 const UNIQUE_KEY_CONTROLS = [
@@ -807,6 +808,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     /* Entry: M6 controls on the default diagnostics page                  */
     /* ------------------------------------------------------------------- */
     await page.locator('[data-testid="m6-entry"]').waitFor({ state: 'visible', timeout: 60_000 });
+    const entryTitle = await page.title();
+    recordCheck(entryTitle === M6_PRODUCT_TITLE,
+      'document.title is the stable product name on entry', entryTitle);
     recordCheck(await page.locator('[data-testid="m6-seed"]').inputValue() === SMOKE_SEED,
       'M6 entry seed defaults to m6-campaign-1');
     const entryHeading = await page.locator('[data-testid="m6-entry"] h2').textContent() ?? '';
@@ -823,6 +827,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     await page.locator('[data-testid="m6-create"]').click();
     await page.locator('[data-testid="m6-view"]').waitFor({ state: 'visible', timeout: 300_000 });
     await waitForM6Ready(page);
+    const viewTitle = await page.title();
+    recordCheck(viewTitle === M6_PRODUCT_TITLE,
+      'document.title stays the stable product name inside the M6 view', viewTitle);
     const worldId = await page.evaluate(() => window.localStorage.getItem('shinobi:m6-world') ?? '');
     recordCheck(/^world_[a-f0-9]+$/.test(worldId),
       'fresh M6 world id is exposed through the entry last-world storage key', worldId);
@@ -1460,6 +1467,9 @@ async function main(args: M6SmokeArgs): Promise<void> {
     const snapshotBeforeReload = await captureUiSnapshot(page);
     await page.reload({ waitUntil: 'load' });
     await page.locator('[data-testid="m6-entry"]').waitFor({ state: 'visible', timeout: 60_000 });
+    const reloadedTitle = await page.title();
+    recordCheck(reloadedTitle === M6_PRODUCT_TITLE,
+      'document.title stays the stable product name after reload', reloadedTitle);
     const prefilledWorldId = await page.locator('[data-testid="m6-world-id"]').inputValue();
     recordCheck(prefilledWorldId === worldId,
       'M6 entry prefills the last stored world id after reload', prefilledWorldId);
