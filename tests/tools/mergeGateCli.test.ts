@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -15,11 +15,16 @@ const FAKE_HEAD = 'abc1234';
 const FAKE_GH_SCRIPT = `#!/bin/sh
 case "$1 $2" in
   "pr view")
-    printf '%s\\n' '${FAKE_HEAD}'
-    exit 0
+    case "$*" in
+      *headRefOid*) printf '%s\\n' '${FAKE_HEAD}'; exit 0 ;;
+      *comments,body*) printf '%s\\n' '{"body":"","comments":[]}'; exit 0 ;;
+    esac
     ;;
   "pr checks")
     printf '%s\\n' '[{"name":"build","state":"SUCCESS"}]'
+    exit 0
+    ;;
+  "pr diff")
     exit 0
     ;;
   "run list")
@@ -56,18 +61,37 @@ function passingCheck(id: string): Record<string, unknown> {
   return { id, command: `npm run ${id}`, exitCode: 0, durationMs: 1, status: 'pass' };
 }
 
-function runGate(manifest: unknown, args: readonly string[]): ReturnType<typeof spawnSync> {
+function makePreV2Repo(): string {
   const root = mkdtempSync(path.join(os.tmpdir(), 'merge-gate-cli-'));
   tempDirs.push(root);
+  mkdirSync(path.join(root, 'tools'), { recursive: true });
+  writeFileSync(path.join(root, 'tools/v2-gate.ts'), 'export const OLD_GATE = true;\n');
+  writeFileSync(path.join(root, 'tools/merge-gate.mts'), "console.log('OLD_GATE');\n");
+  for (const args of [
+    ['init', '-q'],
+    ['config', 'user.email', 'test@example.com'],
+    ['config', 'user.name', 'Test'],
+    ['add', 'tools'],
+    ['commit', '-qm', 'pre-v2 tools fixture'],
+    ['update-ref', 'refs/remotes/origin/main', 'HEAD'],
+  ] as const) {
+    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (result.error || result.status !== 0) throw new Error(`git ${args.join(' ')} failed`);
+  }
+  return root;
+}
+
+function runGate(manifest: unknown, args: readonly string[]): ReturnType<typeof spawnSync> {
+  const root = makePreV2Repo();
   const binDir = path.join(root, 'bin');
   const manifestPath = path.join(root, 'manifest.json');
-  spawnSync('mkdir', ['-p', binDir]);
+  mkdirSync(binDir, { recursive: true });
   const ghPath = path.join(binDir, 'gh');
   writeFileSync(ghPath, FAKE_GH_SCRIPT);
   chmodSync(ghPath, 0o755);
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   return spawnSync(process.execPath, [tsx, cli, ...args], {
-    cwd: projectRoot,
+    cwd: root,
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -83,11 +107,11 @@ afterEach(() => {
 
 describe('merge-gate CLI target milestone wiring', () => {
   it('[M7-P0] passes the CLI target milestone to the evaluator and rejects unregistered milestones', () => {
-    const result = runGate(manifestWith('m7', [passingCheck('docs:check')]), ['m7', '7']);
+    const result = runGate(manifestWith('m8', [passingCheck('docs:check')]), ['m8', '7']);
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('GATE NOT GREEN');
-    expect(result.stdout).toContain('目标 milestone 不受支持: m7');
+    expect(result.stdout).toContain('目标 milestone 不受支持: m8');
   });
 
   it('[M7-P0] rejects an m6 manifest that omits required checks through the CLI', () => {

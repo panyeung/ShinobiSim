@@ -5,7 +5,14 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { evaluateGate, selectCiRun } from './v2-gate';
+import {
+  BOOTSTRAP_NOTICE,
+  evaluateGateV2,
+  formatToolsDiffStat,
+  hasV2Contract,
+  parseUnifiedDiff,
+  selectCiRun,
+} from './v2-gate';
 
 interface CommandResult {
   status: number | null;
@@ -13,6 +20,12 @@ interface CommandResult {
   stderr: string;
   error?: string;
 }
+
+const MAIN_TOOLS_ENV = 'GATE_MERGE_MAIN_TOOLS';
+
+type MainToolsProbe =
+  | { ok: true; dir: string; hasV2Contract: boolean }
+  | { ok: false; reason: string };
 
 function usage(message?: string): never {
   if (message) console.error(message);
@@ -35,13 +48,77 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function runCommand(command: string, args: readonly string[]): CommandResult {
-  const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return {
     status: result.status,
     stdout: result.stdout ?? '',
     stderr: result.stderr ?? '',
     error: result.error ? result.error.message : undefined,
   };
+}
+
+function probeMainTools(): MainToolsProbe {
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'merge-gate-main-tools-'));
+  const cleanup = (): void => rmSync(tempDir, { recursive: true, force: true });
+  const archive = spawnSync('git', ['archive', '--format=tar', 'origin/main', 'tools'], {
+    cwd: process.cwd(),
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (archive.error || archive.status !== 0) {
+    const stderr = archive.stderr === undefined ? '' : archive.stderr.toString('utf8').trim();
+    const detail = archive.error !== undefined
+      ? archive.error.message
+      : (stderr.length > 0 ? stderr : `exit ${archive.status ?? 'null'}`);
+    cleanup();
+    return { ok: false, reason: `git archive origin/main tools 失败: ${detail}` };
+  }
+  const extract = spawnSync('tar', ['-x', '-C', tempDir], {
+    input: archive.stdout,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (extract.error || extract.status !== 0) {
+    const stderr = extract.stderr === undefined ? '' : extract.stderr.toString('utf8').trim();
+    const detail = extract.error !== undefined
+      ? extract.error.message
+      : (stderr.length > 0 ? stderr : `exit ${extract.status ?? 'null'}`);
+    cleanup();
+    return { ok: false, reason: `解压 origin/main tools 失败: ${detail}` };
+  }
+  let source: string;
+  const v2GatePath = path.join(tempDir, 'tools', 'v2-gate.ts');
+  try {
+    source = readFileSync(v2GatePath, 'utf8');
+  } catch {
+    source = '';
+  }
+  return { ok: true, dir: tempDir, hasV2Contract: hasV2Contract(source) };
+}
+
+function runMainToolsGate(mainToolsDir: string, args: readonly string[]): number {
+  const mainGate = path.join(mainToolsDir, 'tools', 'merge-gate.mts');
+  if (!existsSync(mainGate)) {
+    console.log('GATE NOT GREEN:');
+    console.log('- origin/main tools 缺少 tools/merge-gate.mts');
+    return 1;
+  }
+  const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+  if (!existsSync(tsxCli)) {
+    console.log('GATE NOT GREEN:');
+    console.log(`- 找不到 tsx，无法执行 origin/main tools: ${tsxCli}`);
+    return 1;
+  }
+  const result = spawnSync(process.execPath, [tsxCli, mainGate, ...args], {
+    cwd: process.cwd(),
+    env: { ...process.env, [MAIN_TOOLS_ENV]: '1' },
+    stdio: 'inherit',
+  });
+  if (result.error) {
+    console.log('GATE NOT GREEN:');
+    console.log(`- 执行 origin/main tools 失败: ${result.error.message}`);
+    return 1;
+  }
+  return typeof result.status === 'number' ? result.status : 1;
 }
 
 function fetchPrHead(prNumber: number): { ok: true; head: string } | { ok: false; reason: string } {
@@ -53,6 +130,35 @@ function fetchPrHead(prNumber: number): { ok: true; head: string } | { ok: false
   const head = result.stdout.trim();
   if (head.length === 0) return { ok: false, reason: `gh 调用失败: gh pr view ${prNumber} 返回空 head` };
   return { ok: true, head };
+}
+
+function fetchPrReviewComments(
+  prNumber: number,
+): { ok: true; comments: unknown; body: unknown } | { ok: false; reason: string } {
+  const result = runCommand('gh', ['pr', 'view', String(prNumber), '--json', 'comments,body']);
+  const stdout = result.stdout.trim();
+  if (!result.error && result.status === 0 && stdout.length > 0) {
+    try {
+      const parsed: unknown = JSON.parse(stdout);
+      if (isRecord(parsed) && Array.isArray(parsed.comments)) {
+        return { ok: true, comments: parsed.comments, body: parsed.body };
+      }
+    } catch {
+      // Fall through to the failure reason below.
+    }
+  }
+  const detail = result.error
+    ?? `${result.stderr.trim() || (stdout.length === 0 ? 'stdout 为空' : 'stdout 不是包含 comments 的 JSON 对象')} (exit ${result.status ?? 'null'})`;
+  return { ok: false, reason: `gh 调用失败: gh pr view ${prNumber} --json comments,body: ${detail}` };
+}
+
+function fetchPrDiff(prNumber: number): { ok: true; diff: string } | { ok: false; reason: string } {
+  const result = runCommand('gh', ['pr', 'diff', String(prNumber)]);
+  if (result.error || result.status !== 0) {
+    const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+    return { ok: false, reason: `gh 调用失败: gh pr diff ${prNumber}: ${detail}` };
+  }
+  return { ok: true, diff: result.stdout };
 }
 
 function fetchCiRuns(head: string): { ok: true; runs: unknown[] } | { ok: false; reason: string } {
@@ -141,7 +247,26 @@ function isEntrypoint(): boolean {
 }
 
 function main(): number {
-  const { milestone, prNumber } = parseArgs(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const { milestone, prNumber } = parseArgs(args);
+  let bootstrap = false;
+
+  if (process.env[MAIN_TOOLS_ENV] !== '1') {
+    const probe = probeMainTools();
+    if (!probe.ok) {
+      console.log('GATE NOT GREEN:');
+      console.log(`- ${probe.reason}`);
+      return 1;
+    }
+    try {
+      if (probe.hasV2Contract) return runMainToolsGate(probe.dir, args);
+      bootstrap = true;
+      console.log(BOOTSTRAP_NOTICE);
+    } finally {
+      rmSync(probe.dir, { recursive: true, force: true });
+    }
+  }
+
   const pause = existsSync(path.join(os.homedir(), '.hermes', 'PAUSE'));
 
   const extraReasons: string[] = [];
@@ -190,7 +315,44 @@ function main(): number {
     prChecks = undefined;
   }
 
-  const verdict = evaluateGate({ pause, milestone, manifest, prHead, prChecks, ciRun: ciRunForGate });
+  const reviewResult = fetchPrReviewComments(prNumber);
+  let prComments: unknown;
+  let prDescription: unknown;
+  if (reviewResult.ok) {
+    prComments = reviewResult.comments;
+    prDescription = reviewResult.body;
+  } else {
+    extraReasons.push(reviewResult.reason);
+    prComments = undefined;
+    prDescription = undefined;
+  }
+
+  const diffResult = fetchPrDiff(prNumber);
+  let prDiff: unknown;
+  if (diffResult.ok) {
+    prDiff = diffResult.diff;
+  } else {
+    extraReasons.push(diffResult.reason);
+    prDiff = undefined;
+  }
+
+  if (bootstrap) {
+    if (diffResult.ok) console.log(formatToolsDiffStat(parseUnifiedDiff(diffResult.diff)));
+    else console.log('tools/** diff stat: unavailable (PR diff missing)');
+  }
+
+  const verdict = evaluateGateV2({
+    pause,
+    milestone,
+    manifest,
+    prHead,
+    prChecks,
+    ciRun: ciRunForGate,
+    prDiff,
+    prComments,
+    prDescription,
+    bootstrap,
+  });
   const reasons = [...extraReasons, ...verdict.reasons];
   if (reasons.length === 0) {
     const greenRunId = isRecord(ciRunForGate) ? String(ciRunForGate.databaseId) : 'unknown';
