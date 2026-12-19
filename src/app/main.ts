@@ -43,10 +43,25 @@ let disposeM4View: () => void = () => undefined;
 let disposeM5View: () => void = () => undefined;
 let disposeM6View: () => void = () => undefined;
 let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' = 'm2';
+const M6_WORLD_STORAGE_KEY = 'shinobi:m6-world';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
 let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
 let lastM5WorldId = window.localStorage.getItem('shinobi:m5-world') ?? '';
-let lastM6WorldId = window.localStorage.getItem('shinobi:m6-world') ?? '';
+let lastM6WorldId = window.localStorage.getItem(M6_WORLD_STORAGE_KEY) ?? '';
+
+function rememberM6World(worldId: string): boolean {
+  lastM6WorldId = worldId;
+  try {
+    window.localStorage.setItem(M6_WORLD_STORAGE_KEY, worldId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onM6WorldActivated(worldId: string): void {
+  if (!rememberM6World(worldId)) throw new Error(localizeM6Text('m6.entry.worldUnremembered'));
+}
 
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
@@ -486,8 +501,7 @@ function appendM6EntryControls(): void {
       const state = await action();
       const { mountM6Playtest } = await import('./m6View');
       const client = await getM6Client();
-      lastM6WorldId = state.worldId;
-      window.localStorage.setItem('shinobi:m6-world', lastM6WorldId);
+      rememberM6World(state.worldId);
       mode = 'm6';
       disposeApp();
       root.replaceChildren();
@@ -497,7 +511,7 @@ function appendM6EntryControls(): void {
         m6Client = null;
         mode = 'm2';
         renderM2();
-      });
+      }, onM6WorldActivated);
     } catch (error) {
       setStatus(localizeM6Text('m6.entry.unavailable', { message: describeM6Error(error) }), 'bad');
     } finally {

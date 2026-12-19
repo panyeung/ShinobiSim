@@ -173,6 +173,7 @@ export function mountM6Playtest(
   client: M6ClientPort,
   initialState: M6WorldState,
   onBack: () => void,
+  onWorldActivated?: (worldId: string) => void,
 ): () => void {
   const state: ViewState = {
     data: null,
@@ -463,6 +464,7 @@ export function mountM6Playtest(
   travelReason.setAttribute('id', 'm6-travel-reason');
   travelButton.setAttribute('aria-describedby', 'm6-travel-reason');
   travelButton.addEventListener('click', () => {
+    if (!m6TravelAvailability(state.data, state.travelDestination, flags()).enabled) return;
     void runNonAdvanceCommand('start_free_travel', (input) => buildM6FreeTravelCommand({
       ...input,
       destinationProvinceId: state.travelDestination,
@@ -755,10 +757,25 @@ export function mountM6Playtest(
     try {
       const text = await file.text();
       const imported = await client.importPortable(text);
-      state.data = await m6FetchViewData(client, imported);
+      const data = await m6FetchViewData(client, imported);
+      state.data = data;
       state.exportText = '';
       normalizeSelections();
       state.status = { tone: 'good', text: localizeM6Text('m6.status.imported', { revision: imported.revision }) };
+      if (onWorldActivated !== undefined) {
+        try {
+          onWorldActivated(data.state.worldId);
+        } catch (error) {
+          state.status = {
+            tone: 'warn',
+            text: localizeM6Text('m6.status.importedUnremembered', {
+              revision: imported.revision,
+              worldId: data.state.worldId,
+              message: describeM6Error(error),
+            }),
+          };
+        }
+      }
     } catch (error) {
       state.status = { tone: 'bad', text: localizeM6Text('m6.status.importFailed', { message: describeM6Error(error) }) };
     } finally {

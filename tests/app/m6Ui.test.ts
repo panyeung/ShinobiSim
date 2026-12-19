@@ -178,6 +178,7 @@ class FakeElement extends FakeNode {
   autocomplete = '';
   selected = false;
   checked = false;
+  files: ReadonlyArray<{ text(): Promise<string> }> | null = null;
 
   constructor(ownerDocument: FakeDocument, tagName: string) {
     super(ownerDocument, tagName.toUpperCase(), 1);
@@ -346,13 +347,75 @@ function staticClient(state: M6WorldState): M6ClientPort {
 async function mountWorld(
   client: M6ClientPort,
   state: M6WorldState,
+  onWorldActivated?: (worldId: string) => void,
 ): Promise<{ root: FakeElement; dispose: () => void; onBack: ReturnType<typeof vi.fn> }> {
   const doc = installDocument();
   const root = doc.createElement('div');
   const onBack = vi.fn();
-  const dispose = mountM6Playtest(root as unknown as HTMLElement, client, state, onBack);
+  const dispose = mountM6Playtest(root as unknown as HTMLElement, client, state, onBack, onWorldActivated);
   await waitFor(() => maybeTestId(root, 'm6-status')?.textContent?.includes('就绪') === true, 'ready status');
   return { root, dispose, onBack };
+}
+
+function importClient(
+  initial: M6WorldState,
+  imported: M6WorldState,
+  options: { readonly importFailure?: Error; readonly activationFailure?: Error } = {},
+): { client: M6ClientPort; queryKinds: string[] } {
+  let active = initial;
+  let importedOnce = false;
+  const queryKinds: string[] = [];
+  const data = () => viewDataFor(active);
+  return {
+    queryKinds,
+    client: {
+      create: async () => active,
+      load: async () => active,
+      listStored: async () => [],
+      migrateStored: async () => active,
+      save: async () => ({
+        worldId: active.worldId,
+        revision: active.revision,
+        checksum: 'x',
+        savedAtEpochMs: 0,
+        checkpointCreated: false,
+      }),
+      command: async (command) => ({
+        status: 'applied',
+        commandId: command.commandId,
+        revision: active.revision,
+        duplicate: false,
+        events: [],
+      }),
+      advance: async (command) => ({
+        status: 'applied',
+        commandId: command.commandId,
+        revision: active.revision,
+        duplicate: false,
+        events: [],
+      }),
+      cancel: async () => true,
+      query: async (query) => {
+        queryKinds.push(query.kind);
+        if (importedOnce && options.activationFailure !== undefined) throw options.activationFailure;
+        const view = data();
+        if (query.kind === 'list_nations') return { kind: 'list_nations', value: view.nations };
+        if (query.kind === 'list_settlements_civics') return { kind: 'list_settlements_civics', value: view.settlements };
+        if (query.kind === 'list_institutions') return { kind: 'list_institutions', value: view.institutions };
+        if (query.kind === 'list_knowledge') return { kind: 'list_knowledge', value: view.knowledge };
+        if (query.kind === 'list_research') return { kind: 'list_research', value: view.research };
+        return { kind: 'list_wars', value: view.wars };
+      },
+      exportPortable: async () => '',
+      importPortable: async (text) => {
+        if (options.importFailure !== undefined) throw options.importFailure;
+        expect(text).toContain('portable');
+        active = imported;
+        importedOnce = true;
+        return active;
+      },
+    },
+  };
 }
 
 function settlementBlock(root: FakeNode, settlementId: string): FakeElement {
@@ -975,5 +1038,103 @@ describe('M6 civilization UI', () => {
     expect(m6CharacterDisplayName(state, null)).toBe(localizeM6Text('m6.text.none'));
     expect(m6CharacterDisplayName(state, 'missing')).toBe(localizeM6Text('m6.character.unknown'));
     expect(localizeM6SettlementId('shinobi-m6:settlement-v2')).toBe('第 2 新村');
+  });
+
+  it('[M7-U2] notifies onWorldActivated with the actual imported world id after view data installs', async () => {
+    const state = cloneWorld('m6-ui-import-base');
+    const imported = cloneWorld('m6-ui-import-target');
+    imported.revision = state.revision + 7;
+    const { client, queryKinds } = importClient(state, imported);
+    let queryCountAtCallback = -1;
+    let worldIdAtCallback = '';
+    const onWorldActivated = vi.fn((worldId: string) => {
+      queryCountAtCallback = queryKinds.length;
+      worldIdAtCallback = worldId;
+    });
+    const { root } = await mountWorld(client, state, onWorldActivated);
+    const queriesBefore = queryKinds.length;
+    expect(imported.worldId).not.toBe(state.worldId);
+
+    const importFile = byTestId(root, 'm6-import-file');
+    importFile.files = [{ text: async () => '{"portable":true}' }];
+    importFile.dispatch('change');
+    await waitFor(() => onWorldActivated.mock.calls.length === 1, 'import activation callback');
+
+    expect(worldIdAtCallback).toBe(imported.worldId);
+    expect(queryCountAtCallback).toBe(queriesBefore + 6);
+    expect(byTestId(root, 'm6-status').dataset.tone).toBe('good');
+    expect(byTestId(root, 'm6-status').textContent).toBe(localizeM6Text('m6.status.imported', { revision: imported.revision }));
+    expect(byTestId(root, 'm6-world-summary').textContent).toContain(`修订版 ${imported.revision}`);
+  });
+
+  it('[M7-U2] keeps the previous world when import fails, activation fails or the file selection is cancelled', async () => {
+    const state = cloneWorld('m6-ui-import-fail-base');
+
+    const importFailure = new Error('archive rejected');
+    const failedImport = importClient(state, cloneWorld('m6-ui-import-fail-target'), { importFailure });
+    const importCallback = vi.fn();
+    const failedImportMount = await mountWorld(failedImport.client, state, importCallback);
+    const failedImportFile = byTestId(failedImportMount.root, 'm6-import-file');
+    failedImportFile.files = [{ text: async () => '{"portable":true}' }];
+    failedImportFile.dispatch('change');
+    await waitFor(
+      () => byTestId(failedImportMount.root, 'm6-status').dataset.tone === 'bad',
+      'import failure status',
+    );
+    expect(importCallback).not.toHaveBeenCalled();
+    expect(byTestId(failedImportMount.root, 'm6-status').textContent).toBe(localizeM6Text('m6.status.importFailed', { message: importFailure.message }));
+    expect(byTestId(failedImportMount.root, 'm6-world-summary').textContent).toContain(`修订版 ${state.revision}`);
+
+    const activationFailure = new Error('view data unavailable');
+    const failedActivation = importClient(state, cloneWorld('m6-ui-import-activation-target'), { activationFailure });
+    const activationCallback = vi.fn();
+    const failedActivationMount = await mountWorld(failedActivation.client, state, activationCallback);
+    const failedActivationFile = byTestId(failedActivationMount.root, 'm6-import-file');
+    failedActivationFile.files = [{ text: async () => '{"portable":true}' }];
+    failedActivationFile.dispatch('change');
+    await waitFor(
+      () => byTestId(failedActivationMount.root, 'm6-status').dataset.tone === 'bad',
+      'activation failure status',
+    );
+    expect(activationCallback).not.toHaveBeenCalled();
+    expect(byTestId(failedActivationMount.root, 'm6-status').textContent).toBe(localizeM6Text('m6.status.importFailed', { message: activationFailure.message }));
+    expect(byTestId(failedActivationMount.root, 'm6-world-summary').textContent).toContain(`修订版 ${state.revision}`);
+
+    const cancelled = importClient(state, cloneWorld('m6-ui-import-cancel-target'));
+    const cancelCallback = vi.fn();
+    const cancelledMount = await mountWorld(cancelled.client, state, cancelCallback);
+    const cancelledFile = byTestId(cancelledMount.root, 'm6-import-file');
+    cancelledFile.files = [];
+    cancelledFile.dispatch('change');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(cancelCallback).not.toHaveBeenCalled();
+    expect(byTestId(cancelledMount.root, 'm6-status').textContent).toBe(localizeM6Text('m6.status.ready'));
+  });
+
+  it('[M7-U2] shows a recoverable warning when the shell could not remember the opened import', async () => {
+    const state = cloneWorld('m6-ui-import-remember-base');
+    const imported = cloneWorld('m6-ui-import-remember-target');
+    imported.revision = state.revision + 3;
+    const { client } = importClient(state, imported);
+    const onWorldActivated = vi.fn((_worldId: string) => {
+      throw new Error(localizeM6Text('m6.entry.worldUnremembered'));
+    });
+    const { root } = await mountWorld(client, state, onWorldActivated);
+    const importFile = byTestId(root, 'm6-import-file');
+    importFile.files = [{ text: async () => '{"portable":true}' }];
+    importFile.dispatch('change');
+    await waitFor(
+      () => byTestId(root, 'm6-status').dataset.tone === 'warn',
+      'unremembered warning status',
+    );
+    expect(onWorldActivated).toHaveBeenCalledWith(imported.worldId);
+    expect(byTestId(root, 'm6-status').textContent).toBe(localizeM6Text('m6.status.importedUnremembered', {
+      revision: imported.revision,
+      worldId: imported.worldId,
+      message: localizeM6Text('m6.entry.worldUnremembered'),
+    }));
+    expect(byTestId(root, 'm6-status').textContent).not.toContain('导入 M6 世界失败');
+    expect(byTestId(root, 'm6-world-summary').textContent).toContain(`修订版 ${imported.revision}`);
   });
 });
