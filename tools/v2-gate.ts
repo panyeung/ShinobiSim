@@ -76,6 +76,7 @@ export const CHECK_LABELS: Readonly<Record<string, string>> = {
   'smoke:m4': 'M4 浏览器冒烟',
   'smoke:m5': 'M5 浏览器冒烟',
   'smoke:m6': 'M6 浏览器冒烟',
+  'smoke:m7': 'M7 浏览器冒烟',
   'smoke:browser': 'M2 浏览器冒烟',
 };
 
@@ -92,6 +93,7 @@ export const BASE_CHECK_IDS: readonly string[] = Object.freeze([
 export const MILESTONE_EXTRA_CHECK_IDS: ReadonlyMap<string, readonly string[]> = new Map([
   ['m5.5', Object.freeze([])],
   ['m6', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:browser'])],
+  ['m7', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:browser'])],
 ]);
 
 const REQUIRED_CHECK_IDS_BY_MILESTONE: ReadonlyMap<string, readonly string[]> = new Map(
@@ -359,6 +361,381 @@ export function evaluateGate(input: GateInput): GateVerdict {
       if (ciRun.conclusion !== 'success') {
         reasons.push(`CI run conclusion 非 success (=${String(ciRun.conclusion)})`);
       }
+    }
+
+    return { green: reasons.length === 0, reasons };
+  } catch (error) {
+    reasons.push(`门禁评估异常: ${error instanceof Error ? error.message : '未知错误'}`);
+    return { green: false, reasons };
+  }
+}
+
+export interface DiffHunk {
+  additions: string[];
+  deletions: string[];
+}
+
+export type DiffFileStatus = 'added' | 'deleted' | 'modified' | 'renamed';
+
+export interface DiffFileChange {
+  oldPath: string | null;
+  newPath: string | null;
+  status: DiffFileStatus;
+  hunks: DiffHunk[];
+}
+
+export const BOOTSTRAP_NOTICE = 'bootstrap: main tools pre-v2 → evaluating with PR-head tools';
+
+export const PROTECTED_APPROVAL_LINES = Object.freeze([
+  'architect: change-approved',
+  'manager: gate-change-approved',
+] as const);
+
+export interface ProtectedAudit {
+  required: boolean;
+  touched: string[];
+  missing: string[];
+  ok: boolean;
+}
+
+export interface TestIntegrityVerdict {
+  ok: boolean;
+  violations: string[];
+}
+
+export interface GateV2Input extends GateInput {
+  prDiff: unknown;
+  prComments: unknown;
+  prDescription: unknown;
+  bootstrap: boolean;
+}
+
+export function hasV2Contract(v2GateSource: string): boolean {
+  if (typeof v2GateSource !== 'string') return false;
+  return /\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+requiredCheckIds\b|\bexport\s*\{[^}]*\brequiredCheckIds\b[^}]*\}/u
+    .test(v2GateSource);
+}
+
+export function isProtectedPath(file: string): boolean {
+  if (typeof file !== 'string') return false;
+  const normalized = file.replaceAll('\\', '/').replace(/^\.\//u, '');
+  if (normalized.length === 0) return false;
+  if (
+    normalized === 'package.json'
+    || normalized === 'tsconfig.json'
+    || normalized === 'eslint.rules.js'
+    || normalized === '.gitignore'
+  ) return true;
+  if (
+    normalized.startsWith('tools/')
+    || normalized.startsWith('tests/')
+    || normalized.startsWith('.github/workflows/')
+  ) return true;
+  return /^vitest\.config\.[^/]+$/u.test(normalized);
+}
+
+function diffHeaderPath(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed === '/dev/null') return null;
+  const stripped = trimmed.replace(/^[ab]\//u, '');
+  return stripped.length > 0 ? stripped : null;
+}
+
+function parseDiffGitPaths(line: string): { oldPath: string | null; newPath: string | null } {
+  const rest = line.slice('diff --git '.length);
+  const match = /^a\/(.+) b\/(.+)$/u.exec(rest);
+  if (match === null || match[1] === undefined || match[2] === undefined) {
+    return { oldPath: null, newPath: null };
+  }
+  return { oldPath: match[1], newPath: match[2] };
+}
+
+interface DiffBuilder {
+  oldPath: string | null;
+  newPath: string | null;
+  hunks: DiffHunk[];
+  currentHunk: DiffHunk | null;
+}
+
+export function parseUnifiedDiff(diffText: string): DiffFileChange[] {
+  if (typeof diffText !== 'string' || diffText.length === 0) return [];
+  const builders: DiffBuilder[] = [];
+  let current: DiffBuilder | null = null;
+  let inHunk = false;
+  for (const line of diffText.split(/\r?\n/u)) {
+    if (line.startsWith('diff --git ')) {
+      const paths = parseDiffGitPaths(line);
+      current = { oldPath: paths.oldPath, newPath: paths.newPath, hunks: [], currentHunk: null };
+      builders.push(current);
+      inHunk = false;
+      continue;
+    }
+    if (current === null) continue;
+    if (!inHunk && line.startsWith('--- ')) {
+      current.oldPath = diffHeaderPath(line.slice(4));
+      continue;
+    }
+    if (!inHunk && line.startsWith('+++ ')) {
+      current.newPath = diffHeaderPath(line.slice(4));
+      continue;
+    }
+    if (!inHunk && line.startsWith('rename from ')) {
+      current.oldPath = line.slice('rename from '.length).trim();
+      continue;
+    }
+    if (!inHunk && line.startsWith('rename to ')) {
+      current.newPath = line.slice('rename to '.length).trim();
+      continue;
+    }
+    if (line.startsWith('@@')) {
+      current.currentHunk = { additions: [], deletions: [] };
+      current.hunks.push(current.currentHunk);
+      inHunk = true;
+      continue;
+    }
+    if (!inHunk || current.currentHunk === null) continue;
+    if (line.startsWith('+')) {
+      current.currentHunk.additions.push(line.slice(1));
+    } else if (line.startsWith('-')) {
+      current.currentHunk.deletions.push(line.slice(1));
+    }
+  }
+  return builders.map((builder) => {
+    const { oldPath, newPath } = builder;
+    let status: DiffFileStatus = 'modified';
+    if (oldPath === null && newPath !== null) status = 'added';
+    else if (newPath === null && oldPath !== null) status = 'deleted';
+    else if (oldPath !== null && newPath !== null && oldPath !== newPath) status = 'renamed';
+    return { oldPath, newPath, status, hunks: builder.hunks };
+  });
+}
+
+function collectTouchedProtected(changes: readonly DiffFileChange[]): string[] {
+  const touched: string[] = [];
+  const seen = new Set<string>();
+  for (const change of changes) {
+    for (const candidate of [change.oldPath, change.newPath]) {
+      if (candidate !== null && isProtectedPath(candidate) && !seen.has(candidate)) {
+        seen.add(candidate);
+        touched.push(candidate);
+      }
+    }
+  }
+  return touched;
+}
+
+function commentBodies(prComments: unknown): string[] {
+  if (!Array.isArray(prComments)) return [];
+  const bodies: string[] = [];
+  for (const comment of prComments) {
+    if (isRecord(comment) && typeof comment.body === 'string') bodies.push(comment.body);
+  }
+  return bodies;
+}
+
+function commentHasExactLine(body: string, line: string): boolean {
+  return body.split(/\r?\n/u).some((candidate) => candidate === line);
+}
+
+export function evaluateProtectedChanges(
+  changes: readonly DiffFileChange[],
+  prComments: unknown,
+  options: { forceApproval?: boolean } = {},
+): ProtectedAudit {
+  const touched = collectTouchedProtected(changes);
+  const required = touched.length > 0 || options.forceApproval === true;
+  if (!required) return { required: false, touched, missing: [], ok: true };
+
+  const bodies = commentBodies(prComments);
+  const architectComments = bodies.flatMap((body, index) => (
+    commentHasExactLine(body, PROTECTED_APPROVAL_LINES[0]) ? [index] : []
+  ));
+  const managerComments = bodies.flatMap((body, index) => (
+    commentHasExactLine(body, PROTECTED_APPROVAL_LINES[1]) ? [index] : []
+  ));
+  const satisfied = architectComments.some((left) => managerComments.some((right) => left !== right));
+  if (satisfied) return { required: true, touched, missing: [], ok: true };
+
+  let missing: string[];
+  if (architectComments.length === 0 && managerComments.length === 0) {
+    missing = [...PROTECTED_APPROVAL_LINES];
+  } else if (architectComments.length === 0) {
+    missing = [PROTECTED_APPROVAL_LINES[0]];
+  } else if (managerComments.length === 0) {
+    missing = [PROTECTED_APPROVAL_LINES[1]];
+  } else {
+    missing = [...PROTECTED_APPROVAL_LINES];
+  }
+  return { required: true, touched, missing, ok: false };
+}
+
+function isTestFile(file: string): boolean {
+  return /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(file);
+}
+
+function isTestCodeFile(file: string): boolean {
+  return isTestFile(file) || (file.startsWith('tests/') && /\.[cm]?[jt]sx?$/u.test(file));
+}
+
+function testPaths(change: DiffFileChange): string[] {
+  const paths: string[] = [];
+  if (change.newPath !== null && isTestCodeFile(change.newPath)) paths.push(change.newPath);
+  if (
+    change.oldPath !== null
+    && isTestCodeFile(change.oldPath)
+    && !paths.includes(change.oldPath)
+  ) paths.push(change.oldPath);
+  return paths;
+}
+
+function findSkipOrOnlyTokens(line: string): string[] {
+  return [...line.matchAll(/\.(skip|only)(?![A-Za-z0-9_$])/gu)].map((match) => `.${match[1]}`);
+}
+
+function countSkipMarkers(line: string): number {
+  return [...line.matchAll(/\.skip(?![A-Za-z0-9_$])|\.skipIf(?![A-Za-z0-9_$])|\bskip\s*:\s*true\b|\b(?:xit|xtest|xdescribe)\s*\(/gu)].length;
+}
+
+function extractNumRuns(line: string): number[] {
+  return [...line.matchAll(/\bnumRuns\s*:\s*(\d+)\b/gu)].map((match) => Number(match[1]));
+}
+
+function deletedTestFiles(changes: readonly DiffFileChange[]): string[] {
+  const deleted: string[] = [];
+  for (const change of changes) {
+    if (change.oldPath === null || !isTestFile(change.oldPath)) continue;
+    if (change.newPath !== null && isTestFile(change.newPath)) continue;
+    if (!deleted.includes(change.oldPath)) deleted.push(change.oldPath);
+  }
+  return deleted;
+}
+
+function hasDecisionRecord(recordText: string): boolean {
+  if (typeof recordText !== 'string') return false;
+  return recordText.split(/\r?\n/u).some((line) => /\bD\d+\b/u.test(line));
+}
+
+export function evaluateTestIntegrity(
+  changes: readonly DiffFileChange[],
+  recordText: string,
+): TestIntegrityVerdict {
+  const violations: string[] = [];
+  const newSkipOrOnly = new Map<string, Set<string>>();
+  let skippedAdded = 0;
+  let skippedRemoved = 0;
+  const numRunsDrops: string[] = [];
+
+  for (const change of changes) {
+    const paths = testPaths(change);
+    if (paths.length === 0) continue;
+    const displayPath = paths[0]!;
+    for (const hunk of change.hunks) {
+      for (const line of hunk.additions) {
+        for (const token of findSkipOrOnlyTokens(line)) {
+          let tokens = newSkipOrOnly.get(displayPath);
+          if (tokens === undefined) {
+            tokens = new Set<string>();
+            newSkipOrOnly.set(displayPath, tokens);
+          }
+          tokens.add(token);
+        }
+        skippedAdded += countSkipMarkers(line);
+      }
+      for (const line of hunk.deletions) {
+        skippedRemoved += countSkipMarkers(line);
+      }
+      const deletedNumRuns = hunk.deletions.flatMap(extractNumRuns);
+      if (deletedNumRuns.length === 0) continue;
+      const addedNumRuns = hunk.additions.flatMap(extractNumRuns);
+      const effectiveAdded = addedNumRuns.length > 0
+        ? addedNumRuns
+        : (hunk.additions.length > 0 ? [DEFAULT_FAST_CHECK_NUM_RUNS] : []);
+      if (effectiveAdded.length === 0) continue;
+      const minAdded = Math.min(...effectiveAdded);
+      const maxDeleted = Math.max(...deletedNumRuns);
+      if (minAdded < maxDeleted) numRunsDrops.push(`${displayPath} (${maxDeleted} → ${minAdded})`);
+    }
+  }
+
+  if (newSkipOrOnly.size > 0) {
+    const entries = [...newSkipOrOnly.entries()]
+      .map(([file, tokens]) => `${file}: ${[...tokens].sort().join(', ')}`);
+    violations.push(`测试完整性: 新增 .skip/.only: ${entries.join('; ')}`);
+  }
+  if (skippedAdded > skippedRemoved) {
+    violations.push(`测试完整性: skipped 总数增加 (+${skippedAdded - skippedRemoved})`);
+  }
+  if (numRunsDrops.length > 0) {
+    violations.push(`测试完整性: numRuns 下降: ${numRunsDrops.join('; ')}`);
+  }
+  const deletedTests = deletedTestFiles(changes);
+  if (deletedTests.length > 0 && !hasDecisionRecord(recordText)) {
+    violations.push(`测试完整性: 删除测试文件缺少 D 行记录: ${deletedTests.join(', ')}`);
+  }
+  return { ok: violations.length === 0, violations };
+}
+
+const DEFAULT_FAST_CHECK_NUM_RUNS = 100;
+
+export function formatToolsDiffStat(changes: readonly DiffFileChange[]): string {
+  const stats = new Map<string, { additions: number; deletions: number }>();
+  for (const change of changes) {
+    const paths = new Set<string>();
+    for (const candidate of [change.oldPath, change.newPath]) {
+      if (candidate !== null && candidate.startsWith('tools/')) paths.add(candidate);
+    }
+    if (paths.size === 0) continue;
+    const additions = change.hunks.reduce((sum, hunk) => sum + hunk.additions.length, 0);
+    const deletions = change.hunks.reduce((sum, hunk) => sum + hunk.deletions.length, 0);
+    for (const file of paths) {
+      const previous = stats.get(file) ?? { additions: 0, deletions: 0 };
+      stats.set(file, {
+        additions: previous.additions + additions,
+        deletions: previous.deletions + deletions,
+      });
+    }
+  }
+  if (stats.size === 0) return 'tools/** diff stat: 0 files';
+  let totalAdditions = 0;
+  let totalDeletions = 0;
+  const details: string[] = [];
+  for (const [file, stat] of stats) {
+    totalAdditions += stat.additions;
+    totalDeletions += stat.deletions;
+    details.push(`${file} (+${stat.additions} -${stat.deletions})`);
+  }
+  return `tools/** diff stat: ${stats.size} files (+${totalAdditions} -${totalDeletions}): ${details.join(', ')}`;
+}
+
+export function evaluateGateV2(input: GateV2Input): GateVerdict {
+  const reasons: string[] = [];
+  try {
+    const base = evaluateGate(input);
+    reasons.push(...base.reasons);
+
+    const safe = (input ?? {}) as Partial<Record<keyof GateV2Input, unknown>>;
+    const prDiff = safe.prDiff;
+    const comments = safe.prComments;
+    const bootstrap = safe.bootstrap === true;
+    const description = typeof safe.prDescription === 'string' ? safe.prDescription : '';
+    const recordText = [description, ...commentBodies(comments)].filter((part) => part.length > 0).join('\n');
+
+    if (typeof prDiff !== 'string') {
+      reasons.push('PR diff 缺失或不是字符串（无法校验保护白名单与测试完整性）');
+      if (bootstrap) {
+        const audit = evaluateProtectedChanges([], comments, { forceApproval: true });
+        if (audit.required && !audit.ok) {
+          reasons.push(`保护白名单改动缺少双评论批准: 缺少 ${audit.missing.join(' / ')}；触及路径: (bootstrap 强制检查)`);
+        }
+      }
+    } else {
+      const changes = parseUnifiedDiff(prDiff);
+      const audit = evaluateProtectedChanges(changes, comments, { forceApproval: bootstrap });
+      if (audit.required && !audit.ok) {
+        const touchedText = audit.touched.length > 0 ? audit.touched.join(', ') : '(bootstrap 强制检查)';
+        reasons.push(`保护白名单改动缺少双评论批准: 缺少 ${audit.missing.join(' / ')}；触及路径: ${touchedText}`);
+      }
+      reasons.push(...evaluateTestIntegrity(changes, recordText).violations);
     }
 
     return { green: reasons.length === 0, reasons };

@@ -155,6 +155,7 @@ describe('renderManifestMd', () => {
       'smoke:m4': 'M4 浏览器冒烟',
       'smoke:m5': 'M5 浏览器冒烟',
       'smoke:m6': 'M6 浏览器冒烟',
+      'smoke:m7': 'M7 浏览器冒烟',
       'smoke:browser': 'M2 浏览器冒烟',
     });
 
@@ -256,7 +257,7 @@ describe('planManifestChecks', () => {
   it('[M7-P0] rejects unsupported milestones explicitly without falling back to the base set', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom('m7', 'm5', 'M6', 'm6 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
+        fc.constantFrom('m8', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
         (milestone) => {
           const plan = planManifestChecks(milestone, [], repoScripts);
           expect(plan.ok).toBe(false);
@@ -309,6 +310,38 @@ describe('planManifestChecks', () => {
       expect(invalidValue.code).toBe('unknown-include');
       expect(invalidValue.message).toContain('custom:probe');
     }
+  });
+
+  it('[M7-P1] plans m7 with eleven checks from fixture scripts and refuses a missing smoke:m7 script', () => {
+    const scripts: Record<string, unknown> = {
+      ...repoScripts,
+      'smoke:m7': 'npm run build && tsx tools/m7-browser-smoke.mts',
+    };
+    const plan = planManifestChecks('m7', [], scripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:browser',
+    ]);
+    expect(plan.checks).toHaveLength(11);
+
+    const missing = { ...scripts };
+    delete missing['smoke:m7'];
+    const refused = planManifestChecks('m7', [], missing);
+    expect(refused.ok).toBe(false);
+    if (refused.ok) return;
+    expect(refused.code).toBe('missing-required-script');
+    expect(refused.message).toContain('smoke:m7');
   });
 
   it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {
