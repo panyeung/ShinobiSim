@@ -6,6 +6,7 @@ import process from 'node:process';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { requiredCheckIds } from '../../tools/v2-gate';
+import { NIGHTLY_REQUIRED_TASKS, nightlyBaseName } from '../../tools/nightly-gate';
 
 const projectRoot = process.cwd();
 const tsx = path.join(projectRoot, 'node_modules/tsx/dist/cli.mjs');
@@ -16,6 +17,7 @@ const FAKE_GH_SCRIPT = `#!/bin/sh
 case "$1 $2" in
   "pr view")
     case "$*" in
+      *headRefName*) printf '%s\\n' 'wt/test-head'; exit 0 ;;
       *headRefOid*) printf '%s\\n' '${FAKE_HEAD}'; exit 0 ;;
       *comments,body*) printf '%s\\n' '{"body":"","comments":[]}'; exit 0 ;;
     esac
@@ -28,20 +30,56 @@ case "$1 $2" in
     exit 0
     ;;
   "run list")
-    printf '%s\\n' '[{"databaseId":1,"headSha":"${FAKE_HEAD}","status":"completed","conclusion":"success"}]'
+    case "$*" in
+      *--workflow=nightly.yml*)
+        printf '%s\\n' '[{"databaseId":2,"headSha":"${FAKE_HEAD}","status":"completed","conclusion":"success"}]'
+        ;;
+      *)
+        printf '%s\\n' '[{"databaseId":1,"headSha":"${FAKE_HEAD}","status":"completed","conclusion":"success"}]'
+        ;;
+    esac
     exit 0
     ;;
   "run download")
+    name=""
     dir=""
     while [ $# -gt 0 ]; do
-      if [ "$1" = "--dir" ]; then dir="$2"; shift 2; else shift; fi
+      if [ "$1" = "--name" ]; then name="$2"; shift 2
+      elif [ "$1" = "--dir" ]; then dir="$2"; shift 2
+      else shift; fi
     done
-    cp "$FAKE_GH_MANIFEST" "$dir/manifest.json"
+    if [ "$name" = "nightly-result" ]; then
+      cp "$FAKE_GH_NIGHTLY_RESULT" "$dir/nightly-result.json"
+    else
+      cp "$FAKE_GH_MANIFEST" "$dir/manifest.json"
+    fi
+    exit 0
+    ;;
+  "workflow run")
+    printf '%s\\n' "$*" >> "\${FAKE_GH_DISPATCH_LOG:-/dev/null}"
     exit 0
     ;;
 esac
 exit 1
 `;
+
+function freshNightlyResult(): Record<string, unknown> {
+  return {
+    workflow: 'nightly',
+    head: FAKE_HEAD,
+    finishedAt: new Date().toISOString(),
+    ok: true,
+    missingScripts: [],
+    tasks: NIGHTLY_REQUIRED_TASKS.map((id) => ({
+      id,
+      command: `npm run ${id}`,
+      status: 'pass',
+      exitCode: 0,
+      durationMs: 1,
+      log: `logs/${nightlyBaseName(id)}.log`,
+    })),
+  };
+}
 
 const tempDirs: string[] = [];
 
@@ -85,11 +123,13 @@ function runGate(manifest: unknown, args: readonly string[]): ReturnType<typeof 
   const root = makePreV2Repo();
   const binDir = path.join(root, 'bin');
   const manifestPath = path.join(root, 'manifest.json');
+  const nightlyResultPath = path.join(root, 'nightly-result.json');
   mkdirSync(binDir, { recursive: true });
   const ghPath = path.join(binDir, 'gh');
   writeFileSync(ghPath, FAKE_GH_SCRIPT);
   chmodSync(ghPath, 0o755);
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(nightlyResultPath, `${JSON.stringify(freshNightlyResult(), null, 2)}\n`);
   return spawnSync(process.execPath, [tsx, cli, ...args], {
     cwd: root,
     encoding: 'utf8',
@@ -97,6 +137,7 @@ function runGate(manifest: unknown, args: readonly string[]): ReturnType<typeof 
       ...process.env,
       PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
       FAKE_GH_MANIFEST: manifestPath,
+      FAKE_GH_NIGHTLY_RESULT: nightlyResultPath,
     },
   });
 }

@@ -13,6 +13,15 @@ import {
   parseUnifiedDiff,
   selectCiRun,
 } from './v2-gate';
+import {
+  NIGHTLY_ARTIFACT_NAME,
+  NIGHTLY_DISPATCH_TIMEOUT_MINUTES,
+  NIGHTLY_POLL_INTERVAL_MS,
+  NIGHTLY_RESULT_FILE,
+  NIGHTLY_WORKFLOW_FILE,
+  ensureNightlyFreshness,
+} from './nightly-gate';
+import type { NightlyGhResult } from './nightly-gate';
 
 interface CommandResult {
   status: number | null;
@@ -199,14 +208,108 @@ function fetchPrChecks(prNumber: number): { ok: true; checks: unknown[] } | { ok
   return { ok: false, reason: `gh 调用失败: gh pr checks ${prNumber}: ${reasonText}` };
 }
 
-function findManifestFiles(directory: string): string[] {
+function findFilesNamed(directory: string, fileName: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) found.push(...findManifestFiles(absolute));
-    else if (entry.isFile() && entry.name === 'manifest.json') found.push(absolute);
+    if (entry.isDirectory()) found.push(...findFilesNamed(absolute, fileName));
+    else if (entry.isFile() && entry.name === fileName) found.push(absolute);
   }
   return found;
+}
+
+function findManifestFiles(directory: string): string[] {
+  return findFilesNamed(directory, 'manifest.json');
+}
+
+function fetchPrHeadRefName(prNumber: number): { ok: true; name: string } | { ok: false; reason: string } {
+  const result = runCommand('gh', ['pr', 'view', String(prNumber), '--json', 'headRefName', '--jq', '.headRefName']);
+  if (result.error || result.status !== 0) {
+    const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+    return { ok: false, reason: `gh 调用失败: gh pr view ${prNumber} --json headRefName: ${detail}` };
+  }
+  const name = result.stdout.trim();
+  if (name.length === 0) return { ok: false, reason: `gh 调用失败: gh pr view ${prNumber} 返回空 headRefName` };
+  return { ok: true, name };
+}
+
+function resolveMainHead(): string | null {
+  const result = runCommand('git', ['rev-parse', '--verify', 'origin/main']);
+  if (result.error || result.status !== 0) return null;
+  const sha = result.stdout.trim();
+  return sha.length > 0 ? sha : null;
+}
+
+function fetchNightlyRuns(): NightlyGhResult<unknown> {
+  const result = runCommand('gh', [
+    'run', 'list',
+    `--workflow=${NIGHTLY_WORKFLOW_FILE}`,
+    '--limit', '30',
+    '--json', 'databaseId,headSha,status,conclusion',
+  ]);
+  const stdout = result.stdout.trim();
+  if (!result.error && result.status === 0 && stdout.length > 0) {
+    try {
+      const parsed: unknown = JSON.parse(stdout);
+      if (Array.isArray(parsed)) return { ok: true, value: parsed };
+    } catch {
+      // Fall through to the failure reason below.
+    }
+  }
+  const detail = result.error
+    ?? `${result.stderr.trim() || (stdout.length === 0 ? 'stdout 为空' : 'stdout 不是 JSON 数组')} (exit ${result.status ?? 'null'})`;
+  return { ok: false, reason: `gh 调用失败: gh run list --workflow=${NIGHTLY_WORKFLOW_FILE}: ${detail}` };
+}
+
+function downloadNightlyResult(runId: number): NightlyGhResult<unknown> {
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'nightly-gate-'));
+  try {
+    const result = runCommand('gh', ['run', 'download', String(runId), '--name', NIGHTLY_ARTIFACT_NAME, '--dir', tempDir]);
+    if (result.error || result.status !== 0) {
+      const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+      return { ok: false, reason: `nightly run ${runId} 缺少 artifact ${NIGHTLY_ARTIFACT_NAME} 或下载失败: ${detail}` };
+    }
+    const files = findFilesNamed(tempDir, NIGHTLY_RESULT_FILE);
+    if (files.length === 0) {
+      return { ok: false, reason: `nightly run ${runId} 的 artifact ${NIGHTLY_ARTIFACT_NAME} 中未找到 ${NIGHTLY_RESULT_FILE}` };
+    }
+    if (files.length > 1) {
+      return { ok: false, reason: `nightly run ${runId} 的 artifact ${NIGHTLY_ARTIFACT_NAME} 包含多个 ${NIGHTLY_RESULT_FILE} (${files.length})` };
+    }
+    try {
+      return { ok: true, value: JSON.parse(readFileSync(files[0]!, 'utf8')) as unknown };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: `nightly run ${runId} 的 ${NIGHTLY_RESULT_FILE} 解析失败: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+function dispatchNightly(refName: string): NightlyGhResult<void> {
+  const result = runCommand('gh', ['workflow', 'run', NIGHTLY_WORKFLOW_FILE, '--ref', refName]);
+  if (result.error || result.status !== 0) {
+    const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+    return { ok: false, reason: `gh workflow run ${NIGHTLY_WORKFLOW_FILE} --ref ${refName}: ${detail}` };
+  }
+  return { ok: true, value: undefined };
+}
+
+function sleepMilliseconds(ms: number): void {
+  if (ms <= 0) return;
+  runCommand('sleep', [String(ms / 1000)]);
+}
+
+function positiveIntEnv(name: string): number | undefined {
+  const raw = process.env[name];
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d*$/u.test(trimmed)) return undefined;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? value : undefined;
 }
 
 function downloadManifest(
@@ -353,10 +456,26 @@ function main(): number {
     prDescription,
     bootstrap,
   });
-  const reasons = [...extraReasons, ...verdict.reasons];
+
+  const headRefResult = fetchPrHeadRefName(prNumber);
+  const nightlyOutcome = ensureNightlyFreshness({
+    prHead: typeof prHead === 'string' && prHead.length > 0 ? prHead : null,
+    headRefName: headRefResult.ok ? headRefResult.name : null,
+    mainHead: resolveMainHead(),
+    now: () => Date.now(),
+    sleep: sleepMilliseconds,
+    timeoutMs: positiveIntEnv('NIGHTLY_GATE_TIMEOUT_MS') ?? NIGHTLY_DISPATCH_TIMEOUT_MINUTES * 60_000,
+    pollMs: positiveIntEnv('NIGHTLY_GATE_POLL_MS') ?? NIGHTLY_POLL_INTERVAL_MS,
+    listRuns: fetchNightlyRuns,
+    downloadResult: downloadNightlyResult,
+    dispatch: dispatchNightly,
+  });
+
+  const reasons = [...extraReasons, ...verdict.reasons, ...nightlyOutcome.reasons];
   if (reasons.length === 0) {
     const greenRunId = isRecord(ciRunForGate) ? String(ciRunForGate.databaseId) : 'unknown';
     console.log(`manifest source: CI run ${greenRunId} artifact evidence-manifest-${milestone}`);
+    if (nightlyOutcome.source !== undefined) console.log(`nightly source: ${nightlyOutcome.source}`);
     console.log('GATE GREEN');
     return 0;
   }
