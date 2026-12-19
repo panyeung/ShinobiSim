@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-import { M6_MUTANTS, MUTANTS } from './mutation-catalog';
+import { M6_MUTANTS, M7_MUTANTS, MUTANTS } from './mutation-catalog';
 import {
   buildReport,
   DEFAULT_MIN_KILLED_RATE,
@@ -23,7 +23,7 @@ interface CliOptions {
   readonly out: string;
   readonly minKilledRate: number;
   readonly only: readonly string[] | null;
-  readonly catalog: 'm5' | 'm6';
+  readonly catalog: 'm5' | 'm6' | 'm7';
   readonly list: boolean;
 }
 
@@ -36,7 +36,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
   let out = 'artifacts/m5.5-mutation';
   let minKilledRate = DEFAULT_MIN_KILLED_RATE;
   let only: string[] | null = null;
-  let catalog: 'm5' | 'm6' = 'm5';
+  let catalog: 'm5' | 'm6' | 'm7' = 'm5';
   let list = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]!;
@@ -44,7 +44,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
       list = true;
     } else if (arg === '--catalog') {
       const value = argv[index + 1];
-      if (value !== 'm5' && value !== 'm6') fail(`--catalog must be m5 or m6, got ${String(value)}`);
+      if (value !== 'm5' && value !== 'm6' && value !== 'm7') fail(`--catalog must be m5, m6 or m7, got ${String(value)}`);
       catalog = value;
       index += 1;
     } else if (arg === '--out') {
@@ -131,8 +131,12 @@ function runVitest(tests: readonly string[], timeoutMs: number): ExecOutcome {
 }
 
 const options = parseArgs(process.argv.slice(2));
-const catalog = options.catalog === 'm6' ? M6_MUTANTS : MUTANTS;
-const catalogErrors = validateCatalog(catalog, options.catalog === 'm6' ? 8 : 12);
+const catalog = options.catalog === 'm6'
+  ? M6_MUTANTS
+  : options.catalog === 'm7'
+    ? M7_MUTANTS
+    : MUTANTS;
+const catalogErrors = validateCatalog(catalog, options.catalog === 'm5' ? 12 : 8);
 if (catalogErrors.length > 0) fail(`invalid mutation catalog:\n${catalogErrors.join('\n')}`);
 
 let selected: readonly Mutant[] = catalog;
