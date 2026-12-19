@@ -39,6 +39,7 @@ export interface ManifestMeta {
 
 export interface GateInput {
   pause: boolean;
+  milestone: string;
   manifest: unknown;
   prHead: unknown;
   prChecks: unknown;
@@ -57,6 +58,14 @@ export interface GateVerdict {
   reasons: string[];
 }
 
+export type ManifestPlan =
+  | { ok: true; checks: string[] }
+  | {
+    ok: false;
+    code: 'unsupported-milestone' | 'missing-required-script' | 'unknown-include';
+    message: string;
+  };
+
 export const CHECK_LABELS: Readonly<Record<string, string>> = {
   'docs:check': '文档与决策检查',
   typecheck: '类型检查',
@@ -70,6 +79,34 @@ export const CHECK_LABELS: Readonly<Record<string, string>> = {
   'smoke:browser': 'M2 浏览器冒烟',
 };
 
+export const BASE_CHECK_IDS: readonly string[] = Object.freeze([
+  'docs:check',
+  'typecheck',
+  'lint',
+  'test',
+  'build',
+  'smoke:headless',
+  'smoke:m4',
+]);
+
+export const MILESTONE_EXTRA_CHECK_IDS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['m5.5', Object.freeze([])],
+  ['m6', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:browser'])],
+]);
+
+const REQUIRED_CHECK_IDS_BY_MILESTONE: ReadonlyMap<string, readonly string[]> = new Map(
+  [...MILESTONE_EXTRA_CHECK_IDS].map(([milestone, extra]) => [
+    milestone,
+    Object.freeze([...BASE_CHECK_IDS, ...extra]),
+  ]),
+);
+
+export function requiredCheckIds(milestone: string): readonly string[] {
+  const required = REQUIRED_CHECK_IDS_BY_MILESTONE.get(milestone);
+  if (required === undefined) throw new Error(`未知或不支持的里程碑: ${String(milestone)}`);
+  return required;
+}
+
 const MILESTONE_SUBJECT_PATTERN = /(?:^|[^A-Za-z0-9])M(\d+(?:\.\d+)?)(?![0-9A-Za-z.])/u;
 
 const ALLOWED_PR_CHECK_STATES: ReadonlySet<string> = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
@@ -82,8 +119,49 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isFiniteInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value);
+}
+
+function isFiniteNonNegativeNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 export function logFileName(id: string): string {
   return `${id.replace(/[^A-Za-z0-9._-]/gu, '-')}.log`;
+}
+
+export function planManifestChecks(
+  milestone: string,
+  includes: readonly string[],
+  scripts: Readonly<Record<string, unknown>>,
+): ManifestPlan {
+  let required: readonly string[];
+  try {
+    required = requiredCheckIds(milestone);
+  } catch {
+    return { ok: false, code: 'unsupported-milestone', message: `未知或不支持的里程碑: ${String(milestone)}` };
+  }
+
+  const isScript = (name: string): boolean => {
+    if (!Object.hasOwn(scripts, name)) return false;
+    const value = scripts[name];
+    return typeof value === 'string' && value.trim().length > 0;
+  };
+
+  const missing = required.filter((id) => !isScript(id));
+  if (missing.length > 0) {
+    return { ok: false, code: 'missing-required-script', message: `缺少必跑 npm script: ${missing.join(', ')}` };
+  }
+
+  const checks = [...required];
+  for (const script of includes) {
+    if (!isScript(script)) {
+      return { ok: false, code: 'unknown-include', message: `未知的 npm script: ${script}` };
+    }
+    if (!checks.includes(script)) checks.push(script);
+  }
+  return { ok: true, checks };
 }
 
 export function buildManifest(results: readonly CheckResult[], meta: ManifestMeta): Manifest {
@@ -147,6 +225,18 @@ export function evaluateGate(input: GateInput): GateVerdict {
 
     if (safe.pause === true) reasons.push('PAUSE 开关存在（~/.hermes/PAUSE）');
 
+    const target = safe.milestone;
+    let required: readonly string[] | null = null;
+    if (typeof target !== 'string' || target.length === 0) {
+      reasons.push('目标 milestone 缺失或不是非空字符串');
+    } else {
+      try {
+        required = requiredCheckIds(target);
+      } catch {
+        reasons.push(`目标 milestone 不受支持: ${target}`);
+      }
+    }
+
     const manifest = safe.manifest;
     let manifestHead: string | null = null;
 
@@ -166,22 +256,68 @@ export function evaluateGate(input: GateInput): GateVerdict {
       manifestHead = typeof manifest.head === 'string' ? manifest.head : null;
       if (manifest.dirty === true) reasons.push('manifest.dirty=true（manifest 不是在干净 head 上产出的）');
 
+      if (
+        typeof target === 'string'
+        && target.length > 0
+        && typeof manifest.milestone === 'string'
+        && manifest.milestone.length > 0
+        && manifest.milestone !== target
+      ) {
+        reasons.push(`manifest.milestone (${manifest.milestone}) 与目标 milestone (${target}) 不一致`);
+      }
+
       if (Array.isArray(manifest.checks)) {
-        const invalidChecks: string[] = [];
+        const invalidEntries: string[] = [];
+        const consistencyProblems: string[] = [];
         const failedIds: string[] = [];
+        const idCounts = new Map<string, number>();
+        const seenIds = new Set<string>();
+
         manifest.checks.forEach((check, index) => {
-          if (
-            !isRecord(check)
-            || typeof check.id !== 'string'
-            || check.id.length === 0
-            || (check.status !== 'pass' && check.status !== 'fail')
-          ) {
-            invalidChecks.push(`#${index}`);
+          if (!isRecord(check)) {
+            invalidEntries.push(`#${index} 条目不是对象`);
             return;
           }
-          if (check.status !== 'pass') failedIds.push(check.id);
+          const problems: string[] = [];
+          const rawId = check.id;
+          const idValid = typeof rawId === 'string' && rawId.length > 0;
+          const id = idValid ? (rawId as string) : '';
+          const label = idValid ? `#${index} (${id})` : `#${index}`;
+          if (!idValid) problems.push('id 必须是非空字符串');
+          if (typeof check.command !== 'string' || check.command.length === 0) problems.push('command 必须是非空字符串');
+          const exitValid = isFiniteInteger(check.exitCode);
+          if (!exitValid) problems.push('exitCode 必须是有限整数');
+          if (!isFiniteNonNegativeNumber(check.durationMs)) problems.push('durationMs 必须是有限非负数');
+          const statusValid = check.status === 'pass' || check.status === 'fail';
+          if (!statusValid) problems.push('status 只能是 pass 或 fail');
+          if (problems.length > 0) invalidEntries.push(`${label}: ${problems.join(', ')}`);
+
+          if (idValid) {
+            seenIds.add(id);
+            idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+          }
+          if (statusValid && exitValid) {
+            const isPassStatus = check.status === 'pass';
+            const isZeroExit = check.exitCode === 0;
+            if (isPassStatus !== isZeroExit) {
+              consistencyProblems.push(`${idValid ? id : label} (status=${String(check.status)}, exitCode=${String(check.exitCode)})`);
+            }
+          }
+          if (check.status === 'fail') failedIds.push(idValid ? id : label);
         });
-        if (invalidChecks.length > 0) reasons.push(`manifest.checks 存在非法条目: ${invalidChecks.join(', ')}`);
+
+        const duplicateIds = [...idCounts.entries()]
+          .filter(([, count]) => count > 1)
+          .map(([id]) => id);
+        if (duplicateIds.length > 0) reasons.push(`manifest.checks 存在重复 id: ${duplicateIds.join(', ')}`);
+        if (required !== null) {
+          const missing = required.filter((id) => !seenIds.has(id));
+          if (missing.length > 0) reasons.push(`manifest.checks 缺少必跑项: ${missing.join(', ')}`);
+        }
+        if (invalidEntries.length > 0) reasons.push(`manifest.checks 存在非法条目: ${invalidEntries.join('; ')}`);
+        if (consistencyProblems.length > 0) {
+          reasons.push(`manifest.checks status 与 exitCode 不一致: ${consistencyProblems.join('; ')}`);
+        }
         if (failedIds.length > 0) reasons.push(`manifest 检查未通过: ${failedIds.join(', ')}`);
       }
     }
