@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { BOOTSTRAP_NOTICE, PROTECTED_APPROVAL_LINES } from '../../tools/v2-gate';
 import type { ManifestCheck } from '../../tools/v2-gate';
+import { NIGHTLY_REQUIRED_TASKS, nightlyBaseName } from '../../tools/nightly-gate';
 
 const projectRoot = process.cwd();
 const tsx = path.join(projectRoot, 'node_modules/tsx/dist/cli.mjs');
@@ -19,6 +20,7 @@ const FAKE_GH_SCRIPT = `#!/bin/sh
 case "$1 $2" in
   "pr view")
     case "$*" in
+      *headRefName*) printf '%s\\n' "$FAKE_GH_HEAD_REF_NAME"; exit 0 ;;
       *headRefOid*) printf '%s\\n' "$FAKE_GH_HEAD"; exit 0 ;;
       *comments,body*) printf '%s\\n' "$FAKE_GH_REVIEW"; exit 0 ;;
     esac
@@ -32,15 +34,29 @@ case "$1 $2" in
     exit 0
     ;;
   "run list")
-    printf '%s\\n' "$FAKE_GH_RUNS"
+    case "$*" in
+      *--workflow=nightly.yml*) printf '%s\\n' "$FAKE_GH_NIGHTLY_RUNS" ;;
+      *) printf '%s\\n' "$FAKE_GH_RUNS" ;;
+    esac
     exit 0
     ;;
   "run download")
+    name=""
     dir=""
     while [ $# -gt 0 ]; do
-      if [ "$1" = "--dir" ]; then dir="$2"; shift 2; else shift; fi
+      if [ "$1" = "--name" ]; then name="$2"; shift 2
+      elif [ "$1" = "--dir" ]; then dir="$2"; shift 2
+      else shift; fi
     done
-    cp "$FAKE_GH_MANIFEST" "$dir/manifest.json"
+    if [ "$name" = "nightly-result" ]; then
+      cp "$FAKE_GH_NIGHTLY_RESULT" "$dir/nightly-result.json"
+    else
+      cp "$FAKE_GH_MANIFEST" "$dir/manifest.json"
+    fi
+    exit 0
+    ;;
+  "workflow run")
+    printf '%s\\n' "$*" >> "\${FAKE_GH_DISPATCH_LOG:-/dev/null}"
     exit 0
     ;;
 esac
@@ -82,6 +98,26 @@ interface GateFixtureOptions {
   body?: string;
   manifest?: unknown;
   withoutOriginMain?: boolean;
+  nightlyRuns?: unknown[];
+  nightlyResult?: unknown;
+}
+
+function freshNightlyResult(head: string): Record<string, unknown> {
+  return {
+    workflow: 'nightly',
+    head,
+    finishedAt: new Date().toISOString(),
+    ok: true,
+    missingScripts: [],
+    tasks: NIGHTLY_REQUIRED_TASKS.map((id) => ({
+      id,
+      command: `npm run ${id}`,
+      status: 'pass',
+      exitCode: 0,
+      durationMs: 1,
+      log: `logs/${nightlyBaseName(id)}.log`,
+    })),
+  };
 }
 
 function runGate(
@@ -97,9 +133,12 @@ function runGate(
   run('chmod', ['+x', ghPath], cwd);
   const manifestPath = path.join(cwd, 'manifest.json');
   const diffPath = path.join(cwd, 'pr.diff');
+  const nightlyResultPath = path.join(cwd, 'nightly-result.json');
   writeFileSync(manifestPath, `${JSON.stringify(fixture.manifest ?? m55Manifest(), null, 2)}\n`);
   writeFileSync(diffPath, fixture.diff ?? '');
+  writeFileSync(nightlyResultPath, `${JSON.stringify(fixture.nightlyResult ?? freshNightlyResult(HEAD), null, 2)}\n`);
   const runs = [{ databaseId: 1, headSha: HEAD, status: 'completed', conclusion: 'success' }];
+  const nightlyRuns = fixture.nightlyRuns ?? [{ databaseId: 2, headSha: HEAD, status: 'completed', conclusion: 'success' }];
   return spawnSync(process.execPath, [tsx, cli, ...args], {
     cwd,
     encoding: 'utf8',
@@ -107,11 +146,14 @@ function runGate(
       ...process.env,
       PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
       FAKE_GH_HEAD: HEAD,
+      FAKE_GH_HEAD_REF_NAME: 'wt/test-head',
       FAKE_GH_REVIEW: JSON.stringify({ body: fixture.body ?? '', comments: fixture.comments ?? [] }),
       FAKE_GH_PR_CHECKS: JSON.stringify([{ name: 'build', state: 'SUCCESS' }]),
       FAKE_GH_RUNS: JSON.stringify(runs),
+      FAKE_GH_NIGHTLY_RUNS: JSON.stringify(nightlyRuns),
       FAKE_GH_DIFF_FILE: diffPath,
       FAKE_GH_MANIFEST: manifestPath,
+      FAKE_GH_NIGHTLY_RESULT: nightlyResultPath,
     },
   });
 }
