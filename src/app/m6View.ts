@@ -463,6 +463,7 @@ export function mountM6Playtest(
   travelReason.setAttribute('id', 'm6-travel-reason');
   travelButton.setAttribute('aria-describedby', 'm6-travel-reason');
   travelButton.addEventListener('click', () => {
+    if (!m6TravelAvailability(state.data, state.travelDestination, flags()).enabled) return;
     void runNonAdvanceCommand('start_free_travel', (input) => buildM6FreeTravelCommand({
       ...input,
       destinationProvinceId: state.travelDestination,
