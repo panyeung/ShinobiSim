@@ -2173,7 +2173,7 @@
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+          "finalStateHash": "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe",
           "tickLatencyMs": {
             "count": 1,
             "min": 0,
@@ -2185,13 +2185,13 @@
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+      "finalStateHash": "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe",
       "episodeFinalStateHashes": [
         "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
         "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
         "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
         "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
-        "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017"
+        "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe"
       ]
     }
   ],
@@ -4274,7 +4274,7 @@
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+          "finalStateHash": "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe",
           "tickLatencyMs": {
             "count": 1,
             "min": 0,
@@ -4286,21 +4286,21 @@
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017",
+      "finalStateHash": "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe",
       "episodeFinalStateHashes": [
         "sha256:ad4832d21329f9a596155f037bbcbf0d5f43e2e4c7485db90729c93d45aa4b41",
         "sha256:a33d8d9af053c6f88fcee96ebb524ccc46ed3c08ab439d33fb9544650eb49571",
         "sha256:39ef6b1e94a8ca5c5ff7ac72758ff28bcdd8add28242295778bad0dd306f06f9",
         "sha256:098a63b3a6389c260835d267a6f2030b72084950da35a647dccce65774ec2887",
-        "sha256:1be06f20c991fcc2ef9806c0d7819e75d56459939448f347e08ba8c496759017"
+        "sha256:53bb5c89e5e5e34867fee7885a68b8406711f48492246ebb78bd7e509a72bcfe"
       ]
     }
   ],
   "metadata": {
     "command": "npm run report:m7:scenarios -- --scenario ruins",
-    "wallRuntimeMs": 8020.822625,
+    "wallRuntimeMs": 5673.398332999999,
     "measuredHead": {
-      "commit": "44edc7179ee3dddb934ebaec6689ee72e3e77c38",
+      "commit": "40e75482a90eba0223107aa5ef6a8ee7f7aaf407",
       "dirty": false,
       "dirtyFileCount": 0,
       "source": "git"
@@ -4321,16 +4321,16 @@
       "cpuModel": "Apple M4",
       "logicalCpuCount": 10,
       "totalMemoryBytes": 25769803776,
-      "freeMemoryBytesAtStart": 648986624
+      "freeMemoryBytesAtStart": 1384185856
     },
     "memory": {
       "peak": {
-        "heapUsedBytes": 124436152,
-        "rssBytes": 287031296
+        "heapUsedBytes": 150597112,
+        "rssBytes": 287817728
       },
       "end": {
-        "heapUsedBytes": 124446040,
-        "rssBytes": 287031296
+        "heapUsedBytes": 150607000,
+        "rssBytes": 287817728
       }
     },
     "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
@@ -4338,6 +4338,6 @@
   "scenarioSummary": {
     "seeds": 3,
     "monthsBudget": 24,
-    "wallRuntimeMs": 8020.79925
+    "wallRuntimeMs": 5673.38075
   }
 }

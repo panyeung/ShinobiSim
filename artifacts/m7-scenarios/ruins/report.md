@@ -5,10 +5,10 @@
 - Status: `passed`
 - Protocol compliant: `true` (seedsFrozen=`true`, months=`24/24`)
 - Protocol seeds: `m7-ruin-1`, `m7-ruin-2`, `m7-ruin-3`
-- Measured head: `44edc7179ee3dddb934ebaec6689ee72e3e77c38` (dirty=`false`)
-- Wall runtime: 8021 ms
+- Measured head: `40e75482a90eba0223107aa5ef6a8ee7f7aaf407` (dirty=`false`)
+- Wall runtime: 5673 ms
 - Host/runtime: node=`v26.12.1` platform=`darwin` arch=`arm64` os=`27.2.0` host=`Mac.lan` cpu=`Apple M4` x10 totalMemoryBytes=25769803776
-- Memory (heapUsedBytes): peak=124436152 end=124446040; rss peak=287031296
+- Memory (heapUsedBytes): peak=150597112 end=150607000; rss peak=287817728
 - CI: no (`CI` env unset; local run)
 
 ## Gate M7-AC-17 — passed

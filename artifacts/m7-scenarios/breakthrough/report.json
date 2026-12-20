@@ -3,7 +3,7 @@
   "id": "M7-T-23",
   "scenario": "breakthrough",
   "evidenceKind": "staged",
-  "status": "failed",
+  "status": "passed",
   "protocol": {
     "seeds": [
       "m7-awaken-1",
@@ -23,7 +23,7 @@
   },
   "gate": {
     "gate": "M7-AC-14",
-    "status": "failed",
+    "status": "passed",
     "checks": [
       {
         "id": "seeds-completed-without-invariant-violations",
@@ -32,8 +32,8 @@
       },
       {
         "id": "three-paths-positive",
-        "ok": false,
-        "detail": "paths achieved: shinobi-m7:path-forbidden-insight, shinobi-m7:path-spirit-awakening across 8 achievements"
+        "ok": true,
+        "detail": "paths achieved: shinobi-m7:path-beast-bond, shinobi-m7:path-forbidden-insight, shinobi-m7:path-spirit-awakening across 8 achievements"
       },
       {
         "id": "wear-60-and-120",
@@ -43,7 +43,7 @@
       {
         "id": "death-month-deceased-ending",
         "ok": true,
-        "detail": "deathMonth={\"monthIndex\":36,\"targetCharacterId\":\"character_116173e3c3c9\",\"targetBreakthroughId\":\"breakthrough_000001\",\"targetPactId\":null,\"characterStatus\":\"deceased\",\"recordState\":{\"status\":\"ended\",\"endReason\":\"deceased\",\"endedMonthIndex\":36,\"wearMonths\":1,\"effectiveTierBonusBP\":0},\"events\":[{\"type\":\"character_died\",\"payload\":{\"characterId\":\"character_116173e3c3c9\",\"deathMonthIndex\":36,\"cause\":\"age\",\"cancelledGoalIds\":[\"goal_0aef88f1d0af\",\"goal_a435e8c0d7f6\",\"goal_d9f624e127c8\",\"goal_e9ccbda7b858\"],\"endedActivityIds\":[],\"wasFocused\":false}},{\"type\":\"breakthrough_ended\",\"payload\":{\"breakthroughId\":\"breakthrough_000001\",\"characterId\":\"character_116173e3c3c9\",\"reason\":\"deceased\",\"endedMonthIndex\":36}}]}"
+        "detail": "deathMonth={\"monthIndex\":4,\"targetCharacterId\":\"character_97342cbc7d80\",\"targetBreakthroughId\":\"breakthrough_000001\",\"targetPactId\":\"pact_000002\",\"characterStatus\":\"deceased\",\"recordState\":{\"status\":\"ended\",\"endReason\":\"deceased\",\"endedMonthIndex\":4,\"wearMonths\":1,\"effectiveTierBonusBP\":0},\"events\":[{\"type\":\"character_died\",\"payload\":{\"characterId\":\"character_97342cbc7d80\",\"deathMonthIndex\":4,\"cause\":\"age\",\"cancelledGoalIds\":[\"goal_59004d5cb5ef\",\"goal_7603a8d27b51\",\"goal_90dd7efdfbb1\"],\"endedActivityIds\":[],\"wasFocused\":false}},{\"type\":\"pact_ended\",\"payload\":{\"pactId\":\"pact_000002\",\"reason\":\"partner_died\",\"endedMonthIndex\":4}},{\"type\":\"breakthrough_ended\",\"payload\":{\"breakthroughId\":\"breakthrough_000001\",\"characterId\":\"character_97342cbc7d80\",\"reason\":\"deceased\",\"endedMonthIndex\":4}}]}"
       },
       {
         "id": "lifetime-six-and-no-seventh",
@@ -53,7 +53,7 @@
       {
         "id": "same-month-two-candidates-only-one-achievement",
         "ok": true,
-        "detail": "{\"monthIndex\":8,\"eligibleAtStart\":3,\"achievementsInMonth\":1,\"ok\":true}"
+        "detail": "{\"monthIndex\":6,\"eligibleAtStart\":4,\"achievementsInMonth\":1,\"ok\":true}"
       },
       {
         "id": "monthly-breakthrough-cap-one",
@@ -63,12 +63,12 @@
       {
         "id": "escalation-within-bounds",
         "ok": true,
-        "detail": "max escalationTotalBP 900 <= 2800, max non-awakened 300 <= 2200"
+        "detail": "max escalationTotalBP 1000 <= 2800, max non-awakened 400 <= 2200"
       },
       {
         "id": "breakthrough-time-budget",
         "ok": true,
-        "detail": "m7-awaken-1:131/132, m7-awaken-2:36/132, m7-awaken-3:19/132"
+        "detail": "m7-awaken-1:129/132, m7-awaken-2:4/132, m7-awaken-3:19/132"
       }
     ]
   },
@@ -104,7 +104,7 @@
       "evidenceKind": "staged",
       "role": "spirit-wear-and-same-month",
       "status": "completed",
-      "monthsUsed": 131,
+      "monthsUsed": 129,
       "monthsBudget": 132,
       "episodes": [
         {
@@ -117,7 +117,7 @@
             "all three candidates are eligible at month start; the episode records the first month with >=2 eligible candidates and asserts a single breakthrough_achieved, then tracks the first spirit-awakening record through wear 60 and wear 120"
           ],
           "status": "completed",
-          "monthsCompleted": 131,
+          "monthsCompleted": 129,
           "monthsBudget": 132,
           "candidateIds": [
             "character_0559fc8591c9",
@@ -126,51 +126,51 @@
           ],
           "achievements": [
             {
-              "monthIndex": 8,
+              "monthIndex": 6,
               "breakthroughId": "breakthrough_000001",
-              "characterId": "character_08ce7a33f1dd",
-              "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 8
+              "characterId": "character_f0b9304359db",
+              "pathId": "shinobi-m7:path-beast-bond",
+              "achievedMonthIndex": 6
             },
             {
-              "monthIndex": 9,
+              "monthIndex": 7,
               "breakthroughId": "breakthrough_000002",
               "characterId": "character_05faf2d81ed0",
               "pathId": "shinobi-m7:path-spirit-awakening",
-              "achievedMonthIndex": 9
+              "achievedMonthIndex": 7
             },
             {
-              "monthIndex": 10,
+              "monthIndex": 8,
               "breakthroughId": "breakthrough_000003",
               "characterId": "character_0559fc8591c9",
               "pathId": "shinobi-m7:path-spirit-awakening",
-              "achievedMonthIndex": 10
+              "achievedMonthIndex": 8
             },
             {
-              "monthIndex": 62,
+              "monthIndex": 36,
               "breakthroughId": "breakthrough_000004",
-              "characterId": "character_251750d57b69",
-              "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 62
+              "characterId": "character_2d562d40bb7f",
+              "pathId": "shinobi-m7:path-beast-bond",
+              "achievedMonthIndex": 36
             },
             {
-              "monthIndex": 70,
+              "monthIndex": 47,
               "breakthroughId": "breakthrough_000005",
-              "characterId": "character_8b5785339b01",
+              "characterId": "character_08ce7a33f1dd",
               "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 70
+              "achievedMonthIndex": 47
             },
             {
-              "monthIndex": 84,
+              "monthIndex": 69,
               "breakthroughId": "breakthrough_000006",
               "characterId": "character_277050426a25",
               "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 84
+              "achievedMonthIndex": 69
             }
           ],
           "weakened": [
             {
-              "monthIndex": 69,
+              "monthIndex": 67,
               "wearMonths": 60,
               "effectiveTierBP": 0,
               "recordEffectiveTierBonusBP": 0,
@@ -180,28 +180,28 @@
           ],
           "ended": [
             {
-              "monthIndex": 129,
+              "monthIndex": 127,
               "reason": "aged",
-              "endedMonthIndex": 129,
+              "endedMonthIndex": 127,
               "recordStatus": "ended",
               "recordEndReason": "aged",
-              "recordEndedMonthIndex": 129,
+              "recordEndedMonthIndex": 127,
               "recordWearMonths": 120,
               "recordEffectiveTierBonusBP": 0
             }
           ],
           "monthly": [
             {
-              "monthIndex": 8,
-              "eligibleAtStart": 3,
+              "monthIndex": 6,
+              "eligibleAtStart": 4,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
                   "payload": {
                     "breakthroughId": "breakthrough_000001",
-                    "characterId": "character_08ce7a33f1dd",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 8
+                    "characterId": "character_f0b9304359db",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 6
                   }
                 }
               ],
@@ -211,8 +211,8 @@
               "trackedRecord": null
             },
             {
-              "monthIndex": 9,
-              "eligibleAtStart": 2,
+              "monthIndex": 7,
+              "eligibleAtStart": 3,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
@@ -220,7 +220,7 @@
                     "breakthroughId": "breakthrough_000002",
                     "characterId": "character_05faf2d81ed0",
                     "pathId": "shinobi-m7:path-spirit-awakening",
-                    "achievedMonthIndex": 9
+                    "achievedMonthIndex": 7
                   }
                 }
               ],
@@ -237,8 +237,8 @@
               }
             },
             {
-              "monthIndex": 10,
-              "eligibleAtStart": 1,
+              "monthIndex": 8,
+              "eligibleAtStart": 2,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
@@ -246,7 +246,7 @@
                     "breakthroughId": "breakthrough_000003",
                     "characterId": "character_0559fc8591c9",
                     "pathId": "shinobi-m7:path-spirit-awakening",
-                    "achievedMonthIndex": 10
+                    "achievedMonthIndex": 8
                   }
                 }
               ],
@@ -263,8 +263,8 @@
               }
             },
             {
-              "monthIndex": 11,
-              "eligibleAtStart": 0,
+              "monthIndex": 9,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -279,8 +279,8 @@
               }
             },
             {
-              "monthIndex": 12,
-              "eligibleAtStart": 0,
+              "monthIndex": 10,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -295,8 +295,8 @@
               }
             },
             {
-              "monthIndex": 13,
-              "eligibleAtStart": 0,
+              "monthIndex": 11,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -311,8 +311,8 @@
               }
             },
             {
-              "monthIndex": 14,
-              "eligibleAtStart": 0,
+              "monthIndex": 12,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -327,8 +327,8 @@
               }
             },
             {
-              "monthIndex": 15,
-              "eligibleAtStart": 0,
+              "monthIndex": 13,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -343,8 +343,8 @@
               }
             },
             {
-              "monthIndex": 16,
-              "eligibleAtStart": 0,
+              "monthIndex": 14,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -359,8 +359,8 @@
               }
             },
             {
-              "monthIndex": 17,
-              "eligibleAtStart": 0,
+              "monthIndex": 15,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -375,8 +375,8 @@
               }
             },
             {
-              "monthIndex": 18,
-              "eligibleAtStart": 0,
+              "monthIndex": 16,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -391,8 +391,8 @@
               }
             },
             {
-              "monthIndex": 19,
-              "eligibleAtStart": 0,
+              "monthIndex": 17,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -407,8 +407,8 @@
               }
             },
             {
-              "monthIndex": 20,
-              "eligibleAtStart": 0,
+              "monthIndex": 18,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -423,8 +423,8 @@
               }
             },
             {
-              "monthIndex": 21,
-              "eligibleAtStart": 0,
+              "monthIndex": 19,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -439,8 +439,8 @@
               }
             },
             {
-              "monthIndex": 22,
-              "eligibleAtStart": 0,
+              "monthIndex": 20,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -455,8 +455,8 @@
               }
             },
             {
-              "monthIndex": 23,
-              "eligibleAtStart": 0,
+              "monthIndex": 21,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -471,8 +471,8 @@
               }
             },
             {
-              "monthIndex": 24,
-              "eligibleAtStart": 0,
+              "monthIndex": 22,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -487,8 +487,8 @@
               }
             },
             {
-              "monthIndex": 25,
-              "eligibleAtStart": 0,
+              "monthIndex": 23,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -503,8 +503,8 @@
               }
             },
             {
-              "monthIndex": 26,
-              "eligibleAtStart": 0,
+              "monthIndex": 24,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -519,8 +519,8 @@
               }
             },
             {
-              "monthIndex": 27,
-              "eligibleAtStart": 0,
+              "monthIndex": 25,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -535,8 +535,8 @@
               }
             },
             {
-              "monthIndex": 28,
-              "eligibleAtStart": 0,
+              "monthIndex": 26,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -551,8 +551,8 @@
               }
             },
             {
-              "monthIndex": 29,
-              "eligibleAtStart": 0,
+              "monthIndex": 27,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -567,8 +567,8 @@
               }
             },
             {
-              "monthIndex": 30,
-              "eligibleAtStart": 0,
+              "monthIndex": 28,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -583,8 +583,8 @@
               }
             },
             {
-              "monthIndex": 31,
-              "eligibleAtStart": 1,
+              "monthIndex": 29,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -599,8 +599,8 @@
               }
             },
             {
-              "monthIndex": 32,
-              "eligibleAtStart": 1,
+              "monthIndex": 30,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -615,8 +615,8 @@
               }
             },
             {
-              "monthIndex": 33,
-              "eligibleAtStart": 1,
+              "monthIndex": 31,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -631,8 +631,8 @@
               }
             },
             {
-              "monthIndex": 34,
-              "eligibleAtStart": 1,
+              "monthIndex": 32,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -647,8 +647,8 @@
               }
             },
             {
-              "monthIndex": 35,
-              "eligibleAtStart": 1,
+              "monthIndex": 33,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -663,8 +663,8 @@
               }
             },
             {
-              "monthIndex": 36,
-              "eligibleAtStart": 1,
+              "monthIndex": 34,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -679,8 +679,8 @@
               }
             },
             {
-              "monthIndex": 37,
-              "eligibleAtStart": 1,
+              "monthIndex": 35,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -695,15 +695,57 @@
               }
             },
             {
+              "monthIndex": 36,
+              "eligibleAtStart": 2,
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000004",
+                    "characterId": "character_2d562d40bb7f",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 36
+                  }
+                }
+              ],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 4,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 29,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 37,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 4,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 30,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
               "monthIndex": 38,
               "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 29,
+                "wearMonths": 31,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -716,10 +758,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 30,
+                "wearMonths": 32,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -732,10 +774,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 31,
+                "wearMonths": 33,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -748,10 +790,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 32,
+                "wearMonths": 34,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -764,10 +806,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 33,
+                "wearMonths": 35,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -780,10 +822,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 34,
+                "wearMonths": 36,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -796,10 +838,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 35,
+                "wearMonths": 37,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -812,10 +854,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 36,
+                "wearMonths": 38,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -828,10 +870,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 37,
+                "wearMonths": 39,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -841,13 +883,23 @@
             {
               "monthIndex": 47,
               "eligibleAtStart": 2,
-              "achievements": [],
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000005",
+                    "characterId": "character_08ce7a33f1dd",
+                    "pathId": "shinobi-m7:path-forbidden-insight",
+                    "achievedMonthIndex": 47
+                  }
+                }
+              ],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 38,
+                "wearMonths": 40,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -856,14 +908,14 @@
             },
             {
               "monthIndex": 48,
-              "eligibleAtStart": 2,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 39,
+                "wearMonths": 41,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -876,10 +928,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 40,
+                "wearMonths": 42,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -892,39 +944,7 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 41,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 51,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 42,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 52,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 43,
@@ -935,12 +955,12 @@
               }
             },
             {
-              "monthIndex": 53,
-              "eligibleAtStart": 2,
+              "monthIndex": 51,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 44,
@@ -951,12 +971,12 @@
               }
             },
             {
-              "monthIndex": 54,
-              "eligibleAtStart": 2,
+              "monthIndex": 52,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 45,
@@ -967,12 +987,12 @@
               }
             },
             {
-              "monthIndex": 55,
-              "eligibleAtStart": 2,
+              "monthIndex": 53,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 46,
@@ -983,15 +1003,47 @@
               }
             },
             {
-              "monthIndex": 56,
-              "eligibleAtStart": 2,
+              "monthIndex": 54,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 47,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 55,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 5,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 48,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 56,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 5,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 49,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -1004,10 +1056,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 48,
+                "wearMonths": 50,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -1020,39 +1072,7 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 49,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 59,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 50,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 60,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 51,
@@ -1063,12 +1083,12 @@
               }
             },
             {
-              "monthIndex": 61,
-              "eligibleAtStart": 3,
+              "monthIndex": 59,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 52,
@@ -1079,22 +1099,12 @@
               }
             },
             {
-              "monthIndex": 62,
-              "eligibleAtStart": 3,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000004",
-                    "characterId": "character_251750d57b69",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 62
-                  }
-                }
-              ],
+              "monthIndex": 60,
+              "eligibleAtStart": 1,
+              "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 53,
@@ -1105,12 +1115,12 @@
               }
             },
             {
-              "monthIndex": 63,
-              "eligibleAtStart": 2,
+              "monthIndex": 61,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 54,
@@ -1121,12 +1131,12 @@
               }
             },
             {
-              "monthIndex": 64,
-              "eligibleAtStart": 2,
+              "monthIndex": 62,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 55,
@@ -1137,12 +1147,12 @@
               }
             },
             {
-              "monthIndex": 65,
-              "eligibleAtStart": 2,
+              "monthIndex": 63,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 56,
@@ -1153,12 +1163,12 @@
               }
             },
             {
-              "monthIndex": 66,
-              "eligibleAtStart": 2,
+              "monthIndex": 64,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 57,
@@ -1169,12 +1179,12 @@
               }
             },
             {
-              "monthIndex": 67,
-              "eligibleAtStart": 2,
+              "monthIndex": 65,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 58,
@@ -1185,19 +1195,19 @@
               }
             },
             {
-              "monthIndex": 68,
-              "eligibleAtStart": 2,
+              "monthIndex": 66,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [
                 {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_08ce7a33f1dd",
+                  "characterId": "character_f0b9304359db",
                   "wearMonths": 60,
                   "effectiveTierBP": 0
                 }
               ],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 59,
@@ -1208,8 +1218,8 @@
               }
             },
             {
-              "monthIndex": 69,
-              "eligibleAtStart": 2,
+              "monthIndex": 67,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [
                 {
@@ -1220,7 +1230,7 @@
                 }
               ],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 60,
@@ -1231,19 +1241,9 @@
               }
             },
             {
-              "monthIndex": 70,
-              "eligibleAtStart": 2,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000005",
-                    "characterId": "character_8b5785339b01",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 70
-                  }
-                }
-              ],
+              "monthIndex": 68,
+              "eligibleAtStart": 1,
+              "achievements": [],
               "weakened": [
                 {
                   "breakthroughId": "breakthrough_000003",
@@ -1264,12 +1264,22 @@
               }
             },
             {
-              "monthIndex": 71,
+              "monthIndex": 69,
               "eligibleAtStart": 1,
-              "achievements": [],
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000006",
+                    "characterId": "character_277050426a25",
+                    "pathId": "shinobi-m7:path-forbidden-insight",
+                    "achievedMonthIndex": 69
+                  }
+                }
+              ],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 62,
@@ -1280,12 +1290,12 @@
               }
             },
             {
-              "monthIndex": 72,
-              "eligibleAtStart": 1,
+              "monthIndex": 70,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 63,
@@ -1296,12 +1306,12 @@
               }
             },
             {
-              "monthIndex": 73,
-              "eligibleAtStart": 2,
+              "monthIndex": 71,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 64,
@@ -1312,12 +1322,12 @@
               }
             },
             {
-              "monthIndex": 74,
-              "eligibleAtStart": 2,
+              "monthIndex": 72,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 65,
@@ -1328,12 +1338,12 @@
               }
             },
             {
-              "monthIndex": 75,
-              "eligibleAtStart": 2,
+              "monthIndex": 73,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 66,
@@ -1344,12 +1354,12 @@
               }
             },
             {
-              "monthIndex": 76,
-              "eligibleAtStart": 2,
+              "monthIndex": 74,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 67,
@@ -1360,12 +1370,12 @@
               }
             },
             {
-              "monthIndex": 77,
-              "eligibleAtStart": 2,
+              "monthIndex": 75,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 68,
@@ -1376,12 +1386,12 @@
               }
             },
             {
-              "monthIndex": 78,
-              "eligibleAtStart": 2,
+              "monthIndex": 76,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 69,
@@ -1392,12 +1402,12 @@
               }
             },
             {
-              "monthIndex": 79,
-              "eligibleAtStart": 2,
+              "monthIndex": 77,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 70,
@@ -1408,12 +1418,12 @@
               }
             },
             {
-              "monthIndex": 80,
-              "eligibleAtStart": 2,
+              "monthIndex": 78,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 71,
@@ -1424,12 +1434,12 @@
               }
             },
             {
-              "monthIndex": 81,
-              "eligibleAtStart": 2,
+              "monthIndex": 79,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 72,
@@ -1440,12 +1450,12 @@
               }
             },
             {
-              "monthIndex": 82,
-              "eligibleAtStart": 2,
+              "monthIndex": 80,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 73,
@@ -1456,12 +1466,12 @@
               }
             },
             {
-              "monthIndex": 83,
-              "eligibleAtStart": 2,
+              "monthIndex": 81,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 74,
@@ -1472,19 +1482,9 @@
               }
             },
             {
-              "monthIndex": 84,
+              "monthIndex": 82,
               "eligibleAtStart": 2,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000006",
-                    "characterId": "character_277050426a25",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 84
-                  }
-                }
-              ],
+              "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
@@ -1498,7 +1498,7 @@
               }
             },
             {
-              "monthIndex": 85,
+              "monthIndex": 83,
               "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
@@ -1514,8 +1514,8 @@
               }
             },
             {
-              "monthIndex": 86,
-              "eligibleAtStart": 2,
+              "monthIndex": 84,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1530,8 +1530,8 @@
               }
             },
             {
-              "monthIndex": 87,
-              "eligibleAtStart": 2,
+              "monthIndex": 85,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1546,8 +1546,8 @@
               }
             },
             {
-              "monthIndex": 88,
-              "eligibleAtStart": 2,
+              "monthIndex": 86,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1562,8 +1562,8 @@
               }
             },
             {
-              "monthIndex": 89,
-              "eligibleAtStart": 2,
+              "monthIndex": 87,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1578,8 +1578,8 @@
               }
             },
             {
-              "monthIndex": 90,
-              "eligibleAtStart": 2,
+              "monthIndex": 88,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1594,8 +1594,8 @@
               }
             },
             {
-              "monthIndex": 91,
-              "eligibleAtStart": 2,
+              "monthIndex": 89,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1610,8 +1610,8 @@
               }
             },
             {
-              "monthIndex": 92,
-              "eligibleAtStart": 2,
+              "monthIndex": 90,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1626,8 +1626,8 @@
               }
             },
             {
-              "monthIndex": 93,
-              "eligibleAtStart": 2,
+              "monthIndex": 91,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1642,8 +1642,8 @@
               }
             },
             {
-              "monthIndex": 94,
-              "eligibleAtStart": 2,
+              "monthIndex": 92,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1658,8 +1658,8 @@
               }
             },
             {
-              "monthIndex": 95,
-              "eligibleAtStart": 2,
+              "monthIndex": 93,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1674,8 +1674,8 @@
               }
             },
             {
-              "monthIndex": 96,
-              "eligibleAtStart": 2,
+              "monthIndex": 94,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1690,8 +1690,8 @@
               }
             },
             {
-              "monthIndex": 97,
-              "eligibleAtStart": 2,
+              "monthIndex": 95,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1699,6 +1699,45 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 88,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 96,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000004",
+                  "characterId": "character_2d562d40bb7f",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 89,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 97,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 90,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1714,7 +1753,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 89,
+                "wearMonths": 91,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1730,7 +1769,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 90,
+                "wearMonths": 92,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1739,14 +1778,14 @@
             },
             {
               "monthIndex": 100,
-              "eligibleAtStart": 2,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 91,
+                "wearMonths": 93,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1762,7 +1801,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 92,
+                "wearMonths": 94,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1778,38 +1817,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 93,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 103,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 94,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 104,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 95,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -1818,8 +1825,8 @@
               }
             },
             {
-              "monthIndex": 105,
-              "eligibleAtStart": 3,
+              "monthIndex": 103,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1827,6 +1834,38 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 96,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 104,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 97,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 105,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 98,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1842,7 +1881,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 97,
+                "wearMonths": 99,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1853,12 +1892,19 @@
               "monthIndex": 107,
               "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000005",
+                  "characterId": "character_08ce7a33f1dd",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 98,
+                "wearMonths": 100,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1867,14 +1913,14 @@
             },
             {
               "monthIndex": 108,
-              "eligibleAtStart": 3,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 99,
+                "wearMonths": 101,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1890,7 +1936,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 100,
+                "wearMonths": 102,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1906,38 +1952,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 101,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 111,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 102,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 112,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 103,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -1946,8 +1960,8 @@
               }
             },
             {
-              "monthIndex": 113,
-              "eligibleAtStart": 3,
+              "monthIndex": 111,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -1955,6 +1969,38 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 104,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 112,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 105,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 113,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 106,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1970,7 +2016,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 105,
+                "wearMonths": 107,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -1986,38 +2032,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 106,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 116,
-              "eligibleAtStart": 4,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 107,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 117,
-              "eligibleAtStart": 4,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 108,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -2026,8 +2040,8 @@
               }
             },
             {
-              "monthIndex": 118,
-              "eligibleAtStart": 4,
+              "monthIndex": 116,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2042,8 +2056,8 @@
               }
             },
             {
-              "monthIndex": 119,
-              "eligibleAtStart": 4,
+              "monthIndex": 117,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2058,8 +2072,8 @@
               }
             },
             {
-              "monthIndex": 120,
-              "eligibleAtStart": 4,
+              "monthIndex": 118,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2074,8 +2088,8 @@
               }
             },
             {
-              "monthIndex": 121,
-              "eligibleAtStart": 4,
+              "monthIndex": 119,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2090,17 +2104,10 @@
               }
             },
             {
-              "monthIndex": 122,
-              "eligibleAtStart": 4,
+              "monthIndex": 120,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [
-                {
-                  "breakthroughId": "breakthrough_000004",
-                  "characterId": "character_251750d57b69",
-                  "wearMonths": 60,
-                  "effectiveTierBP": 0
-                }
-              ],
+              "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
@@ -2113,8 +2120,8 @@
               }
             },
             {
-              "monthIndex": 123,
-              "eligibleAtStart": 4,
+              "monthIndex": 121,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2129,8 +2136,8 @@
               }
             },
             {
-              "monthIndex": 124,
-              "eligibleAtStart": 4,
+              "monthIndex": 122,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2145,8 +2152,8 @@
               }
             },
             {
-              "monthIndex": 125,
-              "eligibleAtStart": 4,
+              "monthIndex": 123,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2161,8 +2168,8 @@
               }
             },
             {
-              "monthIndex": 126,
-              "eligibleAtStart": 4,
+              "monthIndex": 124,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2177,8 +2184,8 @@
               }
             },
             {
-              "monthIndex": 127,
-              "eligibleAtStart": 4,
+              "monthIndex": 125,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -2193,16 +2200,16 @@
               }
             },
             {
-              "monthIndex": 128,
-              "eligibleAtStart": 4,
+              "monthIndex": 126,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [
                 {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_08ce7a33f1dd",
+                  "characterId": "character_f0b9304359db",
                   "reason": "aged",
-                  "endedMonthIndex": 128
+                  "endedMonthIndex": 126
                 }
               ],
               "awakenedCount": 6,
@@ -2216,8 +2223,8 @@
               }
             },
             {
-              "monthIndex": 129,
-              "eligibleAtStart": 4,
+              "monthIndex": 127,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [
@@ -2225,7 +2232,7 @@
                   "breakthroughId": "breakthrough_000002",
                   "characterId": "character_05faf2d81ed0",
                   "reason": "aged",
-                  "endedMonthIndex": 129
+                  "endedMonthIndex": 127
                 }
               ],
               "awakenedCount": 6,
@@ -2234,28 +2241,21 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             },
             {
-              "monthIndex": 130,
-              "eligibleAtStart": 4,
+              "monthIndex": 128,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [
-                {
-                  "breakthroughId": "breakthrough_000005",
-                  "characterId": "character_8b5785339b01",
-                  "wearMonths": 60,
-                  "effectiveTierBP": 0
-                }
-              ],
+              "weakened": [],
               "ended": [
                 {
                   "breakthroughId": "breakthrough_000003",
                   "characterId": "character_0559fc8591c9",
                   "reason": "aged",
-                  "endedMonthIndex": 130
+                  "endedMonthIndex": 128
                 }
               ],
               "awakenedCount": 6,
@@ -2264,15 +2264,22 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             },
             {
-              "monthIndex": 131,
-              "eligibleAtStart": 4,
+              "monthIndex": 129,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000006",
+                  "characterId": "character_277050426a25",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
@@ -2280,22 +2287,22 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             }
           ],
           "trackedRecordId": "breakthrough_000002",
           "trackedCharacterId": "character_05faf2d81ed0",
-          "trackedAchievedMonth": 9,
+          "trackedAchievedMonth": 7,
           "preDecayObservation": {
-            "monthIndex": 68,
+            "monthIndex": 66,
             "wearMonths": 59,
             "effectiveTierBonusBP": 600,
             "status": "active"
           },
           "wear60Observation": {
-            "monthIndex": 69,
+            "monthIndex": 67,
             "wearMonths": 60,
             "effectiveTierBP": 0,
             "recordEffectiveTierBonusBP": 0,
@@ -2303,35 +2310,35 @@
             "recordStatus": "active"
           },
           "wear120Observation": {
-            "monthIndex": 129,
+            "monthIndex": 127,
             "reason": "aged",
-            "endedMonthIndex": 129,
+            "endedMonthIndex": 127,
             "recordStatus": "ended",
             "recordEndReason": "aged",
-            "recordEndedMonthIndex": 129,
+            "recordEndedMonthIndex": 127,
             "recordWearMonths": 120,
             "recordEffectiveTierBonusBP": 0
           },
           "sameMonthTwoCandidates": {
-            "monthIndex": 8,
-            "eligibleAtStart": 3,
+            "monthIndex": 6,
+            "eligibleAtStart": 4,
             "achievementsInMonth": 1,
             "ok": true
           },
           "perMonthCapViolations": 0,
           "lifetimeOk": true,
           "awakenedCount": 6,
-          "maxEscalationBP": 900,
-          "maxNonAwakenedEscalationBP": 300,
+          "maxEscalationBP": 1000,
+          "maxNonAwakenedEscalationBP": 400,
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1"
+          "finalStateHash": "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1",
+      "finalStateHash": "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7",
       "episodeFinalStateHashes": [
-        "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1"
+        "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7"
       ]
     },
     {
@@ -2339,7 +2346,7 @@
       "evidenceKind": "staged",
       "role": "beast-bond-died",
       "status": "completed",
-      "monthsUsed": 36,
+      "monthsUsed": 4,
       "monthsBudget": 132,
       "episodes": [
         {
@@ -2352,7 +2359,7 @@
             "once the first achievement month is observed, a post-achievement staged mutation sets sandbox lifespanScaleBp=2500 and pins the awakened partner life stream to first roll <50 while all other living streams are pinned >=9000; the mutated state is re-validated by the strict schema before advancing one death month"
           ],
           "status": "completed",
-          "monthsCompleted": 36,
+          "monthsCompleted": 4,
           "monthsBudget": 132,
           "partners": [
             "character_1320bed8c4fe",
@@ -2362,10 +2369,10 @@
           ],
           "achievements": [
             {
-              "monthIndex": 35,
+              "monthIndex": 3,
               "breakthroughId": "breakthrough_000001",
-              "characterId": "character_116173e3c3c9",
-              "pathId": "shinobi-m7:path-forbidden-insight"
+              "characterId": "character_97342cbc7d80",
+              "pathId": "shinobi-m7:path-beast-bond"
             }
           ],
           "monthly": [
@@ -2384,206 +2391,14 @@
             {
               "monthIndex": 3,
               "eligibleAtStart": 4,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 4,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 5,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 6,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 7,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 8,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 9,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 10,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 11,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 12,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 13,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 14,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 15,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 16,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 17,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 18,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 19,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 20,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 21,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 22,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 23,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 24,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 25,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 26,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 27,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 28,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 29,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 30,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 31,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 32,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 33,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 34,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 35,
-              "eligibleAtStart": 2,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
                   "payload": {
                     "breakthroughId": "breakthrough_000001",
-                    "characterId": "character_116173e3c3c9",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 35
+                    "characterId": "character_97342cbc7d80",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 3
                   }
                 }
               ],
@@ -2591,15 +2406,15 @@
             }
           ],
           "deathMonth": {
-            "monthIndex": 36,
-            "targetCharacterId": "character_116173e3c3c9",
+            "monthIndex": 4,
+            "targetCharacterId": "character_97342cbc7d80",
             "targetBreakthroughId": "breakthrough_000001",
-            "targetPactId": null,
+            "targetPactId": "pact_000002",
             "characterStatus": "deceased",
             "recordState": {
               "status": "ended",
               "endReason": "deceased",
-              "endedMonthIndex": 36,
+              "endedMonthIndex": 4,
               "wearMonths": 1,
               "effectiveTierBonusBP": 0
             },
@@ -2607,26 +2422,33 @@
               {
                 "type": "character_died",
                 "payload": {
-                  "characterId": "character_116173e3c3c9",
-                  "deathMonthIndex": 36,
+                  "characterId": "character_97342cbc7d80",
+                  "deathMonthIndex": 4,
                   "cause": "age",
                   "cancelledGoalIds": [
-                    "goal_0aef88f1d0af",
-                    "goal_a435e8c0d7f6",
-                    "goal_d9f624e127c8",
-                    "goal_e9ccbda7b858"
+                    "goal_59004d5cb5ef",
+                    "goal_7603a8d27b51",
+                    "goal_90dd7efdfbb1"
                   ],
                   "endedActivityIds": [],
                   "wasFocused": false
                 }
               },
               {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000002",
+                  "reason": "partner_died",
+                  "endedMonthIndex": 4
+                }
+              },
+              {
                 "type": "breakthrough_ended",
                 "payload": {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_116173e3c3c9",
+                  "characterId": "character_97342cbc7d80",
                   "reason": "deceased",
-                  "endedMonthIndex": 36
+                  "endedMonthIndex": 4
                 }
               }
             ]
@@ -2635,13 +2457,13 @@
           "lifetimeOk": true,
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b"
+          "finalStateHash": "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b",
+      "finalStateHash": "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6",
       "episodeFinalStateHashes": [
-        "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b"
+        "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6"
       ]
     },
     {
@@ -2659,7 +2481,11 @@
           "setupNotes": [
             "five ended awakened records staged on characters character_03867012efd2, character_03c24d7db95c, character_0e591e0de41c, character_12f001ee20f0, character_1461edb7493f (achievedMonthIndex=0, wearMonths=0, endedMonthIndex=0, endReason=aged) so an awakened lifetime count of 5 precedes the episode",
             "all 12 knowledge entries staged known with carrier character_0195863e8496 (the lowest-characterId living character) so the target is the sole forbidden-insight candidate",
-            "the episode advances until the sixth achievement (forbidden-insight), then advances six further months to confirm the lifetime cap blocks any seventh record"
+            "under D39 every creature is staged into a standing-ruin habitat (guard priority over seek_pact), and spend-authority holders are moved out of any remaining no-ruin habitat provinces, so no natural NPC pact can create an unintended beast-bond candidate during the episode",
+            "the episode advances until the sixth achievement (forbidden-insight), then advances six further months to confirm the lifetime cap blocks any seventh record",
+            "creature_7ec48b6bd128 (shinobi-m7:creature-ash-fox) moved shinobi-m1:location-hidden-leaf -> shinobi-m3:province-p7 (standing ruin: guard priority over seek_pact)",
+            "spend-authority holders moved out of shinobi-m1:location-training-ground -> shinobi-m1:location-river-crossing (creature_da8064c95149 shinobi-m7:creature-storm-raven has no standing-ruin habitat)",
+            "spend-authority holders moved out of shinobi-m3:province-p8 -> shinobi-m1:location-river-crossing (creature_da8064c95149 shinobi-m7:creature-storm-raven has no standing-ruin habitat)"
           ],
           "status": "completed",
           "monthsCompleted": 19,
@@ -2809,13 +2635,13 @@
           ],
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f"
+          "finalStateHash": "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f",
+      "finalStateHash": "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e",
       "episodeFinalStateHashes": [
-        "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f"
+        "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e"
       ]
     }
   ],
@@ -2825,7 +2651,7 @@
       "evidenceKind": "staged",
       "role": "spirit-wear-and-same-month",
       "status": "completed",
-      "monthsUsed": 131,
+      "monthsUsed": 129,
       "monthsBudget": 132,
       "episodes": [
         {
@@ -2838,7 +2664,7 @@
             "all three candidates are eligible at month start; the episode records the first month with >=2 eligible candidates and asserts a single breakthrough_achieved, then tracks the first spirit-awakening record through wear 60 and wear 120"
           ],
           "status": "completed",
-          "monthsCompleted": 131,
+          "monthsCompleted": 129,
           "monthsBudget": 132,
           "candidateIds": [
             "character_0559fc8591c9",
@@ -2847,51 +2673,51 @@
           ],
           "achievements": [
             {
-              "monthIndex": 8,
+              "monthIndex": 6,
               "breakthroughId": "breakthrough_000001",
-              "characterId": "character_08ce7a33f1dd",
-              "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 8
+              "characterId": "character_f0b9304359db",
+              "pathId": "shinobi-m7:path-beast-bond",
+              "achievedMonthIndex": 6
             },
             {
-              "monthIndex": 9,
+              "monthIndex": 7,
               "breakthroughId": "breakthrough_000002",
               "characterId": "character_05faf2d81ed0",
               "pathId": "shinobi-m7:path-spirit-awakening",
-              "achievedMonthIndex": 9
+              "achievedMonthIndex": 7
             },
             {
-              "monthIndex": 10,
+              "monthIndex": 8,
               "breakthroughId": "breakthrough_000003",
               "characterId": "character_0559fc8591c9",
               "pathId": "shinobi-m7:path-spirit-awakening",
-              "achievedMonthIndex": 10
+              "achievedMonthIndex": 8
             },
             {
-              "monthIndex": 62,
+              "monthIndex": 36,
               "breakthroughId": "breakthrough_000004",
-              "characterId": "character_251750d57b69",
-              "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 62
+              "characterId": "character_2d562d40bb7f",
+              "pathId": "shinobi-m7:path-beast-bond",
+              "achievedMonthIndex": 36
             },
             {
-              "monthIndex": 70,
+              "monthIndex": 47,
               "breakthroughId": "breakthrough_000005",
-              "characterId": "character_8b5785339b01",
+              "characterId": "character_08ce7a33f1dd",
               "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 70
+              "achievedMonthIndex": 47
             },
             {
-              "monthIndex": 84,
+              "monthIndex": 69,
               "breakthroughId": "breakthrough_000006",
               "characterId": "character_277050426a25",
               "pathId": "shinobi-m7:path-forbidden-insight",
-              "achievedMonthIndex": 84
+              "achievedMonthIndex": 69
             }
           ],
           "weakened": [
             {
-              "monthIndex": 69,
+              "monthIndex": 67,
               "wearMonths": 60,
               "effectiveTierBP": 0,
               "recordEffectiveTierBonusBP": 0,
@@ -2901,28 +2727,28 @@
           ],
           "ended": [
             {
-              "monthIndex": 129,
+              "monthIndex": 127,
               "reason": "aged",
-              "endedMonthIndex": 129,
+              "endedMonthIndex": 127,
               "recordStatus": "ended",
               "recordEndReason": "aged",
-              "recordEndedMonthIndex": 129,
+              "recordEndedMonthIndex": 127,
               "recordWearMonths": 120,
               "recordEffectiveTierBonusBP": 0
             }
           ],
           "monthly": [
             {
-              "monthIndex": 8,
-              "eligibleAtStart": 3,
+              "monthIndex": 6,
+              "eligibleAtStart": 4,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
                   "payload": {
                     "breakthroughId": "breakthrough_000001",
-                    "characterId": "character_08ce7a33f1dd",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 8
+                    "characterId": "character_f0b9304359db",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 6
                   }
                 }
               ],
@@ -2932,8 +2758,8 @@
               "trackedRecord": null
             },
             {
-              "monthIndex": 9,
-              "eligibleAtStart": 2,
+              "monthIndex": 7,
+              "eligibleAtStart": 3,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
@@ -2941,7 +2767,7 @@
                     "breakthroughId": "breakthrough_000002",
                     "characterId": "character_05faf2d81ed0",
                     "pathId": "shinobi-m7:path-spirit-awakening",
-                    "achievedMonthIndex": 9
+                    "achievedMonthIndex": 7
                   }
                 }
               ],
@@ -2958,8 +2784,8 @@
               }
             },
             {
-              "monthIndex": 10,
-              "eligibleAtStart": 1,
+              "monthIndex": 8,
+              "eligibleAtStart": 2,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
@@ -2967,7 +2793,7 @@
                     "breakthroughId": "breakthrough_000003",
                     "characterId": "character_0559fc8591c9",
                     "pathId": "shinobi-m7:path-spirit-awakening",
-                    "achievedMonthIndex": 10
+                    "achievedMonthIndex": 8
                   }
                 }
               ],
@@ -2984,8 +2810,8 @@
               }
             },
             {
-              "monthIndex": 11,
-              "eligibleAtStart": 0,
+              "monthIndex": 9,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3000,8 +2826,8 @@
               }
             },
             {
-              "monthIndex": 12,
-              "eligibleAtStart": 0,
+              "monthIndex": 10,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3016,8 +2842,8 @@
               }
             },
             {
-              "monthIndex": 13,
-              "eligibleAtStart": 0,
+              "monthIndex": 11,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3032,8 +2858,8 @@
               }
             },
             {
-              "monthIndex": 14,
-              "eligibleAtStart": 0,
+              "monthIndex": 12,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3048,8 +2874,8 @@
               }
             },
             {
-              "monthIndex": 15,
-              "eligibleAtStart": 0,
+              "monthIndex": 13,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3064,8 +2890,8 @@
               }
             },
             {
-              "monthIndex": 16,
-              "eligibleAtStart": 0,
+              "monthIndex": 14,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3080,8 +2906,8 @@
               }
             },
             {
-              "monthIndex": 17,
-              "eligibleAtStart": 0,
+              "monthIndex": 15,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3096,8 +2922,8 @@
               }
             },
             {
-              "monthIndex": 18,
-              "eligibleAtStart": 0,
+              "monthIndex": 16,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3112,8 +2938,8 @@
               }
             },
             {
-              "monthIndex": 19,
-              "eligibleAtStart": 0,
+              "monthIndex": 17,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3128,8 +2954,8 @@
               }
             },
             {
-              "monthIndex": 20,
-              "eligibleAtStart": 0,
+              "monthIndex": 18,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3144,8 +2970,8 @@
               }
             },
             {
-              "monthIndex": 21,
-              "eligibleAtStart": 0,
+              "monthIndex": 19,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3160,8 +2986,8 @@
               }
             },
             {
-              "monthIndex": 22,
-              "eligibleAtStart": 0,
+              "monthIndex": 20,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3176,8 +3002,8 @@
               }
             },
             {
-              "monthIndex": 23,
-              "eligibleAtStart": 0,
+              "monthIndex": 21,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3192,8 +3018,8 @@
               }
             },
             {
-              "monthIndex": 24,
-              "eligibleAtStart": 0,
+              "monthIndex": 22,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3208,8 +3034,8 @@
               }
             },
             {
-              "monthIndex": 25,
-              "eligibleAtStart": 0,
+              "monthIndex": 23,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3224,8 +3050,8 @@
               }
             },
             {
-              "monthIndex": 26,
-              "eligibleAtStart": 0,
+              "monthIndex": 24,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3240,8 +3066,8 @@
               }
             },
             {
-              "monthIndex": 27,
-              "eligibleAtStart": 0,
+              "monthIndex": 25,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3256,8 +3082,8 @@
               }
             },
             {
-              "monthIndex": 28,
-              "eligibleAtStart": 0,
+              "monthIndex": 26,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3272,8 +3098,8 @@
               }
             },
             {
-              "monthIndex": 29,
-              "eligibleAtStart": 0,
+              "monthIndex": 27,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3288,8 +3114,8 @@
               }
             },
             {
-              "monthIndex": 30,
-              "eligibleAtStart": 0,
+              "monthIndex": 28,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3304,8 +3130,8 @@
               }
             },
             {
-              "monthIndex": 31,
-              "eligibleAtStart": 1,
+              "monthIndex": 29,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3320,8 +3146,8 @@
               }
             },
             {
-              "monthIndex": 32,
-              "eligibleAtStart": 1,
+              "monthIndex": 30,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3336,8 +3162,8 @@
               }
             },
             {
-              "monthIndex": 33,
-              "eligibleAtStart": 1,
+              "monthIndex": 31,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3352,8 +3178,8 @@
               }
             },
             {
-              "monthIndex": 34,
-              "eligibleAtStart": 1,
+              "monthIndex": 32,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3368,8 +3194,8 @@
               }
             },
             {
-              "monthIndex": 35,
-              "eligibleAtStart": 1,
+              "monthIndex": 33,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3384,8 +3210,8 @@
               }
             },
             {
-              "monthIndex": 36,
-              "eligibleAtStart": 1,
+              "monthIndex": 34,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3400,8 +3226,8 @@
               }
             },
             {
-              "monthIndex": 37,
-              "eligibleAtStart": 1,
+              "monthIndex": 35,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -3416,15 +3242,57 @@
               }
             },
             {
+              "monthIndex": 36,
+              "eligibleAtStart": 2,
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000004",
+                    "characterId": "character_2d562d40bb7f",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 36
+                  }
+                }
+              ],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 4,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 29,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 37,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 4,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 30,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
               "monthIndex": 38,
               "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 29,
+                "wearMonths": 31,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3437,10 +3305,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 30,
+                "wearMonths": 32,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3453,10 +3321,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 31,
+                "wearMonths": 33,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3469,10 +3337,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 32,
+                "wearMonths": 34,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3485,10 +3353,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 33,
+                "wearMonths": 35,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3501,10 +3369,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 34,
+                "wearMonths": 36,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3517,10 +3385,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 35,
+                "wearMonths": 37,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3533,10 +3401,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 36,
+                "wearMonths": 38,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3549,10 +3417,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 4,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 37,
+                "wearMonths": 39,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3562,13 +3430,23 @@
             {
               "monthIndex": 47,
               "eligibleAtStart": 2,
-              "achievements": [],
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000005",
+                    "characterId": "character_08ce7a33f1dd",
+                    "pathId": "shinobi-m7:path-forbidden-insight",
+                    "achievedMonthIndex": 47
+                  }
+                }
+              ],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 38,
+                "wearMonths": 40,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3577,14 +3455,14 @@
             },
             {
               "monthIndex": 48,
-              "eligibleAtStart": 2,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 39,
+                "wearMonths": 41,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3597,10 +3475,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 40,
+                "wearMonths": 42,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3613,39 +3491,7 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 41,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 51,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 42,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 52,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 43,
@@ -3656,12 +3502,12 @@
               }
             },
             {
-              "monthIndex": 53,
-              "eligibleAtStart": 2,
+              "monthIndex": 51,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 44,
@@ -3672,12 +3518,12 @@
               }
             },
             {
-              "monthIndex": 54,
-              "eligibleAtStart": 2,
+              "monthIndex": 52,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 45,
@@ -3688,12 +3534,12 @@
               }
             },
             {
-              "monthIndex": 55,
-              "eligibleAtStart": 2,
+              "monthIndex": 53,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 46,
@@ -3704,15 +3550,47 @@
               }
             },
             {
-              "monthIndex": 56,
-              "eligibleAtStart": 2,
+              "monthIndex": 54,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 47,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 55,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 5,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 48,
+                "status": "active",
+                "effectiveTierBonusBP": 600,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 56,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 5,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 49,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3725,10 +3603,10 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 48,
+                "wearMonths": 50,
                 "status": "active",
                 "effectiveTierBonusBP": 600,
                 "endedMonthIndex": null,
@@ -3741,39 +3619,7 @@
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 49,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 59,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 50,
-                "status": "active",
-                "effectiveTierBonusBP": 600,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 60,
-              "eligibleAtStart": 2,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 51,
@@ -3784,12 +3630,12 @@
               }
             },
             {
-              "monthIndex": 61,
-              "eligibleAtStart": 3,
+              "monthIndex": 59,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 3,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 52,
@@ -3800,22 +3646,12 @@
               }
             },
             {
-              "monthIndex": 62,
-              "eligibleAtStart": 3,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000004",
-                    "characterId": "character_251750d57b69",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 62
-                  }
-                }
-              ],
+              "monthIndex": 60,
+              "eligibleAtStart": 1,
+              "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 53,
@@ -3826,12 +3662,12 @@
               }
             },
             {
-              "monthIndex": 63,
-              "eligibleAtStart": 2,
+              "monthIndex": 61,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 54,
@@ -3842,12 +3678,12 @@
               }
             },
             {
-              "monthIndex": 64,
-              "eligibleAtStart": 2,
+              "monthIndex": 62,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 55,
@@ -3858,12 +3694,12 @@
               }
             },
             {
-              "monthIndex": 65,
-              "eligibleAtStart": 2,
+              "monthIndex": 63,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 56,
@@ -3874,12 +3710,12 @@
               }
             },
             {
-              "monthIndex": 66,
-              "eligibleAtStart": 2,
+              "monthIndex": 64,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 57,
@@ -3890,12 +3726,12 @@
               }
             },
             {
-              "monthIndex": 67,
-              "eligibleAtStart": 2,
+              "monthIndex": 65,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 58,
@@ -3906,19 +3742,19 @@
               }
             },
             {
-              "monthIndex": 68,
-              "eligibleAtStart": 2,
+              "monthIndex": 66,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [
                 {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_08ce7a33f1dd",
+                  "characterId": "character_f0b9304359db",
                   "wearMonths": 60,
                   "effectiveTierBP": 0
                 }
               ],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 59,
@@ -3929,8 +3765,8 @@
               }
             },
             {
-              "monthIndex": 69,
-              "eligibleAtStart": 2,
+              "monthIndex": 67,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [
                 {
@@ -3941,7 +3777,7 @@
                 }
               ],
               "ended": [],
-              "awakenedCount": 4,
+              "awakenedCount": 5,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 60,
@@ -3952,19 +3788,9 @@
               }
             },
             {
-              "monthIndex": 70,
-              "eligibleAtStart": 2,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000005",
-                    "characterId": "character_8b5785339b01",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 70
-                  }
-                }
-              ],
+              "monthIndex": 68,
+              "eligibleAtStart": 1,
+              "achievements": [],
               "weakened": [
                 {
                   "breakthroughId": "breakthrough_000003",
@@ -3985,12 +3811,22 @@
               }
             },
             {
-              "monthIndex": 71,
+              "monthIndex": 69,
               "eligibleAtStart": 1,
-              "achievements": [],
+              "achievements": [
+                {
+                  "type": "breakthrough_achieved",
+                  "payload": {
+                    "breakthroughId": "breakthrough_000006",
+                    "characterId": "character_277050426a25",
+                    "pathId": "shinobi-m7:path-forbidden-insight",
+                    "achievedMonthIndex": 69
+                  }
+                }
+              ],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 62,
@@ -4001,12 +3837,12 @@
               }
             },
             {
-              "monthIndex": 72,
-              "eligibleAtStart": 1,
+              "monthIndex": 70,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 63,
@@ -4017,12 +3853,12 @@
               }
             },
             {
-              "monthIndex": 73,
-              "eligibleAtStart": 2,
+              "monthIndex": 71,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 64,
@@ -4033,12 +3869,12 @@
               }
             },
             {
-              "monthIndex": 74,
-              "eligibleAtStart": 2,
+              "monthIndex": 72,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 65,
@@ -4049,12 +3885,12 @@
               }
             },
             {
-              "monthIndex": 75,
-              "eligibleAtStart": 2,
+              "monthIndex": 73,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 66,
@@ -4065,12 +3901,12 @@
               }
             },
             {
-              "monthIndex": 76,
-              "eligibleAtStart": 2,
+              "monthIndex": 74,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 67,
@@ -4081,12 +3917,12 @@
               }
             },
             {
-              "monthIndex": 77,
-              "eligibleAtStart": 2,
+              "monthIndex": 75,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 68,
@@ -4097,12 +3933,12 @@
               }
             },
             {
-              "monthIndex": 78,
-              "eligibleAtStart": 2,
+              "monthIndex": 76,
+              "eligibleAtStart": 0,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 69,
@@ -4113,12 +3949,12 @@
               }
             },
             {
-              "monthIndex": 79,
-              "eligibleAtStart": 2,
+              "monthIndex": 77,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 70,
@@ -4129,12 +3965,12 @@
               }
             },
             {
-              "monthIndex": 80,
-              "eligibleAtStart": 2,
+              "monthIndex": 78,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 71,
@@ -4145,12 +3981,12 @@
               }
             },
             {
-              "monthIndex": 81,
-              "eligibleAtStart": 2,
+              "monthIndex": 79,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 72,
@@ -4161,12 +3997,12 @@
               }
             },
             {
-              "monthIndex": 82,
-              "eligibleAtStart": 2,
+              "monthIndex": 80,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 73,
@@ -4177,12 +4013,12 @@
               }
             },
             {
-              "monthIndex": 83,
-              "eligibleAtStart": 2,
+              "monthIndex": 81,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
-              "awakenedCount": 5,
+              "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 74,
@@ -4193,19 +4029,9 @@
               }
             },
             {
-              "monthIndex": 84,
+              "monthIndex": 82,
               "eligibleAtStart": 2,
-              "achievements": [
-                {
-                  "type": "breakthrough_achieved",
-                  "payload": {
-                    "breakthroughId": "breakthrough_000006",
-                    "characterId": "character_277050426a25",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 84
-                  }
-                }
-              ],
+              "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
@@ -4219,7 +4045,7 @@
               }
             },
             {
-              "monthIndex": 85,
+              "monthIndex": 83,
               "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
@@ -4235,8 +4061,8 @@
               }
             },
             {
-              "monthIndex": 86,
-              "eligibleAtStart": 2,
+              "monthIndex": 84,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4251,8 +4077,8 @@
               }
             },
             {
-              "monthIndex": 87,
-              "eligibleAtStart": 2,
+              "monthIndex": 85,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4267,8 +4093,8 @@
               }
             },
             {
-              "monthIndex": 88,
-              "eligibleAtStart": 2,
+              "monthIndex": 86,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4283,8 +4109,8 @@
               }
             },
             {
-              "monthIndex": 89,
-              "eligibleAtStart": 2,
+              "monthIndex": 87,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4299,8 +4125,8 @@
               }
             },
             {
-              "monthIndex": 90,
-              "eligibleAtStart": 2,
+              "monthIndex": 88,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4315,8 +4141,8 @@
               }
             },
             {
-              "monthIndex": 91,
-              "eligibleAtStart": 2,
+              "monthIndex": 89,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4331,8 +4157,8 @@
               }
             },
             {
-              "monthIndex": 92,
-              "eligibleAtStart": 2,
+              "monthIndex": 90,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4347,8 +4173,8 @@
               }
             },
             {
-              "monthIndex": 93,
-              "eligibleAtStart": 2,
+              "monthIndex": 91,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4363,8 +4189,8 @@
               }
             },
             {
-              "monthIndex": 94,
-              "eligibleAtStart": 2,
+              "monthIndex": 92,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4379,8 +4205,8 @@
               }
             },
             {
-              "monthIndex": 95,
-              "eligibleAtStart": 2,
+              "monthIndex": 93,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4395,8 +4221,8 @@
               }
             },
             {
-              "monthIndex": 96,
-              "eligibleAtStart": 2,
+              "monthIndex": 94,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4411,8 +4237,8 @@
               }
             },
             {
-              "monthIndex": 97,
-              "eligibleAtStart": 2,
+              "monthIndex": 95,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4420,6 +4246,45 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 88,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 96,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000004",
+                  "characterId": "character_2d562d40bb7f",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 89,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 97,
+              "eligibleAtStart": 1,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 90,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4435,7 +4300,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 89,
+                "wearMonths": 91,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4451,7 +4316,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 90,
+                "wearMonths": 92,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4460,14 +4325,14 @@
             },
             {
               "monthIndex": 100,
-              "eligibleAtStart": 2,
+              "eligibleAtStart": 1,
               "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 91,
+                "wearMonths": 93,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4483,7 +4348,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 92,
+                "wearMonths": 94,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4499,38 +4364,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 93,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 103,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 94,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 104,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 95,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -4539,8 +4372,8 @@
               }
             },
             {
-              "monthIndex": 105,
-              "eligibleAtStart": 3,
+              "monthIndex": 103,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4548,6 +4381,38 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 96,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 104,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 97,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 105,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 98,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4563,7 +4428,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 97,
+                "wearMonths": 99,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4574,12 +4439,19 @@
               "monthIndex": 107,
               "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000005",
+                  "characterId": "character_08ce7a33f1dd",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 98,
+                "wearMonths": 100,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4588,14 +4460,14 @@
             },
             {
               "monthIndex": 108,
-              "eligibleAtStart": 3,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 99,
+                "wearMonths": 101,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4611,7 +4483,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 100,
+                "wearMonths": 102,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4627,38 +4499,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 101,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 111,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 102,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 112,
-              "eligibleAtStart": 3,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 103,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -4667,8 +4507,8 @@
               }
             },
             {
-              "monthIndex": 113,
-              "eligibleAtStart": 3,
+              "monthIndex": 111,
+              "eligibleAtStart": 2,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4676,6 +4516,38 @@
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
                 "wearMonths": 104,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 112,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 105,
+                "status": "active",
+                "effectiveTierBonusBP": 0,
+                "endedMonthIndex": null,
+                "endReason": null
+              }
+            },
+            {
+              "monthIndex": 113,
+              "eligibleAtStart": 2,
+              "achievements": [],
+              "weakened": [],
+              "ended": [],
+              "awakenedCount": 6,
+              "trackedRecord": {
+                "breakthroughId": "breakthrough_000002",
+                "wearMonths": 106,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4691,7 +4563,7 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 105,
+                "wearMonths": 107,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
                 "endedMonthIndex": null,
@@ -4707,38 +4579,6 @@
               "awakenedCount": 6,
               "trackedRecord": {
                 "breakthroughId": "breakthrough_000002",
-                "wearMonths": 106,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 116,
-              "eligibleAtStart": 4,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
-                "wearMonths": 107,
-                "status": "active",
-                "effectiveTierBonusBP": 0,
-                "endedMonthIndex": null,
-                "endReason": null
-              }
-            },
-            {
-              "monthIndex": 117,
-              "eligibleAtStart": 4,
-              "achievements": [],
-              "weakened": [],
-              "ended": [],
-              "awakenedCount": 6,
-              "trackedRecord": {
-                "breakthroughId": "breakthrough_000002",
                 "wearMonths": 108,
                 "status": "active",
                 "effectiveTierBonusBP": 0,
@@ -4747,8 +4587,8 @@
               }
             },
             {
-              "monthIndex": 118,
-              "eligibleAtStart": 4,
+              "monthIndex": 116,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4763,8 +4603,8 @@
               }
             },
             {
-              "monthIndex": 119,
-              "eligibleAtStart": 4,
+              "monthIndex": 117,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4779,8 +4619,8 @@
               }
             },
             {
-              "monthIndex": 120,
-              "eligibleAtStart": 4,
+              "monthIndex": 118,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4795,8 +4635,8 @@
               }
             },
             {
-              "monthIndex": 121,
-              "eligibleAtStart": 4,
+              "monthIndex": 119,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4811,17 +4651,10 @@
               }
             },
             {
-              "monthIndex": 122,
-              "eligibleAtStart": 4,
+              "monthIndex": 120,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [
-                {
-                  "breakthroughId": "breakthrough_000004",
-                  "characterId": "character_251750d57b69",
-                  "wearMonths": 60,
-                  "effectiveTierBP": 0
-                }
-              ],
+              "weakened": [],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
@@ -4834,8 +4667,8 @@
               }
             },
             {
-              "monthIndex": 123,
-              "eligibleAtStart": 4,
+              "monthIndex": 121,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4850,8 +4683,8 @@
               }
             },
             {
-              "monthIndex": 124,
-              "eligibleAtStart": 4,
+              "monthIndex": 122,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4866,8 +4699,8 @@
               }
             },
             {
-              "monthIndex": 125,
-              "eligibleAtStart": 4,
+              "monthIndex": 123,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4882,8 +4715,8 @@
               }
             },
             {
-              "monthIndex": 126,
-              "eligibleAtStart": 4,
+              "monthIndex": 124,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4898,8 +4731,8 @@
               }
             },
             {
-              "monthIndex": 127,
-              "eligibleAtStart": 4,
+              "monthIndex": 125,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [],
@@ -4914,16 +4747,16 @@
               }
             },
             {
-              "monthIndex": 128,
-              "eligibleAtStart": 4,
+              "monthIndex": 126,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [
                 {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_08ce7a33f1dd",
+                  "characterId": "character_f0b9304359db",
                   "reason": "aged",
-                  "endedMonthIndex": 128
+                  "endedMonthIndex": 126
                 }
               ],
               "awakenedCount": 6,
@@ -4937,8 +4770,8 @@
               }
             },
             {
-              "monthIndex": 129,
-              "eligibleAtStart": 4,
+              "monthIndex": 127,
+              "eligibleAtStart": 3,
               "achievements": [],
               "weakened": [],
               "ended": [
@@ -4946,7 +4779,7 @@
                   "breakthroughId": "breakthrough_000002",
                   "characterId": "character_05faf2d81ed0",
                   "reason": "aged",
-                  "endedMonthIndex": 129
+                  "endedMonthIndex": 127
                 }
               ],
               "awakenedCount": 6,
@@ -4955,28 +4788,21 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             },
             {
-              "monthIndex": 130,
-              "eligibleAtStart": 4,
+              "monthIndex": 128,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [
-                {
-                  "breakthroughId": "breakthrough_000005",
-                  "characterId": "character_8b5785339b01",
-                  "wearMonths": 60,
-                  "effectiveTierBP": 0
-                }
-              ],
+              "weakened": [],
               "ended": [
                 {
                   "breakthroughId": "breakthrough_000003",
                   "characterId": "character_0559fc8591c9",
                   "reason": "aged",
-                  "endedMonthIndex": 130
+                  "endedMonthIndex": 128
                 }
               ],
               "awakenedCount": 6,
@@ -4985,15 +4811,22 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             },
             {
-              "monthIndex": 131,
-              "eligibleAtStart": 4,
+              "monthIndex": 129,
+              "eligibleAtStart": 3,
               "achievements": [],
-              "weakened": [],
+              "weakened": [
+                {
+                  "breakthroughId": "breakthrough_000006",
+                  "characterId": "character_277050426a25",
+                  "wearMonths": 60,
+                  "effectiveTierBP": 0
+                }
+              ],
               "ended": [],
               "awakenedCount": 6,
               "trackedRecord": {
@@ -5001,22 +4834,22 @@
                 "wearMonths": 120,
                 "status": "ended",
                 "effectiveTierBonusBP": 0,
-                "endedMonthIndex": 129,
+                "endedMonthIndex": 127,
                 "endReason": "aged"
               }
             }
           ],
           "trackedRecordId": "breakthrough_000002",
           "trackedCharacterId": "character_05faf2d81ed0",
-          "trackedAchievedMonth": 9,
+          "trackedAchievedMonth": 7,
           "preDecayObservation": {
-            "monthIndex": 68,
+            "monthIndex": 66,
             "wearMonths": 59,
             "effectiveTierBonusBP": 600,
             "status": "active"
           },
           "wear60Observation": {
-            "monthIndex": 69,
+            "monthIndex": 67,
             "wearMonths": 60,
             "effectiveTierBP": 0,
             "recordEffectiveTierBonusBP": 0,
@@ -5024,35 +4857,35 @@
             "recordStatus": "active"
           },
           "wear120Observation": {
-            "monthIndex": 129,
+            "monthIndex": 127,
             "reason": "aged",
-            "endedMonthIndex": 129,
+            "endedMonthIndex": 127,
             "recordStatus": "ended",
             "recordEndReason": "aged",
-            "recordEndedMonthIndex": 129,
+            "recordEndedMonthIndex": 127,
             "recordWearMonths": 120,
             "recordEffectiveTierBonusBP": 0
           },
           "sameMonthTwoCandidates": {
-            "monthIndex": 8,
-            "eligibleAtStart": 3,
+            "monthIndex": 6,
+            "eligibleAtStart": 4,
             "achievementsInMonth": 1,
             "ok": true
           },
           "perMonthCapViolations": 0,
           "lifetimeOk": true,
           "awakenedCount": 6,
-          "maxEscalationBP": 900,
-          "maxNonAwakenedEscalationBP": 300,
+          "maxEscalationBP": 1000,
+          "maxNonAwakenedEscalationBP": 400,
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1"
+          "finalStateHash": "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1",
+      "finalStateHash": "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7",
       "episodeFinalStateHashes": [
-        "sha256:1a3a13eb81034dc24faccf5bb69a07a61f7b5d69c17b440315368b90c5d7b8a1"
+        "sha256:a1b556a78b55d77c216c0efdb03c52d4e6845ebf4b7273a0336dfe53ae6568d7"
       ]
     },
     {
@@ -5060,7 +4893,7 @@
       "evidenceKind": "staged",
       "role": "beast-bond-died",
       "status": "completed",
-      "monthsUsed": 36,
+      "monthsUsed": 4,
       "monthsBudget": 132,
       "episodes": [
         {
@@ -5073,7 +4906,7 @@
             "once the first achievement month is observed, a post-achievement staged mutation sets sandbox lifespanScaleBp=2500 and pins the awakened partner life stream to first roll <50 while all other living streams are pinned >=9000; the mutated state is re-validated by the strict schema before advancing one death month"
           ],
           "status": "completed",
-          "monthsCompleted": 36,
+          "monthsCompleted": 4,
           "monthsBudget": 132,
           "partners": [
             "character_1320bed8c4fe",
@@ -5083,10 +4916,10 @@
           ],
           "achievements": [
             {
-              "monthIndex": 35,
+              "monthIndex": 3,
               "breakthroughId": "breakthrough_000001",
-              "characterId": "character_116173e3c3c9",
-              "pathId": "shinobi-m7:path-forbidden-insight"
+              "characterId": "character_97342cbc7d80",
+              "pathId": "shinobi-m7:path-beast-bond"
             }
           ],
           "monthly": [
@@ -5105,206 +4938,14 @@
             {
               "monthIndex": 3,
               "eligibleAtStart": 4,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 4,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 5,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 6,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 7,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 8,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 9,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 10,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 11,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 12,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 13,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 14,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 15,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 16,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 17,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 18,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 19,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 20,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 21,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 22,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 23,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 24,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 25,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 26,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 27,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 28,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 29,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 30,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 31,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 32,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 33,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 34,
-              "eligibleAtStart": 0,
-              "achievements": [],
-              "awakenedCount": 0
-            },
-            {
-              "monthIndex": 35,
-              "eligibleAtStart": 2,
               "achievements": [
                 {
                   "type": "breakthrough_achieved",
                   "payload": {
                     "breakthroughId": "breakthrough_000001",
-                    "characterId": "character_116173e3c3c9",
-                    "pathId": "shinobi-m7:path-forbidden-insight",
-                    "achievedMonthIndex": 35
+                    "characterId": "character_97342cbc7d80",
+                    "pathId": "shinobi-m7:path-beast-bond",
+                    "achievedMonthIndex": 3
                   }
                 }
               ],
@@ -5312,15 +4953,15 @@
             }
           ],
           "deathMonth": {
-            "monthIndex": 36,
-            "targetCharacterId": "character_116173e3c3c9",
+            "monthIndex": 4,
+            "targetCharacterId": "character_97342cbc7d80",
             "targetBreakthroughId": "breakthrough_000001",
-            "targetPactId": null,
+            "targetPactId": "pact_000002",
             "characterStatus": "deceased",
             "recordState": {
               "status": "ended",
               "endReason": "deceased",
-              "endedMonthIndex": 36,
+              "endedMonthIndex": 4,
               "wearMonths": 1,
               "effectiveTierBonusBP": 0
             },
@@ -5328,26 +4969,33 @@
               {
                 "type": "character_died",
                 "payload": {
-                  "characterId": "character_116173e3c3c9",
-                  "deathMonthIndex": 36,
+                  "characterId": "character_97342cbc7d80",
+                  "deathMonthIndex": 4,
                   "cause": "age",
                   "cancelledGoalIds": [
-                    "goal_0aef88f1d0af",
-                    "goal_a435e8c0d7f6",
-                    "goal_d9f624e127c8",
-                    "goal_e9ccbda7b858"
+                    "goal_59004d5cb5ef",
+                    "goal_7603a8d27b51",
+                    "goal_90dd7efdfbb1"
                   ],
                   "endedActivityIds": [],
                   "wasFocused": false
                 }
               },
               {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000002",
+                  "reason": "partner_died",
+                  "endedMonthIndex": 4
+                }
+              },
+              {
                 "type": "breakthrough_ended",
                 "payload": {
                   "breakthroughId": "breakthrough_000001",
-                  "characterId": "character_116173e3c3c9",
+                  "characterId": "character_97342cbc7d80",
                   "reason": "deceased",
-                  "endedMonthIndex": 36
+                  "endedMonthIndex": 4
                 }
               }
             ]
@@ -5356,13 +5004,13 @@
           "lifetimeOk": true,
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b"
+          "finalStateHash": "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b",
+      "finalStateHash": "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6",
       "episodeFinalStateHashes": [
-        "sha256:7d4f7e953a9d5cfb7b8fb90acb609476a3959b21719f4f2f12bf4523f14e729b"
+        "sha256:7b10a74960e7499e36bbf55ef6b0ff5ce5c9c487fb46ef71f168cd75995207e6"
       ]
     },
     {
@@ -5380,7 +5028,11 @@
           "setupNotes": [
             "five ended awakened records staged on characters character_03867012efd2, character_03c24d7db95c, character_0e591e0de41c, character_12f001ee20f0, character_1461edb7493f (achievedMonthIndex=0, wearMonths=0, endedMonthIndex=0, endReason=aged) so an awakened lifetime count of 5 precedes the episode",
             "all 12 knowledge entries staged known with carrier character_0195863e8496 (the lowest-characterId living character) so the target is the sole forbidden-insight candidate",
-            "the episode advances until the sixth achievement (forbidden-insight), then advances six further months to confirm the lifetime cap blocks any seventh record"
+            "under D39 every creature is staged into a standing-ruin habitat (guard priority over seek_pact), and spend-authority holders are moved out of any remaining no-ruin habitat provinces, so no natural NPC pact can create an unintended beast-bond candidate during the episode",
+            "the episode advances until the sixth achievement (forbidden-insight), then advances six further months to confirm the lifetime cap blocks any seventh record",
+            "creature_7ec48b6bd128 (shinobi-m7:creature-ash-fox) moved shinobi-m1:location-hidden-leaf -> shinobi-m3:province-p7 (standing ruin: guard priority over seek_pact)",
+            "spend-authority holders moved out of shinobi-m1:location-training-ground -> shinobi-m1:location-river-crossing (creature_da8064c95149 shinobi-m7:creature-storm-raven has no standing-ruin habitat)",
+            "spend-authority holders moved out of shinobi-m3:province-p8 -> shinobi-m1:location-river-crossing (creature_da8064c95149 shinobi-m7:creature-storm-raven has no standing-ruin habitat)"
           ],
           "status": "completed",
           "monthsCompleted": 19,
@@ -5530,21 +5182,21 @@
           ],
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f"
+          "finalStateHash": "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f",
+      "finalStateHash": "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e",
       "episodeFinalStateHashes": [
-        "sha256:040ca6184aec151c6e8754a5f20a8130c56be87554ddedf7a171aa6844c6aa1f"
+        "sha256:13acf76ee56bb6c59280a9efefd6c863141b336475731ff41c2713a0b3c37a5e"
       ]
     }
   ],
   "metadata": {
     "command": "npm run report:m7:scenarios -- --scenario breakthrough",
-    "wallRuntimeMs": 545844.4955419999,
+    "wallRuntimeMs": 361527.404167,
     "measuredHead": {
-      "commit": "44edc7179ee3dddb934ebaec6689ee72e3e77c38",
+      "commit": "40e75482a90eba0223107aa5ef6a8ee7f7aaf407",
       "dirty": false,
       "dirtyFileCount": 0,
       "source": "git"
@@ -5565,16 +5217,16 @@
       "cpuModel": "Apple M4",
       "logicalCpuCount": 10,
       "totalMemoryBytes": 25769803776,
-      "freeMemoryBytesAtStart": 675135488
+      "freeMemoryBytesAtStart": 1265958912
     },
     "memory": {
       "peak": {
-        "heapUsedBytes": 80885320,
-        "rssBytes": 284098560
+        "heapUsedBytes": 82026072,
+        "rssBytes": 283115520
       },
       "end": {
-        "heapUsedBytes": 80898128,
-        "rssBytes": 284114944
+        "heapUsedBytes": 82038880,
+        "rssBytes": 283131904
       }
     },
     "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
@@ -5582,6 +5234,6 @@
   "scenarioSummary": {
     "seeds": 3,
     "monthsBudget": 132,
-    "wallRuntimeMs": 545844.4729159999
+    "wallRuntimeMs": 361527.38462499995
   }
 }

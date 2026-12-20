@@ -625,9 +625,9 @@
           "blessingEvents": [
             {
               "monthIndex": 8,
-              "eventId": "evt_000144",
+              "eventId": "evt_00014c",
               "trialPasses": 3,
-              "artifactRecordedId": "evt_000145",
+              "artifactRecordedId": "evt_00014d",
               "artifactId": "artifact_87ad4306fd67",
               "blueprintId": "shinobi-m7:artifact-ember-core",
               "origin": "realm_blessing"
@@ -643,18 +643,18 @@
           "isolationOk": true,
           "maxVisitors": 1,
           "maxEscalationBP": {
-            "total": 600,
+            "total": 1000,
             "nonAwakened": 600
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+          "finalStateHash": "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535",
+      "finalStateHash": "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1",
       "episodeFinalStateHashes": [
-        "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+        "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1"
       ]
     },
     {
@@ -734,13 +734,13 @@
           ],
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+          "finalStateHash": "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074",
+      "finalStateHash": "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49",
       "episodeFinalStateHashes": [
-        "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+        "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49"
       ]
     },
     {
@@ -1080,13 +1080,13 @@
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+          "finalStateHash": "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33",
+      "finalStateHash": "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794",
       "episodeFinalStateHashes": [
-        "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+        "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794"
       ]
     }
   ],
@@ -1615,9 +1615,9 @@
           "blessingEvents": [
             {
               "monthIndex": 8,
-              "eventId": "evt_000144",
+              "eventId": "evt_00014c",
               "trialPasses": 3,
-              "artifactRecordedId": "evt_000145",
+              "artifactRecordedId": "evt_00014d",
               "artifactId": "artifact_87ad4306fd67",
               "blueprintId": "shinobi-m7:artifact-ember-core",
               "origin": "realm_blessing"
@@ -1633,18 +1633,18 @@
           "isolationOk": true,
           "maxVisitors": 1,
           "maxEscalationBP": {
-            "total": 600,
+            "total": 1000,
             "nonAwakened": 600
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+          "finalStateHash": "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535",
+      "finalStateHash": "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1",
       "episodeFinalStateHashes": [
-        "sha256:64966d2066018cfb9005dfc0b1aa6b37b75887870687cb800a904f25c0a50535"
+        "sha256:d7adf9fdabdd64985c8fb06c5b98b40a6f89039d837050a224680371d21fe1d1"
       ]
     },
     {
@@ -1724,13 +1724,13 @@
           ],
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+          "finalStateHash": "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074",
+      "finalStateHash": "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49",
       "episodeFinalStateHashes": [
-        "sha256:81f3926bf98ea8acd132180fa072728601e2bcf5eca8a3a28bbc6c43d9af8074"
+        "sha256:2e1cbeb0b50211a7081ca80ee92534701e0e1c58d4ec9fddc0b1c6394f485a49"
       ]
     },
     {
@@ -2070,21 +2070,21 @@
           },
           "invariantProblems": [],
           "problems": [],
-          "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+          "finalStateHash": "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794"
         }
       ],
       "invariantProblems": [],
-      "finalStateHash": "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33",
+      "finalStateHash": "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794",
       "episodeFinalStateHashes": [
-        "sha256:afa177688096bbc3428a84cb742078f8fa0de490e4c5ae244a999597ef2f0c33"
+        "sha256:b5516190260fe442156de1648928fbf2ba6df084d61d74315370d01d6fcea794"
       ]
     }
   ],
   "metadata": {
     "command": "npm run report:m7:scenarios -- --scenario realm",
-    "wallRuntimeMs": 49443.483791,
+    "wallRuntimeMs": 35801.745958,
     "measuredHead": {
-      "commit": "44edc7179ee3dddb934ebaec6689ee72e3e77c38",
+      "commit": "40e75482a90eba0223107aa5ef6a8ee7f7aaf407",
       "dirty": false,
       "dirtyFileCount": 0,
       "source": "git"
@@ -2105,16 +2105,16 @@
       "cpuModel": "Apple M4",
       "logicalCpuCount": 10,
       "totalMemoryBytes": 25769803776,
-      "freeMemoryBytesAtStart": 613826560
+      "freeMemoryBytesAtStart": 1265680384
     },
     "memory": {
       "peak": {
-        "heapUsedBytes": 81231264,
-        "rssBytes": 265814016
+        "heapUsedBytes": 98908920,
+        "rssBytes": 261275648
       },
       "end": {
-        "heapUsedBytes": 81190624,
-        "rssBytes": 265814016
+        "heapUsedBytes": 98918808,
+        "rssBytes": 261275648
       }
     },
     "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
@@ -2122,6 +2122,6 @@
   "scenarioSummary": {
     "seeds": 3,
     "monthsBudget": 24,
-    "wallRuntimeMs": 49443.456165999996
+    "wallRuntimeMs": 35801.726500000004
   }
 }
