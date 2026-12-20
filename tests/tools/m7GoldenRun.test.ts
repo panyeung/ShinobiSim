@@ -103,16 +103,32 @@ describe('M7 golden scenario registration (M7-T-28, M7-T-29)', () => {
     }
   });
 
-  it('adds only the mutation:report:m7 script key and keeps slow M7 scripts out of check', () => {
+  it('whitelists only the M7 script additions at exact values and keeps slow M7 scripts out of check', () => {
     const packageJson = JSON.parse(
       readFileSync(path.resolve(FIXTURE_DIR, '..', '..', 'package.json'), 'utf8'),
     ) as { readonly scripts: Readonly<Record<string, string>> };
-    expect(packageJson.scripts['mutation:report:m7'])
-      .toBe('tsx tools/mutation-run.mts --out artifacts/m7-mutation --min-killed-rate 0.8 --catalog m7');
-    expect(packageJson.scripts.check).not.toContain('mutation:report:m7');
-    expect(packageJson.scripts.check).not.toContain('golden:run');
-    expect(packageJson.scripts['smoke:m7']).toBeUndefined();
-    expect(packageJson.scripts['baseline:m7']).toBeUndefined();
-    expect(packageJson.scripts['report:m7:scenarios']).toBeUndefined();
+    const scripts = packageJson.scripts;
+    // Manager decision 2026-12-19 (M7-C15): design §9 assigns mutation:report:m7 to
+    // C12, baseline:m7 / report:m7:scenarios to C13 and smoke:m7 to C15, so the
+    // later keys are whitelisted additions rather than absent. Presence of the
+    // C13/C15 keys is optional until those cards land; when present each must
+    // keep its exact value, and no other M7 script key may appear.
+    const M7_ALLOWED_SCRIPTS: Readonly<Record<string, string>> = {
+      'mutation:report:m7': 'tsx tools/mutation-run.mts --out artifacts/m7-mutation --min-killed-rate 0.8 --catalog m7',
+      'smoke:m7': 'npm run build && tsx tools/m7-browser-smoke.mts',
+      'baseline:m7': 'tsx tools/m7-performance-baseline.ts',
+      'report:m7:scenarios': 'tsx tools/m7-scenario-report.mts',
+    };
+    expect(scripts['mutation:report:m7']).toBe(M7_ALLOWED_SCRIPTS['mutation:report:m7']);
+    for (const [key, value] of Object.entries(M7_ALLOWED_SCRIPTS)) {
+      expect(scripts.check).not.toContain(key);
+      if (!Object.hasOwn(scripts, key)) continue;
+      expect(scripts[key], `M7 script ${key} must keep its exact value`).toBe(value);
+    }
+    const otherM7Keys = Object.keys(scripts)
+      .filter((key) => /(^|:)m7($|:)/u.test(key))
+      .filter((key) => !Object.hasOwn(M7_ALLOWED_SCRIPTS, key));
+    expect(otherM7Keys).toEqual([]);
+    expect(scripts.check).not.toContain('golden:run');
   });
 });
