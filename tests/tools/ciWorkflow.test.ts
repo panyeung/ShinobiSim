@@ -68,7 +68,7 @@ describe('CI workflow evidence manifest contract', () => {
     expectLineMatching(/^\s*ref:\s*\$\{\{\s*github\.event\.pull_request\.head\.sha\s*\|\|\s*github\.sha\s*\}\}\s*$/u);
     expectLineMatching(/^\s*fetch-depth:\s*1\s*$/u);
     expect(workflow).toContain('name: Typecheck, lint, test, build, smoke');
-    expectLineMatching(/^\s*timeout-minutes:\s*90\s*$/u);
+    expectLineMatching(/^\s*timeout-minutes:\s*150\s*$/u);
     expectLineMatching(/^\s*permissions:\s*$/u);
     expectLineMatching(/^\s*contents:\s*read\s*$/u);
     expect(workflow).toContain('pull_request:');

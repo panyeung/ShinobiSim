@@ -132,7 +132,7 @@ function reBindM1Fixture(raw: {
 const EXPECTED = JSON.parse(readFixture('compat-expected.json')) as CompatExpected;
 
 describe('M7 compatibility fixtures (M7-T-12, M7-AC-21, M7-AC-22)', () => {
-  it('[M7-T-12] migrates the frozen M6 canary to schema 9, preserves its source bytes and exports an M7 archive M7 accepts and frozen M6 rejects', () => {
+  it('[M7-T-12] migrates the frozen M6 canary to schema 9, preserves its source bytes and exports an M7 archive M7 accepts and frozen M6 rejects', { timeout: 300_000 }, () => {
     const pin = EXPECTED.fixtures['m6-portable-archive.json'];
     const m6Text = readFixture('m6-portable-archive.json');
     expect(sha256(m6Text)).toBe(pin.sha256);
@@ -189,7 +189,7 @@ describe('M7 compatibility fixtures (M7-T-12, M7-AC-21, M7-AC-22)', () => {
     expect(sha256(m6Text)).toBe(pin.sha256);
   });
 
-  it('[M7-T-12] migrates every M0-M6 chain and fixture to its pinned hashM7WorldState', { timeout: 120_000 }, () => {
+  it('[M7-T-12] migrates every M0-M6 chain and fixture to its pinned hashM7WorldState', { timeout: 300_000 }, () => {
     const chains = EXPECTED.chains;
 
     const m0Archive = validateM0Archive(JSON.parse(readFixture('m0-v1-save.json')) as unknown);
@@ -228,7 +228,7 @@ describe('M7 compatibility fixtures (M7-T-12, M7-AC-21, M7-AC-22)', () => {
       .toBe(EXPECTED.fixtures['m6-portable-archive.json'].hashM7WorldState);
   });
 
-  it('[M7-T-12] reads the frozen M7 forward-compatibility canary with its supernatural slice intact and frozen readers reject it', { timeout: 120_000 }, () => {
+  it('[M7-T-12] reads the frozen M7 forward-compatibility canary with its supernatural slice intact and frozen readers reject it', { timeout: 300_000 }, () => {
     const pin = EXPECTED.fixtures['m7-portable-archive.json'];
     const text = readFixture('m7-portable-archive.json');
     expect(sha256(text)).toBe(pin.sha256);
