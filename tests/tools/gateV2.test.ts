@@ -592,6 +592,114 @@ describe('test integrity', () => {
     expect(helperReport.violations.join('\n')).toContain('.only');
     expect(helperReport.violations.join('\n')).toContain('tests/unit/helpers/setup.ts');
   });
+
+  it('[M7-P1-FIX] ignores skip/only markers that only appear in strings, templates, comments or regex literals', () => {
+    const harmlessAdditions = [
+      "it('flags .skip and .only tokens', () => { expect(1).toBe(1); });",
+      "expect(report.violations.join('\\n')).toContain('.skip');",
+      "const marker = '.only';",
+      'const tpl = `skip .only ${name} skip: true xit( it.skip(`;',
+      'const quoted = "she said \\".only\\" and .skip";',
+      "const literal = 'don\\'t .skip';",
+      '// never use .skip or .only in this suite',
+      '/* .skip .only skip: true xdescribe( */',
+      "expect(text).toMatch(/\\.skip|\\.only/);",
+      "const skipProse = 'skip: true xit( xdescribe(';",
+    ];
+    for (const addition of harmlessAdditions) {
+      const diff = makePatch('tests/unit/a.test.ts', { hunks: [{ additions: [addition] }] });
+      const report = evaluateTestIntegrity(parseUnifiedDiff(diff), '');
+      expect(report).toEqual({ ok: true, violations: [] });
+    }
+  });
+
+  it('[M7-P1-FIX] still rejects every real test-modifier call site after masking literals and comments', () => {
+    const cases: ReadonlyArray<{ line: string; expected: string }> = [
+      { line: "it.skip('a', () => {});", expected: '.skip' },
+      { line: "it.only('a', () => {});", expected: '.only' },
+      { line: "test.skip('a', () => {});", expected: '.skip' },
+      { line: "test.only('a', () => {});", expected: '.only' },
+      { line: "describe.skip('a', () => {});", expected: '.skip' },
+      { line: "describe.only('a', () => {});", expected: '.only' },
+      { line: "it.skipIf(true)('a', () => {});", expected: 'skipped 总数增加' },
+      { line: "it('a', { skip: true }, () => {});", expected: 'skipped 总数增加' },
+      { line: "xit('a', () => {});", expected: 'skipped 总数增加' },
+      { line: "xtest('a', () => {});", expected: 'skipped 总数增加' },
+      { line: "xdescribe('a', () => {});", expected: 'skipped 总数增加' },
+      { line: "const s = 'ok'; it.only('a', () => {}); // .skip", expected: '.only' },
+      { line: "const ratio = total / 2; it.skip('a', () => {});", expected: '.skip' },
+    ];
+    for (const { line, expected } of cases) {
+      const diff = makePatch('tests/unit/a.test.ts', { hunks: [{ additions: [line] }] });
+      const report = evaluateTestIntegrity(parseUnifiedDiff(diff), '');
+      expect(report.ok).toBe(false);
+      expect(report.violations.join('\n')).toContain(expected);
+    }
+  });
+
+  it('[M7-P1-FIX] property: marker text inside string literals never counts as a skip or only', () => {
+    const fragments = fc.constantFrom(
+      '.skip', '.only', 'skip: true', 'xit(', 'xtest(', 'xdescribe(', 'it.skip(', 'it.only(',
+      'test.skip(', 'describe.only(', 'skipIf', 'numRuns: 1', 'numRuns: 999', 'plain', ' ', '\\',
+      "'", '`', '//', '/*', '(', ')', ';', '中',
+    );
+    const arbContent = fc.array(fragments, { maxLength: 12 }).map((parts) => parts.join(''));
+    fc.assert(
+      fc.property(arbContent, (content) => {
+        const literal = JSON.stringify(content);
+        const additions = [
+          `it(${literal}, () => { expect(${literal}).toBeTruthy(); });`,
+          `const s = ${literal};`,
+        ];
+        const report = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/prop.test.ts', { hunks: [{ additions }] })),
+          '',
+        );
+        expect(report).toEqual({ ok: true, violations: [] });
+
+        const red = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/prop.test.ts', {
+            hunks: [{ additions: [`const s = ${literal}; it.only('x', () => {});`] }],
+          })),
+          '',
+        );
+        expect(red.ok).toBe(false);
+        expect(red.violations.join('\n')).toContain('.only');
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1-FIX] property: marker text inside line or block comments never counts, real modifiers after them still do', () => {
+    const fragments = fc.constantFrom(
+      '.skip', '.only', 'skip: true', 'xit(', 'xdescribe(', 'it.skip(', 'it.only(', 'numRuns: 1',
+      'plain', ' ', '\\', "'", '"', '`', '(', ')', ';', '中',
+    );
+    const arbContent = fc.array(fragments, { maxLength: 10 }).map((parts) => parts.join(''));
+    fc.assert(
+      fc.property(arbContent, (content) => {
+        const commentOnly = `const ok = 1; // ${content}`;
+        const blockOnly = `const ok = 2; /* ${content} */`;
+        const report = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/comment.test.ts', {
+            hunks: [{ additions: [commentOnly, blockOnly] }],
+          })),
+          '',
+        );
+        expect(report).toEqual({ ok: true, violations: [] });
+
+        const real = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/comment.test.ts', {
+            hunks: [{ additions: [`const ok = 3; // ${content}`, "test.skip('x', () => {});"] }],
+          })),
+          '',
+        );
+        expect(real.ok).toBe(false);
+        expect(real.violations.join('\n')).toContain('.skip');
+      }),
+      OPTIONS,
+    );
+  });
 });
 
 describe('tools source contract and diff stat', () => {
@@ -701,6 +809,28 @@ describe('evaluateGateV2', () => {
       prComments: [...approvals, { body: 'D37 record for deleted test' }],
     }));
     expect(commentRecord).toEqual({ green: true, reasons: [] });
+  });
+
+  it('[M7-P1-FIX] keeps a literal-only test diff green while a real .only in the same shape stays red', () => {
+    const approvals = approvalComments(ARCHITECT_LINE, MANAGER_LINE);
+    const literalOnly = makePatch('tests/tools/example.test.ts', {
+      hunks: [
+        {
+          additions: [
+            "it('documents .skip/.only policy', () => { expect('.skip').toBeTruthy(); });",
+            "const marker = '.only'; // skip: true",
+          ],
+        },
+      ],
+    });
+    expect(evaluateGateV2(v2Input({ prDiff: literalOnly, prComments: approvals }))).toEqual({ green: true, reasons: [] });
+
+    const realOnly = makePatch('tests/tools/example.test.ts', {
+      hunks: [{ additions: ["it.only('runs alone', () => {});"] }],
+    });
+    const blocked = evaluateGateV2(v2Input({ prDiff: realOnly, prComments: approvals }));
+    expect(blocked.green).toBe(false);
+    expect(blocked.reasons.join('\n')).toContain('.only');
   });
 
   it('[M7-P1] fails closed on missing diff and unknown milestones, accepting m7 manifests', () => {

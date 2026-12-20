@@ -242,6 +242,19 @@ describe('merge-gate CLI v2 trusted tools source', () => {
     expect(withSkip.stdout).toContain('GATE NOT GREEN');
   });
 
+  it('[M7-P1-FIX] bootstrap: test-file changes that only mention .skip/.only in strings stay GREEN', () => {
+    const result = runGate({
+      mainTools: PRE_V2_TOOLS,
+      diff: makePatch('tests/unit/a.test.ts', [
+        "it('explains .skip and .only', () => { expect('.skip').toBeTruthy(); });",
+      ]),
+      comments: [{ body: ARCHITECT_LINE }, { body: MANAGER_LINE }],
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('GATE GREEN');
+    expect(result.stdout).not.toContain('测试完整性');
+  });
+
   it('[M7-P1] main with a v2 contract executes the main tools copy and never falls back to PR-head tools', () => {
     const mainTools = {
       'tools/v2-gate.ts': [
