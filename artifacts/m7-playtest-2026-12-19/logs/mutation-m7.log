@@ -1,0 +1,20 @@
+npm notice run shinobi-chronicles@0.1.0 mutation:report:m7
+npm notice run tsx tools/mutation-run.mts --out artifacts/m7-mutation --min-killed-rate 0.8 --catalog m7
+baseline: tests/unit/supernatural/ruins.test.ts ... green
+baseline: tests/unit/supernatural/artifacts.test.ts ... green
+baseline: tests/unit/supernatural/pacts.test.ts ... green
+baseline: tests/unit/supernatural/realms.test.ts ... green
+baseline: tests/unit/supernatural/breakthroughs.test.ts ... green
+baseline: tests/unit/supernatural/power.test.ts ... green
+baseline: tests/unit/supernatural/creatures.test.ts ... green
+mutants: 8 (7 source files), timeout 240000 ms each
+MUT-28	killed	0.4s	src/simulation/supernatural/ruins.ts:285
+MUT-29	killed	0.4s	src/simulation/supernatural/artifacts.ts:278
+MUT-30	killed	0.8s	src/simulation/supernatural/pacts.ts:977
+MUT-31	killed	0.7s	src/simulation/supernatural/pacts.ts:1031
+MUT-32	killed	0.4s	src/simulation/supernatural/realms.ts:493
+MUT-33	killed	0.4s	src/simulation/supernatural/breakthroughs.ts:369
+MUT-34	killed	0.4s	src/simulation/supernatural/power.ts:88
+MUT-35	killed	0.4s	src/simulation/supernatural/creatures.ts:286
+summary: total=8 killed=8 survived=0 error=0 killedRate=1.000 (8/8) min=0.8 gate=PASS duration=9.2s
+report: artifacts/m7-mutation/report.json, artifacts/m7-mutation/report.md

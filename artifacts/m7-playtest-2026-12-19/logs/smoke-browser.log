@@ -1,0 +1,55 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:browser
+npm notice run npm run build && node tools/browser-smoke.mjs
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 166 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.73 kB │ gzip:   0.49 kB
+dist/assets/engineWorker-BsyUmvGt.js      262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js          389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js          475.85 kB
+dist/assets/m5Worker-BuLaRjIi.js          658.31 kB
+dist/assets/m6EngineWorker-CbhFb3HG.js    882.33 kB
+dist/assets/m7EngineWorker-BF-FXiu-.js  1,002.55 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-XWaxnUEO.js      1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m6Protocol-DQwg5RTc.js          1.96 kB │ gzip:   0.85 kB │ map:     9.66 kB
+dist/assets/m6EngineClient-BpLck1F0.js      2.40 kB │ gzip:   1.03 kB │ map:     8.64 kB
+dist/assets/m4Content-DOEA3tWi.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m7EngineClient-DXzRMRS8.js      3.84 kB │ gzip:   1.45 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-DfdUyetL.js      4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-C7QJ7L9S.js         17.61 kB │ gzip:   6.09 kB │ map:    52.99 kB
+dist/assets/m5App-BdSfQpUg.js              17.67 kB │ gzip:   4.89 kB │ map:    64.33 kB
+dist/assets/m6View-DiB9lrGQ.js             25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/m6App-DgK07S_u.js              45.78 kB │ gzip:  12.03 kB │ map:   177.13 kB
+dist/assets/m7View-CWpyBX1P.js             59.52 kB │ gzip:  15.14 kB │ map:   215.42 kB
+dist/assets/m5View-BzGmEsTR.js             67.02 kB │ gzip:  17.94 kB │ map:   229.46 kB
+dist/assets/index-DQs1evP3.js           1,074.58 kB │ gzip: 281.07 kB │ map: 4,820.39 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 387ms
+PASS create world=world_00e405ddef8b (keyboard)
+PASS advance revision=12 hash=sha256:a30e3069c551ddcbdebc1bcd6d61bf9fb7d77b1773606f2e1717cdf267109445 (Ctrl+Enter)
+PASS save revision=12
+PASS export bytes=68609
+PASS busy controls disable conflicting actions
+PASS cancel 已取消：完成 60 个月中的 5 个月。 revision=17
+PASS controls reset after cancellation
+PASS save revision=17
+PASS import restores hash=sha256:a30e3069c551ddcbdebc1bcd6d61bf9fb7d77b1773606f2e1717cdf267109445 in a fresh storage partition
+PASS load restores hash=sha256:49f54a30c51456be030141513ade6e81795bdedef6ad2592b80bee92a54128d1
+PASS second tab remains read-only for the active timeline
+PASS missing Web Locks support stays read-only
+PASS M2 family, focus, teaching and keyboard inspector
+PASS M2 focused-death pause and explicit resume
+PASS M2-DET-02 dual-context determinism world=world_4f798f316e71 hash=sha256:907ff13a97364b73b9b33363815e95181d3efb3ebf134ecef3ec82265f96e612 archive=sha256:43807e7a4663e74704da09bdf51ff5959f89494ab9a05c77ece89eea703809d4 savedAt=1700000000000/1600000000000
+M2 browser smoke PASS
