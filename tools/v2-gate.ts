@@ -624,6 +624,10 @@ function scanParsedSource(ts: TypeScriptModule, sourceFile: TypeScript.SourceFil
   const skipOrOnly = new Set<string>();
   let skipMarkers = 0;
   const numRuns: number[] = [];
+  const knownPropertyKey = (name: TypeScript.PropertyName): string | null => {
+    if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
+    return null;
+  };
   const visit = (node: TypeScript.Node): void => {
     if (ts.isPropertyAccessExpression(node)) {
       const name = node.name.text;
@@ -636,8 +640,8 @@ function scanParsedSource(ts: TypeScriptModule, sourceFile: TypeScript.SourceFil
     } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
       const callee = node.expression.text;
       if (callee === 'xit' || callee === 'xtest' || callee === 'xdescribe') skipMarkers += 1;
-    } else if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
-      const name = node.name.text;
+    } else if (ts.isPropertyAssignment(node)) {
+      const name = knownPropertyKey(node.name);
       if (name === 'skip' && node.initializer.kind === ts.SyntaxKind.TrueKeyword) skipMarkers += 1;
       if (
         name === 'numRuns'
@@ -645,6 +649,24 @@ function scanParsedSource(ts: TypeScriptModule, sourceFile: TypeScript.SourceFil
         && /^\d+$/u.test(node.initializer.text)
       ) {
         numRuns.push(Number(node.initializer.text));
+      }
+    } else if (
+      ts.isLabeledStatement(node)
+      && ts.isIdentifier(node.label)
+      && ts.isExpressionStatement(node.statement)
+    ) {
+      // A single line such as `  skip: true` or `  numRuns: 200` without a trailing comma
+      // is a valid LabeledStatement inside the isolated-line function wrapper. Recognize
+      // the known option keys there too instead of treating "no diagnostics" as context.
+      const label = node.label.text;
+      const expression = node.statement.expression;
+      if (label === 'skip' && expression.kind === ts.SyntaxKind.TrueKeyword) skipMarkers += 1;
+      if (
+        label === 'numRuns'
+        && ts.isNumericLiteral(expression)
+        && /^\d+$/u.test(expression.text)
+      ) {
+        numRuns.push(Number(expression.text));
       }
     }
     ts.forEachChild(node, visit);
@@ -721,16 +743,20 @@ function scanUnparsedLine(ts: TypeScriptModule, line: string): ScannedTestCodeLi
       } else if (next.text === 'skipIf') {
         skipMarkers += 1;
       }
-    } else if (token.kind === ts.SyntaxKind.Identifier) {
+    } else if (token.kind === ts.SyntaxKind.Identifier || token.kind === ts.SyntaxKind.StringLiteral) {
       if (
-        (token.text === 'xit' || token.text === 'xtest' || token.text === 'xdescribe')
+        token.kind === ts.SyntaxKind.Identifier
+        && (token.text === 'xit' || token.text === 'xtest' || token.text === 'xdescribe')
         && next !== undefined
         && next.kind === ts.SyntaxKind.OpenParenToken
       ) {
         skipMarkers += 1;
       }
+      const propertyKey = token.kind === ts.SyntaxKind.StringLiteral
+        ? token.text.slice(1, -1)
+        : token.text;
       if (
-        token.text === 'skip'
+        propertyKey === 'skip'
         && next !== undefined
         && next.kind === ts.SyntaxKind.ColonToken
         && afterNext !== undefined
@@ -739,7 +765,7 @@ function scanUnparsedLine(ts: TypeScriptModule, line: string): ScannedTestCodeLi
         skipMarkers += 1;
       }
       if (
-        token.text === 'numRuns'
+        propertyKey === 'numRuns'
         && next !== undefined
         && next.kind === ts.SyntaxKind.ColonToken
         && afterNext !== undefined
