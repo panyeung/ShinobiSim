@@ -302,7 +302,10 @@ describe('M7 golden public-command 24-month scenario', () => {
     // D1 fix: tithe now really debits materials from s1, so its materials balance drops below
     // M7_REALM_ENTRY_COST_MATERIALS (4) before the month-3 enter_realm attempt: every realm entry
     // in this fixed 24-month sequence is rejected for insufficient stock and leave_realm is never
-    // issued (realm command apply coverage lives in tests/integration/m7Commands.test.ts).
+    // issued. Realm apply coverage is not owned by this public golden: it lives in
+    // tests/integration/m7Commands.test.ts (real-engine command matrix),
+    // tests/unit/supernatural/realms.property.test.ts (13 realm properties) and the S-D report
+    // (`npm run report:m7:scenarios -- --scenario realm`).
     expect(statuses).toContain('enter_realm:rejected:INSUFFICIENT_STOCK');
     expect(statuses.filter((status) => status === 'enter_realm:rejected:INSUFFICIENT_STOCK')).toHaveLength(22);
     expect(statuses).toContain('break_pact:applied');
