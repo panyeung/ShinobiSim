@@ -22,7 +22,7 @@
     "samples": [
       {
         "seed": "m6-campaign-1",
-        "runtimeMs": 119.89929099999998,
+        "runtimeMs": 114.68766600000001,
         "livingNamedCharacters": 72,
         "clans": 4,
         "characterRecords": 72,
@@ -35,11 +35,11 @@
     ],
     "runtimeMs": {
       "count": 1,
-      "min": 119.89929099999998,
-      "p50": 119.89929099999998,
-      "p95": 119.89929099999998,
-      "p99": 119.89929099999998,
-      "max": 119.89929099999998
+      "min": 114.68766600000001,
+      "p50": 114.68766600000001,
+      "p95": 114.68766600000001,
+      "p99": 114.68766600000001,
+      "max": 114.68766600000001
     }
   },
   "scenarios": [
@@ -51,26 +51,26 @@
       "monthsCompleted": 12,
       "rejection": null,
       "tickDurationsMs": [
-        192.60458400000005,
-        317.806375,
-        460.744375,
-        653.4205410000002,
-        810.8705830000004,
-        970.0227089999998,
-        1126.8629999999994,
-        1369.4458329999998,
-        1543.6696670000001,
-        1712.69225,
-        1894.1840840000004,
-        2061.673500000001
+        181.92891600000002,
+        309.666333,
+        448.35833300000013,
+        629.803042,
+        787.737834,
+        937.089708,
+        1086.0361670000002,
+        1265.280166999999,
+        1410.0894590000007,
+        1569.6952079999992,
+        1714.4397079999999,
+        1876.4570000000022
       ],
       "tickLatencyMs": {
         "count": 12,
-        "min": 192.60458400000005,
-        "p50": 970.0227089999998,
-        "p95": 2061.673500000001,
-        "p99": 2061.673500000001,
-        "max": 2061.673500000001
+        "min": 181.92891600000002,
+        "p50": 937.089708,
+        "p95": 1876.4570000000022,
+        "p99": 1876.4570000000022,
+        "max": 1876.4570000000022
       },
       "finalStateHash": "sha256:3954a3154c8bfee2612209887e0cca552c01c898eadf97ddfc6f1ba4cb6c897f",
       "livingAtEnd": 72,
@@ -91,35 +91,35 @@
       },
       "archiveValidated": true,
       "invariantFailures": [],
-      "runtimeMs": 19883.894417
+      "runtimeMs": 18493.936209000003
     }
   ],
   "tickLatencyMs": {
     "count": 12,
-    "min": 192.60458400000005,
-    "p50": 970.0227089999998,
-    "p95": 2061.673500000001,
-    "p99": 2061.673500000001,
-    "max": 2061.673500000001
+    "min": 181.92891600000002,
+    "p50": 937.089708,
+    "p95": 1876.4570000000022,
+    "p99": 1876.4570000000022,
+    "max": 1876.4570000000022
   },
   "memory": {
     "baseline": {
-      "heapUsedBytes": 34206160,
-      "heapTotalBytes": 60047360,
-      "rssBytes": 129351680,
-      "externalBytes": 3953386,
+      "heapUsedBytes": 34571224,
+      "heapTotalBytes": 59260928,
+      "rssBytes": 128827392,
+      "externalBytes": 3952285,
       "arrayBuffersBytes": 1272570
     },
     "peak": {
-      "heapUsedBytes": 83450208,
-      "rssBytes": 231309312
+      "heapUsedBytes": 79099672,
+      "rssBytes": 227262464
     },
     "after": {
-      "heapUsedBytes": 105488448,
-      "heapTotalBytes": 152551424,
-      "rssBytes": 239976448,
-      "externalBytes": 5121946,
-      "arrayBuffersBytes": 2441090
+      "heapUsedBytes": 102949944,
+      "heapTotalBytes": 150454272,
+      "rssBytes": 236158976,
+      "externalBytes": 5136246,
+      "arrayBuffersBytes": 2456491
     }
   },
   "runtime": {
@@ -131,13 +131,13 @@
     "cpuModel": "Apple M4",
     "logicalCpuCount": 10,
     "totalMemoryBytes": 25769803776,
-    "freeMemoryBytesAtStart": 1431142400
+    "freeMemoryBytesAtStart": 2235629568
   },
   "archiveValidationMethod": "strict M6 world-state/history schema (createM6WorldStateSchema) + m6ArchiveEventSchema per retained event + currency total; C9 m6Archive portable validation is not present in this branch",
   "comparison": {
     "m5P50Ms": 1061.6568750000006,
-    "m6P50Ms": 970.0227089999998,
-    "ratio": 0.9136875876209998,
+    "m6P50Ms": 937.089708,
+    "ratio": 0.8826672063890694,
     "verdict": "passed",
     "thresholdPassRatio": 1.5,
     "thresholdFailRatio": 2
@@ -147,8 +147,8 @@
   "invariantFailures": [],
   "command": "npm run baseline:m6 -- --seeds m6-campaign-1 --months 12 --warmup-months 0 --m5-baseline artifacts/m6-scenarios/baseline/m5-performance-baseline.json --output artifacts/m7-scenarios/baseline/m6-performance-baseline.json",
   "m5BaselineSource": "/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a5b33b0f/artifacts/m6-scenarios/baseline/m5-performance-baseline.json",
-  "wallRuntimeMs": 23291,
-  "measuredHead": "a703571c5dbcf84ddbe79ed6a2a4ff3d4707e738",
+  "wallRuntimeMs": 21608,
+  "measuredHead": "40e75482a90eba0223107aa5ef6a8ee7f7aaf407",
   "measuredWorktreeClean": true,
-  "timestamp": "2026-12-19T20:59:28.854Z"
+  "timestamp": "2026-12-20T04:21:25.257Z"
 }
