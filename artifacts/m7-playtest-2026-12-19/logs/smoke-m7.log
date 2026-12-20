@@ -1,0 +1,1406 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:m7
+npm notice run npm run build && tsx tools/m7-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 166 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.73 kB │ gzip:   0.49 kB
+dist/assets/engineWorker-BsyUmvGt.js      262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js          389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js          475.85 kB
+dist/assets/m5Worker-BuLaRjIi.js          658.31 kB
+dist/assets/m6EngineWorker-CbhFb3HG.js    882.33 kB
+dist/assets/m7EngineWorker-BF-FXiu-.js  1,002.55 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-XWaxnUEO.js      1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m6Protocol-DQwg5RTc.js          1.96 kB │ gzip:   0.85 kB │ map:     9.66 kB
+dist/assets/m6EngineClient-BpLck1F0.js      2.40 kB │ gzip:   1.03 kB │ map:     8.64 kB
+dist/assets/m4Content-DOEA3tWi.js           3.69 kB │ gzip:   1.54 kB │ map:    22.34 kB
+dist/assets/m7EngineClient-DXzRMRS8.js      3.84 kB │ gzip:   1.45 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-DfdUyetL.js      4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Playtest-C7QJ7L9S.js         17.61 kB │ gzip:   6.09 kB │ map:    52.99 kB
+dist/assets/m5App-BdSfQpUg.js              17.67 kB │ gzip:   4.89 kB │ map:    64.33 kB
+dist/assets/m6View-DiB9lrGQ.js             25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/m6App-DgK07S_u.js              45.78 kB │ gzip:  12.03 kB │ map:   177.13 kB
+dist/assets/m7View-CWpyBX1P.js             59.52 kB │ gzip:  15.14 kB │ map:   215.42 kB
+dist/assets/m5View-BzGmEsTR.js             67.02 kB │ gzip:  17.94 kB │ map:   229.46 kB
+dist/assets/index-DQs1evP3.js           1,074.58 kB │ gzip: 281.07 kB │ map: 4,820.39 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 378ms
+M7 smoke engine: chromium (playwright-core, installed Chromium-family binary)
+M7 smoke UA: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+M7 smoke stagedImportUsed=false
+PASS: document.title is the stable product name on entry
+PASS: M7 entry seed defaults to m7-campaign-1
+PASS: M7 entry heading is localized in zh-CN
+PASS: m7 entry desktop: m7-seed is present
+PASS: m7 entry desktop: m7-seed is visible
+PASS: m7 entry desktop: m7-seed stays within the 1280px viewport
+PASS: m7 entry desktop: m7-create is present
+PASS: m7 entry desktop: m7-create is visible
+PASS: m7 entry desktop: m7-create stays within the 1280px viewport
+PASS: m7 entry desktop: m7-world-id is present
+PASS: m7 entry desktop: m7-world-id is visible
+PASS: m7 entry desktop: m7-world-id stays within the 1280px viewport
+PASS: m7 entry desktop: m7-load is present
+PASS: m7 entry desktop: m7-load is visible
+PASS: m7 entry desktop: m7-load stays within the 1280px viewport
+PASS: m7 entry desktop: m7-migrate is present
+PASS: m7 entry desktop: m7-migrate is visible
+PASS: m7 entry desktop: m7-migrate stays within the 1280px viewport
+PASS: m7 entry desktop: m7-seed matches :focus-visible
+PASS: m7 entry desktop: m7-seed shows a visible focus outline
+PASS: m7 entry desktop: m7-create matches :focus-visible
+PASS: m7 entry desktop: m7-create shows a visible focus outline
+PASS: m7 entry mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: m7 entry mobile: m7-seed is present
+PASS: m7 entry mobile: m7-seed is visible
+PASS: m7 entry mobile: m7-seed stays within the 390px viewport
+PASS: m7 entry mobile: m7-create is present
+PASS: m7 entry mobile: m7-create is visible
+PASS: m7 entry mobile: m7-create stays within the 390px viewport
+PASS: m7 entry mobile: m7-world-id is present
+PASS: m7 entry mobile: m7-world-id is visible
+PASS: m7 entry mobile: m7-world-id stays within the 390px viewport
+PASS: m7 entry mobile: m7-load is present
+PASS: m7 entry mobile: m7-load is visible
+PASS: m7 entry mobile: m7-load stays within the 390px viewport
+PASS: m7 entry mobile: m7-migrate is present
+PASS: m7 entry mobile: m7-migrate is visible
+PASS: m7 entry mobile: m7-migrate stays within the 390px viewport
+PASS: document.title stays the stable product name inside the M7 view
+PASS: fresh M7 world id is exposed through the entry last-world storage key
+PASS: supernatural tab heading is localized in zh-CN
+PASS: fresh M7 world starts at month 0 revision 0
+PASS: world header names the controlled actor in zh-CN
+PASS: controlled character inspector names the actor
+PASS: M7 section m7-world is titled 世界与推进
+PASS: M7 section m7-ruins is titled 遗迹
+PASS: M7 section m7-artifacts is titled 文物
+PASS: M7 section m7-creatures is titled 生物
+PASS: M7 section m7-pacts is titled 契约（Pacts）
+PASS: M7 section m7-realms is titled 灵界
+PASS: M7 section m7-breakthroughs is titled 突破
+PASS: M7 section m7-character is titled 角色检查器
+PASS: M7 section m7-history is titled 历史记录
+PASS: world/advance section hosts the world summary
+PASS: advance months select defaults to 1
+PASS: advance months options are 1/12/60 with zh-CN labels
+PASS: advance is enabled on the fresh M7 world
+PASS: cancel advance is disabled when no advance is running
+PASS: disabled cancel advance explains no advance is running
+PASS: fresh world lists 4 ruins
+PASS: cairn ruin row shows its zh-CN name
+PASS: cairn ruin row names its province in zh-CN
+PASS: fresh ruin status is 未被发现
+PASS: fresh ruin ward is 完好
+PASS: fresh ruin exploration reads 0/6
+PASS: fresh ruin erosion reads 0/120
+PASS: fresh cairn holds the founder seal
+PASS: fresh cairn still has the blade relic to drop
+PASS: cairn exploration is enabled for the actor standing in its province
+PASS: other ruins are disabled with the zh-CN not-at-ruin-province reason
+PASS: fresh world lists 4 initial artifacts
+PASS: fresh founder seal is held by the cairn ruin
+PASS: fresh artifact provenance starts with the recorded ruin entry
+PASS: every fresh artifact lists provenance and gift availability matches actor holding
+PASS: fresh world lists 4 creatures
+PASS: ash fox row shows its zh-CN name
+PASS: ash fox habitat is hidden-leaf in zh-CN
+PASS: ash fox row shows its might BP
+PASS: fresh creature status is 活跃
+PASS: fresh creature goals start empty
+PASS: fresh creature memory starts empty
+PASS: fresh creature obligations start empty
+PASS: ash fox confrontation is enabled in the shared province
+PASS: other creatures are disabled with the zh-CN not-at-creature-province reason
+PASS: fresh world has no active pacts
+PASS: pact kind selector offers the four pact kinds in zh-CN
+PASS: pact offer is disabled before any patron is available
+PASS: disabled pact offer explains the patron is unavailable
+PASS: pact settlement default is settlement-s1 where the actor holds spend authority
+PASS: fresh world lists 4 realms
+PASS: ember ward row shows its zh-CN name
+PASS: ember ward gate names the cairn ruin
+PASS: fresh realm status is 封闭
+PASS: fresh realm has no visitor
+PASS: fresh realm stay counter reads 0/12
+PASS: fresh realm trial counters start at 0/3 and 0/3 fails
+PASS: fresh ember ward advertises its hidden relic
+PASS: sealed realm entry is disabled with the zh-CN realm-sealed reason
+PASS: leaving without being the visitor is disabled with the zh-CN not-visitor reason
+PASS: fresh world has no awakened records
+PASS: fresh escalation row shows the controlled actor at 0/2200 BP
+PASS: escalation cap hint states 2800 awakened / 2200 others
+PASS: breakthrough rules line matches the frozen constants
+PASS: fresh character inspector reports no artifacts, awakening, realm or pact
+PASS: hidden import file control is present, JSON-typed and zh-CN labelled (never used)
+PASS: fresh supernatural: disabled actions are present for the reason audit
+PASS: fresh supernatural: disabled m7-cancel-advance shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-pact-offer shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: fresh desktop: m7-back is present
+PASS: fresh desktop: m7-back is visible
+PASS: fresh desktop: m7-back stays within the 1280px viewport
+PASS: fresh desktop: m7-advance-months is present
+PASS: fresh desktop: m7-advance-months is visible
+PASS: fresh desktop: m7-advance-months stays within the 1280px viewport
+PASS: fresh desktop: m7-advance is present
+PASS: fresh desktop: m7-advance is visible
+PASS: fresh desktop: m7-advance stays within the 1280px viewport
+PASS: fresh desktop: m7-cancel-advance is present
+PASS: fresh desktop: m7-cancel-advance is visible
+PASS: fresh desktop: m7-cancel-advance stays within the 1280px viewport
+PASS: fresh desktop: m7-save is present
+PASS: fresh desktop: m7-save is visible
+PASS: fresh desktop: m7-save stays within the 1280px viewport
+PASS: fresh desktop: m7-export is present
+PASS: fresh desktop: m7-export is visible
+PASS: fresh desktop: m7-export stays within the 1280px viewport
+PASS: fresh desktop: m7-import is present
+PASS: fresh desktop: m7-import is visible
+PASS: fresh desktop: m7-import stays within the 1280px viewport
+PASS: fresh desktop: m7-character-select is present
+PASS: fresh desktop: m7-character-select is visible
+PASS: fresh desktop: m7-character-select stays within the 1280px viewport
+PASS: fresh desktop: m7-history-scroll is present
+PASS: fresh desktop: m7-history-scroll is visible
+PASS: fresh desktop: m7-history-scroll stays within the 1280px viewport
+PASS: fresh desktop: m7-advance matches :focus-visible
+PASS: fresh desktop: m7-advance shows a visible focus outline
+PASS: fresh desktop: m7-ruin-approach matches :focus-visible
+PASS: fresh desktop: m7-ruin-approach shows a visible focus outline
+PASS: fresh desktop: m7-character-select matches :focus-visible
+PASS: fresh desktop: m7-character-select shows a visible focus outline
+PASS: fresh desktop: m7-save matches :focus-visible
+PASS: fresh desktop: m7-save shows a visible focus outline
+PASS: fresh desktop: m7-history-scroll matches :focus-visible
+PASS: fresh desktop: m7-history-scroll shows a visible focus outline
+PASS: fresh mobile: m7-back is present
+PASS: fresh mobile: m7-back is visible
+PASS: fresh mobile: m7-back stays within the 390px viewport
+PASS: fresh mobile: m7-advance-months is present
+PASS: fresh mobile: m7-advance-months is visible
+PASS: fresh mobile: m7-advance-months stays within the 390px viewport
+PASS: fresh mobile: m7-advance is present
+PASS: fresh mobile: m7-advance is visible
+PASS: fresh mobile: m7-advance stays within the 390px viewport
+PASS: fresh mobile: m7-cancel-advance is present
+PASS: fresh mobile: m7-cancel-advance is visible
+PASS: fresh mobile: m7-cancel-advance stays within the 390px viewport
+PASS: fresh mobile: m7-save is present
+PASS: fresh mobile: m7-save is visible
+PASS: fresh mobile: m7-save stays within the 390px viewport
+PASS: fresh mobile: m7-export is present
+PASS: fresh mobile: m7-export is visible
+PASS: fresh mobile: m7-export stays within the 390px viewport
+PASS: fresh mobile: m7-import is present
+PASS: fresh mobile: m7-import is visible
+PASS: fresh mobile: m7-import stays within the 390px viewport
+PASS: fresh mobile: m7-character-select is present
+PASS: fresh mobile: m7-character-select is visible
+PASS: fresh mobile: m7-character-select stays within the 390px viewport
+PASS: fresh mobile: m7-history-scroll is present
+PASS: fresh mobile: m7-history-scroll is visible
+PASS: fresh mobile: m7-history-scroll stays within the 390px viewport
+PASS: fresh mobile: m7-advance matches :focus-visible
+PASS: fresh mobile: m7-advance shows a visible focus outline
+PASS: fresh mobile: m7-save matches :focus-visible
+PASS: fresh mobile: m7-save shows a visible focus outline
+PASS: fresh mobile: m7-history-scroll matches :focus-visible
+PASS: fresh mobile: m7-history-scroll shows a visible focus outline
+PASS: fresh supernatural: no raw M7 IDs or localization keys leak into the visible UI
+PASS: fresh supernatural: no undefined/null placeholders in the visible UI
+PASS: fresh-supernatural desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: fresh-supernatural mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 01-fresh-supernatural PASS
+PASS: advance to month 1: advance was not rejected
+PASS: advance reaches month 1
+PASS: month 1 ash fox guards the cairn ruin with a visible zh-CN goal
+PASS: cairn exploration stays enabled at month 1
+PASS: month 1: no raw M7 IDs or localization keys leak into the visible UI
+PASS: month 1: no undefined/null placeholders in the visible UI
+PASS: advance-guard-month desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: advance-guard-month mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 02-advance-guard-month PASS
+PASS: explore_ruin#1: command was not rejected
+PASS: explore_ruin#1: command status confirms applied
+PASS: exploration 1 increments the ruin exploration counter
+PASS: exploration 1 history records the 护盾反噬 outcome in zh-CN
+PASS: exploration 1 history includes the roll BP
+PASS: ward strike records the vitality loss in the history detail
+PASS: explore_ruin#2: command was not rejected
+PASS: explore_ruin#2: command status confirms applied
+PASS: exploration 2 increments the ruin exploration counter
+PASS: exploration 2 history records the 获得遗物 outcome in zh-CN
+PASS: exploration 2 history includes the roll BP
+PASS: loot history records artifact_recorded for the blade held by the actor
+PASS: explore_ruin#3: command was not rejected
+PASS: explore_ruin#3: command status confirms applied
+PASS: exploration 3 increments the ruin exploration counter
+PASS: exploration 3 history records the 发现传说 outcome in zh-CN
+PASS: exploration 3 history includes the roll BP
+PASS: explore_ruin#4: command was not rejected
+PASS: explore_ruin#4: command status confirms applied
+PASS: exploration 4 increments the ruin exploration counter
+PASS: exploration 4 history records the 破解封印 outcome in zh-CN
+PASS: exploration 4 history includes the roll BP
+PASS: ward break: history shows localized ruin_opened
+PASS: ward break: history shows localized realm_gate_opened
+PASS: ruin row shows 已破 ward after the open outcome
+PASS: bound realm row switches to 开放 after the gate opens
+PASS: explore_ruin#5: command was not rejected
+PASS: explore_ruin#5: command status confirms applied
+PASS: exploration 5 increments the ruin exploration counter
+PASS: exploration 5 history records the 发现传说 outcome in zh-CN
+PASS: exploration 5 history includes the roll BP
+PASS: explore_ruin#6: command was not rejected
+PASS: explore_ruin#6: command status confirms applied
+PASS: exploration 6 increments the ruin exploration counter
+PASS: exploration 6 history records the 发现传说 outcome in zh-CN
+PASS: exploration 6 history includes the roll BP
+PASS: cairn ruin status is 已开启 after six explorations
+PASS: cairn exploration counter reads 6/6
+PASS: exhausted ruin exploration is disabled with the zh-CN RUIN_EXPLORATION_LIMIT reason
+PASS: cairn has no remaining relic after the loot
+PASS: cairn still holds the founder seal artifact
+PASS: ruin explored: no raw M7 IDs or localization keys leak into the visible UI
+PASS: ruin explored: no undefined/null placeholders in the visible UI
+PASS: ruin-explored desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: ruin-explored mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 03-ruin-explored PASS
+PASS: artifact list now holds the four initial artifacts plus the looted blade
+PASS: looted artifact row shows its zh-CN name
+PASS: looted artifact is intact
+PASS: looted artifact holder is the controlled actor
+PASS: looted artifact shows its 600 BP band
+PASS: looted artifact shows its warding capability
+PASS: looted artifact provenance records month 1 from 无 to the actor
+PASS: initial artifact provenance keeps the recorded ruin holder
+PASS: gift control is enabled for the acting holder
+PASS: gift control is disabled on artifacts not held by the actor with a zh-CN reason
+PASS: artifact provenance: no raw M7 IDs or localization keys leak into the visible UI
+PASS: artifact provenance: no undefined/null placeholders in the visible UI
+PASS: artifact-provenance desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: artifact-provenance mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 04-artifact-provenance PASS
+PASS: ash fox confrontation is enabled before confronting
+PASS: confront_creature(drive_off): command was not rejected
+PASS: confront_creature(drive_off): command status confirms applied
+PASS: confrontation updates the ash fox goals or memory
+PASS: history records the localized confrontation encounter with outcome and vitality
+PASS: ash fox memory records the confrontation in zh-CN
+PASS: confront creature: no raw M7 IDs or localization keys leak into the visible UI
+PASS: confront creature: no undefined/null placeholders in the visible UI
+PASS: confront-creature desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: confront-creature mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 05-confront-creature PASS
+PASS: pact kind select holds spirit_covenant
+PASS: pact patron select holds the opened ruin
+PASS: pact settlement select holds settlement-s1 for the debit-authorised actor
+PASS: pact offer is enabled for the opened ruin patron
+PASS: offer_pact(spirit_covenant): command was not rejected
+PASS: offer_pact(spirit_covenant): command status confirms applied
+PASS: offering spirit_covenant adds exactly one new active pact row
+PASS: pact row shows the localized serial name
+PASS: pact row title names spirit_covenant and the cairn patron
+PASS: pact row names the controlled actor as partner
+PASS: pact row names the tithe settlement in zh-CN
+PASS: pact row shows the materials 2 monthly tithe
+PASS: pact row starts at breach 0/3
+PASS: pact row shows the player trigger
+PASS: pact row shows the 400 BP grant while unbreached
+PASS: break pact is enabled for the pact partner
+PASS: pact row shows the 12-month term from month 1
+PASS: pact formed: history shows localized pact_formed
+PASS: break_pact#1: command was not rejected
+PASS: break_pact#1: command status confirms applied
+PASS: broken pact is removed from the active pact list
+PASS: pact break: history shows localized pact_breached
+PASS: pact break: history shows localized pact_ended
+PASS: pact formed and broken: no raw M7 IDs or localization keys leak into the visible UI
+PASS: pact formed and broken: no undefined/null placeholders in the visible UI
+PASS: pact-formed-broken desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pact-formed-broken mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 06-pact-formed-broken PASS
+PASS: ember ward entry is enabled after the gate opened
+PASS: enter_realm: command was not rejected
+PASS: enter_realm: command status confirms applied
+PASS: realm row names the controlled actor as visitor
+PASS: realm stay counter starts at 0/12
+PASS: entered realm is not trapped
+PASS: realm leave is enabled while not trapped
+PASS: realm entry is disabled for an actor already inside a realm
+PASS: ruin exploration is disabled for the realm-bound actor with the zh-CN reason
+PASS: character inspector reports the realm visitor state
+PASS: enter realm: history shows localized realm_entered
+PASS: realm entered: no raw M7 IDs or localization keys leak into the visible UI
+PASS: realm entered: no undefined/null placeholders in the visible UI
+PASS: realm-entered desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: realm-entered mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 07-realm-entered PASS
+PASS: advance to month 2: advance was not rejected
+PASS: advance reaches month 2
+PASS: realm month 1: realm stay counter reads 1/12
+PASS: realm month 1: realm trial counters read 1/3 and 0/3 fails
+PASS: realm month 1: history shows localized realm_trial_resolved
+PASS: advance to month 3: advance was not rejected
+PASS: advance reaches month 3
+PASS: realm month 2: realm stay counter reads 2/12
+PASS: realm month 2: realm trial counters read 1/3 and 1/3 fails
+PASS: realm month 2: history shows localized realm_trial_resolved
+PASS: advance to month 4: advance was not rejected
+PASS: advance reaches month 4
+PASS: realm month 3: realm stay counter reads 3/12
+PASS: realm month 3: realm trial counters read 1/3 and 1/3 fails
+PASS: trapped realm row shows 受困剩余：1 月
+PASS: trapped month disables leaving with the zh-CN REALM_TRAPPED reason
+PASS: realm trapped: history shows localized realm_trapped
+PASS: trapped realm: disabled actions are present for the reason audit
+PASS: trapped realm: disabled m7-cancel-advance shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-pact-break shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-pact-offer shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: trapped realm: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: realm trapped: no raw M7 IDs or localization keys leak into the visible UI
+PASS: realm trapped: no undefined/null placeholders in the visible UI
+PASS: realm-trapped desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: realm-trapped mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 08-realm-trapped PASS
+PASS: advance to month 5: advance was not rejected
+PASS: advance reaches month 5
+PASS: realm month 4: realm stay counter reads 4/12
+PASS: realm month 4: realm trial counters read 1/3 and 1/3 fails
+PASS: trap counter clears after the trapped month
+PASS: realm leave is enabled once the trap clears
+PASS: leave_realm: command was not rejected
+PASS: leave_realm: command status confirms applied
+PASS: realm visitor clears after leaving
+PASS: realm counters reset to zero after leaving
+PASS: leave is disabled again with the not-visitor reason after leaving
+PASS: re-entering is disabled with the zh-CN insufficient-stock reason after the 4 materials entry cost
+PASS: character inspector reports no realm visitor after leaving
+PASS: leave realm: history shows localized realm_exited
+PASS: realm exited: no raw M7 IDs or localization keys leak into the visible UI
+PASS: realm exited: no undefined/null placeholders in the visible UI
+PASS: realm-exit desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: realm-exit mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 09-realm-exit PASS
+PASS: pact kind select holds spirit_covenant
+PASS: pact patron select holds the opened ruin
+PASS: pact settlement select holds settlement-s1 for the debit-authorised actor
+PASS: pact offer is enabled for the opened ruin patron
+PASS: offer_pact(spirit_covenant): command was not rejected
+PASS: offer_pact(spirit_covenant): command status confirms applied
+PASS: offering spirit_covenant adds exactly one new active pact row
+PASS: pact row shows the localized serial name
+PASS: pact row title names spirit_covenant and the cairn patron
+PASS: pact row names the controlled actor as partner
+PASS: pact row names the tithe settlement in zh-CN
+PASS: pact row shows the materials 2 monthly tithe
+PASS: pact row starts at breach 0/3
+PASS: pact row shows the player trigger
+PASS: pact row shows the 400 BP grant while unbreached
+PASS: break pact is enabled for the pact partner
+PASS: pact row shows the 12-month term from month 5
+PASS: advance to month 6: advance was not rejected
+PASS: advance reaches month 6
+PASS: pact row shows breach 1/3 after the shortfall month
+PASS: breached pact grant is shown as suspended
+PASS: pact shortfall: history shows localized pact_tithe_shortfall
+PASS: pact shortfall: history shows localized pact_breached
+PASS: break_pact#2: command was not rejected
+PASS: break_pact#2: command status confirms applied
+PASS: second pact is removed after breaking
+PASS: pact break #2: history shows localized pact_breached
+PASS: pact break #2: history shows localized pact_ended
+PASS: pact shortfall and break: no raw M7 IDs or localization keys leak into the visible UI
+PASS: pact shortfall and break: no undefined/null placeholders in the visible UI
+PASS: pact-tithe-shortfall desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pact-tithe-shortfall mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 10-pact-tithe-shortfall PASS
+PASS: ledger export happens at month 6
+PASS: export output text is written to the m7-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: month-6 export matches the UI world, month and revision
+PASS: exported state names the controlled actor id
+PASS: exported history holds all six cautious ruin_explored outcomes in order
+PASS: exported history records the looted blade artifact for the actor
+PASS: exported history records one ruin_opened and one realm_gate_opened
+PASS: exported history records the drive_off confront encounter for the ash fox
+PASS: exported pact_formed for pact_000002 carries the player spirit_covenant payload
+PASS: exported pact_formed for pact_000003 carries the player spirit_covenant payload
+PASS: exported pact_breached records the tithe_shortfall breach count 1
+PASS: exported pact_tithe_shortfall records required 2 / available 0 / breach 1
+PASS: exported pact_breached records partner_break breach 1 for pact_000002
+PASS: exported pact_ended records broken for pact_000002
+PASS: exported pact_breached records partner_break breach 2 for pact_000003
+PASS: exported pact_ended records broken for pact_000003
+PASS: exported realm_entered records the materials-4 entry cost
+PASS: exported realm_trial_resolved records one passed and one failed trial
+PASS: exported realm_trapped records trapMonths 1
+PASS: exported realm_exited records the player exit
+PASS: exported realm state is open, unvisited and its counters are cleared
+PASS: exported ruin state records the broken ward and exhausted relic
+PASS: exported actor is alive and back at the hidden-leaf gate province
+PASS: exported active pacts exclude both broken pacts
+PASS: exported blade provenance is a single recorded entry to the actor at month 1
+PASS: exported founder seal provenance remains a recorded ruin entry
+PASS: month-6 exported state conserves population+casualties and currency
+PASS: settlement-s1 materials account is present in the export
+PASS: month-6 ledger checkpoint compacts through month 4 (retaining the last two months)
+PASS: month-6 retained ledger suffix covers months 5 and 6 only
+PASS: every retained ledger entry is newer than the checkpoint month
+PASS: shortfall month 6 writes no materials-2 tithe debit for settlement-s1
+PASS: settlement-s1 materials stays at 0 across the shortfall month (checkpoint and current balance)
+PASS: every exported account reconciles checkpoint + retained ledger deltas to its balance
+PASS: ledger export: no raw M7 IDs or localization keys leak into the visible UI
+PASS: ledger export: no undefined/null placeholders in the visible UI
+PASS: ledger-export desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: ledger-export mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 11-ledger-export PASS
+PASS: advance to month 18: advance was not rejected
+PASS: advance reaches month 18
+PASS: advance to month 30: advance was not rejected
+PASS: advance reaches month 30
+PASS: advancing the fresh world produces at least one awakened record by month 60
+PASS: awakened records stay within the lifetime cap of 6
+PASS: breakthrough empty placeholder is gone
+PASS: breakthrough row shows its serial label, character and zh-CN path
+PASS: breakthrough row shows the achieved month in zh-CN
+PASS: breakthrough achieved month is within the observed timeline
+PASS: breakthrough status is a localized awakened status
+PASS: breakthrough row shows wear N/60
+PASS: active breakthrough wear matches months since achievement
+PASS: breakthrough effective bonus is 600 BP for wear 11/60
+PASS: every escalation row follows the zh-CN composition format
+PASS: escalation list includes the controlled actor and the awakened character
+PASS: escalation row for 第1席位持有者 sums awakened+artifact+pact to total
+PASS: escalation row for 第1席位持有者 uses a frozen cap (2200 or 2800)
+PASS: escalation row for 第1席位持有者 stays within its cap
+PASS: escalation row for 第5席位持有者 sums awakened+artifact+pact to total
+PASS: escalation row for 第5席位持有者 uses a frozen cap (2200 or 2800)
+PASS: escalation row for 第5席位持有者 stays within its cap
+PASS: controlled actor escalation row shows artifact 600 BP under the 2200 BP cap
+PASS: at least one escalation row shows an awakened bonus under the 2800 BP cap
+PASS: escalation cap hint stays visible with 2800/2200
+PASS: breakthrough rules line stays visible with 6/60/120
+PASS: awakened escalation: no raw M7 IDs or localization keys leak into the visible UI
+PASS: awakened escalation: no undefined/null placeholders in the visible UI
+PASS: awakened-escalation desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: awakened-escalation mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 12-awakened-escalation PASS
+PASS: save confirms the stored revision in zh-CN
+PASS: export output text is written to the m7-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: pre-reload export matches the saved month and revision
+PASS: document.title stays the stable product name after reload
+PASS: M7 entry prefills the last stored world id after reload
+PASS: M7 entry seed still defaults to m7-campaign-1 after reload
+PASS: reopened world preserves month and revision
+PASS: reopened world preserves every rendered M7 section, artifact provenance, awakened row and history row
+PASS: export output text is written to the m7-export-output DOM outlet
+PASS: downloaded archive equals the exported DOM text
+PASS: exported archive carries a sha256 checksum
+PASS: reopened export preserves the canonical state checksum
+PASS: reopened exported state is byte-for-byte identical to the pre-reload state
+PASS: reopened mobile: m7-back is present
+PASS: reopened mobile: m7-back is visible
+PASS: reopened mobile: m7-back stays within the 390px viewport
+PASS: reopened mobile: m7-advance-months is present
+PASS: reopened mobile: m7-advance-months is visible
+PASS: reopened mobile: m7-advance-months stays within the 390px viewport
+PASS: reopened mobile: m7-advance is present
+PASS: reopened mobile: m7-advance is visible
+PASS: reopened mobile: m7-advance stays within the 390px viewport
+PASS: reopened mobile: m7-cancel-advance is present
+PASS: reopened mobile: m7-cancel-advance is visible
+PASS: reopened mobile: m7-cancel-advance stays within the 390px viewport
+PASS: reopened mobile: m7-save is present
+PASS: reopened mobile: m7-save is visible
+PASS: reopened mobile: m7-save stays within the 390px viewport
+PASS: reopened mobile: m7-export is present
+PASS: reopened mobile: m7-export is visible
+PASS: reopened mobile: m7-export stays within the 390px viewport
+PASS: reopened mobile: m7-import is present
+PASS: reopened mobile: m7-import is visible
+PASS: reopened mobile: m7-import stays within the 390px viewport
+PASS: reopened mobile: m7-character-select is present
+PASS: reopened mobile: m7-character-select is visible
+PASS: reopened mobile: m7-character-select stays within the 390px viewport
+PASS: reopened mobile: m7-history-scroll is present
+PASS: reopened mobile: m7-history-scroll is visible
+PASS: reopened mobile: m7-history-scroll stays within the 390px viewport
+PASS: reopened mobile: m7-advance matches :focus-visible
+PASS: reopened mobile: m7-advance shows a visible focus outline
+PASS: reopened mobile: m7-save matches :focus-visible
+PASS: reopened mobile: m7-save shows a visible focus outline
+PASS: reopened mobile: m7-history-scroll matches :focus-visible
+PASS: reopened mobile: m7-history-scroll shows a visible focus outline
+PASS: reopened desktop: m7-advance matches :focus-visible
+PASS: reopened desktop: m7-advance shows a visible focus outline
+PASS: reopened desktop: m7-save matches :focus-visible
+PASS: reopened desktop: m7-save shows a visible focus outline
+PASS: reopened desktop: m7-history-scroll matches :focus-visible
+PASS: reopened desktop: m7-history-scroll shows a visible focus outline
+PASS: reopened supernatural: disabled actions are present for the reason audit
+PASS: reopened supernatural: disabled m7-cancel-advance shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-pact-offer shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason
+PASS: reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason
+PASS: reopened supernatural: no raw M7 IDs or localization keys leak into the visible UI
+PASS: reopened supernatural: no undefined/null placeholders in the visible UI
+PASS: save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M7 smoke step 13-save-reload-reopen PASS
+PASS: generated smoke summary passes its own contract validation
+PASS: no browser page or console errors across the M7 flow
+stagedImportUsed=false
+M7_SMOKE_SUMMARY_JSON_BEGIN
+stagedImportUsed=false
+{
+  "kind": "m7-browser-smoke-summary",
+  "seed": "m7-campaign-1",
+  "worldId": "world_4a16646016ea",
+  "month": 30,
+  "revision": 43,
+  "engine": "chromium (playwright-core, installed Chromium-family binary)",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "stagedImportUsed": false,
+  "steps": [
+    {
+      "step": "01",
+      "name": "fresh-supernatural",
+      "passed": true
+    },
+    {
+      "step": "02",
+      "name": "advance-guard-month",
+      "passed": true
+    },
+    {
+      "step": "03",
+      "name": "ruin-explored",
+      "passed": true
+    },
+    {
+      "step": "04",
+      "name": "artifact-provenance",
+      "passed": true
+    },
+    {
+      "step": "05",
+      "name": "confront-creature",
+      "passed": true
+    },
+    {
+      "step": "06",
+      "name": "pact-formed-broken",
+      "passed": true
+    },
+    {
+      "step": "07",
+      "name": "realm-entered",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "realm-trapped",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "realm-exit",
+      "passed": true
+    },
+    {
+      "step": "10",
+      "name": "pact-tithe-shortfall",
+      "passed": true
+    },
+    {
+      "step": "11",
+      "name": "ledger-export",
+      "passed": true
+    },
+    {
+      "step": "12",
+      "name": "awakened-escalation",
+      "passed": true
+    },
+    {
+      "step": "13",
+      "name": "save-reload-reopen",
+      "passed": true
+    }
+  ],
+  "assertions": {
+    "total": 566,
+    "passed": 566,
+    "failed": 0,
+    "failures": [],
+    "log": [
+      "PASS document.title is the stable product name on entry",
+      "PASS M7 entry seed defaults to m7-campaign-1",
+      "PASS M7 entry heading is localized in zh-CN",
+      "PASS m7 entry desktop: m7-seed is present",
+      "PASS m7 entry desktop: m7-seed is visible",
+      "PASS m7 entry desktop: m7-seed stays within the 1280px viewport",
+      "PASS m7 entry desktop: m7-create is present",
+      "PASS m7 entry desktop: m7-create is visible",
+      "PASS m7 entry desktop: m7-create stays within the 1280px viewport",
+      "PASS m7 entry desktop: m7-world-id is present",
+      "PASS m7 entry desktop: m7-world-id is visible",
+      "PASS m7 entry desktop: m7-world-id stays within the 1280px viewport",
+      "PASS m7 entry desktop: m7-load is present",
+      "PASS m7 entry desktop: m7-load is visible",
+      "PASS m7 entry desktop: m7-load stays within the 1280px viewport",
+      "PASS m7 entry desktop: m7-migrate is present",
+      "PASS m7 entry desktop: m7-migrate is visible",
+      "PASS m7 entry desktop: m7-migrate stays within the 1280px viewport",
+      "PASS m7 entry desktop: m7-seed matches :focus-visible",
+      "PASS m7 entry desktop: m7-seed shows a visible focus outline",
+      "PASS m7 entry desktop: m7-create matches :focus-visible",
+      "PASS m7 entry desktop: m7-create shows a visible focus outline",
+      "PASS m7 entry mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS m7 entry mobile: m7-seed is present",
+      "PASS m7 entry mobile: m7-seed is visible",
+      "PASS m7 entry mobile: m7-seed stays within the 390px viewport",
+      "PASS m7 entry mobile: m7-create is present",
+      "PASS m7 entry mobile: m7-create is visible",
+      "PASS m7 entry mobile: m7-create stays within the 390px viewport",
+      "PASS m7 entry mobile: m7-world-id is present",
+      "PASS m7 entry mobile: m7-world-id is visible",
+      "PASS m7 entry mobile: m7-world-id stays within the 390px viewport",
+      "PASS m7 entry mobile: m7-load is present",
+      "PASS m7 entry mobile: m7-load is visible",
+      "PASS m7 entry mobile: m7-load stays within the 390px viewport",
+      "PASS m7 entry mobile: m7-migrate is present",
+      "PASS m7 entry mobile: m7-migrate is visible",
+      "PASS m7 entry mobile: m7-migrate stays within the 390px viewport",
+      "PASS document.title stays the stable product name inside the M7 view",
+      "PASS fresh M7 world id is exposed through the entry last-world storage key",
+      "PASS supernatural tab heading is localized in zh-CN",
+      "PASS fresh M7 world starts at month 0 revision 0",
+      "PASS world header names the controlled actor in zh-CN",
+      "PASS controlled character inspector names the actor",
+      "PASS M7 section m7-world is titled 世界与推进",
+      "PASS M7 section m7-ruins is titled 遗迹",
+      "PASS M7 section m7-artifacts is titled 文物",
+      "PASS M7 section m7-creatures is titled 生物",
+      "PASS M7 section m7-pacts is titled 契约（Pacts）",
+      "PASS M7 section m7-realms is titled 灵界",
+      "PASS M7 section m7-breakthroughs is titled 突破",
+      "PASS M7 section m7-character is titled 角色检查器",
+      "PASS M7 section m7-history is titled 历史记录",
+      "PASS world/advance section hosts the world summary",
+      "PASS advance months select defaults to 1",
+      "PASS advance months options are 1/12/60 with zh-CN labels",
+      "PASS advance is enabled on the fresh M7 world",
+      "PASS cancel advance is disabled when no advance is running",
+      "PASS disabled cancel advance explains no advance is running",
+      "PASS fresh world lists 4 ruins",
+      "PASS cairn ruin row shows its zh-CN name",
+      "PASS cairn ruin row names its province in zh-CN",
+      "PASS fresh ruin status is 未被发现",
+      "PASS fresh ruin ward is 完好",
+      "PASS fresh ruin exploration reads 0/6",
+      "PASS fresh ruin erosion reads 0/120",
+      "PASS fresh cairn holds the founder seal",
+      "PASS fresh cairn still has the blade relic to drop",
+      "PASS cairn exploration is enabled for the actor standing in its province",
+      "PASS other ruins are disabled with the zh-CN not-at-ruin-province reason",
+      "PASS fresh world lists 4 initial artifacts",
+      "PASS fresh founder seal is held by the cairn ruin",
+      "PASS fresh artifact provenance starts with the recorded ruin entry",
+      "PASS every fresh artifact lists provenance and gift availability matches actor holding",
+      "PASS fresh world lists 4 creatures",
+      "PASS ash fox row shows its zh-CN name",
+      "PASS ash fox habitat is hidden-leaf in zh-CN",
+      "PASS ash fox row shows its might BP",
+      "PASS fresh creature status is 活跃",
+      "PASS fresh creature goals start empty",
+      "PASS fresh creature memory starts empty",
+      "PASS fresh creature obligations start empty",
+      "PASS ash fox confrontation is enabled in the shared province",
+      "PASS other creatures are disabled with the zh-CN not-at-creature-province reason",
+      "PASS fresh world has no active pacts",
+      "PASS pact kind selector offers the four pact kinds in zh-CN",
+      "PASS pact offer is disabled before any patron is available",
+      "PASS disabled pact offer explains the patron is unavailable",
+      "PASS pact settlement default is settlement-s1 where the actor holds spend authority",
+      "PASS fresh world lists 4 realms",
+      "PASS ember ward row shows its zh-CN name",
+      "PASS ember ward gate names the cairn ruin",
+      "PASS fresh realm status is 封闭",
+      "PASS fresh realm has no visitor",
+      "PASS fresh realm stay counter reads 0/12",
+      "PASS fresh realm trial counters start at 0/3 and 0/3 fails",
+      "PASS fresh ember ward advertises its hidden relic",
+      "PASS sealed realm entry is disabled with the zh-CN realm-sealed reason",
+      "PASS leaving without being the visitor is disabled with the zh-CN not-visitor reason",
+      "PASS fresh world has no awakened records",
+      "PASS fresh escalation row shows the controlled actor at 0/2200 BP",
+      "PASS escalation cap hint states 2800 awakened / 2200 others",
+      "PASS breakthrough rules line matches the frozen constants",
+      "PASS fresh character inspector reports no artifacts, awakening, realm or pact",
+      "PASS hidden import file control is present, JSON-typed and zh-CN labelled (never used)",
+      "PASS fresh supernatural: disabled actions are present for the reason audit",
+      "PASS fresh supernatural: disabled m7-cancel-advance shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-pact-offer shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS fresh supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS fresh desktop: m7-back is present",
+      "PASS fresh desktop: m7-back is visible",
+      "PASS fresh desktop: m7-back stays within the 1280px viewport",
+      "PASS fresh desktop: m7-advance-months is present",
+      "PASS fresh desktop: m7-advance-months is visible",
+      "PASS fresh desktop: m7-advance-months stays within the 1280px viewport",
+      "PASS fresh desktop: m7-advance is present",
+      "PASS fresh desktop: m7-advance is visible",
+      "PASS fresh desktop: m7-advance stays within the 1280px viewport",
+      "PASS fresh desktop: m7-cancel-advance is present",
+      "PASS fresh desktop: m7-cancel-advance is visible",
+      "PASS fresh desktop: m7-cancel-advance stays within the 1280px viewport",
+      "PASS fresh desktop: m7-save is present",
+      "PASS fresh desktop: m7-save is visible",
+      "PASS fresh desktop: m7-save stays within the 1280px viewport",
+      "PASS fresh desktop: m7-export is present",
+      "PASS fresh desktop: m7-export is visible",
+      "PASS fresh desktop: m7-export stays within the 1280px viewport",
+      "PASS fresh desktop: m7-import is present",
+      "PASS fresh desktop: m7-import is visible",
+      "PASS fresh desktop: m7-import stays within the 1280px viewport",
+      "PASS fresh desktop: m7-character-select is present",
+      "PASS fresh desktop: m7-character-select is visible",
+      "PASS fresh desktop: m7-character-select stays within the 1280px viewport",
+      "PASS fresh desktop: m7-history-scroll is present",
+      "PASS fresh desktop: m7-history-scroll is visible",
+      "PASS fresh desktop: m7-history-scroll stays within the 1280px viewport",
+      "PASS fresh desktop: m7-advance matches :focus-visible",
+      "PASS fresh desktop: m7-advance shows a visible focus outline",
+      "PASS fresh desktop: m7-ruin-approach matches :focus-visible",
+      "PASS fresh desktop: m7-ruin-approach shows a visible focus outline",
+      "PASS fresh desktop: m7-character-select matches :focus-visible",
+      "PASS fresh desktop: m7-character-select shows a visible focus outline",
+      "PASS fresh desktop: m7-save matches :focus-visible",
+      "PASS fresh desktop: m7-save shows a visible focus outline",
+      "PASS fresh desktop: m7-history-scroll matches :focus-visible",
+      "PASS fresh desktop: m7-history-scroll shows a visible focus outline",
+      "PASS fresh mobile: m7-back is present",
+      "PASS fresh mobile: m7-back is visible",
+      "PASS fresh mobile: m7-back stays within the 390px viewport",
+      "PASS fresh mobile: m7-advance-months is present",
+      "PASS fresh mobile: m7-advance-months is visible",
+      "PASS fresh mobile: m7-advance-months stays within the 390px viewport",
+      "PASS fresh mobile: m7-advance is present",
+      "PASS fresh mobile: m7-advance is visible",
+      "PASS fresh mobile: m7-advance stays within the 390px viewport",
+      "PASS fresh mobile: m7-cancel-advance is present",
+      "PASS fresh mobile: m7-cancel-advance is visible",
+      "PASS fresh mobile: m7-cancel-advance stays within the 390px viewport",
+      "PASS fresh mobile: m7-save is present",
+      "PASS fresh mobile: m7-save is visible",
+      "PASS fresh mobile: m7-save stays within the 390px viewport",
+      "PASS fresh mobile: m7-export is present",
+      "PASS fresh mobile: m7-export is visible",
+      "PASS fresh mobile: m7-export stays within the 390px viewport",
+      "PASS fresh mobile: m7-import is present",
+      "PASS fresh mobile: m7-import is visible",
+      "PASS fresh mobile: m7-import stays within the 390px viewport",
+      "PASS fresh mobile: m7-character-select is present",
+      "PASS fresh mobile: m7-character-select is visible",
+      "PASS fresh mobile: m7-character-select stays within the 390px viewport",
+      "PASS fresh mobile: m7-history-scroll is present",
+      "PASS fresh mobile: m7-history-scroll is visible",
+      "PASS fresh mobile: m7-history-scroll stays within the 390px viewport",
+      "PASS fresh mobile: m7-advance matches :focus-visible",
+      "PASS fresh mobile: m7-advance shows a visible focus outline",
+      "PASS fresh mobile: m7-save matches :focus-visible",
+      "PASS fresh mobile: m7-save shows a visible focus outline",
+      "PASS fresh mobile: m7-history-scroll matches :focus-visible",
+      "PASS fresh mobile: m7-history-scroll shows a visible focus outline",
+      "PASS fresh supernatural: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS fresh supernatural: no undefined/null placeholders in the visible UI",
+      "PASS fresh-supernatural desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS fresh-supernatural mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 1: advance was not rejected",
+      "PASS advance reaches month 1",
+      "PASS month 1 ash fox guards the cairn ruin with a visible zh-CN goal",
+      "PASS cairn exploration stays enabled at month 1",
+      "PASS month 1: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS month 1: no undefined/null placeholders in the visible UI",
+      "PASS advance-guard-month desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS advance-guard-month mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS explore_ruin#1: command was not rejected",
+      "PASS explore_ruin#1: command status confirms applied",
+      "PASS exploration 1 increments the ruin exploration counter",
+      "PASS exploration 1 history records the 护盾反噬 outcome in zh-CN",
+      "PASS exploration 1 history includes the roll BP",
+      "PASS ward strike records the vitality loss in the history detail",
+      "PASS explore_ruin#2: command was not rejected",
+      "PASS explore_ruin#2: command status confirms applied",
+      "PASS exploration 2 increments the ruin exploration counter",
+      "PASS exploration 2 history records the 获得遗物 outcome in zh-CN",
+      "PASS exploration 2 history includes the roll BP",
+      "PASS loot history records artifact_recorded for the blade held by the actor",
+      "PASS explore_ruin#3: command was not rejected",
+      "PASS explore_ruin#3: command status confirms applied",
+      "PASS exploration 3 increments the ruin exploration counter",
+      "PASS exploration 3 history records the 发现传说 outcome in zh-CN",
+      "PASS exploration 3 history includes the roll BP",
+      "PASS explore_ruin#4: command was not rejected",
+      "PASS explore_ruin#4: command status confirms applied",
+      "PASS exploration 4 increments the ruin exploration counter",
+      "PASS exploration 4 history records the 破解封印 outcome in zh-CN",
+      "PASS exploration 4 history includes the roll BP",
+      "PASS ward break: history shows localized ruin_opened",
+      "PASS ward break: history shows localized realm_gate_opened",
+      "PASS ruin row shows 已破 ward after the open outcome",
+      "PASS bound realm row switches to 开放 after the gate opens",
+      "PASS explore_ruin#5: command was not rejected",
+      "PASS explore_ruin#5: command status confirms applied",
+      "PASS exploration 5 increments the ruin exploration counter",
+      "PASS exploration 5 history records the 发现传说 outcome in zh-CN",
+      "PASS exploration 5 history includes the roll BP",
+      "PASS explore_ruin#6: command was not rejected",
+      "PASS explore_ruin#6: command status confirms applied",
+      "PASS exploration 6 increments the ruin exploration counter",
+      "PASS exploration 6 history records the 发现传说 outcome in zh-CN",
+      "PASS exploration 6 history includes the roll BP",
+      "PASS cairn ruin status is 已开启 after six explorations",
+      "PASS cairn exploration counter reads 6/6",
+      "PASS exhausted ruin exploration is disabled with the zh-CN RUIN_EXPLORATION_LIMIT reason",
+      "PASS cairn has no remaining relic after the loot",
+      "PASS cairn still holds the founder seal artifact",
+      "PASS ruin explored: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS ruin explored: no undefined/null placeholders in the visible UI",
+      "PASS ruin-explored desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS ruin-explored mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS artifact list now holds the four initial artifacts plus the looted blade",
+      "PASS looted artifact row shows its zh-CN name",
+      "PASS looted artifact is intact",
+      "PASS looted artifact holder is the controlled actor",
+      "PASS looted artifact shows its 600 BP band",
+      "PASS looted artifact shows its warding capability",
+      "PASS looted artifact provenance records month 1 from 无 to the actor",
+      "PASS initial artifact provenance keeps the recorded ruin holder",
+      "PASS gift control is enabled for the acting holder",
+      "PASS gift control is disabled on artifacts not held by the actor with a zh-CN reason",
+      "PASS artifact provenance: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS artifact provenance: no undefined/null placeholders in the visible UI",
+      "PASS artifact-provenance desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS artifact-provenance mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS ash fox confrontation is enabled before confronting",
+      "PASS confront_creature(drive_off): command was not rejected",
+      "PASS confront_creature(drive_off): command status confirms applied",
+      "PASS confrontation updates the ash fox goals or memory",
+      "PASS history records the localized confrontation encounter with outcome and vitality",
+      "PASS ash fox memory records the confrontation in zh-CN",
+      "PASS confront creature: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS confront creature: no undefined/null placeholders in the visible UI",
+      "PASS confront-creature desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS confront-creature mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS pact kind select holds spirit_covenant",
+      "PASS pact patron select holds the opened ruin",
+      "PASS pact settlement select holds settlement-s1 for the debit-authorised actor",
+      "PASS pact offer is enabled for the opened ruin patron",
+      "PASS offer_pact(spirit_covenant): command was not rejected",
+      "PASS offer_pact(spirit_covenant): command status confirms applied",
+      "PASS offering spirit_covenant adds exactly one new active pact row",
+      "PASS pact row shows the localized serial name",
+      "PASS pact row title names spirit_covenant and the cairn patron",
+      "PASS pact row names the controlled actor as partner",
+      "PASS pact row names the tithe settlement in zh-CN",
+      "PASS pact row shows the materials 2 monthly tithe",
+      "PASS pact row starts at breach 0/3",
+      "PASS pact row shows the player trigger",
+      "PASS pact row shows the 400 BP grant while unbreached",
+      "PASS break pact is enabled for the pact partner",
+      "PASS pact row shows the 12-month term from month 1",
+      "PASS pact formed: history shows localized pact_formed",
+      "PASS break_pact#1: command was not rejected",
+      "PASS break_pact#1: command status confirms applied",
+      "PASS broken pact is removed from the active pact list",
+      "PASS pact break: history shows localized pact_breached",
+      "PASS pact break: history shows localized pact_ended",
+      "PASS pact formed and broken: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS pact formed and broken: no undefined/null placeholders in the visible UI",
+      "PASS pact-formed-broken desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pact-formed-broken mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS ember ward entry is enabled after the gate opened",
+      "PASS enter_realm: command was not rejected",
+      "PASS enter_realm: command status confirms applied",
+      "PASS realm row names the controlled actor as visitor",
+      "PASS realm stay counter starts at 0/12",
+      "PASS entered realm is not trapped",
+      "PASS realm leave is enabled while not trapped",
+      "PASS realm entry is disabled for an actor already inside a realm",
+      "PASS ruin exploration is disabled for the realm-bound actor with the zh-CN reason",
+      "PASS character inspector reports the realm visitor state",
+      "PASS enter realm: history shows localized realm_entered",
+      "PASS realm entered: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS realm entered: no undefined/null placeholders in the visible UI",
+      "PASS realm-entered desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS realm-entered mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 2: advance was not rejected",
+      "PASS advance reaches month 2",
+      "PASS realm month 1: realm stay counter reads 1/12",
+      "PASS realm month 1: realm trial counters read 1/3 and 0/3 fails",
+      "PASS realm month 1: history shows localized realm_trial_resolved",
+      "PASS advance to month 3: advance was not rejected",
+      "PASS advance reaches month 3",
+      "PASS realm month 2: realm stay counter reads 2/12",
+      "PASS realm month 2: realm trial counters read 1/3 and 1/3 fails",
+      "PASS realm month 2: history shows localized realm_trial_resolved",
+      "PASS advance to month 4: advance was not rejected",
+      "PASS advance reaches month 4",
+      "PASS realm month 3: realm stay counter reads 3/12",
+      "PASS realm month 3: realm trial counters read 1/3 and 1/3 fails",
+      "PASS trapped realm row shows 受困剩余：1 月",
+      "PASS trapped month disables leaving with the zh-CN REALM_TRAPPED reason",
+      "PASS realm trapped: history shows localized realm_trapped",
+      "PASS trapped realm: disabled actions are present for the reason audit",
+      "PASS trapped realm: disabled m7-cancel-advance shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-pact-break shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-pact-offer shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS trapped realm: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS realm trapped: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS realm trapped: no undefined/null placeholders in the visible UI",
+      "PASS realm-trapped desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS realm-trapped mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 5: advance was not rejected",
+      "PASS advance reaches month 5",
+      "PASS realm month 4: realm stay counter reads 4/12",
+      "PASS realm month 4: realm trial counters read 1/3 and 1/3 fails",
+      "PASS trap counter clears after the trapped month",
+      "PASS realm leave is enabled once the trap clears",
+      "PASS leave_realm: command was not rejected",
+      "PASS leave_realm: command status confirms applied",
+      "PASS realm visitor clears after leaving",
+      "PASS realm counters reset to zero after leaving",
+      "PASS leave is disabled again with the not-visitor reason after leaving",
+      "PASS re-entering is disabled with the zh-CN insufficient-stock reason after the 4 materials entry cost",
+      "PASS character inspector reports no realm visitor after leaving",
+      "PASS leave realm: history shows localized realm_exited",
+      "PASS realm exited: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS realm exited: no undefined/null placeholders in the visible UI",
+      "PASS realm-exit desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS realm-exit mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS pact kind select holds spirit_covenant",
+      "PASS pact patron select holds the opened ruin",
+      "PASS pact settlement select holds settlement-s1 for the debit-authorised actor",
+      "PASS pact offer is enabled for the opened ruin patron",
+      "PASS offer_pact(spirit_covenant): command was not rejected",
+      "PASS offer_pact(spirit_covenant): command status confirms applied",
+      "PASS offering spirit_covenant adds exactly one new active pact row",
+      "PASS pact row shows the localized serial name",
+      "PASS pact row title names spirit_covenant and the cairn patron",
+      "PASS pact row names the controlled actor as partner",
+      "PASS pact row names the tithe settlement in zh-CN",
+      "PASS pact row shows the materials 2 monthly tithe",
+      "PASS pact row starts at breach 0/3",
+      "PASS pact row shows the player trigger",
+      "PASS pact row shows the 400 BP grant while unbreached",
+      "PASS break pact is enabled for the pact partner",
+      "PASS pact row shows the 12-month term from month 5",
+      "PASS advance to month 6: advance was not rejected",
+      "PASS advance reaches month 6",
+      "PASS pact row shows breach 1/3 after the shortfall month",
+      "PASS breached pact grant is shown as suspended",
+      "PASS pact shortfall: history shows localized pact_tithe_shortfall",
+      "PASS pact shortfall: history shows localized pact_breached",
+      "PASS break_pact#2: command was not rejected",
+      "PASS break_pact#2: command status confirms applied",
+      "PASS second pact is removed after breaking",
+      "PASS pact break #2: history shows localized pact_breached",
+      "PASS pact break #2: history shows localized pact_ended",
+      "PASS pact shortfall and break: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS pact shortfall and break: no undefined/null placeholders in the visible UI",
+      "PASS pact-tithe-shortfall desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pact-tithe-shortfall mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS ledger export happens at month 6",
+      "PASS export output text is written to the m7-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS month-6 export matches the UI world, month and revision",
+      "PASS exported state names the controlled actor id",
+      "PASS exported history holds all six cautious ruin_explored outcomes in order",
+      "PASS exported history records the looted blade artifact for the actor",
+      "PASS exported history records one ruin_opened and one realm_gate_opened",
+      "PASS exported history records the drive_off confront encounter for the ash fox",
+      "PASS exported pact_formed for pact_000002 carries the player spirit_covenant payload",
+      "PASS exported pact_formed for pact_000003 carries the player spirit_covenant payload",
+      "PASS exported pact_breached records the tithe_shortfall breach count 1",
+      "PASS exported pact_tithe_shortfall records required 2 / available 0 / breach 1",
+      "PASS exported pact_breached records partner_break breach 1 for pact_000002",
+      "PASS exported pact_ended records broken for pact_000002",
+      "PASS exported pact_breached records partner_break breach 2 for pact_000003",
+      "PASS exported pact_ended records broken for pact_000003",
+      "PASS exported realm_entered records the materials-4 entry cost",
+      "PASS exported realm_trial_resolved records one passed and one failed trial",
+      "PASS exported realm_trapped records trapMonths 1",
+      "PASS exported realm_exited records the player exit",
+      "PASS exported realm state is open, unvisited and its counters are cleared",
+      "PASS exported ruin state records the broken ward and exhausted relic",
+      "PASS exported actor is alive and back at the hidden-leaf gate province",
+      "PASS exported active pacts exclude both broken pacts",
+      "PASS exported blade provenance is a single recorded entry to the actor at month 1",
+      "PASS exported founder seal provenance remains a recorded ruin entry",
+      "PASS month-6 exported state conserves population+casualties and currency",
+      "PASS settlement-s1 materials account is present in the export",
+      "PASS month-6 ledger checkpoint compacts through month 4 (retaining the last two months)",
+      "PASS month-6 retained ledger suffix covers months 5 and 6 only",
+      "PASS every retained ledger entry is newer than the checkpoint month",
+      "PASS shortfall month 6 writes no materials-2 tithe debit for settlement-s1",
+      "PASS settlement-s1 materials stays at 0 across the shortfall month (checkpoint and current balance)",
+      "PASS every exported account reconciles checkpoint + retained ledger deltas to its balance",
+      "PASS ledger export: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS ledger export: no undefined/null placeholders in the visible UI",
+      "PASS ledger-export desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS ledger-export mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advance to month 18: advance was not rejected",
+      "PASS advance reaches month 18",
+      "PASS advance to month 30: advance was not rejected",
+      "PASS advance reaches month 30",
+      "PASS advancing the fresh world produces at least one awakened record by month 60",
+      "PASS awakened records stay within the lifetime cap of 6",
+      "PASS breakthrough empty placeholder is gone",
+      "PASS breakthrough row shows its serial label, character and zh-CN path",
+      "PASS breakthrough row shows the achieved month in zh-CN",
+      "PASS breakthrough achieved month is within the observed timeline",
+      "PASS breakthrough status is a localized awakened status",
+      "PASS breakthrough row shows wear N/60",
+      "PASS active breakthrough wear matches months since achievement",
+      "PASS breakthrough effective bonus is 600 BP for wear 11/60",
+      "PASS every escalation row follows the zh-CN composition format",
+      "PASS escalation list includes the controlled actor and the awakened character",
+      "PASS escalation row for 第1席位持有者 sums awakened+artifact+pact to total",
+      "PASS escalation row for 第1席位持有者 uses a frozen cap (2200 or 2800)",
+      "PASS escalation row for 第1席位持有者 stays within its cap",
+      "PASS escalation row for 第5席位持有者 sums awakened+artifact+pact to total",
+      "PASS escalation row for 第5席位持有者 uses a frozen cap (2200 or 2800)",
+      "PASS escalation row for 第5席位持有者 stays within its cap",
+      "PASS controlled actor escalation row shows artifact 600 BP under the 2200 BP cap",
+      "PASS at least one escalation row shows an awakened bonus under the 2800 BP cap",
+      "PASS escalation cap hint stays visible with 2800/2200",
+      "PASS breakthrough rules line stays visible with 6/60/120",
+      "PASS awakened escalation: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS awakened escalation: no undefined/null placeholders in the visible UI",
+      "PASS awakened-escalation desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS awakened-escalation mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS save confirms the stored revision in zh-CN",
+      "PASS export output text is written to the m7-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS pre-reload export matches the saved month and revision",
+      "PASS document.title stays the stable product name after reload",
+      "PASS M7 entry prefills the last stored world id after reload",
+      "PASS M7 entry seed still defaults to m7-campaign-1 after reload",
+      "PASS reopened world preserves month and revision",
+      "PASS reopened world preserves every rendered M7 section, artifact provenance, awakened row and history row",
+      "PASS export output text is written to the m7-export-output DOM outlet",
+      "PASS downloaded archive equals the exported DOM text",
+      "PASS exported archive carries a sha256 checksum",
+      "PASS reopened export preserves the canonical state checksum",
+      "PASS reopened exported state is byte-for-byte identical to the pre-reload state",
+      "PASS reopened mobile: m7-back is present",
+      "PASS reopened mobile: m7-back is visible",
+      "PASS reopened mobile: m7-back stays within the 390px viewport",
+      "PASS reopened mobile: m7-advance-months is present",
+      "PASS reopened mobile: m7-advance-months is visible",
+      "PASS reopened mobile: m7-advance-months stays within the 390px viewport",
+      "PASS reopened mobile: m7-advance is present",
+      "PASS reopened mobile: m7-advance is visible",
+      "PASS reopened mobile: m7-advance stays within the 390px viewport",
+      "PASS reopened mobile: m7-cancel-advance is present",
+      "PASS reopened mobile: m7-cancel-advance is visible",
+      "PASS reopened mobile: m7-cancel-advance stays within the 390px viewport",
+      "PASS reopened mobile: m7-save is present",
+      "PASS reopened mobile: m7-save is visible",
+      "PASS reopened mobile: m7-save stays within the 390px viewport",
+      "PASS reopened mobile: m7-export is present",
+      "PASS reopened mobile: m7-export is visible",
+      "PASS reopened mobile: m7-export stays within the 390px viewport",
+      "PASS reopened mobile: m7-import is present",
+      "PASS reopened mobile: m7-import is visible",
+      "PASS reopened mobile: m7-import stays within the 390px viewport",
+      "PASS reopened mobile: m7-character-select is present",
+      "PASS reopened mobile: m7-character-select is visible",
+      "PASS reopened mobile: m7-character-select stays within the 390px viewport",
+      "PASS reopened mobile: m7-history-scroll is present",
+      "PASS reopened mobile: m7-history-scroll is visible",
+      "PASS reopened mobile: m7-history-scroll stays within the 390px viewport",
+      "PASS reopened mobile: m7-advance matches :focus-visible",
+      "PASS reopened mobile: m7-advance shows a visible focus outline",
+      "PASS reopened mobile: m7-save matches :focus-visible",
+      "PASS reopened mobile: m7-save shows a visible focus outline",
+      "PASS reopened mobile: m7-history-scroll matches :focus-visible",
+      "PASS reopened mobile: m7-history-scroll shows a visible focus outline",
+      "PASS reopened desktop: m7-advance matches :focus-visible",
+      "PASS reopened desktop: m7-advance shows a visible focus outline",
+      "PASS reopened desktop: m7-save matches :focus-visible",
+      "PASS reopened desktop: m7-save shows a visible focus outline",
+      "PASS reopened desktop: m7-history-scroll matches :focus-visible",
+      "PASS reopened desktop: m7-history-scroll shows a visible focus outline",
+      "PASS reopened supernatural: disabled actions are present for the reason audit",
+      "PASS reopened supernatural: disabled m7-cancel-advance shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-ruin-explore shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-artifact-gift shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-creature-confront shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-pact-offer shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-enter shows a readable zh-CN reason",
+      "PASS reopened supernatural: disabled m7-realm-leave shows a readable zh-CN reason",
+      "PASS reopened supernatural: no raw M7 IDs or localization keys leak into the visible UI",
+      "PASS reopened supernatural: no undefined/null placeholders in the visible UI",
+      "PASS save-reload-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS save-reload-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS generated smoke summary passes its own contract validation",
+      "PASS no browser page or console errors across the M7 flow"
+    ]
+  },
+  "screenshots": [
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-01-fresh-supernatural-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-01-fresh-supernatural-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-02-advance-guard-month-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-02-advance-guard-month-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-03-ruin-explored-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-03-ruin-explored-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-04-artifact-provenance-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-04-artifact-provenance-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-05-confront-creature-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-05-confront-creature-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-06-pact-formed-broken-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-06-pact-formed-broken-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-07-realm-entered-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-07-realm-entered-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-08-realm-trapped-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-08-realm-trapped-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-09-realm-exit-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-09-realm-exit-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-10-pact-tithe-shortfall-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-10-pact-tithe-shortfall-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-11-ledger-export-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-11-ledger-export-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-12-awakened-escalation-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-12-awakened-escalation-mobile-390x844.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-13-save-reload-reopen-desktop.png",
+    "artifacts/m7-playtest-2026-12-19/c15-world_4a16646016ea-13-save-reload-reopen-mobile-390x844.png"
+  ],
+  "observed": {
+    "environment": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "arch": "arm64",
+      "chromePath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+      "headless": true
+    },
+    "ruinId": "ruin_417963ea14ad",
+    "controlledName": "第1席位持有者",
+    "creatureId": "creature_7ec48b6bd128",
+    "realmId": "realm_fba8f3bb76a8",
+    "exploration": {
+      "outcomes": [
+        "ward_strike",
+        "loot",
+        "lore",
+        "open",
+        "lore",
+        "lore"
+      ],
+      "rolls": [
+        9653,
+        1912,
+        5960,
+        6557,
+        6734,
+        5811
+      ]
+    },
+    "artifactId": "artifact_4e71c998db52",
+    "confront": {
+      "encounterText": "生物遭遇结算：灰狐 与 第1席位持有者 遭遇（玩家应对/驱离）：被驱离，生命 750",
+      "goalsAfter": "当前目标：游荡 至第 4 月",
+      "memoryAfter": "记忆：第 1 月 · 被驱离（第1席位持有者）"
+    },
+    "pactIds": [
+      "pact_000002",
+      "pact_000003"
+    ],
+    "exportMonth6": {
+      "checksum": "sha256:43d2c51feb06b9f2f08fae7861dc5d5d7970e70d34162ab15b7dcd99f85c0626",
+      "bytes": 1268028,
+      "month": 6,
+      "revision": 19,
+      "events": 1116,
+      "ledgerEntries": 65,
+      "ledgerCheckpointThroughMonth": 4,
+      "retainedLedgerMonths": [
+        5,
+        6
+      ],
+      "s1MaterialsMonth6Ledger": [
+        "production:1",
+        "consumption:-1"
+      ],
+      "population": 6000,
+      "casualties": 0,
+      "currency": 144,
+      "s1MaterialsBalance": 0
+    },
+    "breakthroughFirstMonth": 30,
+    "breakthroughAchievedMonth": 19,
+    "awakened": {
+      "month": 30,
+      "firstDetectedMonth": 30,
+      "records": [
+        {
+          "breakthroughId": "breakthrough_000001",
+          "title": "突破 1 · 第5席位持有者 · 兽魂共鸣",
+          "status": "状态：觉醒中",
+          "achieved": "觉醒月份：第 19 月",
+          "wear": "磨损：11/60 月",
+          "effective": "有效加成：600 BP"
+        }
+      ],
+      "escalationRows": [
+        "第1席位持有者：总升级值 600 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 600 + 有效契约授予 0）",
+        "第5席位持有者：总升级值 600 BP / 上限 2800 BP（awakened 加成 600 + 持有文物 0 + 有效契约授予 0）"
+      ],
+      "capHint": "上限提示：觉醒者 ≤2800 BP；其他角色 ≤2200 BP"
+    },
+    "saveReopen": {
+      "savedRevision": 43,
+      "month": 30,
+      "checksumBeforeReload": "sha256:de0c2fb77f00cf52f04d741638ea8d95020450cab15ff04c83166230151649f7",
+      "checksumAfterReopen": "sha256:de0c2fb77f00cf52f04d741638ea8d95020450cab15ff04c83166230151649f7",
+      "exportBytes": 3693658,
+      "stateBytes": 1401273,
+      "reopenedSnapshotBytes": 21945
+    },
+    "pageErrors": 0,
+    "steps": 13,
+    "screenshots": 26,
+    "finishedAt": "2026-12-20T09:10:34.630Z"
+  },
+  "unverified": [
+    "Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M7 smoke (headless Chromium-family via playwright-core).",
+    "The flow uses only natural fresh-seed UI commands (stagedImportUsed=false): the hidden import file control is asserted for presence, labelling and accessibility, but no portable archive is imported through it.",
+    "The awakened/escalation section is observed on the first breakthrough record the natural world produces (an NPC knowledge carrier); the controlled actor holds a warding artifact, so the actor escalation row shows artifact BP instead of an awakened bonus. Artifact transfer, beast_bond/guardian_ward/forbidden_bargain pacts, the realm three-trial hidden relic, ruin collapse and wear-60/120 breakthrough transitions are covered by unit/integration tests and reviewer QA, not by this smoke.",
+    "Reviewer real-browser QA screenshots and the multi-seed scenario/golden evidence belong to the C16 reviewer QA card, not to this smoke."
+  ]
+}
+M7_SMOKE_SUMMARY_JSON_END

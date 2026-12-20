@@ -1,0 +1,14 @@
+START=2026-12-20 00:27:28 HST
+npm notice run shinobi-chronicles@0.1.0 golden:run
+npm notice run tsx tools/golden-run.mts
+
+场景｜种子｜最终哈希｜耗时｜结果
+---|---|---|---|---
+public-24m｜m5-golden-1｜sha256:33441a2f655c3a1e1d9a9c9faa44a20a08c00f2c8c462dd5949dd2ebf97415ae｜37.2s｜PASS
+lineage-staged｜m5-golden-lineage-1｜sha256:1f648e808fd430a576ac7ed4f91d86dd10eb0f78989cc8a20b13e02954ec6c64｜2.7s｜PASS
+m6-public-24m｜m6-golden-1｜sha256:2b72d75e7ac330c1de7fe896e9c2746e0ff325604add1abb20d7de3afaad3980｜43.8s｜PASS
+m6-staged-war-36m｜m6-golden-staged-war-1｜sha256:24f48dd1c135477446de43374323ab188e618dcb0a8c950532651cffc78d79d8｜66.1s｜PASS
+m6-natural-emergence-120m｜m6-golden-natural-1｜sha256:8efa6fdb2d89d6f6ae403581c1920ac08d92657faba09b0d1f9d1ec6bb4334e5｜231.8s｜PASS
+m7-public-24m｜m7-golden-public-1｜sha256:7a1f0570cc7070c9aba99000b7f54303ddb43f22bf7b673219391ade67cb64f5｜67.5s｜PASS
+m7-staged-ruin-24m｜m7-golden-staged-ruin-1｜sha256:fac18d2d552d295daf5cd3b098b64571ead9d19a711360a83274e3d59ede0241｜70.3s｜PASS
+GOLDEN_EXIT=0 ELAPSED=519s END=2026-12-20 00:36:07 HST

@@ -58,9 +58,29 @@ describe('M7 golden scenario registration (M7-T-28, M7-T-29)', () => {
     }
     const statuses = snapshot.records.flatMap((record) => record.commandStatuses);
     expect(statuses.filter((status) => status.endsWith(':applied') && !status.startsWith('advance:'))).not.toHaveLength(0);
-    for (const kind of ['explore_ruin', 'offer_pact', 'transfer_artifact', 'enter_realm', 'leave_realm', 'break_pact']) {
+    // D1/D2 public baseline (architect ruling B, M7-C16-ESC-D-FIX): after the D1 tithe
+    // fix really debits materials, the controlled character's balance drops below
+    // M7_REALM_ENTRY_COST_MATERIALS (4), so the public 24-month sequence applies only
+    // these four non-advance command kinds and every enter_realm attempt is rejected.
+    // This fixture is NOT a general realm reachability promise: realm success coverage
+    // has explicit owners elsewhere:
+    //   - tests/integration/m7Commands.test.ts (M7-T-08/T-13 real-engine command matrix,
+    //     enter/leave positive and negative cases);
+    //   - tests/unit/supernatural/realms.property.test.ts (13 realm properties);
+    //   - `npm run report:m7:scenarios -- --scenario realm` (M7-T-22 / S-D, seeds
+    //     m7-realm-1..3, evidenceKind=staged).
+    // The staged CLI scenario m7-staged-ruin-24m does NOT carry realm success either:
+    // all 24 of its enter_realm attempts are rejected with REALM_GATE_AHEAD.
+    for (const kind of ['explore_ruin', 'offer_pact', 'transfer_artifact', 'break_pact']) {
       expect(statuses).toContain(`${kind}:applied`);
     }
+    // Positive regression for the post-D1 resource/eligibility rejections.
+    expect(statuses).toContain('enter_realm:rejected:INSUFFICIENT_STOCK');
+    expect(statuses.filter((status) => status === 'enter_realm:rejected:INSUFFICIENT_STOCK')).toHaveLength(22);
+    expect(statuses).toContain('enter_realm:rejected:CHARACTER_UNAVAILABLE');
+    expect(statuses.filter((status) => status === 'enter_realm:rejected:CHARACTER_UNAVAILABLE')).toHaveLength(1);
+    expect(statuses).not.toContain('enter_realm:applied');
+    expect(statuses).not.toContain('leave_realm:applied');
   });
 
   it('pins the staged ruin CLI baseline with exploration, collapse, pact and confrontation paths', () => {

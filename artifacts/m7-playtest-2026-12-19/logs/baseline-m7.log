@@ -1,0 +1,214 @@
+npm notice run shinobi-chronicles@0.1.0 baseline:m7
+npm notice run tsx tools/m7-performance-baseline.ts --seeds m7-campaign-1 --months 12 --warmup-months 0 --m6-baseline /Users/panyeung/.hermes/profiles/coder/cache/scratch/m7-c16/baseline-run/m6-performance-baseline.json --output /Users/panyeung/.hermes/profiles/coder/cache/scratch/m7-c16/baseline-run/m7-performance-baseline.json
+{
+  "id": "M7-PERF-01",
+  "seeds": [
+    "m7-campaign-1"
+  ],
+  "months": 12,
+  "warmupMonths": 0,
+  "fixture": {
+    "engineVersion": "0.9.0",
+    "schemaVersion": 9,
+    "eventFormatVersion": 7,
+    "contentPack": "shinobi-m7@1.0.0",
+    "ruins": 4,
+    "artifacts": 8,
+    "creatures": 4,
+    "realms": 4,
+    "pactRules": 4,
+    "breakthroughPaths": 3,
+    "initialCurrency": 144,
+    "initialPopulation": 6000,
+    "baselineSeedFixture": {
+      "seed": "m7-campaign-1",
+      "setupNotes": [
+        "settled ruin ruin_417963ea14ad (province shinobi-m1:location-hidden-leaf, settlement shinobi-m3:settlement-s1) staged open with wardBroken=true and its bound realm realm_fba8f3bb76a8 open",
+        "controlled actor character_9bcf416e130b staged at the ruin province and issued one real explore_ruin (cautious) preflight command in month 0",
+        "active spirit_covenant pact staged for partner character_9bcf416e130b, ruin patron ruin_417963ea14ad, settlement shinobi-m3:settlement-s1, tithe materials 2, term 12; materials account balance raised +200 (checkpoint mirrored)",
+        "visitor character_002305d38b19 staged inside realm realm_fba8f3bb76a8 at location shinobi-m7:realm-location-ember-ward (monthsInside=0, trapMonths=0, trialPasses=0, fails=0)",
+        "one active awakened record staged on character character_060c15567124 (path shinobi-m7:path-spirit-awakening, tier 1, achievedMonthIndex=0, wearMonths=0)"
+      ],
+      "preflightCommand": {
+        "status": "applied",
+        "code": null,
+        "eventTypes": [
+          "ruin_explored"
+        ]
+      }
+    }
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m7-campaign-1",
+        "runtimeMs": 160.56933399999997,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "characterRecords": 72,
+        "initialEventCount": 101,
+        "settlements": 6,
+        "nations": 2,
+        "knowledgeEntries": 12,
+        "knownKnowledgeEntries": 4,
+        "ruins": 4,
+        "artifacts": 4,
+        "creatures": 4,
+        "realms": 4,
+        "pacts": 0,
+        "awakenedRecords": 0
+      }
+    ],
+    "runtimeMs": {
+      "count": 1,
+      "min": 160.56933399999997,
+      "p50": 160.56933399999997,
+      "p95": 160.56933399999997,
+      "p99": 160.56933399999997,
+      "max": 160.56933399999997
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m7-campaign-1",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 0,
+      "monthsCompleted": 12,
+      "rejection": null,
+      "tickDurationsMs": [
+        186.49174999999997,
+        252.8409579999999,
+        323.477625,
+        444.2711670000001,
+        514.3677499999999,
+        617.4760420000002,
+        685.4006250000002,
+        793.693166,
+        871.2969999999996,
+        959.7326670000002,
+        1035.1081670000003,
+        1141.6505419999994
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 186.49174999999997,
+        "p50": 617.4760420000002,
+        "p95": 1141.6505419999994,
+        "p99": 1141.6505419999994,
+        "max": 1141.6505419999994
+      },
+      "finalStateHash": "sha256:672f8b9d857750b1253451ed74434a90911d58502a8704d2d068c1646a2c8a20",
+      "coverage": {
+        "exploration": true,
+        "pact": true,
+        "realmTrial": true,
+        "awakened": true,
+        "counts": {
+          "ruinExploredEvents": 1,
+          "artifactRecordedEvents": 4,
+          "activePactsAtStart": 1,
+          "pactEvents": 2,
+          "pactTitheShortfallEvents": 0,
+          "pactBreachedEvents": 0,
+          "pactEndedEvents": 1,
+          "realmTrialResolvedEvents": 4,
+          "realmTrappedEvents": 1,
+          "realmExitedEvents": 1,
+          "realmVisitorMonths": 5,
+          "awakenedActiveAtStart": 1,
+          "breakthroughAchievedEvents": 0,
+          "breakthroughWeakenedEvents": 0,
+          "breakthroughEndedEvents": 0
+        },
+        "notes": [
+          "exploration coverage is a real month-0 explore_ruin command in the preflight staging step",
+          "pact coverage is a directly staged active spirit_covenant pact (materials tithe 2 paid monthly from the raised balance; term 12 ends fulfilled in the measured run); pactEvents counts any natural NPC pact_formed or shortfall events as well (see counts)",
+          "realm coverage stages one visitor inside the open realm; monthly trial/trap draws occur while the visitor remains",
+          "awakened coverage stages one active awakened record (wearMonths=0); wear advances each measured month"
+        ]
+      },
+      "storage": {
+        "stateJsonBytes": 1239954,
+        "eventsJsonBytes": 926159,
+        "portableArchiveBytes": null,
+        "portableArchiveOutcome": "unavailable_m7_archive_not_in_branch",
+        "archiveEventCount": 2081,
+        "rollingWindowEventCount": 2081,
+        "ledgerEntryCount": 69
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 14834.956208000001
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 12,
+    "min": 186.49174999999997,
+    "p50": 617.4760420000002,
+    "p95": 1141.6505419999994,
+    "p99": 1141.6505419999994,
+    "max": 1141.6505419999994
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 40717272,
+      "heapTotalBytes": 63979520,
+      "rssBytes": 133791744,
+      "externalBytes": 4170710,
+      "arrayBuffersBytes": 1489894
+    },
+    "peak": {
+      "heapUsedBytes": 104349200,
+      "rssBytes": 254787584
+    },
+    "after": {
+      "heapUsedBytes": 105190744,
+      "heapTotalBytes": 156385280,
+      "rssBytes": 247775232,
+      "externalBytes": 5115549,
+      "arrayBuffersBytes": 2434693
+    }
+  },
+  "runtime": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 926138368
+  },
+  "archiveValidationMethod": "strict M7 world-state/history schema (createM7WorldStateSchema) + checkM7WorldInvariants (I-01..I-16) + m7ArchiveEventSchema per retained event + currency 144 + population+casualties 6000; C10 m7Archive portable validation is not present in this branch",
+  "comparison": {
+    "m6P50Ms": 890.5549999999998,
+    "m7P50Ms": 617.4760420000002,
+    "ratio": 0.6933609288589704,
+    "thresholdPassRatio": 1.5,
+    "thresholdFailRatio": 2,
+    "verdict": "passed"
+  },
+  "comparisonProvisional": false,
+  "comparisonNote": null,
+  "invariantFailures": [],
+  "command": "npm run baseline:m7 -- --seeds m7-campaign-1 --months 12 --warmup-months 0 --m6-baseline /Users/panyeung/.hermes/profiles/coder/cache/scratch/m7-c16/baseline-run/m6-performance-baseline.json --output /Users/panyeung/.hermes/profiles/coder/cache/scratch/m7-c16/baseline-run/m7-performance-baseline.json",
+  "m6BaselineSource": "/Users/panyeung/.hermes/profiles/coder/cache/scratch/m7-c16/baseline-run/m6-performance-baseline.json",
+  "wallRuntimeMs": 18379,
+  "measuredHead": "a49d2b62e9ff9f785c300a1a263763d93cdd84eb",
+  "measuredWorktreeClean": true,
+  "timestamp": "2026-12-20T10:27:24.819Z"
+}
+
+M7 performance baseline (M7-PERF-01)
+seeds=m7-campaign-1 months=12 warmup=0
+fixture: engine=0.9.0 schema=9 eventFormat=7 content=shinobi-m7@1.0.0 ruins=4 artifacts=8 creatures=4 realms=4 pactRules=4 paths=3 currency=144 population=6000
+fixture preflight: applied events=ruin_explored
+generation ms: min=160.57 p50=160.57 max=160.57
+tick seed=m7-campaign-1 months=12/12 p50=617.48ms p95=1141.65ms p99=1141.65ms max=1141.65ms rejected=no storage(state=1239954B events=926159B) archiveValidated=true invariantFailures=0 coverage(explore=true,pact=true,realmTrial=true,awakened=true)
+aggregate tick ms: p50=617.48 p95=1141.65 p99=1141.65 max=1141.65 (samples=12)
+memory: heapUsed baseline=40717272 peak=104349200 after=105190744 bytes; rss peak=254787584
+runtime: node=v26.12.1 platform=darwin arch=arm64 cpu=Apple M4 x10
+comparison: M6 p50=890.55ms M7 p50=617.48ms ratio=0.69x verdict=passed
+invariantFailures=0
