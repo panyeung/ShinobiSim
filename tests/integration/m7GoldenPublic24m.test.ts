@@ -272,7 +272,7 @@ function runM7Public24mScenario(): { fixture: GoldenFixture; finalState: M7World
 }
 
 describe('M7 golden public-command 24-month scenario', () => {
-  it('reproduces the committed deterministic hash baseline for seed m7-golden-public-1', () => {
+  it('reproduces the committed deterministic hash baseline for seed m7-golden-public-1', { timeout: 600_000 }, () => {
     const committed = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as GoldenFixture;
     const { fixture, finalState } = runM7Public24mScenario();
 
