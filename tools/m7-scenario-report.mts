@@ -732,6 +732,7 @@ function moveOtherSpendersOutOfProvince(
   draft: M7WorldState,
   provinceId: string,
   keepCharacterIds: readonly string[],
+  destinationProvinceId: string = 'shinobi-m1:location-river-crossing',
 ): void {
   const keep = new Set(keepCharacterIds);
   for (const character of draft.characters) {
@@ -750,8 +751,86 @@ function moveOtherSpendersOutOfProvince(
       monthIndex: draft.clock.monthIndex,
     }).permissions;
     if (!permissions.some((permission) => permission.startsWith('account.spend:'))) continue;
-    character.locationId = 'shinobi-m1:location-river-crossing';
+    character.locationId = destinationProvinceId;
   }
+}
+
+function standingRuinProvinceIds(state: M7WorldState): Set<string> {
+  return new Set(
+    state.supernatural.ruins
+      .filter((ruin) => ruin.status !== 'collapsed' && ruin.status !== 'depleted')
+      .map((ruin) => ruin.provinceId),
+  );
+}
+
+function speciesHabitatsOf(
+  speciesId: string,
+  speciesHabitats: readonly { readonly speciesId: string; readonly habitatProvinceIds: readonly string[] }[],
+): readonly string[] {
+  return speciesHabitats.find((species) => species.speciesId === speciesId)?.habitatProvinceIds ?? [];
+}
+
+/**
+ * D39 staging isolation: `selectCreatureGoal` now picks `seek_pact` before
+ * `hunt`, so every other creature sharing a province with an account.spend
+ * holder would also compete for the single monthly NPC pact slot. Ruin guard
+ * priority still pre-empts `seek_pact`, so each non-kept creature is moved
+ * into one of its own habitat provinces that contains a standing ruin
+ * (I-08 stays intact). Returns human-readable staging notes.
+ */
+export function stageCreaturesIntoRuinGuardHabitats(
+  draft: M7WorldState,
+  keepCreatureIds: readonly string[] = [],
+  speciesHabitats: readonly { readonly speciesId: string; readonly habitatProvinceIds: readonly string[] }[] = PACK.creatureSpecies,
+): string[] {
+  const standing = standingRuinProvinceIds(draft);
+  const keep = new Set(keepCreatureIds);
+  const notes: string[] = [];
+  for (const creature of draft.supernatural.creatures) {
+    if (keep.has(creature.creatureId)) continue;
+    if (standing.has(creature.provinceId)) continue;
+    const target = speciesHabitatsOf(creature.speciesId, speciesHabitats).find((provinceId) => standing.has(provinceId));
+    if (target === undefined) continue;
+    notes.push(`${creature.creatureId} (${creature.speciesId}) moved ${creature.provinceId} -> ${target} (standing ruin: guard priority over seek_pact)`);
+    creature.provinceId = target;
+  }
+  return notes;
+}
+
+/**
+ * S-E forbidden-insight lifetime-six staging isolation: guard-duty habitats
+ * cover three species in a fresh world, but a species whose two habitat
+ * provinces hold no ruin (storm-raven in m7-awaken-3) could still seek a pact
+ * once it shares a province with an account.spend holder, creating an
+ * unintended beast-bond breakthrough candidate. Spend-authority holders are
+ * moved out of such a creature's current province and all its habitat
+ * provinces into a quiet province outside that set.
+ */
+export function stageBreakthroughLifetimeIsolation(
+  draft: M7WorldState,
+  speciesHabitats: readonly { readonly speciesId: string; readonly habitatProvinceIds: readonly string[] }[] = PACK.creatureSpecies,
+): string[] {
+  const notes = stageCreaturesIntoRuinGuardHabitats(draft, [], speciesHabitats);
+  const standing = standingRuinProvinceIds(draft);
+  const destinations = [
+    'shinobi-m1:location-river-crossing',
+    LEAF_PROVINCE_ID,
+    'shinobi-m1:location-training-ground',
+    P8_PROVINCE_ID,
+  ];
+  for (const creature of draft.supernatural.creatures) {
+    if (standing.has(creature.provinceId)) continue;
+    const habitats = speciesHabitatsOf(creature.speciesId, speciesHabitats);
+    if (habitats.some((provinceId) => standing.has(provinceId))) continue;
+    const cleared = [...new Set([creature.provinceId, ...habitats])];
+    const destination = destinations.find((provinceId) => !cleared.includes(provinceId));
+    if (destination === undefined) continue;
+    for (const provinceId of cleared) {
+      moveOtherSpendersOutOfProvince(draft, provinceId, [], destination);
+      notes.push(`spend-authority holders moved out of ${provinceId} -> ${destination} (${creature.creatureId} ${creature.speciesId} has no standing-ruin habitat)`);
+    }
+  }
+  return notes;
 }
 
 function pickRuinWithSettlement(state: M7WorldState): { ruinId: string; provinceId: string; settlementId: string } {
@@ -2019,11 +2098,14 @@ function runPactNpcFormationEpisode(seed: string, monthsBudget: number): Record<
   const actor = String(base.politics.controlledCharacterId ?? '');
   const foodAccountId = settlementAccountId(base, S1_SETTLEMENT_ID, FOOD_RESOURCE_ID);
   const setupNotes = [
-    'fresh world with the controlled actor (s1 account.spend holder, no pact) staged in province p8 beside a storm-raven creature carrying seek_pact; other spend-authority holders moved out of p8 so the actor is the sole NPC pact candidate',
+    'fresh world with the controlled actor (s1 account.spend holder, no pact) staged in province p8 beside a storm-raven creature carrying seek_pact; other spend-authority holders moved out of p8 and every other creature staged into a standing-ruin habitat province so guard priority (D39) keeps them out of seek_pact, leaving the staged pair as the sole eligible NPC pact candidate',
     `s1 food account raised +100 (checkpoint mirrored); no player command is issued, only one advance month so the pact_monthly stage must form the agreement autonomously (trigger npc)`,
   ];
   const staged = stageState(stagePactCreatureFixture(base, seed, 'npc-formation'), `${seed}:npc-formation`, (draft) => {
     adjustAccountBalance(draft, foodAccountId, 100);
+    const stagedCreature = draft.supernatural.creatures.find((candidate) => candidate.speciesId === 'shinobi-m7:creature-storm-raven');
+    if (stagedCreature === undefined) throw new Error('missing staged storm-raven creature');
+    setupNotes.push(...stageCreaturesIntoRuinGuardHabitats(draft, [stagedCreature.creatureId]));
   });
   const outcome = advanceM7Month({ state: staged, archive: nextArchive(staged), interruptionPolicy: 'none' });
   const problems: string[] = [];
@@ -3349,6 +3431,7 @@ function runBreakthroughLifetimeEpisode(seed: string, monthsBudget: number): Rec
   const setupNotes = [
     `five ended awakened records staged on characters ${endedCharacters.join(', ')} (achievedMonthIndex=0, wearMonths=0, endedMonthIndex=0, endReason=aged) so an awakened lifetime count of 5 precedes the episode`,
     `all 12 knowledge entries staged known with carrier ${String(target.characterId)} (the lowest-characterId living character) so the target is the sole forbidden-insight candidate`,
+    'under D39 every creature is staged into a standing-ruin habitat (guard priority over seek_pact), and spend-authority holders are moved out of any remaining no-ruin habitat provinces, so no natural NPC pact can create an unintended beast-bond candidate during the episode',
     'the episode advances until the sixth achievement (forbidden-insight), then advances six further months to confirm the lifetime cap blocks any seventh record',
   ];
   const staged = stageState(base, `${seed}:awaken-lifetime`, (draft) => {
@@ -3367,6 +3450,7 @@ function runBreakthroughLifetimeEpisode(seed: string, monthsBudget: number): Rec
       draft.supernatural.nextBreakthroughSerial += 1;
     }
     stageKnowledgeKnownWithCarriers(draft, [String(target.characterId)], String(target.characterId));
+    setupNotes.push(...stageBreakthroughLifetimeIsolation(draft));
   });
   let state = staged;
   const problems: string[] = [];

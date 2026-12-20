@@ -4,11 +4,12 @@ import path from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createM7ContentRegistry } from '../../src/simulation/core/m7Content';
+import { createM7ContentRegistry, m7Content } from '../../src/simulation/core/m7Content';
 import { createM7World } from '../../src/simulation/core/m7WorldCreation';
 import { M7_MAX_EVENTS, type M7ArchiveEvent, type M7WorldState } from '../../src/simulation/core/m7Types';
+import { derivePoliticsAuthority } from '../../src/simulation/politics/authority';
 // @ts-expect-error The M7 scenario report CLI is a .mts module exporting pure report helpers.
-import { M7_PROTOCOL_MONTHS, M7_PROTOCOL_SEEDS, M7_SCENARIO_EVIDENCE_KIND, M7_SCENARIO_NAMES, buildProtocolStamp, checkM7TotalsAndCaps, evaluateM7EmergenceGate, helpText, renderScenarioMarkdown, runM7ScenarioReport, validateM7ScenarioReport, type M7EmergenceSeedSummary, type M7GateResult, type M7ProtocolStamp, type M7ScenarioReportShape } from '../../tools/m7-scenario-report.mts';
+import { M7_PROTOCOL_MONTHS, M7_PROTOCOL_SEEDS, M7_SCENARIO_EVIDENCE_KIND, M7_SCENARIO_NAMES, buildProtocolStamp, checkM7TotalsAndCaps, evaluateM7EmergenceGate, helpText, renderScenarioMarkdown, runM7ScenarioReport, stageBreakthroughLifetimeIsolation, stageCreaturesIntoRuinGuardHabitats, validateM7ScenarioReport, type M7EmergenceSeedSummary, type M7GateResult, type M7ProtocolStamp, type M7ScenarioReportShape } from '../../tools/m7-scenario-report.mts';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../..');
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -462,4 +463,112 @@ describe('M7 report structure: natural/staged labels, seed freeze and failure ho
     expect(markdown).toContain('# M7 scenario report — natural-emergence');
     expect(markdown).toContain('Protocol compliant: `false`');
   }, 60_000);
+});
+
+describe('M7 staged S-C/S-E isolation fixtures under D39 seek_pact priority', () => {
+  const registry = createM7ContentRegistry();
+  const content = m7Content(registry);
+
+  function standingRuinProvinces(world: M7WorldState): Set<string> {
+    return new Set(
+      world.supernatural.ruins
+        .filter((ruin) => ruin.status !== 'collapsed' && ruin.status !== 'depleted')
+        .map((ruin) => ruin.provinceId),
+    );
+  }
+
+  function habitatProvinces(speciesId: string): readonly string[] {
+    return content.creatureSpecies.find((species) => species.speciesId === speciesId)?.habitatProvinceIds ?? [];
+  }
+
+  it('S-C npc-autonomous-formation staging leaves the staged storm-raven pair as the only eligible pact candidate in m7-pact-3', () => {
+    const world = createM7World({ seed: 'm7-pact-3', registry });
+    const staged = world.supernatural.creatures.find((creature) => creature.speciesId === 'shinobi-m7:creature-storm-raven')!;
+    const stagedProvince = staged.provinceId;
+    const notes = stageCreaturesIntoRuinGuardHabitats(world, [staged.creatureId]);
+    expect(notes.length).toBeGreaterThan(0);
+    expect(world.supernatural.creatures.find((creature) => creature.creatureId === staged.creatureId)?.provinceId).toBe(stagedProvince);
+    const standing = standingRuinProvinces(world);
+    for (const creature of world.supernatural.creatures) {
+      if (creature.creatureId === staged.creatureId) continue;
+      expect(habitatProvinces(creature.speciesId)).toContain(creature.provinceId);
+      expect(standing.has(creature.provinceId)).toBe(true);
+    }
+  });
+
+  it('property: ruin-guard staging keeps every non-kept creature in its own habitat, with a standing ruin whenever a habitat has one', () => {
+    fc.assert(fc.property(
+      fc.string({ minLength: 1, maxLength: 32 }),
+      (seed) => {
+        const world = createM7World({ seed, registry });
+        const kept = world.supernatural.creatures[0]!;
+        const keptProvinceBefore = kept.provinceId;
+        stageCreaturesIntoRuinGuardHabitats(world, [kept.creatureId]);
+        const standing = standingRuinProvinces(world);
+        if (world.supernatural.creatures.find((creature) => creature.creatureId === kept.creatureId)?.provinceId !== keptProvinceBefore) return false;
+        for (const creature of world.supernatural.creatures) {
+          if (creature.creatureId === kept.creatureId) continue;
+          const habitats = habitatProvinces(creature.speciesId);
+          if (!habitats.includes(creature.provinceId)) return false;
+          const hasRuinHabitat = habitats.some((provinceId) => standing.has(provinceId));
+          if (hasRuinHabitat && !standing.has(creature.provinceId)) return false;
+        }
+        return true;
+      },
+    ), { numRuns: 8, seed: 20261219 });
+  }, 60_000);
+
+  it('S-E lifetime-six staging keeps every creature either on guard duty or away from account.spend holders in m7-awaken-3', () => {
+    const world = createM7World({ seed: 'm7-awaken-3', registry });
+    stageBreakthroughLifetimeIsolation(world);
+    const standing = standingRuinProvinces(world);
+    const spendersByProvince = new Map<string, string[]>();
+    for (const character of world.characters) {
+      if (character.status !== 'living') continue;
+      const permissions = derivePoliticsAuthority({
+        politics: world.politics,
+        characters: world.characters.map((entry) => ({
+          characterId: entry.characterId,
+          status: entry.status,
+          birthMonthIndex: entry.birthMonthIndex,
+        })),
+        characterId: character.characterId,
+        monthIndex: world.clock.monthIndex,
+      }).permissions;
+      if (!permissions.some((permission) => permission.startsWith('account.spend:'))) continue;
+      const location = String(character.locationId);
+      spendersByProvince.set(location, [...(spendersByProvince.get(location) ?? []), String(character.characterId)]);
+    }
+    for (const creature of world.supernatural.creatures) {
+      if (standing.has(creature.provinceId)) continue;
+      expect(spendersByProvince.get(creature.provinceId) ?? []).toEqual([]);
+    }
+  });
+
+  it('S-C npc-autonomous-formation episode forms the staged actor/s1 beast_bond pact for m7-pact-3', () => {
+    const outputs = runM7ScenarioReport({ scenario: 'pact', seeds: M7_PROTOCOL_SEEDS.pact, months: M7_PROTOCOL_MONTHS.pact });
+    const report = outputs[0]!.report as unknown as {
+      seedReports: {
+        seed: string;
+        episodes: {
+          episode: string;
+          status: string;
+          problems?: string[];
+          formation?: Record<string, unknown>;
+        }[];
+      }[];
+    };
+    const seedReport = report.seedReports.find((entry) => entry.seed === 'm7-pact-3')!;
+    const episode = seedReport.episodes.find((entry) => entry.episode === 'npc-autonomous-formation')!;
+    expect(episode.problems ?? []).toEqual([]);
+    expect(episode.status).toBe('completed');
+    expect(episode.formation).toMatchObject({
+      kind: 'beast_bond',
+      trigger: 'npc',
+      settlementId: 'shinobi-m3:settlement-s1',
+      titheAmount: 2,
+      activeAfterMonth: true,
+    });
+    expect(episode.formation?.partnerCharacterId).toBe('character_d9655aa38996');
+  }, 180_000);
 });
