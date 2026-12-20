@@ -246,12 +246,13 @@ export interface M7CreatureGoalChoice {
 }
 
 /**
- * Fixed priority (design §5.2 M7-2): `guard` (a ruin in the creature's
- * province that is neither collapsed nor depleted) beats `hoard` (any ruin in
- * the province, when no standing ruin remains), then `hunt` (lowest stable id
- * among living, non-realm characters in the province, skipped during
- * cooldown), then `seek_pact` (injected candidate check), then `wander`.
- * `guard` and `hoard` pick the lowest stable ruin id in the province.
+ * Fixed priority (design §3.4, §5.2 M7-2, D39): `guard` (a ruin in the
+ * creature's province that is neither collapsed nor depleted) beats `hoard`
+ * (any ruin in the province, when no standing ruin remains), then `seek_pact`
+ * (injected candidate check) beats `hunt` (lowest stable id among living,
+ * non-realm characters in the province, skipped during cooldown), then
+ * `wander`. `guard` and `hoard` pick the lowest stable ruin id in the
+ * province. Cooldown only suppresses `hunt`, never `seek_pact`.
  */
 export function selectCreatureGoal(input: M7CreatureGoalSelectionInput): M7CreatureGoalChoice {
   const { creature, ruins, characters, realms, hasPactCandidate, cooldownActive } = input;
@@ -263,6 +264,7 @@ export function selectCreatureGoal(input: M7CreatureGoalSelectionInput): M7Creat
   const hoardRuin = provinceRuins[0];
   if (hoardRuin) return { kind: 'hoard', targetRef: { kind: 'ruin', id: hoardRuin.ruinId } };
 
+  if (hasPactCandidate(creature)) return { kind: 'seek_pact', targetRef: null };
   if (!cooldownActive) {
     const realmBound = realmVisitorIds(realms);
     const huntTarget = characters
@@ -272,7 +274,6 @@ export function selectCreatureGoal(input: M7CreatureGoalSelectionInput): M7Creat
       .sort((left, right) => compareStableText(left.characterId, right.characterId))[0];
     if (huntTarget) return { kind: 'hunt', targetRef: { kind: 'character', id: huntTarget.characterId } };
   }
-  if (hasPactCandidate(creature)) return { kind: 'seek_pact', targetRef: null };
   return { kind: 'wander', targetRef: null };
 }
 

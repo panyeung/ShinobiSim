@@ -36,12 +36,14 @@ import {
   reportCreatureExtinction,
   resolveCreatureConfrontation,
   resolveCreatureMonthly,
+  selectCreatureGoal,
   syncCreatureObligations,
   type M7CreatureCharacterView,
   type M7CreatureEventDraft,
   type M7CreatureHabitatView,
   type M7CreatureRuleConfig,
 } from '../../../src/simulation/supernatural/creatures';
+import { M7_RNG_STREAMS } from '../../../src/simulation/supernatural/streams';
 
 const CONFIG: M7CreatureRuleConfig = {
   maxGoals: M7_CREATURE_MAX_GOALS,
@@ -261,7 +263,278 @@ function goalChangesOf(events: readonly M7CreatureEventDraft[]) {
     event.type === 'creature_goal_changed');
 }
 
+const nearProvinceArb = fc.constantFrom(ALL_PROVINCES[0]!, ALL_PROVINCES[7]!);
+
+const selectionRuinArb: fc.Arbitrary<M7SupernaturalRuinView> = fc.record({
+  ruinId: fc.constantFrom(...RUIN_IDS),
+  status: fc.constantFrom(...M7_RUIN_STATUSES),
+  provinceId: nearProvinceArb,
+}).map(({ ruinId, status, provinceId }) => ({
+  ruinId,
+  blueprintId: 'shinobi-m7:ruin-blueprint',
+  provinceId,
+  status,
+  wardBroken: false,
+  explorationCount: 0,
+  erosionMonths: 0,
+  heldArtifactId: null,
+  remainingRelicBlueprintId: null,
+}));
+
+const selectionRuinsArb = fc.uniqueArray(selectionRuinArb, {
+  selector: (ruin) => ruin.ruinId,
+  maxLength: 3,
+});
+
+const selectionCharacterArb: fc.Arbitrary<M7CreatureCharacterView> = fc.record({
+  characterId: charIdArb,
+  alive: fc.boolean(),
+  captive: fc.boolean(),
+  provinceId: nearProvinceArb,
+  vitality: fc.integer({ min: 0, max: 1_000 }),
+});
+
+const selectionCharactersArb = fc.uniqueArray(selectionCharacterArb, {
+  selector: (character) => character.characterId,
+  maxLength: 4,
+});
+
+function selectionCreature(provinceId: string): M7SupernaturalCreatureView {
+  return {
+    creatureId: m7CreatureId(SPECIES_RECORDS[0]!.speciesId),
+    speciesId: SPECIES_RECORDS[0]!.speciesId,
+    provinceId,
+    status: 'active',
+    goals: [],
+    memory: [],
+    obligations: [],
+    cooldownUntilMonthIndex: null,
+  };
+}
+
+const selectionScenarioArb = fc.record({
+  creatureProvince: nearProvinceArb,
+  ruins: selectionRuinsArb,
+  characters: selectionCharactersArb,
+  realms: fc.array(realmArb, { maxLength: 2 }),
+  hasPact: fc.boolean(),
+  cooldownActive: fc.boolean(),
+}).map((raw) => ({
+  ...raw,
+  creature: selectionCreature(raw.creatureProvince),
+}));
+
+const priorityMonthlyProvinceArb = fc.constantFrom(...SPECIES_RECORDS[0]!.habitatProvinceIds);
+
+const priorityMonthlyScenarioArb = monthArb.chain((monthIndex) => fc.record({
+  monthIndex: fc.constant(monthIndex),
+  provinceId: priorityMonthlyProvinceArb,
+  targetId: charIdArb,
+  hasPact: fc.boolean(),
+  cooldownActive: fc.boolean(),
+  roll: fc.integer({ min: 0, max: 9_999 }),
+}));
+
+const multiCreatureMonthlyArb = monthArb.chain((monthIndex) => fc.record({
+  monthIndex: fc.constant(monthIndex),
+  species: fc.uniqueArray(speciesRecordArb, { selector: (record) => record.speciesId, minLength: 2, maxLength: 4 }),
+  ruins: ruinsArb,
+  characters: charactersArb,
+  realms: fc.array(realmArb, { maxLength: 2 }),
+  activePactIds: fc.subarray([...PACT_IDS]),
+  hasPact: fc.boolean(),
+  roll: fc.integer({ min: 0, max: 9_999 }),
+}));
+
 describe('M7-C5 creature rule properties', () => {
+  // RED-first counterexample (old hunt-before-seek_pact order): seed 20261219,
+  // path 19:2:2:3:4:4 shrunk to no ruins, char-a alive in the creature's
+  // province (p7), hasPact=true, cooldownActive=false; old returned hunt(char-a),
+  // new returns seek_pact.
+  it('selects guard > hoard > seek_pact > hunt > wander with lowest stable ids and no order dependence', () => {
+    let sawGuard = false;
+    let sawHoard = false;
+    let sawPactOverHunt = false;
+    let sawHunt = false;
+    let sawWander = false;
+    fc.assert(fc.property(selectionScenarioArb, (scenario) => {
+      const { creature, ruins, characters, realms, hasPact, cooldownActive } = scenario;
+      const input = {
+        creature,
+        ruins,
+        characters,
+        realms,
+        hasPactCandidate: () => hasPact,
+        cooldownActive,
+      };
+      const choice = selectCreatureGoal(input);
+      const provinceRuins = [...ruins]
+        .filter((ruin) => ruin.provinceId === creature.provinceId)
+        .sort((left, right) => left.ruinId < right.ruinId ? -1 : left.ruinId > right.ruinId ? 1 : 0);
+      const standingRuin = provinceRuins.find((ruin) => ruin.status !== 'collapsed' && ruin.status !== 'depleted');
+      const visitors = new Set(realms.map((realm) => realm.visitorCharacterId).filter((id): id is string => id !== null));
+      const huntTarget = [...characters]
+        .filter((character) => character.alive
+          && character.provinceId === creature.provinceId
+          && !visitors.has(character.characterId))
+        .sort((left, right) => left.characterId < right.characterId ? -1 : left.characterId > right.characterId ? 1 : 0)[0];
+
+      if (standingRuin !== undefined) {
+        expect(choice).toEqual({ kind: 'guard', targetRef: { kind: 'ruin', id: standingRuin.ruinId } });
+        sawGuard = true;
+      } else if (provinceRuins.length > 0) {
+        expect(choice).toEqual({ kind: 'hoard', targetRef: { kind: 'ruin', id: provinceRuins[0]!.ruinId } });
+        sawHoard = true;
+      } else if (hasPact) {
+        expect(choice).toEqual({ kind: 'seek_pact', targetRef: null });
+        if (huntTarget !== undefined && !cooldownActive) sawPactOverHunt = true;
+      } else if (!cooldownActive && huntTarget !== undefined) {
+        expect(choice).toEqual({ kind: 'hunt', targetRef: { kind: 'character', id: huntTarget.characterId } });
+        sawHunt = true;
+      } else {
+        expect(choice).toEqual({ kind: 'wander', targetRef: null });
+        sawWander = true;
+      }
+
+      expect(selectCreatureGoal({
+        ...input,
+        ruins: [...ruins].reverse(),
+        characters: [...characters].reverse(),
+        realms: [...realms].reverse(),
+      })).toEqual(choice);
+    }), { seed: 20261219, numRuns: 500 });
+    expect(sawGuard).toBe(true);
+    expect(sawHoard).toBe(true);
+    expect(sawPactOverHunt).toBe(true);
+    expect(sawHunt).toBe(true);
+    expect(sawWander).toBe(true);
+  });
+
+  // RED-first counterexample (old hunt-before-seek_pact order): seed 20261219,
+  // path 0:0:0:1:1 shrunk to monthIndex 0, province p4, char-a, hasPact=true,
+  // cooldownActive=false, roll 0; old selected hunt -> wander + cooldown, new
+  // selects seek_pact with zero RNG draws.
+  it('selects seek_pact over an available hunt target without drawing RNG, while cooldown only blocks hunt', () => {
+    let sawPactOverHunt = false;
+    let sawHunt = false;
+    let sawCooldownWander = false;
+    fc.assert(fc.property(priorityMonthlyScenarioArb, (scenario) => {
+      const { monthIndex, provinceId, targetId, hasPact, cooldownActive, roll } = scenario;
+      const species = SPECIES_RECORDS[0]!;
+      const creatureId = m7CreatureId(species.speciesId);
+      const nextInt = vi.fn((_streamName: string, maxExclusive: number) => roll % maxExclusive);
+      const cooldownUntilMonthIndex = cooldownActive ? monthIndex + 2 : null;
+      const result = resolveCreatureMonthly({
+        monthIndex,
+        creatures: [{
+          creatureId,
+          speciesId: species.speciesId,
+          provinceId,
+          status: 'active',
+          goals: [],
+          memory: [],
+          obligations: [],
+          cooldownUntilMonthIndex,
+        }],
+        characters: [{ characterId: targetId, alive: true, captive: false, provinceId, vitality: 500 }],
+        ruins: [],
+        realms: [],
+        habitats: HABITATS,
+        activePactIds: [],
+        hasPactCandidate: () => hasPact,
+        nextInt,
+        deriveStableId,
+        config: CONFIG,
+      });
+      const patch = result.creaturePatches[0]!;
+      expect(patch.goals).toHaveLength(1);
+      const goal = patch.goals[0]!;
+      if (hasPact) {
+        expect(goal).toEqual({
+          goalId: m7GoalId(creatureId, monthIndex, 'seek_pact'),
+          kind: 'seek_pact',
+          targetRef: null,
+          startedMonthIndex: monthIndex,
+          expiresMonthIndex: monthIndex + CONFIG.goalMonths,
+        });
+        expect(result.events).toEqual([]);
+        expect(nextInt).not.toHaveBeenCalled();
+        expect(patch.cooldownUntilMonthIndex).toBe(cooldownUntilMonthIndex);
+        if (!cooldownActive) sawPactOverHunt = true;
+      } else if (!cooldownActive) {
+        const encounters = encountersOf(result.events);
+        expect(encounters).toHaveLength(1);
+        expect(encounters[0]!.payload.characterId).toBe(targetId);
+        expect(goal.kind).toBe('wander');
+        expect(nextInt).toHaveBeenCalledTimes(1);
+        expect(nextInt).toHaveBeenCalledWith(M7_RNG_STREAMS.creature, 10_000);
+        expect(patch.cooldownUntilMonthIndex).toBe(monthIndex + CONFIG.goalMonths);
+        sawHunt = true;
+      } else {
+        expect(result.events).toEqual([]);
+        expect(goal.kind).toBe('wander');
+        expect(nextInt).toHaveBeenCalledTimes(1);
+        expect(nextInt).toHaveBeenCalledWith(M7_RNG_STREAMS.creature, 2);
+        expect(patch.cooldownUntilMonthIndex).toBe(cooldownUntilMonthIndex);
+        sawCooldownWander = true;
+      }
+    }), { seed: 20261219, numRuns: 200 });
+    expect(sawPactOverHunt).toBe(true);
+    expect(sawHunt).toBe(true);
+    expect(sawCooldownWander).toBe(true);
+  });
+
+  it('is invariant to input creature, ruin, character and realm order for the monthly stage', () => {
+    fc.assert(fc.property(multiCreatureMonthlyArb, (scenario) => {
+      const creatures: M7SupernaturalCreatureView[] = scenario.species.map((species) => ({
+        creatureId: m7CreatureId(species.speciesId),
+        speciesId: species.speciesId,
+        provinceId: species.habitatProvinceIds[0]!,
+        status: 'active',
+        goals: [],
+        memory: [],
+        obligations: [],
+        cooldownUntilMonthIndex: null,
+      }));
+      const run = (input: {
+        creatures: readonly M7SupernaturalCreatureView[];
+        ruins: readonly M7SupernaturalRuinView[];
+        characters: readonly M7CreatureCharacterView[];
+        realms: readonly M7SupernaturalRealmView[];
+      }) => {
+        const nextInt = vi.fn((_streamName: string, maxExclusive: number) => scenario.roll % maxExclusive);
+        const result = resolveCreatureMonthly({
+          monthIndex: scenario.monthIndex,
+          creatures: input.creatures,
+          characters: input.characters,
+          ruins: input.ruins,
+          realms: input.realms,
+          habitats: HABITATS,
+          activePactIds: scenario.activePactIds,
+          hasPactCandidate: () => scenario.hasPact,
+          nextInt,
+          deriveStableId,
+          config: CONFIG,
+        });
+        return { result, draws: nextInt.mock.calls.length };
+      };
+      const baseline = run({
+        creatures,
+        ruins: scenario.ruins,
+        characters: scenario.characters,
+        realms: scenario.realms,
+      });
+      const reordered = run({
+        creatures: [...creatures].reverse(),
+        ruins: [...scenario.ruins].reverse(),
+        characters: [...scenario.characters].reverse(),
+        realms: [...scenario.realms].reverse(),
+      });
+      expect(reordered.result).toEqual(baseline.result);
+      expect(reordered.draws).toBe(baseline.draws);
+    }), { seed: 20261219, numRuns: 150 });
+  });
+
   it('keeps goals, memory and obligations within their bounds and sorted for arbitrary monthly states', () => {
     fc.assert(fc.property(monthlyScenarioArb, (scenario) => {
       const { result, nextInt } = runScenario(scenario);

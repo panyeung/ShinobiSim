@@ -8,14 +8,14 @@
   "finalMonthIndex": 24,
   "finalRevision": 53,
   "finalEventCount": 2119,
-  "finalHash": "sha256:021de4fc8ae860cd889154ca466c9d2cc5890b32eaa40602d0ada2c01a0ff440",
+  "finalHash": "sha256:31f05f1410cac1429286fd996f3de63f9a74e97d9d0a37ac2d86cc786a33f1fe",
   "records": [
     {
       "monthIndex": 1,
       "revision": 2,
-      "hash": "sha256:dbe56cdc7af287848e0c8045178ec8f958c68be691b63ed61c9f608558bfd6f0",
-      "eventCount": 254,
-      "eventsThisMonth": 152,
+      "hash": "sha256:0dafd2af77d70683fe7a07ef27d573618104a7a7e5d9f2fb1507b994993c5854",
+      "eventCount": 255,
+      "eventsThisMonth": 153,
       "commandStatuses": [
         "explore_ruin:applied",
         "advance:applied"
@@ -24,9 +24,9 @@
     {
       "monthIndex": 2,
       "revision": 5,
-      "hash": "sha256:4d6395a2bb7dc99b82a8339b9459068134693860beff53ab1d126d7267cebca2",
-      "eventCount": 408,
-      "eventsThisMonth": 150,
+      "hash": "sha256:4ede3801b9c387cad5824c52b3ed894bf89fa7ec53cc18c0376298974d4f060b",
+      "eventCount": 411,
+      "eventsThisMonth": 152,
       "commandStatuses": [
         "explore_ruin:applied",
         "offer_pact:applied",
@@ -37,9 +37,9 @@
     {
       "monthIndex": 3,
       "revision": 10,
-      "hash": "sha256:7ed264006c41ac547e8296f1ddd4fbec01068b98b6f792be352b96db0ff69d14",
-      "eventCount": 563,
-      "eventsThisMonth": 149,
+      "hash": "sha256:424ebbde00d3b1d568e0993c20653149863f10fd7a0ca6145a6ce9ca82f4f255",
+      "eventCount": 569,
+      "eventsThisMonth": 152,
       "commandStatuses": [
         "explore_ruin:applied",
         "break_pact:applied",
@@ -51,9 +51,9 @@
     {
       "monthIndex": 4,
       "revision": 11,
-      "hash": "sha256:cc2054fe4b2b4aade2d1912a880990778de662f7c501ef304649c431a98181f8",
-      "eventCount": 773,
-      "eventsThisMonth": 210,
+      "hash": "sha256:5198de656da801c3efdbe4b5182d25e37199055c1145c8a1893eda0c5a57be13",
+      "eventCount": 783,
+      "eventsThisMonth": 214,
       "commandStatuses": [
         "leave_realm:rejected:REALM_TRAPPED",
         "advance:applied"
@@ -62,9 +62,9 @@
     {
       "monthIndex": 5,
       "revision": 12,
-      "hash": "sha256:5456d2512e13d9989c6ef75af0c022d1d8b11c1271c9a557eb5b17f3fe731397",
-      "eventCount": 925,
-      "eventsThisMonth": 152,
+      "hash": "sha256:28af6c76750843b91feac9a0d16d8ae2dbef660d0daa5e9e568a7a8c474654c4",
+      "eventCount": 939,
+      "eventsThisMonth": 156,
       "commandStatuses": [
         "leave_realm:rejected:REALM_TRAPPED",
         "advance:applied"
@@ -73,9 +73,9 @@
     {
       "monthIndex": 6,
       "revision": 14,
-      "hash": "sha256:ef1aee5c7f94fa17a9b0f5bd379c9b6884fe4d4f4cd1d26f96aa16744ba96326",
-      "eventCount": 1092,
-      "eventsThisMonth": 166,
+      "hash": "sha256:ea9dc363514f250f1f461ec1042e8d355d8cfe4a90d84c8b4ed49bed5958d4b4",
+      "eventCount": 1109,
+      "eventsThisMonth": 169,
       "commandStatuses": [
         "leave_realm:applied",
         "advance:applied"
@@ -84,8 +84,8 @@
     {
       "monthIndex": 7,
       "revision": 17,
-      "hash": "sha256:8b3d4dcaa0d91eefda0b770b69a6cec09afcaab24beadf55e892adc5c6255f79",
-      "eventCount": 1250,
+      "hash": "sha256:6d7a81c1f68d022f95baaf4ec6fb01022392a849aec6153a29040a852122654a",
+      "eventCount": 1267,
       "eventsThisMonth": 155,
       "commandStatuses": [
         "explore_ruin:applied",
@@ -97,8 +97,8 @@
     {
       "monthIndex": 8,
       "revision": 20,
-      "hash": "sha256:c604fa0ea90cbc463e6cd8690783c85e387e63a8eb149f6d6b5eb79c78548b63",
-      "eventCount": 1445,
+      "hash": "sha256:2662402244c26e54e3197dc84e67fbbde3190b324556e4b2a4fe0ea4676f6451",
+      "eventCount": 1462,
       "eventsThisMonth": 192,
       "commandStatuses": [
         "explore_ruin:applied",
@@ -110,8 +110,8 @@
     {
       "monthIndex": 9,
       "revision": 23,
-      "hash": "sha256:f4f86ec7fa77898d67a6a3444de83387455f576eb56c7489c85210240bef19c2",
-      "eventCount": 1603,
+      "hash": "sha256:3484e372c217b96f4d3def038c280f687161d0e9cf0a0f8b6b7f4c4bdb04f9b1",
+      "eventCount": 1620,
       "eventsThisMonth": 155,
       "commandStatuses": [
         "explore_ruin:applied",
@@ -123,12 +123,12 @@
     {
       "monthIndex": 10,
       "revision": 25,
-      "hash": "sha256:c5ddb61027276b4e086f97874c1510f2b3f42fb7f0f05a6398f52eeb360b58a5",
-      "eventCount": 1785,
-      "eventsThisMonth": 180,
+      "hash": "sha256:5cbf263db79b7b7f71b80993ed7579a52ecad7819eb1e9994c106aa3e0b3e8d1",
+      "eventCount": 1802,
+      "eventsThisMonth": 181,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
-        "break_pact:applied",
+        "offer_pact:applied",
         "enter_realm:rejected:INSUFFICIENT_STOCK",
         "advance:applied"
       ]
@@ -136,9 +136,9 @@
     {
       "monthIndex": 11,
       "revision": 27,
-      "hash": "sha256:e78988eda1a9159bbf850b39c2a17daf09e137002f162d517d22953e6d565479",
-      "eventCount": 1943,
-      "eventsThisMonth": 156,
+      "hash": "sha256:b1fa21df7e7decc3f972a9faf167436ce487a30481dab13fd2bda0d9dc9a8cde",
+      "eventCount": 1963,
+      "eventsThisMonth": 159,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -149,7 +149,7 @@
     {
       "monthIndex": 12,
       "revision": 29,
-      "hash": "sha256:8d260e18872d88eb78eaa89580556305be815f318d8fa3f15300e5bd7817cb52",
+      "hash": "sha256:c10cebc48ffbdac169b13800b36bf5ec741dac4eb80d7789333899f5a4b81607",
       "eventCount": 2119,
       "eventsThisMonth": 188,
       "commandStatuses": [
@@ -162,12 +162,12 @@
     {
       "monthIndex": 13,
       "revision": 31,
-      "hash": "sha256:f1888f000a4f9dce0a81c18e852330001c94f8f58e0f2739071903eefe52690c",
+      "hash": "sha256:f2fe86b421841b127562e1f6a87d85724af6d0df62c6d28e839a4c1e6501262c",
       "eventCount": 2119,
-      "eventsThisMonth": 159,
+      "eventsThisMonth": 160,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
-        "break_pact:applied",
+        "offer_pact:applied",
         "enter_realm:rejected:INSUFFICIENT_STOCK",
         "advance:applied"
       ]
@@ -175,9 +175,9 @@
     {
       "monthIndex": 14,
       "revision": 33,
-      "hash": "sha256:25c09072a13e21cfe6caf30bb26ea2d9a30482d73d2f39451a0c98e8717e477d",
+      "hash": "sha256:8547d672dd2714c3718c75159395055d0105724d8be3bacc7fbfc367084814db",
       "eventCount": 2119,
-      "eventsThisMonth": 178,
+      "eventsThisMonth": 181,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -188,7 +188,7 @@
     {
       "monthIndex": 15,
       "revision": 35,
-      "hash": "sha256:45384fc1b89a23e2a5ce53c4b5a9db8fd791061d76b5e09d9fd7704abd64fff9",
+      "hash": "sha256:8ec4763774695bb58fa42b66ba5723db44e2eb1b32a718c5fee4215cfcfbddf7",
       "eventCount": 2119,
       "eventsThisMonth": 155,
       "commandStatuses": [
@@ -201,7 +201,7 @@
     {
       "monthIndex": 16,
       "revision": 37,
-      "hash": "sha256:ff2c3f0cd0416aadaca6f79945cd18b7bc1214997aa4186c99dd752cbd60a7d3",
+      "hash": "sha256:b85afe5a96e57501e7a7b8bd5b849c4311bdc478cf2d575e7be46f90b110ccdd",
       "eventCount": 2119,
       "eventsThisMonth": 179,
       "commandStatuses": [
@@ -214,7 +214,7 @@
     {
       "monthIndex": 17,
       "revision": 39,
-      "hash": "sha256:6d54ae445a03a6ddbc2200db6d98d79f61f5cf180e807d6a0fe0f98125962faf",
+      "hash": "sha256:f86d240cb8c051cc281c1c3d0822da9bde62c6bc2c1c8b50e8f82e5531c8a27c",
       "eventCount": 2119,
       "eventsThisMonth": 159,
       "commandStatuses": [
@@ -227,12 +227,12 @@
     {
       "monthIndex": 18,
       "revision": 41,
-      "hash": "sha256:3f1a8a9710108181ce625b76b8bd278f80e75d6bd6530a0df36547f43a235871",
+      "hash": "sha256:26dee756811659a9a011741cf19d477ab628678eb6778e2dbdd7289635fb1aea",
       "eventCount": 2119,
-      "eventsThisMonth": 187,
+      "eventsThisMonth": 191,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
-        "break_pact:applied",
+        "offer_pact:applied",
         "enter_realm:rejected:INSUFFICIENT_STOCK",
         "advance:applied"
       ]
@@ -240,9 +240,9 @@
     {
       "monthIndex": 19,
       "revision": 43,
-      "hash": "sha256:3f91403ca89ba87e66855c10388d21c43e147e59629cb9179309da5d6ebba4f4",
+      "hash": "sha256:09243e9022b3e204e82c2ec319715ad9fcafdde7e8fde1dac75908ca56b64391",
       "eventCount": 2119,
-      "eventsThisMonth": 153,
+      "eventsThisMonth": 158,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -253,9 +253,9 @@
     {
       "monthIndex": 20,
       "revision": 45,
-      "hash": "sha256:3f174b13dda456c52994af329c04954a8865537e8bc8435a7a6992cdb40db37e",
+      "hash": "sha256:be85a1f72d21563867dd613e05be15575c195b0689707c240a78fa6c8a63ca26",
       "eventCount": 2119,
-      "eventsThisMonth": 178,
+      "eventsThisMonth": 181,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -266,9 +266,9 @@
     {
       "monthIndex": 21,
       "revision": 47,
-      "hash": "sha256:0d9e81b1a4352453944f4706e269e3026bbd55075ba4f6cd3be02c5dfd0c9fcc",
+      "hash": "sha256:86e52d6fe0ea1821766ffba5305850583c80f7b274837720b2047d52a6f08005",
       "eventCount": 2119,
-      "eventsThisMonth": 156,
+      "eventsThisMonth": 155,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -279,22 +279,9 @@
     {
       "monthIndex": 22,
       "revision": 49,
-      "hash": "sha256:0ed6c6959e53939a320c571d0e3b85a278a3ffcc97654fac88b92fc44b5d25db",
+      "hash": "sha256:b4cb30bafe7ce228e1880f4aa05646ac079c17f6e9e0ff1cdd65a9136e5c736e",
       "eventCount": 2119,
-      "eventsThisMonth": 179,
-      "commandStatuses": [
-        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
-        "offer_pact:applied",
-        "enter_realm:rejected:INSUFFICIENT_STOCK",
-        "advance:applied"
-      ]
-    },
-    {
-      "monthIndex": 23,
-      "revision": 51,
-      "hash": "sha256:b8a467bfe354eb83f217ecc3a88561f74118900c0ca114ce2e2c9240df7ccf03",
-      "eventCount": 2119,
-      "eventsThisMonth": 161,
+      "eventsThisMonth": 177,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
@@ -303,11 +290,24 @@
       ]
     },
     {
+      "monthIndex": 23,
+      "revision": 51,
+      "hash": "sha256:9e4b7b15d335f9a2261af6422dae366a515de97d29a3cbbcfc5517c210715a75",
+      "eventCount": 2119,
+      "eventsThisMonth": 162,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "offer_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
       "monthIndex": 24,
       "revision": 53,
-      "hash": "sha256:021de4fc8ae860cd889154ca466c9d2cc5890b32eaa40602d0ada2c01a0ff440",
+      "hash": "sha256:31f05f1410cac1429286fd996f3de63f9a74e97d9d0a37ac2d86cc786a33f1fe",
       "eventCount": 2119,
-      "eventsThisMonth": 188,
+      "eventsThisMonth": 194,
       "commandStatuses": [
         "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
         "break_pact:applied",
