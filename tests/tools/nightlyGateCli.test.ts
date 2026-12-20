@@ -6,6 +6,7 @@ import process from 'node:process';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  NIGHTLY_BOOTSTRAP_NOTICE,
   NIGHTLY_REQUIRED_TASKS,
   NIGHTLY_RESULT_FILE,
   buildNightlyResult,
@@ -180,6 +181,21 @@ case "$1 $2" in
       *comments,body*) printf '%s\\n' "$FAKE_GH_REVIEW"; exit 0 ;;
     esac
     ;;
+  "repo view")
+    if [ -n "$FAKE_GH_REPO_VIEW" ]; then
+      printf '%s\\n' "$FAKE_GH_REPO_VIEW"
+      exit 0
+    fi
+    printf '%s\\n' 'gh auth error: not logged in' >&2
+    exit 1
+    ;;
+  "api "*)
+    if [ -n "$FAKE_GH_DEFAULT_BRANCH_SHA" ]; then
+      printf '{"object":{"sha":"%s","type":"commit"}}\\n' "$FAKE_GH_DEFAULT_BRANCH_SHA"
+      exit 0
+    fi
+    exit 1
+    ;;
   "pr checks")
     printf '%s\\n' '[{"name":"build","state":"SUCCESS"}]'
     exit 0
@@ -191,6 +207,10 @@ case "$1 $2" in
   "run list")
     case "$*" in
       *--workflow=nightly.yml*)
+        if [ -n "$FAKE_GH_NIGHTLY_LIST_FAIL" ]; then
+          printf '%s\\n' "$FAKE_GH_NIGHTLY_LIST_STDERR" >&2
+          exit "\${FAKE_GH_NIGHTLY_LIST_EXIT:-1}"
+        fi
         if [ -f "$FAKE_GH_DISPATCH_STATE" ]; then
           printf '%s\\n' "$FAKE_GH_NIGHTLY_RUNS_AFTER"
         else
@@ -211,6 +231,7 @@ case "$1 $2" in
       elif [ "$1" = "--dir" ]; then dir="$2"; shift 2
       else shift; fi
     done
+    printf '%s\\n' "$name" >> "\${FAKE_GH_DOWNLOAD_LOG:-/dev/null}"
     if [ "$name" = "nightly-result" ]; then
       cp "$FAKE_GH_NIGHTLY_RESULT" "$dir/nightly-result.json"
     else
@@ -232,8 +253,9 @@ const PRE_V2_TOOLS: Readonly<Record<string, string>> = {
   'tools/merge-gate.mts': "console.log('OLD_GATE');\n",
 };
 
-function m55Manifest(): Record<string, unknown> {
-  const ids = ['docs:check', 'typecheck', 'lint', 'test', 'build', 'smoke:headless', 'smoke:m4'];
+function m55Manifest(headSha = PR_HEAD, omittedIds: readonly string[] = []): Record<string, unknown> {
+  const ids = ['docs:check', 'typecheck', 'lint', 'test', 'build', 'smoke:headless', 'smoke:m4']
+    .filter((id) => !omittedIds.includes(id));
   const checks: ManifestCheck[] = ids.map((id, index) => ({
     id,
     command: `npm run ${id}`,
@@ -243,7 +265,7 @@ function m55Manifest(): Record<string, unknown> {
   }));
   return {
     milestone: 'm5.5',
-    head: PR_HEAD,
+    head: headSha,
     dirty: false,
     generatedAt: '2026-12-18T00:00:00.000Z',
     finishedAt: '2026-12-18T00:01:00.000Z',
@@ -268,23 +290,53 @@ interface MergeGateFixture {
   nightlyResult: Record<string, unknown> | ((mainSha: string) => Record<string, unknown>);
   timeoutMs?: number;
   pollMs?: number;
+  mainFiles?: Readonly<Record<string, string>>;
+  prHeadFiles?: Readonly<Record<string, string>>;
+  prHeadSha?: string;
+  prDiff?: string;
+  nightlyListFail?: { stderr: string; exitCode?: number } | null;
+  repoView?: string;
+  defaultBranchSha?: string | null;
+  omitRequiredChecks?: readonly string[];
+  pause?: boolean;
+  mainToolsEnv?: boolean;
 }
 
 function resolveFixtureValue<T>(value: T | ((mainSha: string) => T), mainSha: string): T {
   return typeof value === 'function' ? (value as (sha: string) => T)(mainSha) : value;
 }
 
-function runMergeGate(fixture: MergeGateFixture): { result: ReturnType<typeof spawnSync>; dispatchLog: string; mainSha: string } {
+function runMergeGate(fixture: MergeGateFixture): {
+  result: ReturnType<typeof spawnSync>;
+  dispatchLog: string;
+  downloadLog: string;
+  mainSha: string;
+  headSha: string;
+} {
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'nightly-merge-gate-'));
   tempDirs.push(cwd);
   run('git', ['init', '-q'], cwd);
   run('git', ['config', 'user.email', 'test@example.com'], cwd);
   run('git', ['config', 'user.name', 'Test'], cwd);
-  for (const [relative, content] of Object.entries(PRE_V2_TOOLS)) writeFixtureFile(cwd, relative, content);
-  run('git', ['add', 'tools'], cwd);
+  for (const [relative, content] of Object.entries({ ...PRE_V2_TOOLS, ...(fixture.mainFiles ?? {}) })) {
+    writeFixtureFile(cwd, relative, content);
+  }
+  run('git', ['add', '-A'], cwd);
   run('git', ['commit', '-qm', 'fixture main tools'], cwd);
   run('git', ['update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd);
   const mainSha = run('git', ['rev-parse', 'HEAD'], cwd);
+
+  let headSha = PR_HEAD;
+  if (fixture.prHeadFiles !== undefined || fixture.prHeadSha !== undefined) {
+    for (const [relative, content] of Object.entries(fixture.prHeadFiles ?? {})) {
+      writeFixtureFile(cwd, relative, content);
+    }
+    if (fixture.prHeadFiles !== undefined && Object.keys(fixture.prHeadFiles).length > 0) {
+      run('git', ['add', '-A'], cwd);
+      run('git', ['commit', '--allow-empty', '-qm', 'fixture pr head'], cwd);
+    }
+    headSha = fixture.prHeadSha ?? run('git', ['rev-parse', 'HEAD'], cwd);
+  }
 
   const binDir = path.join(cwd, 'bin');
   mkdirSync(binDir, { recursive: true });
@@ -297,8 +349,13 @@ function runMergeGate(fixture: MergeGateFixture): { result: ReturnType<typeof sp
   const nightlyResultPath = path.join(cwd, 'nightly-result.json');
   const dispatchLogPath = path.join(cwd, 'dispatch.log');
   const dispatchStatePath = path.join(cwd, 'dispatched');
-  writeFileSync(manifestPath, `${JSON.stringify(m55Manifest(), null, 2)}\n`);
-  writeFileSync(diffPath, '');
+  const downloadLogPath = path.join(cwd, 'download.log');
+  if (fixture.pause === true) {
+    mkdirSync(path.join(cwd, '.hermes'), { recursive: true });
+    writeFileSync(path.join(cwd, '.hermes', 'PAUSE'), '');
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(m55Manifest(headSha, fixture.omitRequiredChecks ?? []), null, 2)}\n`);
+  writeFileSync(diffPath, fixture.prDiff ?? '');
   const nightlyResult = resolveFixtureValue(fixture.nightlyResult, mainSha);
   const nightlyRunsBefore = resolveFixtureValue(fixture.nightlyRunsBefore, mainSha);
   const nightlyRunsAfter = fixture.nightlyRunsAfter === undefined
@@ -306,10 +363,18 @@ function runMergeGate(fixture: MergeGateFixture): { result: ReturnType<typeof sp
     : resolveFixtureValue(fixture.nightlyRunsAfter, mainSha);
   writeFileSync(nightlyResultPath, `${JSON.stringify(nightlyResult, null, 2)}\n`);
 
+  const repoView = fixture.repoView
+    ?? JSON.stringify({ nameWithOwner: 'panyeung/ShinobiSim', defaultBranchRef: { name: 'main' } });
+  const defaultBranchSha = fixture.defaultBranchSha === null
+    ? undefined
+    : (fixture.defaultBranchSha ?? mainSha);
+
   const env: Record<string, string | undefined> = {
     ...process.env,
+    ...(fixture.pause === true ? { HOME: cwd } : {}),
+    ...(fixture.mainToolsEnv === true ? { GATE_MERGE_MAIN_TOOLS: '1' } : {}),
     PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
-    FAKE_GH_HEAD: PR_HEAD,
+    FAKE_GH_HEAD: headSha,
     FAKE_GH_HEAD_REF_NAME: 'wt/test-branch',
     FAKE_GH_REVIEW: JSON.stringify({
       body: '',
@@ -322,12 +387,21 @@ function runMergeGate(fixture: MergeGateFixture): { result: ReturnType<typeof sp
     FAKE_GH_NIGHTLY_RUNS_AFTER: JSON.stringify(nightlyRunsAfter),
     FAKE_GH_DISPATCH_LOG: dispatchLogPath,
     FAKE_GH_DISPATCH_STATE: dispatchStatePath,
+    FAKE_GH_DOWNLOAD_LOG: downloadLogPath,
+    FAKE_GH_REPO_VIEW: repoView,
+    FAKE_GH_DEFAULT_BRANCH_SHA: defaultBranchSha,
+    FAKE_GH_NIGHTLY_LIST_FAIL: fixture.nightlyListFail ? '1' : undefined,
+    FAKE_GH_NIGHTLY_LIST_STDERR: fixture.nightlyListFail?.stderr,
+    FAKE_GH_NIGHTLY_LIST_EXIT: fixture.nightlyListFail?.exitCode === undefined
+      ? undefined
+      : String(fixture.nightlyListFail.exitCode),
     NIGHTLY_GATE_TIMEOUT_MS: fixture.timeoutMs === undefined ? undefined : String(fixture.timeoutMs),
     NIGHTLY_GATE_POLL_MS: fixture.pollMs === undefined ? undefined : String(fixture.pollMs),
   };
   const result = spawnSync(process.execPath, [tsx, mergeGateCli, 'm5.5', '7'], { cwd, encoding: 'utf8', env });
   const dispatchLog = existsSync(dispatchLogPath) ? readFileSync(dispatchLogPath, 'utf8') : '';
-  return { result, dispatchLog, mainSha };
+  const downloadLog = existsSync(downloadLogPath) ? readFileSync(downloadLogPath, 'utf8') : '';
+  return { result, dispatchLog, downloadLog, mainSha, headSha };
 }
 
 describe('merge-gate nightly freshness dimension', () => {
@@ -406,5 +480,189 @@ describe('merge-gate nightly freshness dimension', () => {
     expect(result.stdout).toContain('GATE GREEN');
     expect(dispatchLog).toContain('workflow run nightly.yml');
     expect(dispatchLog).toContain('--ref wt/test-branch');
+  });
+});
+
+const REAL_NIGHTLY_404 = 'HTTP 404: workflow nightly.yml not found on the default branch (https://api.github.com/repos/panyeung/ShinobiSim/actions/workflows/nightly.yml)';
+const NIGHTLY_FILE = '.github/workflows/nightly.yml';
+const NIGHTLY_FILE_CONTENT = 'name: nightly\non: workflow_dispatch\n';
+const NIGHTLY_ADDED_DIFF = `diff --git a/.github/workflows/nightly.yml b/.github/workflows/nightly.yml
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/.github/workflows/nightly.yml
+@@ -0,0 +1,2 @@
++name: nightly
++on: workflow_dispatch
+`;
+const NIGHTLY_RENAMED_DIFF = `diff --git a/.github/workflows/nightly-old.yml b/.github/workflows/nightly.yml
+similarity index 100%
+rename from .github/workflows/nightly-old.yml
+rename to .github/workflows/nightly.yml
+`;
+const NIGHTLY_DELETED_DIFF = `diff --git a/.github/workflows/nightly.yml b/.github/workflows/nightly.yml
+deleted file mode 100644
+index 1111111..0000000
+--- a/.github/workflows/nightly.yml
++++ /dev/null
+@@ -1,2 +0,0 @@
+-name: nightly
+-on: workflow_dispatch
+`;
+
+function firstIntroductionFixture(
+  overrides: Partial<MergeGateFixture> = {},
+): MergeGateFixture {
+  return {
+    nightlyRunsBefore: [],
+    nightlyResult: makeNightlyResult(),
+    prHeadFiles: { [NIGHTLY_FILE]: NIGHTLY_FILE_CONTENT },
+    prDiff: NIGHTLY_ADDED_DIFF,
+    nightlyListFail: { stderr: REAL_NIGHTLY_404 },
+    ...overrides,
+  };
+}
+
+describe('merge-gate nightly bootstrap first-introduction N/A', () => {
+  it('[M7-NIGHTLY-BOOTSTRAP] prints the NOT_APPLICABLE notice and audit line and exits 0 when every condition holds', () => {
+    const { result, dispatchLog, downloadLog, mainSha, headSha } = runMergeGate(firstIntroductionFixture());
+
+    expect(result.status).toBe(0);
+    const lines = String(result.stdout).split('\n');
+    expect(lines).toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(lines).toContain(
+      `bootstrap: nightly audit: repo=panyeung/ShinobiSim default_branch=main main_sha=${mainSha} pr_head_sha=${headSha}`,
+    );
+    expect(result.stdout).toContain('GATE GREEN');
+    expect(result.stdout).not.toContain('nightly source:');
+    expect(result.stdout).not.toContain('GATE NOT GREEN');
+    expect(dispatchLog).toBe('');
+    expect(downloadLog).not.toContain('nightly-result');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] keeps the notice on a RED gate and never turns a PAUSE or missing required check green', () => {
+    const paused = runMergeGate(firstIntroductionFixture({ pause: true }));
+    expect(paused.result.status).toBe(1);
+    expect(paused.result.stdout).toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(paused.result.stdout).toContain('bootstrap: nightly audit: repo=panyeung/ShinobiSim default_branch=main');
+    expect(paused.result.stdout).toContain('PAUSE');
+    expect(paused.result.stdout).toContain('GATE NOT GREEN');
+    expect(paused.result.stdout).not.toContain('GATE GREEN');
+    expect(paused.dispatchLog).toBe('');
+
+    const missingCheck = runMergeGate(firstIntroductionFixture({ omitRequiredChecks: ['test'] }));
+    expect(missingCheck.result.status).toBe(1);
+    expect(missingCheck.result.stdout).toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(missingCheck.result.stdout).toContain('缺少必跑项');
+    expect(missingCheck.result.stdout).toContain('test');
+    expect(missingCheck.result.stdout).toContain('GATE NOT GREEN');
+    expect(missingCheck.result.stdout).not.toContain('GATE GREEN');
+    expect(missingCheck.dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when origin/main is stale relative to the default branch head', () => {
+    const { result, dispatchLog } = runMergeGate(firstIntroductionFixture({
+      defaultBranchSha: 'ffffffffffffffffffffffffffffffffffffffff',
+    }));
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('GATE NOT GREEN');
+    expect(result.stdout).toContain('origin/main');
+    expect(result.stdout).toContain('请更新 origin/main ref 后重跑');
+    expect(result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(result.stdout).not.toContain('GATE GREEN');
+    expect(dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED for any non-exact gh failure even on a complete first-introduction PR', () => {
+    const failures: Array<{ name: string; stderr: string; exitCode?: number }> = [
+      { name: 'generic 404', stderr: 'HTTP 404: Not Found' },
+      { name: '401', stderr: 'HTTP 401: Bad credentials' },
+      { name: '403', stderr: 'HTTP 403: API rate limit exceeded' },
+      { name: '429', stderr: 'HTTP 429: Too Many Requests' },
+      { name: '500', stderr: 'HTTP 500: Internal Server Error' },
+      { name: 'wrong repo', stderr: REAL_NIGHTLY_404.replace('panyeung/ShinobiSim', 'other/Repo') },
+      { name: 'wrong workflow', stderr: REAL_NIGHTLY_404.replaceAll('nightly.yml', 'ci.yml') },
+      { name: 'near phrase', stderr: REAL_NIGHTLY_404.replace('on the default branch', 'on default branch') },
+      { name: 'empty stderr', stderr: '' },
+      { name: 'exit status 2', stderr: REAL_NIGHTLY_404, exitCode: 2 },
+      { name: 'exit status 0', stderr: REAL_NIGHTLY_404, exitCode: 0 },
+    ];
+    for (const failure of failures) {
+      const { result, dispatchLog, downloadLog } = runMergeGate(firstIntroductionFixture({
+        nightlyListFail: { stderr: failure.stderr, exitCode: failure.exitCode },
+      }));
+      expect(result.status, failure.name).toBe(1);
+      expect(result.stdout, failure.name).toContain('GATE NOT GREEN');
+      expect(result.stdout, failure.name).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+      expect(result.stdout, failure.name).not.toContain('GATE GREEN');
+      expect(dispatchLog, failure.name).toBe('');
+      expect(downloadLog, failure.name).not.toContain('nightly-result');
+    }
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when the workflow already exists on origin/main', () => {
+    const { result, dispatchLog } = runMergeGate(firstIntroductionFixture({
+      mainFiles: { [NIGHTLY_FILE]: NIGHTLY_FILE_CONTENT },
+    }));
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('GATE NOT GREEN');
+    expect(result.stdout).toContain('已存在');
+    expect(result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(result.stdout).not.toContain('GATE GREEN');
+    expect(dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when the PR diff renames or deletes the workflow instead of adding it', () => {
+    const renamed = runMergeGate(firstIntroductionFixture({ prDiff: NIGHTLY_RENAMED_DIFF }));
+    expect(renamed.result.status).toBe(1);
+    expect(renamed.result.stdout).toContain('GATE NOT GREEN');
+    expect(renamed.result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(renamed.dispatchLog).toBe('');
+
+    const deleted = runMergeGate(firstIntroductionFixture({ prDiff: NIGHTLY_DELETED_DIFF }));
+    expect(deleted.result.status).toBe(1);
+    expect(deleted.result.stdout).toContain('GATE NOT GREEN');
+    expect(deleted.result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(deleted.dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when the PR head object is missing locally or the path is not a blob', () => {
+    const missingObject = runMergeGate(firstIntroductionFixture({
+      prHeadSha: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+    }));
+    expect(missingObject.result.status).toBe(1);
+    expect(missingObject.result.stdout).toContain('GATE NOT GREEN');
+    expect(missingObject.result.stdout).toContain('PR head');
+    expect(missingObject.result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(missingObject.dispatchLog).toBe('');
+
+    const notABlob = runMergeGate(firstIntroductionFixture({
+      prHeadFiles: { 'tools/other.ts': 'export const OTHER = true;\n' },
+    }));
+    expect(notABlob.result.status).toBe(1);
+    expect(notABlob.result.stdout).toContain('GATE NOT GREEN');
+    expect(notABlob.result.stdout).toContain('blob');
+    expect(notABlob.result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(notABlob.dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when the pre-v2 tools bootstrap is not active (GATE_MERGE_MAIN_TOOLS=1 path)', () => {
+    const { result, dispatchLog } = runMergeGate(firstIntroductionFixture({ mainToolsEnv: true }));
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('GATE NOT GREEN');
+    expect(result.stdout).toContain('gh run list --workflow=nightly.yml');
+    expect(result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(result.stdout).not.toContain('GATE GREEN');
+    expect(dispatchLog).toBe('');
+  });
+
+  it('[M7-NIGHTLY-BOOTSTRAP] is RED when the repository/default-branch query fails', () => {
+    const { result, dispatchLog } = runMergeGate(firstIntroductionFixture({ repoView: '' }));
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('GATE NOT GREEN');
+    expect(result.stdout).toContain('默认分支查询失败');
+    expect(result.stdout).not.toContain(NIGHTLY_BOOTSTRAP_NOTICE);
+    expect(result.stdout).not.toContain('GATE GREEN');
+    expect(dispatchLog).toBe('');
   });
 });

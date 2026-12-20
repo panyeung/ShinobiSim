@@ -5,6 +5,8 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 export const NIGHTLY_WORKFLOW_FILE = 'nightly.yml';
+export const NIGHTLY_WORKFLOW_PATH = `.github/workflows/${NIGHTLY_WORKFLOW_FILE}`;
+export const NIGHTLY_BOOTSTRAP_NOTICE = 'bootstrap: nightly workflow not on default branch; first-introduction PR only; nightly dimension NOT_APPLICABLE (not PASS)';
 export const NIGHTLY_ARTIFACT_NAME = 'nightly-result';
 export const NIGHTLY_RESULT_FILE = 'nightly-result.json';
 export const NIGHTLY_REQUIRED_TASKS: readonly string[] = Object.freeze([
@@ -64,7 +66,21 @@ export interface NightlyRunSummary {
   conclusion: string | null;
 }
 
-export type NightlyGhResult<T> = { ok: true; value: T } | { ok: false; reason: string };
+export interface NightlyCommandResult {
+  exitStatus: number | null;
+  stderr: string;
+  spawnError: string | undefined;
+}
+
+export type NightlyGhResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: string; command?: NightlyCommandResult };
+
+export interface DefaultBranchInfo {
+  nameWithOwner: string;
+  defaultBranch: string;
+  headSha: string;
+}
 
 export interface NightlyGateDeps {
   prHead: string | null;
@@ -78,14 +94,66 @@ export interface NightlyGateDeps {
   listRuns: () => NightlyGhResult<unknown>;
   downloadResult: (runId: number) => NightlyGhResult<unknown>;
   dispatch: (refName: string) => NightlyGhResult<void>;
+  bootstrap: boolean;
+  resolveDefaultBranch: () => NightlyGhResult<DefaultBranchInfo>;
+  probeMainTree: (commit: string, filePath: string) => NightlyGhResult<{ present: boolean }>;
+  probeHeadBlob: (commit: string, filePath: string) => NightlyGhResult<'blob' | 'other'>;
+  prAddedPaths: readonly string[] | null;
 }
 
+export type NightlyGateStatus = 'pass' | 'fail' | 'not-applicable';
+
 export interface NightlyGateOutcome {
+  status: NightlyGateStatus;
   ok: boolean;
   reasons: string[];
   source?: string;
   dispatched: boolean;
   runId?: number;
+  notice?: string;
+  repo?: string;
+  defaultBranch?: string;
+  mainSha?: string;
+  prHeadSha?: string;
+}
+
+export interface NightlyBootstrapAudit {
+  repo?: string;
+  defaultBranch?: string;
+  mainSha?: string;
+  prHeadSha?: string;
+}
+
+export function formatNightlyBootstrapAudit(outcome: NightlyBootstrapAudit): string {
+  return `bootstrap: nightly audit: repo=${outcome.repo ?? ''} default_branch=${outcome.defaultBranch ?? ''} main_sha=${outcome.mainSha ?? ''} pr_head_sha=${outcome.prHeadSha ?? ''}`;
+}
+
+const REPO_NAME_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/u;
+const WORKFLOW_FILE_PATTERN = /^[A-Za-z0-9._-]+$/u;
+
+export function isExactDefaultBranchWorkflowMissing(
+  command: NightlyCommandResult | undefined,
+  workflowFile: string,
+  nameWithOwner: string,
+): boolean {
+  if (!isRecord(command)) return false;
+  if (typeof workflowFile !== 'string' || !WORKFLOW_FILE_PATTERN.test(workflowFile)) return false;
+  if (typeof nameWithOwner !== 'string' || !REPO_NAME_PATTERN.test(nameWithOwner)) return false;
+  if (command.spawnError !== undefined) return false;
+  if (command.exitStatus !== 1) return false;
+  if (typeof command.stderr !== 'string') return false;
+  const phrase = `HTTP 404: workflow ${workflowFile} not found on the default branch`;
+  const url = `https://api.github.com/repos/${nameWithOwner}/actions/workflows/${workflowFile}`;
+  return command.stderr.includes(phrase) && command.stderr.includes(url);
+}
+
+export function nightlyBlockingReasons(outcome: unknown): string[] {
+  if (!isRecord(outcome)) return ['nightly: 状态非法，fail-closed'];
+  if (outcome.status === 'pass' || outcome.status === 'not-applicable') return [];
+  const reasons = Array.isArray(outcome.reasons)
+    ? outcome.reasons.filter((reason): reason is string => typeof reason === 'string' && reason.length > 0)
+    : [];
+  return reasons.length > 0 ? reasons : ['nightly: 状态非法，fail-closed'];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -295,12 +363,109 @@ function rerunHint(headRefName: string | null): string {
     : '请重跑 nightly workflow';
 }
 
+type BootstrapEvaluation =
+  | { applicable: true; repo: string; defaultBranch: string; mainSha: string }
+  | { applicable: false; extraReasons: string[] };
+
+function evaluateNightlyBootstrap(
+  deps: NightlyGateDeps,
+  prHead: string,
+  mainHead: string | null,
+  first: { ok: false; reason: string; command?: NightlyCommandResult },
+): BootstrapEvaluation {
+  if (deps.bootstrap !== true) return { applicable: false, extraReasons: [] };
+  const branch: unknown = deps.resolveDefaultBranch();
+  if (!isRecord(branch) || branch.ok !== true) {
+    const reason = isRecord(branch) && typeof branch.reason === 'string' ? branch.reason : '未知错误';
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: 默认分支查询失败 (${reason})`],
+    };
+  }
+  const info: unknown = branch.value;
+  const nameWithOwner = isRecord(info) && typeof info.nameWithOwner === 'string' ? info.nameWithOwner : '';
+  const defaultBranch = isRecord(info) && typeof info.defaultBranch === 'string' ? info.defaultBranch : '';
+  const headSha = isRecord(info) && typeof info.headSha === 'string' ? info.headSha : '';
+  if (!REPO_NAME_PATTERN.test(nameWithOwner) || defaultBranch.length === 0 || !/^[0-9a-f]{7,64}$/u.test(headSha)) {
+    return {
+      applicable: false,
+      extraReasons: ['nightly bootstrap 例外不适用: 默认分支查询字段缺失或畸形'],
+    };
+  }
+  if (defaultBranch !== 'main') {
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: default branch 是 ${defaultBranch} 而非 main`],
+    };
+  }
+  if (mainHead === null || headSha !== mainHead) {
+    return {
+      applicable: false,
+      extraReasons: [
+        `nightly bootstrap 例外不适用: origin/main (${mainHead ?? '缺失'}) 与默认分支 head (${headSha}) 不一致；请更新 origin/main ref 后重跑`,
+      ],
+    };
+  }
+  const added = deps.prAddedPaths;
+  if (!Array.isArray(added) || !added.includes(NIGHTLY_WORKFLOW_PATH)) {
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: 已解析 PR diff 未把 ${NIGHTLY_WORKFLOW_PATH} 判为新增`],
+    };
+  }
+  const mainTree: unknown = deps.probeMainTree(headSha, NIGHTLY_WORKFLOW_PATH);
+  if (!isRecord(mainTree) || mainTree.ok !== true) {
+    const reason = isRecord(mainTree) && typeof mainTree.reason === 'string' ? mainTree.reason : '未知错误';
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: 默认分支文件树探测失败 (${reason})`],
+    };
+  }
+  if (!isRecord(mainTree.value) || mainTree.value.present !== false) {
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: 默认分支已存在 ${NIGHTLY_WORKFLOW_PATH} 或探测结果未知`],
+    };
+  }
+  const headBlob: unknown = deps.probeHeadBlob(prHead, NIGHTLY_WORKFLOW_PATH);
+  if (!isRecord(headBlob) || headBlob.ok !== true) {
+    const reason = isRecord(headBlob) && typeof headBlob.reason === 'string' ? headBlob.reason : '未知错误';
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: PR head 对象缺失或探测失败 (${reason})`],
+    };
+  }
+  if (headBlob.value !== 'blob') {
+    return {
+      applicable: false,
+      extraReasons: [`nightly bootstrap 例外不适用: PR head 的 ${NIGHTLY_WORKFLOW_PATH} 不是普通 blob (${String(headBlob.value)})`],
+    };
+  }
+  if (!isExactDefaultBranchWorkflowMissing(first.command, NIGHTLY_WORKFLOW_FILE, nameWithOwner)) {
+    return {
+      applicable: false,
+      extraReasons: ['nightly bootstrap 例外不适用: 失败命令不是该仓库默认分支缺少 workflow 的精确 404'],
+    };
+  }
+  return { applicable: true, repo: nameWithOwner, defaultBranch, mainSha: headSha };
+}
+
+function failOutcome(reasons: string[], dispatched: boolean, runId?: number): NightlyGateOutcome {
+  return runId === undefined
+    ? { status: 'fail', ok: false, reasons, dispatched }
+    : { status: 'fail', ok: false, reasons, dispatched, runId };
+}
+
+function passOutcome(source: string, dispatched: boolean, runId: number): NightlyGateOutcome {
+  return { status: 'pass', ok: true, reasons: [], source, dispatched, runId };
+}
+
 export function ensureNightlyFreshness(deps: NightlyGateDeps): NightlyGateOutcome {
   const prHead = typeof deps.prHead === 'string' && deps.prHead.length > 0 ? deps.prHead : null;
   const headRefName = typeof deps.headRefName === 'string' && deps.headRefName.length > 0 ? deps.headRefName : null;
   const mainHead = typeof deps.mainHead === 'string' && deps.mainHead.length > 0 ? deps.mainHead : null;
   if (prHead === null) {
-    return { ok: false, reasons: ['nightly: PR head 缺失，无法校验 nightly 结果'], dispatched: false };
+    return failOutcome(['nightly: PR head 缺失，无法校验 nightly 结果'], false);
   }
   const acceptedHeads = mainHead === null ? [prHead] : [prHead, mainHead];
   const evaluate = (result: unknown): NightlyFreshnessVerdict => evaluateNightlyFreshness({
@@ -314,11 +479,25 @@ export function ensureNightlyFreshness(deps: NightlyGateDeps): NightlyGateOutcom
 
   const first = deps.listRuns();
   if (!first.ok) {
-    return { ok: false, reasons: [`nightly: ${first.reason}`], dispatched: false };
+    const bootstrap = evaluateNightlyBootstrap(deps, prHead, mainHead, first);
+    if (bootstrap.applicable) {
+      return {
+        status: 'not-applicable',
+        ok: false,
+        reasons: [],
+        dispatched: false,
+        notice: NIGHTLY_BOOTSTRAP_NOTICE,
+        repo: bootstrap.repo,
+        defaultBranch: bootstrap.defaultBranch,
+        mainSha: bootstrap.mainSha,
+        prHeadSha: prHead,
+      };
+    }
+    return failOutcome([`nightly: ${first.reason}`, ...bootstrap.extraReasons], false);
   }
   const runs = parseNightlyRuns(first.value);
   if (runs === null) {
-    return { ok: false, reasons: ['nightly: gh run list 返回值不是运行记录数组'], dispatched: false };
+    return failOutcome(['nightly: gh run list 返回值不是运行记录数组'], false);
   }
 
   const completed = runs.filter((run) => run.status === 'completed');
@@ -334,124 +513,79 @@ export function ensureNightlyFreshness(deps: NightlyGateDeps): NightlyGateOutcom
       }
       const verdict = evaluate(downloaded.value);
       if (verdict.ok) {
-        return {
-          ok: true,
-          reasons: [],
-          source: `nightly run ${run.databaseId} artifact ${NIGHTLY_ARTIFACT_NAME}`,
-          dispatched: false,
-          runId: run.databaseId,
-        };
+        return passOutcome(`nightly run ${run.databaseId} artifact ${NIGHTLY_ARTIFACT_NAME}`, false, run.databaseId);
       }
       failureReasons.push(`nightly run ${run.databaseId}: ${verdict.reasons.join('; ')}`);
     }
-    return { ok: false, reasons: [...failureReasons, hint], dispatched: false };
+    return failOutcome([...failureReasons, hint], false);
   }
 
   const relevantFailed = relevant.filter((run) => run.status === 'completed' && run.conclusion !== 'success');
   if (relevantFailed.length > 0) {
     const newest = relevantFailed[0]!;
-    return {
-      ok: false,
-      reasons: [
-        `nightly run ${newest.databaseId} 未通过 (head=${newest.headSha}, conclusion=${String(newest.conclusion)})`,
-        hint,
-      ],
-      dispatched: false,
-      runId: newest.databaseId,
-    };
+    return failOutcome([
+      `nightly run ${newest.databaseId} 未通过 (head=${newest.headSha}, conclusion=${String(newest.conclusion)})`,
+      hint,
+    ], false, newest.databaseId);
   }
 
   if (completed.length > 0) {
     const newest = completed[0]!;
-    return {
-      ok: false,
-      reasons: [
-        `nightly head 不匹配: 最新结果 head=${newest.headSha} 不属于可接受 heads (${acceptedHeads.join(', ')})`,
-        hint,
-      ],
-      dispatched: false,
-      runId: newest.databaseId,
-    };
+    return failOutcome([
+      `nightly head 不匹配: 最新结果 head=${newest.headSha} 不属于可接受 heads (${acceptedHeads.join(', ')})`,
+      hint,
+    ], false, newest.databaseId);
   }
 
   if (headRefName === null) {
-    return {
-      ok: false,
-      reasons: ['nightly 结果缺失且缺少 PR head branch 名，无法 workflow_dispatch'],
-      dispatched: false,
-    };
+    return failOutcome(['nightly 结果缺失且缺少 PR head branch 名，无法 workflow_dispatch'], false);
   }
 
   const baseline = runs.reduce((max, run) => Math.max(max, run.databaseId), 0);
   const dispatchResult = deps.dispatch(headRefName);
   if (!dispatchResult.ok) {
-    return {
-      ok: false,
-      reasons: [`nightly 结果缺失，workflow_dispatch 失败: ${dispatchResult.reason}`],
-      dispatched: true,
-    };
+    return failOutcome([`nightly 结果缺失，workflow_dispatch 失败: ${dispatchResult.reason}`], true);
   }
 
   const start = deps.now();
   while (true) {
     if (deps.now() - start >= deps.timeoutMs) {
-      return {
-        ok: false,
-        reasons: [
-          `nightly 等待超时（${Math.round(deps.timeoutMs / 1000)}s）：已 workflow_dispatch 但未在期限内得到完成结果`,
-          hint,
-        ],
-        dispatched: true,
-      };
+      return failOutcome([
+        `nightly 等待超时（${Math.round(deps.timeoutMs / 1000)}s）：已 workflow_dispatch 但未在期限内得到完成结果`,
+        hint,
+      ], true);
     }
     deps.sleep(deps.pollMs);
     const listed = deps.listRuns();
     if (!listed.ok) {
-      return { ok: false, reasons: [`nightly: 等待期间 ${listed.reason}`], dispatched: true };
+      return failOutcome([`nightly: 等待期间 ${listed.reason}`], true);
     }
     const later = parseNightlyRuns(listed.value);
     if (later === null) {
-      return { ok: false, reasons: ['nightly: 等待期间 gh run list 返回值不是数组'], dispatched: true };
+      return failOutcome(['nightly: 等待期间 gh run list 返回值不是数组'], true);
     }
     const newCompleted = later.filter((run) => run.databaseId > baseline && run.status === 'completed');
     if (newCompleted.length === 0) continue;
     const newest = newCompleted[0]!;
     if (newest.conclusion !== 'success') {
-      return {
-        ok: false,
-        reasons: [
-          `nightly run ${newest.databaseId} 未通过 (conclusion=${String(newest.conclusion)})`,
-          hint,
-        ],
-        dispatched: true,
-        runId: newest.databaseId,
-      };
+      return failOutcome([
+        `nightly run ${newest.databaseId} 未通过 (conclusion=${String(newest.conclusion)})`,
+        hint,
+      ], true, newest.databaseId);
     }
     const downloaded = deps.downloadResult(newest.databaseId);
     if (!downloaded.ok) {
-      return {
-        ok: false,
-        reasons: [`nightly run ${newest.databaseId} 结果读取失败: ${downloaded.reason}`],
-        dispatched: true,
-        runId: newest.databaseId,
-      };
+      return failOutcome([`nightly run ${newest.databaseId} 结果读取失败: ${downloaded.reason}`], true, newest.databaseId);
     }
     const verdict = evaluate(downloaded.value);
     if (verdict.ok) {
-      return {
-        ok: true,
-        reasons: [],
-        source: `nightly run ${newest.databaseId} artifact ${NIGHTLY_ARTIFACT_NAME} (dispatched)`,
-        dispatched: true,
-        runId: newest.databaseId,
-      };
+      return passOutcome(
+        `nightly run ${newest.databaseId} artifact ${NIGHTLY_ARTIFACT_NAME} (dispatched)`,
+        true,
+        newest.databaseId,
+      );
     }
-    return {
-      ok: false,
-      reasons: [...verdict.reasons, hint],
-      dispatched: true,
-      runId: newest.databaseId,
-    };
+    return failOutcome([...verdict.reasons, hint], true, newest.databaseId);
   }
 }
 
