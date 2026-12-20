@@ -1,3 +1,10 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+import type * as TypeScript from 'typescript';
+
+type TypeScriptModule = typeof TypeScript;
+
 export interface CheckResult {
   id: string;
   command: string;
@@ -588,194 +595,175 @@ function testPaths(change: DiffFileChange): string[] {
   return paths;
 }
 
-const REGEX_PRECEDING_KEYWORDS: ReadonlySet<string> = new Set([
-  'return',
-  'throw',
-  'case',
-  'delete',
-  'void',
-  'typeof',
-  'instanceof',
-  'in',
-  'of',
-  'new',
-  'yield',
-  'await',
-  'else',
-  'do',
-]);
-
-const REGEX_PRECEDING_CHARS = '([{,;=:!&|?+-*%<>~^';
-
-// Stand-in previous-char after a string, template or regex literal closes: the
-// literal ends an expression, so a following `/` is division, never a regex start.
-const EXPRESSION_END_CHAR = ')';
-
-type LexContext =
-  | { kind: 'code'; fromTemplate: boolean; braceDepth: number }
-  | { kind: 'template' };
-
-function isIdentifierChar(ch: string): boolean {
-  return /[A-Za-z0-9_$]/u.test(ch);
+interface ScannedTestCodeLine {
+  skipOrOnly: string[];
+  skipMarkers: number;
+  numRuns: number[];
 }
 
-function canStartRegexLiteral(previousChar: string, previousWord: string): boolean {
-  if (previousChar.length === 0) return true;
-  if (REGEX_PRECEDING_CHARS.includes(previousChar)) return true;
-  return REGEX_PRECEDING_KEYWORDS.has(previousWord);
-}
+let cachedTypeScript: TypeScriptModule | null = null;
 
-function findQuotedLiteralEnd(line: string, start: number, quote: string): number {
-  let index = start;
-  while (index < line.length) {
-    const ch = line[index]!;
-    if (ch === '\\') {
-      if (index + 1 >= line.length) return -1;
-      index += 2;
-      continue;
+function loadTypeScript(): TypeScriptModule {
+  if (cachedTypeScript !== null) return cachedTypeScript;
+  // Archived origin/main tools copies execute from a temp directory, so resolve the
+  // existing devDependency from this module first and from the repo cwd second.
+  const anchors = [import.meta.url, path.join(process.cwd(), 'package.json')];
+  for (const anchor of anchors) {
+    try {
+      const loaded = createRequire(anchor)('typescript') as TypeScriptModule;
+      cachedTypeScript = loaded;
+      return loaded;
+    } catch {
+      // Try the next anchor.
     }
-    if (ch === quote) return index;
-    index += 1;
   }
-  return -1;
+  throw new Error('无法加载 typescript：test-integrity AST 扫描需要已安装的 typescript devDependency');
 }
 
-function findRegexLiteralEnd(line: string, start: number): number {
-  let index = start;
-  let inCharClass = false;
-  while (index < line.length) {
-    const ch = line[index]!;
-    if (ch === '\\') {
-      if (index + 1 >= line.length) return -1;
-      index += 2;
-      continue;
+function scanParsedSource(ts: TypeScriptModule, sourceFile: TypeScript.SourceFile): ScannedTestCodeLine {
+  const skipOrOnly = new Set<string>();
+  let skipMarkers = 0;
+  const numRuns: number[] = [];
+  const visit = (node: TypeScript.Node): void => {
+    if (ts.isPropertyAccessExpression(node)) {
+      const name = node.name.text;
+      if (name === 'skip' || name === 'only') {
+        skipOrOnly.add(`.${name}`);
+        if (name === 'skip') skipMarkers += 1;
+      } else if (name === 'skipIf') {
+        skipMarkers += 1;
+      }
+    } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const callee = node.expression.text;
+      if (callee === 'xit' || callee === 'xtest' || callee === 'xdescribe') skipMarkers += 1;
+    } else if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+      const name = node.name.text;
+      if (name === 'skip' && node.initializer.kind === ts.SyntaxKind.TrueKeyword) skipMarkers += 1;
+      if (
+        name === 'numRuns'
+        && ts.isNumericLiteral(node.initializer)
+        && /^\d+$/u.test(node.initializer.text)
+      ) {
+        numRuns.push(Number(node.initializer.text));
+      }
     }
-    if (ch === '[') inCharClass = true;
-    else if (ch === ']') inCharClass = false;
-    else if (ch === '/' && !inCharClass) return index;
-    index += 1;
-  }
-  return -1;
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return { skipOrOnly: [...skipOrOnly], skipMarkers, numRuns };
 }
 
-function maskLiteralsAndComments(line: string): string {
-  const out: string[] = [];
-  const stack: LexContext[] = [{ kind: 'code', fromTemplate: false, braceDepth: 0 }];
-  let previousChar = '';
-  let previousWord = '';
-  let index = 0;
-  while (index < line.length) {
-    const ch = line[index]!;
-    const next = index + 1 < line.length ? line[index + 1]! : '';
-    const context = stack[stack.length - 1]!;
+interface ScannerToken {
+  kind: TypeScript.SyntaxKind;
+  text: string;
+}
 
-    if (context.kind === 'template') {
-      // Template raw text is masked; only `${ ... }` switches back to code.
-      if (ch === '\\' && index + 1 < line.length) {
-        out.push(' ', ' ');
-        index += 2;
-        continue;
-      }
-      if (ch === '`') {
-        out.push(' ');
-        index += 1;
-        stack.pop();
-        previousChar = EXPRESSION_END_CHAR;
-        previousWord = '';
-        continue;
-      }
-      if (ch === '$' && next === '{') {
-        out.push(' ', ' ');
-        index += 2;
-        stack.push({ kind: 'code', fromTemplate: true, braceDepth: 0 });
-        previousChar = '';
-        previousWord = '';
-        continue;
-      }
-      out.push(' ');
-      index += 1;
+function tokenizeLine(ts: TypeScriptModule, line: string): ScannerToken[] {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, line);
+  const tokens: ScannerToken[] = [];
+  const templateDepths: number[] = [];
+  while (true) {
+    let kind = scanner.scan();
+    if (kind === ts.SyntaxKind.EndOfFileToken) break;
+    if (kind === ts.SyntaxKind.TemplateHead) {
+      templateDepths.push(0);
       continue;
     }
-
-    if (ch === '/' && next === '/') {
-      for (let position = index; position < line.length; position += 1) out.push(' ');
-      index = line.length;
+    if (kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral) continue;
+    if (kind === ts.SyntaxKind.TemplateMiddle) continue;
+    if (kind === ts.SyntaxKind.TemplateTail) {
+      templateDepths.pop();
       continue;
     }
-    if (ch === '/' && next === '*') {
-      const end = line.indexOf('*/', index + 2);
-      const stop = end === -1 ? line.length : end + 2;
-      for (let position = index; position < stop; position += 1) out.push(' ');
-      index = stop;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      const end = findQuotedLiteralEnd(line, index + 1, ch);
-      const stop = end === -1 ? line.length : end + 1;
-      for (let position = index; position < stop; position += 1) out.push(' ');
-      index = stop;
-      if (end !== -1) {
-        previousChar = EXPRESSION_END_CHAR;
-        previousWord = '';
-      }
-      continue;
-    }
-    if (ch === '`') {
-      out.push(' ');
-      index += 1;
-      stack.push({ kind: 'template' });
-      continue;
-    }
-    if (ch === '/' && canStartRegexLiteral(previousChar, previousWord)) {
-      const end = findRegexLiteralEnd(line, index + 1);
-      if (end !== -1) {
-        for (let position = index; position <= end; position += 1) out.push(' ');
-        index = end + 1;
-        previousChar = EXPRESSION_END_CHAR;
-        previousWord = '';
-        continue;
-      }
-      // No closing `/` on this line means it cannot be a JS regex literal:
-      // fall through and treat `/` as code so the rest of the line is not swallowed.
-    }
-
-    if (context.fromTemplate) {
-      if (ch === '{') {
-        context.braceDepth += 1;
-      } else if (ch === '}') {
-        if (context.braceDepth === 0) {
-          out.push(' ');
-          index += 1;
-          stack.pop();
-          continue;
+    if (templateDepths.length > 0) {
+      if (kind === ts.SyntaxKind.OpenBraceToken) {
+        templateDepths[templateDepths.length - 1] = templateDepths[templateDepths.length - 1]! + 1;
+      } else if (kind === ts.SyntaxKind.CloseBraceToken) {
+        const depth = templateDepths[templateDepths.length - 1]!;
+        if (depth === 0) {
+          // This `}` closes a `${ ... }` interpolation: rescan the template continuation
+          // so raw template text is never treated as code.
+          kind = scanner.reScanTemplateToken(false);
+          if (kind === ts.SyntaxKind.TemplateTail) {
+            templateDepths.pop();
+            continue;
+          }
+          if (kind === ts.SyntaxKind.TemplateMiddle) continue;
+        } else {
+          templateDepths[templateDepths.length - 1] = depth - 1;
         }
-        context.braceDepth -= 1;
       }
     }
-
-    out.push(ch);
-    index += 1;
-    if (/\s/u.test(ch)) continue;
-    if (isIdentifierChar(ch)) {
-      previousWord = isIdentifierChar(previousChar) ? `${previousWord}${ch}` : ch;
-    } else {
-      previousWord = '';
-    }
-    previousChar = ch;
+    tokens.push({ kind, text: scanner.getTokenText() });
   }
-  return out.join('');
+  return tokens;
 }
 
-function findSkipOrOnlyTokens(codeLine: string): string[] {
-  return [...codeLine.matchAll(/\.(skip|only)(?![A-Za-z0-9_$])/gu)].map((match) => `.${match[1]}`);
+function scanUnparsedLine(ts: TypeScriptModule, line: string): ScannedTestCodeLine {
+  // A line fragment that does not parse in isolation is scanned with the TypeScript
+  // scanner: lexically accurate for strings/comments/templates and never swallowing code
+  // after a `/`, while regex literals may be read as code tokens (biased red).
+  const tokens = tokenizeLine(ts, line);
+  const skipOrOnly = new Set<string>();
+  let skipMarkers = 0;
+  const numRuns: number[] = [];
+  const isMemberAccess = (kind: TypeScript.SyntaxKind): boolean => (
+    kind === ts.SyntaxKind.DotToken || kind === ts.SyntaxKind.QuestionDotToken
+  );
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]!;
+    const next = tokens[index + 1];
+    const afterNext = tokens[index + 2];
+    if (isMemberAccess(token.kind) && next !== undefined && next.kind === ts.SyntaxKind.Identifier) {
+      if (next.text === 'skip' || next.text === 'only') {
+        skipOrOnly.add(`.${next.text}`);
+        if (next.text === 'skip') skipMarkers += 1;
+      } else if (next.text === 'skipIf') {
+        skipMarkers += 1;
+      }
+    } else if (token.kind === ts.SyntaxKind.Identifier) {
+      if (
+        (token.text === 'xit' || token.text === 'xtest' || token.text === 'xdescribe')
+        && next !== undefined
+        && next.kind === ts.SyntaxKind.OpenParenToken
+      ) {
+        skipMarkers += 1;
+      }
+      if (
+        token.text === 'skip'
+        && next !== undefined
+        && next.kind === ts.SyntaxKind.ColonToken
+        && afterNext !== undefined
+        && afterNext.kind === ts.SyntaxKind.TrueKeyword
+      ) {
+        skipMarkers += 1;
+      }
+      if (
+        token.text === 'numRuns'
+        && next !== undefined
+        && next.kind === ts.SyntaxKind.ColonToken
+        && afterNext !== undefined
+        && afterNext.kind === ts.SyntaxKind.NumericLiteral
+        && /^\d+$/u.test(afterNext.text)
+      ) {
+        numRuns.push(Number(afterNext.text));
+      }
+    }
+  }
+  return { skipOrOnly: [...skipOrOnly], skipMarkers, numRuns };
 }
 
-function countSkipMarkers(codeLine: string): number {
-  return [...codeLine.matchAll(/\.skip(?![A-Za-z0-9_$])|\.skipIf(?![A-Za-z0-9_$])|\bskip\s*:\s*true\b|\b(?:xit|xtest|xdescribe)\s*\(/gu)].length;
-}
-
-function extractNumRuns(codeLine: string): number[] {
-  return [...codeLine.matchAll(/\bnumRuns\s*:\s*(\d+)\b/gu)].map((match) => Number(match[1]));
+function scanTestCodeLine(line: string): ScannedTestCodeLine {
+  const ts = loadTypeScript();
+  // Wrap as an async generator so one added/removed line can be parsed in isolation with
+  // full TS lexing/parsing (no regex-vs-division heuristic).
+  const source = `async function* __probe__() {\n${line}\n}`;
+  const sourceFile = ts.createSourceFile('__probe__.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const diagnostics = (sourceFile as unknown as {
+    parseDiagnostics?: readonly TypeScript.Diagnostic[];
+  }).parseDiagnostics ?? [];
+  if (diagnostics.length === 0) return scanParsedSource(ts, sourceFile);
+  return scanUnparsedLine(ts, line);
 }
 
 function deletedTestFiles(changes: readonly DiffFileChange[]): string[] {
@@ -808,24 +796,23 @@ export function evaluateTestIntegrity(
     if (paths.length === 0) continue;
     const displayPath = paths[0]!;
     for (const hunk of change.hunks) {
-      for (const line of hunk.additions) {
-        const code = maskLiteralsAndComments(line);
-        for (const token of findSkipOrOnlyTokens(code)) {
+      const addedScans = hunk.additions.map(scanTestCodeLine);
+      for (const scan of addedScans) {
+        if (scan.skipOrOnly.length > 0) {
           let tokens = newSkipOrOnly.get(displayPath);
           if (tokens === undefined) {
             tokens = new Set<string>();
             newSkipOrOnly.set(displayPath, tokens);
           }
-          tokens.add(token);
+          for (const token of scan.skipOrOnly) tokens.add(token);
         }
-        skippedAdded += countSkipMarkers(code);
+        skippedAdded += scan.skipMarkers;
       }
-      for (const line of hunk.deletions) {
-        skippedRemoved += countSkipMarkers(maskLiteralsAndComments(line));
-      }
-      const deletedNumRuns = hunk.deletions.map(maskLiteralsAndComments).flatMap(extractNumRuns);
+      const deletedScans = hunk.deletions.map(scanTestCodeLine);
+      for (const scan of deletedScans) skippedRemoved += scan.skipMarkers;
+      const deletedNumRuns = deletedScans.flatMap((scan) => scan.numRuns);
       if (deletedNumRuns.length === 0) continue;
-      const addedNumRuns = hunk.additions.map(maskLiteralsAndComments).flatMap(extractNumRuns);
+      const addedNumRuns = addedScans.flatMap((scan) => scan.numRuns);
       const effectiveAdded = addedNumRuns.length > 0
         ? addedNumRuns
         : (hunk.additions.length > 0 ? [DEFAULT_FAST_CHECK_NUM_RUNS] : []);
