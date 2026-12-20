@@ -233,3 +233,78 @@ export const M6_MUTANTS: readonly Mutant[] = [
     note: 'per-province settlement cap is off by one and allows one extra settlement',
   },
 ];
+
+/**
+ * M7 supernatural mutation catalog (design §7 layer 3, test plan M7-T-27).
+ * Kept separate from the M5 `MUTANTS` (19) and M6 `M6_MUTANTS` (8) catalogs so
+ * `npm run mutation:report` and `mutation:report:m6` keep their exact
+ * behaviour and `npm run mutation:report:m7` runs only these eight. Every
+ * anchor appears exactly once in its target file under
+ * src/simulation/supernatural/** and lists the smallest killer test file.
+ */
+export const M7_MUTANTS: readonly Mutant[] = [
+  {
+    id: 'MUT-28',
+    file: 'src/simulation/supernatural/ruins.ts',
+    find: 'if (rollBP < lootThresholdBP) {',
+    replace: 'if (rollBP > lootThresholdBP) {',
+    tests: ['tests/unit/supernatural/ruins.test.ts'],
+    note: 'explore_ruin loot threshold comparison flips sign (boundary roll becomes open, loot range becomes strike)',
+  },
+  {
+    id: 'MUT-29',
+    file: 'src/simulation/supernatural/artifacts.ts',
+    find: 'if (artifacts.some((artifact) => artifact.blueprintId === blueprint.blueprintId || artifact.artifactId === artifactId)) {',
+    replace: 'if (false && artifacts.some((artifact) => artifact.blueprintId === blueprint.blueprintId || artifact.artifactId === artifactId)) {',
+    tests: ['tests/unit/supernatural/artifacts.test.ts'],
+    note: 'artifact_recorded no longer rejects an existing blueprint instance (one-instance-per-blueprint invariant)',
+  },
+  {
+    id: 'MUT-30',
+    file: 'src/simulation/supernatural/pacts.ts',
+    find: 'if (available >= pact.titheAmount) {',
+    replace: 'if (false) {',
+    tests: ['tests/unit/supernatural/pacts.test.ts'],
+    note: 'pact tithe is never deducted (every funded pact falls into the shortfall/breach path)',
+  },
+  {
+    id: 'MUT-31',
+    file: 'src/simulation/supernatural/pacts.ts',
+    find: 'return pact.breachCount === 0 ? grantBP : 0;',
+    replace: 'return grantBP;',
+    tests: ['tests/unit/supernatural/pacts.test.ts'],
+    note: 'a breached pact keeps its escalation grant (breachCount no longer suppresses the grant)',
+  },
+  {
+    id: 'MUT-32',
+    file: 'src/simulation/supernatural/realms.ts',
+    find: "if (input.realms.some((candidate) => candidate.visitorCharacterId !== null)) return reject('REALM_OCCUPIED');",
+    replace: "if (false && input.realms.some((candidate) => candidate.visitorCharacterId !== null)) return reject('REALM_OCCUPIED');",
+    tests: ['tests/unit/supernatural/realms.test.ts'],
+    note: 'the single-visitor REALM_OCCUPIED check is deleted, allowing two visitors at once',
+  },
+  {
+    id: 'MUT-33',
+    file: 'src/simulation/supernatural/breakthroughs.ts',
+    find: 'if (achievements >= rules.monthlyAchievementCap) break;',
+    replace: 'if (achievements >= rules.monthlyAchievementCap + 1) break;',
+    tests: ['tests/unit/supernatural/breakthroughs.test.ts'],
+    note: 'breakthrough_monthly cap is off by one and allows two achievements in the same month',
+  },
+  {
+    id: 'MUT-34',
+    file: 'src/simulation/supernatural/power.ts',
+    find: 'return record.status === \'active\' && record.wearMonths < config.awakenedDecayStartMonths',
+    replace: 'return record.status === \'active\' && record.wearMonths <= config.awakenedDecayStartMonths',
+    tests: ['tests/unit/supernatural/power.test.ts'],
+    note: 'escalation bound ignores the wear decay at exactly decayStartMonths (keeps the +600 tier bonus)',
+  },
+  {
+    id: 'MUT-35',
+    file: 'src/simulation/supernatural/creatures.ts',
+    find: '        && character.provinceId === creature.provinceId\n        && !realmBound.has(character.characterId))',
+    replace: '        && character.provinceId === creature.provinceId)',
+    tests: ['tests/unit/supernatural/creatures.test.ts'],
+    note: 'creature hunt goal selection includes realm-bound characters in the same province',
+  },
+];
