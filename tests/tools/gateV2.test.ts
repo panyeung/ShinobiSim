@@ -964,6 +964,212 @@ describe('test integrity', () => {
       { ...OPTIONS, numRuns: 200 },
     );
   });
+
+  it('[M7-P1-FIX4] rejects trailing-comma-less final skip/numRuns properties that parse as labels in isolation (architect R4)', () => {
+    const skipOnly = makePatch('tests/unit/probe.test.ts', {
+      hunks: [{ additions: ['  skip: true'] }],
+    });
+    const skipReport = evaluateTestIntegrity(parseUnifiedDiff(skipOnly), '');
+    expect(skipReport.ok).toBe(false);
+    expect(skipReport.violations).toEqual(['测试完整性: skipped 总数增加 (+1)']);
+
+    const numRunsDrop = makePatch('tests/unit/probe.test.ts', {
+      hunks: [
+        {
+          deletions: ['  numRuns: 200'],
+          additions: ['  numRuns: 10'],
+        },
+      ],
+    });
+    const numRunsReport = evaluateTestIntegrity(parseUnifiedDiff(numRunsDrop), '');
+    expect(numRunsReport.ok).toBe(false);
+    expect(numRunsReport.violations).toEqual([
+      '测试完整性: numRuns 下降: tests/unit/probe.test.ts (200 → 10)',
+    ]);
+
+    const commaRemoved = makePatch('tests/unit/probe.test.ts', {
+      hunks: [
+        {
+          deletions: ['  skip: false,'],
+          additions: ['  skip: true'],
+        },
+      ],
+    });
+    const commaReport = evaluateTestIntegrity(parseUnifiedDiff(commaRemoved), '');
+    expect(commaReport.ok).toBe(false);
+    expect(commaReport.violations).toEqual(['测试完整性: skipped 总数增加 (+1)']);
+
+    const unchangedFalse = evaluateTestIntegrity(
+      parseUnifiedDiff(makePatch('tests/unit/probe.test.ts', { hunks: [{ additions: ['  skip: false'] }] })),
+      '',
+    );
+    expect(unchangedFalse).toEqual({ ok: true, violations: [] });
+    const raisedRuns = evaluateTestIntegrity(
+      parseUnifiedDiff(makePatch('tests/unit/probe.test.ts', {
+        hunks: [{ deletions: ['  numRuns: 10'], additions: ['  numRuns: 200'] }],
+      })),
+      '',
+    );
+    expect(raisedRuns).toEqual({ ok: true, violations: [] });
+
+    const quotedSkip = evaluateTestIntegrity(
+      parseUnifiedDiff(makePatch('tests/unit/probe.test.ts', { hunks: [{ additions: ['  "skip": true'] }] })),
+      '',
+    );
+    expect(quotedSkip).toEqual({ ok: false, violations: ['测试完整性: skipped 总数增加 (+1)'] });
+    const quotedNumRuns = evaluateTestIntegrity(
+      parseUnifiedDiff(makePatch('tests/unit/probe.test.ts', {
+        hunks: [{ deletions: ["  'numRuns': 200"], additions: ["  'numRuns': 10"] }],
+      })),
+      '',
+    );
+    expect(quotedNumRuns).toEqual({
+      ok: false,
+      violations: ['测试完整性: numRuns 下降: tests/unit/probe.test.ts (200 → 10)'],
+    });
+  });
+
+  const contextSource = (context: string, line: string): string => {
+    if (context === 'it-options') return `it("probe", {\n${line}\n}, () => {});`;
+    if (context === 'test-options') return `test("probe", {\n${line}\n}, () => {});`;
+    if (context === 'fc.assert-options') return `fc.assert(property, {\n${line}\n});`;
+    return `const options = {\n${line}\n};`;
+  };
+
+  it('[M7-P1-FIX4] property: trailing-comma-less final skip property stays red in call and object contexts', () => {
+    const indentArb = fc.constantFrom('  ', '    ', '      ', '\t');
+    const contextArb = fc.constantFrom('it-options', 'test-options', 'fc.assert-options', 'object-literal');
+    const keyArb = fc.constantFrom('skip', '"skip"', "'skip'");
+    const flagArb = fc.boolean();
+    let noCommaAdded = 0;
+    let withCommaAdded = 0;
+    let quotedNoCommaAdded = 0;
+    let callContext = 0;
+    let objectContext = 0;
+
+    fc.assert(
+      fc.property(indentArb, contextArb, keyArb, flagArb, flagArb, (indent, context, key, oldComma, newComma) => {
+        const deletion = `${indent}${key}: false${oldComma ? ',' : ''}`;
+        const addition = `${indent}${key}: true${newComma ? ',' : ''}`;
+        const source = contextSource(context, addition);
+
+        // Reachability: the generated property is the final member of its object/call context,
+        // indented, with or without a trailing comma.
+        expect(source).toContain(`${addition}\n}`);
+        expect(addition).toMatch(/^[ \t]+(?:"skip"|'skip'|skip): true,?$/u);
+        expect(addition.endsWith(',')).toBe(newComma);
+        expect(deletion.endsWith(',')).toBe(oldComma);
+        if (newComma) withCommaAdded += 1;
+        else noCommaAdded += 1;
+        if (key !== 'skip' && !newComma) quotedNoCommaAdded += 1;
+        if (context === 'object-literal') objectContext += 1;
+        else callContext += 1;
+
+        const report = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/skip-options.test.ts', {
+            hunks: [{ deletions: [deletion], additions: [addition] }],
+          })),
+          '',
+        );
+        expect(report.ok).toBe(false);
+        expect(report.violations).toEqual(['测试完整性: skipped 总数增加 (+1)']);
+
+        const rawText = addition.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
+        const controls = [
+          `const quoted = ${JSON.stringify(addition)};`,
+          `const template = \`${rawText}\`;`,
+          'const pattern = /skip: true/u;',
+          `// ${addition.trim()}`,
+        ];
+        const controlReport = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/skip-options.test.ts', { hunks: [{ additions: controls }] })),
+          '',
+        );
+        expect(controlReport).toEqual({ ok: true, violations: [] });
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+
+    expect(noCommaAdded).toBeGreaterThan(0);
+    expect(withCommaAdded).toBeGreaterThan(0);
+    expect(quotedNoCommaAdded).toBeGreaterThan(0);
+    expect(callContext).toBeGreaterThan(0);
+    expect(objectContext).toBeGreaterThan(0);
+  });
+
+  it('[M7-P1-FIX4] property: trailing-comma-less final numRuns property stays red when lowered', () => {
+    const indentArb = fc.constantFrom('  ', '    ', '      ', '\t');
+    const contextArb = fc.constantFrom('fc.assert-options', 'it-options', 'object-literal');
+    const keyArb = fc.constantFrom('numRuns', '"numRuns"', "'numRuns'");
+    const flagArb = fc.boolean();
+    const runsArb = fc.integer({ min: 2, max: 1000 }).chain((before) => fc.tuple(
+      fc.constant(before),
+      fc.integer({ min: 1, max: before - 1 }),
+    ));
+    let noCommaAdded = 0;
+    let withCommaAdded = 0;
+    let quotedNoCommaAdded = 0;
+    let callContext = 0;
+    let objectContext = 0;
+
+    fc.assert(
+      fc.property(
+        indentArb,
+        contextArb,
+        keyArb,
+        flagArb,
+        flagArb,
+        runsArb,
+        (indent, context, key, oldComma, newComma, [before, after]) => {
+          const deletion = `${indent}${key}: ${before}${oldComma ? ',' : ''}`;
+          const addition = `${indent}${key}: ${after}${newComma ? ',' : ''}`;
+          const source = contextSource(context, addition);
+
+          expect(after).toBeLessThan(before);
+          expect(source).toContain(`${addition}\n}`);
+          expect(addition).toMatch(/^[ \t]+(?:"numRuns"|'numRuns'|numRuns): \d+,?$/u);
+          expect(addition.endsWith(',')).toBe(newComma);
+          expect(deletion.endsWith(',')).toBe(oldComma);
+          if (newComma) withCommaAdded += 1;
+          else noCommaAdded += 1;
+          if (key !== 'numRuns' && !newComma) quotedNoCommaAdded += 1;
+          if (context === 'object-literal') objectContext += 1;
+          else callContext += 1;
+
+          const report = evaluateTestIntegrity(
+            parseUnifiedDiff(makePatch('tests/unit/num-runs-options.test.ts', {
+              hunks: [{ deletions: [deletion], additions: [addition] }],
+            })),
+            '',
+          );
+          expect(report.ok).toBe(false);
+          expect(report.violations).toEqual([
+            `测试完整性: numRuns 下降: tests/unit/num-runs-options.test.ts (${before} → ${after})`,
+          ]);
+
+          const rawText = addition.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
+          const controls = [
+            `const quoted = ${JSON.stringify(addition)};`,
+            `const template = \`${rawText}\`;`,
+            'const pattern = /numRuns: \\d+/u;',
+            `// ${addition.trim()}`,
+          ];
+          const controlReport = evaluateTestIntegrity(
+            parseUnifiedDiff(makePatch('tests/unit/num-runs-options.test.ts', { hunks: [{ additions: controls }] })),
+            '',
+          );
+          expect(controlReport).toEqual({ ok: true, violations: [] });
+        },
+      ),
+      { ...OPTIONS, numRuns: 200 },
+    );
+
+    expect(noCommaAdded).toBeGreaterThan(0);
+    expect(withCommaAdded).toBeGreaterThan(0);
+    expect(quotedNoCommaAdded).toBeGreaterThan(0);
+    expect(callContext).toBeGreaterThan(0);
+    expect(objectContext).toBeGreaterThan(0);
+  });
 });
 
 describe('tools source contract and diff stat', () => {
