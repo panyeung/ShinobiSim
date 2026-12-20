@@ -217,6 +217,31 @@ export type M7MonthlyOutcome = GenerationMonthlyOutcome<M7WorldState, M7ArchiveE
 
 const MATERIALS_RESOURCE_ID = M6_RESOURCE_IDS[1];
 
+/**
+ * Single-source mapping between M6 full resource ids (economy accounts) and
+ * the pacts layer's short tithe enum (`food` / `materials`). Both directions
+ * read this one table so the account projection (long -> short) and the pact
+ * consumption write-back (short -> long) can never drift apart.
+ */
+const PACT_TITHE_RESOURCE_PAIRS: readonly { readonly pactResourceId: string; readonly m6ResourceId: string }[] = Object.freeze([
+  { pactResourceId: 'food', m6ResourceId: M6_RESOURCE_IDS[0] },
+  { pactResourceId: 'materials', m6ResourceId: MATERIALS_RESOURCE_ID },
+]);
+const PACT_TITHE_M6_TO_PACT_RESOURCE_ID: ReadonlyMap<string, string> = new Map(
+  PACT_TITHE_RESOURCE_PAIRS.map((pair) => [pair.m6ResourceId, pair.pactResourceId] as const),
+);
+const PACT_TITHE_PACT_TO_M6_RESOURCE_ID: ReadonlyMap<string, string> = new Map(
+  PACT_TITHE_RESOURCE_PAIRS.map((pair) => [pair.pactResourceId, pair.m6ResourceId] as const),
+);
+
+/**
+ * Long -> short tithe key for the pacts layer. Non-tithed resources (currency)
+ * pass through unchanged so `balanceFor` never matches `food`/`materials`.
+ */
+function pactTitheResourceIdOf(m6ResourceId: string): string {
+  return PACT_TITHE_M6_TO_PACT_RESOURCE_ID.get(m6ResourceId) ?? m6ResourceId;
+}
+
 const M7_ENGINE_COMMAND_KINDS: ReadonlySet<string> = new Set([
   'advance',
   'explore_ruin',
@@ -473,7 +498,8 @@ function settlementAccountProjection(state: M7WorldState): readonly PactAccountP
     .filter((account) => account.kind === 'settlement')
     .map((account) => ({
       settlementId: account.settlementId,
-      resourceId: account.resourceId,
+      // M7 accounts carry M6 full resource ids; pacts tithe short keys ('food'/'materials').
+      resourceId: pactTitheResourceIdOf(account.resourceId),
       balance: account.balance,
     }));
 }
@@ -1363,7 +1389,7 @@ function runM7ExtraStages(
     const operations: M6EconomyOperation[] = result.economyOperations.map((operation) => ({
       kind: 'consumption',
       settlementId: operation.settlementId,
-      resourceId: operation.resourceId === 'food' ? M6_RESOURCE_IDS[0] : MATERIALS_RESOURCE_ID,
+      resourceId: PACT_TITHE_PACT_TO_M6_RESOURCE_ID.get(operation.resourceId) ?? MATERIALS_RESOURCE_ID,
       amount: operation.amount,
     }));
     const applied = ctx.economy.applyOperations(operations, ctx.monthlyId);

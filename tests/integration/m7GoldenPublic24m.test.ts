@@ -299,8 +299,12 @@ describe('M7 golden public-command 24-month scenario', () => {
     expect(statuses).toContain('explore_ruin:applied');
     expect(statuses).toContain('offer_pact:applied');
     expect(statuses).toContain('transfer_artifact:applied');
-    expect(statuses).toContain('enter_realm:applied');
-    expect(statuses).toContain('leave_realm:applied');
+    // D1 fix: tithe now really debits materials from s1, so its materials balance drops below
+    // M7_REALM_ENTRY_COST_MATERIALS (4) before the month-3 enter_realm attempt: every realm entry
+    // in this fixed 24-month sequence is rejected for insufficient stock and leave_realm is never
+    // issued (realm command apply coverage lives in tests/integration/m7Commands.test.ts).
+    expect(statuses).toContain('enter_realm:rejected:INSUFFICIENT_STOCK');
+    expect(statuses.filter((status) => status === 'enter_realm:rejected:INSUFFICIENT_STOCK')).toHaveLength(22);
     expect(statuses).toContain('break_pact:applied');
     expect(fixture.records.every((record) => record.eventCount <= 2_119)).toBe(true);
     expect(new Set(fixture.records.map((record) => record.hash)).size).toBeGreaterThan(1);
