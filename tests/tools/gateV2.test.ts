@@ -866,6 +866,104 @@ describe('test integrity', () => {
       OPTIONS,
     );
   });
+  it('[M7-P1-FIX3] rejects postfix ++/-- and reserved member-property division that swallow a later real modifier (architect R3)', () => {
+    const cases: ReadonlyArray<{ line: string; token: string; skipIncreases: boolean }> = [
+      {
+        line: 'let x=4; x++ / 2; it.only("x", () => {}); // trailing comment',
+        token: '.only',
+        skipIncreases: false,
+      },
+      {
+        line: 'const obj={return:4}; obj.return / 2; it.only("x", () => {}); // trailing comment',
+        token: '.only',
+        skipIncreases: false,
+      },
+      {
+        line: 'let x=4; x-- / 2; it.skip("x", () => {}); // trailing comment',
+        token: '.skip',
+        skipIncreases: true,
+      },
+      {
+        line: 'const obj={return:4}; obj.return / 2; it.skip("x", () => {}); // trailing comment',
+        token: '.skip',
+        skipIncreases: true,
+      },
+    ];
+    for (const { line, token, skipIncreases } of cases) {
+      const report = evaluateTestIntegrity(
+        parseUnifiedDiff(makePatch('tests/unit/probe.test.ts', { hunks: [{ additions: [line] }] })),
+        '',
+      );
+      expect(report.ok).toBe(false);
+      const joined = report.violations.join('\n');
+      expect(joined).toContain(token);
+      expect(joined).toContain('tests/unit/probe.test.ts');
+      if (skipIncreases) expect(joined).toContain('skipped 总数增加');
+    }
+  });
+
+  it('[M7-P1-FIX3] property: division after postfix or member-property tokens never swallows a later real modifier', () => {
+    const arbPostfixPrefix = fc.constantFrom('++', '--').map((operator) => (
+      `let n=4; n${operator} / 2;`
+    ));
+    const arbMemberPrefix = fc.tuple(
+      fc.constantFrom(
+        'return', 'throw', 'case', 'delete', 'void', 'typeof', 'instanceof',
+        'in', 'of', 'new', 'yield', 'await', 'else', 'do',
+      ),
+      fc.constantFrom('dot', 'optional', 'chain', 'index'),
+    ).map(([name, shape]) => {
+      if (shape === 'optional') return `const obj={${name}:4}; obj?.${name} / 2;`;
+      if (shape === 'chain') return `const obj={inner:{${name}:4}}; obj.inner.${name} / 2;`;
+      if (shape === 'index') return `const arr=[{${name}:4}]; arr[0].${name} / 2;`;
+      return `const obj={${name}:4}; obj.${name} / 2;`;
+    });
+    const arbPrefix = fc.oneof(arbPostfixPrefix, arbMemberPrefix);
+    const modifiers = [
+      { call: 'it.only("x", () => {})', token: '.only', skipIncreases: false },
+      { call: 'it.skip("x", () => {})', token: '.skip', skipIncreases: true },
+      { call: "test.only('x', () => {})", token: '.only', skipIncreases: false },
+      { call: "describe.skip('x', () => {})", token: '.skip', skipIncreases: true },
+    ] as const;
+    const arbSuffix = fc.constantFrom(
+      ' // trailing / comment',
+      ' // trailing comment',
+      '; const ratio = 8 / 2;',
+      '; const ratio = 8 / 2; // trailing /',
+    );
+    fc.assert(
+      fc.property(arbPrefix, fc.constantFrom(...modifiers), arbSuffix, (prefix, modifier, suffix) => {
+        const line = `${prefix} ${modifier.call};${suffix}`;
+        expect(line).toMatch(/ \/ /u);
+        expect(line).toContain(modifier.call);
+        expect(line).toContain(modifier.token);
+        expect(line.lastIndexOf('/')).toBeGreaterThan(line.indexOf(modifier.call));
+
+        const report = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/division-tokens.test.ts', { hunks: [{ additions: [line] }] })),
+          '',
+        );
+        expect(report.ok).toBe(false);
+        const joined = report.violations.join('\n');
+        expect(joined).toContain(modifier.token);
+        expect(joined).toContain('tests/unit/division-tokens.test.ts');
+        if (modifier.skipIncreases) expect(joined).toContain('skipped 总数增加');
+
+        const quoted = JSON.stringify(line);
+        const rawText = line.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
+        const controls = [
+          `const quoted = ${quoted};`,
+          `const raw = \`${rawText}\`;`,
+        ];
+        const controlReport = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/division-tokens.test.ts', { hunks: [{ additions: controls }] })),
+          '',
+        );
+        expect(controlReport).toEqual({ ok: true, violations: [] });
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+  });
 });
 
 describe('tools source contract and diff stat', () => {
