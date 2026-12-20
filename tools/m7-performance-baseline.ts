@@ -659,7 +659,7 @@ function runBaselineScenario(
     },
     notes: [
       'exploration coverage is a real month-0 explore_ruin command in the preflight staging step',
-      'pact coverage is a directly staged active spirit_covenant pact (3 event-likely tithe months due engine tithe resource projection in this branch; disclosed)',
+      'pact coverage is a directly staged active spirit_covenant pact (materials tithe 2 paid monthly from the raised balance; term 12 ends fulfilled in the measured run); pactEvents counts any natural NPC pact_formed or shortfall events as well (see counts)',
       'realm coverage stages one visitor inside the open realm; monthly trial/trap draws occur while the visitor remains',
       'awakened coverage stages one active awakened record (wearMonths=0); wear advances each measured month',
     ],
