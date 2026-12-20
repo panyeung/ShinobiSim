@@ -17,6 +17,14 @@ import {
 } from './golden-run-lib';
 import { compareStableIds, deriveStableId } from '../src/simulation/core/ids';
 import { createM6ContentRegistry } from '../src/simulation/core/m6Content';
+import { createM7ContentRegistry, m7Content } from '../src/simulation/core/m7Content';
+import { executeM7Command, type M7ArchiveBudgetContext } from '../src/simulation/core/m7Engine';
+import { createM7WorldStateSchema, hashM7WorldState } from '../src/simulation/core/m7State';
+import { createM7World } from '../src/simulation/core/m7WorldCreation';
+import type { M7ArchiveEvent, M7WorldState } from '../src/simulation/core/m7Types';
+import type { M7BudgetClass, M7BudgetEmission, M7BudgetSource } from '../src/simulation/core/m7Budget';
+import { M6_EVENT_BUDGET_CLASSES } from '../src/simulation/core/m6Types';
+import { derivePoliticsAuthority } from '../src/simulation/politics/authority';
 import {
   advanceM6Month,
   executeM6Command,
@@ -590,6 +598,386 @@ function runM6ScenarioCheck(input: {
   }
 }
 
+// ---------------------------------------------------------------------------
+// M7 supernatural golden scenarios (design §7/§9, C12 registration)
+// ---------------------------------------------------------------------------
+
+export const M7_GOLDEN_SCENARIO = 'm7-public-24m' as const;
+export const M7_CLI_GOLDEN_SCENARIOS = ['m7-staged-ruin-24m'] as const;
+export type M7CliGoldenScenario = (typeof M7_CLI_GOLDEN_SCENARIOS)[number];
+const M7_GOLDEN_SEED = 'm7-golden-public-1';
+const M7_CLI_GOLDEN_SEEDS: Readonly<Record<M7CliGoldenScenario, string>> = Object.freeze({
+  'm7-staged-ruin-24m': 'm7-golden-staged-ruin-1',
+});
+const M7_CLI_GOLDEN_MONTHS: Readonly<Record<M7CliGoldenScenario, number>> = Object.freeze({
+  'm7-staged-ruin-24m': 24,
+});
+
+const M7_REGISTRY = createM7ContentRegistry();
+const M7_PACK = m7Content(M7_REGISTRY);
+const M7_WORLD_SCHEMA = createM7WorldStateSchema(M7_PACK);
+const M7_SETTLEMENT_IDS = ['shinobi-m3:settlement-s1', 'shinobi-m3:settlement-s2', 'shinobi-m3:settlement-s3',
+  'shinobi-m3:settlement-s4', 'shinobi-m3:settlement-s5', 'shinobi-m3:settlement-s6'] as const;
+
+interface M7GoldenMonthRecord {
+  readonly monthIndex: number;
+  readonly revision: number;
+  readonly hash: string;
+  readonly eventCount: number;
+  readonly eventsThisMonth: number;
+  readonly commandStatuses: readonly string[];
+}
+
+export interface M7GoldenSnapshot {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly engineVersion: string;
+  readonly schemaVersion: number;
+  readonly contentPack: string;
+  readonly months: number;
+  readonly finalMonthIndex: number;
+  readonly finalRevision: number;
+  readonly finalEventCount: number;
+  readonly finalHash: string;
+  readonly records: readonly M7GoldenMonthRecord[];
+}
+
+function m7ContractFactsFor(state: M7WorldState): Record<string, unknown> {
+  return Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+    headRevision: state.revision,
+    terminalSettlement: null,
+    deliveryReceipt: null,
+  }]));
+}
+
+function m7CurrentArchive(state: M7WorldState): M7ArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex;
+  const monthlyId = deriveStableId('cmd', `m7-month|${state.worldId}|${monthIndex}`);
+  const current = state.events.filter((event) => event.monthIndex === monthIndex);
+  const fieldsOf = (event: M7ArchiveEvent): { budgetClass: string; commandExecutionId: string | null } | null => {
+    const candidate = event as { readonly budgetClass?: unknown; readonly commandExecutionId?: unknown };
+    if (typeof candidate.budgetClass !== 'string') return null;
+    return {
+      budgetClass: candidate.budgetClass,
+      commandExecutionId: typeof candidate.commandExecutionId === 'string' ? candidate.commandExecutionId : null,
+    };
+  };
+  const groups = new Map<string, M7ArchiveEvent[]>();
+  for (const event of current) {
+    const entry = fieldsOf(event);
+    if (!entry || entry.commandExecutionId === null) continue;
+    const group = groups.get(entry.commandExecutionId) ?? [];
+    group.push(event);
+    groups.set(entry.commandExecutionId, group);
+  }
+  const emissions: M7BudgetEmission[] = [];
+  for (const event of current) {
+    const entry = fieldsOf(event);
+    if (!entry || !(M6_EVENT_BUDGET_CLASSES as readonly string[]).includes(entry.budgetClass)) continue;
+    const payload = (event as { readonly payload?: Record<string, unknown> }).payload;
+    let source: M7BudgetSource;
+    if (entry.commandExecutionId === null) {
+      source = entry.budgetClass === 'migration' ? 'migration' : 'initialization';
+    } else if (entry.commandExecutionId === monthlyId) {
+      source = 'advance';
+    } else if (entry.budgetClass === 'player_action') {
+      source = 'player_action_command';
+    } else if (entry.budgetClass === 'sandbox') {
+      source = 'sandbox_command';
+    } else if (entry.budgetClass === 'captivity') {
+      source = 'captivity_command';
+    } else if (groups.get(entry.commandExecutionId)?.some((candidate) => candidate.type === 'combat_encounter_started')) {
+      source = 'combat_command';
+    } else {
+      source = 'ordinary_command';
+    }
+    const contractParticipant = ((event as { readonly participants?: readonly { readonly kind?: string; readonly id?: string }[] }).participants ?? [])
+      .find((participant) => participant.kind === 'contract' && typeof participant.id === 'string');
+    emissions.push({
+      budgetClass: entry.budgetClass as M7BudgetClass,
+      source,
+      commandExecutionId: entry.commandExecutionId,
+      contractId: entry.budgetClass === 'contract_monthly'
+        ? (contractParticipant?.id ?? (typeof payload?.contractId === 'string' ? payload.contractId : null))
+        : null,
+      settlementId: entry.budgetClass === 'economy_monthly' && event.type === 'settlement_month_settled'
+        ? (typeof payload?.settlementId === 'string' ? payload.settlementId : null)
+        : null,
+    });
+  }
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById: m7ContractFactsFor(state) as M7ArchiveBudgetContext['contractFactsById'],
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'current',
+      unclassifiedLegacyEvents: 0,
+      emissions,
+      activeContractIdsAtMonthEntry: state.contracts.map((contract) => contract.contractId).sort(compareStableIds),
+      ledgerEntryCount: state.economy.ledger.filter((entry) => entry.monthIndex === monthIndex).length,
+      retainedLedgerSuffixCount: state.economy.ledger.length,
+    },
+  };
+}
+
+function m7PermissionsOf(state: M7WorldState, characterId: string): readonly string[] {
+  return derivePoliticsAuthority({
+    politics: state.politics,
+    characters: state.characters.map((character) => ({
+      characterId: character.characterId,
+      status: character.status,
+      birthMonthIndex: character.birthMonthIndex,
+    })),
+    characterId: characterId as Parameters<typeof derivePoliticsAuthority>[0]['characterId'],
+    monthIndex: state.clock.monthIndex,
+  }).permissions;
+}
+
+/**
+ * Runs the M7 public-command bot for `months` months. The monthly command
+ * dispatch mirrors tests/integration/m7GoldenPublic24m.test.ts (the fixture
+ * `golden-run-m7-public-24m.json` is the authoritative baseline for both).
+ */
+function runM7GoldenBot(scenario: string, seed: string, months: number, initial: M7WorldState): M7GoldenSnapshot {
+  let state = initial;
+  let counter = 0;
+  const records: M7GoldenMonthRecord[] = [];
+  for (let month = 0; month < months; month += 1) {
+    const statuses: string[] = [];
+    const issue = (kind: string, payload: Record<string, unknown>): void => {
+      counter += 1;
+      const outcome = executeM7Command(state, {
+        commandId: `${seed}:${counter}`,
+        actorId: state.politics.controlledCharacterId!,
+        expectedRevision: state.revision,
+        kind,
+        payload,
+      }, m7CurrentArchive(state));
+      if (outcome.result.status === 'rejected') {
+        statuses.push(`${kind}:rejected:${outcome.result.code}`);
+      } else {
+        statuses.push(`${kind}:${outcome.result.status}`);
+        state = outcome.state;
+      }
+    };
+    const actor = (): string => state.politics.controlledCharacterId!;
+    const actorChar = () => state.characters.find((character) => character.characterId === actor())!;
+    const visitedRealm = state.supernatural.realms.find((realm) => realm.visitorCharacterId === actor());
+    if (visitedRealm !== undefined) {
+      issue('leave_realm', { actingCharacterId: actor(), realmId: visitedRealm.realmId });
+    } else {
+      const here = actorChar();
+      const homeRuin = state.supernatural.ruins.find((ruin) => ruin.provinceId === here.locationId);
+      if (homeRuin !== undefined) {
+        issue('explore_ruin', {
+          actingCharacterId: actor(),
+          ruinId: homeRuin.ruinId,
+          approach: month % 2 === 0 ? 'cautious' : 'bold',
+        });
+      }
+      const homeCreature = state.supernatural.creatures.find((creature) =>
+        creature.provinceId === here.locationId && creature.status === 'active');
+      if (homeCreature !== undefined) {
+        issue('confront_creature', {
+          actingCharacterId: actor(),
+          creatureId: homeCreature.creatureId,
+          approach: month % 3 === 0 ? 'slay' : 'drive_off',
+        });
+      }
+      const ownPact = state.supernatural.pacts.find((pact) => pact.partnerCharacterId === actor());
+      if (ownPact !== undefined) {
+        issue('break_pact', { actingCharacterId: actor(), pactId: ownPact.pactId });
+      } else {
+        const patron = state.supernatural.ruins.find((ruin) =>
+          ruin.provinceId === actorChar().locationId && ruin.wardBroken);
+        const settlementId = M7_SETTLEMENT_IDS.find((id) => m7PermissionsOf(state, actor()).includes(`account.spend:${id}`));
+        if (patron !== undefined && settlementId !== undefined) {
+          issue('offer_pact', {
+            actingCharacterId: actor(),
+            kind: 'spirit_covenant',
+            patronRef: { kind: 'ruin', id: patron.ruinId },
+            settlementId,
+          });
+        }
+      }
+      const held = state.supernatural.artifacts.find((artifact) =>
+        artifact.holder.kind === 'character' && artifact.holder.id === actor());
+      if (held !== undefined) {
+        const recipient = state.characters.find((character) =>
+          character.characterId !== actor()
+          && character.status === 'living'
+          && !state.supernatural.realms.some((realm) => realm.realmLocationId === character.locationId));
+        if (recipient !== undefined) {
+          issue('transfer_artifact', {
+            actingCharacterId: actor(),
+            artifactId: held.artifactId,
+            recipientCharacterId: recipient.characterId,
+          });
+        }
+      }
+      const entryRealm = state.supernatural.realms.find((realm) => {
+        const gate = state.supernatural.ruins.find((ruin) => ruin.ruinId === realm.gateRuinId);
+        return gate !== undefined && gate.provinceId === actorChar().locationId
+          && realm.status === 'open' && realm.visitorCharacterId === null;
+      });
+      if (entryRealm !== undefined) {
+        issue('enter_realm', { actingCharacterId: actor(), realmId: entryRealm.realmId });
+      }
+    }
+    counter += 1;
+    const advanceOutcome = executeM7Command(state, {
+      commandId: `${seed}:${counter}`,
+      actorId: actor(),
+      expectedRevision: state.revision,
+      kind: 'advance',
+      payload: { months: 1, interruptionPolicy: 'none' },
+    }, m7CurrentArchive(state));
+    if (advanceOutcome.result.status !== 'applied') {
+      throw new Error(`golden m7 ${scenario}: month ${month + 1} advance did not apply: ${advanceOutcome.result.status}`);
+    }
+    state = advanceOutcome.state;
+    statuses.push(`advance:${advanceOutcome.result.status}`);
+    records.push({
+      monthIndex: state.clock.monthIndex,
+      revision: state.revision,
+      hash: hashM7WorldState(state),
+      eventCount: state.events.length,
+      eventsThisMonth: state.events.filter((event) => event.monthIndex === state.clock.monthIndex).length,
+      commandStatuses: statuses,
+    });
+  }
+  return {
+    scenario,
+    seed,
+    engineVersion: state.engineVersion,
+    schemaVersion: state.schemaVersion,
+    contentPack: 'shinobi-m7@1.0.0',
+    months,
+    finalMonthIndex: state.clock.monthIndex,
+    finalRevision: state.revision,
+    finalEventCount: state.events.length,
+    finalHash: hashM7WorldState(state),
+    records,
+  };
+}
+
+/** M7 public-command 24-month golden baseline (seed `m7-golden-public-1`). */
+function runM7Public24m(): M7GoldenSnapshot {
+  const state = createM7World({ seed: M7_GOLDEN_SEED, registry: M7_REGISTRY });
+  return runM7GoldenBot(M7_GOLDEN_SCENARIO, M7_GOLDEN_SEED, 24, state);
+}
+
+/**
+ * Staged ruin CLI scenario: opens every ruin and realm at erosion month 118
+ * and places the controlled character at the lowest-id ruin's province so the
+ * 24 months pin ruin collapse/artifact destruction alongside the public bot's
+ * exploration, pact, realm and transfer paths on a fixed seed.
+ */
+function runM7StagedRuin24m(): M7GoldenSnapshot {
+  const scenario: M7CliGoldenScenario = 'm7-staged-ruin-24m';
+  const seed = M7_CLI_GOLDEN_SEEDS[scenario];
+  const base = createM7World({ seed, registry: M7_REGISTRY });
+  const draft = structuredClone(base) as M7WorldState;
+  draft.supernatural.ruins = draft.supernatural.ruins.map((ruin) => ({
+    ...ruin,
+    status: 'open' as const,
+    wardBroken: true,
+    erosionMonths: 118,
+  }));
+  draft.supernatural.realms = draft.supernatural.realms.map((realm) => ({
+    ...realm,
+    status: 'open' as const,
+  }));
+  const targetRuin = [...draft.supernatural.ruins]
+    .sort((left, right) => compareStableIds(left.ruinId, right.ruinId))[0]!;
+  const controlled = draft.politics.controlledCharacterId;
+  draft.characters = draft.characters.map((character) => character.characterId === controlled
+    ? { ...character, locationId: targetRuin.provinceId }
+    : character);
+  const parsed = M7_WORLD_SCHEMA.safeParse(draft);
+  if (!parsed.success) {
+    throw new Error(`golden m7 staged ${scenario} violates the M7 schema: ${parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
+  }
+  return runM7GoldenBot(scenario, seed, M7_CLI_GOLDEN_MONTHS[scenario], draft);
+}
+
+function runM7CliGoldenScenario(scenario: M7CliGoldenScenario): M7GoldenSnapshot {
+  switch (scenario) {
+    case 'm7-staged-ruin-24m':
+      return runM7StagedRuin24m();
+  }
+}
+
+function diffM7Snapshots(expected: M7GoldenSnapshot, actual: M7GoldenSnapshot): string | null {
+  const metadata: readonly (keyof M7GoldenSnapshot)[] = [
+    'scenario', 'seed', 'engineVersion', 'schemaVersion', 'contentPack', 'months',
+    'finalMonthIndex', 'finalRevision', 'finalEventCount', 'finalHash',
+  ];
+  for (const key of metadata) {
+    if (JSON.stringify(expected[key]) !== JSON.stringify(actual[key])) {
+      return `${String(key)}: ${JSON.stringify(expected[key])} !== ${JSON.stringify(actual[key])}`;
+    }
+  }
+  const count = Math.max(expected.records.length, actual.records.length);
+  for (let index = 0; index < count; index += 1) {
+    if (JSON.stringify(expected.records[index]) !== JSON.stringify(actual.records[index])) {
+      return `records[${index}]: ${JSON.stringify(expected.records[index])} !== ${JSON.stringify(actual.records[index])}`;
+    }
+  }
+  return null;
+}
+
+function runM7ScenarioCheck(input: {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly target: string;
+  readonly mode: 'check' | 'update';
+  readonly run: () => M7GoldenSnapshot;
+  readonly rows: ResultRow[];
+  readonly failures: string[];
+}): void {
+  const started = performance.now();
+  let snapshot: M7GoldenSnapshot;
+  try {
+    snapshot = input.run();
+  } catch (error) {
+    input.rows.push({
+      scenario: input.scenario,
+      seed: input.seed,
+      hash: '-',
+      elapsed: formatElapsed(performance.now() - started),
+      result: 'FAIL',
+    });
+    input.failures.push(`[${input.scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const elapsed = formatElapsed(performance.now() - started);
+  if (input.mode === 'update') {
+    mkdirSync(path.dirname(path.resolve(input.target)), { recursive: true });
+    writeFileSync(input.target, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+    console.log(`已写入快照: ${input.target}`);
+    return;
+  }
+  let expected: M7GoldenSnapshot | null = null;
+  try {
+    expected = JSON.parse(readFileSync(input.target, 'utf8')) as M7GoldenSnapshot;
+  } catch (error) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`[${input.scenario}] 无法读取快照 ${input.target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+  }
+  if (expected === null) return;
+  const diff = diffM7Snapshots(expected, snapshot);
+  if (diff === null) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+  } else {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`golden run 不匹配 (${input.scenario})：第一处差异 ${diff}\n${GOLDEN_UPDATE_HINT}`);
+  }
+}
+
 function main(): number {
   const args = process.argv.slice(2);
   const scenarioIndex = args.indexOf('--scenario');
@@ -598,6 +986,10 @@ function main(): number {
     || (M6_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
   const includeM6 = scenarioValue === 'all' || isM6Single;
   const m6Only = isM6Single;
+  const isM7Single = scenarioValue === M7_GOLDEN_SCENARIO
+    || (M7_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
+  const includeM7 = scenarioValue === 'all' || isM7Single;
+  const m7Only = isM7Single;
   const mode = args.includes('--update') ? 'update' : 'check';
   const outIndex = args.indexOf('--out');
   const out = outIndex >= 0 ? args[outIndex + 1] ?? null : null;
@@ -605,7 +997,7 @@ function main(): number {
   const rows: ResultRow[] = [];
   const failures: string[] = [];
 
-  if (!m6Only) {
+  if (!m6Only && !m7Only) {
     let options;
     try {
       options = parseGoldenCliArgs(args);
@@ -668,6 +1060,24 @@ function main(): number {
         target: (m6Only ? out : null) ?? fixturePath(scenario),
         mode,
         run: isPublic ? runM6GoldenScenario : () => runM6CliGoldenScenario(scenario as M6CliGoldenScenario),
+        rows,
+        failures,
+      });
+    }
+  }
+
+  if (includeM7) {
+    const m7Scenarios: readonly string[] = scenarioValue === 'all'
+      ? [M7_GOLDEN_SCENARIO, ...M7_CLI_GOLDEN_SCENARIOS]
+      : [scenarioValue];
+    for (const scenario of m7Scenarios) {
+      const isPublic = scenario === M7_GOLDEN_SCENARIO;
+      runM7ScenarioCheck({
+        scenario,
+        seed: isPublic ? M7_GOLDEN_SEED : M7_CLI_GOLDEN_SEEDS[scenario as M7CliGoldenScenario],
+        target: (m7Only ? out : null) ?? fixturePath(scenario),
+        mode,
+        run: isPublic ? runM7Public24m : () => runM7CliGoldenScenario(scenario as M7CliGoldenScenario),
         rows,
         failures,
       });

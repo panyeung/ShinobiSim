@@ -7,7 +7,8 @@
       "hashM5WorldState": "sha256:6832b759227159f66109b0fabc24e02b60f9d6d6b80dcfa42e258a768099f6f0",
       "migrationId": "6c885a73ba24a7f8026377b432e87b1bda5de3afa9cac5bb6d83e4e80379749d",
       "eventCount": 10,
-      "hashM6WorldState": "sha256:46d91a6a57472e763e78ff5943e5d65696412f4687879ed54081f68cf871415b"
+      "hashM6WorldState": "sha256:46d91a6a57472e763e78ff5943e5d65696412f4687879ed54081f68cf871415b",
+      "hashM7WorldState": "sha256:24db872b53809fbfc89335e5a6d3f251872f194ab912f09e059d29d5db3ac9c8"
     },
     "m1-fixture": {
       "inputSha256": "301dafd77c662f96451948959a1b55191a61f10c5fbdcff65361e8044ddc1018",
@@ -15,7 +16,8 @@
       "hashM5WorldState": "sha256:5d72245fe4adcf0dfcf46cb03567ba6f2a3d12d3da5c19421cc6596486adac38",
       "migrationId": "ac8be514c93871b5051fc399d4cca9be010b993478d9f73f5f3d15e90f7c0dbc",
       "eventCount": 7,
-      "hashM6WorldState": "sha256:5692f746f8288a1f3cec03ee8eda84aecc20ace04835bd09edd4637c82718a2c"
+      "hashM6WorldState": "sha256:5692f746f8288a1f3cec03ee8eda84aecc20ace04835bd09edd4637c82718a2c",
+      "hashM7WorldState": "sha256:5841c0338ee898ff20cdde0cca44c434509ff9be89d93a607c76db135026aaee"
     },
     "m2-source": {
       "seed": "compat-m2-1",
@@ -23,19 +25,22 @@
       "hashM5WorldState": "sha256:4331dffd889d423d51c1b48b6dd56a64cd185e70b756d9ff8609d05e44aa3633",
       "migrationId": "81d17d2962faaa58d62b4444293db5bb934182e9c685a68899f62748db661c71",
       "eventCount": 26,
-      "hashM6WorldState": "sha256:832eec828aaca7020bedb405c5b38edb7d222bb472552b5adf121b230c278f2e"
+      "hashM6WorldState": "sha256:832eec828aaca7020bedb405c5b38edb7d222bb472552b5adf121b230c278f2e",
+      "hashM7WorldState": "sha256:c8ed462808b26a8144ae22a6bab647c4ab0e94f303f283aac8a3b70f050caf53"
     },
     "m3-portable": {
       "hashM5WorldState": "sha256:1c9cc8a210f6b1c78578ea5b3bd0054e20bca7ad403341f9b6744e8ea8fd387e",
       "migrationId": "2de8516c47ca854b58dc57d70eefe4570e1acccf4e95d1a4113ba02c44ae18d3",
       "eventCount": 58,
-      "hashM6WorldState": "sha256:0cbd55220100fa3155c30726fdebb75a53e7b7aa6c0b8b1c70130188f54e0bef"
+      "hashM6WorldState": "sha256:0cbd55220100fa3155c30726fdebb75a53e7b7aa6c0b8b1c70130188f54e0bef",
+      "hashM7WorldState": "sha256:1e8f0feaf65f4256b523d3de55ff131ebb58e2878ba8c930f71b06bbeb96134f"
     },
     "m4-portable": {
       "hashM5WorldState": "sha256:e90352a83a6fab01d823b29ef1d12fc4ac2c82f5d308bbafeac0698c2e24df03",
       "migrationId": "4e0fe54a9f04f2f4a2f72b2e276e0e2ca30214810e90cd01dfe8914f8639fd5b",
       "eventCount": 59,
-      "hashM6WorldState": "sha256:b242abf68a8626f0ea2232cbdaf465bea13114da13c14dd937a9f32bb36fc3e1"
+      "hashM6WorldState": "sha256:b242abf68a8626f0ea2232cbdaf465bea13114da13c14dd937a9f32bb36fc3e1",
+      "hashM7WorldState": "sha256:cfb4b475490b203f8cedc29eb05f0ff651b98e01d368a831fb5b56bc8e353989"
     }
   },
   "fixtures": {
@@ -59,7 +64,8 @@
       "hashM5WorldState": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
       "checksum": "sha256:a3463dbeaf4881507fc43d9d23d88c6301a9f0ad1f37f98af7ee46371b4bbe9c",
       "eventCount": 524,
-      "hashM6WorldState": "sha256:da4b474e294f15b4217eb0d2391b8ef278e20877a0b9db317131f5659268988e"
+      "hashM6WorldState": "sha256:da4b474e294f15b4217eb0d2391b8ef278e20877a0b9db317131f5659268988e",
+      "hashM7WorldState": "sha256:f0dea2f85fe39b9b3f82a49bb9feb95f000729d976b56b18c671666137e64771"
     },
     "m6-portable-archive.json": {
       "seed": "compat-m6-1",
@@ -70,7 +76,21 @@
       "checksum": "sha256:e5eda8a86ecc0b0e83c917e7e0ba20ee2b3d93da7496f806a7d90412aa0b4e1f",
       "eventCount": 5961,
       "institutionCount": 7,
-      "knowledgeChangeCount": 25
+      "knowledgeChangeCount": 25,
+      "hashM7WorldState": "sha256:f058163aae32dca61a91efc06066800c91c83706f1127c44020854956fbfd954"
+    },
+    "m7-portable-archive.json": {
+      "seed": "compat-m7-6",
+      "monthsAdvanced": 36,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "5781c71d182699fb8c1b2e17e62bfdc6b14ddbdf0501ebe7cdf74af885927d00",
+      "hashM7WorldState": "sha256:a59737a9f78df0c3e189bb0e8aea512cb2fe68333f4faef2bf93411b88ff2b4c",
+      "checksum": "sha256:a59737a9f78df0c3e189bb0e8aea512cb2fe68333f4faef2bf93411b88ff2b4c",
+      "eventCount": 6132,
+      "ruinExplorationCount": 6,
+      "transferredArtifactCount": 1,
+      "activePactCount": 1,
+      "awakenedCount": 2
     }
   }
 }

@@ -350,6 +350,19 @@ describe('M7-C5 goal creation, memory and obligations maintenance', () => {
     expect(memory.at(-1)!.monthIndex).toBe(M7_CREATURE_MEMORY_CAP + 1);
   });
 
+  it('keeps memory ids unique when more than the cap of same-month memories are appended', () => {
+    const creatureId = 'shinobi-m7:creature-ape';
+    let memory: readonly M7SupernaturalCreatureMemoryView[] = [];
+    for (let step = 0; step < 12; step += 1) {
+      memory = appendCreatureMemory(creatureId, memory, {
+        monthIndex: 5, kind: 'sighted', characterId: null, settlementId: null,
+      }, deriveStableId, CONFIG).memory;
+    }
+    expect(memory).toHaveLength(M7_CREATURE_MEMORY_CAP);
+    const ids = memory.map((entry) => entry.memoryId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('adds, syncs, caps and removes obligations against active pacts only', () => {
     const active = ['pact-1', 'pact-2', 'pact-3', 'pact-4', 'pact-5'];
     let obligations: readonly M7SupernaturalCreatureObligationView[] = [];

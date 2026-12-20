@@ -4,10 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { buildManifest, logFileName, renderManifestMd } from './v2-gate';
+import { buildManifest, logFileName, planManifestChecks, renderManifestMd } from './v2-gate';
 import type { CheckResult } from './v2-gate';
-
-const BASE_CHECKS = ['docs:check', 'typecheck', 'lint', 'test', 'build', 'smoke:headless', 'smoke:m4'] as const;
 
 function usage(message?: string): never {
   if (message) console.error(message);
@@ -75,13 +73,13 @@ function main(): number {
     return 1;
   }
 
-  const checks: string[] = [...BASE_CHECKS];
-  const milestoneSmoke = `smoke:${milestone}`;
-  if (Object.hasOwn(scripts, milestoneSmoke) && !checks.includes(milestoneSmoke)) checks.push(milestoneSmoke);
-  for (const script of includes) {
-    if (!Object.hasOwn(scripts, script)) usage(`未知的 npm script: ${script}`);
-    if (!checks.includes(script)) checks.push(script);
+  const plan = planManifestChecks(milestone, includes, scripts);
+  if (!plan.ok) {
+    if (plan.code === 'unknown-include') usage(plan.message);
+    console.error(plan.message);
+    return plan.code === 'unsupported-milestone' ? 2 : 1;
   }
+  const checks = plan.checks;
 
   const headResult = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: root });
   const head = (headResult.stdout ?? '').trim();
