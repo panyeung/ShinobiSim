@@ -1,0 +1,75 @@
+name: Nightly full gate
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref (branch, tag or SHA) to run the nightly full gate against'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    name: Golden and mutation reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify nightly scripts
+        run: npx tsx tools/nightly-gate.ts verify-scripts
+      - name: Run golden run
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/nightly/logs artifacts/nightly/status
+          start=$(date +%s)
+          code=0
+          npm run golden:run > artifacts/nightly/logs/golden-run.log 2>&1 || code=$?
+          elapsed=$(( $(date +%s) - start ))
+          printf '%s %s\n' "$code" "$elapsed" > artifacts/nightly/status/golden-run.status
+          cat artifacts/nightly/logs/golden-run.log
+          exit "$code"
+      - name: Run mutation report
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/nightly/logs artifacts/nightly/status
+          start=$(date +%s)
+          code=0
+          npm run mutation:report > artifacts/nightly/logs/mutation-report.log 2>&1 || code=$?
+          elapsed=$(( $(date +%s) - start ))
+          printf '%s %s\n' "$code" "$elapsed" > artifacts/nightly/status/mutation-report.status
+          cat artifacts/nightly/logs/mutation-report.log
+          exit "$code"
+      - name: Run mutation report m7
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/nightly/logs artifacts/nightly/status
+          start=$(date +%s)
+          code=0
+          npm run mutation:report:m7 > artifacts/nightly/logs/mutation-report-m7.log 2>&1 || code=$?
+          elapsed=$(( $(date +%s) - start ))
+          printf '%s %s\n' "$code" "$elapsed" > artifacts/nightly/status/mutation-report-m7.status
+          cat artifacts/nightly/logs/mutation-report-m7.log
+          exit "$code"
+      - name: Record nightly result
+        if: always()
+        run: npx tsx tools/nightly-gate.ts record --out artifacts/nightly
+      - name: Upload nightly result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-result
+          path: artifacts/nightly/
+          if-no-files-found: error

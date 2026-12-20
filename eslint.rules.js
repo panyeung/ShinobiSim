@@ -29,7 +29,7 @@ const WALL_CLOCK = [
   { selector: "CallExpression[callee.name='Date']", message: m('v2/clock-owner', 'Date() only in the clock-owner files.') },
 ];
 const SEED = [
-  { selector: "CallExpression[callee.object.name='RngStreams'][callee.property.name='fromSeed']", message: m('v2/no-seed-bypass', 'RngStreams.fromSeed only in world creation (src/simulation/core/state.ts, m5WorldCreation.ts); everything else resumes from state.rng via fromSnapshot.') },
+  { selector: "CallExpression[callee.object.name='RngStreams'][callee.property.name='fromSeed']", message: m('v2/no-seed-bypass', 'RngStreams.fromSeed only in world creation (src/simulation/core/state.ts, m5WorldCreation.ts, m7WorldCreation.ts); everything else resumes from state.rng via fromSnapshot.') },
 ];
 const DYNAMIC_IMPORT = [
   { selector: 'ImportExpression', message: m('v2/layer', 'Dynamic import() is forbidden in src/simulation and src/persistence; layer rules are static.') },
@@ -57,9 +57,16 @@ const NOT_CIVICS_CORE = ban(
   ['**/core/m*Engine*', '**/core/m6*'],
   m('v2/layer', 'src/simulation/civics must stay engine-agnostic: no core m*Engine* or m6* imports (state and content are injected).'),
 );
+// M7 design §2.5 layer 1: supernatural pure rules never import an engine or M7 core module.
+const NOT_SUPERNATURAL_CORE = ban(
+  ['**/core/m*Engine*', '**/core/m7*'],
+  m('v2/layer', 'src/simulation/supernatural must stay engine-agnostic: no core m*Engine* or m7* imports (state, content and rules are injected).'),
+);
 const ARCHIVE_MODULES = [
   '**/persistence/archive', '**/persistence/m4Archive', '**/persistence/m5Archive', '**/persistence/m3Source',
   '**/persistence/m3Migration', '**/persistence/m4Migration', '**/persistence/m5Migration',
+  '**/persistence/m6Archive', '**/persistence/m6Migration',
+  '**/persistence/m7Archive', '**/persistence/m7Migration',
   '**/persistence/migration', '**/persistence/legacyM0', '**/persistence/legacyM1',
 ];
 const ARCHIVE_PUBLIC_NAMES = [
@@ -69,6 +76,18 @@ const ARCHIVE_PUBLIC_NAMES = [
   'M5PortableArchive', 'M5PortableArchiveContents',
   'migrateM0ArchiveToM5', 'migrateM1ArchiveToM5', 'migrateM2SourceToM5', 'M5MigrationResult',
   'parseM2PortableSource', 'createM4World', 'migrateM3WorldToM4',
+  'createM6PortableArchive', 'serializeM6PortableArchive', 'parseM6PortableArchive',
+  'M6PortableArchive', 'M6PortableArchiveContents', 'M6WorldUpgradedEvent', 'M6ArchiveValidationOptions',
+  'M6DurableHeaderV5', 'M6PortableHistoryV5',
+  'migrateM0ArchiveToM6', 'migrateM1ArchiveToM6', 'migrateM2SourceToM6',
+  'migrateM3WorldToM6', 'migrateM4WorldToM6', 'migrateM5WorldToM6',
+  'migrateM3PortableWorldToM6', 'migrateM4PortableWorldToM6', 'MigrateM6Options', 'M6MigrationResult',
+  'createM7PortableArchive', 'serializeM7PortableArchive', 'parseM7PortableArchive',
+  'M7PortableArchive', 'M7PortableArchiveContents', 'M7WorldUpgradedEvent', 'M7ArchiveValidationOptions',
+  'M7DurableHeaderV6', 'M7PortableHistoryV6',
+  'migrateM0ArchiveToM7', 'migrateM1ArchiveToM7', 'migrateM2SourceToM7',
+  'migrateM3PortableWorldToM7', 'migrateM4PortableWorldToM7', 'migrateM5PortableWorldToM7',
+  'migrateM6PortableWorldToM7', 'migrateM6WorldToM7', 'MigrateM7Options', 'M7MigrationResult',
 ];
 const ARCHIVE_INTERNALS = ban(ARCHIVE_MODULES, m('v2/archive-internals', 'Archive/migration internals belong to src/persistence; import only the public surface.'), { allowImportNames: ARCHIVE_PUBLIC_NAMES });
 
@@ -76,17 +95,19 @@ const imports = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }
 const syntax = (...lists) => ({ 'no-restricted-syntax': ['error', ...lists.flat()] });
 
 export const CLOCK_OWNER_FILES = [
-  'src/persistence/{store,m3Store,m4Store,m5Store,m6Store}.ts',
-  'src/app/{main,diagnosticApp,m4Playtest,m6App}.ts',
+  'src/persistence/{store,m3Store,m4Store,m5Store,m6Store,m7Store}.ts',
+  'src/app/{main,diagnosticApp,m4Playtest,m6App,m7App}.ts',
 ];
 
 // NOTE: flat config REPLACES (does not merge) a rule's options when a later block sets the same rule,
 // so every file is covered by exactly one block per rule; exemptions are disjoint `ignores`.
 export const v2Rules = [
-  { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
+  { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/m7WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // world-creation owners: may call RngStreams.fromSeed
   { files: ['src/simulation/core/state.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  { files: ['src/simulation/core/m7WorldCreation.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m5WorldCreation.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS, ban(['**/persistence/**'], m('v2/layer', 'Debt: only createM4World may still come from src/persistence (see docs/M5_5_V2_DESIGN.md).'), { allowImportNames: ['createM4World'] })]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
@@ -96,6 +117,9 @@ export const v2Rules = [
   // civics pure rules: same simulation bans plus the M6 engine/m6-core import boundary (M6 design §8)
   { files: ['src/simulation/civics/**/*.{ts,mts}'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_CIVICS_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+  // supernatural pure rules: same simulation bans plus the M7 engine/m7-core import boundary (M7 design §2.5)
+  { files: ['src/simulation/supernatural/**/*.{ts,mts}'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_SUPERNATURAL_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/workers/**/*.{ts,mts}'],

@@ -53,37 +53,55 @@ function validReport(overrides: Partial<M6SmokeReport> = {}): M6SmokeReport {
 }
 
 describe('M6 browser smoke tooling', () => {
-  it('[M6-T-24] registers only the exact smoke:m6 script and leaves every existing script unchanged', () => {
+  // Manager decision 2026-12-19: C12/C13/C15 add keys to package.json, so the
+  // exact-snapshot check became a baseline subset + whitelist check. Every M6
+  // baseline key must keep its exact value; only these M7 additions are allowed.
+  const M7_ALLOWED_SCRIPT_KEYS = [
+    'mutation:report:m7',
+    'baseline:m7',
+    'report:m7:scenarios',
+    'smoke:m7',
+  ] as const;
+  const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
+    dev: 'vite',
+    build: 'npm run typecheck && vite build',
+    preview: 'vite preview --port 4173 --strictPort',
+    typecheck: 'tsc --noEmit',
+    lint: 'eslint . && tsx tools/dead-code-check.mts',
+    test: 'vitest run --maxWorkers=1',
+    'test:watch': 'vitest',
+    'smoke:headless': 'tsx tools/headless-smoke.ts',
+    'smoke:browser': 'npm run build && node tools/browser-smoke.mjs',
+    'smoke:m4': 'npm run build && tsx tools/m4-browser-smoke.mts',
+    'smoke:m5': 'npm run build && tsx tools/m5-browser-smoke.mts',
+    'smoke:m6': 'npm run build && tsx tools/m6-browser-smoke.mts',
+    'evidence:manifest': 'tsx tools/evidence-manifest.mts',
+    'gate:merge': 'tsx tools/merge-gate.mts',
+    'baseline:m1': 'tsx tools/m1-performance-baseline.ts',
+    'baseline:m2': 'tsx tools/m2-performance-baseline.ts',
+    'baseline:m5': 'tsx tools/m5-performance-baseline.ts',
+    'baseline:m6': 'tsx tools/m6-performance-baseline.ts',
+    'report:m1:npc': 'tsx tools/m1-npc-distribution.ts',
+    'report:m5:longrun': 'tsx tools/m5-long-run-report.ts',
+    'report:m6:scenarios': 'tsx tools/m6-scenario-report.mts',
+    'golden:run': 'tsx tools/golden-run.mts',
+    'docs:check': 'tsx tools/check-docs.ts',
+    'mutation:report': 'tsx tools/mutation-run.mts --out artifacts/m5.5-mutation --min-killed-rate 0.8',
+    'mutation:report:m6': 'tsx tools/mutation-run.mts --out artifacts/m6-mutation --min-killed-rate 0.8 --catalog m6',
+    check: 'npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4',
+  };
+
+  it('[M6-T-24] keeps every M6 baseline script unchanged and allows only whitelisted M7 additions', () => {
     const scripts = readScripts();
     expect(scripts['smoke:m6']).toBe('npm run build && tsx tools/m6-browser-smoke.mts');
-    expect(scripts).toEqual({
-      dev: 'vite',
-      build: 'npm run typecheck && vite build',
-      preview: 'vite preview --port 4173 --strictPort',
-      typecheck: 'tsc --noEmit',
-      lint: 'eslint . && tsx tools/dead-code-check.mts',
-      test: 'vitest run --maxWorkers=1',
-      'test:watch': 'vitest',
-      'smoke:headless': 'tsx tools/headless-smoke.ts',
-      'smoke:browser': 'npm run build && node tools/browser-smoke.mjs',
-      'smoke:m4': 'npm run build && tsx tools/m4-browser-smoke.mts',
-      'smoke:m5': 'npm run build && tsx tools/m5-browser-smoke.mts',
-      'smoke:m6': 'npm run build && tsx tools/m6-browser-smoke.mts',
-      'evidence:manifest': 'tsx tools/evidence-manifest.mts',
-      'gate:merge': 'tsx tools/merge-gate.mts',
-      'baseline:m1': 'tsx tools/m1-performance-baseline.ts',
-      'baseline:m2': 'tsx tools/m2-performance-baseline.ts',
-      'baseline:m5': 'tsx tools/m5-performance-baseline.ts',
-      'baseline:m6': 'tsx tools/m6-performance-baseline.ts',
-      'report:m1:npc': 'tsx tools/m1-npc-distribution.ts',
-      'report:m5:longrun': 'tsx tools/m5-long-run-report.ts',
-      'report:m6:scenarios': 'tsx tools/m6-scenario-report.mts',
-      'golden:run': 'tsx tools/golden-run.mts',
-      'docs:check': 'tsx tools/check-docs.ts',
-      'mutation:report': 'tsx tools/mutation-run.mts --out artifacts/m5.5-mutation --min-killed-rate 0.8',
-      'mutation:report:m6': 'tsx tools/mutation-run.mts --out artifacts/m6-mutation --min-killed-rate 0.8 --catalog m6',
-      check: 'npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4',
-    });
+    // Every baseline key is present with its exact M6 value (removed or changed keys fail).
+    expect(scripts).toMatchObject(M6_BASELINE_SCRIPTS);
+    for (const [key, value] of Object.entries(M6_BASELINE_SCRIPTS)) {
+      expect(scripts[key], `baseline script ${key} must stay unchanged`).toBe(value);
+    }
+    // Any extra key must come from the explicit M7 whitelist (unknown keys fail).
+    const allowed = new Set<string>([...Object.keys(M6_BASELINE_SCRIPTS), ...M7_ALLOWED_SCRIPT_KEYS]);
+    expect(Object.keys(scripts).filter((key) => !allowed.has(key))).toEqual([]);
   });
 
   it('[M6-T-24] uses the M6 evidence directory and desktop/mobile screenshot names', () => {
@@ -232,5 +250,13 @@ describe('M6 browser smoke tooling', () => {
     expect(() => parseM6SmokeArgs(['--port', '0'])).toThrow(/port/);
     expect(() => parseM6SmokeArgs(['--port'])).toThrow(/port/);
     expect(() => parseM6SmokeArgs(['--unknown'])).toThrow(/unknown/i);
+  });
+
+  it('[M7-U2] fixes the product document title without milestone or version markers', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const title = /<title>([^<]*)<\/title>/u.exec(html)?.[1] ?? '';
+    expect(title).toBe(m6Smoke.M6_PRODUCT_TITLE);
+    expect(m6Smoke.M6_PRODUCT_TITLE).toBe('忍者编年史');
+    expect(title).not.toMatch(/M\d|版本|v\d/iu);
   });
 });

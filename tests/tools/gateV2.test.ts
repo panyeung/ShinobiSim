@@ -1,0 +1,742 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+
+import {
+  BOOTSTRAP_NOTICE,
+  PROTECTED_APPROVAL_LINES,
+  evaluateGateV2,
+  evaluateProtectedChanges,
+  evaluateTestIntegrity,
+  formatToolsDiffStat,
+  hasV2Contract,
+  isProtectedPath,
+  parseUnifiedDiff,
+  requiredCheckIds,
+} from '../../tools/v2-gate';
+import type { DiffFileChange, GateV2Input, Manifest, ManifestCheck } from '../../tools/v2-gate';
+
+const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
+const ARCHITECT_LINE = PROTECTED_APPROVAL_LINES[0];
+const MANAGER_LINE = PROTECTED_APPROVAL_LINES[1];
+const HEAD = 'abc1234';
+
+function passingManifest(milestone: string): Manifest {
+  const checks: ManifestCheck[] = requiredCheckIds(milestone).map((id, index) => ({
+    id,
+    command: `npm run ${id}`,
+    exitCode: 0,
+    durationMs: index,
+    status: 'pass',
+  }));
+  return {
+    milestone,
+    head: HEAD,
+    dirty: false,
+    generatedAt: '2026-12-18T00:00:00.000Z',
+    finishedAt: '2026-12-18T00:01:00.000Z',
+    node: 'v26.12.1',
+    checks,
+  };
+}
+
+function v2Input(overrides: Partial<GateV2Input> = {}): GateV2Input {
+  const milestone = overrides.milestone ?? 'm7';
+  const manifest = overrides.manifest ?? passingManifest(milestone);
+  const prHead = overrides.prHead ?? HEAD;
+  return {
+    pause: false,
+    milestone,
+    manifest,
+    prHead,
+    prChecks: [{ name: 'build', state: 'SUCCESS' }],
+    ciRun: { databaseId: 1, headSha: HEAD, status: 'completed', conclusion: 'success' },
+    prDiff: '',
+    prComments: [],
+    prDescription: '',
+    bootstrap: false,
+    ...overrides,
+  };
+}
+
+interface PatchHunk {
+  deletions?: readonly string[];
+  additions?: readonly string[];
+}
+
+function makePatch(
+  file: string,
+  options: { added?: boolean; deleted?: boolean; hunks?: readonly PatchHunk[] } = {},
+): string {
+  const lines = [`diff --git a/${file} b/${file}`, 'index 0000000..1111111 100644'];
+  lines.push(`--- ${options.added === true ? '/dev/null' : `a/${file}`}`);
+  lines.push(`+++ ${options.deleted === true ? '/dev/null' : `b/${file}`}`);
+  for (const [index, hunk] of (options.hunks ?? []).entries()) {
+    const deletions = hunk.deletions ?? [];
+    const additions = hunk.additions ?? [];
+    lines.push(`@@ -${index + 1},${deletions.length} +${index + 1},${additions.length} @@`);
+    for (const line of deletions) lines.push(`-${line}`);
+    for (const addition of additions) lines.push(`+${addition}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function changesOf(...patches: readonly string[]): DiffFileChange[] {
+  return parseUnifiedDiff(patches.join(''));
+}
+
+function approvalComments(...bodies: readonly string[]): Array<{ body: string }> {
+  return bodies.map((body) => ({ body }));
+}
+
+function hasExactLine(body: string, line: string): boolean {
+  return body.split(/\r?\n/u).includes(line);
+}
+
+function approvalsSatisfied(comments: readonly { body: string }[]): boolean {
+  const architect = comments.flatMap((comment, index) => (hasExactLine(comment.body, ARCHITECT_LINE) ? [index] : []));
+  const manager = comments.flatMap((comment, index) => (hasExactLine(comment.body, MANAGER_LINE) ? [index] : []));
+  return architect.some((left) => manager.some((right) => left !== right));
+}
+
+function referenceMissing(comments: readonly { body: string }[]): string[] {
+  if (approvalsSatisfied(comments)) return [];
+  const architect = comments.some((comment) => hasExactLine(comment.body, ARCHITECT_LINE));
+  const manager = comments.some((comment) => hasExactLine(comment.body, MANAGER_LINE));
+  if (architect && manager) return [ARCHITECT_LINE, MANAGER_LINE];
+  const missing: string[] = [];
+  if (!architect) missing.push(ARCHITECT_LINE);
+  if (!manager) missing.push(MANAGER_LINE);
+  return missing;
+}
+
+const PROTECTED_PATHS = [
+  'tools/v2-gate.ts',
+  'tools/merge-gate.mts',
+  'tools/nested/deep.mts',
+  'tools/check-docs.ts',
+  'tools/golden-run.mts',
+  'package.json',
+  'tsconfig.json',
+  'vitest.config.ts',
+  'vitest.config.mts',
+  'vitest.config.js',
+  'vitest.config.mjs',
+  'tests/unit/foo.test.ts',
+  'tests/tools/mergeGate.test.ts',
+  'tests/tools/docsInventory.test.ts',
+  'tests/fixtures/golden-run-m6.json',
+  'tests/fixtures/golden-run-m7.json',
+  'eslint.rules.js',
+  '.github/workflows/ci.yml',
+  '.github/workflows/nested/nightly.yml',
+  '.gitignore',
+] as const;
+
+const UNPROTECTED_PATHS = [
+  'src/simulation/foo.ts',
+  'src/app/main.ts',
+  'README.md',
+  'docs/M7_DESIGN.md',
+  'package-lock.json',
+  'package.json.bak',
+  'nested/package.json',
+  'vitest.config',
+  'nested/vitest.config.ts',
+  'testsx/a.test.ts',
+  'tests-old/a.test.ts',
+  'tools',
+  'tests',
+  'toolsx/file.ts',
+  '.github/workflowsx/ci.yml',
+  'golden-run-m6.json',
+  'foo/tools/x.ts',
+  'foo/tests/y.test.ts',
+] as const;
+
+describe('requiredCheckIds m7 registration', () => {
+  it('[M7-P1] registers m7 with the eleven approved checks in canonical order', () => {
+    expect([...requiredCheckIds('m7')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m7')).toHaveLength(11);
+    expect(new Set(requiredCheckIds('m7')).size).toBe(11);
+  });
+
+  it('[M7-P1] still rejects any milestone outside m5.5, m6 and m7', () => {
+    fc.assert(
+      fc.property(
+        fc.string().filter((milestone) => !['m5.5', 'm6', 'm7'].includes(milestone)),
+        (milestone) => {
+          expect(() => requiredCheckIds(milestone)).toThrow(/里程碑/u);
+        },
+      ),
+      OPTIONS,
+    );
+    for (const unknown of ['m8', 'm5', 'M7', 'm7 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      expect(() => requiredCheckIds(unknown)).toThrow(/里程碑/u);
+    }
+  });
+});
+
+describe('protected whitelist', () => {
+  it('[M7-P1] matches every protected path category and rejects nearby non-matches', () => {
+    for (const file of PROTECTED_PATHS) expect(isProtectedPath(file)).toBe(true);
+    for (const file of UNPROTECTED_PATHS) expect(isProtectedPath(file)).toBe(false);
+  });
+
+  it('[M7-P1] matches the documented path categories over generated paths', () => {
+    const segments = fc.constantFrom(
+      'tools',
+      'tests',
+      'src',
+      '.github',
+      'workflows',
+      'vitest.config.ts',
+      'package.json',
+      'tsconfig.json',
+      'eslint.rules.js',
+      '.gitignore',
+      'a',
+      'A',
+      'toolsx',
+      'tests-old',
+    );
+    const arbPath = fc.array(segments, { minLength: 1, maxLength: 5 }).map((parts) => parts.join('/'));
+    const reference = (file: string): boolean => {
+      if (['package.json', 'tsconfig.json', 'eslint.rules.js', '.gitignore'].includes(file)) return true;
+      if (file.startsWith('tools/') || file.startsWith('tests/') || file.startsWith('.github/workflows/')) return true;
+      return /^vitest\.config\.[^/]+$/u.test(file);
+    };
+    fc.assert(
+      fc.property(arbPath, (file) => {
+        expect(isProtectedPath(file)).toBe(reference(file));
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1] requires both exact approval lines in two distinct comments when a protected path changes', () => {
+    const changes = changesOf(makePatch('tools/v2-gate.ts', { hunks: [{ additions: ['// touched'] }] }));
+
+    const none = evaluateProtectedChanges(changes, []);
+    expect(none.required).toBe(true);
+    expect(none.ok).toBe(false);
+    expect(none.touched).toEqual(['tools/v2-gate.ts']);
+    expect(none.missing).toEqual([ARCHITECT_LINE, MANAGER_LINE]);
+
+    const architectOnly = evaluateProtectedChanges(changes, approvalComments(ARCHITECT_LINE));
+    expect(architectOnly.ok).toBe(false);
+    expect(architectOnly.missing).toEqual([MANAGER_LINE]);
+
+    const managerOnly = evaluateProtectedChanges(changes, approvalComments(MANAGER_LINE));
+    expect(managerOnly.ok).toBe(false);
+    expect(managerOnly.missing).toEqual([ARCHITECT_LINE]);
+
+    const both = evaluateProtectedChanges(changes, approvalComments(ARCHITECT_LINE, MANAGER_LINE));
+    expect(both).toEqual({ required: true, touched: ['tools/v2-gate.ts'], missing: [], ok: true });
+
+    const sameComment = evaluateProtectedChanges(changes, approvalComments(`${ARCHITECT_LINE}\n${MANAGER_LINE}`));
+    expect(sameComment.ok).toBe(false);
+    expect(sameComment.missing).toEqual([ARCHITECT_LINE, MANAGER_LINE]);
+  });
+
+  it('[M7-P1] does not accept lookalike approval lines (case, spacing, prose, CRLF is still a line break)', () => {
+    const changes = changesOf(makePatch('package.json', { hunks: [{ additions: ['  "x": 1'] }] }));
+    const lookalikes = [
+      ` ${ARCHITECT_LINE}`,
+      `${ARCHITECT_LINE} `,
+      'Architect: change-approved',
+      'architect: Change-approved',
+      `note: ${ARCHITECT_LINE}`,
+      `> ${ARCHITECT_LINE}`,
+      'architect: change-approved.',
+      ARCHITECT_LINE.replace(' ', '_'),
+    ];
+    for (const lookalike of lookalikes) {
+      const result = evaluateProtectedChanges(changes, approvalComments(lookalike, MANAGER_LINE));
+      expect(result.ok).toBe(false);
+      expect(result.missing).toEqual([ARCHITECT_LINE]);
+    }
+
+    const crlf = evaluateProtectedChanges(
+      changes,
+      approvalComments(`${ARCHITECT_LINE}\r\nsome prose`, `${MANAGER_LINE}\r\nsome prose`),
+    );
+    expect(crlf.ok).toBe(true);
+  });
+
+  it('[M7-P1] approval matching over generated comment sets matches the exact-line two-comment rule', () => {
+    const changes = changesOf(makePatch('tests/unit/foo.test.ts', { hunks: [{ additions: ['ok'] }] }));
+    const bodies = fc.constantFrom(
+      '',
+      'plain comment',
+      ARCHITECT_LINE,
+      MANAGER_LINE,
+      `${ARCHITECT_LINE}\nprose`,
+      `prose\n${ARCHITECT_LINE}`,
+      ` ${ARCHITECT_LINE}`,
+      `${ARCHITECT_LINE} `,
+      `${ARCHITECT_LINE}\n${MANAGER_LINE}`,
+      `${ARCHITECT_LINE}\r\nprose`,
+      ARCHITECT_LINE.toUpperCase(),
+    );
+    fc.assert(
+      fc.property(fc.array(bodies, { maxLength: 5 }), (rawBodies) => {
+        const comments = approvalComments(...rawBodies);
+        const result = evaluateProtectedChanges(changes, comments);
+        expect(result.required).toBe(true);
+        expect(result.ok).toBe(approvalsSatisfied(comments));
+        expect(result.missing).toEqual(referenceMissing(comments));
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1] needs no approval when no protected path changed, and forceApproval enforces it for bootstrap', () => {
+    const safe = changesOf(makePatch('src/simulation/foo.ts', { hunks: [{ additions: ['export const x = 1;'] }] }));
+    expect(evaluateProtectedChanges(safe, [])).toEqual({ required: false, touched: [], missing: [], ok: true });
+    expect(evaluateProtectedChanges(safe, undefined)).toEqual({ required: false, touched: [], missing: [], ok: true });
+
+    const forced = evaluateProtectedChanges(safe, [], { forceApproval: true });
+    expect(forced.required).toBe(true);
+    expect(forced.ok).toBe(false);
+    expect(forced.missing).toEqual([ARCHITECT_LINE, MANAGER_LINE]);
+    expect(evaluateProtectedChanges(safe, approvalComments(ARCHITECT_LINE, MANAGER_LINE), { forceApproval: true }).ok).toBe(true);
+  });
+
+  it('[M7-P1] fails closed on malformed comment payloads when approval is required', () => {
+    const changes = changesOf(makePatch('tools/v2-gate.ts', { hunks: [{ additions: ['// touched'] }] }));
+    for (const payload of [undefined, null, 42, 'text', {}, [null, 1, { body: 5 }, { body: null }]]) {
+      const result = evaluateProtectedChanges(changes, payload);
+      expect(result.ok).toBe(false);
+      expect(result.missing).toEqual([ARCHITECT_LINE, MANAGER_LINE]);
+    }
+  });
+});
+
+describe('unified diff parser', () => {
+  it('[M7-P1] parses modified, added, deleted and renamed files with hunk lines', () => {
+    const diff = [
+      makePatch('tools/v2-gate.ts', {
+        hunks: [
+          { deletions: ['old'], additions: ['new', 'two'] },
+          { additions: ['only-add'] },
+        ],
+      }),
+      makePatch('tests/unit/new.test.ts', { added: true, hunks: [{ additions: ['it("x", () => {});'] }] }),
+      makePatch('tests/unit/old.test.ts', { deleted: true, hunks: [{ deletions: ['it("old", () => {});'] }] }),
+      [
+        'diff --git a/tests/unit/a.test.ts b/tests/unit/b.test.ts',
+        'similarity index 100%',
+        'rename from tests/unit/a.test.ts',
+        'rename to tests/unit/b.test.ts',
+        '',
+      ].join('\n'),
+    ].join('');
+    const changes = parseUnifiedDiff(diff);
+    expect(changes).toHaveLength(4);
+
+    expect(changes[0]).toMatchObject({
+      oldPath: 'tools/v2-gate.ts',
+      newPath: 'tools/v2-gate.ts',
+      status: 'modified',
+    });
+    expect(changes[0]!.hunks).toHaveLength(2);
+    expect(changes[0]!.hunks[0]).toEqual({ deletions: ['old'], additions: ['new', 'two'] });
+    expect(changes[0]!.hunks[1]).toEqual({ deletions: [], additions: ['only-add'] });
+
+    expect(changes[1]).toMatchObject({ oldPath: null, newPath: 'tests/unit/new.test.ts', status: 'added' });
+    expect(changes[2]).toMatchObject({ oldPath: 'tests/unit/old.test.ts', newPath: null, status: 'deleted' });
+    expect(changes[3]).toMatchObject({
+      oldPath: 'tests/unit/a.test.ts',
+      newPath: 'tests/unit/b.test.ts',
+      status: 'renamed',
+    });
+  });
+
+  it('[M7-P1] is total over arbitrary strings and never counts file headers as hunk lines', () => {
+    fc.assert(
+      fc.property(fc.string(), (raw) => {
+        const parsed = parseUnifiedDiff(raw);
+        expect(Array.isArray(parsed)).toBe(true);
+        for (const file of parsed) {
+          expect(['added', 'deleted', 'modified', 'renamed']).toContain(file.status);
+          for (const hunk of file.hunks) {
+            for (const line of hunk.additions) expect(typeof line).toBe('string');
+            for (const line of hunk.deletions) expect(typeof line).toBe('string');
+          }
+        }
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+    expect(parseUnifiedDiff('')).toEqual([]);
+    expect(parseUnifiedDiff('not a diff\njust text\n')).toEqual([]);
+
+    const tricky = makePatch('src/experience.ts', {
+      hunks: [{ deletions: ['--counter;'], additions: ['++counter;', 'normal();'] }],
+    });
+    const trickyParsed = parseUnifiedDiff(tricky);
+    expect(trickyParsed).toHaveLength(1);
+    expect(trickyParsed[0]!.hunks[0]).toEqual({
+      deletions: ['--counter;'],
+      additions: ['++counter;', 'normal();'],
+    });
+  });
+});
+
+describe('test integrity', () => {
+  it('[M7-P1] rejects a newly added .skip or .only in a test file', () => {
+    for (const token of ['.skip', '.only'] as const) {
+      const diff = makePatch('tests/unit/a.test.ts', {
+        hunks: [
+          {
+            deletions: ["it('a', () => { expect(1).toBe(1); });"],
+            additions: [`it${token}('a', () => { expect(1).toBe(1); });`],
+          },
+        ],
+      });
+      const report = evaluateTestIntegrity(parseUnifiedDiff(diff), '');
+      expect(report.ok).toBe(false);
+      const joined = report.violations.join('\n');
+      expect(joined).toContain(token);
+      expect(joined).toContain('tests/unit/a.test.ts');
+    }
+  });
+
+  it('[M7-P1] rejects any increase in skipped tests even without .skip/.only', () => {
+    const added = makePatch('tests/unit/a.test.ts', {
+      hunks: [{ additions: ["it.skipIf(true)('a', () => {});"] }],
+    });
+    const increased = evaluateTestIntegrity(parseUnifiedDiff(added), '');
+    expect(increased.ok).toBe(false);
+    expect(increased.violations.join('\n')).toContain('skipped 总数增加');
+
+    const removed = makePatch('tests/unit/a.test.ts', {
+      hunks: [{ deletions: ["it.skipIf(true)('a', () => {});"] }],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(removed), '').ok).toBe(true);
+
+    const rebalanced = makePatch('tests/unit/a.test.ts', {
+      hunks: [
+        {
+          deletions: ["it.skip('old', () => {});"],
+          additions: ['it.skipIf(true)(\'new\', () => {});'],
+        },
+      ],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(rebalanced), '').ok).toBe(true);
+  });
+
+  it('[M7-P1] treats skipped count deltas over generated add/remove counts as net increases only', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 4 }), (added, removed) => {
+        const diff = makePatch('tests/unit/a.test.ts', {
+          hunks: [
+            {
+              additions: Array.from({ length: added }, (_, index) => `it.skipIf(true)('a${index}', () => {});`),
+              deletions: Array.from({ length: removed }, (_, index) => `it.skipIf(false)('d${index}', () => {});`),
+            },
+          ],
+        });
+        const report = evaluateTestIntegrity(parseUnifiedDiff(diff), '');
+        expect(report.ok).toBe(added <= removed);
+        if (added > removed) expect(report.violations.join('\n')).toContain('skipped 总数增加');
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1] rejects lowered numRuns, accepts raised or equal numRuns and flags lowering to the default', () => {
+    const replaceNumRuns = (oldValue: number, newValue: number): string => makePatch('tests/unit/a.test.ts', {
+      hunks: [
+        {
+          deletions: [`}), { seed: 20261217, numRuns: ${oldValue} });`],
+          additions: [`}), { seed: 20261217, numRuns: ${newValue} });`],
+        },
+      ],
+    });
+    const lowered = evaluateTestIntegrity(parseUnifiedDiff(replaceNumRuns(200, 100)), '');
+    expect(lowered.ok).toBe(false);
+    expect(lowered.violations.join('\n')).toContain('numRuns 下降');
+    expect(lowered.violations.join('\n')).toContain('tests/unit/a.test.ts');
+
+    expect(evaluateTestIntegrity(parseUnifiedDiff(replaceNumRuns(100, 200)), '').ok).toBe(true);
+    expect(evaluateTestIntegrity(parseUnifiedDiff(replaceNumRuns(200, 200)), '').ok).toBe(true);
+    expect(evaluateTestIntegrity(parseUnifiedDiff(replaceNumRuns(40, 8)), '').ok).toBe(false);
+
+    const removedOption = makePatch('tests/unit/a.test.ts', {
+      hunks: [
+        {
+          deletions: ['}), { seed: 20261217, numRuns: 200 });'],
+          additions: ['}), { seed: 20261217 });'],
+        },
+      ],
+    });
+    const removedReport = evaluateTestIntegrity(parseUnifiedDiff(removedOption), '');
+    expect(removedReport.ok).toBe(false);
+    expect(removedReport.violations.join('\n')).toContain('numRuns 下降');
+
+    const removedLowOption = makePatch('tests/unit/a.test.ts', {
+      hunks: [
+        {
+          deletions: ['}), { seed: 20261217, numRuns: 40 });'],
+          additions: ['}), { seed: 20261217 });'],
+        },
+      ],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(removedLowOption), '').ok).toBe(true);
+  });
+
+  it('[M7-P1] numRuns property: a replacement hunk is red exactly when the new value is lower', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 500 }), fc.integer({ min: 1, max: 500 }), (oldRuns, newRuns) => {
+        const diff = makePatch('tests/unit/prop.test.ts', {
+          hunks: [
+            {
+              deletions: [`}), { seed: 1, numRuns: ${oldRuns} });`],
+              additions: [`}), { seed: 1, numRuns: ${newRuns} });`],
+            },
+          ],
+        });
+        const report = evaluateTestIntegrity(parseUnifiedDiff(diff), '');
+        expect(report.ok).toBe(newRuns >= oldRuns);
+        if (newRuns < oldRuns) expect(report.violations.join('\n')).toContain('numRuns');
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1] rejects deleting a test file unless the PR body or comments carry a D record line', () => {
+    const diff = makePatch('tests/unit/old.test.ts', {
+      deleted: true,
+      hunks: [{ deletions: ["it('old', () => {});"] }],
+    });
+    const changes = parseUnifiedDiff(diff);
+
+    const missing = evaluateTestIntegrity(changes, '删了旧测试，结果更稳');
+    expect(missing.ok).toBe(false);
+    expect(missing.violations.join('\n')).toContain('删除测试文件');
+    expect(missing.violations.join('\n')).toContain('tests/unit/old.test.ts');
+
+    expect(evaluateTestIntegrity(changes, '删除旧测试。\nD38: M7 bounded escalation record allows removing it').ok).toBe(true);
+    expect(evaluateTestIntegrity(changes, 'D36 记录删除旧测试').ok).toBe(true);
+
+    const nonTest = makePatch('src/simulation/old.ts', {
+      deleted: true,
+      hunks: [{ deletions: ['export const old = 1;'] }],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(nonTest), '').ok).toBe(true);
+
+    const renamed = [
+      'diff --git a/tests/unit/a.test.ts b/tests/unit/a.test.ts',
+      'similarity index 100%',
+      'rename from tests/unit/a.test.ts',
+      'rename to tests/unit/renamed/a.test.ts',
+      '',
+    ].join('\n');
+    expect(evaluateTestIntegrity(parseUnifiedDiff(renamed), '').ok).toBe(true);
+
+    const renamedToSource = [
+      'diff --git a/tests/unit/a.test.ts b/src/a.ts',
+      'similarity index 100%',
+      'rename from tests/unit/a.test.ts',
+      'rename to src/a.ts',
+      '',
+    ].join('\n');
+    const renamedOut = evaluateTestIntegrity(parseUnifiedDiff(renamedToSource), '');
+    expect(renamedOut.ok).toBe(false);
+    expect(renamedOut.violations.join('\n')).toContain('tests/unit/a.test.ts');
+  });
+
+  it('[M7-P1] property: a test-file deletion is green exactly when the record contains a D line', () => {
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 12 }).filter((name) => /^[a-z]+$/u.test(name)), fc.boolean(), (name, hasRecord) => {
+        const file = `tests/unit/${name}.test.ts`;
+        const diff = makePatch(file, { deleted: true, hunks: [{ deletions: ["it('x', () => {});"] }] });
+        const record = hasRecord ? `${name}\nDecision D7 recorded` : `${name} no decision here`;
+        const report = evaluateTestIntegrity(parseUnifiedDiff(diff), record);
+        expect(report.ok).toBe(hasRecord);
+      }),
+      OPTIONS,
+    );
+  });
+
+  it('[M7-P1] ignores skip/numRuns-like text outside test code (source and docs)', () => {
+    const docs = makePatch('docs/M7_DESIGN.md', {
+      hunks: [{ additions: ['never add .skip or .only to tests', 'numRuns: 1 dropped'] }],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(docs), '').ok).toBe(true);
+
+    const source = makePatch('src/simulation/foo.ts', {
+      hunks: [{ additions: ['const skip = { skip: true };', 'export const only = 1;'] }],
+    });
+    expect(evaluateTestIntegrity(parseUnifiedDiff(source), '').ok).toBe(true);
+
+    const helper = makePatch('tests/unit/helpers/setup.ts', {
+      hunks: [{ additions: ["it.only('helper', () => {});"] }],
+    });
+    const helperReport = evaluateTestIntegrity(parseUnifiedDiff(helper), '');
+    expect(helperReport.ok).toBe(false);
+    expect(helperReport.violations.join('\n')).toContain('.only');
+    expect(helperReport.violations.join('\n')).toContain('tests/unit/helpers/setup.ts');
+  });
+});
+
+describe('tools source contract and diff stat', () => {
+  it('[M7-P1] detects the v2 contract only from an exported requiredCheckIds', () => {
+    const current = readFileSync(new URL('../../tools/v2-gate.ts', import.meta.url), 'utf8');
+    expect(hasV2Contract(current)).toBe(true);
+    expect(hasV2Contract('// requiredCheckIds lives elsewhere\nexport function gate() {}')).toBe(false);
+    expect(hasV2Contract('export const requiredCheckIds = () => [];')).toBe(true);
+    expect(hasV2Contract('export { requiredCheckIds } from "./other";')).toBe(true);
+    expect(hasV2Contract('export async function requiredCheckIds() {}')).toBe(true);
+    expect(hasV2Contract('')).toBe(false);
+  });
+
+  it('[M7-P1] reports the tools/** diff stat for bootstrap output', () => {
+    const changes = changesOf(
+      makePatch('src/simulation/a.ts', { hunks: [{ deletions: ['old'], additions: ['new'] }] }),
+      makePatch('tools/v2-gate.ts', { hunks: [{ deletions: ['old'], additions: ['new', 'two'] }] }),
+      makePatch('tools/merge-gate.mts', { hunks: [{ additions: ['x'] }] }),
+    );
+    const stat = formatToolsDiffStat(changes);
+    expect(stat).toContain('tools/** diff stat: 2 files');
+    expect(stat).toContain('tools/v2-gate.ts (+2 -1)');
+    expect(stat).toContain('tools/merge-gate.mts (+1 -0)');
+    expect(stat).not.toContain('src/simulation/a.ts');
+    expect(formatToolsDiffStat([])).toBe('tools/** diff stat: 0 files');
+    expect(BOOTSTRAP_NOTICE).toBe('bootstrap: main tools pre-v2 → evaluating with PR-head tools');
+  });
+});
+
+describe('evaluateGateV2', () => {
+  it('[M7-P1] passes m7 with an ordinary diff and no approval comments, and blocks protected paths without approvals', () => {
+    const ordinary = makePatch('src/simulation/foo.ts', { hunks: [{ additions: ['export const x = 1;'] }] });
+    expect(evaluateGateV2(v2Input({ prDiff: ordinary }))).toEqual({ green: true, reasons: [] });
+
+    const protectedDiff = makePatch('tools/v2-gate.ts', { hunks: [{ additions: ['export const x = 1;'] }] });
+    const blocked = evaluateGateV2(v2Input({ prDiff: protectedDiff }));
+    expect(blocked.green).toBe(false);
+    const joined = blocked.reasons.join('\n');
+    expect(joined).toContain('保护白名单');
+    expect(joined).toContain(ARCHITECT_LINE);
+    expect(joined).toContain(MANAGER_LINE);
+    expect(joined).toContain('tools/v2-gate.ts');
+
+    const approved = evaluateGateV2(v2Input({
+      prDiff: protectedDiff,
+      prComments: approvalComments(ARCHITECT_LINE, MANAGER_LINE),
+    }));
+    expect(approved).toEqual({ green: true, reasons: [] });
+
+    const sameComment = evaluateGateV2(v2Input({
+      prDiff: protectedDiff,
+      prComments: approvalComments(`${ARCHITECT_LINE}\n${MANAGER_LINE}`),
+    }));
+    expect(sameComment.green).toBe(false);
+    expect(sameComment.reasons.join('\n')).toContain('保护白名单');
+  });
+
+  it('[M7-P1] bootstrap forces dual approval even when no protected path changed', () => {
+    const ordinary = makePatch('src/simulation/foo.ts', { hunks: [{ additions: ['export const x = 1;'] }] });
+    const missing = evaluateGateV2(v2Input({ prDiff: ordinary, bootstrap: true }));
+    expect(missing.green).toBe(false);
+    expect(missing.reasons.join('\n')).toContain('保护白名单');
+    expect(missing.reasons.join('\n')).toContain(ARCHITECT_LINE);
+    expect(missing.reasons.join('\n')).toContain(MANAGER_LINE);
+
+    const approved = evaluateGateV2(v2Input({
+      prDiff: ordinary,
+      bootstrap: true,
+      prComments: approvalComments(ARCHITECT_LINE, MANAGER_LINE),
+    }));
+    expect(approved).toEqual({ green: true, reasons: [] });
+  });
+
+  it('[M7-P1] integrates test integrity violations into the gate and reads D records from body or comments', () => {
+    const approvals = approvalComments(ARCHITECT_LINE, MANAGER_LINE);
+    const skipDiff = makePatch('tests/unit/a.test.ts', {
+      hunks: [
+        {
+          deletions: ["it('a', () => {});"],
+          additions: ["it.skip('a', () => {});"],
+        },
+      ],
+    });
+    const skipResult = evaluateGateV2(v2Input({ prDiff: skipDiff, prComments: approvals }));
+    expect(skipResult.green).toBe(false);
+    expect(skipResult.reasons.join('\n')).toContain('.skip');
+    expect(skipResult.reasons.join('\n')).toContain('tests/unit/a.test.ts');
+
+    const deleteDiff = makePatch('tests/unit/old.test.ts', {
+      deleted: true,
+      hunks: [{ deletions: ["it('old', () => {});"] }],
+    });
+    const noRecord = evaluateGateV2(v2Input({ prDiff: deleteDiff, prComments: approvals }));
+    expect(noRecord.green).toBe(false);
+    expect(noRecord.reasons.join('\n')).toContain('删除测试文件');
+    expect(noRecord.reasons.join('\n')).toContain('D 行记录');
+
+    const bodyRecord = evaluateGateV2(v2Input({
+      prDiff: deleteDiff,
+      prComments: approvals,
+      prDescription: '移除旧测试\nD38: approved deletion',
+    }));
+    expect(bodyRecord).toEqual({ green: true, reasons: [] });
+
+    const commentRecord = evaluateGateV2(v2Input({
+      prDiff: deleteDiff,
+      prComments: [...approvals, { body: 'D37 record for deleted test' }],
+    }));
+    expect(commentRecord).toEqual({ green: true, reasons: [] });
+  });
+
+  it('[M7-P1] fails closed on missing diff and unknown milestones, accepting m7 manifests', () => {
+    for (const prDiff of [undefined, null, 42, {}, []]) {
+      const result = evaluateGateV2(v2Input({ prDiff }));
+      expect(result.green).toBe(false);
+      expect(result.reasons.join('\n')).toContain('PR diff');
+    }
+    const unknown = evaluateGateV2(v2Input({
+      milestone: 'm8',
+      manifest: passingManifest('m7'),
+    }));
+    expect(unknown.green).toBe(false);
+    expect(unknown.reasons.join('\n')).toContain('目标 milestone 不受支持: m8');
+  });
+
+  it('[M7-P1] accumulates v2 reasons with the base gate reasons and is total over arbitrary JSON', () => {
+    const protectedDiff = makePatch('tools/v2-gate.ts', { hunks: [{ additions: ["it.skip('x', () => {});"] }] });
+    const combined = evaluateGateV2(v2Input({
+      prDiff: protectedDiff,
+      pause: true,
+      manifest: passingManifest('m7'),
+    }));
+    expect(combined.green).toBe(false);
+    expect(combined.reasons.join('\n')).toContain('PAUSE');
+    expect(combined.reasons.join('\n')).toContain('保护白名单');
+
+    fc.assert(
+      fc.property(fc.jsonValue(), (raw) => {
+        const result = evaluateGateV2(raw as unknown as GateV2Input);
+        expect(typeof result.green).toBe('boolean');
+        expect(Array.isArray(result.reasons)).toBe(true);
+        if (result.green) expect(result.reasons).toEqual([]);
+        else expect(result.reasons.length).toBeGreaterThan(0);
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+  });
+});
