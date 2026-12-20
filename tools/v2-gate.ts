@@ -588,16 +588,144 @@ function testPaths(change: DiffFileChange): string[] {
   return paths;
 }
 
-function findSkipOrOnlyTokens(line: string): string[] {
-  return [...line.matchAll(/\.(skip|only)(?![A-Za-z0-9_$])/gu)].map((match) => `.${match[1]}`);
+const REGEX_PRECEDING_KEYWORDS: ReadonlySet<string> = new Set([
+  'return',
+  'throw',
+  'case',
+  'delete',
+  'void',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'new',
+  'yield',
+  'await',
+  'else',
+  'do',
+]);
+
+const REGEX_PRECEDING_CHARS = '([{,;=:!&|?+-*%<>~^';
+
+function isIdentifierChar(ch: string): boolean {
+  return /[A-Za-z0-9_$]/u.test(ch);
 }
 
-function countSkipMarkers(line: string): number {
-  return [...line.matchAll(/\.skip(?![A-Za-z0-9_$])|\.skipIf(?![A-Za-z0-9_$])|\bskip\s*:\s*true\b|\b(?:xit|xtest|xdescribe)\s*\(/gu)].length;
+function canStartRegexLiteral(previousChar: string, previousWord: string): boolean {
+  if (previousChar.length === 0) return true;
+  if (REGEX_PRECEDING_CHARS.includes(previousChar)) return true;
+  return REGEX_PRECEDING_KEYWORDS.has(previousWord);
 }
 
-function extractNumRuns(line: string): number[] {
-  return [...line.matchAll(/\bnumRuns\s*:\s*(\d+)\b/gu)].map((match) => Number(match[1]));
+function maskLiteralsAndComments(line: string): string {
+  const out: string[] = [];
+  let mode: 'code' | 'single' | 'double' | 'template' | 'lineComment' | 'blockComment' = 'code';
+  let previousChar = '';
+  let previousWord = '';
+  let index = 0;
+  while (index < line.length) {
+    const ch = line[index]!;
+    const next = index + 1 < line.length ? line[index + 1]! : '';
+    if (mode === 'code') {
+      if (ch === '/' && next === '/') {
+        mode = 'lineComment';
+        out.push(' ', ' ');
+        index += 2;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        mode = 'blockComment';
+        out.push(' ', ' ');
+        index += 2;
+        continue;
+      }
+      if (ch === "'") {
+        mode = 'single';
+        out.push(' ');
+        index += 1;
+        continue;
+      }
+      if (ch === '"') {
+        mode = 'double';
+        out.push(' ');
+        index += 1;
+        continue;
+      }
+      if (ch === '`') {
+        mode = 'template';
+        out.push(' ');
+        index += 1;
+        continue;
+      }
+      if (ch === '/' && canStartRegexLiteral(previousChar, previousWord)) {
+        out.push(' ');
+        index += 1;
+        let inCharClass = false;
+        while (index < line.length) {
+          const current = line[index]!;
+          if (current === '\\' && index + 1 < line.length) {
+            out.push(' ', ' ');
+            index += 2;
+            continue;
+          }
+          out.push(' ');
+          index += 1;
+          if (current === '[') inCharClass = true;
+          else if (current === ']') inCharClass = false;
+          else if (current === '/' && !inCharClass) break;
+        }
+        continue;
+      }
+      out.push(ch);
+      index += 1;
+      if (/\s/u.test(ch)) continue;
+      if (isIdentifierChar(ch)) {
+        previousWord = isIdentifierChar(previousChar) ? `${previousWord}${ch}` : ch;
+      } else {
+        previousWord = '';
+      }
+      previousChar = ch;
+      continue;
+    }
+    if (mode === 'lineComment') {
+      out.push(' ');
+      index += 1;
+      continue;
+    }
+    if (mode === 'blockComment') {
+      if (ch === '*' && next === '/') {
+        out.push(' ', ' ');
+        index += 2;
+        mode = 'code';
+        continue;
+      }
+      out.push(' ');
+      index += 1;
+      continue;
+    }
+    const quote = mode === 'single' ? "'" : mode === 'double' ? '"' : '`';
+    if (ch === '\\' && index + 1 < line.length) {
+      out.push(' ', ' ');
+      index += 2;
+      continue;
+    }
+    out.push(' ');
+    index += 1;
+    if (ch === quote) mode = 'code';
+  }
+  return out.join('');
+}
+
+function findSkipOrOnlyTokens(codeLine: string): string[] {
+  return [...codeLine.matchAll(/\.(skip|only)(?![A-Za-z0-9_$])/gu)].map((match) => `.${match[1]}`);
+}
+
+function countSkipMarkers(codeLine: string): number {
+  return [...codeLine.matchAll(/\.skip(?![A-Za-z0-9_$])|\.skipIf(?![A-Za-z0-9_$])|\bskip\s*:\s*true\b|\b(?:xit|xtest|xdescribe)\s*\(/gu)].length;
+}
+
+function extractNumRuns(codeLine: string): number[] {
+  return [...codeLine.matchAll(/\bnumRuns\s*:\s*(\d+)\b/gu)].map((match) => Number(match[1]));
 }
 
 function deletedTestFiles(changes: readonly DiffFileChange[]): string[] {
@@ -631,7 +759,8 @@ export function evaluateTestIntegrity(
     const displayPath = paths[0]!;
     for (const hunk of change.hunks) {
       for (const line of hunk.additions) {
-        for (const token of findSkipOrOnlyTokens(line)) {
+        const code = maskLiteralsAndComments(line);
+        for (const token of findSkipOrOnlyTokens(code)) {
           let tokens = newSkipOrOnly.get(displayPath);
           if (tokens === undefined) {
             tokens = new Set<string>();
@@ -639,14 +768,14 @@ export function evaluateTestIntegrity(
           }
           tokens.add(token);
         }
-        skippedAdded += countSkipMarkers(line);
+        skippedAdded += countSkipMarkers(code);
       }
       for (const line of hunk.deletions) {
-        skippedRemoved += countSkipMarkers(line);
+        skippedRemoved += countSkipMarkers(maskLiteralsAndComments(line));
       }
-      const deletedNumRuns = hunk.deletions.flatMap(extractNumRuns);
+      const deletedNumRuns = hunk.deletions.map(maskLiteralsAndComments).flatMap(extractNumRuns);
       if (deletedNumRuns.length === 0) continue;
-      const addedNumRuns = hunk.additions.flatMap(extractNumRuns);
+      const addedNumRuns = hunk.additions.map(maskLiteralsAndComments).flatMap(extractNumRuns);
       const effectiveAdded = addedNumRuns.length > 0
         ? addedNumRuns
         : (hunk.additions.length > 0 ? [DEFAULT_FAST_CHECK_NUM_RUNS] : []);
