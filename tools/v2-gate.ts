@@ -607,6 +607,14 @@ const REGEX_PRECEDING_KEYWORDS: ReadonlySet<string> = new Set([
 
 const REGEX_PRECEDING_CHARS = '([{,;=:!&|?+-*%<>~^';
 
+// Stand-in previous-char after a string, template or regex literal closes: the
+// literal ends an expression, so a following `/` is division, never a regex start.
+const EXPRESSION_END_CHAR = ')';
+
+type LexContext =
+  | { kind: 'code'; fromTemplate: boolean; braceDepth: number }
+  | { kind: 'template' };
+
 function isIdentifierChar(ch: string): boolean {
   return /[A-Za-z0-9_$]/u.test(ch);
 }
@@ -617,101 +625,143 @@ function canStartRegexLiteral(previousChar: string, previousWord: string): boole
   return REGEX_PRECEDING_KEYWORDS.has(previousWord);
 }
 
+function findQuotedLiteralEnd(line: string, start: number, quote: string): number {
+  let index = start;
+  while (index < line.length) {
+    const ch = line[index]!;
+    if (ch === '\\') {
+      if (index + 1 >= line.length) return -1;
+      index += 2;
+      continue;
+    }
+    if (ch === quote) return index;
+    index += 1;
+  }
+  return -1;
+}
+
+function findRegexLiteralEnd(line: string, start: number): number {
+  let index = start;
+  let inCharClass = false;
+  while (index < line.length) {
+    const ch = line[index]!;
+    if (ch === '\\') {
+      if (index + 1 >= line.length) return -1;
+      index += 2;
+      continue;
+    }
+    if (ch === '[') inCharClass = true;
+    else if (ch === ']') inCharClass = false;
+    else if (ch === '/' && !inCharClass) return index;
+    index += 1;
+  }
+  return -1;
+}
+
 function maskLiteralsAndComments(line: string): string {
   const out: string[] = [];
-  let mode: 'code' | 'single' | 'double' | 'template' | 'lineComment' | 'blockComment' = 'code';
+  const stack: LexContext[] = [{ kind: 'code', fromTemplate: false, braceDepth: 0 }];
   let previousChar = '';
   let previousWord = '';
   let index = 0;
   while (index < line.length) {
     const ch = line[index]!;
     const next = index + 1 < line.length ? line[index + 1]! : '';
-    if (mode === 'code') {
-      if (ch === '/' && next === '/') {
-        mode = 'lineComment';
+    const context = stack[stack.length - 1]!;
+
+    if (context.kind === 'template') {
+      // Template raw text is masked; only `${ ... }` switches back to code.
+      if (ch === '\\' && index + 1 < line.length) {
         out.push(' ', ' ');
         index += 2;
-        continue;
-      }
-      if (ch === '/' && next === '*') {
-        mode = 'blockComment';
-        out.push(' ', ' ');
-        index += 2;
-        continue;
-      }
-      if (ch === "'") {
-        mode = 'single';
-        out.push(' ');
-        index += 1;
-        continue;
-      }
-      if (ch === '"') {
-        mode = 'double';
-        out.push(' ');
-        index += 1;
         continue;
       }
       if (ch === '`') {
-        mode = 'template';
         out.push(' ');
         index += 1;
-        continue;
-      }
-      if (ch === '/' && canStartRegexLiteral(previousChar, previousWord)) {
-        out.push(' ');
-        index += 1;
-        let inCharClass = false;
-        while (index < line.length) {
-          const current = line[index]!;
-          if (current === '\\' && index + 1 < line.length) {
-            out.push(' ', ' ');
-            index += 2;
-            continue;
-          }
-          out.push(' ');
-          index += 1;
-          if (current === '[') inCharClass = true;
-          else if (current === ']') inCharClass = false;
-          else if (current === '/' && !inCharClass) break;
-        }
-        continue;
-      }
-      out.push(ch);
-      index += 1;
-      if (/\s/u.test(ch)) continue;
-      if (isIdentifierChar(ch)) {
-        previousWord = isIdentifierChar(previousChar) ? `${previousWord}${ch}` : ch;
-      } else {
+        stack.pop();
+        previousChar = EXPRESSION_END_CHAR;
         previousWord = '';
+        continue;
       }
-      previousChar = ch;
-      continue;
-    }
-    if (mode === 'lineComment') {
-      out.push(' ');
-      index += 1;
-      continue;
-    }
-    if (mode === 'blockComment') {
-      if (ch === '*' && next === '/') {
+      if (ch === '$' && next === '{') {
         out.push(' ', ' ');
         index += 2;
-        mode = 'code';
+        stack.push({ kind: 'code', fromTemplate: true, braceDepth: 0 });
+        previousChar = '';
+        previousWord = '';
         continue;
       }
       out.push(' ');
       index += 1;
       continue;
     }
-    const quote = mode === 'single' ? "'" : mode === 'double' ? '"' : '`';
-    if (ch === '\\' && index + 1 < line.length) {
-      out.push(' ', ' ');
-      index += 2;
+
+    if (ch === '/' && next === '/') {
+      for (let position = index; position < line.length; position += 1) out.push(' ');
+      index = line.length;
       continue;
     }
-    out.push(' ');
+    if (ch === '/' && next === '*') {
+      const end = line.indexOf('*/', index + 2);
+      const stop = end === -1 ? line.length : end + 2;
+      for (let position = index; position < stop; position += 1) out.push(' ');
+      index = stop;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const end = findQuotedLiteralEnd(line, index + 1, ch);
+      const stop = end === -1 ? line.length : end + 1;
+      for (let position = index; position < stop; position += 1) out.push(' ');
+      index = stop;
+      if (end !== -1) {
+        previousChar = EXPRESSION_END_CHAR;
+        previousWord = '';
+      }
+      continue;
+    }
+    if (ch === '`') {
+      out.push(' ');
+      index += 1;
+      stack.push({ kind: 'template' });
+      continue;
+    }
+    if (ch === '/' && canStartRegexLiteral(previousChar, previousWord)) {
+      const end = findRegexLiteralEnd(line, index + 1);
+      if (end !== -1) {
+        for (let position = index; position <= end; position += 1) out.push(' ');
+        index = end + 1;
+        previousChar = EXPRESSION_END_CHAR;
+        previousWord = '';
+        continue;
+      }
+      // No closing `/` on this line means it cannot be a JS regex literal:
+      // fall through and treat `/` as code so the rest of the line is not swallowed.
+    }
+
+    if (context.fromTemplate) {
+      if (ch === '{') {
+        context.braceDepth += 1;
+      } else if (ch === '}') {
+        if (context.braceDepth === 0) {
+          out.push(' ');
+          index += 1;
+          stack.pop();
+          continue;
+        }
+        context.braceDepth -= 1;
+      }
+    }
+
+    out.push(ch);
     index += 1;
-    if (ch === quote) mode = 'code';
+    if (/\s/u.test(ch)) continue;
+    if (isIdentifierChar(ch)) {
+      previousWord = isIdentifierChar(previousChar) ? `${previousWord}${ch}` : ch;
+    } else {
+      previousWord = '';
+    }
+    previousChar = ch;
   }
   return out.join('');
 }

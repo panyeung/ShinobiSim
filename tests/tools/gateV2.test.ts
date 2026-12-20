@@ -637,6 +637,55 @@ describe('test integrity', () => {
     }
   });
 
+  it('[M7-P1-FIX2] rejects real modifiers inside template interpolation and after expression-ending literals with division', () => {
+    const cases: ReadonlyArray<{ line: string; expected: string }> = [
+      { line: 'const label = `${it.only("x", () => {})}`;', expected: '.only' },
+      { line: 'const label = `${it.skip("x", () => {})}`;', expected: '.skip' },
+      { line: 'const ratio = "x" / 2; it.only("x", () => {});', expected: '.only' },
+      { line: "const ratio = 'x' / 2; it.skip('x', () => {});", expected: '.skip' },
+      { line: 'const ratio = `x` / 2; it.only("x", () => {});', expected: '.only' },
+      { line: 'const ratio = /x/ / 2; it.only("x", () => {});', expected: '.only' },
+      { line: 'const nested = `a ${`b ${it.only("x", () => {})}`}`;', expected: '.only' },
+      { line: 'const label = `a ${it.skip("x", () => {})} b`;', expected: '.skip' },
+      { line: "const esc = `${'a\\'b' + it.only('x', () => {})}`;", expected: '.only' },
+      { line: 'const obj = `${({ key: it.skip("x", () => {}) })}`;', expected: '.skip' },
+    ];
+    for (const { line, expected } of cases) {
+      const report = evaluateTestIntegrity(
+        parseUnifiedDiff(makePatch('tests/unit/a.test.ts', { hunks: [{ additions: [line] }] })),
+        '',
+      );
+      expect(report.ok).toBe(false);
+      expect(report.violations.join('\n')).toContain(expected);
+    }
+  });
+
+  it('[M7-P1-FIX2] keeps plain text in strings and template raw text green while a plain it.only stays red', () => {
+    const harmlessAdditions = [
+      'const s = "see .skip and .only here";',
+      "const s = 'see .skip and .only here';",
+      'const t = `docs mention .only and .skip`;',
+      'const nested = `raw ${1 + 2} .only ${"text .skip"} tail`;',
+      'const escaped = `\\${it.only("x", () => {})}`;',
+      'const escaped2 = `\\` .only \\${it.skip("x", () => {})}`;',
+      'const ratio = "it.only( .skip(";',
+      'const ratio = `it.only( .skip(`;',
+    ];
+    for (const addition of harmlessAdditions) {
+      const diff = makePatch('tests/unit/a.test.ts', { hunks: [{ additions: [addition] }] });
+      expect(evaluateTestIntegrity(parseUnifiedDiff(diff), '')).toEqual({ ok: true, violations: [] });
+    }
+
+    const plain = evaluateTestIntegrity(
+      parseUnifiedDiff(makePatch('tests/unit/a.test.ts', {
+        hunks: [{ additions: ['it.only("x", () => {});'] }],
+      })),
+      '',
+    );
+    expect(plain.ok).toBe(false);
+    expect(plain.violations.join('\n')).toContain('.only');
+  });
+
   it('[M7-P1-FIX] property: marker text inside string literals never counts as a skip or only', () => {
     const fragments = fc.constantFrom(
       '.skip', '.only', 'skip: true', 'xit(', 'xtest(', 'xdescribe(', 'it.skip(', 'it.only(',
@@ -697,6 +746,123 @@ describe('test integrity', () => {
         expect(real.ok).toBe(false);
         expect(real.violations.join('\n')).toContain('.skip');
       }),
+      OPTIONS,
+    );
+  });
+  it('[M7-P1-FIX2] property: a real modifier inside template interpolation is always red (nested and escaped)', () => {
+    const rawFragments = fc.constantFrom(
+      '.skip', '.only', 'skip: true', 'xit(', 'xdescribe(', 'it.skip(', 'it.only(',
+      'plain', ' ', ':', '中', '\\`', '\\$', '\\\\',
+    );
+    const arbRawText = fc.array(rawFragments, { maxLength: 4 }).map((parts) => parts.join(''));
+    const modifiers: ReadonlyArray<{ expr: string; token: string }> = [
+      { expr: 'it.only("x", () => {})', token: '.only' },
+      { expr: 'it.skip("x", () => {})', token: '.skip' },
+      { expr: "test.only('x', () => {})", token: '.only' },
+      { expr: "test.skip('x', () => {})", token: '.skip' },
+      { expr: "describe.only('x', () => {})", token: '.only' },
+      { expr: "describe.skip('x', () => {})", token: '.skip' },
+    ];
+    const arbShape = fc.integer({ min: 0, max: 3 });
+    fc.assert(
+      fc.property(arbRawText, fc.constantFrom(...modifiers), arbShape, (before, modifier, shape) => {
+        const inner = shape === 0
+          ? modifier.expr
+          : shape === 1
+            ? `\`nested \${${modifier.expr}}\``
+            : shape === 2
+              ? `"a\\"b" + ${modifier.expr}`
+              : `{ key: ${modifier.expr} }`;
+        const line = `const tpl = \`${before}\${${inner}}tail\`;`;
+        expect(line).toContain('${');
+        expect(line).toContain(modifier.expr);
+        expect(line).toContain(modifier.token);
+
+        const report = evaluateTestIntegrity(
+          parseUnifiedDiff(makePatch('tests/unit/tpl.test.ts', { hunks: [{ additions: [line] }] })),
+          '',
+        );
+        expect(report.ok).toBe(false);
+        expect(report.violations.join('\n')).toContain(modifier.token);
+      }),
+      { ...OPTIONS, numRuns: 200 },
+    );
+  });
+
+  it('[M7-P1-FIX2] property: expression-ending literal + division never swallows a later real modifier', () => {
+    const bodyFragments = fc.constantFrom('a', 'b', ' ', '1', '中', '[b/c]', '\\/', '\\d', '.skip', '.only');
+    const arbRegexBody = fc.array(bodyFragments, { minLength: 1, maxLength: 4 })
+      .map((parts) => parts.join(''));
+    const arbLiteral = fc.oneof(
+      fc.constantFrom("'x'", "'a\\'b'", '"x"', '"a\\"b"', '`x`', '`raw .only`', '`a ${1 + 2}`'),
+      fc.tuple(arbRegexBody, fc.constantFrom('', 'g', 'u')).map(([body, flags]) => `/${body}/${flags}`),
+    );
+    const modifiers: ReadonlyArray<{ call: string; token: string }> = [
+      { call: 'it.only("x", () => {})', token: '.only' },
+      { call: 'it.skip("x", () => {})', token: '.skip' },
+      { call: "test.only('x', () => {})", token: '.only' },
+      { call: "describe.skip('x', () => {})", token: '.skip' },
+      { call: "it.skipIf(true)('x', () => {})", token: 'skipped 总数增加' },
+      { call: "xit('x', () => {})", token: 'skipped 总数增加' },
+    ];
+    fc.assert(
+      fc.property(
+        arbLiteral,
+        fc.constantFrom(' / 2;', ' / divisor;', ' / (a + b);', ' / 2 / 3;'),
+        fc.constantFrom(...modifiers),
+        (literal, division, modifier) => {
+          const line = `const ratio = ${literal}${division} ${modifier.call};`;
+          expect(line).toContain(literal);
+          expect(line).toMatch(/ \/ /u);
+          expect(line.indexOf(modifier.call)).toBeGreaterThan(line.indexOf(literal));
+
+          const report = evaluateTestIntegrity(
+            parseUnifiedDiff(makePatch('tests/unit/division.test.ts', { hunks: [{ additions: [line] }] })),
+            '',
+          );
+          expect(report.ok).toBe(false);
+          expect(report.violations.join('\n')).toContain(modifier.token);
+        },
+      ),
+      { ...OPTIONS, numRuns: 200 },
+    );
+  });
+
+  it('[M7-P1-FIX2] property: marker text in plain strings and template raw text never counts (escapes included)', () => {
+    const contentFragments = fc.constantFrom(
+      '.skip', '.only', 'skip: true', 'xit(', 'xtest(', 'xdescribe(', 'it.skip(', 'it.only(',
+      'skipIf', 'numRuns: 1', 'numRuns: 999', 'plain', ' ', '\\\\', "'", '"', '`', '//', '/*',
+      '(', ')', ';', '中', '\n',
+    );
+    const arbContent = fc.array(contentFragments, { maxLength: 10 }).map((parts) => parts.join(''));
+    const rawFragments = fc.constantFrom(
+      '.skip', '.only', 'skip: true', 'xit(', 'xtest(', 'xdescribe(', 'it.skip(', 'it.only(',
+      'skipIf', 'numRuns: 1', 'numRuns: 999', 'plain', ' ', '中', '{', '}', '\\`', '\\$', '\\\\',
+    );
+    const arbRawText = fc.array(rawFragments, { maxLength: 10 }).map((parts) => parts.join(''));
+    fc.assert(
+      fc.property(
+        fc.constantFrom('.skip', '.only', 'skip: true', 'xit(', 'xdescribe(', 'it.skip(', 'it.only('),
+        arbContent,
+        arbRawText,
+        (marker, content, raw) => {
+          const quoted = JSON.stringify(`${marker} ${content}`);
+          const rawTemplateLine = `const t = \`${marker}${raw}\`;`;
+          const mixedLine = `const m = \`${marker}\${1 + 2}${raw}\`;`;
+          expect(quoted).toContain(marker);
+          expect(rawTemplateLine).toContain(marker);
+          expect(rawTemplateLine).toContain('`');
+          expect(mixedLine).toContain('${1 + 2}');
+
+          const report = evaluateTestIntegrity(
+            parseUnifiedDiff(makePatch('tests/unit/rawtext.test.ts', {
+              hunks: [{ additions: [`const s = ${quoted};`, rawTemplateLine, mixedLine] }],
+            })),
+            '',
+          );
+          expect(report).toEqual({ ok: true, violations: [] });
+        },
+      ),
       OPTIONS,
     );
   });
@@ -831,6 +997,25 @@ describe('evaluateGateV2', () => {
     const blocked = evaluateGateV2(v2Input({ prDiff: realOnly, prComments: approvals }));
     expect(blocked.green).toBe(false);
     expect(blocked.reasons.join('\n')).toContain('.only');
+  });
+
+  it('[M7-P1-FIX2] blocks template-interpolation and post-division modifiers through evaluateGateV2', () => {
+    const approvals = approvalComments(ARCHITECT_LINE, MANAGER_LINE);
+    for (const line of [
+      'const label = `${it.only("x", () => {})}`;',
+      'const ratio = "x" / 2; it.only("x", () => {});',
+    ]) {
+      const diff = makePatch('tests/tools/example.test.ts', { hunks: [{ additions: [line] }] });
+      const blocked = evaluateGateV2(v2Input({ prDiff: diff, prComments: approvals }));
+      expect(blocked.green).toBe(false);
+      expect(blocked.reasons.join('\n')).toContain('.only');
+      expect(blocked.reasons.join('\n')).toContain('tests/tools/example.test.ts');
+    }
+
+    const literalOnly = makePatch('tests/tools/example.test.ts', {
+      hunks: [{ additions: ['const t = `docs mention .only`;', 'const s = "see .skip here";'] }],
+    });
+    expect(evaluateGateV2(v2Input({ prDiff: literalOnly, prComments: approvals }))).toEqual({ green: true, reasons: [] });
   });
 
   it('[M7-P1] fails closed on missing diff and unknown milestones, accepting m7 manifests', () => {
