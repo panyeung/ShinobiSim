@@ -871,8 +871,12 @@ function runM7Public24m(): M7GoldenSnapshot {
 /**
  * Staged ruin CLI scenario: opens every ruin and realm at erosion month 118
  * and places the controlled character at the lowest-id ruin's province so the
- * 24 months pin ruin collapse/artifact destruction alongside the public bot's
- * exploration, pact, realm and transfer paths on a fixed seed.
+ * 24 months pin ruin collapse/artifact destruction, exploration rejections,
+ * pact and confrontation paths on a fixed seed, plus realm gate rejection
+ * (all 24 enter_realm attempts are rejected with REALM_GATE_AHEAD).
+ * This scenario does NOT carry the realm success path: that coverage is owned
+ * by the S-D scenario (`report:m7:scenarios -- --scenario realm`) and the
+ * real-engine command matrix (tests/integration/m7Commands.test.ts).
  */
 function runM7StagedRuin24m(): M7GoldenSnapshot {
   const scenario: M7CliGoldenScenario = 'm7-staged-ruin-24m';
