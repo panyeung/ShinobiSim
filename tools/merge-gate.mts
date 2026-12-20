@@ -15,13 +15,16 @@ import {
 } from './v2-gate';
 import {
   NIGHTLY_ARTIFACT_NAME,
+  NIGHTLY_BOOTSTRAP_NOTICE,
   NIGHTLY_DISPATCH_TIMEOUT_MINUTES,
   NIGHTLY_POLL_INTERVAL_MS,
   NIGHTLY_RESULT_FILE,
   NIGHTLY_WORKFLOW_FILE,
   ensureNightlyFreshness,
+  formatNightlyBootstrapAudit,
+  nightlyBlockingReasons,
 } from './nightly-gate';
-import type { NightlyGhResult } from './nightly-gate';
+import type { DefaultBranchInfo, NightlyGhResult } from './nightly-gate';
 
 interface CommandResult {
   status: number | null;
@@ -240,6 +243,94 @@ function resolveMainHead(): string | null {
   return sha.length > 0 ? sha : null;
 }
 
+function resolveDefaultBranch(): NightlyGhResult<DefaultBranchInfo> {
+  const view = runCommand('gh', ['repo', 'view', '--json', 'nameWithOwner,defaultBranchRef']);
+  if (view.error || view.status !== 0) {
+    const detail = view.error ?? (view.stderr.trim() || `exit ${view.status ?? 'null'}`);
+    return { ok: false, reason: `gh repo view --json nameWithOwner,defaultBranchRef 失败: ${detail}` };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(view.stdout.trim());
+  } catch {
+    return { ok: false, reason: 'gh repo view 输出不是合法 JSON' };
+  }
+  if (!isRecord(parsed)) return { ok: false, reason: 'gh repo view 输出不是对象' };
+  const nameWithOwner = typeof parsed.nameWithOwner === 'string' ? parsed.nameWithOwner.trim() : '';
+  const ref = isRecord(parsed.defaultBranchRef) ? parsed.defaultBranchRef : null;
+  const defaultBranch = ref !== null && typeof ref.name === 'string' ? ref.name.trim() : '';
+  if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/u.test(nameWithOwner)) {
+    return { ok: false, reason: 'gh repo view 缺少合法 nameWithOwner' };
+  }
+  if (defaultBranch.length === 0 || !/^[A-Za-z0-9._/-]+$/u.test(defaultBranch)) {
+    return { ok: false, reason: 'gh repo view 缺少合法 defaultBranchRef.name' };
+  }
+  const branchRef = runCommand('gh', ['api', `repos/${nameWithOwner}/git/ref/heads/${defaultBranch}`]);
+  if (branchRef.error || branchRef.status !== 0) {
+    const detail = branchRef.error ?? (branchRef.stderr.trim() || `exit ${branchRef.status ?? 'null'}`);
+    return { ok: false, reason: `gh api repos/${nameWithOwner}/git/ref/heads/${defaultBranch} 失败: ${detail}` };
+  }
+  let refParsed: unknown;
+  try {
+    refParsed = JSON.parse(branchRef.stdout.trim());
+  } catch {
+    return { ok: false, reason: 'gh api git/ref 输出不是合法 JSON' };
+  }
+  const object = isRecord(refParsed) && isRecord(refParsed.object) ? refParsed.object : null;
+  const headSha = object !== null && typeof object.sha === 'string' ? object.sha.trim() : '';
+  const objectType = object !== null && typeof object.type === 'string' ? object.type : '';
+  if (!/^[0-9a-f]{7,64}$/u.test(headSha) || objectType !== 'commit') {
+    return { ok: false, reason: 'gh api git/ref 缺少合法 commit sha' };
+  }
+  return { ok: true, value: { nameWithOwner, defaultBranch, headSha } };
+}
+
+const LS_TREE_ENTRY = /^(\d{6}) (blob|tree|commit) ([0-9a-f]{40,64})\t(.+)$/u;
+
+type TreeListing =
+  | { present: false }
+  | { present: true; mode: string; type: 'blob' | 'tree' | 'commit' };
+
+function probeGitTree(commit: string, filePath: string): NightlyGhResult<TreeListing> {
+  if (!/^[0-9a-f]{7,64}$/u.test(commit)) {
+    return { ok: false, reason: `非法 commit SHA: ${commit}` };
+  }
+  if (typeof filePath !== 'string' || filePath.length === 0) {
+    return { ok: false, reason: '非法文件路径' };
+  }
+  const result = runCommand('git', ['ls-tree', commit, '--', filePath]);
+  if (result.error || result.status !== 0) {
+    const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+    return { ok: false, reason: `git ls-tree ${commit} -- ${filePath} 失败: ${detail}` };
+  }
+  const trimmed = result.stdout.trim();
+  if (trimmed.length === 0) return { ok: true, value: { present: false } };
+  const lines = trimmed.split(/\r?\n/u);
+  if (lines.length !== 1) {
+    return { ok: false, reason: `git ls-tree ${commit} -- ${filePath} 返回 ${lines.length} 个条目` };
+  }
+  const match = LS_TREE_ENTRY.exec(lines[0]!);
+  if (match === null || match[4] !== filePath) {
+    return { ok: false, reason: `git ls-tree ${commit} -- ${filePath} 输出畸形: ${lines[0]}` };
+  }
+  return { ok: true, value: { present: true, mode: match[1]!, type: match[2] as 'blob' | 'tree' | 'commit' } };
+}
+
+function probeMainTree(commit: string, filePath: string): NightlyGhResult<{ present: boolean }> {
+  const listed = probeGitTree(commit, filePath);
+  if (!listed.ok) return listed;
+  return { ok: true, value: { present: listed.value.present } };
+}
+
+function probeHeadBlob(commit: string, filePath: string): NightlyGhResult<'blob' | 'other'> {
+  const listed = probeGitTree(commit, filePath);
+  if (!listed.ok) return listed;
+  if (!listed.value.present) return { ok: true, value: 'other' };
+  const isRegularBlob = listed.value.type === 'blob'
+    && (listed.value.mode === '100644' || listed.value.mode === '100755');
+  return { ok: true, value: isRegularBlob ? 'blob' : 'other' };
+}
+
 function fetchNightlyRuns(): NightlyGhResult<unknown> {
   const result = runCommand('gh', [
     'run', 'list',
@@ -258,7 +349,11 @@ function fetchNightlyRuns(): NightlyGhResult<unknown> {
   }
   const detail = result.error
     ?? `${result.stderr.trim() || (stdout.length === 0 ? 'stdout 为空' : 'stdout 不是 JSON 数组')} (exit ${result.status ?? 'null'})`;
-  return { ok: false, reason: `gh 调用失败: gh run list --workflow=${NIGHTLY_WORKFLOW_FILE}: ${detail}` };
+  return {
+    ok: false,
+    reason: `gh 调用失败: gh run list --workflow=${NIGHTLY_WORKFLOW_FILE}: ${detail}`,
+    command: { exitStatus: result.status, stderr: result.stderr, spawnError: result.error },
+  };
 }
 
 function downloadNightlyResult(runId: number): NightlyGhResult<unknown> {
@@ -457,6 +552,12 @@ function main(): number {
     bootstrap,
   });
 
+  const prAddedPaths = diffResult.ok
+    ? parseUnifiedDiff(diffResult.diff)
+      .filter((change) => change.status === 'added' && change.newPath !== null)
+      .map((change) => change.newPath as string)
+    : null;
+
   const headRefResult = fetchPrHeadRefName(prNumber);
   const nightlyOutcome = ensureNightlyFreshness({
     prHead: typeof prHead === 'string' && prHead.length > 0 ? prHead : null,
@@ -469,13 +570,27 @@ function main(): number {
     listRuns: fetchNightlyRuns,
     downloadResult: downloadNightlyResult,
     dispatch: dispatchNightly,
+    bootstrap,
+    resolveDefaultBranch,
+    probeMainTree,
+    probeHeadBlob,
+    prAddedPaths,
   });
 
-  const reasons = [...extraReasons, ...verdict.reasons, ...nightlyOutcome.reasons];
+  if (nightlyOutcome.status === 'not-applicable') {
+    console.log(typeof nightlyOutcome.notice === 'string' && nightlyOutcome.notice.length > 0
+      ? nightlyOutcome.notice
+      : NIGHTLY_BOOTSTRAP_NOTICE);
+    console.log(formatNightlyBootstrapAudit(nightlyOutcome));
+  }
+
+  const reasons = [...extraReasons, ...verdict.reasons, ...nightlyBlockingReasons(nightlyOutcome)];
   if (reasons.length === 0) {
     const greenRunId = isRecord(ciRunForGate) ? String(ciRunForGate.databaseId) : 'unknown';
     console.log(`manifest source: CI run ${greenRunId} artifact evidence-manifest-${milestone}`);
-    if (nightlyOutcome.source !== undefined) console.log(`nightly source: ${nightlyOutcome.source}`);
+    if (nightlyOutcome.status === 'pass' && nightlyOutcome.source !== undefined) {
+      console.log(`nightly source: ${nightlyOutcome.source}`);
+    }
     console.log('GATE GREEN');
     return 0;
   }
