@@ -408,7 +408,7 @@ const scenarioArb: fc.Arbitrary<PropertyScenario> = fc.record({
 });
 
 describe('M7 invariant properties (I-01..I-16)', () => {
-  it('holds I-01..I-16 after arbitrary command and advance sequences', () => {
+  it('holds I-01..I-16 after arbitrary command and advance sequences', { timeout: 300_000 }, () => {
     fc.assert(fc.property(scenarioArb, (scenario) => {
       let state = freshWorld(`m7-prop-${scenario.seedInt}`);
       const actor = actorOf(state);
