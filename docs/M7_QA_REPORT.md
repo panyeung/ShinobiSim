@@ -5,6 +5,8 @@
 - 构建/服务：`npx vite build --outDir <scratch>/dist-qa`（vite 8.4.0，base `./`，200+ 模块），`npx vite preview --outDir <scratch>/dist-qa --port 4199 --strictPort`，`curl` = `HTTP=200`，`<title>忍者编年史</title>`。
 - **引擎/UA（如实记录）**：本机 CDP 守护进程，HeadlessChrome，`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36`。非 Firefox/WebKit；触屏、读屏未覆盖。
 
+> **2026-12-20 汇入与更正说明（卡 `t_b6cf1e90`，base `4bf5ed14957b25df55679b7cda039898a4e21762`）：** 本报告 C16 原文保留（历史日志与 UNVERIFIED 行不抹）。依据 architect checkpoint `t_4abfcb73` 评论 #403（PR #8 @ `4bf5ed1` = **FAIL**）与 recovery 卡 `t_cafb2c3b`：① 步骤 9 行（`QA:33`）原把「导出→导入新分区往返」说成 `smoke:m7` 已覆盖，与事实不符（`smoke:m7` 未在浏览器选导入文件，`stagedImportUsed=false`；见 `docs/M7_PLAYTEST.md:56,267`）——已更正并标注「原文（历史）」；② 步骤 11 行（`QA:35`）原把「S-A 5×120 月自然场景」与单测当作三世代覆盖证据，实为 generation 0、受控角色未更替，**不是**三世代证据——已更正并标注「原文（历史）」。真实浏览器补测（步骤 4/5/7/8/9/11）由独立 reviewer 只读补测卡 `t_97f3ae60` 于 2026-12-20 执行，证据原样汇入 [`artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/`](../artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/)，三态与截图清单见本文件 **§七**。
+
 ## 一、截图清单（均经 `vision_analyze` 确认是应用内容）
 
 | 文件（相对 `artifacts/m7-playtest-2026-12-19/reviewer-browser/`） | 步骤 | 视口 | 确认内容 |
@@ -30,9 +32,9 @@
 | 6 confront 生物 | 遭遇→drive_off/slay 或失败扣生命 | 灰狐遭遇，玩家应对/驱离失败「撕咬得手」生命 750→450（−300，符合 design），生物目标锁定初刃石冢守卫、记忆「被袭击」 | PASS |
 | 7 enter_realm 扣 materials 4 / 试炼被困/退出还原 | 领域开放后进入扣材料、试炼/被困原因、退出还原 | 4 领域均 sealed（护盾未破，见步骤4），「进入灵界」按钮禁用并给出中文原因，无法进入。领域完整链由 S-D 暂存 + realm 单元测试覆盖 | UNVERIFIED（暂存覆盖） |
 | 8 awakened/escalation 构成显示 | 觉醒者出现、escalation 构成可见 | 推进至第12月未自然出现 awakened；再推进 60 月时浏览器 CDP 会话中断（about:blank），未在本卡直接观察到觉醒 UI。自然觉醒由 S-A 场景报告（awakened 6/6/6/6/6、max escalation 1000≤2800）与 breakthrough 场景（132月）覆盖 | UNVERIFIED（CDP 会话中断；场景报告覆盖） |
-| 9 save→刷新→重开 与 导出→导入新分区→重开 | 保存/重开恢复一致，导出导入往返一致 | 点击保存→「已保存 M7 世界，修订版0」；刷新后「打开 M7 世界」恢复到第0月/修订0，状态一致。导出→导入新分区往返由 smoke:m7 覆盖（导出 3,693,658 B、重开 checksum sha256:de0c2fb7… 前后相等、stagedImportUsed=false）；本卡因 CDP 会话中断未重复导出导入 | PASS（save/reload/reopen）/ 引用 smoke（export/import） |
+| 9 save→刷新→重开 与 导出→导入新分区→重开 | 保存/重开恢复一致，导出导入往返一致 | 点击保存→「已保存 M7 世界，修订版0」；刷新后「打开 M7 世界」恢复到第0月/修订0，状态一致。**更正（`t_b6cf1e90`，依据 `t_97f3ae60`；本行 C16 原文（历史）：「导出→导入新分区往返由 smoke:m7 覆盖（导出 3,693,658 B、重开 checksum sha256:de0c2fb7… 前后相等、stagedImportUsed=false）；本卡因 CDP 会话中断未重复导出导入」）**：`smoke:m7` 并未在浏览器实际选导入文件——`docs/M7_PLAYTEST.md:56,267` 写明 `stagedImportUsed=false`，只断言控件存在/标签/可访问性，其导出与 checksum 只证明保存→刷新→重开。浏览器真实导出→全新分区→实际选文件导入→重开由补测卡 `t_97f3ae60` 于 2026-12-20 执行并 **passed**：导出 `world_4a16646016ea.json` 3,690,416 B、sha256 `e344f70a5a80e78728293d42a1709568807b6ca9af1f4cb29a0fba004e4998c8`（第 30 月 / 修订版 40）→ 全新 browser context（先用不同 seed 的临时世界 `m7-fresh-partition-throwaway` / `world_6f5afabf3e62` 以避开同 worldId 的 `SAVE_CONFLICT`）→ 点公开 `导入存档` 后用 `m7-import-file` 文件控件实际选择该文件 → 「已导入 M7 世界，修订版 40。」→ state 逐字节相同、事件 2119→2119 无重复 sequence、5 件文物 provenance、再导出 sha 一致；截图 `supplement-world_4a16646016ea-09-save-reload-reopen-{desktop,mobile-390x844}.png` 与 `-09-imported-fresh-partition-reopen-{desktop,mobile-390x844}.png`（详见本文件 §七与 [`reviewer-qa-supplement/screenshots/`](../artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/screenshots/)） | PASS（save/reload/reopen，C16）；export/import：C16 未执行；2026-12-20 补测 `t_97f3ae60` **passed** |
 | 10 390×844 重复关键步骤 + Tab 键盘 | 移动端无横向溢出、键盘可达 | 移动 390×844：scrollWidth=390≤clientWidth=390，无裁切（截图确认）；Tab 焦点链：返回主菜单→1/12/60个月→推进→保存→导出存档→导入存档→input，键盘可达 | PASS |
-| 11 三世代 campaign（文物跨代继承/pact 换伙伴/awakened 不继承/knowledge-12 影响） | 跨代继承等 | 本卡真浏览器推进至第12月，未自然进入第二代（无死亡/继任触发），三世代链由 S-A 自然场景（5×120月）与 m7Persistence/m7CreaturePactPriority 单测覆盖 | UNVERIFIED（本卡未达；自动证据覆盖） |
+| 11 三世代 campaign（文物跨代继承/pact 换伙伴/awakened 不继承/knowledge-12 影响） | 跨代继承等 | 本卡真浏览器推进至第12月，未自然进入第二代（无死亡/继任触发）。**更正（`t_b6cf1e90`；本行 C16 原文（历史）：「三世代链由 S-A 自然场景（5×120月）与 m7Persistence/m7CreaturePactPriority 单测覆盖」）**：S-A（5 种子×120 月）明确是 **generation 0**、受控角色未更替（`docs/M7_PLAYTEST.md:78,202,252`），**不是**三世代证据；单测/属性测试只证明跨代继承规则，不是同世界三世代 campaign。补测 `t_97f3ae60` 步骤 11 实测：导入恢复同世界 `world_4a16646016ea` 从第 30 月公开推进至第 120 月（13 段），受控角色始终「第1席位持有者」、死亡/继任/控制转移事件 **0**、M7 视图无 sandbox/lifespan/succession/inherit UI、无 pageerror → 经公开 UI 无法达成三个不同受控角色世代，诚实记 **blocked**（能力缺失/未达，非产品断言失败）；逐代字段见本文件 §7.4 | C16 原文（历史）`UNVERIFIED（本卡未达；自动证据覆盖）`；**2026-12-20 补测 `t_97f3ae60`：`blocked`** |
 | 12 报告总结/无原始 ID 泄漏 | 汇总可读、无泄漏 | 各步骤 UI 无原始 `m7-*` ID 或 i18n key 泄漏（步骤2），无 undefined/null 占位符（smoke:m7 566/566 含此断言） | PASS |
 
 ## 三、证据真实性 / 三态审查（只读）
@@ -56,6 +58,97 @@
 ## 六、结论
 
 - 真浏览器 QA 可观察步骤（1/2/3/5-NPC/6/9-save/10/12）全部 PASS，截图经 vision 确认是应用内容；无 critical/high 缺陷。
-- 未达项（4 自然破盾、5 玩家 pact、7 领域、8 觉醒、11 三世代）均因自然掷点分布/CDP 会话中断未在本卡直接触发，自动证据（smoke:m7 566/566、S-A..S-E 场景、单测/属性测试）已覆盖相应不变量；如实记 UNVERIFIED，不写通过行。
+- 未达项（4 自然破盾、5 玩家 pact、7 领域、8 觉醒、11 三世代）均因自然掷点分布/CDP 会话中断未在本卡直接触发，自动证据（smoke:m7 566/566、S-A..S-E 场景、单测/属性测试）已覆盖相应不变量；如实记 UNVERIFIED，不写通过行。**更正（`t_b6cf1e90`，2026-12-20）**：自动证据（S-A 5×120 月场景、暂存夹具、单测/属性测试）覆盖的是规则不变量，**不能**当作三世代 campaign 或浏览器导出/导入往返的证据（S-A 仅 generation 0、`smoke:m7` 未选导入文件，见 #403 与下一页 §七）。真实浏览器路径已由补测卡 `t_97f3ae60` 实测：步骤 4/5/7/8/9 **passed**，步骤 11 三世代 **blocked**，总体 **PARTIAL**；本节 C16 原结论仅作为历史记录保留。
 - 桌面 `computer_use` 因锁屏 NOT MET（capability，非产品缺陷），按 skill 保留历史待解锁补测。
 - 本卡只读审查 + 真浏览器 QA：**APPROVE（functional PASS，带上述披露 caveat）**。审阅意见随 `kanban_complete` 提交；后台 `npm run check` 最终结果在收到后补记于本卡评论。
+
+## 七、Checkpoint FAIL recovery 补测（2026-12-20，卡 `t_97f3ae60`；汇入卡 `t_b6cf1e90`）
+
+**缘由**：architect checkpoint `t_4abfcb73` 评论 #403 对 PR #8 @ `4bf5ed14957b25df55679b7cda039898a4e21762` 判 **FAIL**（独立重跑 `gate:merge -- m7 8` = `GATE GREEN` exit 0，但证据一致性未过：三世代/浏览器导入覆盖声明不实、M7 必需 QA 未闭环）；recovery 卡 `t_cafb2c3b` 路由 reviewer 只读补测卡 `t_97f3ae60`。**本节全部数字取自 `t_97f3ae60` 的真实补测报告与附件，未手写「通过」行；被更正的原 C16 陈述保留并标注「原文（历史）」。**
+
+### 7.1 补测环境、种子与证据位置
+
+- 卡：`t_97f3ae60`（reviewer，只读，模型 `opencode-2/hy4-flash`），完成 2026-12-20（HST）。
+- 被测构建：worktree `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_c836f3f2` @ `4bf5ed14957b25df55679b7cda039898a4e21762`（开工 `git rev-parse HEAD` 实测一致）；`npx vite build --outDir <scratch>/dist-qa` → `npx vite preview --outDir <scratch>/dist-qa --host 127.0.0.1 --port 4199 --strictPort --bypass-lock`（`curl` HTTP 200 + `<title>忍者编年史</title>`）；未覆盖 worktree 内 `dist/`，未改任何已跟踪文件，未提交/push。
+- 浏览器引擎/UA：**headless** Chromium 系（Brave 可执行文件经 `playwright-core` 驱动），UA `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36`；Node `v26.12.1` / darwin arm64。**非** Firefox/Safari/物理触屏/读屏/离线证据，不声称覆盖。
+- 存储分区与种子：标准分区 seed `m7-campaign-1`、worldId `world_4a16646016ea`（第 0 月 / 修订版 0 → 第 30 月 / 修订版 40）；步骤 9 导入用**全新 browser context**（隔离 localStorage + IndexedDB），导入前先用**不同 seed** 的临时世界 `m7-fresh-partition-throwaway` / `world_6f5afabf3e62` 以避开同 worldId 的 `SAVE_CONFLICT`。
+- 导出来源：`world_4a16646016ea.json`，**3,690,416 字节**，sha256 `e344f70a5a80e78728293d42a1709568807b6ca9af1f4cb29a0fba004e4998c8`；`logs/export-reimported-world_4a16646016ea.json` 与主导出逐字节相同（同 sha256）；`logs/export-step5-world_4a16646016ea.json` sha256 `967a998efa37f887d89462bd7e027190204f070c04c34792c0fe0002e06cfa3e`（步骤 5 中途导出）。
+- `stagedImportUsed=false`：步骤 8 走自然路线；步骤 9 导入的是本轮自己真实导出的存档（**未**用 `tests/fixtures/m7-portable-archive.json` 暂存包）。所有操作只经公开 UI / 公开导入控件，未用 devtools 注入 IndexedDB/storage。
+- 证据目录（本卡从 `/Users/panyeung/Projects/ShinobiSim/artifacts/m7-qa-supplement-2026-12-20/` **原样**拷入，内容未改）：[`artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/`](../artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/) `qa-report.md`、`screenshots/`（**18 PNG**）、`logs/`（`driver-fatal.log`、两份导出副本）、主导出副本、`sha256.txt`（本卡实跑 `shasum -a 256` 生成）。
+- 结构化逐段 JSON 日志（`qa-live.json`、`step11-lite.json`、`driver.stdout.log` 等）留在 reviewer scratch，按 `TESTING.md` Artifacts policy 不提交；驱动脚本 `.mts` 同样未提交。
+
+### 7.2 三态结论表（补测 `t_97f3ae60`，world `world_4a16646016ea`，seed `m7-campaign-1`）
+
+| 步骤 | 预期 | 实际（补测实测） | 三态 |
+|---|---|---|---|
+| 4 破盾 / 领域开放 | 探索至 `open`，护盾 `完好→已破`，事件 `ruin_opened`/`realm_gate_opened` | 第 1 月 `cautious` 探索 6 次：第 4 次护盾破（掷点 1912 掉落遗物；第 4 次 `已开启/已破`），探索计数 6/6；事件「遗迹开启：初刃石冢 的封印在 隐叶村 被 第1席位持有者 打破」「灵界门扉开启：余烬之护 的门扉在 隐叶村 开启」；余烬之护 `状态：开放`；修订版 7 | **passed** |
+| 5 玩家侧 offer_pact / break_pact | 玩家 UI 缔结 `spirit_covenant`，核对 cost/tithe/期限/BP；推进后账本 `consumption`、契约授予进 escalation；毁约后授予下降、`pact_ended` | 公开表单选 `灵约` + 庇护者初刃石冢 + 第1聚落 → `缔结契约`：契约 2、每月什一税 `材料 2`、期限 第5→第17月（12 月）、缔结来源玩家、授予加成 400 BP；推进至第 6 月账本 `consumption` **37** 条；escalation 由 `1000 BP（文物 600 + 契约 400）` 降为 `600 BP（文物 600 + 契约 0）`；玩家 `毁约` → 「契约结束：契约 2 结束：违约破裂（第 6 月）」；修订版 16 | **passed** |
+| 7 灵界 enter / trial / trapped / leave | `enter_realm` 扣材料 4；推进见 `realm_trial_resolved`/`realm_trapped`；被困月 `leave_realm` 报 zh-CN `REALM_TRAPPED` 原因；退出后位置还原、计数清零 | 第 1 月进入余烬之护（访客第1席位持有者）；第 2 月试炼通过 1/3、第 3 月失败 1/3；第 4 月 `受困剩余：1 月`，离开按钮禁用原因「受困于灵界，暂时无法离开」，事件「灵界受困：第1席位持有者 被困于 余烬之护：1 月」；受困清除后 `离开灵界` →「离开灵界：第1席位持有者 离开 余烬之护（主动退出）」；退出后访客复位、试炼计数归零；修订版 13 | **passed** |
+| 8 觉醒 / bounded escalation（**自然**） | 推进至 `breakthrough_achieved`，可见路径/磨损/有效加成，`escalationTotalBP` 构成可读且 ≤ 2,800 | **自然路线（未用暂存导入）**：第 30 月自然出现 `突破 1 · 第5席位持有者 · 兽魂共鸣`（觉醒月份 第19月、磨损 11/60 月、有效加成 600 BP，全世觉醒记录 1 条 / 上限 6）；`升级值构成` 两行：`第1席位 600/2200（awakened 0 + 文物 600 + 契约 0）`、`第5席位 600/2800（awakened 600 + 文物 0 + 契约 0）`，分项和=总计且分别 ≤ 2200/2800；规则行「觉醒者 ≤2800 BP；其他角色 ≤2200 BP」；修订版 40 | **passed（自然；见 7.6 子项限制）** |
+| 9a 保存→刷新→重开 | revision / supernatural / hash 一致 | 第 30 月修订版 40 保存→刷新→公开 `读取存档` 重开；导出 sha256 与字节完全一致（`e344f70a…98c8` / 3,690,416 B）；存档含 schema 9 / engine 0.9.0 / 5 件文物 provenance | **passed** |
+| 9b 导出→全新分区→真实文件导入→重开 | 浏览器真实选文件；记录导出字节数/文件名/hash；新分区无重复事件，supernatural provenance 与 hash 一致 | 点公开 `导出存档` 下载 `world_4a16646016ea.json`（3,690,416 B，sha 同上）→ 全新 browser context → 点 `导入存档` 后用 `m7-import-file` 文件控件**实际选择该文件** → 状态「已导入 M7 世界，修订版 40。」；导入后 worldId/month/revision 一致，state 逐字节相同，事件 2119→2119 且无重复 sequence，5 件文物 provenance 各 ≥1 条；再导出 sha 一致 | **passed** |
+| 11 同世界真三代 | 同一 worldId 连续 3 个不同受控角色 ID，真实继任并逐代截图 | 同世界（导入恢复 `world_4a16646016ea`）经公开「推进」从第 30 月逐段推进到**第 120 月**（13 段：42/54/66/78/90/102/114/115/116/117/118/119/120）；每段 `受控角色：第1席位持有者` **未变**，历史表无 death/succession/control_transferred 事件（0）；`data-testid` 扫描确认 M7 视图无 `sandbox`/`lifespan`/`succession`/`inherit`/`heir`/`resume` 控件（只有 `m7-character-select`）；console/pageError 0 条；公开 UI 无法触发受控角色死亡与继任 | **blocked**（能力缺失/未达，非产品断言失败；见 7.4） |
+
+**总体裁决（`t_97f3ae60`）**：**PARTIAL**（非 FAIL）——步骤 4、5（玩家侧）、7、8、9 有真浏览器实测通过记录；步骤 11 同世界真三代在公开 UI 下无法达成，记 `blocked` 并保留 13 段推进记录、能力扫描、截图与驱动超时原文；未发现产品缺陷需另开 coder 修复卡；`stagedImportUsed=false`；`workspace head` 与要求一致且工作树干净。
+
+### 7.3 逐步结构化实测（seed / worldId / month / revision / hash）
+
+- **步骤 4**（world `world_4a16646016ea`，第 1 月 / 修订版 7）：6 次 `cautious` 探索，掷点 9653（反噬）、1912（遗物）、5960（传说）、第 4 次破盾、第 5/6 次续探；护盾 `完好 → 已破`，探索计数 `0/6 → 6/6`；领域页余烬之护 `状态：开放`，`门扉遗迹：初刃石冢`。
+- **步骤 5**（第 5→6 月 / 修订版 16）：契约 2，`灵约（庇护者：初刃石冢）`，伙伴第1席位持有者，扣款第1聚落，什一税材料 2/月，期限 12 月（第 5→17 月），来源玩家，授予 400 BP；导出存档 `consumption` 37 条；推进后 escalation 有效契约授予 400→0；毁约 →「契约结束：契约 2 结束：违约破裂（第 6 月）」。
+- **步骤 7**（第 1→5 月 / 修订版 13）：进入前 `enter_realm` 可用；进入后 `enter_realm` 禁用原因「受控角色正在灵界中」，`访客：第1席位持有者`；试炼进度 `0/3 → 1/3（通过）→ 1/3 通过 + 1/3 失败`；第 4 月 `受困剩余：1 月`、离开禁用原因「受困于灵界，暂时无法离开」；受困清除后退出「离开灵界（主动退出）」；退出后访客复位、试炼计数归零、探索按钮恢复。
+- **步骤 8**（第 30 月 / 修订版 40）：seed `m7-campaign-1` 新世界自然推进至 30 月，NPC 第5席位持有者觉醒（`兽魂共鸣`）；`wear 11/60`，有效加成 600 BP；全世觉醒记录 1 条（上限 6）；escalation 两行构成可读、分项和=总计、分别 ≤ 上限。
+- **步骤 9**（第 30 月 / 修订版 40）：导出 `world_4a16646016ea.json` 3,690,416 B，sha256 `e344f70a…98c8`；首次用相同 seed 建临时世界时出现 `SAVE_CONFLICT`（同 worldId 冲突，**测试分区准备方式**说明，非产品缺陷），改用不同 seed 的临时世界 `m7-fresh-partition-throwaway` / `world_6f5afabf3e62` 后导入成功；导入后 provenance 5 件文物（`shinobi-m7:artifact-ward-mask`、`ash-crown`、`blade-of-first-clan`、`sealed-scroll-case`、`founder-seal`）各 1 条。
+- **步骤 11**：见 7.4。
+- **键盘 / 视口**（补测实测）：每对截图 `document.documentElement.scrollWidth == clientWidth`（桌面 1280/1280，移动 390/390），**无横向溢出**。入口页 Tab 8 次焦点序：`seed → create → months → choose-import → character-inspector → m3-seed → m3-world-id → m3-create`。M7 视图 Tab 24 次焦点序：`m7-advance-months → m7-advance → m7-save → m7-export → m7-import → m7-import-file → m7-export-output → m7-ruin-approach ×4 → m7-artifact-recipient ×3 → m7-artifact-gift → m7-artifact-recipient ×2 → m7-creature-approach ×4 → m7-creature-confront → m7-pact-break → m7-pact-kind`；超自然入口与 6 分区控件均可通过 Tab 到达。
+
+### 7.4 三世代 campaign 实测块（同世界 `world_4a16646016ea`，`t_97f3ae60` 步骤 11）
+
+- **方法**：全新 context → 公开 `导入存档` 把本轮真实导出的 `world_4a16646016ea.json` 恢复到第 30 月 / 修订版 40 → 公开 `推进` 控件逐段推进（先 12 月段，末段 1 月），每段落盘 `受控角色` 与历史死亡/继任事件。
+- **逐段结果（13 段）**：月 42 / 54 / 66 / 78 / 90 / 102 / 114 / 115 / 116 / 117 / 118 / 119 / 120 → `受控角色：第1席位持有者`（全部相同）；每段死亡/继任/控制转移事件数 **0**。
+- **能力扫描**：`data-testid` 中 `sandbox` = `[]`、`succession/inherit/heir/resume` = `[]`、`character-select` = `['m7-character-select']` —— 本 M7 构建无 `lifespanScaleBp` 沙盒设置 UI，也无「继承与控制」面板；无 pageerror、无 console.error（0 条）。
+- **逐代实测量表**：
+
+| 世代（同世界 `world_4a16646016ea`） | 受控角色（姓名 / ID） | 继任月 | watched 文物 `inherited`/`lost` | pact 换伙伴 | awakened 不继承 | 最大 escalationTotalBP | 截图（`reviewer-qa-supplement/screenshots/`） |
+|---|---|---|---|---|---|---|---|
+| 第 1 代 | 「第1席位持有者」；**角色 ID 补测未记录 → UNVERIFIED** | 无（推进至月 120 未发生继任） | **UNVERIFIED**（无死亡/继任 → 无 `inherited`/`lost` 事件） | **UNVERIFIED**（无继任新伙伴） | **UNVERIFIED**（无子代继任） | 第 30 月：第1席位 `600/2200`（awakened 0 + 文物 600 + 契约 0）、第5席位 `600/2800`（awakened 600）；30→120 月推进段未记录 escalation 数值 → 该段 UNVERIFIED | `supplement-world_4a16646016ea-11-month30-start-{desktop,mobile-390x844}.png`、`-11-month120-end-{desktop,mobile-390x844}.png`（第120月角色检查器仍「第1席位持有者」，契约 69，历史表序号 20293） |
+| 第 2 代 | **blocked**（未产生） | **blocked** | **blocked** | **blocked** | **blocked** | **blocked** | —（无第2代画面） |
+| 第 3 代 | **blocked**（未产生） | **blocked** | **blocked** | **blocked** | **blocked** | **blocked** | —（无第3代画面） |
+
+- **结论**：标准寿命下同世界推进到第 120 月未发生受控角色死亡/继任，公开 UI 没有缩短寿命或安排继承人的控件（无 `sandbox`/`lifespanScaleBp`、无 `succession`/`inherit` 面板），因此**三个不同受控角色世代无法经公开 UI 达成**，诚实记 `blocked`（能力缺失/未达，不是断言失败）。**未**把 S-A 5×120 月 generation 0 自动化报告、任何场景报告或暂存导入包称作三世代证据。
+- 引擎/UA：headless Chromium（Brave via playwright-core），`HeadlessChrome/159.0.0.0`；桌面 1280×900 + 390×844 各覆盖月 30 与月 120。
+- 两次额外驱动尝试与真实错误（保留）：① `step11-driver.mts` 在第 120 月导出时 `page.waitForEvent('download')` 240 s 超时（世界事件量已很大），进程退出码 1；② `step11-lite.mts` 的 60 月单段 `waitForFunction` 300 s 超时，退出码 1。随后改为 12 月段 + 600 s 单段超时 + 逐段落盘 + 不导出，成功完成推进。均为驱动层超时，不是产品 bug。
+
+### 7.5 补测截图清单（18 张，9 组桌面 1280×900 + 390×844；全部经 reviewer `vision_analyze` 目视确认是应用内容）
+
+目录：[`artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/screenshots/`](../artifacts/m7-playtest-2026-12-20/reviewer-qa-supplement/screenshots/)（sha256 见同目录上一级 `sha256.txt`）。
+
+| 文件 | 视口 | 目视确认结论（reviewer） |
+|---|---|---|
+| `supplement-world_4a16646016ea-04-ward-break-open-desktop.png` | 1280×900 | 真实遗迹面板，`初刃石冢 状态：已开启 / 封印护盾：已破`，另见契约面板 |
+| `supplement-world_4a16646016ea-04-ward-break-open-mobile-390x844.png` | 390×844 | 真实遗迹面板，破盾文本可读，无横向裁切 |
+| `supplement-world_4a16646016ea-05-player-pact-formed-broken-desktop.png` | 1280×900 | 真实契约面板，`契约 1`、什一税/期限/授予、破约按钮状态 |
+| `supplement-world_4a16646016ea-05-player-pact-formed-broken-mobile-390x844.png` | 390×844 | 同上移动版，无横向裁切 |
+| `supplement-world_4a16646016ea-07-realm-entered-exited-desktop.png` | 1280×900 | 真实灵界面板；`进入灵界` 禁用原因 `受控角色正在灵界中`，退出按钮原因 `受控角色不是该灵界的访客` |
+| `supplement-world_4a16646016ea-07-realm-entered-exited-mobile-390x844.png` | 390×844 | 同上移动版，无横向裁切 |
+| `supplement-world_4a16646016ea-07-realm-trapped-realmTrapped-desktop.png` | 1280×900 | 真实灵界面板，受困/离开原因文本可见 |
+| `supplement-world_4a16646016ea-07-realm-trapped-realmTrapped-mobile-390x844.png` | 390×844 | 同上移动版，无横向裁切 |
+| `supplement-world_4a16646016ea-08-awakened-escalation-desktop.png` | 1280×900 | 真实突破/升级值面板，`磨损 11/60`、`有效加成 600 BP`、两行 escalation 构成与上限提示 |
+| `supplement-world_4a16646016ea-08-awakened-escalation-mobile-390x844.png` | 390×844 | 同上移动版（裁剪放大确认），文本软换行、无横向裁切 |
+| `supplement-world_4a16646016ea-09-save-reload-reopen-desktop.png` | 1280×900 | `M7 世界存档 · 第 30 月 · 修订版 40`，导出 JSON 可见 |
+| `supplement-world_4a16646016ea-09-save-reload-reopen-mobile-390x844.png` | 390×844 | 同上移动版，无横向裁切 |
+| `supplement-world_4a16646016ea-09-imported-fresh-partition-reopen-desktop.png` | 1280×900 | 全新分区导入后 `第 30 月 · 修订版 40`，导出 JSON 可见 |
+| `supplement-world_4a16646016ea-09-imported-fresh-partition-reopen-mobile-390x844.png` | 390×844 | 同上移动版，无横向裁切 |
+| `supplement-world_4a16646016ea-11-month30-start-desktop.png` | 1280×900 | 角色检查器 `第1席位持有者`（持有初族之刃/非觉醒者/契约 13），历史表；无继承/沙盒 UI |
+| `supplement-world_4a16646016ea-11-month30-start-mobile-390x844.png` | 390×844 | 同上移动版；页面级无横向溢出，历史表列内长文本被裁（UI 明示聚焦后方向键横向滚动） |
+| `supplement-world_4a16646016ea-11-month120-end-desktop.png` | 1280×900 | 第120月角色检查器仍 `第1席位持有者`（契约 69），历史表序号 20293；无继承/沙盒 UI |
+| `supplement-world_4a16646016ea-11-month120-end-mobile-390x844.png` | 390×844 | 同上移动版；页面级无横向溢出，历史表列内长文本被裁（UI 明示可滚动） |
+
+说明：① 步骤 7 截图聚焦「灵界」分区顶部，被完整拍到的领域是列表靠前条目；余烬之护的受困/访客/试炼计数由同刻结构化记录固定，截图目视确认的是「真实灵界面板且非空白」。② 原补测报告「桌面 / 390×844 / 键盘」小节句内写「共 14 张」，与同报告截图清单表及证据文件小节的 **18 张**不符——以实际文件数 **18** 为准（`ls screenshots/*.png | wc -l` = 18），汇入时原报告原样保留未改。③ `09-save-reload-reopen` 与 `09-imported-fresh-partition-reopen` 两对 PNG 的 sha256 各自**相同**（桌面 `070423e4…`、移动 `aae37ed4…`，见 `sha256.txt`）：两处在相同月/修订版下画面一致；导入是否生效以步骤 9b 的导入成功文案、state 逐字节比较与事件序列为准，不以截图差异为准。
+
+### 7.6 缺陷与未覆盖项（补测 `t_97f3ae60`）
+
+- **产品缺陷**：未发现需要另开 coder 修复卡的产品缺陷（`defects: []`；步骤 11 是能力缺失/未达 `blocked`，不是断言失败）。
+- **步骤 8 子项未单独走到**：自然觉醒记录属 **NPC 第5席位持有者**，不是受控角色；受控角色持 `insight` 文物或活跃 `beast_bond` 触发的 `breakthrough_achieved` **未单独验证** → UNVERIFIED（不冒充自然门全达，`stagedImportUsed=false`）。
+- **步骤 11**：同世界真三代 `blocked`；**未**用 S-A、自动化场景报告或暂存导入替代。
+- **原 C16 缺口保留（未关闭）**：人工/总监试玩未发生 = unverified；M6 GUI 桌面窗口 `computer_use` = **NOT MET**（GUI 锁定，Q0 未开）；非 Chromium / 物理触屏 / 读屏 / 离线未覆盖；R3 8 MiB 全历史导出缺口未修；R9 / nightly = **NOT_APPLICABLE**（首引入 N/A ≠ PASS）；`M7-T-28` 机械闸门在新 head 上需重跑（checkpoint `t_4abfcb73` 独立重跑 @ `4bf5ed1` 为 `GATE GREEN`，但 checkpoint 本身 = FAIL，未合并，master-reviewer 二审未进行）。
+- **补测次要观察（非产品 bug）**：首次同 seed 建临时世界做导入触发 `SAVE_CONFLICT`（同 worldId 覆盖语义正常，测试分区准备方式需换 seed）；两次驱动层超时（见 7.4）已保留；原报告截图计数句内「14」笔误（见 7.5）。
