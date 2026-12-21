@@ -2,6 +2,7 @@ import { M6_RESOURCE_IDS, type M6ArchiveEvent } from '../simulation/core/m6Types
 import type { M7RejectionCode } from '../simulation/core/m7Commands';
 import { compareStableIds, deriveStableId } from '../simulation/core/ids';
 import { createM7ContentRegistry, m7Content } from '../simulation/core/m7Content';
+import { m5Content } from '../simulation/core/m5Content';
 import type {
   M7ArtifactQueryRow,
   M7BreakthroughQueryResult,
@@ -189,6 +190,41 @@ const M7_SETTLEMENT_PROVINCE: ReadonlyMap<string, string> = new Map(
 function m7ProvinceOfLocation(locationId: string): string | null {
   if (M7_PROVINCE_ID_SET.has(locationId)) return locationId;
   return M7_SETTLEMENT_PROVINCE.get(locationId) ?? null;
+}
+
+export interface M7BirthTemplateOption {
+  readonly templateId: string;
+  readonly label: string;
+  readonly locationIds: readonly string[];
+}
+
+/**
+ * Pinned-content birth templates in the frozen M6 `planBirth` lookup order:
+ * first the M1 character templates, then the M5 pack templates.
+ */
+export function m7BirthTemplateOptions(): readonly M7BirthTemplateOption[] {
+  const m1 = M7_CONTENT_REGISTRY.m1Content();
+  const m5 = m5Content(M7_CONTENT_REGISTRY);
+  return [
+    ...(m1?.characterTemplates ?? []).map((template) => ({
+      templateId: template.templateId,
+      label: localizeM6CharacterTemplateName(template.templateId),
+      locationIds: [...template.initialLocationIds],
+    })),
+    ...m5.characterTemplates().map((template) => ({
+      templateId: template.templateId,
+      label: localizeM6CharacterTemplateName(template.templateId),
+      locationIds: [...template.initialLocationIds],
+    })),
+  ];
+}
+
+export function m7BirthLocationOptions(templateId: string): readonly M7OptionSpec[] {
+  const template = m7BirthTemplateOptions().find((entry) => entry.templateId === templateId);
+  return (template?.locationIds ?? []).map((locationId) => ({
+    value: locationId,
+    label: localizeM6ProvinceId(locationId),
+  }));
 }
 
 export function m7CommandId(worldId: string, revision: number, kind: string, sequence: number): string {
@@ -554,6 +590,20 @@ export function m7LeaveRealmAvailability(
   return allowed();
 }
 
+export function m7CreateBirthAvailability(
+  view: M7ViewData | null,
+  templateId: string,
+  locationId: string,
+  flags: M7ActionFlags = IDLE_FLAGS,
+): M7Availability {
+  const gate = commonGate(view, flags);
+  if (gate) return gate;
+  const template = m7BirthTemplateOptions().find((entry) => entry.templateId === templateId);
+  if (template === undefined) return blocked('m7.reason.birthTemplateUnavailable');
+  if (!template.locationIds.includes(locationId)) return blocked('m7.reason.birthLocationNotAllowed');
+  return allowed();
+}
+
 /* ------------------------------------------------------------------------- */
 /* Command builders                                                          */
 /* ------------------------------------------------------------------------- */
@@ -679,6 +729,26 @@ export function buildM7AdvanceCommand(input: M7CommandInput & { readonly months:
     payload: { months: input.months, interruptionPolicy: 'important-events' },
   });
   if (parsed.kind !== 'advance') throw new Error(localizeM7Text('m7.error.generic'));
+  return parsed;
+}
+
+export function buildM7CreateBirthCommand(input: M7CommandInput & {
+  readonly templateId: string;
+  readonly locationId: string;
+}): M7NonAdvanceCommand {
+  const parsed = m7CommandSchema.parse({
+    commandId: input.commandId,
+    actorId: input.actorId,
+    expectedRevision: input.expectedRevision,
+    kind: 'create_birth',
+    payload: {
+      templateId: input.templateId,
+      locationId: input.locationId,
+      biologicalParentIds: [input.actorId],
+      socialParentIds: [],
+    },
+  });
+  if (parsed.kind !== 'create_birth') throw new Error(localizeM7Text('m7.error.generic'));
   return parsed;
 }
 

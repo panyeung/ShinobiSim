@@ -69,6 +69,10 @@ export const M7_UI_TEXT = {
   'm7.world.import': '导入存档',
   'm7.world.importFileLabel': '选择要导入的 M7 存档文件',
   'm7.world.exportOutputLabel': '导出文本',
+  'm7.birth.heading': '子嗣',
+  'm7.birth.templateLabel': '子嗣模板',
+  'm7.birth.locationLabel': '出生地点',
+  'm7.birth.action': '生育子嗣',
 
   // Section headings
   'm7.section.ruins': '遗迹',
@@ -147,6 +151,8 @@ export const M7_UI_TEXT = {
   'm7.reason.insufficientStock': '资源不足',
   'm7.reason.realmTrapped': '受困于灵界，暂时无法离开',
   'm7.reason.notRealmVisitor': '受控角色不是该灵界的访客',
+  'm7.reason.birthTemplateUnavailable': '没有可用的子嗣模板',
+  'm7.reason.birthLocationNotAllowed': '该模板不允许在此地点生育',
 
   // Ruins section
   'm7.ruins.province': '省份：{province}',
