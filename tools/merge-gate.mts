@@ -164,13 +164,118 @@ function fetchPrReviewComments(
   return { ok: false, reason: `gh 调用失败: gh pr view ${prNumber} --json comments,body: ${detail}` };
 }
 
-function fetchPrDiff(prNumber: number): { ok: true; diff: string } | { ok: false; reason: string } {
+function fetchPrDiff(prNumber: number, prHead: unknown): PrDiffResult {
   const result = runCommand('gh', ['pr', 'diff', String(prNumber)]);
-  if (result.error || result.status !== 0) {
-    const detail = result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
-    return { ok: false, reason: `gh 调用失败: gh pr diff ${prNumber}: ${detail}` };
+  if (!result.error && result.status === 0) return { ok: true, diff: result.stdout };
+  const ghFailure = `gh 调用失败: gh pr diff ${prNumber}: ${commandDetail(result)}`;
+  const failureText = `${result.error ?? ''}\n${result.stdout}\n${result.stderr}`;
+  if (!isDiffTooLargeError(failureText)) return { ok: false, reason: ghFailure };
+  return fallbackLocalGitDiff(prNumber, prHead, ghFailure);
+}
+
+const DIFF_TOO_LARGE_ERROR = /(exceeded the maximum number of files|PullRequest\.diff too_large|diff too large)/iu;
+
+export function isDiffTooLargeError(text: string): boolean {
+  return typeof text === 'string' && DIFF_TOO_LARGE_ERROR.test(text);
+}
+
+export type PrDiffResult =
+  | { ok: true; diff: string; fallback?: { base: string; prHead: string } }
+  | { ok: false; reason: string };
+
+export function prDiffForGate(result: PrDiffResult): { prDiff: string | undefined; reason: string | null } {
+  return result.ok
+    ? { prDiff: result.diff, reason: null }
+    : { prDiff: undefined, reason: result.reason };
+}
+
+function fallbackLocalGitDiff(prNumber: number, prHead: unknown, ghFailure: string): PrDiffResult {
+  const fail = (step: string, detail: string): PrDiffResult => ({
+    ok: false,
+    reason: `${ghFailure}; git diff 回退失败: ${step}: ${detail}`,
+  });
+
+  if (typeof prHead !== 'string' || !validCommitSha(prHead)) {
+    return fail('PR head sha 非法', String(prHead));
   }
-  return { ok: true, diff: result.stdout };
+  const headRef = fetchPrHeadRefName(prNumber);
+  if (!headRef.ok) return fail('取 PR headRefName', headRef.reason);
+  const branch = headRef.name;
+  if (
+    !/^[A-Za-z0-9._/-]+$/u.test(branch)
+    || branch.startsWith('-')
+    || branch.startsWith('/')
+    || branch.endsWith('/')
+    || branch.includes('..')
+  ) {
+    return fail('PR headRefName 非法', branch);
+  }
+
+  const fetchMain = runCommand('git', ['fetch', 'origin', 'main']);
+  if (fetchMain.error || fetchMain.status !== 0) {
+    return fail('git fetch origin main', commandDetail(fetchMain));
+  }
+  const localMainResult = runCommand('git', ['rev-parse', '--verify', 'origin/main']);
+  if (localMainResult.error || localMainResult.status !== 0) {
+    return fail('git rev-parse --verify origin/main', commandDetail(localMainResult));
+  }
+  const localMain = localMainResult.stdout.trim();
+  if (!validCommitSha(localMain)) {
+    return fail('git rev-parse --verify origin/main', `输出不是 commit sha: ${localMain.length > 0 ? localMain : '(empty)'}`);
+  }
+  const remoteMain = resolveRemoteMainHead();
+  if (!remoteMain.ok) return fail('解析远端 main head', remoteMain.reason);
+  if (remoteMain.sha !== localMain) {
+    return fail('origin/main 与远端 main head 不一致', `origin/main=${localMain} remote=${remoteMain.sha}`);
+  }
+
+  const fetchHead = runCommand('git', ['fetch', 'origin', `refs/heads/${branch}`]);
+  if (fetchHead.error || fetchHead.status !== 0) {
+    return fail(`git fetch origin refs/heads/${branch}`, commandDetail(fetchHead));
+  }
+  const fetchedHeadResult = runCommand('git', ['rev-parse', '--verify', 'FETCH_HEAD']);
+  if (fetchedHeadResult.error || fetchedHeadResult.status !== 0) {
+    return fail('git rev-parse FETCH_HEAD', commandDetail(fetchedHeadResult));
+  }
+  const fetchedHead = fetchedHeadResult.stdout.trim();
+  if (!validCommitSha(fetchedHead)) {
+    return fail('git rev-parse FETCH_HEAD', `输出不是 commit sha: ${fetchedHead.length > 0 ? fetchedHead : '(empty)'}`);
+  }
+  if (fetchedHead !== prHead) {
+    return fail('FETCH_HEAD 与 PR head sha 不一致', `FETCH_HEAD=${fetchedHead} prHead=${prHead}`);
+  }
+
+  const mergeBaseResult = runCommand('git', ['merge-base', 'origin/main', prHead]);
+  if (mergeBaseResult.error || mergeBaseResult.status !== 0) {
+    return fail('git merge-base origin/main <prHead>', commandDetail(mergeBaseResult));
+  }
+  const base = mergeBaseResult.stdout.trim();
+  if (!validCommitSha(base)) {
+    return fail('git merge-base origin/main <prHead>', `输出不是 commit sha: ${base.length > 0 ? base : '(empty)'}`);
+  }
+
+  const diffResult = runCommand('git', ['diff', '--no-color', '--no-ext-diff', '--find-renames', base, prHead]);
+  if (diffResult.error || diffResult.status !== 0) {
+    return fail('git diff --no-color --no-ext-diff --find-renames', commandDetail(diffResult));
+  }
+  return { ok: true, diff: diffResult.stdout, fallback: { base, prHead } };
+}
+
+function commandDetail(result: CommandResult): string {
+  return result.error ?? (result.stderr.trim() || `exit ${result.status ?? 'null'}`);
+}
+
+function validCommitSha(value: string): boolean {
+  return /^[0-9a-f]{7,64}$/u.test(value);
+}
+
+function resolveRemoteMainHead(): { ok: true; sha: string } | { ok: false; reason: string } {
+  const branch = resolveDefaultBranch();
+  if (!branch.ok) return { ok: false, reason: branch.reason };
+  if (branch.value.defaultBranch !== 'main') {
+    return { ok: false, reason: `默认分支不是 main: ${branch.value.defaultBranch}` };
+  }
+  return { ok: true, sha: branch.value.headSha };
 }
 
 function fetchCiRuns(head: string): { ok: true; runs: unknown[] } | { ok: false; reason: string } {
@@ -525,13 +630,15 @@ function main(): number {
     prDescription = undefined;
   }
 
-  const diffResult = fetchPrDiff(prNumber);
-  let prDiff: unknown;
-  if (diffResult.ok) {
-    prDiff = diffResult.diff;
-  } else {
-    extraReasons.push(diffResult.reason);
-    prDiff = undefined;
+  const diffResult = fetchPrDiff(prNumber, prHead);
+  const diffForGate = prDiffForGate(diffResult);
+  if (diffForGate.reason !== null) extraReasons.push(diffForGate.reason);
+  const prDiff: unknown = diffForGate.prDiff;
+
+  if (diffResult.ok && diffResult.fallback !== undefined) {
+    console.log(
+      `PR diff source: local git diff ${diffResult.fallback.base}...${diffResult.fallback.prHead} (gh pr diff too_large fallback)`,
+    );
   }
 
   if (bootstrap) {
