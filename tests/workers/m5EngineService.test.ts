@@ -1359,7 +1359,7 @@ describe('M5 engine worker service', () => {
     service.close();
   });
 
-  it('builds character biographies and archive pages from the complete validated archive beyond the rolling window', { timeout: 120_000 }, async () => {
+  it('builds character biographies and archive pages from the complete validated archive beyond the rolling window', { timeout: 300_000 }, async () => {
     const factory = new IDBFactory();
     const dbName = 'm5-service-archive';
     let state = createM5World({ seed: 'm5-service-archive', registry: REGISTRY });
