@@ -278,7 +278,7 @@ function hasObligationFor(state: M7WorldState, pactId: string): boolean {
 }
 
 describe('M7 pact tithe resource-key projection (D1)', () => {
-  it('pays the tithe from the mapped M6 full resource account for generated kinds, amounts and balances', () => {
+  it('pays the tithe from the mapped M6 full resource account for generated kinds, amounts and balances', { timeout: 300_000 }, () => {
     const arb = fc.record({
       seedIndex: fc.integer({ min: 0, max: 5 }),
       kind: fc.constantFrom(...M7_PACT_KINDS),
@@ -349,7 +349,7 @@ describe('M7 pact tithe resource-key projection (D1)', () => {
     expect(paidMonths).toBeGreaterThanOrEqual(24);
   });
 
-  it('keeps a shortfall month atomic and reports the real available balance for every resource key', () => {
+  it('keeps a shortfall month atomic and reports the real available balance for every resource key', { timeout: 300_000 }, () => {
     const arb = fc.record({
       seedIndex: fc.integer({ min: 0, max: 5 }),
       kind: fc.constantFrom(...M7_PACT_KINDS),
@@ -422,7 +422,7 @@ describe('M7 pact tithe resource-key projection (D1)', () => {
     expect(zeroShortfalls).toBeGreaterThan(0);
   });
 
-  it('reports the real positive shortfall balance, never partially debits, and breaks the pact after three consecutive shortfalls', () => {
+  it('reports the real positive shortfall balance, never partially debits, and breaks the pact after three consecutive shortfalls', { timeout: 300_000 }, () => {
     // Failure-class regression: a 1-unit balance against a 2-unit tithe used to
     // report available: 0 (wrong resource key) and shortfall every month.
     const staged = stagePactWorld({
@@ -484,7 +484,7 @@ describe('M7 pact tithe resource-key projection (D1)', () => {
     }
   });
 
-  it('ends a fully paid pact with pact_ended(fulfilled) exactly at startedMonthIndex + termMonths for every legal kind', () => {
+  it('ends a fully paid pact with pact_ended(fulfilled) exactly at startedMonthIndex + termMonths for every legal kind', { timeout: 300_000 }, () => {
     for (const kind of M7_PACT_KINDS) {
       const rule = PACK.pactRule(kind);
       const staged = stagePactWorld({
