@@ -206,7 +206,7 @@
 
 ### 8.6 继任/终局公开导出 — **BLOCKED：`EXPORT_TOO_LARGE`**（设计 R3 缺口实测，保留）
 
-月 697 首次继任、月 697 第 2 次生育、月 868 第 2 次继任及终局，公开 `m7-export` 均返回原文：**`导出 M7 世界失败：导出内容超过大小上限（EXPORT_TOO_LARGE）`**（红色横幅见 `gen1-succession-*.png`、`gen2-succession-desktop-1280x900.png`、`export-rejection-status-desktop-1280x900.png`；记录见 `logs/export-failures.jsonl`、`logs/export-rejections.jsonl`）。这是产品既有 8 MiB 上限（`src/persistence/archive.ts:30` `MAX_ARCHIVE_BYTES = 8 * 1024 * 1024`，`src/persistence/m7Archive.ts:1666-1671` `serializeM7PortableArchive` 抛出 `EXPORT_TOO_LARGE`）；本卡只读、不修。上述继任/第 2 次生育/终局导出点因此**没有 sha256 导出存档**（`logs/successions.jsonl` 的 `exportRejected:true`、`export:null` 是如实记录）；早期两份导出成功（见 8.3）。**对应设计 R3 缺口，如实保留、不声称修复。**
+月 697 首次继任、月 697 第 2 次生育、月 868 第 2 次继任及终局，公开 `m7-export` 均返回原文：**`导出 M7 世界失败：导出内容超过大小上限（EXPORT_TOO_LARGE）`**（红色 EXPORT_TOO_LARGE 错误提示见 [月 868 第 2 次继任移动端截图](../artifacts/m7-playtest-2026-12-21/birth-campaign/gen2-succession-mobile-390x844.png)，该图直接证明月 868 拒绝状态，月 697 及其他导出点以原始日志为据；记录见 `logs/export-failures.jsonl`、`logs/export-rejections.jsonl`）。这是产品既有 8 MiB 上限（`src/persistence/archive.ts:30` `MAX_ARCHIVE_BYTES = 8 * 1024 * 1024`，`src/persistence/m7Archive.ts:1666-1671` `serializeM7PortableArchive` 抛出 `EXPORT_TOO_LARGE`）；本卡只读、不修。上述继任/第 2 次生育/终局导出点因此**没有 sha256 导出存档**（`logs/successions.jsonl` 的 `exportRejected:true`、`export:null` 是如实记录）；早期两份导出成功（见 8.3）。**对应设计 R3 缺口，如实保留、不声称修复。**
 
 ### 8.7 检查点修复回归（S1b，卡 `t_ffce056b`）— **PASSED（有观测证据）**
 
