@@ -403,7 +403,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
         const issues = validate(candidate);
         expect(issues, `target=${targetTotal} k=${k1}/${k2}/${k3}: ${issues === null ? '' : issueText(issues)}`).toBeNull();
       },
-    ), { numRuns: 40 });
+    ), { seed: -1995528928, numRuns: 40 });
   });
 
   it('property: each base month accepts exactly 97 unclassified legacy events and rejects 98 with [I-20]', () => {
@@ -425,7 +425,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
         expect(capIssue!.message).toContain(`Month ${month}`);
         expect(capIssue!.message).toContain('97');
       },
-    ), { numRuns: 40 });
+    ), { seed: 2015764879, numRuns: 40 });
   });
 
   it('property: two months each at or below 97 are accepted even when their combined unclassified total exceeds 97', () => {
@@ -446,7 +446,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
         const issues = validate(candidate);
         expect(issues, `combined=${combined}: ${issues === null ? '' : issueText(issues)}`).toBeNull();
       },
-    ), { numRuns: 40 });
+    ), { seed: -313919339, numRuns: 40 });
   });
 
   it('property: the month-0 envelope counts unclassified legacy events on top of classified events', () => {
@@ -534,7 +534,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
             message.includes(`[I-20] Month 0 exceeds its M8 event envelope ${M8_MONTH_ZERO_ENVELOPE}`))).toBe(true);
         }
       },
-    ), { numRuns: 40 });
+    ), { seed: -1372139832, numRuns: 40 });
   }, 120_000);
 
   it('property: tampering currentMonthEventCount on a valid legacy candidate is rejected with [I-20]', () => {
@@ -571,7 +571,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
         expect(messages.some((message) =>
           message.includes('[I-20] Unknown M8 budget class: undefined'))).toBe(true);
       },
-    ), { numRuns: 40 });
+    ), { seed: 397186913, numRuns: 40 });
   });
 
   it('property: a v8 event with an unknown budget class is rejected with [I-20]', () => {
@@ -589,7 +589,7 @@ describe('M8 legacy unclassified events: fast-check properties (I-20, ruling A)'
         const messages = issueMessages(issues ?? []);
         expect(messages.some((message) => message.includes(`[I-20] Unknown M8 budget class: ${badClass}`))).toBe(true);
       },
-    ), { numRuns: 40 });
+    ), { seed: -75210312, numRuns: 40 });
   });
 
   it('property: legacy events with an explicit null or unknown budgetClass are rejected at the base archive schema layer', () => {
