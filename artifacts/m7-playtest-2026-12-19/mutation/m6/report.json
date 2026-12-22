@@ -1,0 +1,146 @@
+{
+  "schema": "mutation-report/1",
+  "head": "a49d2b62e9ff9f785c300a1a263763d93cdd84eb",
+  "dirty": false,
+  "minKilledRate": 0.8,
+  "counts": {
+    "total": 8,
+    "killed": 8,
+    "survived": 0,
+    "error": 0
+  },
+  "killedRate": 1,
+  "gatePass": true,
+  "durationMs": 4741,
+  "generatedAt": "2026-12-20T10:47:27.385Z",
+  "mutants": [
+    {
+      "id": "MUT-20",
+      "file": "src/simulation/civics/war.ts",
+      "find": "if (amount <= 0) continue;",
+      "replace": "if (amount >= 0) continue;",
+      "tests": [
+        "tests/unit/civics/war.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/war.test.ts > M6 war rules: supply, shortage and campaign > pays monthly supply, resolves one campaign, casualties and legitimacy"
+      ],
+      "line": 950,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 413
+    },
+    {
+      "id": "MUT-21",
+      "file": "src/simulation/civics/war.ts",
+      "find": "          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });",
+      "replace": "          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });\n        economyOperations.push({\n          kind: 'transfer_resources',\n          sourceAccountId: accountIdOf(loserCapital, WAR_RESOURCE_IDS.currency),\n          destinationAccountId: accountIdOf(winnerCapital, WAR_RESOURCE_IDS.currency),\n          resourceId: WAR_RESOURCE_IDS.currency,\n          quantity: indemnityCurrency,\n          commandExecutionId: null,\n        });",
+      "tests": [
+        "tests/unit/civics/war.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/war.test.ts > M6 war rules: outcomes and truces > transfers the front settlement, indemnity and writes a 24-month truce on victory"
+      ],
+      "line": 1097,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 414
+    },
+    {
+      "id": "MUT-22",
+      "file": "src/simulation/civics/war.ts",
+      "find": "war.score = Math.max(-limit, Math.min(limit, war.score + (aggressorWon ? 1 : -1)));",
+      "replace": "war.score = Math.max(-limit, Math.min(limit, war.score + (aggressorWon ? -1 : 1)));",
+      "tests": [
+        "tests/unit/civics/war.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/war.test.ts > M6 war rules: supply, shortage and campaign > pays monthly supply, resolves one campaign, casualties and legitimacy"
+      ],
+      "line": 1006,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 412
+    },
+    {
+      "id": "MUT-23",
+      "file": "src/simulation/civics/war.ts",
+      "find": "  if (hasActiveTruce(truces, aggressor.nationId, target.nationId, monthIndex)) return 'WAR_TRUCE_ACTIVE';",
+      "replace": "  if (false && hasActiveTruce(truces, aggressor.nationId, target.nationId, monthIndex)) return 'WAR_TRUCE_ACTIVE';",
+      "tests": [
+        "tests/unit/civics/war.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/war.test.ts > M6 war rules: declare_war and propose_peace > rejects declare_war with the frozen M6 codes"
+      ],
+      "line": 528,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 408
+    },
+    {
+      "id": "MUT-24",
+      "file": "src/simulation/civics/knowledge.ts",
+      "find": "    if (entry.carrierIds.length > 0 || entry.archivedInInstitutionId !== null) continue;",
+      "replace": "    if (entry.carrierIds.length === 0 && entry.archivedInInstitutionId === null) continue;",
+      "tests": [
+        "tests/unit/civics/knowledge.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/knowledge.test.ts > resolveKnowledgeMonthly: research cancellation > cancels a project after three consecutive stalled months and clears its progress"
+      ],
+      "line": 867,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 404
+    },
+    {
+      "id": "MUT-25",
+      "file": "src/simulation/civics/knowledge.ts",
+      "find": "    if (entry.carrierIds.length > 0 || entry.archivedInInstitutionId !== null) continue;",
+      "replace": "    if (entry.carrierIds.length > 0) continue;",
+      "tests": [
+        "tests/unit/civics/knowledge.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/knowledge.test.ts > resolveKnowledgeMonthly: archives and loss > loads known knowledge into an active archive up to capacity (6 with sealing lore)"
+      ],
+      "line": 867,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 407
+    },
+    {
+      "id": "MUT-26",
+      "file": "src/simulation/civics/villages.ts",
+      "find": "        population: rules.migrants,",
+      "replace": "        population: rules.migrants + 1,",
+      "tests": [
+        "tests/unit/civics/villages.property.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/villages.property.test.ts > M6-C4 village founding pure rules (design §3.4, §4.1, §4.2, §10) > property 1: a successful founding conserves currency (144 including escrow) and total population"
+      ],
+      "line": 604,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 404
+    },
+    {
+      "id": "MUT-27",
+      "file": "src/simulation/civics/villages.ts",
+      "find": "  if (provinceCount + 1 > rules.maxSettlementsPerProvince) {",
+      "replace": "  if (provinceCount + 1 > rules.maxSettlementsPerProvince + 1) {",
+      "tests": [
+        "tests/unit/civics/villages.property.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/civics/villages.property.test.ts > M6-C4 village founding pure rules (design §3.4, §4.1, §4.2, §10) > property 2: province cap <= 2, settlement cap <= 10, and village serials 1..4 are unique and increasing"
+      ],
+      "line": 462,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 416
+    }
+  ]
+}

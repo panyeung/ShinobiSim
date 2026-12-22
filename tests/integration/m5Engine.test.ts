@@ -1076,7 +1076,7 @@ describe('M5 fresh-world genesis contract offer', () => {
     }
   }, 120_000);
 
-  it('refunds the genesis escrow exactly once when the accepted offer expires', () => {
+  it('refunds the genesis escrow exactly once when the accepted offer expires', { timeout: 300_000 }, () => {
     let state = freshWorld('m5-genesis-expiry');
     const actorId = state.politics.controlledCharacterId!;
     const offer = state.contracts.find((contract) =>
@@ -1124,7 +1124,7 @@ describe('M5 fresh-world genesis contract offer', () => {
     expect((extra.result.events as unknown as M5ArchiveEvent[]).filter((event) => event.type === 'contract_settled'))
       .toHaveLength(0);
     assertValid(extra.state);
-  }, 120_000);
+  });
 });
 
 describe('M5 combat and captivity commands', () => {

@@ -678,7 +678,7 @@ interface BirthTemplate {
   readonly professionId: string | null;
 }
 
-type BirthPlan =
+export type BirthPlan =
   | {
     readonly ok: true;
     readonly child: M6Character;
@@ -763,7 +763,7 @@ function hasBiologicalAncestor(
   return false;
 }
 
-function planBirth(
+export function planBirth(
   state: M6WorldState,
   commandId: string,
   payload: Extract<M6PublicCommand, { kind: 'create_birth' }>['payload'],

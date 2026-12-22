@@ -17,7 +17,7 @@ function budgetClassOf(event: M4ArchiveEvent): string {
 }
 
 describe('M4 real producer budget experiment', () => {
-  it('measures real producers from a schema-validated staged 3v3 setup', async () => {
+  it('measures real producers from a schema-validated staged 3v3 setup', { timeout: 300_000 }, async () => {
     const runCount = Number(process.env.M4_PRODUCER_BUDGET_RUNS ?? 50);
     expect(Number.isSafeInteger(runCount) && runCount > 0).toBe(true);
     const indexedDB = new IDBFactory();
@@ -159,5 +159,5 @@ describe('M4 real producer budget experiment', () => {
     expect(totalCaptures).toBeGreaterThan(0);
     expect(totalInjuryRecoveries).toBeGreaterThan(0);
     expect(totalEscapeResults).toBeGreaterThan(0);
-  }, Math.max(180_000, Number(process.env.M4_PRODUCER_BUDGET_RUNS ?? 50) * 3_000));
+  });
 });

@@ -1,0 +1,4 @@
+page.waitForFunction: Target page, context or browser has been closed
+    at advance (/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m7qa/qa-driver.mts:91:14)
+    at async main (/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m7qa/qa-driver.mts:453:16)
+    at async <anonymous> (/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m7qa/qa-driver.mts:482:3)

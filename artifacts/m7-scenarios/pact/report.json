@@ -1,0 +1,3217 @@
+{
+  "schemaVersion": "m7-scenario-report@1",
+  "id": "M7-T-21",
+  "scenario": "pact",
+  "evidenceKind": "staged",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m7-pact-1",
+      "m7-pact-2",
+      "m7-pact-3"
+    ],
+    "expectedSeeds": [
+      "m7-pact-1",
+      "m7-pact-2",
+      "m7-pact-3"
+    ],
+    "seedsFrozen": true,
+    "months": 36,
+    "expectedMonths": 36,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "gate": {
+    "gate": "M7-AC-07/12",
+    "status": "passed",
+    "checks": [
+      {
+        "id": "seeds-completed-without-invariant-violations",
+        "ok": true,
+        "detail": "3/3 seeds clean"
+      },
+      {
+        "id": "beast-bond-tithe-fulfilled-at-term",
+        "ok": true,
+        "detail": "fulfilledMonth=24, titheMonthsOk=24, months=24"
+      },
+      {
+        "id": "fulfilled-months-ledger-consumption-equals-tithe",
+        "ok": true,
+        "detail": "24 monthly ledger rows reconciled for s1 food tithe -2 each month"
+      },
+      {
+        "id": "shortfall-is-atomic-then-three-breaches-broken",
+        "ok": true,
+        "detail": "brokenMonth=3, months=3, zero tithe ledger entries in shortfall months"
+      },
+      {
+        "id": "shortfall-stops-grant-after-first-breach",
+        "ok": true,
+        "detail": "pactGrantBP tracked from first breach month onward"
+      },
+      {
+        "id": "break-pact-emits-partner-break-breach-and-broken-ending",
+        "ok": true,
+        "detail": "events=pact_breached,pact_ended"
+      },
+      {
+        "id": "partner-death-cleans-pact-without-breach",
+        "ok": true,
+        "detail": "partnerStatus=deceased, month=1"
+      },
+      {
+        "id": "npc-autonomous-pact-forms",
+        "ok": true,
+        "detail": "formation={\"monthIndex\":1,\"eventId\":\"evt_000072\",\"pactId\":\"pact_000001\",\"kind\":\"beast_bond\",\"trigger\":\"npc\",\"partnerCharacterId\":\"character_d9655aa38996\",\"settlementId\":\"shinobi-m3:settlement-s1\",\"titheResourceId\":\"food\",\"titheAmount\":2,\"termMonths\":24,\"activeAfterMonth\":true}"
+      },
+      {
+        "id": "pact-time-budget",
+        "ok": true,
+        "detail": "m7-pact-1:24/36, m7-pact-2:3/36, m7-pact-3:2/36"
+      }
+    ]
+  },
+  "selectionLog": {
+    "roles": [
+      "fulfilled",
+      "shortfall-broken",
+      "break+partner-died"
+    ],
+    "seedRoles": [
+      {
+        "seed": "m7-pact-1",
+        "role": "fulfilled"
+      },
+      {
+        "seed": "m7-pact-2",
+        "role": "shortfall-broken"
+      },
+      {
+        "seed": "m7-pact-3",
+        "role": "break+partner-died"
+      }
+    ],
+    "shortfallFixture": "spirit_covenant ruins patron with s1 materials balance 0; monthly net s1 materials 0 keeps every tithe a shortfall",
+    "partnerDeathFixture": "directly staged beast_bond pact (s4 spender) + sandbox lifespanScaleBp=2500 + life streams pinned to kill only the partner"
+  },
+  "invariantProblems": [],
+  "seeds": [
+    {
+      "seed": "m7-pact-1",
+      "evidenceKind": "staged",
+      "role": "fulfilled",
+      "status": "completed",
+      "monthsUsed": 24,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-1",
+          "episode": "fulfilled",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled actor (s1 account.spend holder) staged in province p8 with a storm-raven creature carrying a seek_pact goal (expires month 3)",
+            "other settlement spend-authority holders moved out of p8 so only the pact partner is a candidate there",
+            "s1 food account balance raised by +200 (checkpoint mirrored) so tithe food 2 is always affordable"
+          ],
+          "status": "completed",
+          "monthsCompleted": 24,
+          "monthsBudget": 36,
+          "commands": [
+            {
+              "label": "offer-pact-fulfilled",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "tierObservations": {
+            "month0Escalation": {
+              "characterId": "character_c83378a000b7",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 400,
+              "pactCount": 1,
+              "pactGrantIds": [
+                "pact_000001"
+              ],
+              "totalBP": 400,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 2,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 3,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 4,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 5,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 6,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 7,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "broken",
+                    "endedMonthIndex": 7
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 8,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 9,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 10,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 11,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "broken",
+                    "endedMonthIndex": 11
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 12,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 13,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 14,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "broken",
+                    "endedMonthIndex": 14
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 15,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 16,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 17,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 18,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 19,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "broken",
+                    "endedMonthIndex": 19
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 20,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 21,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 22,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "broken",
+                    "endedMonthIndex": 22
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 23,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 24,
+              "events": [
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "fulfilled",
+                    "endedMonthIndex": 24
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 0,
+                "totalBP": 600,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": false,
+              "endedReason": "fulfilled",
+              "pactBreachCountAfter": null
+            }
+          ],
+          "fulfilledMonth": 24,
+          "titheMonthsOk": 24,
+          "obligationsCleaned": true,
+          "maxEscalationBP": 1000,
+          "maxNonAwakenedEscalationBP": 0,
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049",
+      "episodeFinalStateHashes": [
+        "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049"
+      ]
+    },
+    {
+      "seed": "m7-pact-2",
+      "evidenceKind": "staged",
+      "role": "shortfall-broken",
+      "status": "completed",
+      "monthsUsed": 3,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-2",
+          "episode": "shortfall-broken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad staged open/wardBroken so spirit_covenant can take a ruin patron",
+            "controlled actor (s1 account.spend) staged at that ruin province; other spend-authority holders in the province moved out",
+            "s1 materials account drained to balance 0 (checkpoint mirrored); monthly economy settles s1 materials to 0 (production 1, consumption 1), so every tithe of materials 2 is a shortfall with no partial debit"
+          ],
+          "status": "completed",
+          "monthsCompleted": 3,
+          "monthsBudget": 36,
+          "commands": [
+            {
+              "label": "offer-pact-shortfall",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "tierObservations": {
+            "month0Escalation": {
+              "characterId": "character_49e13b976d07",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 400,
+              "pactCount": 1,
+              "pactGrantIds": [
+                "pact_000001"
+              ],
+              "totalBP": 400,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d9d3f4598720"
+                    },
+                    "partnerCharacterId": "character_6d1d98248837",
+                    "settlementId": "shinobi-m3:settlement-s5",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 1,
+                "totalBP": 0
+              },
+              "pactActiveAfter": true
+            },
+            {
+              "monthIndex": 2,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 1,
+                "totalBP": 0
+              },
+              "pactActiveAfter": true
+            },
+            {
+              "monthIndex": 3,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "broken",
+                    "endedMonthIndex": 3
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 0,
+                "totalBP": 0
+              },
+              "pactActiveAfter": false
+            }
+          ],
+          "brokenMonth": 3,
+          "obligationsCleaned": true,
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b",
+      "episodeFinalStateHashes": [
+        "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b"
+      ]
+    },
+    {
+      "seed": "m7-pact-3",
+      "evidenceKind": "staged",
+      "role": "break+partner-died",
+      "status": "completed",
+      "monthsUsed": 2,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-3",
+          "episode": "break-pact",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled actor (s1 account.spend) staged in province p8 with a storm-raven creature carrying seek_pact",
+            "s1 food account raised +100 (checkpoint mirrored) for tithe affordability; episode issues offer_pact then break_pact in month 0"
+          ],
+          "status": "completed",
+          "monthsCompleted": 0,
+          "commands": [
+            {
+              "label": "offer-pact-break",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            },
+            {
+              "label": "break-pact",
+              "kind": "break_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_breached",
+                "pact_ended"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "breakObservations": {
+            "rejectedCode": null,
+            "events": [
+              {
+                "type": "pact_breached",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "partner_break",
+                  "breachCount": 1
+                }
+              },
+              {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "broken",
+                  "endedMonthIndex": 0
+                }
+              }
+            ],
+            "pactActiveAfter": false,
+            "actorEscalationAfter": {
+              "characterId": "character_d9655aa38996",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 0,
+              "pactCount": 0,
+              "pactGrantIds": [],
+              "totalBP": 0,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:1b396b9c51956947fe0583aff08b72c2b01e7fe1125141bb4dfe33561d5dc268"
+        },
+        {
+          "seed": "m7-pact-3",
+          "episode": "partner-died",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "active beast_bond pact pact_000001 staged directly with partner character_854d5f31abf2 (the s4 account.spend holder) and active creature patron creature_7ec48b6bd128, settlement s4, tithe food 2, term 24",
+            "sandbox lifespanScaleBp=2500 staged; the partner life stream is pinned to a first roll < 50 while all other living streams are pinned >= 9000, so only the partner dies in the next advance month"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "pactId": "pact_000001",
+          "partnerCharacterId": "character_854d5f31abf2",
+          "observation": {
+            "monthIndex": 1,
+            "deathEvents": [
+              {
+                "type": "character_died",
+                "payload": {
+                  "characterId": "character_854d5f31abf2",
+                  "deathMonthIndex": 1,
+                  "cause": "age",
+                  "cancelledGoalIds": [
+                    "goal_6797035dd79a",
+                    "goal_7c2b6117eaf3",
+                    "goal_efbb78ed22d4"
+                  ],
+                  "endedActivityIds": [],
+                  "wasFocused": false
+                }
+              },
+              {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "partner_died",
+                  "endedMonthIndex": 1
+                }
+              }
+            ],
+            "pactActiveAfter": false,
+            "partnerStatus": "deceased",
+            "order": {
+              "diedIndex": 9,
+              "endedPactIndex": 155
+            }
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:664a2f45633a16595321b012b25247db0cc8dc9e144071971b00cb67b9ba09cd"
+        },
+        {
+          "seed": "m7-pact-3",
+          "episode": "npc-autonomous-formation",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "fresh world with the controlled actor (s1 account.spend holder, no pact) staged in province p8 beside a storm-raven creature carrying seek_pact; other spend-authority holders moved out of p8 and every other creature staged into a standing-ruin habitat province so guard priority (D39) keeps them out of seek_pact, leaving the staged pair as the sole eligible NPC pact candidate",
+            "s1 food account raised +100 (checkpoint mirrored); no player command is issued, only one advance month so the pact_monthly stage must form the agreement autonomously (trigger npc)",
+            "creature_d78e3670ada0 (shinobi-m7:creature-river-serpent) moved shinobi-m1:location-river-crossing -> shinobi-m3:province-p6 (standing ruin: guard priority over seek_pact)",
+            "creature_d9d3f4598720 (shinobi-m7:creature-stone-ape) moved shinobi-m3:province-p4 -> shinobi-m3:province-p5 (standing ruin: guard priority over seek_pact)"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "formation": {
+            "monthIndex": 1,
+            "eventId": "evt_000072",
+            "pactId": "pact_000001",
+            "kind": "beast_bond",
+            "trigger": "npc",
+            "partnerCharacterId": "character_d9655aa38996",
+            "settlementId": "shinobi-m3:settlement-s1",
+            "titheResourceId": "food",
+            "titheAmount": 2,
+            "termMonths": 24,
+            "activeAfterMonth": true
+          },
+          "monthEvents": [
+            {
+              "type": "pact_formed",
+              "payload": {
+                "pactId": "pact_000001",
+                "kind": "beast_bond",
+                "patronRef": {
+                  "kind": "creature",
+                  "id": "creature_da8064c95149"
+                },
+                "partnerCharacterId": "character_d9655aa38996",
+                "settlementId": "shinobi-m3:settlement-s1",
+                "titheResourceId": "food",
+                "titheAmount": 2,
+                "termMonths": 24,
+                "trigger": "npc"
+              }
+            }
+          ],
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822",
+      "episodeFinalStateHashes": [
+        "sha256:1b396b9c51956947fe0583aff08b72c2b01e7fe1125141bb4dfe33561d5dc268",
+        "sha256:664a2f45633a16595321b012b25247db0cc8dc9e144071971b00cb67b9ba09cd",
+        "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822"
+      ]
+    }
+  ],
+  "seedReports": [
+    {
+      "seed": "m7-pact-1",
+      "evidenceKind": "staged",
+      "role": "fulfilled",
+      "status": "completed",
+      "monthsUsed": 24,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-1",
+          "episode": "fulfilled",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled actor (s1 account.spend holder) staged in province p8 with a storm-raven creature carrying a seek_pact goal (expires month 3)",
+            "other settlement spend-authority holders moved out of p8 so only the pact partner is a candidate there",
+            "s1 food account balance raised by +200 (checkpoint mirrored) so tithe food 2 is always affordable"
+          ],
+          "status": "completed",
+          "monthsCompleted": 24,
+          "monthsBudget": 36,
+          "commands": [
+            {
+              "label": "offer-pact-fulfilled",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "tierObservations": {
+            "month0Escalation": {
+              "characterId": "character_c83378a000b7",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 400,
+              "pactCount": 1,
+              "pactGrantIds": [
+                "pact_000001"
+              ],
+              "totalBP": 400,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 2,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 3,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 4,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 5,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 6,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 7,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "reason": "broken",
+                    "endedMonthIndex": 7
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 8,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 9,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 10,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 11,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000003",
+                    "reason": "broken",
+                    "endedMonthIndex": 11
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 400,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 12,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 13,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 14,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000004",
+                    "reason": "broken",
+                    "endedMonthIndex": 14
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 15,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 16,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 17,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 18,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 19,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000005",
+                    "reason": "broken",
+                    "endedMonthIndex": 19
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 20,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d78e3670ada0"
+                    },
+                    "partnerCharacterId": "character_c0c56d9eef98",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 21,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 22,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "settlementId": "shinobi-m3:settlement-s6",
+                    "resourceId": "food",
+                    "required": 1,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000006",
+                    "reason": "broken",
+                    "endedMonthIndex": 22
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 23,
+              "events": [],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 400,
+                "pactCount": 1,
+                "totalBP": 1000,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": true,
+              "endedReason": null,
+              "pactBreachCountAfter": 0
+            },
+            {
+              "monthIndex": 24,
+              "events": [
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "fulfilled",
+                    "endedMonthIndex": 24
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_5d7bfa36cd4b",
+                "baselineEntries": 1,
+                "titheEntries": [
+                  {
+                    "delta": -2,
+                    "reason": "consumption"
+                  }
+                ],
+                "totalCount": 2,
+                "titheDeltaSum": -2
+              },
+              "titheOk": true,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 0,
+                "totalBP": 600,
+                "withinEscalationCap": true
+              },
+              "pactActiveAfter": false,
+              "endedReason": "fulfilled",
+              "pactBreachCountAfter": null
+            }
+          ],
+          "fulfilledMonth": 24,
+          "titheMonthsOk": 24,
+          "obligationsCleaned": true,
+          "maxEscalationBP": 1000,
+          "maxNonAwakenedEscalationBP": 0,
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049",
+      "episodeFinalStateHashes": [
+        "sha256:df1a1169a2c18bbc5938675c7939f26ed9578246e5e0dadfd19ff91dd963e049"
+      ]
+    },
+    {
+      "seed": "m7-pact-2",
+      "evidenceKind": "staged",
+      "role": "shortfall-broken",
+      "status": "completed",
+      "monthsUsed": 3,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-2",
+          "episode": "shortfall-broken",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "ruin ruin_417963ea14ad staged open/wardBroken so spirit_covenant can take a ruin patron",
+            "controlled actor (s1 account.spend) staged at that ruin province; other spend-authority holders in the province moved out",
+            "s1 materials account drained to balance 0 (checkpoint mirrored); monthly economy settles s1 materials to 0 (production 1, consumption 1), so every tithe of materials 2 is a shortfall with no partial debit"
+          ],
+          "status": "completed",
+          "monthsCompleted": 3,
+          "monthsBudget": 36,
+          "commands": [
+            {
+              "label": "offer-pact-shortfall",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "tierObservations": {
+            "month0Escalation": {
+              "characterId": "character_49e13b976d07",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 400,
+              "pactCount": 1,
+              "pactGrantIds": [
+                "pact_000001"
+              ],
+              "totalBP": 400,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "monthly": [
+            {
+              "monthIndex": 1,
+              "events": [
+                {
+                  "type": "pact_formed",
+                  "payload": {
+                    "pactId": "pact_000002",
+                    "kind": "guardian_ward",
+                    "patronRef": {
+                      "kind": "creature",
+                      "id": "creature_d9d3f4598720"
+                    },
+                    "partnerCharacterId": "character_6d1d98248837",
+                    "settlementId": "shinobi-m3:settlement-s5",
+                    "titheResourceId": "food",
+                    "titheAmount": 1,
+                    "termMonths": 12,
+                    "trigger": "npc"
+                  }
+                },
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 1
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 1
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 1,
+                "totalBP": 0
+              },
+              "pactActiveAfter": true
+            },
+            {
+              "monthIndex": 2,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 2
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 2
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 1,
+                "totalBP": 0
+              },
+              "pactActiveAfter": true
+            },
+            {
+              "monthIndex": 3,
+              "events": [
+                {
+                  "type": "pact_tithe_shortfall",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "settlementId": "shinobi-m3:settlement-s1",
+                    "resourceId": "materials",
+                    "required": 2,
+                    "available": 0,
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_breached",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "tithe_shortfall",
+                    "breachCount": 3
+                  }
+                },
+                {
+                  "type": "pact_ended",
+                  "payload": {
+                    "pactId": "pact_000001",
+                    "reason": "broken",
+                    "endedMonthIndex": 3
+                  }
+                }
+              ],
+              "ledger": {
+                "accountId": "account_cff39028771f",
+                "baselineEntries": 1,
+                "titheEntries": [],
+                "totalCount": 1,
+                "titheDeltaSum": 0
+              },
+              "materialBalanceAfter": 0,
+              "actorEscalation": {
+                "pactGrantBP": 0,
+                "pactCount": 0,
+                "totalBP": 0
+              },
+              "pactActiveAfter": false
+            }
+          ],
+          "brokenMonth": 3,
+          "obligationsCleaned": true,
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b",
+      "episodeFinalStateHashes": [
+        "sha256:9b234c18cbcff0c55bf78a9fafd638b7085b6bfea6ea0445b95216111234526b"
+      ]
+    },
+    {
+      "seed": "m7-pact-3",
+      "evidenceKind": "staged",
+      "role": "break+partner-died",
+      "status": "completed",
+      "monthsUsed": 2,
+      "monthsBudget": 36,
+      "episodes": [
+        {
+          "seed": "m7-pact-3",
+          "episode": "break-pact",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "controlled actor (s1 account.spend) staged in province p8 with a storm-raven creature carrying seek_pact",
+            "s1 food account raised +100 (checkpoint mirrored) for tithe affordability; episode issues offer_pact then break_pact in month 0"
+          ],
+          "status": "completed",
+          "monthsCompleted": 0,
+          "commands": [
+            {
+              "label": "offer-pact-break",
+              "kind": "offer_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_formed"
+              ]
+            },
+            {
+              "label": "break-pact",
+              "kind": "break_pact",
+              "monthIndex": 0,
+              "status": "applied",
+              "code": null,
+              "message": null,
+              "eventTypes": [
+                "pact_breached",
+                "pact_ended"
+              ]
+            }
+          ],
+          "pactId": "pact_000001",
+          "breakObservations": {
+            "rejectedCode": null,
+            "events": [
+              {
+                "type": "pact_breached",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "partner_break",
+                  "breachCount": 1
+                }
+              },
+              {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "broken",
+                  "endedMonthIndex": 0
+                }
+              }
+            ],
+            "pactActiveAfter": false,
+            "actorEscalationAfter": {
+              "characterId": "character_d9655aa38996",
+              "awakenedBonusBP": 0,
+              "effectiveBreakthroughId": null,
+              "artifactBP": 0,
+              "artifactCount": 0,
+              "artifactContributions": [],
+              "pactGrantBP": 0,
+              "pactCount": 0,
+              "pactGrantIds": [],
+              "totalBP": 0,
+              "capBP": 2200,
+              "withinEscalationCap": true,
+              "withinArtifactLimit": true,
+              "withinPactLimit": true,
+              "withinBounds": true
+            }
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:1b396b9c51956947fe0583aff08b72c2b01e7fe1125141bb4dfe33561d5dc268"
+        },
+        {
+          "seed": "m7-pact-3",
+          "episode": "partner-died",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "active beast_bond pact pact_000001 staged directly with partner character_854d5f31abf2 (the s4 account.spend holder) and active creature patron creature_7ec48b6bd128, settlement s4, tithe food 2, term 24",
+            "sandbox lifespanScaleBp=2500 staged; the partner life stream is pinned to a first roll < 50 while all other living streams are pinned >= 9000, so only the partner dies in the next advance month"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "pactId": "pact_000001",
+          "partnerCharacterId": "character_854d5f31abf2",
+          "observation": {
+            "monthIndex": 1,
+            "deathEvents": [
+              {
+                "type": "character_died",
+                "payload": {
+                  "characterId": "character_854d5f31abf2",
+                  "deathMonthIndex": 1,
+                  "cause": "age",
+                  "cancelledGoalIds": [
+                    "goal_6797035dd79a",
+                    "goal_7c2b6117eaf3",
+                    "goal_efbb78ed22d4"
+                  ],
+                  "endedActivityIds": [],
+                  "wasFocused": false
+                }
+              },
+              {
+                "type": "pact_ended",
+                "payload": {
+                  "pactId": "pact_000001",
+                  "reason": "partner_died",
+                  "endedMonthIndex": 1
+                }
+              }
+            ],
+            "pactActiveAfter": false,
+            "partnerStatus": "deceased",
+            "order": {
+              "diedIndex": 9,
+              "endedPactIndex": 155
+            }
+          },
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:664a2f45633a16595321b012b25247db0cc8dc9e144071971b00cb67b9ba09cd"
+        },
+        {
+          "seed": "m7-pact-3",
+          "episode": "npc-autonomous-formation",
+          "evidenceKind": "staged",
+          "setupNotes": [
+            "fresh world with the controlled actor (s1 account.spend holder, no pact) staged in province p8 beside a storm-raven creature carrying seek_pact; other spend-authority holders moved out of p8 and every other creature staged into a standing-ruin habitat province so guard priority (D39) keeps them out of seek_pact, leaving the staged pair as the sole eligible NPC pact candidate",
+            "s1 food account raised +100 (checkpoint mirrored); no player command is issued, only one advance month so the pact_monthly stage must form the agreement autonomously (trigger npc)",
+            "creature_d78e3670ada0 (shinobi-m7:creature-river-serpent) moved shinobi-m1:location-river-crossing -> shinobi-m3:province-p6 (standing ruin: guard priority over seek_pact)",
+            "creature_d9d3f4598720 (shinobi-m7:creature-stone-ape) moved shinobi-m3:province-p4 -> shinobi-m3:province-p5 (standing ruin: guard priority over seek_pact)"
+          ],
+          "status": "completed",
+          "monthsCompleted": 1,
+          "formation": {
+            "monthIndex": 1,
+            "eventId": "evt_000072",
+            "pactId": "pact_000001",
+            "kind": "beast_bond",
+            "trigger": "npc",
+            "partnerCharacterId": "character_d9655aa38996",
+            "settlementId": "shinobi-m3:settlement-s1",
+            "titheResourceId": "food",
+            "titheAmount": 2,
+            "termMonths": 24,
+            "activeAfterMonth": true
+          },
+          "monthEvents": [
+            {
+              "type": "pact_formed",
+              "payload": {
+                "pactId": "pact_000001",
+                "kind": "beast_bond",
+                "patronRef": {
+                  "kind": "creature",
+                  "id": "creature_da8064c95149"
+                },
+                "partnerCharacterId": "character_d9655aa38996",
+                "settlementId": "shinobi-m3:settlement-s1",
+                "titheResourceId": "food",
+                "titheAmount": 2,
+                "termMonths": 24,
+                "trigger": "npc"
+              }
+            }
+          ],
+          "invariantProblems": [],
+          "problems": [],
+          "finalStateHash": "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822"
+        }
+      ],
+      "invariantProblems": [],
+      "finalStateHash": "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822",
+      "episodeFinalStateHashes": [
+        "sha256:1b396b9c51956947fe0583aff08b72c2b01e7fe1125141bb4dfe33561d5dc268",
+        "sha256:664a2f45633a16595321b012b25247db0cc8dc9e144071971b00cb67b9ba09cd",
+        "sha256:2c3f76e676aad6629fb7b99c39c3c0ad9951ae708973bc0502dd753f4fb14822"
+      ]
+    }
+  ],
+  "metadata": {
+    "command": "npm run report:m7:scenarios -- --scenario pact",
+    "wallRuntimeMs": 52411.910709,
+    "measuredHead": {
+      "commit": "40e75482a90eba0223107aa5ef6a8ee7f7aaf407",
+      "dirty": false,
+      "dirtyFileCount": 0,
+      "source": "git"
+    },
+    "versions": {
+      "engineVersion": "0.9.0",
+      "schemaVersion": 9,
+      "eventFormatVersion": 7,
+      "contentPackVersion": "shinobi-m7@1.0.0",
+      "contentHash": "sha256:15cc53a07e94a1c605429128393abcc85c0c919be51f244fc6197c3a16cf813d"
+    },
+    "runtime": {
+      "node": "v26.12.1",
+      "platform": "darwin",
+      "osRelease": "27.2.0",
+      "architecture": "arm64",
+      "hostname": "Mac.lan",
+      "cpuModel": "Apple M4",
+      "logicalCpuCount": 10,
+      "totalMemoryBytes": 25769803776,
+      "freeMemoryBytesAtStart": 1389740032
+    },
+    "memory": {
+      "peak": {
+        "heapUsedBytes": 102169856,
+        "rssBytes": 282935296
+      },
+      "end": {
+        "heapUsedBytes": 102179744,
+        "rssBytes": 282935296
+      }
+    },
+    "invariantsCheckedPerMonth": "checkM7WorldInvariants (strict schema + I-01..I-16) and checkM7TotalsAndCaps (currency 144, conservation 6000, month event cap, ledger caps, event format 7)"
+  },
+  "scenarioSummary": {
+    "seeds": 3,
+    "monthsBudget": 36,
+    "wallRuntimeMs": 52411.892666
+  }
+}

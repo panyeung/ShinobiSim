@@ -39,8 +39,14 @@ const CASES: readonly RuleCase[] = [
   { filePath: 'src/persistence/m5Store.ts', code: 'const t = Math.random();', violated: true },
   { filePath: 'src/persistence/m6Store.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
   { filePath: 'src/persistence/m6Store.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/persistence/m7Store.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/persistence/m7Store.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/persistence/m7Other.ts', code: 'const t = Date.now();', violated: true },
   { filePath: 'src/app/main.ts', code: 'const a = Date.now();', violated: false },
   { filePath: 'src/app/m6App.ts', code: 'const a = Date.now();', violated: false },
+  { filePath: 'src/app/m7App.ts', code: 'const a = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/app/m7App.ts', code: 'const a = Math.random();', violated: true },
+  { filePath: 'src/app/m7View.ts', code: 'const a = Date.now();', violated: true },
   { filePath: 'src/app/x.ts', code: 'el.dataset.worldId = id; const a = Date.now();', violated: true },
 
   // --- v2/layer: civics import boundary (M6 design §8) ---
@@ -72,10 +78,37 @@ const CASES: readonly RuleCase[] = [
   { filePath: 'src/simulation/civics/war.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/civics/war.ts', code: "const m = await import('./y');", violated: true },
 
+  // --- v2/layer: supernatural import boundary (M7 design §2.5, §7) ---
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../core/m7Engine';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../core/m6Engine';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../core/m5Engine';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import type { x } from '../core/m7Types';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../core/m7Budget';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../core/m7WorldCreation';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../../persistence/m7Archive';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../../workers/m7EngineClient';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../../app/m7App';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { x } from '../../../tools/m7-harness';", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "import { splitmix64Next } from '../core/rng';", violated: true },
+  {
+    filePath: 'src/simulation/supernatural/ruins.ts',
+    code: "import { compareStableIds } from '../core/ids'; import type { M7SupernaturalRuinView } from './types'; import { RngStreams } from '../core/rng';",
+    violated: false,
+  },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: 'const x = Math.random();', violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: 'const t = performance.now();', violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: 'crypto.getRandomValues(new Uint8Array(4));', violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: 'state.schemaVersion = 9;', violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/supernatural/ruins.ts', code: "const m = await import('./y');", violated: true },
+
   // --- v2/no-seed-bypass ---
   { filePath: 'src/simulation/core/engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/state.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
   { filePath: 'src/simulation/core/m5WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m7WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m7Engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/m5Engine.ts', code: 'const r = RngStreams.fromSnapshot(s);', violated: false },
   { filePath: 'src/workers/x.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/m5Engine.ts', code: "import { splitmix64Next } from './rng';", violated: true },
@@ -141,6 +174,73 @@ const CASES: readonly RuleCase[] = [
     violated: false,
   },
   { filePath: 'src/app/x.ts', code: "import { A } from '../simulation/core/ids';", violated: false },
+
+  // --- v2/archive-internals: M6/M7 archive + migration public surface (M7 design §2.5) ---
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM6PortableArchive, serializeM6PortableArchive } from '../persistence/m6Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import type { M6WorldUpgradedEvent } from '../persistence/m6Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { validateM6ArchiveState } from '../persistence/m6Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM6DurableHeaderV5 } from '../persistence/m6Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { migrateM5WorldToM6, type M6MigrationResult } from '../persistence/m6Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { M6MigrationConflictError } from '../persistence/m6Store';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { computeM6MigrationId } from '../persistence/m6Migration';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { createM7PortableArchive, parseM7PortableArchive, serializeM7PortableArchive } from '../persistence/m7Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import type { M7PortableArchive } from '../persistence/m7Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { migrateM6WorldToM7, migrateM6PortableWorldToM7 } from '../persistence/m7Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { validateM7ArchiveState } from '../persistence/m7Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { computeM7MigrationId } from '../persistence/m7Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM7PortableHistoryV6 } from '../persistence/m7Archive';",
+    violated: true,
+  },
 
   // --- v2/archive-envelope-write / v2/archive-events-write ---
   { filePath: 'src/workers/x.ts', code: 'state.checksum = "x";', violated: true },

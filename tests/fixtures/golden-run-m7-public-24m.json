@@ -1,0 +1,325 @@
+{
+  "scenario": "m7-public-24m",
+  "seed": "m7-golden-public-1",
+  "engineVersion": "0.9.0",
+  "schemaVersion": 9,
+  "contentPack": "shinobi-m7@1.0.0",
+  "months": 24,
+  "finalMonthIndex": 24,
+  "finalRevision": 54,
+  "finalEventCount": 2119,
+  "finalHash": "sha256:7a1f0570cc7070c9aba99000b7f54303ddb43f22bf7b673219391ade67cb64f5",
+  "records": [
+    {
+      "monthIndex": 1,
+      "revision": 2,
+      "hash": "sha256:6e3e1b95251252c3446be4b19ad31c4e2d3c7e44c6950307723af5efbc05133f",
+      "eventCount": 253,
+      "eventsThisMonth": 151,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 2,
+      "revision": 5,
+      "hash": "sha256:d8217b050b573df85041e25b11addda08a1ca663b69623498be144c3c4d0e304",
+      "eventCount": 405,
+      "eventsThisMonth": 148,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "offer_pact:applied",
+        "enter_realm:rejected:CHARACTER_UNAVAILABLE",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 3,
+      "revision": 9,
+      "hash": "sha256:d3fff35f9450f75709738bdfe916b19d8b55f458d5673859fff6d7bf9f34bd47",
+      "eventCount": 561,
+      "eventsThisMonth": 151,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "break_pact:applied",
+        "transfer_artifact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 4,
+      "revision": 12,
+      "hash": "sha256:49093bab6fc4a3287c0960a8bcb92a06833604e6d7fa217e66d17cba92f02dac",
+      "eventCount": 777,
+      "eventsThisMonth": 213,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 5,
+      "revision": 15,
+      "hash": "sha256:b6693f9b16f4a12e8ab063577d9a82473746743a7dfb43eb3998ca797591cbfe",
+      "eventCount": 937,
+      "eventsThisMonth": 157,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 6,
+      "revision": 18,
+      "hash": "sha256:49fa0b69948cd0f1e2505d875fc5615da98d9172edf9ce6c474108b0f42ea0cb",
+      "eventCount": 1106,
+      "eventsThisMonth": 166,
+      "commandStatuses": [
+        "explore_ruin:applied",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 7,
+      "revision": 20,
+      "hash": "sha256:2d5d17b1927d7fd18468dcb45ac1358c132b97dc3e2f1fcd6b9e0a2608d3d856",
+      "eventCount": 1260,
+      "eventsThisMonth": 152,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 8,
+      "revision": 22,
+      "hash": "sha256:573b209d3dbc1f427486f1030c8025090cec77c406033769b0823f1180ec62f7",
+      "eventCount": 1453,
+      "eventsThisMonth": 191,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 9,
+      "revision": 24,
+      "hash": "sha256:ddf823299626410858586ec451f50e1d6e68a0da8a3b926492dafa5da7e31d2a",
+      "eventCount": 1612,
+      "eventsThisMonth": 157,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 10,
+      "revision": 26,
+      "hash": "sha256:37f6457200eb43f21377bbf0ca8c08f9ef26ed2dc512cebf92ae51e12ee20952",
+      "eventCount": 1791,
+      "eventsThisMonth": 177,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 11,
+      "revision": 28,
+      "hash": "sha256:07e84ea9d562ff72735b46531e05067c34a0089f2ee262774415733824a445ce",
+      "eventCount": 1948,
+      "eventsThisMonth": 155,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 12,
+      "revision": 30,
+      "hash": "sha256:738b39a527a55b8e59889916aa7c72b6101f080600de36744a08eb2e21e2aaf0",
+      "eventCount": 2119,
+      "eventsThisMonth": 183,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 13,
+      "revision": 32,
+      "hash": "sha256:f67b503d164cf9e41e73d3fd30dd78ae89d061d308ffeff51a9a3c9d287f7439",
+      "eventCount": 2119,
+      "eventsThisMonth": 158,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 14,
+      "revision": 34,
+      "hash": "sha256:d44c3e5fd7cab08faf5e768fee0b2c8a76f349254cb6e564e63924a9ac0b5b94",
+      "eventCount": 2119,
+      "eventsThisMonth": 176,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "offer_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 15,
+      "revision": 36,
+      "hash": "sha256:8bb73f6602908a79ef3e36892f1d11fe0b8b1b5d335dc2b11d66e5e0b00d1588",
+      "eventCount": 2119,
+      "eventsThisMonth": 153,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 16,
+      "revision": 38,
+      "hash": "sha256:e25766fd81b821c48b1d231a39b530af90911ecb87eed1fe393478d5194ff38f",
+      "eventCount": 2119,
+      "eventsThisMonth": 180,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 17,
+      "revision": 40,
+      "hash": "sha256:d283cf2ac8e9f297613fd9f288ffe4aaace7c8aecc13b29ad50bb35d480af57f",
+      "eventCount": 2119,
+      "eventsThisMonth": 159,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 18,
+      "revision": 42,
+      "hash": "sha256:b0c9789953e240f9bb0f4071661ce9707ccd4174203bb4845eb66ccaa38e602f",
+      "eventCount": 2119,
+      "eventsThisMonth": 187,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 19,
+      "revision": 44,
+      "hash": "sha256:7ea13b08fd7640eafd663145438b948219b810cffdde240b054ea8beeb856b8a",
+      "eventCount": 2119,
+      "eventsThisMonth": 159,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 20,
+      "revision": 46,
+      "hash": "sha256:a66192c39d2dd89bfe4b36d59542483cc16f8a4bc6d3818c6abdc9223cc8ded0",
+      "eventCount": 2119,
+      "eventsThisMonth": 175,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 21,
+      "revision": 48,
+      "hash": "sha256:be6884e6919580a450f5407aa773da5e8e4a9626a3072e7e643a4d2b01498c72",
+      "eventCount": 2119,
+      "eventsThisMonth": 161,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 22,
+      "revision": 50,
+      "hash": "sha256:8d98a290fb882412e6b37c79a636df08bae30799e98163c58415d6aa4ba6358c",
+      "eventCount": 2119,
+      "eventsThisMonth": 181,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 23,
+      "revision": 52,
+      "hash": "sha256:1b950a8313072ba12a5b1cb458c84f04c83bf787199597706c6cb8def3f011a3",
+      "eventCount": 2119,
+      "eventsThisMonth": 156,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "break_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    },
+    {
+      "monthIndex": 24,
+      "revision": 54,
+      "hash": "sha256:7a1f0570cc7070c9aba99000b7f54303ddb43f22bf7b673219391ade67cb64f5",
+      "eventCount": 2119,
+      "eventsThisMonth": 187,
+      "commandStatuses": [
+        "explore_ruin:rejected:RUIN_EXPLORATION_LIMIT",
+        "offer_pact:applied",
+        "enter_realm:rejected:INSUFFICIENT_STOCK",
+        "advance:applied"
+      ]
+    }
+  ]
+}

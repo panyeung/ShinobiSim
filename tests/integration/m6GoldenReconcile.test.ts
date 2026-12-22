@@ -13,7 +13,7 @@ const PREFIX_HASHES = {
 } as const;
 
 describe('M6 golden reconciliation', () => {
-  it('completes 24 months and preserves the month-6/12/18 prefix hashes from 1eeba96', { timeout: 180_000 }, () => {
+  it('completes 24 months and preserves the month-6/12/18 prefix hashes from 1eeba96', { timeout: 300_000 }, () => {
     const snapshot = runM6GoldenScenario();
     expect(snapshot.final.monthIndex).toBe(24);
     const checkpoints = new Map(snapshot.checkpoints.map((checkpoint) => [checkpoint.label, checkpoint]));

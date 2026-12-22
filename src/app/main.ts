@@ -5,10 +5,12 @@ import { createM3EngineClient, type M3EngineClient } from '../workers/m3EngineCl
 import type { M4EngineClient } from '../workers/m4EngineClient';
 import type { M5EngineClient } from '../workers/m5EngineClient';
 import type { M6EngineClient } from '../workers/m6EngineClient';
+import type { M7EngineClient } from '../workers/m7EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
 import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
 import type { M6WorldState } from '../simulation/core/m6Types';
+import type { M7WorldState } from '../simulation/core/m7Types';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
@@ -21,6 +23,7 @@ import {
   localizeUiText,
 } from './localization';
 import { describeM6Error, localizeM6Text } from './m6Localization';
+import { describeM7Error, localizeM7Text } from './m7Localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -38,15 +41,48 @@ let m3Client: M3EngineClient | null = null;
 let m4Client: M4EngineClient | null = null;
 let m5Client: M5EngineClient | null = null;
 let m6Client: M6EngineClient | null = null;
+let m7Client: M7EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
 let disposeM4View: () => void = () => undefined;
 let disposeM5View: () => void = () => undefined;
 let disposeM6View: () => void = () => undefined;
-let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' = 'm2';
+let disposeM7View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' = 'm2';
+const M6_WORLD_STORAGE_KEY = 'shinobi:m6-world';
+const M7_WORLD_STORAGE_KEY = 'shinobi:m7-world';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
 let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
 let lastM5WorldId = window.localStorage.getItem('shinobi:m5-world') ?? '';
-let lastM6WorldId = window.localStorage.getItem('shinobi:m6-world') ?? '';
+let lastM6WorldId = window.localStorage.getItem(M6_WORLD_STORAGE_KEY) ?? '';
+let lastM7WorldId = window.localStorage.getItem(M7_WORLD_STORAGE_KEY) ?? '';
+
+function rememberM6World(worldId: string): boolean {
+  lastM6WorldId = worldId;
+  try {
+    window.localStorage.setItem(M6_WORLD_STORAGE_KEY, worldId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onM6WorldActivated(worldId: string): void {
+  if (!rememberM6World(worldId)) throw new Error(localizeM6Text('m6.entry.worldUnremembered'));
+}
+
+function rememberM7World(worldId: string): boolean {
+  lastM7WorldId = worldId;
+  try {
+    window.localStorage.setItem(M7_WORLD_STORAGE_KEY, worldId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onM7WorldActivated(worldId: string): void {
+  if (!rememberM7World(worldId)) throw new Error(localizeM7Text('m7.entry.worldUnremembered'));
+}
 
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
@@ -66,6 +102,11 @@ async function getM5Client(): Promise<M5EngineClient> {
 async function getM6Client(): Promise<M6EngineClient> {
   m6Client ??= (await import('../workers/m6EngineClient')).createM6EngineClient();
   return m6Client;
+}
+
+async function getM7Client(): Promise<M7EngineClient> {
+  m7Client ??= (await import('../workers/m7EngineClient')).createM7EngineClient();
+  return m7Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -486,8 +527,7 @@ function appendM6EntryControls(): void {
       const state = await action();
       const { mountM6Playtest } = await import('./m6View');
       const client = await getM6Client();
-      lastM6WorldId = state.worldId;
-      window.localStorage.setItem('shinobi:m6-world', lastM6WorldId);
+      rememberM6World(state.worldId);
       mode = 'm6';
       disposeApp();
       root.replaceChildren();
@@ -497,7 +537,7 @@ function appendM6EntryControls(): void {
         m6Client = null;
         mode = 'm2';
         renderM2();
-      });
+      }, onM6WorldActivated);
     } catch (error) {
       setStatus(localizeM6Text('m6.entry.unavailable', { message: describeM6Error(error) }), 'bad');
     } finally {
@@ -519,6 +559,119 @@ function appendM6EntryControls(): void {
     const worldId = sourceInput.value.trim();
     if (!worldId) throw new Error(localizeM6Text('m6.entry.needSourceId'));
     return getM6Client().then((client) => client.migrateStored(worldId));
+  }));
+
+  root.append(section);
+}
+
+function appendM7EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card m6-entry m7-entry';
+  section.setAttribute('aria-labelledby', 'm7-entry-heading');
+  section.dataset.testid = 'm7-entry';
+
+  const heading = document.createElement('h2');
+  heading.id = 'm7-entry-heading';
+  heading.textContent = localizeM7Text('m7.entry.heading');
+  section.append(heading);
+
+  const seedLabel = document.createElement('label');
+  seedLabel.className = 'seed-field';
+  const seedInput = document.createElement('input');
+  seedInput.dataset.testid = 'm7-seed';
+  seedInput.type = 'text';
+  seedInput.value = 'm7-campaign-1';
+  seedInput.autocomplete = 'off';
+  seedLabel.append(localizeM7Text('m7.entry.seedLabel'), seedInput);
+  section.append(seedLabel);
+
+  const worldLabel = document.createElement('label');
+  worldLabel.className = 'seed-field';
+  const worldInput = document.createElement('input');
+  worldInput.dataset.testid = 'm7-world-id';
+  worldInput.type = 'text';
+  worldInput.value = lastM7WorldId;
+  worldInput.autocomplete = 'off';
+  worldLabel.append(localizeM7Text('m7.entry.worldLabel'), worldInput);
+  section.append(worldLabel);
+
+  const sourceLabel = document.createElement('label');
+  sourceLabel.className = 'seed-field';
+  const sourceInput = document.createElement('input');
+  sourceInput.dataset.testid = 'm7-source-world-id';
+  sourceInput.type = 'text';
+  sourceInput.autocomplete = 'off';
+  sourceLabel.append(localizeM7Text('m7.entry.sourceLabel'), sourceInput);
+  section.append(sourceLabel);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  const createButton = document.createElement('button');
+  createButton.dataset.testid = 'm7-create';
+  createButton.textContent = localizeM7Text('m7.entry.create');
+  const loadButton = document.createElement('button');
+  loadButton.dataset.testid = 'm7-load';
+  loadButton.textContent = localizeM7Text('m7.entry.open');
+  const migrateButton = document.createElement('button');
+  migrateButton.dataset.testid = 'm7-migrate';
+  migrateButton.textContent = localizeM7Text('m7.entry.migrate');
+  buttons.append(createButton, loadButton, migrateButton);
+  section.append(buttons);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm7-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = localizeM7Text('m7.entry.initialStatus');
+  section.append(status);
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+  const enterM7 = async (action: () => Promise<M7WorldState>): Promise<void> => {
+    if (mode !== 'm2') return;
+    createButton.disabled = true;
+    loadButton.disabled = true;
+    migrateButton.disabled = true;
+    setStatus(localizeM7Text('m7.entry.opening'), 'idle');
+    try {
+      const state = await action();
+      const { mountM7Playtest } = await import('./m7View');
+      const client = await getM7Client();
+      rememberM7World(state.worldId);
+      mode = 'm7';
+      disposeApp();
+      root.replaceChildren();
+      disposeM7View = mountM7Playtest(root, client, state, () => {
+        disposeM7View();
+        m7Client?.close();
+        m7Client = null;
+        mode = 'm2';
+        renderM2();
+      }, onM7WorldActivated);
+    } catch (error) {
+      setStatus(localizeM7Text('m7.entry.unavailable', { message: describeM7Error(error) }), 'bad');
+    } finally {
+      createButton.disabled = false;
+      loadButton.disabled = false;
+      migrateButton.disabled = false;
+    }
+  };
+
+  createButton.addEventListener('click', () => void enterM7(() => {
+    return getM7Client().then((client) => client.create(seedInput.value));
+  }));
+  loadButton.addEventListener('click', () => void enterM7(() => {
+    const worldId = worldInput.value.trim();
+    if (!worldId) throw new Error(localizeM7Text('m7.entry.needWorldId'));
+    return getM7Client().then((client) => client.load(worldId));
+  }));
+  migrateButton.addEventListener('click', () => void enterM7(() => {
+    const worldId = sourceInput.value.trim();
+    if (!worldId) throw new Error(localizeM7Text('m7.entry.needSourceId'));
+    return getM7Client().then((client) => client.migrateStored(worldId));
   }));
 
   root.append(section);
@@ -578,6 +731,7 @@ function renderM2(): void {
   appendM4EntryControls();
   appendM5EntryControls();
   appendM6EntryControls();
+  appendM7EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
@@ -589,6 +743,8 @@ window.addEventListener('beforeunload', () => {
   m5Client?.close();
   disposeM6View();
   m6Client?.close();
+  disposeM7View();
+  m7Client?.close();
   store.close();
 });
 
