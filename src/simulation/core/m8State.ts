@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { canonicalJson, hashCanonical } from './hash';
 import { deriveStableId } from './ids';
 import { M5_OFFICE_PROVINCE_BY_ID } from './m5State';
+import { M7_MAX_UNCLASSIFIED_LEGACY_EVENTS } from './m7Types';
 import { currentMonthBudgetCounts, M8_MONTHLY_CLASS_CAPS } from './m8Budget';
 import {
   M8_ENGINE_VERSION,
@@ -73,6 +74,10 @@ const M8_MONTH_ZERO_CLASSES: readonly M8BudgetClass[] = [
   'initialization', 'migration', 'public_command', 'sandbox', 'player_action',
 ];
 const M8_STATE_KEYS = new Set<string>(Object.keys(m8WorldStateObjectSchema.shape));
+// Frozen archive event format literals before the v8 marker (M0 events carry
+// no eventFormatVersion; M1–M7 use 1..7). Explicit null/0/negative/future
+// values are not legacy formats.
+const M8_LEGACY_EVENT_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
 
 function createAddIssue(context: z.RefinementCtx): AddIssue {
   return (path, message) => context.addIssue({ code: 'custom', path, message });
@@ -80,6 +85,19 @@ function createAddIssue(context: z.RefinementCtx): AddIssue {
 
 function eventView(event: unknown): M8EventView {
   return event as unknown as M8EventView;
+}
+
+/**
+ * Narrow legacy unclassified allowance (I-20, architect ruling A): only
+ * pre-marker events accepted by the frozen archive union without a
+ * `budgetClass`. Marker and suffix events never qualify, and an explicit
+ * `null`/unknown class is never treated as missing.
+ */
+function isUnclassifiedLegacyEvent(event: M8EventView, worldUpgradedSequence: number): boolean {
+  if (event.sequence >= worldUpgradedSequence) return false;
+  if (event.budgetClass !== undefined) return false;
+  return event.eventFormatVersion === undefined
+    || M8_LEGACY_EVENT_FORMAT_VERSIONS.includes(event.eventFormatVersion);
 }
 
 function startMonthOfOrigin(origin: string): number | null {
@@ -197,15 +215,25 @@ function refineM8BudgetsAndCounters(state: M8WorldState, add: AddIssue): void {
       : `[I-20] currentMonthEventCount cannot exceed ${M8_MONTH_EVENT_CAP}`);
   }
   try {
-    const counts = currentMonthBudgetCounts(
-      state.events.map((event) => ({
-        monthIndex: event.monthIndex,
-        budgetClass: eventView(event).budgetClass as M8BudgetClass,
-      })),
-      state.clock.monthIndex,
-    );
+    const unclassifiedByMonth = new Map<number, number>();
+    const classifiedEvents: { readonly monthIndex: number; readonly budgetClass: M8BudgetClass }[] = [];
+    state.events.forEach((raw) => {
+      const event = eventView(raw);
+      if (isUnclassifiedLegacyEvent(event, state.worldUpgradedSequence)) {
+        unclassifiedByMonth.set(event.monthIndex, (unclassifiedByMonth.get(event.monthIndex) ?? 0) + 1);
+        return;
+      }
+      classifiedEvents.push({ monthIndex: event.monthIndex, budgetClass: event.budgetClass as M8BudgetClass });
+    });
+    for (const [monthIndex, count] of unclassifiedByMonth) {
+      if (count > M7_MAX_UNCLASSIFIED_LEGACY_EVENTS) {
+        add(['events'], `[I-20] Month ${monthIndex} has ${count} unclassified legacy events; the cap is ${M7_MAX_UNCLASSIFIED_LEGACY_EVENTS}`);
+      }
+    }
+    const counts = currentMonthBudgetCounts(classifiedEvents, state.clock.monthIndex);
     const sum = Object.values(counts).reduce((total, value) => total + value, 0);
-    if (sum !== retainedCurrentMonth.length) {
+    const unclassifiedCurrentMonth = unclassifiedByMonth.get(state.clock.monthIndex) ?? 0;
+    if (sum + unclassifiedCurrentMonth !== retainedCurrentMonth.length) {
       add(['currentMonthEventCount'], '[I-20] currentMonthBudgetCounts must reconcile with the retained window');
     }
   } catch {
@@ -218,6 +246,12 @@ function refineM8BudgetsAndCounters(state: M8WorldState, add: AddIssue): void {
   state.events.forEach((raw, index) => {
     const event = eventView(raw);
     const budgetClass = event.budgetClass;
+    if (isUnclassifiedLegacyEvent(event, state.worldUpgradedSequence)) {
+      // Unclassified legacy events bypass class counting but still occupy the
+      // monthly total envelope (I-20, ruling A).
+      totalsByMonth.set(event.monthIndex, (totalsByMonth.get(event.monthIndex) ?? 0) + 1);
+      return;
+    }
     if (typeof budgetClass !== 'string' || !(M8_EVENT_BUDGET_CLASSES as readonly string[]).includes(budgetClass)) {
       add(['events', index, 'budgetClass'], `[I-20] Unknown M8 budget class: ${String(budgetClass)}`);
       return;
@@ -345,6 +379,15 @@ export function createM8WorldStateSchema() {
               code: 'custom',
               path: ['events', index],
               message: '[I-18] historical_start_selected must use the v8 event format',
+            });
+          }
+          if (event.eventFormatVersion === 8
+            && (typeof event.budgetClass !== 'string'
+              || !(M8_EVENT_BUDGET_CLASSES as readonly string[]).includes(event.budgetClass))) {
+            context.addIssue({
+              code: 'custom',
+              path: ['events', index, 'budgetClass'],
+              message: `[I-20] Unknown M8 budget class: ${String(event.budgetClass)}`,
             });
           }
         });
