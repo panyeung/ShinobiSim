@@ -1,0 +1,91 @@
+RUNNER_START 2026-12-21 00:57:19
+SEGMENT 1 00:57:19
+WORLD {"summary":"M7 世界存档 · 第 24 月 · 修订版 25","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":24,"toMonth":36,"fromRevision":25,"toRevision":37,"elapsed_ms":95302,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 2 00:59:08
+WORLD {"summary":"M7 世界存档 · 第 36 月 · 修订版 37","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":36,"toMonth":48,"fromRevision":37,"toRevision":49,"elapsed_ms":110770,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 3 01:01:15
+WORLD {"summary":"M7 世界存档 · 第 48 月 · 修订版 49","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":48,"toMonth":60,"fromRevision":49,"toRevision":61,"elapsed_ms":125565,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 4 01:03:39
+WORLD {"summary":"M7 世界存档 · 第 60 月 · 修订版 61","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":60,"toMonth":72,"fromRevision":61,"toRevision":73,"elapsed_ms":139704,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 5 01:06:19
+WORLD {"summary":"M7 世界存档 · 第 72 月 · 修订版 73","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":72,"toMonth":84,"fromRevision":73,"toRevision":85,"elapsed_ms":155697,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 6 01:09:18
+WORLD {"summary":"M7 世界存档 · 第 84 月 · 修订版 85","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":84,"toMonth":96,"fromRevision":85,"toRevision":97,"elapsed_ms":169264,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 7 01:12:33
+WORLD {"summary":"M7 世界存档 · 第 96 月 · 修订版 97","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":96,"toMonth":108,"fromRevision":97,"toRevision":109,"elapsed_ms":185483,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 8 01:16:06
+WORLD {"summary":"M7 世界存档 · 第 108 月 · 修订版 109","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":108,"toMonth":120,"fromRevision":109,"toRevision":121,"elapsed_ms":200119,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 9 01:19:57
+WORLD {"summary":"M7 世界存档 · 第 120 月 · 修订版 121","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":120,"toMonth":132,"fromRevision":121,"toRevision":133,"elapsed_ms":212996,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 10 01:24:03
+WORLD {"summary":"M7 世界存档 · 第 132 月 · 修订版 133","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":132,"toMonth":144,"fromRevision":133,"toRevision":145,"elapsed_ms":228334,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 11 01:28:27
+WORLD {"summary":"M7 世界存档 · 第 144 月 · 修订版 145","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":144,"toMonth":156,"fromRevision":145,"toRevision":157,"elapsed_ms":242859,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 12 01:33:08
+WORLD {"summary":"M7 世界存档 · 第 156 月 · 修订版 157","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":156,"toMonth":168,"fromRevision":157,"toRevision":169,"elapsed_ms":260992,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 13 01:38:11
+WORLD {"summary":"M7 世界存档 · 第 168 月 · 修订版 169","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":168,"toMonth":180,"fromRevision":169,"toRevision":181,"elapsed_ms":275542,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 14 01:43:31
+WORLD {"summary":"M7 世界存档 · 第 180 月 · 修订版 181","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":180,"toMonth":192,"fromRevision":181,"toRevision":193,"elapsed_ms":292244,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 15 01:49:10
+WORLD {"summary":"M7 世界存档 · 第 192 月 · 修订版 193","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":192,"toMonth":204,"fromRevision":193,"toRevision":205,"elapsed_ms":303921,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 16 01:55:05
+WORLD {"summary":"M7 世界存档 · 第 204 月 · 修订版 205","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":204,"toMonth":216,"fromRevision":205,"toRevision":217,"elapsed_ms":324529,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 17 02:01:23
+WORLD {"summary":"M7 世界存档 · 第 216 月 · 修订版 217","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":216,"toMonth":228,"fromRevision":217,"toRevision":229,"elapsed_ms":336626,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 18 02:07:56
+WORLD {"summary":"M7 世界存档 · 第 228 月 · 修订版 229","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":228,"toMonth":240,"fromRevision":229,"toRevision":241,"elapsed_ms":354008,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 19 02:14:52
+WORLD {"summary":"M7 世界存档 · 第 240 月 · 修订版 241","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":240,"toMonth":252,"fromRevision":241,"toRevision":253,"elapsed_ms":371744,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 20 02:22:08
+WORLD {"summary":"M7 世界存档 · 第 252 月 · 修订版 253","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+ADVANCE {"fromMonth":252,"toMonth":264,"fromRevision":253,"toRevision":265,"elapsed_ms":382741,"controlBefore":"受控角色：第1席位持有者","controlAfter":"受控角色：第1席位持有者","selectBefore":"character_9bcf416e130b","selectAfter":"character_9bcf416e130b","status":"已推进 12 个月。","statusTone":"good","progress":"已推进 12 个月。","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"}
+BATCH_DONE 1
+SEGMENT 21 02:29:36
+WORLD {"summary":"M7 世界存档 · 第 264 月 · 修订版 265","controlled":"受控角色：第1席位持有者","select":"character_9bcf416e130b"}
+DRIVER_ERROR page.waitForFunction: Target crashed 
+    at advanceOne (/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m7-birth-qa/driver.mjs:130:14)
+    at async main (/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m7-birth-qa/driver.mjs:210:19) {
+  log: [],
+  name: 'Error'
+}
+DRIVER_RC 1 02:36:29
+RUNNER_END 2026-12-21 02:36:29

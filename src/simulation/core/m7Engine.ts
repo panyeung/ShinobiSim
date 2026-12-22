@@ -1,9 +1,10 @@
 /**
  * M7 public-command engine and monthly orchestration (design §2.5, §5, §6).
  *
- * `executeM7Command` executes the `advance` command and the seven M7 public
+ * `executeM7Command` executes the `advance` command, the seven M7 public
  * commands (explore_ruin, confront_creature, offer_pact, break_pact,
- * transfer_artifact, enter_realm, leave_realm); every command clones the state,
+ * transfer_artifact, enter_realm, leave_realm) and the frozen M5/M6
+ * `create_birth` command exposed by D40; every command clones the state,
  * validates the archive budget context, rejects without mutating the input
  * state on any failure and records its command id in `commandLog`.
  *
@@ -11,8 +12,8 @@
  * (frozen M5/M6 monthly order) with the five M7 stages M7-1..M7-5 injected as
  * the extra stage after the frozen M6 civics stage and before finalize.
  *
- * Legacy M5/M6 command kinds are not part of this engine slice: they are
- * rejected with `INVALID_COMMAND` (see the M7-C9 handoff).
+ * Other legacy M5/M6 command kinds are not part of this engine slice: they are
+ * rejected with `INVALID_COMMAND` (see the M7-C9 handoff and D40).
  */
 import { derivePoliticsAuthority } from '../politics/authority';
 import { selectPoliticsSuccessionHeir } from '../politics/succession';
@@ -67,7 +68,7 @@ import {
 } from '../supernatural/monthly';
 import { hashCanonical } from './hash';
 import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
-import { applyM6EconomyOperations, type M6EconomyOperation } from './m6Engine';
+import { applyM6EconomyOperations, planBirth, type M6EconomyOperation } from './m6Engine';
 import { createM7WorldStateSchema, hashM7WorldState } from './m7State';
 import {
   M7_COMMAND_EVENT_CAPS,
@@ -77,6 +78,7 @@ import {
   type M7RejectionCode,
 } from './m7Commands';
 import { checkM7EventBudget, type M7BudgetClass, type M7BudgetEmission, type M7BudgetSource } from './m7Budget';
+import { m5Content } from './m5Content';
 import { m7Content, type M7Content } from './m7Content';
 import { MAX_COMMAND_LOG, type ActorId, type CommandId } from './types';
 import { findContentRegistry, type ContentRegistry } from './registry';
@@ -251,6 +253,7 @@ const M7_ENGINE_COMMAND_KINDS: ReadonlySet<string> = new Set([
   'transfer_artifact',
   'enter_realm',
   'leave_realm',
+  'create_birth',
 ]);
 
 const RUIN_RULES: M7RuinRuleConfig = Object.freeze({
@@ -1123,6 +1126,54 @@ function planLeaveRealm(
   };
 }
 
+function planCreateBirth(
+  state: M7WorldState,
+  command: Extract<M7PublicCommand, { readonly kind: 'create_birth' }>,
+  registry: ContentRegistry,
+): M7PlanResult {
+  const m1 = registry.m1Content();
+  let m5Pack;
+  try {
+    m5Pack = m5Content(registry);
+  } catch (error) {
+    return planFail('INVARIANT_VIOLATION', error instanceof Error ? error.message : 'Invalid M5 content');
+  }
+  // `planBirth` is frozen M6 code: its parameter is M6WorldState whose only
+  // incompatible field is the literal schemaVersion (8 vs 9). The runtime
+  // value is identical for every field planBirth reads (characters, events,
+  // parentage, politics, rng, clock, worldId); keep the frozen signature and
+  // narrow the call at this single boundary.
+  const birth = planBirth(
+    state as unknown as Parameters<typeof planBirth>[0],
+    command.commandId,
+    command.payload,
+    m1,
+    m5Pack,
+  );
+  if (!birth.ok) return planFail(birth.code, birth.message);
+  const events: M7CommandEventSpec[] = birth.events.map((draft) => ({
+    type: draft.type,
+    budgetClass: draft.budgetClass,
+    participants: draft.participants,
+    payload: draft.payload,
+  }));
+  return {
+    ok: true,
+    plan: {
+      events,
+      budgetSource: 'ordinary_command',
+      apply: (draft) => {
+        draft.characters = [...draft.characters, birth.child];
+        draft.goals = [...draft.goals, ...birth.goals];
+        draft.healthByCharacterId = { ...draft.healthByCharacterId, [birth.child.characterId]: birth.health };
+        draft.parentage = [...draft.parentage, birth.parentage];
+        draft.politics = birth.politics;
+        draft.rng = birth.rng;
+      },
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Command commit helper
 // ---------------------------------------------------------------------------
@@ -1596,7 +1647,7 @@ export function executeM7Command(
   }
   if (!M7_ENGINE_COMMAND_KINDS.has(command.kind)) {
     return rejectM7(state, command.commandId, 'INVALID_COMMAND',
-      `The M7 engine executes advance and the seven M7 commands; ${command.kind} is outside the M7 command surface`);
+      `The M7 engine executes advance, the seven M7 commands and create_birth; ${command.kind} is outside the M7 command surface`);
   }
 
   const registry = findContentRegistry(state.content.hash);
@@ -1707,6 +1758,8 @@ export function executeM7Command(
         return planEnterRealm(state, command, registry);
       case 'leave_realm':
         return planLeaveRealm(state, command);
+      case 'create_birth':
+        return planCreateBirth(state, command, registry);
       default:
         return planFail('INVALID_COMMAND', `Unsupported M7 command kind: ${String((command as { readonly kind?: unknown }).kind)}`);
     }

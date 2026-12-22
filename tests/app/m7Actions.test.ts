@@ -24,16 +24,19 @@ import {
   buildM7AdvanceCommand,
   buildM7BreakPactCommand,
   buildM7ConfrontCreatureCommand,
+  buildM7CreateBirthCommand,
   buildM7EnterRealmCommand,
   buildM7ExploreRuinCommand,
   buildM7LeaveRealmCommand,
   buildM7OfferPactCommand,
   buildM7TransferArtifactCommand,
   m7AdvanceAvailability,
+  m7BirthTemplateOptions,
   m7BreakPactAvailability,
   m7CharacterInspector,
   m7CommandId,
   m7ConfrontCreatureAvailability,
+  m7CreateBirthAvailability,
   m7EnterRealmAvailability,
   m7EventNamingFor,
   m7EventLine,
@@ -427,6 +430,35 @@ describe('M7 action availability', () => {
     expect(m7AdvanceAvailability(null).reason).toBe(localizeM7Text('m7.reason.noActor'));
   });
 
+  it('mirrors create_birth availability with no-actor/busy reasons and template/location checks', async () => {
+    const template = m7BirthTemplateOptions()[0]!;
+    const locationId = template.locationIds[0]!;
+    const view = await viewOf(BASE);
+    const enabled = m7CreateBirthAvailability(view, template.templateId, locationId);
+    expect(enabled.enabled).toBe(true);
+    expect(enabled.reason).toBe('');
+    for (const [flags, key] of [
+      [{ busy: true, advancing: false, refreshing: false }, 'm7.reason.busy'],
+      [{ busy: false, advancing: true, refreshing: false }, 'm7.reason.busyAdvancing'],
+      [{ busy: false, advancing: false, refreshing: true }, 'm7.reason.refreshing'],
+    ] as const) {
+      const result = m7CreateBirthAvailability(view, template.templateId, locationId, flags);
+      expect(result.enabled).toBe(false);
+      expect(result.reason).toBe(localizeM7Text(key));
+    }
+    const noActor = cloneWorld(BASE);
+    noActor.politics.controlledCharacterId = null;
+    const noActorResult = m7CreateBirthAvailability(await viewOf(noActor), template.templateId, locationId);
+    expect(noActorResult.enabled).toBe(false);
+    expect(noActorResult.reason).toBe(localizeM7Text('m7.reason.noActor'));
+    const missingTemplate = m7CreateBirthAvailability(view, 'not-a-template', locationId);
+    expect(missingTemplate.enabled).toBe(false);
+    expectReason(missingTemplate.reason);
+    const missingLocation = m7CreateBirthAvailability(view, template.templateId, 'not-a-location');
+    expect(missingLocation.enabled).toBe(false);
+    expectReason(missingLocation.reason);
+  });
+
   it('rejects arbitrary unknown ids with zh-CN reasons (fast-check)', async () => {
     const view = await viewOf(BASE);
     const raw = fc.oneof(
@@ -445,6 +477,7 @@ describe('M7 action availability', () => {
           m7LeaveRealmAvailability(view, id),
           m7EnterRealmAvailability(view, id),
           m7BreakPactAvailability(view, id),
+          m7CreateBirthAvailability(view, id, id),
         ];
         for (const result of reasons) {
           expect(result.enabled).toBe(false);
@@ -458,7 +491,7 @@ describe('M7 action availability', () => {
 });
 
 describe('M7 command builders', () => {
-  it('builds strict, actor-bound commands for the seven M7 commands and advance', () => {
+  it('builds strict, actor-bound commands for the seven M7 commands, create_birth and advance', () => {
     const actorId = controlledId(BASE);
     const ruin = BASE.supernatural.ruins[0]!;
     const creature = BASE.supernatural.creatures[0]!;
@@ -466,6 +499,8 @@ describe('M7 command builders', () => {
     const artifact = BASE.supernatural.artifacts[0]!;
     const recipientId = otherLivingId(BASE, actorId);
     const pactId = formatSequenceId('pact', 1);
+    const template = m7BirthTemplateOptions()[0]!;
+    const locationId = template.locationIds[0]!;
     const base = { expectedRevision: BASE.revision, actorId };
     const commands: Array<[string, M7NonAdvanceCommand | ReturnType<typeof buildM7AdvanceCommand>]> = [
       ['explore_ruin', buildM7ExploreRuinCommand({ ...base, commandId: m7CommandId(BASE.worldId, BASE.revision, 'explore_ruin', 1), ruinId: ruin.ruinId, approach: 'bold' })],
@@ -476,6 +511,7 @@ describe('M7 command builders', () => {
       ['enter_realm', buildM7EnterRealmCommand({ ...base, commandId: m7CommandId(BASE.worldId, BASE.revision, 'enter_realm', 6), realmId: realm.realmId })],
       ['leave_realm', buildM7LeaveRealmCommand({ ...base, commandId: m7CommandId(BASE.worldId, BASE.revision, 'leave_realm', 7), realmId: realm.realmId })],
       ['advance', buildM7AdvanceCommand({ ...base, commandId: m7CommandId(BASE.worldId, BASE.revision, 'advance', 8), months: 1 })],
+      ['create_birth', buildM7CreateBirthCommand({ ...base, commandId: m7CommandId(BASE.worldId, BASE.revision, 'create_birth', 9), templateId: template.templateId, locationId })],
     ];
     for (const [kind, command] of commands) {
       const parsed = m7CommandSchema.parse(command);
@@ -486,9 +522,60 @@ describe('M7 command builders', () => {
       }
     }
     expect(commands[7]![1]).toMatchObject({ kind: 'advance', payload: { months: 1, interruptionPolicy: 'important-events' } });
+    expect(commands[8]![1]).toMatchObject({
+      kind: 'create_birth',
+      payload: {
+        templateId: template.templateId,
+        locationId,
+        biologicalParentIds: [actorId],
+        socialParentIds: [],
+      },
+    });
     expect(() => m7CommandId('world', 0, 'explore_ruin', 1)).not.toThrow();
     expect(m7CommandId(BASE.worldId, BASE.revision, 'explore_ruin', 1))
       .not.toBe(m7CommandId(BASE.worldId, BASE.revision, 'explore_ruin', 2));
+  });
+
+  it('binds buildM7CreateBirthCommand to the actor as sole biological parent and rejects non-strict payloads', () => {
+    const actorId = controlledId(BASE);
+    const otherId = otherLivingId(BASE, actorId);
+    const template = m7BirthTemplateOptions()[0]!;
+    const locationId = template.locationIds[0]!;
+    const command = buildM7CreateBirthCommand({
+      commandId: m7CommandId(BASE.worldId, BASE.revision, 'create_birth', 1),
+      actorId,
+      expectedRevision: BASE.revision,
+      templateId: template.templateId,
+      locationId,
+    });
+    expect(command.kind).toBe('create_birth');
+    if (command.kind !== 'create_birth') throw new Error('expected create_birth');
+    expect(command.actorId).toBe(actorId);
+    expect(command.expectedRevision).toBe(BASE.revision);
+    expect(command.payload).toEqual({
+      templateId: template.templateId,
+      locationId,
+      biologicalParentIds: [actorId],
+      socialParentIds: [],
+    });
+    const rebound = buildM7CreateBirthCommand({
+      commandId: m7CommandId(BASE.worldId, BASE.revision, 'create_birth', 2),
+      actorId: otherId,
+      expectedRevision: BASE.revision,
+      templateId: template.templateId,
+      locationId,
+    });
+    expect(rebound.actorId).toBe(otherId);
+    if (rebound.kind !== 'create_birth') throw new Error('expected create_birth');
+    expect(rebound.payload.biologicalParentIds).toEqual([otherId]);
+    expect(m7CommandSchema.safeParse({
+      ...command,
+      payload: { ...command.payload, extra: true },
+    }).success).toBe(false);
+    expect(m7CommandSchema.safeParse({
+      ...command,
+      payload: { ...command.payload, actingCharacterId: actorId },
+    }).success).toBe(false);
   });
 });
 

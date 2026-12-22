@@ -1,0 +1,73 @@
+{
+  "fromMonth": 865,
+  "toMonth": 868,
+  "fromRevision": 867,
+  "toRevision": 870,
+  "elapsed_ms": 220151,
+  "controlBefore": "受控角色：莲",
+  "controlAfter": "受控角色：樱",
+  "selectBefore": "character_4bf247f05c87",
+  "selectAfter": "character_4bf247f05c87",
+  "status": "已推进 12 个月，因受控角色死亡暂停。",
+  "statusTone": "warn",
+  "progress": "已推进 12 个月，因受控角色死亡暂停。",
+  "historyTypes": [
+    "nation_ruler_changed",
+    "institution_role_changed",
+    "office_filled",
+    "office_vacated",
+    "clan_leader_changed",
+    "controlled_character_changed",
+    "character_died",
+    "settlement_month_settled",
+    "month_advanced",
+    "activity_completed",
+    "skill_progressed",
+    "activity_started",
+    "goal_selected",
+    "goal_cycle_completed"
+  ],
+  "breakthroughRows": [
+    {
+      "breakthroughId": "breakthrough_000001",
+      "characterId": "character_4270f81b5d13",
+      "text": "突破 1 · 第5席位持有者 · 兽魂共鸣状态：已结束觉醒月份：第 29 月磨损：120/60 月有效加成：0 BP结束于第 149 月（寿终衰减）"
+    },
+    {
+      "breakthroughId": "breakthrough_000002",
+      "characterId": "character_40d84dfb62fc",
+      "text": "突破 2 · 奚远 · 禁忌洞见状态：已结束觉醒月份：第 36 月磨损：120/60 月有效加成：0 BP结束于第 156 月（寿终衰减）"
+    },
+    {
+      "breakthroughId": "breakthrough_000003",
+      "characterId": "character_060c15567124",
+      "text": "突破 3 · 韦雪 · 禁忌洞见状态：已结束觉醒月份：第 42 月磨损：120/60 月有效加成：0 BP结束于第 162 月（寿终衰减）"
+    },
+    {
+      "breakthroughId": "breakthrough_000004",
+      "characterId": "character_07ddde592e4c",
+      "text": "突破 4 · 施远 · 禁忌洞见状态：已结束觉醒月份：第 46 月磨损：120/60 月有效加成：0 BP结束于第 166 月（寿终衰减）"
+    },
+    {
+      "breakthroughId": "breakthrough_000005",
+      "characterId": "character_3761f24996db",
+      "text": "突破 5 · 萧然 · 禁忌洞见状态：已结束觉醒月份：第 53 月磨损：120/60 月有效加成：0 BP结束于第 173 月（寿终衰减）"
+    },
+    {
+      "breakthroughId": "breakthrough_000006",
+      "characterId": "character_1a65d2ecfa19",
+      "text": "突破 6 · 韩松 · 禁忌洞见状态：已结束觉醒月份：第 80 月磨损：120/60 月有效加成：0 BP结束于第 200 月（寿终衰减）"
+    }
+  ],
+  "escalationRows": [
+    "樱：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "第5席位持有者：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "奚远：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "韦雪：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "施远：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "萧然：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）",
+    "韩松：总升级值 0 BP / 上限 2200 BP（awakened 加成 0 + 持有文物 0 + 有效契约授予 0）"
+  ],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "at": "2026-12-22T01:07:01.126Z"
+}

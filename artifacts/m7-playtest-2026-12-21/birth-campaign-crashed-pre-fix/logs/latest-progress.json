@@ -1,0 +1,15 @@
+{
+  "fromMonth": 252,
+  "toMonth": 264,
+  "fromRevision": 253,
+  "toRevision": 265,
+  "elapsed_ms": 382741,
+  "controlBefore": "受控角色：第1席位持有者",
+  "controlAfter": "受控角色：第1席位持有者",
+  "selectBefore": "character_9bcf416e130b",
+  "selectAfter": "character_9bcf416e130b",
+  "status": "已推进 12 个月。",
+  "statusTone": "good",
+  "progress": "已推进 12 个月。",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+}

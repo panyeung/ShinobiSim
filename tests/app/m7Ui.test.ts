@@ -23,7 +23,8 @@ import {
 import type { M7ArchiveEvent, M7WorldState } from '../../src/simulation/core/m7Types';
 import { createM7World } from '../../src/simulation/core/m7WorldCreation';
 import type { M7NonAdvanceCommand } from '../../src/workers/m7Protocol';
-import type { M7ClientPort } from '../../src/app/m7App';
+import { localizeM6ProvinceId } from '../../src/app/m6Localization';
+import { m7BirthTemplateOptions, type M7ClientPort } from '../../src/app/m7App';
 import {
   localizeM7Approach,
   localizeM7ArtifactName,
@@ -567,6 +568,49 @@ describe('M7 supernatural tab rendering', () => {
     expect(byTestId(root, 'm7-character').textContent).toContain('是否契约伙伴：否');
   });
 
+  it('renders the minimal birth controls and follows template-to-location linkage', async () => {
+    const { root } = await mountWorld(BASE);
+    const templates = m7BirthTemplateOptions();
+    expect(templates.length).toBeGreaterThan(1);
+    const actorId = controlledId(BASE);
+    const actorLocation = String(BASE.characters.find((character) => String(character.characterId) === actorId)!.locationId);
+    const first = templates[0]!;
+    const expectedDefault = first.locationIds.includes(actorLocation) ? actorLocation : first.locationIds[0]!;
+    const templateSelect = byTestId(root, 'm7-birth-template');
+    expect(templateSelect.tagName).toBe('SELECT');
+    expect(templateSelect.options.map((option) => option.value)).toEqual(templates.map((template) => template.templateId));
+    expect(templateSelect.value).toBe(first.templateId);
+    const locationSelect = byTestId(root, 'm7-birth-location');
+    expect(locationSelect.tagName).toBe('SELECT');
+    expect(locationSelect.options.map((option) => option.value)).toEqual([...first.locationIds]);
+    expect(locationSelect.options.map((option) => option.textContent))
+      .toEqual(first.locationIds.map((locationId) => localizeM6ProvinceId(locationId)));
+    expect(locationSelect.value).toBe(expectedDefault);
+    const birthButton = byTestId(root, 'm7-birth');
+    expect(birthButton.tagName).toBe('BUTTON');
+    expect(birthButton.type).toBe('button');
+    expect(birthButton.textContent).toBe(localizeM7Text('m7.birth.action'));
+    expect(birthButton.textContent).toContain('生育子嗣');
+    expect(birthButton.disabled).toBe(false);
+    expect(birthButton.getAttribute('aria-describedby')).toBe('m7-birth-reason');
+    const reason = byTestId(root, 'm7-birth-reason');
+    expect(reason.getAttribute('id')).toBe('m7-birth-reason');
+    expect(reason.textContent).toBe('');
+  });
+
+  it('disables the birth button with a zh-CN reason when there is no living controlled actor', async () => {
+    const staged = cloneWorld(BASE);
+    staged.politics.controlledCharacterId = null;
+    const { root } = await mountWorld(staged);
+    const birthButton = byTestId(root, 'm7-birth');
+    expect(birthButton.disabled).toBe(true);
+    const describedBy = birthButton.getAttribute('aria-describedby');
+    expect(describedBy).toBe('m7-birth-reason');
+    const reason = byIdAttribute(root, describedBy!);
+    expect(reason).not.toBeNull();
+    expect(reason!.textContent).toBe(localizeM7Text('m7.reason.noActor'));
+  });
+
   it('shows zh-CN disabled reasons through aria-describedby and never exposes raw ids', async () => {
     const actorId = controlledId(BASE);
     const staged = cloneWorld(BASE);
@@ -795,6 +839,7 @@ describe('M7 supernatural tab rendering', () => {
     const indexOf = (testId: string): number => focusable.findIndex((element) => element.dataset.testid === testId);
     for (const testId of [
       'm7-back', 'm7-advance-months', 'm7-advance', 'm7-cancel-advance',
+      'm7-birth-template', 'm7-birth-location', 'm7-birth',
       'm7-ruin-approach', 'm7-ruin-explore', 'm7-artifact-recipient', 'm7-artifact-gift',
       'm7-creature-approach', 'm7-creature-confront', 'm7-pact-kind', 'm7-pact-patron',
       'm7-pact-settlement', 'm7-pact-offer', 'm7-realm-enter', 'm7-realm-leave',
@@ -804,6 +849,7 @@ describe('M7 supernatural tab rendering', () => {
     }
     const ordered = [
       'm7-back', 'm7-advance-months', 'm7-advance', 'm7-cancel-advance',
+      'm7-birth-template', 'm7-birth-location', 'm7-birth',
       'm7-ruin-approach', 'm7-ruin-explore', 'm7-artifact-recipient', 'm7-artifact-gift',
       'm7-creature-approach', 'm7-creature-confront', 'm7-pact-kind', 'm7-pact-patron',
       'm7-pact-settlement', 'm7-pact-offer', 'm7-character-select', 'm7-history-scroll',
@@ -1008,5 +1054,44 @@ describe('M7 action wiring through the worker client', () => {
         payload: { months: 1, interruptionPolicy: 'important-events' },
       });
     }
+  });
+
+  it('submits create_birth bound to the controlled actor, links location to template and reloads after success', async () => {
+    const staged = cloneWorld(BASE);
+    const actorId = controlledId(staged);
+    const actorLocation = String(staged.characters.find((character) => String(character.characterId) === actorId)!.locationId);
+    const templates = m7BirthTemplateOptions();
+    const { root, box } = await mountWorld(staged);
+    const templateSelect = byTestId(root, 'm7-birth-template');
+    const chosen = templates.find((template) => template.templateId !== templates[0]!.templateId
+      && (template.locationIds.length !== templates[0]!.locationIds.length
+        || template.locationIds.join('|') !== templates[0]!.locationIds.join('|')))!;
+    expect(chosen).toBeDefined();
+    templateSelect.value = chosen.templateId;
+    templateSelect.dispatch('change');
+    await waitFor(() => byTestId(root, 'm7-birth-template').value === chosen.templateId, 'birth template switch');
+    const locationSelect = byTestId(root, 'm7-birth-location');
+    expect(locationSelect.options.map((option) => option.value)).toEqual([...chosen.locationIds]);
+    const expectedLocation = chosen.locationIds.includes(actorLocation) ? actorLocation : chosen.locationIds[0]!;
+    expect(locationSelect.value).toBe(expectedLocation);
+
+    const birthButton = byTestId(root, 'm7-birth');
+    expect(birthButton.disabled).toBe(false);
+    birthButton.click();
+    await waitFor(() => box.commands.length === 1, 'create_birth command');
+    const command = box.commands[0]!;
+    expect(command.kind).toBe('create_birth');
+    expect(command.actorId).toBe(actorId);
+    expect(command.expectedRevision).toBe(staged.revision);
+    if (command.kind === 'create_birth') {
+      expect(command.payload).toEqual({
+        templateId: chosen.templateId,
+        locationId: expectedLocation,
+        biologicalParentIds: [actorId],
+        socialParentIds: [],
+      });
+    }
+    await waitFor(() => (maybeTestId(root, 'm7-status')?.textContent ?? '').includes('已提交'), 'birth applied status');
+    expect(box.calls.load).toBeGreaterThanOrEqual(1);
   });
 });

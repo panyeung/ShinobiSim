@@ -68,6 +68,7 @@ export interface M7SaveStoreOptions {
   readonly dbName?: string;
   /** M7 store has no wall-clock default: the app owns Date.now(). */
   readonly now: () => number;
+  readonly maxCheckpoints?: number;
 }
 
 export interface M7SaveOptions {
@@ -299,6 +300,7 @@ class IndexedDbM7SaveStore {
   private readonly factory: IDBFactory;
   private readonly dbName: string;
   private readonly now: () => number;
+  private readonly maxCheckpoints: number;
   private database: Promise<IDBDatabase> | undefined;
 
   constructor(options: M7SaveStoreOptions) {
@@ -308,6 +310,7 @@ class IndexedDbM7SaveStore {
     this.factory = factory;
     this.dbName = options.dbName ?? M7_INDEXEDDB_DATABASE_NAME;
     this.now = options.now;
+    this.maxCheckpoints = Math.max(1, Math.trunc(options.maxCheckpoints ?? 3));
   }
 
   private getDatabase(): Promise<IDBDatabase> {
@@ -411,6 +414,20 @@ class IndexedDbM7SaveStore {
             throw new M7SaveConflictError(options.expectedPreviousRevision, null);
           }
           worlds.put(record);
+          const prune = checkpoints.index('worldId').getAll(state.worldId);
+          prune.onerror = () => fail(prune.error ?? new Error('M7 checkpoint retention lookup failed'));
+          prune.onsuccess = () => {
+            try {
+              const existingCheckpoints = (prune.result as Array<{ checkpointId: string; revision: number }>)
+                .slice()
+                .sort((left, right) => right.revision - left.revision);
+              for (const stale of existingCheckpoints.slice(this.maxCheckpoints)) {
+                checkpoints.delete(stale.checkpointId);
+              }
+            } catch (error) {
+              fail(error);
+            }
+          };
         } catch (error) {
           fail(error);
         }
