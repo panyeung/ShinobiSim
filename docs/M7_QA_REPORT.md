@@ -211,7 +211,9 @@
 ### 8.7 检查点修复回归（S1b，卡 `t_ffce056b`）— **PASSED（有观测证据）**
 
 - 旧头 `584d900`（`birth-campaign-crashed-pre-fix/qa-report.md`）：月 264 时 IndexedDB 达 **454 MB**，renderer `Target crashed`。
-- 新头 `d1d55db`：跨 868 月**零 renderer crash**；存储观测（`birth-campaign/logs/storage.jsonl`）：月 0 54,541 B → 月 ~68 4,582,590 → 月 159 8,697,952 → 月 303 15,023,813 → 月 533 23,482,698 → 月 665 26,274,672 → 月 793（峰值）**27,293,375 B** → 月 868 回落 **25,912,650 B**；`usedJSHeapSize` 全程 ~17–18 MB。
+> **历史原文（M7-MAINT-F2 已更正，不再作为当前结论）：** 新头 `d1d55db`：跨 868 月**零 renderer crash**；存储观测（`birth-campaign/logs/storage.jsonl`）：月 0 54,541 B → 月 ~68 4,582,590 → 月 159 8,697,952 → 月 303 15,023,813 → 月 533 23,482,698 → 月 665 26,274,672 → 月 793（峰值）**27,293,375 B** → 月 868 回落 **25,912,650 B**；`usedJSHeapSize` 全程 ~17–18 MB。
+
+> **更正（M7-MAINT-F2）：** 新头 `d1d55db` 的本次 campaign 跨 868 月零 renderer crash。`birth-campaign/logs/storage.jsonl` 的 18 个已记录样本中，`performance.memory.usedJSHeapSize` 的观测范围为 **17,056,953–25,696,888 B**（最小值：`segment-12`；最大值：末条 `capture-final-escalation`），不是“全程 ~17–18 MB”。上述范围仅为离散样本最小值与最大值，不代表采样间隔内的连续内存范围，单次 campaign 不证明 JS 堆或存储在无限期运行中永久有界。IndexedDB 存储的已记录样本峰值为 **27,293,375 B**，月 868 的 `segment-72` 样本为 **25,912,650 B**；这些是存储观测，不是 JS 堆值，也不是产品容量上限。检查点修复的既有回归结论保留（旧头月 264 崩溃与本次新头零 renderer crash 的对照，另有 `tests/persistence/m7Persistence.test.ts` 的 `[M7-P-02]` 裁剪、交错保存及恢复属性测试），但不据此推导永久内存界限。原始日志未改写；历史原文及更正同时保留。
 - 单段耗时 38 s 起增长到 ~763 s 后趋稳（末 12 段 745–763 s），未再现旧头「单段 382 s 后崩溃」的无限增长曲线。
 
 ### 8.8 未验证 / 残留缺口（照抄保留）
