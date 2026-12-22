@@ -22,7 +22,6 @@ import { HASH_VERSION, canonicalJson, hashCanonical } from '../../src/simulation
 import { createWorld } from '../../src/simulation/core/state';
 import { M5_OFFICE_PROVINCE_BY_ID } from '../../src/simulation/core/m5State';
 import { parseM7PortableArchive } from '../../src/persistence/m7Archive';
-import { migrateM0ArchiveToM7, migrateM1ArchiveToM7, migrateM2SourceToM7 } from '../../src/persistence/m7Migration';
 import { openM7SaveStore } from '../../src/persistence/m7Store';
 import { parseM3PortableArchive } from '../../src/persistence/archive';
 import { validateM0Archive } from '../../src/persistence/legacyM0';
@@ -37,6 +36,7 @@ import {
   computeM8SourceHistoryDigest,
   createM8PortableArchive,
   createM8PortableHistoryV7,
+  decodeM8PortableArchive,
   encodeM8PortableArchive,
   parseM8PortableArchive,
   validateM8ArchiveState,
@@ -45,6 +45,7 @@ import {
   type M8PortableArchive,
   type M8PortableArchiveBranch,
   type M8PortableHistoryV7,
+  type M8WorldUpgradedEvent,
 } from '../../src/persistence/m8Archive';
 import {
   M8MigrationConflictError,
@@ -758,69 +759,201 @@ describe('M7 portable → M8 migration (M8-P-05, M8-P-06, M8-P-08)', () => {
   });
 });
 
+function assertChainMigration(migration: M8MigrationResult, sourceEvents: readonly unknown[]): void {
+  assertM8MigrationInvariants(migration, sourceEvents);
+  const history = migration.history;
+  expect(history.archiveFloorSequence).toBe(migration.state.archiveFloorSequence);
+  expect(history.headSequence).toBe(migration.state.eventSequence);
+  expect(history.events).toHaveLength(history.headSequence - history.archiveFloorSequence + 1);
+  expect(history.events.every((event, index) =>
+    event.sequence === history.archiveFloorSequence + index)).toBe(true);
+  expect(history.events[0]!.sequence).toBe(history.archiveFloorSequence);
+  expect(history.events[history.events.length - 1]!.id).toBe(formatSequenceId('evt', history.headSequence));
+  const markerIndex = history.worldUpgradedSequence - history.archiveFloorSequence;
+  const marker = history.events[markerIndex] as unknown as M8WorldUpgradedEvent;
+  expect(marker).toEqual(migration.marker);
+  expect(migration.state.events).toEqual(history.events.slice(-migration.state.events.length));
+  expect(migration.state.schemaVersion).toBe(10);
+  expect(migration.state.engineVersion).toBe('0.10.0');
+  expect(migration.state.origin).toBe(`migrated:${migration.migrationId}`);
+  expect(v8Markers(history.events)).toEqual([migration.marker]);
+  expect(v8Markers(migration.state.events)).toEqual([migration.marker]);
+  expect(migration.sourceHistoryDigest).toBe(computeM8SourceHistoryDigest(
+    history.sourceArchiveFloorSequence,
+    history.sourceLegacyEventsUnavailable,
+    history.events.slice(0, markerIndex),
+  ));
+  const migrationEvents = history.events.filter((event) =>
+    (event as { readonly budgetClass?: string }).budgetClass === 'migration');
+  expect(migrationEvents.length).toBeGreaterThanOrEqual(1);
+  expect(migrationEvents.length).toBeLessThanOrEqual(56);
+}
+
+async function assertM8ArchiveRoundTrip(migration: M8MigrationResult): Promise<void> {
+  const archive = createM8PortableArchive({
+    state: migration.state,
+    objectiveHistory: migration.history,
+    branch: MAIN_BRANCH,
+    exportedAtEpochMs: 1_700_000_000_000,
+    compression: 'gzip',
+  });
+  const bytes = await encodeM8PortableArchive(archive);
+  const decoded = await decodeM8PortableArchive(bytes);
+  const expectedCompression = typeof CompressionStream === 'function'
+    && typeof DecompressionStream === 'function' ? 'gzip' : 'none';
+  expect(decoded.compression).toBe(expectedCompression);
+  if (expectedCompression === 'gzip') expect([bytes[0], bytes[1]]).toEqual([0x1f, 0x8b]);
+  const parsed = parseM8PortableArchive(decoded.text, { compression: decoded.compression });
+  expect(parsed.kind).toBe('m8');
+  if (parsed.kind !== 'm8') return;
+  const restored = parsed.archive;
+  expect(restored.branch).toEqual(MAIN_BRANCH);
+  expect(restored.compression).toBe(decoded.compression);
+  expect(restored.exportedAtEpochMs).toBe(1_700_000_000_000);
+  expect(restored.checksum).toBe(hashCanonical(migration.state));
+  expect(hashM8WorldState(restored.state)).toBe(hashM8WorldState(migration.state));
+  expect(restored.objectiveHistory).toEqual(migration.history);
+  expect(restored.objectiveHistory.events).toEqual(migration.history.events);
+  const history = restored.objectiveHistory;
+  expect(history.archiveFloorSequence).toBe(migration.state.archiveFloorSequence);
+  expect(history.headSequence).toBe(migration.state.eventSequence);
+  expect(history.events).toHaveLength(history.headSequence - history.archiveFloorSequence + 1);
+  expect(history.events.every((event, index) =>
+    event.sequence === history.archiveFloorSequence + index)).toBe(true);
+  expect(history.events[history.events.length - 1]!.id).toBe(formatSequenceId('evt', history.headSequence));
+  const markerIndex = history.worldUpgradedSequence - history.archiveFloorSequence;
+  expect(computeM8SourceHistoryDigest(
+    history.sourceArchiveFloorSequence,
+    history.sourceLegacyEventsUnavailable,
+    history.events.slice(0, markerIndex),
+  )).toBe(migration.sourceHistoryDigest);
+  expect(validateM8ArchiveState(restored.state, history).worldId).toBe(migration.state.worldId);
+
+  const imported = openM8SaveStore({ indexedDB: new IDBFactory(), now: () => 9_000 });
+  try {
+    const outcome = await imported.importPortable(bytes, REGISTRY);
+    expect(outcome).toMatchObject({
+      worldId: migration.state.worldId,
+      worldKey: `${migration.state.worldId}#main`,
+      branchId: 'main',
+      createdBy: 'import',
+      legacy: false,
+      revision: migration.state.revision,
+      monthIndex: migration.state.clock.monthIndex,
+      checksum: hashCanonical(migration.state),
+      savedAtEpochMs: 9_000,
+    });
+    const loaded = await imported.loadM8(migration.state.worldId, 'main', REGISTRY);
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status === 'loaded') {
+      expect(hashM8WorldState(loaded.state)).toBe(hashM8WorldState(migration.state));
+      expect(loaded.history).toEqual(migration.history);
+      expect(loaded.header.branchId).toBe('main');
+      expect(loaded.header.parentBranchId).toBeNull();
+      expect(loaded.header.forkRevision).toBeNull();
+    }
+  } finally {
+    imported.close();
+  }
+}
+
 describe('M0-M6 frozen chain wrappers to M8 (M8-P-05, M8-T-11)', () => {
-  it('migrates M0-M6 stored and portable fixtures/chains to schema 10 with preserved source history and one v8 marker', { timeout: 300_000 }, () => {
+  it('[M8-P-05] migrates the M0 archive chain to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m0Raw = JSON.parse(fixtureText('m0-v1-save.json')) as unknown;
+    const rawBefore = canonicalJson(m0Raw);
     const m0Validated = validateM0Archive(m0Raw);
     const m0 = migrateM0ArchiveToM8(m0Raw, { registry: REGISTRY });
-    assertM8MigrationInvariants(m0, m0Validated.state.events);
-    const m0ViaM7 = migrateM0ArchiveToM7(m0Raw, { registry: REGISTRY });
-    expect(m0ViaM7.state.schemaVersion).toBe(9);
+    const second = migrateM0ArchiveToM8(m0Raw, { registry: REGISTRY });
+    expect(canonicalJson(m0Raw)).toBe(rawBefore);
+    assertChainMigration(m0, m0Validated.state.events);
+    expect(hashM8WorldState(second.state)).toBe(hashM8WorldState(m0.state));
+    expect(second.migrationId).toBe(m0.migrationId);
+    expect(second.history.checksum).toBe(m0.history.checksum);
+    expect(second.header.checksum).toBe(m0.header.checksum);
+    expect(second.marker).toEqual(m0.marker);
+    await assertM8ArchiveRoundTrip(m0);
+  });
 
+  it('[M8-P-05] migrates the M1 archive chain to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m1Archive = reBindM1Fixture(JSON.parse(fixtureText('m1-v2-save.json')) as Parameters<typeof reBindM1Fixture>[0]);
+    const rawBefore = canonicalJson(m1Archive);
     const m1Validated = validateM1Archive(m1Archive);
     const m1 = migrateM1ArchiveToM8(m1Archive, { registry: REGISTRY });
-    assertM8MigrationInvariants(m1, m1Validated.state.events);
-    const m1ViaM7 = migrateM1ArchiveToM7(m1Archive, { registry: REGISTRY });
-    expect(m1ViaM7.state.schemaVersion).toBe(9);
+    const second = migrateM1ArchiveToM8(m1Archive, { registry: REGISTRY });
+    expect(canonicalJson(m1Archive)).toBe(rawBefore);
+    assertChainMigration(m1, m1Validated.state.events);
+    expect(hashM8WorldState(second.state)).toBe(hashM8WorldState(m1.state));
+    expect(second.migrationId).toBe(m1.migrationId);
+    expect(second.history.checksum).toBe(m1.history.checksum);
+    expect(second.header.checksum).toBe(m1.header.checksum);
+    expect(second.marker).toEqual(m1.marker);
+    await assertM8ArchiveRoundTrip(m1);
+  });
 
+  it('[M8-P-05] migrates the M2 source chain to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m2Base = createWorld({ seed: 'm8-chain-m2', registry: createM1Registry() });
     const m2Source = normalizeM2Source(m2Base, m2Base.events);
+    const rawBefore = canonicalJson(m2Source);
     const m2 = migrateM2SourceToM8(m2Source, { registry: REGISTRY });
-    assertM8MigrationInvariants(m2, m2Source.events);
-    expect(migrateM2SourceToM7(m2Source, { registry: REGISTRY }).state.schemaVersion).toBe(9);
+    const second = migrateM2SourceToM8(m2Source, { registry: REGISTRY });
+    expect(canonicalJson(m2Source)).toBe(rawBefore);
+    assertChainMigration(m2, m2Source.events);
+    expect(hashM8WorldState(second.state)).toBe(hashM8WorldState(m2.state));
+    expect(second.migrationId).toBe(m2.migrationId);
+    expect(second.history.checksum).toBe(m2.history.checksum);
+    expect(second.header.checksum).toBe(m2.header.checksum);
+    expect(second.marker).toEqual(m2.marker);
+    await assertM8ArchiveRoundTrip(m2);
+  });
 
+  it('[M8-P-05] migrates the M3 chain (stored and portable) to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m3Text = fixtureText('m3-portable-archive.json');
     const m3Contents = parseM3PortableArchive(m3Text, createM3MapRegistry());
     const m3Portable = migrateM3PortableWorldToM8(m3Text, { registry: REGISTRY });
     const m3Stored = migrateM3WorldToM8(m3Contents.state, m3Contents.objectiveEvents, { registry: REGISTRY });
-    assertM8MigrationInvariants(m3Portable, m3Contents.objectiveEvents);
-    assertM8MigrationInvariants(m3Stored, m3Contents.objectiveEvents);
+    assertChainMigration(m3Portable, m3Contents.objectiveEvents);
+    assertChainMigration(m3Stored, m3Contents.objectiveEvents);
     expect(hashM8WorldState(m3Stored.state)).toBe(hashM8WorldState(m3Portable.state));
+    expect(m3Stored.migrationId).toBe(m3Portable.migrationId);
+    await assertM8ArchiveRoundTrip(m3Portable);
+  });
 
+  it('[M8-P-05] migrates the M4 chain (stored and portable) to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m4Provinces = frozenM4OfficeProvinces();
     const m4Text = fixtureText('m4-portable-archive.json');
     const m4Contents = parseM4PortableArchive(m4Text, { officeProvinceById: m4Provinces });
     const m4Portable = migrateM4PortableWorldToM8(m4Text, { registry: REGISTRY });
     const m4Stored = migrateM4WorldToM8(m4Contents.state, m4Contents.objectiveEvents, { registry: REGISTRY });
-    assertM8MigrationInvariants(m4Portable, m4Contents.objectiveEvents);
-    assertM8MigrationInvariants(m4Stored, m4Contents.objectiveEvents);
+    assertChainMigration(m4Portable, m4Contents.objectiveEvents);
+    assertChainMigration(m4Stored, m4Contents.objectiveEvents);
     expect(hashM8WorldState(m4Stored.state)).toBe(hashM8WorldState(m4Portable.state));
+    expect(m4Stored.migrationId).toBe(m4Portable.migrationId);
+    await assertM8ArchiveRoundTrip(m4Portable);
+  });
 
+  it('[M8-P-05] migrates the M5 chain (stored and portable) to schema 10 with preserved source events, full history, digest and archive round-trip', { timeout: 180_000 }, async () => {
     const m5Text = fixtureText('m5-portable-archive.json');
     const m5Contents = parseM5PortableArchive(m5Text, M5_OPTIONS);
     const m5Portable = migrateM5PortableWorldToM8(m5Text, { registry: REGISTRY });
     const m5Stored = migrateM5WorldToM8(m5Contents.state, m5Contents.objectiveEvents, { registry: REGISTRY });
-    assertM8MigrationInvariants(m5Portable, m5Contents.objectiveEvents);
-    assertM8MigrationInvariants(m5Stored, m5Contents.objectiveEvents);
+    assertChainMigration(m5Portable, m5Contents.objectiveEvents);
+    assertChainMigration(m5Stored, m5Contents.objectiveEvents);
     expect(hashM8WorldState(m5Stored.state)).toBe(hashM8WorldState(m5Portable.state));
+    expect(m5Stored.migrationId).toBe(m5Portable.migrationId);
+    await assertM8ArchiveRoundTrip(m5Portable);
+  });
 
+  it('[M8-P-05] migrates the M6 chain (stored and portable) to schema 10 with preserved source events, full history, digest, civics and archive round-trip', { timeout: 300_000 }, async () => {
     const m6Text = fixtureText('m6-portable-archive.json');
     const m6Contents = parseM6PortableArchive(m6Text, M6_OPTIONS);
     const m6Portable = migrateM6PortableWorldToM8(m6Text, { registry: REGISTRY });
     const m6Stored = migrateM6WorldToM8(m6Contents.state, m6Contents.objectiveEvents, { registry: REGISTRY });
-    assertM8MigrationInvariants(m6Portable, m6Contents.objectiveEvents);
-    assertM8MigrationInvariants(m6Stored, m6Contents.objectiveEvents);
+    assertChainMigration(m6Portable, m6Contents.objectiveEvents);
+    assertChainMigration(m6Stored, m6Contents.objectiveEvents);
     expect(hashM8WorldState(m6Stored.state)).toBe(hashM8WorldState(m6Portable.state));
+    expect(m6Stored.migrationId).toBe(m6Portable.migrationId);
     expect(canonicalJson(m6Portable.state.civics)).toBe(canonicalJson(m6Contents.state.civics));
     expect(canonicalJson(m6Stored.state.civics)).toBe(canonicalJson(m6Contents.state.civics));
-
-    for (const migration of [m0, m1, m2, m3Portable, m4Portable, m5Portable, m6Portable]) {
-      expect(migration.state.schemaVersion).toBe(10);
-      expect(migration.state.engineVersion).toBe('0.10.0');
-      expect(migration.state.origin).toBe(`migrated:${migration.migrationId}`);
-      expect(v8Markers(migration.history.events)).toHaveLength(1);
-      expect(v8Markers(migration.state.events)).toHaveLength(1);
-    }
+    await assertM8ArchiveRoundTrip(m6Portable);
   });
 });
