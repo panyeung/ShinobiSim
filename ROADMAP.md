@@ -10,8 +10,8 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 | M4 | Combat basics, duels/squads, conditional orders, injuries and recovery | Accepted 2026-12-08 after full automated checks, headed Edge smoke and visible Edge GUI playtest. Natural fresh-world 3v3 and reachability of the 1169/1200 safety envelope remain unproven and are not claimed. See [combat design](COMBAT_DESIGN.md), [M4 test plan](docs/M4_TEST_PLAN.md) and [implementation plan](docs/superpowers/plans/2026-12-05-m4-combat.md). |
 | M5 | Integrated playable miniature world, responsive UI, history, sandbox settings | Manual three-generation campaign; multiple seeds; save/load and mobile validation |
 | M6 | Modular institutions, village founding, nations, war, expanded research and economy | In progress (2026-12-17, design recorded in [M6 design](docs/M6_DESIGN.md)); Emergent political change; war costs and peace; knowledge invention and loss |
-| M7 | Ruins, artifacts, creatures, contracts, spiritual realms and rare breakthroughs | In progress (2026-12-18, design recorded in [M7 design](docs/M7_DESIGN.md)); Persistent provenance and autonomous supernatural actors; bounded power escalation |
-| M8 | Historical starts, snapshots, branches, Legends Mode, sharing | Branch isolation; historical selection; compatible replay and archive recovery |
+| M7 | Ruins, artifacts, creatures, contracts, spiritual realms and rare breakthroughs | Merged 2026-12-22 (PR #8); see the [M7 design](docs/M7_DESIGN.md), [test plan](docs/M7_TEST_PLAN.md) and [QA report](docs/M7_QA_REPORT.md). |
+| M8 | Historical starts, snapshots, branches, Legends Mode, sharing | In progress (2026-12-22, design recorded in the [M8 design](docs/M8_DESIGN.md)); Branch isolation; historical selection; compatible replay and archive recovery |
 | M9 | Declarative rules, mod manager, visual editors, total conversions | Validated package loading; compatibility and security tests; custom scenario playable |
 
 ## M0 task order
