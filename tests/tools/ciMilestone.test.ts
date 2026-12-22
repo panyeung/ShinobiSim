@@ -48,6 +48,7 @@ describe('resolveMilestoneFromSubject', () => {
     ['M6: modular (#7)', 'm6'],
     ['M5.5 v2 mechanical layer', 'm5.5'],
     ['M7', 'm7'],
+    ['M8: timeline branches, snapshots, legends and sharing (#13)', 'm8'],
     ['2026-M6 integration', 'm6'],
     ['m6', null],
     ['M6abc', null],
