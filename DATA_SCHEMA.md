@@ -521,9 +521,11 @@ M8 extends the validated M7 world shape with historical starts, timeline branche
 | Content pack | `shinobi-m8@1.0.0` |
 | Durable header + nested portable history | `7` |
 | Portable outer envelope | `2` (gzip-compressed or plain UTF-8 JSON document; 16,777,216-byte file cap and 67,108,864-byte decompressed JSON cap; the 8 MiB limit remains only in the frozen M7 reader/writer) |
-| M8 IndexedDB database | `shinobi-chronicles-m8`, version `1`, stores `m8Worlds` (keyPath `worldKey` = `<worldId>#<branchId>`), `m8Checkpoints`, `m8Quarantine`, `m8Snapshots` and `m8Branches` |
+| M8 IndexedDB database | `shinobi-chronicles-m8`, version `1`, stores `m8Worlds` (keyPath `worldKey` = `<worldId>#<branchId>`), `m8Checkpoints`, `m8Quarantine`, `m8Snapshots` and `m8Branches` (keyPath `worldKey`, non-unique index `worldId`) |
 | Branch and snapshot caps | At most 4 branches per world (including `main`), at most 4 snapshots per branch, 3 automatic recovery checkpoints per branch |
 
 Schema 10 keeps the schema-9 state-shape key set unchanged (no new state slice): it only adds the `origin` union member `historical:<N>`, the one new event `historical_start_selected`, and the format-8 boundaries (I-17..I-22 in the M8 design §4.2; design frozen, implementation not started).
+
+Branch ids are unique only within a world; every world's main branch retains branchId 'main'. Both m8Worlds and m8Branches use the derived local key worldKey = <worldId>#<branchId>. Parent branch references resolve only within the owning world. worldKey is not part of world state or the portable envelope; import recomputes it from the target worldId and normalized main branch.
 
 Migration directly accepts M7 (schema 9), with the M0–M7 chains routed through the frozen migration steps; migration appends exactly one v8 marker and at most 56 events; M0–M7 readers reject M8.
