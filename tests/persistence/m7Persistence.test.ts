@@ -356,6 +356,12 @@ function buildVisitorM7World(seed: string): M7WorldState {
   return stageVisitor(state, visitorCandidate(state));
 }
 
+function withRevision(state: M7WorldState, revision: number): M7WorldState {
+  const next = structuredClone(state);
+  next.revision = revision;
+  return next;
+}
+
 function sealArchive(archive: ArchiveJson, mutate: (state: M7WorldState) => void): string {
   const copy = structuredClone(archive);
   mutate(copy.state);
@@ -1726,5 +1732,242 @@ describe('M7 interrupted writes (M7-P-02)', () => {
     expect(loaded.status).toBe('loaded');
     if (loaded.status === 'loaded') expect(hashCanonical(loaded.state)).toBe(hashCanonical(data.fresh));
     clean.close();
+  });
+});
+
+describe('M7 checkpoint retention (M7-P-02)', () => {
+  it('[M7-P-02] keeps only the newest three checkpoints after saving the same world five times', { timeout: 120_000 }, async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm7-store-checkpoint-retention-repeat';
+    const store = openM7SaveStore({ indexedDB: factory, dbName, now: () => 50 });
+    const base = data.fresh;
+    const states: M7WorldState[] = [];
+    let expectedPreviousRevision: number | null = null;
+    for (let index = 0; index < 5; index += 1) {
+      const state = withRevision(base, base.revision + index);
+      const outcome = await store.save(state, state.events, REGISTRY, { expectedPreviousRevision });
+      expect(outcome.checkpointCreated).toBe(index > 0);
+      states.push(state);
+      expectedPreviousRevision = state.revision;
+    }
+    store.close();
+
+    const raw = await snapshotM7Raw(factory, dbName);
+    const checkpoints = raw.m7Checkpoints as Array<{
+      checkpointId: string;
+      worldId: string;
+      revision: number;
+    }>;
+    expect(checkpoints.every((entry) => entry.worldId === base.worldId)).toBe(true);
+    expect(checkpoints.map((entry) => entry.revision).sort((left, right) => left - right))
+      .toEqual(states.slice(1, -1).map((state) => state.revision));
+    expect(checkpoints.map((entry) => entry.checkpointId).sort(compareStableIds))
+      .toEqual(states.slice(1, -1)
+        .map((state) => `${base.worldId}@${state.revision}`)
+        .sort(compareStableIds));
+
+    const reopened = openM7SaveStore({ indexedDB: factory, dbName, now: () => 60 });
+    const loaded = await reopened.loadM7(base.worldId, REGISTRY);
+    expect(loaded.status).toBe('loaded');
+    if (loaded.status === 'loaded') {
+      const last = states[states.length - 1]!;
+      expect(loaded.revision).toBe(last.revision);
+      expect(hashCanonical(loaded.state)).toBe(hashCanonical(last));
+    }
+    reopened.close();
+  });
+
+  it('[M7-P-02] trims a historically bloated world to three checkpoints on its next save', { timeout: 120_000 }, async () => {
+    const factory = new IDBFactory();
+    const dbName = 'm7-store-checkpoint-retention-bloated';
+    const base = data.fresh;
+    const seeded = openM7SaveStore({ indexedDB: factory, dbName, now: () => 10 });
+    await seeded.save(base, base.events, REGISTRY, { expectedPreviousRevision: null });
+    const second = withRevision(base, base.revision + 1);
+    await seeded.save(second, second.events, REGISTRY, { expectedPreviousRevision: base.revision });
+    seeded.close();
+
+    const beforeBloat = await snapshotM7Raw(factory, dbName);
+    const template = beforeBloat.m7Checkpoints![0] as Record<string, unknown>;
+    expect(beforeBloat.m7Checkpoints).toHaveLength(1);
+    const database = await openRawDatabase(factory, dbName);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction('m7Checkpoints', 'readwrite');
+        const checkpoints = transaction.objectStore('m7Checkpoints');
+        for (let revision = 0; revision < 5; revision += 1) {
+          checkpoints.put({
+            ...structuredClone(template),
+            checkpointId: `${base.worldId}@${revision}`,
+            worldId: base.worldId,
+            revision,
+          });
+        }
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } finally {
+      database.close();
+    }
+    expect((await snapshotM7Raw(factory, dbName)).m7Checkpoints).toHaveLength(5);
+
+    const next = withRevision(base, base.revision + 2);
+    const store = openM7SaveStore({ indexedDB: factory, dbName, now: () => 20 });
+    const outcome = await store.save(next, next.events, REGISTRY, {
+      expectedPreviousRevision: second.revision,
+    });
+    expect(outcome.checkpointCreated).toBe(true);
+    store.close();
+
+    const trimmed = await snapshotM7Raw(factory, dbName);
+    const entries = trimmed.m7Checkpoints as Array<{
+      checkpointId: string;
+      worldId: string;
+      revision: number;
+    }>;
+    expect(entries).toHaveLength(3);
+    expect(entries.every((entry) => entry.worldId === base.worldId)).toBe(true);
+    expect(entries.map((entry) => entry.revision).sort((left, right) => left - right))
+      .toEqual([2, 3, 4]);
+    expect(entries.map((entry) => entry.checkpointId).sort(compareStableIds))
+      .toEqual([2, 3, 4].map((revision) => `${base.worldId}@${revision}`).sort(compareStableIds));
+  });
+
+  it('[M7-P-02] honors maxCheckpoints with a floor of one', { timeout: 120_000 }, async () => {
+    for (const [maxCheckpoints, expectedKeys] of [[2, 2], [0, 1]] as const) {
+      const factory = new IDBFactory();
+      const dbName = `m7-store-checkpoint-retention-max-${maxCheckpoints}`;
+      const store = openM7SaveStore({
+        indexedDB: factory,
+        dbName,
+        now: () => 10,
+        maxCheckpoints,
+      });
+      const base = data.fresh;
+      const revisions: number[] = [];
+      let expectedPreviousRevision: number | null = null;
+      for (let index = 0; index < 5; index += 1) {
+        const state = withRevision(base, base.revision + index);
+        await store.save(state, state.events, REGISTRY, { expectedPreviousRevision });
+        revisions.push(state.revision);
+        expectedPreviousRevision = state.revision;
+      }
+      store.close();
+      const entries = (await snapshotM7Raw(factory, dbName)).m7Checkpoints as Array<{
+        revision: number;
+      }>;
+      expect(entries).toHaveLength(expectedKeys);
+      expect(entries.map((entry) => entry.revision).sort((left, right) => left - right))
+        .toEqual(revisions.slice(0, -1).slice(-expectedKeys));
+    }
+  });
+
+  it('[M7-P-02] property: interleaved saves retain each world\'s newest three checkpoint revisions, load the latest head and recover from the newest kept checkpoint', { timeout: 240_000 }, async () => {
+    const bases = [
+      createM7World({ seed: 'm7-retention-property-a', registry: REGISTRY }),
+      createM7World({ seed: 'm7-retention-property-b', registry: REGISTRY }),
+      createM7World({ seed: 'm7-retention-property-c', registry: REGISTRY }),
+    ];
+    const retentionPlan = fc.tuple(
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 2, max: 6 }),
+      fc.integer({ min: 1, max: 6 }),
+      fc.integer({ min: 1, max: 6 }),
+      fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 12, maxLength: 12 }),
+    );
+    let sawPruning = false;
+    let sawInterleaving = false;
+    await fc.assert(
+      fc.asyncProperty(retentionPlan, async ([worldCount, firstCount, secondCount, thirdCount, picks]) => {
+        const counts = [firstCount, secondCount, thirdCount].slice(0, worldCount);
+        const remaining = [...counts];
+        const schedule: number[] = [];
+        for (const pick of picks) {
+          if (remaining.every((value) => value === 0)) break;
+          const start = pick % worldCount;
+          for (let offset = 0; offset < worldCount; offset += 1) {
+            const candidate = (start + offset) % worldCount;
+            if (remaining[candidate]! > 0) {
+              schedule.push(candidate);
+              remaining[candidate]! -= 1;
+              break;
+            }
+          }
+        }
+        for (let world = 0; world < worldCount; world += 1) {
+          while (remaining[world]! > 0) {
+            schedule.push(world);
+            remaining[world]! -= 1;
+          }
+        }
+        if (counts.some((count) => count >= 5)) sawPruning = true;
+        if (schedule.some((world, index) => index > 0 && world !== schedule[index - 1])) {
+          sawInterleaving = true;
+        }
+
+        const factory = new IDBFactory();
+        const dbName = 'm7-store-checkpoint-retention-property';
+        const store = openM7SaveStore({ indexedDB: factory, dbName, now: () => 100 });
+        const revisionsByWorld: number[][] = bases.slice(0, worldCount).map(() => []);
+        for (const worldIndex of schedule) {
+          const base = bases[worldIndex]!;
+          const revisions = revisionsByWorld[worldIndex]!;
+          const state = withRevision(base, base.revision + revisions.length);
+          const outcome = await store.save(state, state.events, REGISTRY, {
+            expectedPreviousRevision: revisions.length === 0 ? null : revisions[revisions.length - 1]!,
+          });
+          expect(outcome.checkpointCreated).toBe(revisions.length > 0);
+          revisions.push(state.revision);
+        }
+
+        const raw = await snapshotM7Raw(factory, dbName);
+        const checkpoints = raw.m7Checkpoints as Array<{
+          checkpointId: string;
+          worldId: string;
+          revision: number;
+        }>;
+        const activeWorldIds = new Set<string>(bases.slice(0, worldCount).map((base) => base.worldId));
+        expect(checkpoints.every((entry) => activeWorldIds.has(entry.worldId))).toBe(true);
+
+        for (let world = 0; world < worldCount; world += 1) {
+          const base = bases[world]!;
+          const revisions = revisionsByWorld[world]!;
+          const expectedKept = revisions.slice(0, -1).slice(-3);
+          const rows = checkpoints
+            .filter((entry) => entry.worldId === base.worldId)
+            .sort((left, right) => left.revision - right.revision);
+          expect(rows.length).toBeLessThanOrEqual(3);
+          expect(rows.map((entry) => entry.revision)).toEqual(expectedKept);
+          expect(rows.map((entry) => entry.checkpointId).sort(compareStableIds))
+            .toEqual(expectedKept.map((revision) => `${base.worldId}@${revision}`).sort(compareStableIds));
+
+          const loaded = await store.loadM7(base.worldId, REGISTRY);
+          expect(loaded.status).toBe('loaded');
+          if (loaded.status === 'loaded') {
+            const last = withRevision(base, revisions[revisions.length - 1]!);
+            expect(loaded.revision).toBe(last.revision);
+            expect(hashCanonical(loaded.state)).toBe(hashCanonical(last));
+          }
+        }
+
+        const firstBase = bases[0]!;
+        const firstRevisions = revisionsByWorld[0]!;
+        await putM7Head(factory, dbName, { worldId: firstBase.worldId, corrupt: true });
+        const recovered = await store.loadM7(firstBase.worldId, REGISTRY);
+        expect(recovered.status).toBe('recovered');
+        if (recovered.status === 'recovered') {
+          const expectedRevision = firstRevisions[firstRevisions.length - 2]!;
+          expect(recovered.quarantined).toBe(true);
+          expect(recovered.revision).toBe(expectedRevision);
+          expect(hashCanonical(recovered.state))
+            .toBe(hashCanonical(withRevision(firstBase, expectedRevision)));
+        }
+        store.close();
+      }),
+      { seed: 20261221, numRuns: 24 },
+    );
+    expect(sawPruning).toBe(true);
+    expect(sawInterleaving).toBe(true);
   });
 });

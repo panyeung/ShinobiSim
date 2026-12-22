@@ -152,3 +152,73 @@
 - **步骤 11**：同世界真三代 `blocked`；**未**用 S-A、自动化场景报告或暂存导入替代。
 - **原 C16 缺口保留（未关闭）**：人工/总监试玩未发生 = unverified；M6 GUI 桌面窗口 `computer_use` = **NOT MET**（GUI 锁定，Q0 未开）；非 Chromium / 物理触屏 / 读屏 / 离线未覆盖；R3 8 MiB 全历史导出缺口未修；R9 / nightly = **NOT_APPLICABLE**（首引入 N/A ≠ PASS）；`M7-T-28` 机械闸门在新 head 上需重跑（checkpoint `t_4abfcb73` 独立重跑 @ `4bf5ed1` 为 `GATE GREEN`，但 checkpoint 本身 = FAIL，未合并，master-reviewer 二审未进行）。
 - **补测次要观察（非产品 bug）**：首次同 seed 建临时世界做导入触发 `SAVE_CONFLICT`（同 worldId 覆盖语义正常，测试分区准备方式需换 seed）；两次驱动层超时（见 7.4）已保留；原报告截图计数句内「14」笔误（见 7.5）。
+
+## 八、2026-12-21 M7-BIRTH 同世界三世代真浏览器 campaign（卡 `t_c595d4b5`）
+
+**来源与落盘**：reviewer 真浏览器 QA 卡 `t_c595d4b5`（只读）完成于 2026-12-21（HST；其 `qa-report.md` 标题日期 `2026-12-22` 为 reviewer 原文，目录日期为 2026-12-21）；证据由 coder 证据同步卡 `t_57162584` **原样递归拷贝**入 [`artifacts/m7-playtest-2026-12-21/birth-campaign/`](../artifacts/m7-playtest-2026-12-21/birth-campaign/)（源目录 `artifacts/m7-qa-birth-rerun-2026-12-21/`，**55 文件 ≈4.5 MB**：26 PNG、`qa-report.md`、`sha256.txt`（54 条）、`logs/` 23 文件、`downloads/` 2 文件、2 份早期导出 json；无 `.ts`/`.mts`）。历史崩溃那次（旧头 `584d900`）原样拷贝入 [`artifacts/m7-playtest-2026-12-21/birth-campaign-crashed-pre-fix/`](../artifacts/m7-playtest-2026-12-21/birth-campaign-crashed-pre-fix/)（源 `artifacts/m7-qa-birth-2026-12-21/`，**17 文件 ≈1.3 MB**：8 PNG、`qa-report.md`、`sha256.txt`（16 条）、`logs/` 6 文件、`downloads/` 1 文件）。拷贝后 `diff -r` 对两源目录均为空；`shasum -a 256 -c sha256.txt` 两份均全 OK（54 / 16 条）。**本节全部数字与三态结论照抄 `birth-campaign/qa-report.md`，不新写「通过」行。**
+
+### 8.1 环境与边界（实测）
+
+- 构建头：`d1d55dbdc6fefe318020c62f3ee3a82331d79b09`（分支 `wt/m7-birth-fix`；含 S1 `create_birth` + 子嗣 UI + D40，以及 S1b `m7Store` 检查点保留上限修复）。
+- 浏览器：Playwright `chromium.launchPersistentContext` + 本机 Brave（headless），UA `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36`。
+- 视口：桌面 **1280×900**、移动 **390×844**（`deviceScaleFactor=1`）；**全部 26 张 PNG 均经 `vision_analyze` 逐张目视确认**为真实应用内容。
+- 种子 `m7-campaign-1`；公开 `m7-create` 新建世界 `world_4a16646016ea`；全部操作只经公开 UI（`m7-create`/`m7-load`/`m7-save`/`m7-export`/`m7-advance-months`(12)/`m7-advance`/`m7-birth`/`m7-character-select` 及各 section 控件），未用 devtools 改 IndexedDB/state，未 staged import，未导入夹具；`stagedImportUsed=false`。
+
+### 8.2 三态结论（照抄 `qa-report.md`「结论（三态）」）
+
+| 项 | 结论 |
+|---|---|
+| AC-29 / T-32 同世界三世代 campaign（两次继任、3 个互异受控 characterId） | **PASSED** |
+| 第 1 次生育 / 第 2 次生育（公开 UI） | **PASSED** |
+| 检查点修复回归（不再 renderer crash / 存储有界） | **PASSED（有观测证据）** |
+| 逐代文物 / pact / awakened / escalation（公开可达范围） | **PASSED / N-A（逐项见 8.4）** |
+| 步骤 8 受控角色突破 / wear 60 / wear 120 | **UNVERIFIED-BLOCKED：该种子经公开 UI 无可达前提**（见 8.5） |
+| 继任/终局公开导出（sha256） | **BLOCKED：产品 `EXPORT_TOO_LARGE`（>8 MiB）**，非伪造、非跳过；早期导出成功（见 8.6） |
+
+### 8.3 三世代记录（`world_4a16646016ea`，seed `m7-campaign-1`）
+
+| 世代 | 受控 characterId | 显示名 / templateId / birthMonthIndex | 成为受控方式 | 前任死亡月 / cause | 本代 escalationTotalBP 及三项构成 | 文物 | pact | awakened 不继承 | 截图 |
+|---|---|---|---|---|---|---|---|---|---|
+| gen1 | `character_9bcf416e130b` | 第1席位持有者 / `shinobi-m3:character-holder-s1` / -264 | 初始受控（`m7-create` 后 `politics.controlledCharacterId`） | — | 0 BP / 2200（awakened 0 + 文物 0 + 有效契约 0） | 无持有文物（4 件全在遗迹） | 无活跃契约 | gen1 不在 awakened 名单 | `gen1-initial-top-desktop-1280x900.png`、`gen1-initial-top-mobile-390x844.png` |
+| gen2 | `character_4bf247f05c87` | 莲 / `shinobi-m1:character-ren` / 0 | 第 1 次继任，月 **697**；公开历史 seq `93566`「受控角色变更：第1席位持有者 → 莲」；家族首领 seq `93567`「（继任）」 | 697 / 年迈（`character_died` seq `93565`） | 0 BP / 2200（0+0+0，见 `logs/probe-gen1-succession.txt`） | 4 件全由遗迹持有，无可继承/丢失 | 死亡时「当前没有活跃契约」；`pact_ended` 于 147–689 多段出现（仅历史类型，无 payload） | gen2 不在 awakened 名单（6 条均 NPC） | `gen1-succession-desktop-1280x900.png`、`gen1-succession-mobile-390x844.png`、`gen1-succession-character-desktop-1280x900.png`、`gen1-succession-character-mobile-390x844.png` |
+| gen3 | `character_a2e6ba543e07` | 樱 / `shinobi-m1:character-sakura`（公开出生控件选定）/ 697 | 第 2 次继任，月 **868**；公开历史 seq `95712`「受控角色变更：莲 → 樱」；家族首领 seq `95713`；国君 seq `95717` | 868 / 年迈（`character_died` seq `95711`） | 0 BP / 2200（0+0+0，见 `logs/probe-terminal-summary.json`） | 4 件全由遗迹持有，无可继承/丢失 | 死亡时「当前没有活跃契约」 | gen3 不在 awakened 名单 | `gen2-succession-desktop-1280x900.png`、`gen2-succession-mobile-390x844.png`、`gen2-succession-character-desktop-1280x900.png`、`gen2-succession-character-mobile-390x844.png` |
+
+- 三个 characterId 互异，`m7-character-select` DOM option value 逐代交叉核对（697 月 `character_4bf247f05c87`、868 月 `character_a2e6ba543e07`；`logs/successions.jsonl`、`logs/probe-*.txt`）。
+- 两次公开 `m7-birth`：第 1 次月 0（模板 `shinobi-m1:character-ren`、地点 `shinobi-m1:location-river-crossing`，revision 0→1，子代 `character_4bf247f05c87` 莲，`birthMonthIndex` 0，事件 `character_born` → `parentage_established` → `character_initialized`）；第 2 次月 697（模板 `shinobi-m1:character-sakura`、地点 `shinobi-m1:location-hidden-leaf`，revision 698→699，子代 `character_a2e6ba543e07` 樱；公开历史 seq `93578/93579/93580`）。
+- 共 **72 段** 12 月推进 `0→868` 月，累计计算 **37,012,536 ms ≈ 10.28 h**（单段最短 38,315 ms、最长 762,505 ms、均值 514,063 ms；逐段 month/revision/controlledId/耗时见 `logs/advance-segments.jsonl`）；gen1/gen2 死因均「年迈」。
+- 早期两份导出成功：`export-gen1-initial-m0-r0.json` 247,075 B、sha256 `cf34fdff…4f6969`；`export-gen1-after-birth-m0-r1.json` 252,611 B、sha256 `e83390c9…db974`（`sha256.txt` 校验）。
+- 键盘可达性：gen2 时 `Tab` 10 次聚焦 `m7-birth`（`logs/keyboard.jsonl`、`keyboard-m7-birth-focused-desktop-1280x900.png`、`keyboard-m7-birth-focused-mobile-390x844.png`）。
+
+### 8.4 逐代附加断点（三态，照抄 `qa-report.md` §4）
+
+| 断点 | gen1 | gen2 | gen3 |
+|---|---|---|---|
+| watched artifactId 死亡月 inherited/lost + holder/provenance | **N-A**：初代无持有文物（4 件 holder 均为遗迹） | **N-A**：死亡月 4 件仍全由遗迹持有 | **N-A**：同上（868 月终局探针） |
+| pact：`pact_ended(partner_died)` / 新代公开 `offer_pact` | 月 697 无活跃契约；`pact_ended` 在 147–689 多段出现（仅历史类型）；无可供归因的 payload | 月 868 无活跃契约；继承期未缔结新契约 | 终局「当前没有活跃契约」；未成功缔结新契约 |
+| awakened 不继承 | gen1 无觉醒记录 | 6 条觉醒记录全属 NPC（第5席位持有者/奚远/韦雪/施远/萧然/韩松），gen2 `character_4bf247f05c87` 无记录 | gen3 `character_a2e6ba543e07` 无记录（终局探针「是否觉醒者：否」） |
+| knowledge-12 | **N-A**：公开 UI 无可观察入口 | N-A | N-A |
+| 遗迹 depleted/collapsed、领域状态 | 4 遗迹均「未被发现 / 封印完好 / 探索 0/6 / 侵蚀 0/120」；4 灵界门扉均「封闭」 | 同（697 月探针） | 同（868 月终局探针） |
+| escalationTotalBP 三项构成 | 0 / 2200（0+0+0） | 0 / 2200（0+0+0） | 0 / 2200（0+0+0） |
+
+### 8.5 步骤 8：受控角色突破 / wear 60 / wear 120 — **UNVERIFIED-BLOCKED**
+
+照抄 `qa-report.md` §5：**该种子经公开 UI 无可达前提**，不借用 NPC 突破、不 staged import、不换种子。公开 `m7-breakthroughs` 面板显示全世 **6 条**觉醒记录全部为 NPC 且在第 80 月前占满（规则：每角色终身 1 次、全世最多 6 条；突破 1 第5席位持有者 第 29 月 → 第 149 月「寿终衰减」结束、突破 2 奚远 第 36 → 156 月、突破 3 韦雪 第 42 → 162 月、突破 4 施远 第 46 → 166 月、突破 5 萧然 第 53 → 173 月、突破 6 韩松 第 80 → 200 月；全部 wear 120/60、0 BP、aged），证明 **wear 60→加成 0、wear 120→ended(aged)** 机制在引擎中确实运行，但全部落在 NPC 身上，**不能冒充受控角色证据**。受控角色终局公开探针：樱「持有文物：无；是否觉醒者：否；是否灵界访客：否；是否契约伙伴：否」；4 件文物（含 2 件 `insight` 能力：`灰烬王冠`/`封印卷轴匣`）holder 全程为遗迹，公开 `transfer_artifact` 不可达；公开面板「庇护者当前不可缔结契约」，无可缔结 `beast_bond` pact（`final-breakthrough-desktop-1280x900.png`、`final-breakthrough-mobile-390x844.png`、`final-escalation-desktop-1280x900.png`、`final-escalation-mobile-390x844.png`、`logs/probe-terminal-summary.json`）。因此受控 `breakthrough_achieved`（`payload.characterId === controlledCharacterId`）在 seed `m7-campaign-1` 下经公开命令**无可达路径**，wear 0/60/120 的受控断点无法观测，如实记 **UNVERIFIED-BLOCKED**。
+
+### 8.6 继任/终局公开导出 — **BLOCKED：`EXPORT_TOO_LARGE`**（设计 R3 缺口实测，保留）
+
+月 697 首次继任、月 697 第 2 次生育、月 868 第 2 次继任及终局，公开 `m7-export` 均返回原文：**`导出 M7 世界失败：导出内容超过大小上限（EXPORT_TOO_LARGE）`**（红色横幅见 `gen1-succession-*.png`、`gen2-succession-desktop-1280x900.png`、`export-rejection-status-desktop-1280x900.png`；记录见 `logs/export-failures.jsonl`、`logs/export-rejections.jsonl`）。这是产品既有 8 MiB 上限（`src/persistence/archive.ts:30` `MAX_ARCHIVE_BYTES = 8 * 1024 * 1024`，`src/persistence/m7Archive.ts:1666-1671` `serializeM7PortableArchive` 抛出 `EXPORT_TOO_LARGE`）；本卡只读、不修。上述继任/第 2 次生育/终局导出点因此**没有 sha256 导出存档**（`logs/successions.jsonl` 的 `exportRejected:true`、`export:null` 是如实记录）；早期两份导出成功（见 8.3）。**对应设计 R3 缺口，如实保留、不声称修复。**
+
+### 8.7 检查点修复回归（S1b，卡 `t_ffce056b`）— **PASSED（有观测证据）**
+
+- 旧头 `584d900`（`birth-campaign-crashed-pre-fix/qa-report.md`）：月 264 时 IndexedDB 达 **454 MB**，renderer `Target crashed`。
+- 新头 `d1d55db`：跨 868 月**零 renderer crash**；存储观测（`birth-campaign/logs/storage.jsonl`）：月 0 54,541 B → 月 ~68 4,582,590 → 月 159 8,697,952 → 月 303 15,023,813 → 月 533 23,482,698 → 月 665 26,274,672 → 月 793（峰值）**27,293,375 B** → 月 868 回落 **25,912,650 B**；`usedJSHeapSize` 全程 ~17–18 MB。
+- 单段耗时 38 s 起增长到 ~763 s 后趋稳（末 12 段 745–763 s），未再现旧头「单段 382 s 后崩溃」的无限增长曲线。
+
+### 8.8 未验证 / 残留缺口（照抄保留）
+
+- 步骤 8 受控角色突破 / wear 60 / wear 120 = **UNVERIFIED-BLOCKED**（8.5）。
+- 继任/终局公开导出 = **BLOCKED `EXPORT_TOO_LARGE`**（8.6；R3 8 MiB 产品上限，未修复）。
+- 人工/总监试玩 = **unverified**（未发生）。
+- M6 GUI 桌面窗口 `computer_use` = **NOT MET**（本机 GUI 锁定，Q0 补测卡未开）。
+- 非 Chromium（Firefox/Safari）、物理触屏、屏幕阅读器、离线未覆盖；`stagedImportUsed=false`。
+- 证据索引（相对路径）：[`birth-campaign/qa-report.md`](../artifacts/m7-playtest-2026-12-21/birth-campaign/qa-report.md)、[`birth-campaign/sha256.txt`](../artifacts/m7-playtest-2026-12-21/birth-campaign/sha256.txt)、[`birth-campaign/logs/advance-segments.jsonl`](../artifacts/m7-playtest-2026-12-21/birth-campaign/logs/advance-segments.jsonl)、[`birth-campaign/logs/storage.jsonl`](../artifacts/m7-playtest-2026-12-21/birth-campaign/logs/storage.jsonl)、[`birth-campaign/logs/successions.jsonl`](../artifacts/m7-playtest-2026-12-21/birth-campaign/logs/successions.jsonl)、[`birth-campaign/logs/export-failures.jsonl`](../artifacts/m7-playtest-2026-12-21/birth-campaign/logs/export-failures.jsonl)、[`birth-campaign/logs/probe-terminal-summary.json`](../artifacts/m7-playtest-2026-12-21/birth-campaign/logs/probe-terminal-summary.json)、[`birth-campaign-crashed-pre-fix/qa-report.md`](../artifacts/m7-playtest-2026-12-21/birth-campaign-crashed-pre-fix/qa-report.md)。

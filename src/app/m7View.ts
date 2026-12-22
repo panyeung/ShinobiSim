@@ -14,6 +14,7 @@ import {
   buildM7AdvanceCommand,
   buildM7BreakPactCommand,
   buildM7ConfrontCreatureCommand,
+  buildM7CreateBirthCommand,
   buildM7EnterRealmCommand,
   buildM7ExploreRuinCommand,
   buildM7LeaveRealmCommand,
@@ -21,11 +22,14 @@ import {
   buildM7TransferArtifactCommand,
   m7ActorCanSpend,
   m7AdvanceAvailability,
+  m7BirthLocationOptions,
+  m7BirthTemplateOptions,
   m7BreakPactAvailability,
   m7CharacterDisplayName,
   m7CharacterInspector,
   m7CommandId,
   m7ConfrontCreatureAvailability,
+  m7CreateBirthAvailability,
   m7EnterRealmAvailability,
   m7EventNamingFor,
   m7EventSummary,
@@ -103,6 +107,8 @@ interface ViewState {
   pactKind: M7PactKind;
   pactPatron: string;
   pactSettlement: string;
+  birthTemplateId: string;
+  birthLocationId: string;
   characterId: string;
   exportText: string;
   progressText: string;
@@ -168,6 +174,20 @@ function field(labelKey: M7UiTextKey, control: HTMLElement): HTMLElement {
   return wrapper;
 }
 
+function replaceSelectOptions(select: HTMLSelectElement, options: readonly OptionSpec[], selected: string): void {
+  const resolved = options.some((option) => option.value === selected)
+    ? selected
+    : options[0]?.value ?? '';
+  select.replaceChildren(...options.map((spec) => {
+    const option = el('option');
+    option.value = spec.value;
+    option.textContent = spec.label;
+    option.selected = spec.value === resolved;
+    return option;
+  }));
+  select.value = resolved;
+}
+
 function domId(prefix: string, raw: string): string {
   return `${prefix}-${raw.replace(/[^A-Za-z0-9]+/g, '-')}`;
 }
@@ -200,6 +220,8 @@ export function mountM7Playtest(
     pactKind: M7_PACT_KINDS[0],
     pactPatron: '',
     pactSettlement: '',
+    birthTemplateId: m7BirthTemplateOptions()[0]?.templateId ?? '',
+    birthLocationId: m7BirthTemplateOptions()[0]?.locationIds[0] ?? '',
     characterId: initialState.politics.controlledCharacterId === null
       ? ''
       : String(initialState.politics.controlledCharacterId),
@@ -220,6 +242,18 @@ export function mountM7Playtest(
     const id = String(controlled);
     const character = data.state.characters.find((entry) => String(entry.characterId) === id);
     return character !== undefined && character.status === 'living' ? id : null;
+  }
+
+  function defaultBirthLocation(templateId: string): string {
+    const template = m7BirthTemplateOptions().find((entry) => entry.templateId === templateId);
+    const locations = template?.locationIds ?? [];
+    const data = state.data;
+    const actorId = data === null ? null : livingActorId(data);
+    const actorLocation = actorId === null || data === null
+      ? null
+      : data.state.characters.find((entry) => String(entry.characterId) === actorId)?.locationId;
+    const current = actorLocation === null || actorLocation === undefined ? null : String(actorLocation);
+    return current !== null && locations.includes(current) ? current : locations[0] ?? '';
   }
 
   function normalizeSelections(): void {
@@ -258,6 +292,11 @@ export function mountM7Playtest(
         ? data.state.characters.find((character) => character.status === 'living')?.characterId ?? characterIds[0] ?? ''
         : String(data.state.politics.controlledCharacterId);
     }
+    const birthTemplates = m7BirthTemplateOptions();
+    if (!birthTemplates.some((template) => template.templateId === state.birthTemplateId)) {
+      state.birthTemplateId = birthTemplates[0]?.templateId ?? '';
+    }
+    state.birthLocationId = defaultBirthLocation(state.birthTemplateId);
   }
 
   /* ----------------------------------------------------------------------- */
@@ -357,6 +396,40 @@ export function mountM7Playtest(
   for (const button of [saveButton, exportButton, importButton]) {
     button.setAttribute('aria-describedby', 'm7-world-action-reason');
   }
+  const birthHeading = makeText('h3', 'm7.birth.heading');
+  const birthBlock = el('div');
+  birthBlock.className = 'm6-action-block';
+  const birthTemplateSelect = el('select');
+  birthTemplateSelect.dataset.testid = 'm7-birth-template';
+  birthTemplateSelect.addEventListener('change', () => {
+    state.birthTemplateId = birthTemplateSelect.value;
+    state.birthLocationId = defaultBirthLocation(state.birthTemplateId);
+    render();
+  });
+  const birthLocationSelect = el('select');
+  birthLocationSelect.dataset.testid = 'm7-birth-location';
+  birthLocationSelect.addEventListener('change', () => {
+    state.birthLocationId = birthLocationSelect.value;
+    render();
+  });
+  const birthButton = makeButton('m7.birth.action', 'm7-birth');
+  birthButton.setAttribute('aria-describedby', 'm7-birth-reason');
+  birthButton.addEventListener('click', () => {
+    const templateId = state.birthTemplateId;
+    const locationId = state.birthLocationId;
+    void runNonAdvanceCommand('create_birth', ({ commandId, expectedRevision, actorId }) =>
+      buildM7CreateBirthCommand({ commandId, expectedRevision, actorId, templateId, locationId }));
+  });
+  const birthReason = el('p');
+  birthReason.className = 'action-reason m6-reason';
+  birthReason.dataset.testid = 'm7-birth-reason';
+  birthReason.setAttribute('id', 'm7-birth-reason');
+  birthBlock.append(
+    field('m7.birth.templateLabel', birthTemplateSelect),
+    field('m7.birth.locationLabel', birthLocationSelect),
+    birthButton,
+    birthReason,
+  );
   const exportOutputLabel = makeText('p', 'm7.world.exportOutputLabel');
   exportOutputLabel.className = 'm6-table-label';
   exportOutputLabel.setAttribute('id', 'm7-export-output-label');
@@ -377,6 +450,8 @@ export function mountM7Playtest(
     worldActionsHeading,
     worldButtons,
     worldActionReason,
+    birthHeading,
+    birthBlock,
     exportOutputLabel,
     exportOutput,
   );
@@ -1379,6 +1454,19 @@ export function mountM7Playtest(
     const advanceAvailability = m7AdvanceAvailability(data, currentFlags);
     advanceButton.disabled = !advanceAvailability.enabled;
     advanceReason.textContent = advanceAvailability.enabled ? '' : advanceAvailability.reason;
+    replaceSelectOptions(
+      birthTemplateSelect,
+      m7BirthTemplateOptions().map((template) => ({ value: template.templateId, label: template.label })),
+      state.birthTemplateId,
+    );
+    replaceSelectOptions(
+      birthLocationSelect,
+      m7BirthLocationOptions(state.birthTemplateId),
+      state.birthLocationId,
+    );
+    const birthAvailability = m7CreateBirthAvailability(data, state.birthTemplateId, state.birthLocationId, currentFlags);
+    birthButton.disabled = !birthAvailability.enabled;
+    birthReason.textContent = birthAvailability.enabled ? '' : birthAvailability.reason;
     if (!data) {
       worldSummary.textContent = localizeM7Text('m7.status.loading');
       worldControlled.textContent = localizeM7Text('m7.world.controlled', { name: localizeM7Text('m7.text.none') });

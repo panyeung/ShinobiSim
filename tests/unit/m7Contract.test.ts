@@ -10,6 +10,7 @@ import { MAX_MONTHS_PER_COMMAND } from '../../src/simulation/core/types';
 import {
   M5_COMMAND_KINDS,
 } from '../../src/simulation/core/m5Commands';
+import { M5_MAX_ORDINARY_COMMAND_EVENTS } from '../../src/simulation/core/m5Types';
 import {
   M6_COMMAND_EVENT_CAPS,
   M6_COMMAND_KINDS,
@@ -820,12 +821,13 @@ describe('M7 command catalog, strict payloads and rejection codes', () => {
     },
   };
 
-  it('appends the 7 M7 command kinds and freezes the caps table', () => {
+  it('appends the 7 M7 command kinds on top of the frozen M6 surface and freezes the caps table', () => {
     expect([...M7_COMMAND_KINDS]).toEqual([
       ...M6_COMMAND_KINDS,
       'explore_ruin', 'confront_creature', 'offer_pact', 'break_pact',
       'transfer_artifact', 'enter_realm', 'leave_realm',
     ]);
+    expect(M7_COMMAND_KINDS).toContain('create_birth');
     expect(Object.keys(M7_COMMAND_EVENT_CAPS).sort(compareStableIds))
       .toEqual([...M7_COMMAND_KINDS].sort(compareStableIds));
     for (const kind of M6_COMMAND_KINDS) {
@@ -841,6 +843,43 @@ describe('M7 command catalog, strict payloads and rejection codes', () => {
     expect(M7_COMMAND_EVENT_CAPS.transfer_artifact).toBe(1);
     expect(M7_COMMAND_EVENT_CAPS.enter_realm).toBe(1);
     expect(M7_COMMAND_EVENT_CAPS.leave_realm).toBe(1);
+    expect(M7_COMMAND_EVENT_CAPS.create_birth).toBe(M5_MAX_ORDINARY_COMMAND_EVENTS);
+    expect(M7_COMMAND_EVENT_CAPS.create_birth).toBe(5);
+  });
+
+  it('accepts the frozen M5/M6 create_birth strict payload, its cap and its rejection codes (D40)', () => {
+    const command = {
+      commandId: 'cmd_create_birth',
+      actorId: CHAR_A,
+      expectedRevision: 0,
+      kind: 'create_birth',
+      payload: {
+        templateId: 'shinobi-m1:character-sakura',
+        locationId: 'shinobi-m1:location-hidden-leaf',
+        biologicalParentIds: [CHAR_A],
+        socialParentIds: [],
+      },
+    };
+    expect(m7CommandSchema.safeParse(command).success).toBe(true);
+    for (const key of Object.keys(command.payload)) {
+      const missing = structuredClone(command) as { payload: Record<string, unknown> };
+      delete missing.payload[key];
+      expect(m7CommandSchema.safeParse(missing).success, `create_birth missing ${key}`).toBe(false);
+      const extra = structuredClone(command) as { payload: Record<string, unknown> };
+      extra.payload[`${key}Extra`] = true;
+      expect(m7CommandSchema.safeParse(extra).success, `create_birth extra ${key}Extra`).toBe(false);
+    }
+    expect(m7CommandSchema.safeParse({ ...command, unexpected: true }).success).toBe(false);
+    const wrongParentType = structuredClone(command) as { payload: { biologicalParentIds: unknown } };
+    wrongParentType.payload.biologicalParentIds = CHAR_A;
+    expect(m7CommandSchema.safeParse(wrongParentType).success).toBe(false);
+    for (const code of [
+      'UNKNOWN_TEMPLATE', 'UNKNOWN_LOCATION', 'LOCATION_NOT_ALLOWED', 'PARENT_TOO_YOUNG',
+      'UNKNOWN_CHARACTER', 'PARENT_DECEASED', 'INVALID_PARENTAGE', 'CHARACTER_CAP', 'BIRTH_MONTH_CAP',
+    ]) {
+      expect(M7_REJECTION_CODES).toContain(code);
+      expect(M7_ONLY_REJECTION_CODES).not.toContain(code);
+    }
   });
 
   it('freezes 28 M7-only rejection codes disjoint from the M6 list and reuses INSUFFICIENT_STOCK', () => {

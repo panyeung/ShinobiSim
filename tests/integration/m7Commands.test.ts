@@ -947,7 +947,7 @@ describe('enter_realm / leave_realm matrix', () => {
 });
 
 describe('M7 command surface completeness', () => {
-  it('rejects legacy M5/M6 command kinds explicitly and keeps the nine-command surface', () => {
+  it('rejects legacy M5/M6 command kinds explicitly and keeps the nine-command surface (advance + 7 M7 + create_birth)', () => {
     const state = freshWorld('m7-cmd-surface');
     const actor = actorOf(state);
     const other = state.characters.find((character) => character.characterId !== actor && character.status === 'living')!;
@@ -960,5 +960,19 @@ describe('M7 command surface completeness', () => {
       const outcome = send(state, kind, payload);
       expect(rejectedCode(outcome)).toBe('INVALID_COMMAND');
     }
+
+    // D40: create_birth is the only legacy M5/M6 kind exposed by the M7 engine.
+    const template = REGISTRY.m1Content()!.characterTemplates[0]!;
+    const commandId = 'cmd-surface-create-birth';
+    const born = applied(send(state, 'create_birth', {
+      templateId: template.templateId,
+      locationId: template.initialLocationIds[0]!,
+      biologicalParentIds: [actor],
+      socialParentIds: [],
+    }, { commandId }));
+    expect(born.events.map((event) => event.type)).toEqual([
+      'character_born', 'parentage_established', 'character_initialized',
+    ]);
+    expect(SCHEMA.safeParse(born.state).success).toBe(true);
   });
 });
