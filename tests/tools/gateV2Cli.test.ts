@@ -5,7 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BOOTSTRAP_NOTICE, PROTECTED_APPROVAL_LINES } from '../../tools/v2-gate';
+import { BOOTSTRAP_NOTICE, PROTECTED_APPROVAL_LINES, requiredCheckIds } from '../../tools/v2-gate';
 import type { ManifestCheck } from '../../tools/v2-gate';
 import { NIGHTLY_REQUIRED_TASKS, nightlyBaseName } from '../../tools/nightly-gate';
 
@@ -293,5 +293,42 @@ describe('merge-gate CLI v2 trusted tools source', () => {
     expect(result.stdout).toContain('GATE NOT GREEN');
     expect(result.stdout).toContain('origin/main');
     expect(result.stdout).not.toContain('GATE GREEN');
+  });
+
+  it('[M8-P1] evaluates an m8 manifest with twelve required checks and names a missing smoke:m8', () => {
+    expect(requiredCheckIds('m7')).toHaveLength(11);
+    expect(requiredCheckIds('m8')).toHaveLength(12);
+    expect(new Set(requiredCheckIds('m8')).size).toBe(12);
+
+    const checks: ManifestCheck[] = requiredCheckIds('m8').map((id, index) => ({
+      id,
+      command: `npm run ${id}`,
+      exitCode: 0,
+      durationMs: index + 1,
+      status: 'pass',
+    }));
+    const manifest = {
+      milestone: 'm8',
+      head: HEAD,
+      dirty: false,
+      generatedAt: '2026-12-22T00:00:00.000Z',
+      finishedAt: '2026-12-22T00:01:00.000Z',
+      node: 'v26.12.1',
+      checks,
+    };
+    const approvals = [{ body: ARCHITECT_LINE }, { body: MANAGER_LINE }];
+
+    const accepted = runGate({ mainTools: PRE_V2_TOOLS, manifest, comments: approvals }, ['m8', '7']);
+    expect(accepted.status).toBe(0);
+    expect(accepted.stdout).toContain('GATE GREEN');
+
+    const missing = runGate({
+      mainTools: PRE_V2_TOOLS,
+      manifest: { ...manifest, checks: checks.filter((check) => check.id !== 'smoke:m8') },
+      comments: approvals,
+    }, ['m8', '7']);
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('GATE NOT GREEN');
+    expect(missing.stdout).toContain('缺少必跑项: smoke:m8');
   });
 });
