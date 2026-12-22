@@ -1,0 +1,9 @@
+{
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "seed": "m7-campaign-1",
+  "head": "d1d55dbdc6fefe318020c62f3ee3a82331d79b09",
+  "app": "http://127.0.0.1:46011/",
+  "worldId": "world_4a16646016ea",
+  "engine": "Playwright chromium.launchPersistentContext(Brave, headless), fresh profile partition",
+  "startedAt": "2026-12-21T14:10:14.752Z"
+}
