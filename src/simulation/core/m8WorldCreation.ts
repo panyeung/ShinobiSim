@@ -1,5 +1,5 @@
 import { canonicalJson, sha256Hex } from './hash';
-import { formatSequenceId } from './ids';
+import { compareStableIds, deriveStableId, formatSequenceId } from './ids';
 import { createM7World } from './m7WorldCreation';
 import { M7_ENGINE_VERSION, M7_SCHEMA_VERSION, type M7WorldState } from './m7Types';
 import { createM8ContentRegistry, m8Content } from './m8Content';
@@ -11,19 +11,53 @@ import {
   M8_CONTENT_PACK_VERSION,
   M8_ENGINE_VERSION,
   M8_EVENT_FORMAT_VERSION,
+  M8_HISTORICAL_START_MONTHS,
   M8_MAX_EVENTS,
   M8_SCHEMA_VERSION,
   m8EmittedEventSchema,
   type M8Origin,
   type M8WorldState,
 } from './m8Types';
-import { validateM8WorldState } from './m8Engine';
+import {
+  advanceM8Month,
+  validateM8WorldState,
+  type M8ArchiveBudgetContext,
+} from './m8Engine';
 import type { ContentRegistry } from './registry';
+import type { M3ArchivedContractFacts } from '../contracts/archiveFacts';
+import type { HistoricalStartMonths } from '../history/selection';
+
+/** Closed historical-start menu value (design §5.1); single-sourced by C2 selection. */
+export type M8HistoricalStartMonths = HistoricalStartMonths;
+
+/** Rejection code thrown by `createM8World` when the requested start is off-menu. */
+export const M8_INVALID_HISTORICAL_START = 'INVALID_HISTORICAL_START' as const;
+
+export class M8WorldCreationError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(`${code}: ${message}`);
+    this.name = 'M8WorldCreationError';
+    this.code = code;
+  }
+}
+
+/**
+ * Single-source monthly command-id derivation for the in-memory prehistory
+ * loop (design §5.1): `advanceM8Month` with `commandPrefix: 'm8-prehistory'`
+ * stamps every month-m event with this execution id.
+ */
+export function m8PrehistoryAdvanceCommandId(worldId: string, monthIndex: number): string {
+  return deriveStableId('cmd', `m8-prehistory|${worldId}|${monthIndex}`);
+}
 
 export interface CreateM8WorldOptions {
   readonly seed: string;
   readonly registry?: ContentRegistry;
   readonly professionId?: string | null;
+  /** Prehistory months before month 0 is handed to the player (default 0). */
+  readonly historicalStartMonths?: M8HistoricalStartMonths;
 }
 
 /**
@@ -153,15 +187,59 @@ export function upgradeM7StateToM8(
 }
 
 /**
- * Creates a fresh schema-10 M8 world with `origin: 'new'`: the frozen M7
- * bootstrap chain (M5 self-bootstrap + v4…v7 marker chain + 12 M7 init events)
- * plus the single v8 `world_upgraded` marker. Role IDs stay the base-derived
- * strings; the M8 identity is re-derived from the M8 manifest and origin.
+ * Builds the next-month archive budget context for the in-memory prehistory
+ * loop; it is isomorphic to the context a fresh-world store supplies to the
+ * public `advance` command (no prior settlements exist at creation time).
+ */
+function prehistoryArchiveFor(state: M8WorldState): M8ArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex + 1;
+  const contractFactsById: Record<string, M3ArchivedContractFacts> = {};
+  for (const contract of state.contracts) {
+    contractFactsById[contract.contractId] = {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    };
+  }
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById,
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'next',
+      unclassifiedLegacyEvents: 0,
+      emissions: [],
+      activeContractIdsAtMonthEntry: state.contracts
+        .map((contract) => contract.contractId)
+        .sort(compareStableIds),
+      ledgerEntryCount: 0,
+      retainedLedgerSuffixCount: state.economy.ledger
+        .filter((entry) => entry.monthIndex >= monthIndex - 1)
+        .length,
+    },
+  };
+}
+
+/**
+ * Creates a fresh schema-10 M8 world: the frozen M7 bootstrap chain
+ * (M5 self-bootstrap + v4…v7 marker chain + 12 M7 init events) plus the
+ * single v8 `world_upgraded` marker. `historicalStartMonths` (default 0, the
+ * exact `origin: 'new'` path) runs an in-memory prehistory of `N` real months
+ * with the `m8-prehistory` monthly command prefix; the returned state is the
+ * only validated result and nothing is persisted here (design §5.1).
  */
 export function createM8World(options: CreateM8WorldOptions): M8WorldState {
   const seed = options.seed.trim();
   if (seed.length === 0 || seed.length > 128) {
     throw new Error('World seed must contain between 1 and 128 characters');
+  }
+  const historicalStartMonths = options.historicalStartMonths ?? 0;
+  if (!(M8_HISTORICAL_START_MONTHS as readonly number[]).includes(historicalStartMonths)) {
+    throw new M8WorldCreationError(
+      M8_INVALID_HISTORICAL_START,
+      `historicalStartMonths must be one of ${M8_HISTORICAL_START_MONTHS.join(', ')} (got ${String(historicalStartMonths)})`,
+    );
   }
   const registry = options.registry ?? createM8ContentRegistry();
   const m7 = createM7World({
@@ -169,5 +247,38 @@ export function createM8World(options: CreateM8WorldOptions): M8WorldState {
     registry,
     ...(options.professionId === undefined ? {} : { professionId: options.professionId }),
   });
-  return upgradeM7StateToM8(m7, { registry, origin: 'new' });
+  const origin: M8Origin = historicalStartMonths === 0
+    ? 'new'
+    : `historical:${historicalStartMonths}` as M8Origin;
+  let state = upgradeM7StateToM8(m7, { registry, origin });
+  for (let month = 1; month <= historicalStartMonths; month += 1) {
+    const outcome = advanceM8Month({
+      state,
+      archive: prehistoryArchiveFor(state),
+      interruptionPolicy: 'none',
+      commandPrefix: 'm8-prehistory',
+    });
+    if (outcome.result.status === 'rejected') {
+      throw new M8WorldCreationError(
+        outcome.result.code,
+        `M8 prehistory month ${month} failed: ${outcome.result.message}`,
+      );
+    }
+    if (outcome.result.status !== 'applied') {
+      throw new M8WorldCreationError(
+        'INVARIANT_VIOLATION',
+        `M8 prehistory month ${month} must not be interrupted`,
+      );
+    }
+    state = outcome.state;
+  }
+  const problems = validateM8WorldState(state);
+  if (problems !== null) {
+    throw new M8WorldCreationError(
+      'INVARIANT_VIOLATION',
+      `M8 world is invalid: ${problems
+        .map((issue) => `${issue.path.map(String).join('.')}: ${issue.message}`).join('; ')}`,
+    );
+  }
+  return state;
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 
 import { canonicalJson, sha256Hex } from '../../src/simulation/core/hash';
 import { deriveStableId, formatSequenceId } from '../../src/simulation/core/ids';
@@ -11,6 +12,7 @@ import { M8_CONTENT_HASH, M8_CONTENT_MANIFEST, createM8ContentRegistry } from '.
 import {
   M8_ENGINE_VERSION,
   M8_EVENT_FORMAT_VERSION,
+  M8_HISTORICAL_START_MONTHS,
   M8_MAX_CHARACTER_RECORDS,
   M8_MAX_LIVING_CHARACTERS,
   M8_SCHEMA_VERSION,
@@ -19,7 +21,13 @@ import {
 } from '../../src/simulation/core/m8Types';
 import { createM7World } from '../../src/simulation/core/m7WorldCreation';
 import { M7_ENGINE_VERSION, M7_SCHEMA_VERSION, type M7WorldState } from '../../src/simulation/core/m7Types';
-import { createM8World, upgradeM7StateToM8 } from '../../src/simulation/core/m8WorldCreation';
+import {
+  M8_INVALID_HISTORICAL_START,
+  M8WorldCreationError,
+  createM8World,
+  m8PrehistoryAdvanceCommandId,
+  upgradeM7StateToM8,
+} from '../../src/simulation/core/m8WorldCreation';
 
 const REGISTRY = createM8ContentRegistry();
 const SCHEMA = createM8WorldStateSchema();
@@ -286,5 +294,201 @@ describe('upgradeM7StateToM8 (design §2.2, I-22 seed)', () => {
       m7Base.worldId, m7Base.archiveFloorSequence, m7Base.legacyEventsUnavailable, overrideDigest, M8_CONTENT_HASH,
     ]));
     expect(overridden.origin).toBe(`migrated:${expectedId}`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Historical start (design §5.1, M8-AC-01, M8-T-10)
+// ---------------------------------------------------------------------------
+
+const HISTORICAL_MENU = [60, 120, 180, 240] as const;
+type HistoricalMenu = (typeof HISTORICAL_MENU)[number];
+
+interface HistoricalEventView {
+  readonly id: string;
+  readonly type: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly eventFormatVersion?: number;
+  readonly commandExecutionId?: string | null;
+}
+
+function historicalEventView(event: unknown): HistoricalEventView {
+  return event as HistoricalEventView;
+}
+
+interface HistoricalWorldPair {
+  readonly first: M8WorldState;
+  readonly second: M8WorldState;
+}
+
+const HISTORICAL_SEED = 'm8-historical-series';
+const HISTORICAL_PAIRS = new Map<HistoricalMenu, HistoricalWorldPair>();
+
+function historicalPair(months: HistoricalMenu): HistoricalWorldPair {
+  const cached = HISTORICAL_PAIRS.get(months);
+  if (cached !== undefined) return cached;
+  const pair: HistoricalWorldPair = {
+    first: createM8World({ seed: HISTORICAL_SEED, registry: REGISTRY, historicalStartMonths: months }),
+    second: createM8World({ seed: HISTORICAL_SEED, registry: REGISTRY, historicalStartMonths: months }),
+  };
+  HISTORICAL_PAIRS.set(months, pair);
+  return pair;
+}
+
+function assertHistoricalWorldPair(months: HistoricalMenu): void {
+  const { first, second } = historicalPair(months);
+  assertValid(first);
+  assertValid(second);
+  expect(first.origin).toBe(`historical:${months}`);
+  expect(first.clock.monthIndex).toBe(months);
+  expect(first.revision).toBe(months);
+  expect(first.archiveFloorSequence).toBe(1);
+  expect(first.legacyEventsUnavailable).toBe(0);
+  expect(first.eventSequence).toBeGreaterThanOrEqual(months);
+
+  // The archive sequence stream is contiguous 1..eventSequence; the retained
+  // array is its exact suffix with the documented drop counter.
+  const retained = first.events.map(historicalEventView);
+  expect(retained.length).toBeGreaterThan(0);
+  expect(retained.every((event) => event.sequence >= 1 && event.sequence <= first.eventSequence)).toBe(true);
+  for (let index = 1; index < retained.length; index += 1) {
+    expect(retained[index]!.sequence).toBe(retained[index - 1]!.sequence + 1);
+  }
+  expect(retained.at(-1)!.sequence).toBe(first.eventSequence);
+  expect(first.diagnostics.eventsDropped).toBe(first.eventSequence - retained.length);
+
+  // Retained months cover their span without holes and reach month N.
+  const monthsPresent = [...new Set(retained.map((event) => event.monthIndex))]
+    .sort((left, right) => left - right);
+  expect(monthsPresent.length).toBeGreaterThan(1);
+  expect(monthsPresent[0]).toBeGreaterThanOrEqual(0);
+  expect(monthsPresent.at(-1)).toBe(months);
+  expect(monthsPresent).toEqual(monthsPresent.map((_, index) => monthsPresent[0]! + index));
+
+  // Prehistory selects no start character. The v8 world_upgraded marker sits
+  // at worldUpgradedSequence; when the retained window has dropped it, only
+  // the suffix after the marker remains (all format 8, no second marker).
+  expect(retained.some((event) => event.type === 'historical_start_selected')).toBe(false);
+  const v8Markers = retained.filter((event) => event.eventFormatVersion === 8 && event.type === 'world_upgraded');
+  expect(v8Markers.length).toBeLessThanOrEqual(1);
+  if (v8Markers.length === 1) expect(v8Markers[0]!.sequence).toBe(first.worldUpgradedSequence);
+  expect(retained.some((event) => event.sequence < first.worldUpgradedSequence
+    && event.eventFormatVersion === 8)).toBe(false);
+  expect(retained.filter((event) => event.sequence > first.worldUpgradedSequence)
+    .every((event) => event.eventFormatVersion === 8)).toBe(true);
+
+  // Every retained prehistory month m uses the single-source derived command id.
+  const prehistoryEvents = retained.filter((event) => event.monthIndex >= 1);
+  expect(prehistoryEvents.length).toBeGreaterThan(0);
+  expect(prehistoryEvents.every((event) => event.commandExecutionId
+    === m8PrehistoryAdvanceCommandId(first.worldId, event.monthIndex))).toBe(true);
+  expect(retained.some((event) => event.monthIndex === months && event.type === 'month_advanced'
+    && event.commandExecutionId === m8PrehistoryAdvanceCommandId(first.worldId, months))).toBe(true);
+  expect(retained.filter((event) => event.monthIndex === 0)
+    .every((event) => event.commandExecutionId === null || event.commandExecutionId === undefined)).toBe(true);
+
+  // Two identical runs hash and serialize identically (acceptance: 两次同哈希).
+  expect(hashM8WorldState(second)).toBe(hashM8WorldState(first));
+  expect(canonicalJson(second)).toBe(canonicalJson(first));
+}
+
+describe('createM8World historical start (design §5.1, M8-AC-01)', () => {
+  it('N=60 runs the in-memory prehistory deterministically', { timeout: 320_000 }, () => {
+    assertHistoricalWorldPair(60);
+  });
+
+  it('N=120 runs the in-memory prehistory deterministically', { timeout: 520_000 }, () => {
+    assertHistoricalWorldPair(120);
+  });
+
+  it('N=180 runs the in-memory prehistory deterministically', { timeout: 720_000 }, () => {
+    assertHistoricalWorldPair(180);
+  });
+
+  it('N=240 runs the in-memory prehistory deterministically', { timeout: 900_000 }, () => {
+    assertHistoricalWorldPair(240);
+  });
+
+  it('N=0 and the omitted option share the exact origin:new hash', () => {
+    const seed = 'm8-historical-zero';
+    const omitted = createM8World({ seed, registry: REGISTRY });
+    const explicit = createM8World({ seed, registry: REGISTRY, historicalStartMonths: 0 });
+    expect(M8_HISTORICAL_START_MONTHS[0]).toBe(0);
+    expect(omitted.origin).toBe('new');
+    expect(explicit.origin).toBe('new');
+    expect(explicit.clock.monthIndex).toBe(0);
+    expect(explicit.revision).toBe(omitted.revision);
+    expect(hashM8WorldState(explicit)).toBe(hashM8WorldState(omitted));
+    expect(canonicalJson(explicit)).toBe(canonicalJson(omitted));
+  });
+
+  it('rejects off-menu historicalStartMonths with INVALID_HISTORICAL_START and zero side effects', () => {
+    const seed = 'm8-historical-invalid';
+    const reference = createM8World({ seed, registry: REGISTRY });
+    const referenceHash = hashM8WorldState(reference);
+    for (const bad of [30, 480, -1, 1, 59, 61, 241, 241.5, Number.NaN]) {
+      let thrown: unknown;
+      try {
+        createM8World({ seed, registry: REGISTRY, historicalStartMonths: bad as never });
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown, String(bad)).toBeInstanceOf(M8WorldCreationError);
+      expect((thrown as M8WorldCreationError).code).toBe(M8_INVALID_HISTORICAL_START);
+      expect((thrown as Error).message).toContain(M8_INVALID_HISTORICAL_START);
+    }
+    expect(hashM8WorldState(reference)).toBe(referenceHash);
+    const afterwards = createM8World({ seed, registry: REGISTRY });
+    expect(hashM8WorldState(afterwards)).toBe(referenceHash);
+  });
+
+  it('derives the prehistory monthly command id from the single-source formula', () => {
+    const worldId = deriveM8WorldId({ contentHash: M8_CONTENT_HASH, seed: 'm8-cmd-id', origin: 'historical:60' });
+    expect(m8PrehistoryAdvanceCommandId(worldId, 0)).toBe(deriveStableId('cmd', `m8-prehistory|${worldId}|0`));
+    expect(m8PrehistoryAdvanceCommandId(worldId, 1)).toBe(deriveStableId('cmd', `m8-prehistory|${worldId}|1`));
+    expect(m8PrehistoryAdvanceCommandId(worldId, 60)).toBe(deriveStableId('cmd', `m8-prehistory|${worldId}|60`));
+    expect(m8PrehistoryAdvanceCommandId(worldId, 60))
+      .not.toBe(deriveStableId('cmd', `m8-month|${worldId}|60`));
+  });
+});
+
+describe('createM8World historical start properties (design §4.3, §5.1)', () => {
+  it('fast-check: the same seed and historical start always hash the same twice', { timeout: 700_000 }, () => {
+    fc.assert(fc.property(
+      fc.tuple(
+        fc.string({ minLength: 1, maxLength: 24 }).map((suffix) => `m8-fc-${suffix}`),
+        fc.constantFrom<0 | 60>(0, 60),
+      ),
+      ([seed, months]) => {
+        const left = createM8World({ seed, registry: REGISTRY, historicalStartMonths: months });
+        const right = createM8World({ seed, registry: REGISTRY, historicalStartMonths: months });
+        expect(hashM8WorldState(right)).toBe(hashM8WorldState(left));
+        expect(right.origin).toBe(months === 0 ? 'new' : `historical:${months}`);
+        expect(right.clock.monthIndex).toBe(months);
+        expect(right.revision).toBe(months);
+        return true;
+      },
+    ), { numRuns: 2 });
+  });
+
+  it('fast-check: archive and revision do not shrink as N grows', { timeout: 1_500_000 }, () => {
+    fc.assert(fc.property(
+      fc.constantFrom<HistoricalMenu>(...HISTORICAL_MENU),
+      fc.constantFrom<HistoricalMenu>(...HISTORICAL_MENU),
+      (leftMonths, rightMonths) => {
+        const low = Math.min(leftMonths, rightMonths) as HistoricalMenu;
+        const high = Math.max(leftMonths, rightMonths) as HistoricalMenu;
+        const lowWorld = historicalPair(low).first;
+        const highWorld = historicalPair(high).first;
+        expect(highWorld.clock.monthIndex).toBeGreaterThanOrEqual(lowWorld.clock.monthIndex);
+        expect(highWorld.revision).toBeGreaterThanOrEqual(lowWorld.revision);
+        expect(highWorld.eventSequence).toBeGreaterThanOrEqual(lowWorld.eventSequence);
+        expect(highWorld.events.length).toBeGreaterThanOrEqual(lowWorld.events.length);
+        expect(highWorld.archiveFloorSequence).toBe(lowWorld.archiveFloorSequence);
+        expect(highWorld.legacyEventsUnavailable).toBe(lowWorld.legacyEventsUnavailable);
+        return true;
+      },
+    ), { numRuns: 8 });
   });
 });
