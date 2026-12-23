@@ -206,12 +206,14 @@
 
 ### 8.6 继任/终局公开导出 — **BLOCKED：`EXPORT_TOO_LARGE`**（设计 R3 缺口实测，保留）
 
-月 697 首次继任、月 697 第 2 次生育、月 868 第 2 次继任及终局，公开 `m7-export` 均返回原文：**`导出 M7 世界失败：导出内容超过大小上限（EXPORT_TOO_LARGE）`**（红色横幅见 `gen1-succession-*.png`、`gen2-succession-desktop-1280x900.png`、`export-rejection-status-desktop-1280x900.png`；记录见 `logs/export-failures.jsonl`、`logs/export-rejections.jsonl`）。这是产品既有 8 MiB 上限（`src/persistence/archive.ts:30` `MAX_ARCHIVE_BYTES = 8 * 1024 * 1024`，`src/persistence/m7Archive.ts:1666-1671` `serializeM7PortableArchive` 抛出 `EXPORT_TOO_LARGE`）；本卡只读、不修。上述继任/第 2 次生育/终局导出点因此**没有 sha256 导出存档**（`logs/successions.jsonl` 的 `exportRejected:true`、`export:null` 是如实记录）；早期两份导出成功（见 8.3）。**对应设计 R3 缺口，如实保留、不声称修复。**
+月 697 首次继任、月 697 第 2 次生育、月 868 第 2 次继任及终局，公开 `m7-export` 均返回原文：**`导出 M7 世界失败：导出内容超过大小上限（EXPORT_TOO_LARGE）`**（红色 EXPORT_TOO_LARGE 错误提示见 [月 868 第 2 次继任移动端截图](../artifacts/m7-playtest-2026-12-21/birth-campaign/gen2-succession-mobile-390x844.png)，该图直接证明月 868 拒绝状态，月 697 及其他导出点以原始日志为据；记录见 `logs/export-failures.jsonl`、`logs/export-rejections.jsonl`）。这是产品既有 8 MiB 上限（`src/persistence/archive.ts:30` `MAX_ARCHIVE_BYTES = 8 * 1024 * 1024`，`src/persistence/m7Archive.ts:1666-1671` `serializeM7PortableArchive` 抛出 `EXPORT_TOO_LARGE`）；本卡只读、不修。上述继任/第 2 次生育/终局导出点因此**没有 sha256 导出存档**（`logs/successions.jsonl` 的 `exportRejected:true`、`export:null` 是如实记录）；早期两份导出成功（见 8.3）。**对应设计 R3 缺口，如实保留、不声称修复。**
 
 ### 8.7 检查点修复回归（S1b，卡 `t_ffce056b`）— **PASSED（有观测证据）**
 
 - 旧头 `584d900`（`birth-campaign-crashed-pre-fix/qa-report.md`）：月 264 时 IndexedDB 达 **454 MB**，renderer `Target crashed`。
-- 新头 `d1d55db`：跨 868 月**零 renderer crash**；存储观测（`birth-campaign/logs/storage.jsonl`）：月 0 54,541 B → 月 ~68 4,582,590 → 月 159 8,697,952 → 月 303 15,023,813 → 月 533 23,482,698 → 月 665 26,274,672 → 月 793（峰值）**27,293,375 B** → 月 868 回落 **25,912,650 B**；`usedJSHeapSize` 全程 ~17–18 MB。
+> **历史原文（M7-MAINT-F2 已更正，不再作为当前结论）：** 新头 `d1d55db`：跨 868 月**零 renderer crash**；存储观测（`birth-campaign/logs/storage.jsonl`）：月 0 54,541 B → 月 ~68 4,582,590 → 月 159 8,697,952 → 月 303 15,023,813 → 月 533 23,482,698 → 月 665 26,274,672 → 月 793（峰值）**27,293,375 B** → 月 868 回落 **25,912,650 B**；`usedJSHeapSize` 全程 ~17–18 MB。
+
+> **更正（M7-MAINT-F2）：** 新头 `d1d55db` 的本次 campaign 跨 868 月零 renderer crash。`birth-campaign/logs/storage.jsonl` 的 18 个已记录样本中，`performance.memory.usedJSHeapSize` 的观测范围为 **17,056,953–25,696,888 B**（最小值：`segment-12`；最大值：末条 `capture-final-escalation`），不是“全程 ~17–18 MB”。上述范围仅为离散样本最小值与最大值，不代表采样间隔内的连续内存范围，单次 campaign 不证明 JS 堆或存储在无限期运行中永久有界。IndexedDB 存储的已记录样本峰值为 **27,293,375 B**，月 868 的 `segment-72` 样本为 **25,912,650 B**；这些是存储观测，不是 JS 堆值，也不是产品容量上限。检查点修复的既有回归结论保留（旧头月 264 崩溃与本次新头零 renderer crash 的对照，另有 `tests/persistence/m7Persistence.test.ts` 的 `[M7-P-02]` 裁剪、交错保存及恢复属性测试），但不据此推导永久内存界限。原始日志未改写；历史原文及更正同时保留。
 - 单段耗时 38 s 起增长到 ~763 s 后趋稳（末 12 段 745–763 s），未再现旧头「单段 382 s 后崩溃」的无限增长曲线。
 
 ### 8.8 未验证 / 残留缺口（照抄保留）
