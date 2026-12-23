@@ -21,6 +21,7 @@ import { createM8ContentRegistry } from '../simulation/core/m8Content';
 import {
   M8_INVALID_HISTORICAL_START,
   M8WorldCreationError,
+  m8PrehistoryAdvanceCommandId,
   upgradeM7StateToM8,
 } from '../simulation/core/m8WorldCreation';
 import { createM7World } from '../simulation/core/m7WorldCreation';
@@ -312,7 +313,14 @@ function currentArchive(
   events: readonly M8ArchiveEvent[],
 ): M8ArchiveBudgetContext {
   const monthIndex = state.clock.monthIndex;
-  const monthlyId = deriveStableId('cmd', `m8-month|${state.worldId}|${monthIndex}`);
+  // Monthly events carry the `m8-month` id for normal advances and the
+  // `m8-prehistory` id for historical-start prehistory; both are the single
+  // `advance` source of their month (checkM8EventBudget requires exactly one
+  // advance execution on every month > 0).
+  const monthlyIds = new Set([
+    deriveStableId('cmd', `m8-month|${state.worldId}|${monthIndex}`),
+    m8PrehistoryAdvanceCommandId(state.worldId, monthIndex),
+  ]);
   const monthEvents = events.filter((event) => event.monthIndex === monthIndex);
   const groups = new Map<string, M8ArchiveEvent[]>();
   for (const event of monthEvents) {
@@ -338,7 +346,7 @@ function currentArchive(
         : budgetClass === 'migration'
           ? 'migration'
           : 'ordinary_command';
-    } else if (commandExecutionId === monthlyId) {
+    } else if (monthlyIds.has(commandExecutionId)) {
       source = 'advance';
     } else {
       source = groupSourceFor(budgetClass, groups.get(commandExecutionId) ?? []);

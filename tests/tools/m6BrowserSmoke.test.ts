@@ -66,6 +66,7 @@ describe('M6 browser smoke tooling', () => {
   // exact expected value and no other M8 script key may appear.
   const M8_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
     'mutation:report:m8': 'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
+    'smoke:m8': 'npm run build && tsx tools/m8-browser-smoke.mts',
   };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
