@@ -758,7 +758,7 @@ async function readM8Ui(page: Page): Promise<M8UiSnapshot> {
 
     const snapshotRows = all('m8-snapshot-row').map((row) => ({
       snapshotId: row.dataset.snapshotId ?? '',
-      text: text('m8-snapshot-row', row),
+      text: clean(row.querySelector('p')?.textContent),
       restoreDisabled: buttonIn(row, 'm8-snapshot-restore')?.disabled ?? true,
       restoreReason: text('m8-snapshot-restore-reason', row),
       deleteDisabled: buttonIn(row, 'm8-snapshot-delete')?.disabled ?? true,
