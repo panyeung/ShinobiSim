@@ -15,11 +15,23 @@ import { openM7SaveStore } from '../../src/persistence/m7Store';
 import { createM7PortableArchive, serializeM7PortableArchive } from '../../src/persistence/m7Archive';
 import { openM8SaveStore, type M8SaveStore } from '../../src/persistence/m8Store';
 import { hashCanonical } from '../../src/simulation/core/hash';
+import { compareStableIds, deriveStableId } from '../../src/simulation/core/ids';
 import { createM7ContentRegistry } from '../../src/simulation/core/m7Content';
 import { createM7World } from '../../src/simulation/core/m7WorldCreation';
 import { createM8ContentRegistry } from '../../src/simulation/core/m8Content';
-import { createM8WorldStateSchema, hashM8WorldState } from '../../src/simulation/core/m8State';
+import { advanceM8Month, type M8ArchiveBudgetContext } from '../../src/simulation/core/m8Engine';
 import {
+  createM8WorldStateSchema,
+  deriveM8ControllerId,
+  deriveM8WorldId,
+  hashM8WorldState,
+} from '../../src/simulation/core/m8State';
+import {
+  createM8World,
+  m8PrehistoryAdvanceCommandId,
+} from '../../src/simulation/core/m8WorldCreation';
+import {
+  M8_HISTORICAL_START_MONTHS,
   M8_INDEXEDDB_STORE_NAMES,
   M8_MAX_PORTABLE_FILE_BYTES,
   type M8WorldState,
@@ -939,6 +951,431 @@ describe('M8 engine worker service: legends_list empty-kind page bounds', () => 
           'INVALID_QUERY',
         );
       }
+    } finally {
+      service.close();
+    }
+  });
+});
+
+const PREHISTORY_PROP_SEED_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'.split('');
+type HistoricalStartTier = Exclude<(typeof M8_HISTORICAL_START_MONTHS)[number], 0>;
+const HISTORICAL_MENU_TIERS = M8_HISTORICAL_START_MONTHS.filter(
+  (months): months is HistoricalStartTier => months > 0,
+);
+let syntheticDbCounter = 0;
+
+function syntheticNextMonthArchive(state: M8WorldState): M8ArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex + 1;
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById: Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    }])) as unknown as M8ArchiveBudgetContext['contractFactsById'],
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'next',
+      unclassifiedLegacyEvents: 0,
+      emissions: [],
+      activeContractIdsAtMonthEntry: state.contracts
+        .map((contract) => contract.contractId)
+        .sort(compareStableIds),
+      ledgerEntryCount: 0,
+      retainedLedgerSuffixCount: state.economy.ledger
+        .filter((entry) => entry.monthIndex >= monthIndex - 1)
+        .length,
+    },
+  };
+}
+
+type SyntheticPrehistoryMode =
+  | { readonly kind: 'prehistory' }
+  | { readonly kind: 'unknown-prefix'; readonly prefix: string }
+  | { readonly kind: 'split'; readonly splitPercent: number };
+
+interface SyntheticPrehistoryStartMonth {
+  readonly state: M8WorldState;
+  readonly prehistoryCommandId: string;
+  readonly monthlyCommandId: string;
+}
+
+/**
+ * Compact schema-valid historical-start fixture at start month N: one real
+ * prehistory-prefixed month advanced on a `new` world, then relabelled to
+ * `historical:<N>` at month N with every current-month event stamped by the
+ * month-N advance command id. Used to generate the otherwise hours-long
+ * 120/180/240 start-month tiers; the real 60-month prehistory loop is covered
+ * end-to-end by the `m8-campaign-1` regression below.
+ */
+function syntheticPrehistoryStartMonth(
+  seed: string,
+  months: HistoricalStartTier,
+  mode: SyntheticPrehistoryMode = { kind: 'prehistory' },
+): SyntheticPrehistoryStartMonth {
+  const base = createM8World({ seed, registry: REGISTRY });
+  const outcome = advanceM8Month({
+    state: base,
+    archive: syntheticNextMonthArchive(base),
+    interruptionPolicy: 'none',
+    commandPrefix: 'm8-prehistory',
+  });
+  if (outcome.result.status !== 'applied') {
+    throw new Error(`synthetic prehistory month was not applied: ${outcome.result.status}`);
+  }
+  const origin = `historical:${months}` as const;
+  const worldId = deriveM8WorldId({ contentHash: base.content.hash, seed: base.seed, origin });
+  const controllerId = deriveM8ControllerId(worldId, base.seed);
+  const oldPrehistoryId = m8PrehistoryAdvanceCommandId(base.worldId, 1);
+  const prehistoryCommandId = m8PrehistoryAdvanceCommandId(worldId, months);
+  const monthlyCommandId = deriveStableId('cmd', `m8-month|${worldId}|${months}`);
+  const unknownCommandId = mode.kind === 'unknown-prefix'
+    ? deriveStableId('cmd', `${mode.prefix}|${worldId}|${months}`)
+    : null;
+  if (unknownCommandId !== null
+    && (unknownCommandId === prehistoryCommandId || unknownCommandId === monthlyCommandId)) {
+    throw new Error('generated unknown prefix collides with a recognized monthly command id');
+  }
+  const prehistoryMonthEvents = outcome.result.events;
+  const splitIndex = mode.kind === 'split'
+    ? Math.min(
+      prehistoryMonthEvents.length - 1,
+      Math.max(1, Math.floor((prehistoryMonthEvents.length * mode.splitPercent) / 100)),
+    )
+    : prehistoryMonthEvents.length;
+  let eventIndex = -1;
+  const events = outcome.state.events.map((raw) => {
+    const event = raw as unknown as {
+      readonly monthIndex: number;
+      readonly type: string;
+      readonly eventFormatVersion?: number;
+      readonly payload?: Record<string, unknown>;
+    };
+    if (event.monthIndex === 1) {
+      eventIndex += 1;
+      const commandExecutionId = mode.kind === 'unknown-prefix'
+        ? unknownCommandId!
+        : mode.kind === 'split'
+          ? (eventIndex < splitIndex ? monthlyCommandId : prehistoryCommandId)
+          : prehistoryCommandId;
+      return { ...(raw as object), monthIndex: months, commandExecutionId } as unknown as M8WorldState['events'][number];
+    }
+    if (event.type === 'world_upgraded' && event.eventFormatVersion === 8) {
+      return {
+        ...(raw as object),
+        payload: { ...(event.payload ?? {}), targetOrigin: origin },
+      } as unknown as M8WorldState['events'][number];
+    }
+    return raw;
+  });
+  const currentCommandIds = mode.kind === 'unknown-prefix'
+    ? [unknownCommandId!]
+    : mode.kind === 'split'
+      ? [monthlyCommandId, prehistoryCommandId].sort(compareStableIds)
+      : [prehistoryCommandId];
+  const commandLogId = mode.kind === 'unknown-prefix'
+    ? unknownCommandId!
+    : mode.kind === 'split'
+      ? monthlyCommandId
+      : prehistoryCommandId;
+  const syntheticState = {
+    ...outcome.state,
+    origin,
+    worldId,
+    controllerId,
+    clock: { ...outcome.state.clock, monthIndex: months },
+    commandLog: outcome.state.commandLog.map((entry) => entry.commandId === oldPrehistoryId
+      ? { ...entry, commandId: commandLogId }
+      : entry),
+    currentMonthCommandExecutionIds: currentCommandIds,
+    events,
+  } as unknown as M8WorldState;
+  const parsed = SCHEMA.safeParse(syntheticState);
+  if (!parsed.success) {
+    throw new Error(`synthetic historical start state is invalid: ${parsed.error.issues.slice(0, 4)
+      .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`).join('; ')}`);
+  }
+  return { state: syntheticState, prehistoryCommandId, monthlyCommandId };
+}
+
+async function serviceOnSyntheticState(state: M8WorldState): Promise<M8EngineService> {
+  const store = openM8SaveStore({
+    indexedDB: new IDBFactory(),
+    dbName: `m8-service-synthetic-${(syntheticDbCounter += 1)}`,
+    now: () => 1_000,
+  });
+  await store.save(state, state.events, REGISTRY, {
+    worldId: state.worldId,
+    branchId: 'main',
+    expectedPreviousRevision: null,
+  });
+  const service = new M8EngineService({ store, registry: REGISTRY, now: () => 1_000 });
+  await service.load(state.worldId, 'main');
+  return service;
+}
+
+async function selectOtherLiving(
+  service: M8EngineService,
+  state: M8WorldState,
+  commandId: string,
+  candidateIndex = 0,
+): Promise<{ targetId: string; result: unknown }> {
+  const loaded = await service.load(state.worldId, 'main');
+  const controlled = loaded.politics.controlledCharacterId;
+  const candidates = loaded.characters.filter((character) => character.status === 'living'
+    && String(character.characterId) !== String(controlled));
+  if (candidates.length === 0) throw new Error('no living non-controlled candidate character');
+  const target = candidates[candidateIndex % candidates.length]!;
+  const result = await service.handle({
+    type: 'command',
+    command: {
+      kind: 'select_start_character',
+      commandId,
+      actorId: 'player',
+      characterId: String(target.characterId),
+    } as unknown as M8NonAdvanceCommand,
+  });
+  return { targetId: String(target.characterId), result };
+}
+
+describe('M8 engine worker service: prehistory monthly advance source classification (C8-FIX)', () => {
+  const seedArb = fc.string({
+    minLength: 1,
+    maxLength: 20,
+    unit: fc.constantFrom(...PREHISTORY_PROP_SEED_CHARS),
+  });
+  const suffixArb = fc.string({
+    minLength: 0,
+    maxLength: 16,
+    unit: fc.constantFrom(...PREHISTORY_PROP_SEED_CHARS),
+  });
+
+  it('accepts select_start_character at the start month for generated seeds and menu tiers (fast-check property)', { timeout: 240_000 }, async () => {
+    const selectionCase = fc.record({
+      seed: seedArb,
+      months: fc.constantFrom(...HISTORICAL_MENU_TIERS),
+      candidateIndex: fc.nat({ max: 10_000 }),
+      commandId: suffixArb.map((suffix) => `cmd-select-prop-${suffix}`),
+    });
+    await fc.assert(
+      fc.asyncProperty(selectionCase, async ({ seed, months, candidateIndex, commandId }) => {
+        const synthetic = syntheticPrehistoryStartMonth(seed, months);
+        const startMonthEvents = synthetic.state.events.filter((event) => event.monthIndex === months);
+        expect(startMonthEvents.length).toBeGreaterThan(0);
+        for (const event of startMonthEvents) {
+          expect((event as unknown as { commandExecutionId: string }).commandExecutionId)
+            .toBe(synthetic.prehistoryCommandId);
+        }
+        expect(synthetic.prehistoryCommandId).not.toBe(synthetic.monthlyCommandId);
+        const service = await serviceOnSyntheticState(synthetic.state);
+        try {
+          const { targetId, result } = await selectOtherLiving(service, synthetic.state, commandId, candidateIndex);
+          expect(result).toMatchObject({
+            status: 'applied',
+            commandId,
+            revision: synthetic.state.revision + 1,
+            duplicate: false,
+          });
+          const after = await service.load(synthetic.state.worldId, 'main');
+          expect(after.clock.monthIndex).toBe(months);
+          expect(after.revision).toBe(synthetic.state.revision + 1);
+          expect(after.politics.controlledCharacterId).toBe(targetId);
+        } finally {
+          service.close();
+        }
+      }),
+      {
+        seed: 20261223,
+        numRuns: 12,
+        examples: HISTORICAL_MENU_TIERS.map((months, index) => [{
+          seed: `m8-c8-tier-${months}`,
+          months,
+          candidateIndex: index,
+          commandId: `cmd-select-tier-${months}`,
+        }]),
+      },
+    );
+  });
+
+  it('still rejects unknown advance ids and duplicate advance sources with MONTH_EVENT_BUDGET_EXCEEDED (fast-check property)', { timeout: 240_000 }, async () => {
+    const unknownCase = fc.record({
+      seed: seedArb,
+      months: fc.constantFrom(...HISTORICAL_MENU_TIERS),
+      prefix: fc.string({
+        minLength: 1,
+        maxLength: 16,
+        unit: fc.constantFrom(...PREHISTORY_PROP_SEED_CHARS),
+      }).filter((prefix) => prefix !== 'm8-month' && prefix !== 'm8-prehistory'),
+    });
+    await fc.assert(
+      fc.asyncProperty(unknownCase, async ({ seed, months, prefix }) => {
+        const synthetic = syntheticPrehistoryStartMonth(seed, months, { kind: 'unknown-prefix', prefix });
+        const service = await serviceOnSyntheticState(synthetic.state);
+        try {
+          const { result } = await selectOtherLiving(service, synthetic.state, 'cmd-select-unknown-prefix');
+          expect(result).toMatchObject({ status: 'rejected', code: 'MONTH_EVENT_BUDGET_EXCEEDED' });
+        } finally {
+          service.close();
+        }
+      }),
+      {
+        seed: 20261223,
+        numRuns: 6,
+        examples: [[{ seed: 'm8-c8-unknown', months: 60, prefix: 'm8-monthly' }]],
+      },
+    );
+
+    const splitCase = fc.record({
+      seed: seedArb,
+      months: fc.constantFrom(...HISTORICAL_MENU_TIERS),
+      splitPercent: fc.integer({ min: 5, max: 95 }),
+    });
+    await fc.assert(
+      fc.asyncProperty(splitCase, async ({ seed, months, splitPercent }) => {
+        const synthetic = syntheticPrehistoryStartMonth(seed, months, { kind: 'split', splitPercent });
+        const service = await serviceOnSyntheticState(synthetic.state);
+        try {
+          const { result } = await selectOtherLiving(service, synthetic.state, 'cmd-select-split-source');
+          expect(result).toMatchObject({ status: 'rejected', code: 'MONTH_EVENT_BUDGET_EXCEEDED' });
+        } finally {
+          service.close();
+        }
+      }),
+      {
+        seed: 20261223,
+        numRuns: 6,
+        examples: [[{ seed: 'm8-c8-split', months: 60, splitPercent: 50 }]],
+      },
+    );
+  });
+
+  it('keeps normal new-world month progression working for generated seeds (fast-check property)', { timeout: 180_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(seedArb, async (seed) => {
+        const { service } = serviceOn(new IDBFactory(), `m8-service-new-world-${(syntheticDbCounter += 1)}`);
+        try {
+          const created = await createdState(await service.handle({
+            type: 'create',
+            seed,
+            historicalStartMonths: 0,
+            commandId: 'cmd-create-new-world-prop',
+          }));
+          expect(created.origin).toBe('new');
+          expect(created.clock.monthIndex).toBe(0);
+          expect(created.revision).toBe(0);
+          const actor = created.politics.controlledCharacterId;
+          if (actor === null) throw new Error('fresh new world has no controlled character');
+          const result = await service.handle({
+            type: 'advance',
+            command: {
+              commandId: 'cmd-advance-new-world-prop',
+              actorId: actor,
+              expectedRevision: 0,
+              kind: 'advance',
+              payload: { months: 1, interruptionPolicy: 'none' },
+            } as unknown as M8AdvanceCommand,
+          });
+          expect(result).toMatchObject({ status: 'applied', revision: 1, duplicate: false });
+          const after = await service.load(created.worldId, 'main');
+          expect(after.clock.monthIndex).toBe(1);
+          expect(after.revision).toBe(1);
+        } finally {
+          service.close();
+        }
+      }),
+      { seed: 20261223, numRuns: 5 },
+    );
+  });
+
+  it('accepts select_start_character at the 60-month historical start and advances on (m8-campaign-1 regression)', { timeout: 300_000 }, async () => {
+    const { service } = serviceOn(new IDBFactory(), 'm8-service-prehistory-c8-fix-regression');
+    try {
+      const created = await createdState(await service.handle({
+        type: 'create',
+        seed: 'm8-campaign-1',
+        historicalStartMonths: 60,
+        commandId: 'cmd-create-m8-c8-fix',
+      }));
+      expect(created.origin).toBe('historical:60');
+      expect(created.clock.monthIndex).toBe(60);
+      expect(created.revision).toBe(60);
+      const prehistoryCommandId = m8PrehistoryAdvanceCommandId(created.worldId, 60);
+      const monthlyCommandId = deriveStableId('cmd', `m8-month|${created.worldId}|60`);
+      expect(prehistoryCommandId).not.toBe(monthlyCommandId);
+      const startMonthEvents = created.events.filter((event) => event.monthIndex === 60);
+      expect(startMonthEvents.length).toBeGreaterThan(0);
+      for (const event of startMonthEvents) {
+        expect((event as unknown as { commandExecutionId: string }).commandExecutionId)
+          .toBe(prehistoryCommandId);
+      }
+
+      const controlled = created.politics.controlledCharacterId;
+      const target = created.characters.find((character) => character.status === 'living'
+        && String(character.characterId) !== String(controlled));
+      if (!target) throw new Error('60-month historical start world has no other living character');
+      const selectCommandId = 'cmd-select-m8-c8-fix';
+      const selected = await service.handle({
+        type: 'command',
+        command: {
+          kind: 'select_start_character',
+          commandId: selectCommandId,
+          actorId: 'player',
+          characterId: String(target.characterId),
+        } as unknown as M8NonAdvanceCommand,
+      });
+      expect(selected).toMatchObject({
+        status: 'applied',
+        commandId: selectCommandId,
+        revision: 61,
+        duplicate: false,
+      });
+      const afterSelect = await service.load(created.worldId, 'main');
+      expect(afterSelect.clock.monthIndex).toBe(60);
+      expect(afterSelect.revision).toBe(61);
+      expect(afterSelect.politics.controlledCharacterId).toBe(target.characterId);
+      expect(afterSelect.events.filter((event) =>
+        (event as unknown as { type: string }).type === 'historical_start_selected')).toHaveLength(1);
+      const startMonthCommandIds = new Set(afterSelect.events
+        .filter((event) => event.monthIndex === 60)
+        .map((event) => (event as unknown as { commandExecutionId: string | null }).commandExecutionId));
+      expect(startMonthCommandIds).toEqual(new Set([prehistoryCommandId, selectCommandId]));
+
+      const actorAfterSelect = afterSelect.politics.controlledCharacterId;
+      if (actorAfterSelect === null) throw new Error('controlled character vanished after selection');
+      const advanceFirst = await service.handle({
+        type: 'advance',
+        command: {
+          commandId: 'cmd-advance-m8-c8-fix-1',
+          actorId: actorAfterSelect,
+          expectedRevision: 61,
+          kind: 'advance',
+          payload: { months: 1, interruptionPolicy: 'none' },
+        } as unknown as M8AdvanceCommand,
+      });
+      expect(advanceFirst).toMatchObject({ status: 'applied', revision: 62, duplicate: false });
+      const afterFirstAdvance = await service.load(created.worldId, 'main');
+      expect(afterFirstAdvance.clock.monthIndex).toBe(61);
+      expect(afterFirstAdvance.revision).toBe(62);
+      const month61Events = afterFirstAdvance.events.filter((event) => event.monthIndex === 61);
+      expect(month61Events.length).toBeGreaterThan(0);
+      const month61CommandId = deriveStableId('cmd', `m8-month|${created.worldId}|61`);
+      for (const event of month61Events) {
+        expect((event as unknown as { commandExecutionId: string }).commandExecutionId).toBe(month61CommandId);
+      }
+      const actorMonth61 = afterFirstAdvance.politics.controlledCharacterId;
+      if (actorMonth61 === null) throw new Error('controlled character vanished after first advance');
+      const advanceSecond = await service.handle({
+        type: 'advance',
+        command: {
+          commandId: 'cmd-advance-m8-c8-fix-2',
+          actorId: actorMonth61,
+          expectedRevision: 62,
+          kind: 'advance',
+          payload: { months: 1, interruptionPolicy: 'none' },
+        } as unknown as M8AdvanceCommand,
+      });
+      expect(advanceSecond).toMatchObject({ status: 'applied', revision: 63, duplicate: false });
     } finally {
       service.close();
     }
