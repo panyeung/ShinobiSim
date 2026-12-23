@@ -13,7 +13,7 @@ import {
   type GoldenSnapshot,
 } from '../../tools/golden-run-lib';
 // @ts-expect-error The M6 golden CLI is a .mts module exporting the scenario runner and CLI-only scenario ids.
-import { M6_CLI_GOLDEN_SCENARIOS, runM6GoldenScenario } from '../../tools/golden-run.mts';
+import { M6_CLI_GOLDEN_SCENARIOS, runM6GoldenScenario, runM8GoldenScenario } from '../../tools/golden-run.mts';
 
 const FIXTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 
@@ -71,6 +71,14 @@ describe('golden run snapshots', () => {
     ) as GoldenSnapshot;
     const actual = runM6GoldenScenario();
     assertMatchesFixture(expected, actual);
+  });
+
+  it('matches the pinned m8-public-24m snapshot', { timeout: 180_000 }, () => {
+    const expected = JSON.parse(
+      readFileSync(path.join(FIXTURE_DIR, 'golden-run-m8-public-24m.json'), 'utf8'),
+    ) as unknown;
+    const actual = runM8GoldenScenario();
+    expect(actual).toEqual(expected);
   });
 
   // CLI-only M6 scenarios (36 and 120 months, minutes each): only their pinned

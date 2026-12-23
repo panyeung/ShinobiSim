@@ -54,21 +54,39 @@ describe('nightly workflow contract', () => {
     const golden = expectLine(/^\s*npm run golden:run(\s|$)/u);
     const mutation = expectLine(/^\s*npm run mutation:report(\s|$)/u);
     const mutationM7 = expectLine(/^\s*npm run mutation:report:m7(\s|$)/u);
+    const mutationM8 = expectLine(/^\s*npm run mutation:report:m8(\s|$)/u);
 
     expect(install).toBeLessThan(verify);
     expect(verify).toBeLessThan(golden);
     expect(golden).toBeLessThan(mutation);
     expect(mutation).toBeLessThan(mutationM7);
+    expect(mutationM7).toBeLessThan(mutationM8);
+  });
+
+  it('[M8-T-29] runs the M8 mutation report step with the same log/status/artifact shape as M7 and keeps it out of npm run check', () => {
+    const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(packageJson.scripts['mutation:report:m8']).toBe(
+      'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
+    );
+    expect(packageJson.scripts.check).not.toContain('mutation:report');
+    expect(packageJson.scripts.check).not.toContain('golden:run');
+    const linesM7 = workflow.split(/\r?\n/u).filter((line) => /mutation-report-m7/u.test(line));
+    const linesM8 = workflow.split(/\r?\n/u).filter((line) => /mutation-report-m8/u.test(line));
+    expect(linesM8.map((line) => line.replace(/m8/gu, 'm7'))).toEqual(linesM7);
   });
 
   it('[M7-P2] each task step captures its exit code and log so a missing script or failing task is red but recorded', () => {
-    expect(lines.filter((line) => /^\s*continue-on-error:\s*true\s*$/u.test(line))).toHaveLength(3);
+    expect(lines.filter((line) => /^\s*continue-on-error:\s*true\s*$/u.test(line))).toHaveLength(4);
     expect(workflow).toContain('artifacts/nightly/logs/golden-run.log');
     expect(workflow).toContain('artifacts/nightly/status/golden-run.status');
     expect(workflow).toContain('artifacts/nightly/logs/mutation-report.log');
     expect(workflow).toContain('artifacts/nightly/status/mutation-report.status');
     expect(workflow).toContain('artifacts/nightly/logs/mutation-report-m7.log');
     expect(workflow).toContain('artifacts/nightly/status/mutation-report-m7.status');
+    expect(workflow).toContain('artifacts/nightly/logs/mutation-report-m8.log');
+    expect(workflow).toContain('artifacts/nightly/status/mutation-report-m8.status');
     expect(workflow).toContain('exit "$code"');
   });
 
