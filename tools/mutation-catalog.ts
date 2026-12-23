@@ -308,3 +308,93 @@ export const M7_MUTANTS: readonly Mutant[] = [
     note: 'creature hunt goal selection includes realm-bound characters in the same province',
   },
 ];
+
+/**
+ * M8 mutation catalog (design §10 layer 3, test plan M8-T-27). Kept separate
+ * from the M5 `MUTANTS` (19), M6 `M6_MUTANTS` (8) and M7 `M7_MUTANTS` (8)
+ * catalogs so `mutation:report`, `:m6` and `:m7` keep their exact behaviour
+ * and `npm run mutation:report:m8` runs only these ten. Every anchor appears
+ * exactly once in its target file and lists the smallest killer test file.
+ */
+export const M8_MUTANTS: readonly Mutant[] = [
+  {
+    id: 'MUT-36',
+    file: 'src/simulation/history/selection.ts',
+    find: "  if (projection.monthIndex !== expectedStartMonth || projection.hasSelectionEventThisMonth) {\n    return { allowed: false, code: 'HISTORICAL_SELECTION_CLOSED' };\n  }",
+    replace: "  if (projection.hasSelectionEventThisMonth) {\n    return { allowed: false, code: 'HISTORICAL_SELECTION_CLOSED' };\n  }",
+    tests: ['tests/unit/history/selection.test.ts'],
+    note: 'the HISTORICAL_SELECTION_CLOSED month guard is deleted, so a living character can be selected outside the start month',
+  },
+  {
+    id: 'MUT-37',
+    file: 'src/simulation/history/selection.ts',
+    find: "  if (projection.characterStatus !== 'living') {\n    return { allowed: false, code: 'CHARACTER_UNAVAILABLE' };\n  }",
+    replace: "  if (false && projection.characterStatus !== 'living') {\n    return { allowed: false, code: 'CHARACTER_UNAVAILABLE' };\n  }",
+    tests: ['tests/unit/history/selection.test.ts'],
+    note: 'selection accepts deceased and missing characters as if they were living',
+  },
+  {
+    id: 'MUT-38',
+    file: 'src/simulation/core/m8WorldCreation.ts',
+    find: '  for (let month = 1; month <= historicalStartMonths; month += 1) {',
+    replace: '  for (let month = 1; month <= historicalStartMonths + 1; month += 1) {',
+    tests: ['tests/integration/m8HistoricalStart.test.ts'],
+    note: 'the prehistory loop runs one extra month (month <= N + 1), so a historical start lands at N + 1',
+  },
+  {
+    id: 'MUT-39',
+    file: 'src/simulation/core/m8WorldCreation.ts',
+    find: '  for (let month = 1; month <= historicalStartMonths; month += 1) {',
+    replace: '  for (let month = 1; month <= 0; month += 1) {',
+    tests: ['tests/integration/m8HistoricalStart.test.ts'],
+    note: 'the prehistory loop never executes, so historicalStartMonths > 0 skips prehistory and returns month 0',
+  },
+  {
+    id: 'MUT-40',
+    file: 'src/persistence/m8Store.ts',
+    find: '      const newWorldKey = worldKeyOf(worldId, newBranchId);',
+    replace: '      const newWorldKey = worldKeyOf(worldId, sourceBranchId);',
+    tests: ['tests/persistence/m8Branches.test.ts'],
+    note: 'createBranch reuses the source branch worldKey instead of isolating the new branch under its own key',
+  },
+  {
+    id: 'MUT-41',
+    file: 'src/persistence/m8Store.ts',
+    find: "        if (isRecord(raw) && raw.worldId === worldId && raw.parentBranchId === branchId) {\n          throw new M8StoreError(\n            'BRANCH_HAS_CHILDREN',",
+    replace: "        if (false && isRecord(raw) && raw.worldId === worldId && raw.parentBranchId === branchId) {\n          throw new M8StoreError(\n            'BRANCH_HAS_CHILDREN',",
+    tests: ['tests/persistence/m8BranchLifecycle.test.ts'],
+    note: 'deleteBranch ignores BRANCH_HAS_CHILDREN and deletes a branch that still has child branches',
+  },
+  {
+    id: 'MUT-42',
+    file: 'src/persistence/m8Store.ts',
+    find: "      if (raw.worldId !== worldId || raw.branchId !== branchId) {\n        throw new M8StoreError('SNAPSHOT_NOT_FOUND', `Snapshot ${input.snapshotId} belongs to another world or branch`);\n      }\n      if (raw.worldKey !== worldKey) {\n        throw new M8StoreError('SNAPSHOT_CORRUPT', `Snapshot ${input.snapshotId} worldKey does not match its identity`);\n      }\n      await requestResult(snapshots.delete(input.snapshotId));",
+    replace: "      if (raw.worldId !== worldId) {\n        throw new M8StoreError('SNAPSHOT_NOT_FOUND', `Snapshot ${input.snapshotId} belongs to another world or branch`);\n      }\n      if (raw.worldKey !== worldKey) {\n        throw new M8StoreError('SNAPSHOT_CORRUPT', `Snapshot ${input.snapshotId} worldKey does not match its identity`);\n      }\n      await requestResult(snapshots.delete(input.snapshotId));",
+    tests: ['tests/persistence/m8Snapshots.test.ts'],
+    note: 'deleteSnapshot checks only worldId, so a snapshot from another branch in the same world is deleted instead of rejected',
+  },
+  {
+    id: 'MUT-43',
+    file: 'src/persistence/m8Archive.ts',
+    find: "    const guard = createM8ByteGuard(maxDocumentBytes, 'IMPORT_TOO_LARGE', 'Decompressed M8 portable document');",
+    replace: "    const guard = createM8ByteGuard(Number.MAX_SAFE_INTEGER, 'IMPORT_TOO_LARGE', 'Decompressed M8 portable document');",
+    tests: ['tests/persistence/m8Archive.test.ts'],
+    note: 'the gzip decompression document cap is disabled, so a decompression bomb is not aborted at maxDocumentBytes',
+  },
+  {
+    id: 'MUT-44',
+    file: 'src/persistence/m8Archive.ts',
+    find: "  if (envelope.engineVersion !== M8_ENGINE_VERSION) {\n    throw incompatible(\n      `M8 portable archive requires engine ${M8_ENGINE_VERSION}; the envelope declares ${envelope.engineVersion}`,\n    );\n  }",
+    replace: "  if (false && envelope.engineVersion !== M8_ENGINE_VERSION) {\n    throw incompatible(\n      `M8 portable archive requires engine ${M8_ENGINE_VERSION}; the envelope declares ${envelope.engineVersion}`,\n    );\n  }",
+    tests: ['tests/persistence/m8Archive.test.ts'],
+    note: 'parseM8PortableArchive skips the envelope engineVersion check and accepts a document from another engine version',
+  },
+  {
+    id: 'MUT-45',
+    file: 'src/simulation/history/legends.ts',
+    find: '  const historyGap: LegendsHistoryGap | null = history.archiveFloorSequence > 1\n    || history.legacyEventsUnavailable > 0',
+    replace: '  const historyGap: LegendsHistoryGap | null = false\n    || false',
+    tests: ['tests/unit/history/legends.test.ts'],
+    note: 'buildLegendsIndex never reports a history gap (archiveFloorSequence and legacyEventsUnavailable are ignored)',
+  },
+];

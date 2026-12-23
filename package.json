@@ -38,6 +38,7 @@
     "mutation:report": "tsx tools/mutation-run.mts --out artifacts/m5.5-mutation --min-killed-rate 0.8",
     "mutation:report:m6": "tsx tools/mutation-run.mts --out artifacts/m6-mutation --min-killed-rate 0.8 --catalog m6",
     "mutation:report:m7": "tsx tools/mutation-run.mts --out artifacts/m7-mutation --min-killed-rate 0.8 --catalog m7",
+    "mutation:report:m8": "tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8",
     "check": "npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4"
   },
   "dependencies": {
