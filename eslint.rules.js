@@ -95,6 +95,7 @@ const ARCHIVE_PUBLIC_NAMES = [
   'migrateM3PortableWorldToM7', 'migrateM4PortableWorldToM7', 'migrateM5PortableWorldToM7',
   'migrateM6PortableWorldToM7', 'migrateM6WorldToM7', 'MigrateM7Options', 'M7MigrationResult',
   'createM8PortableArchive', 'encodeM8PortableArchive', 'decodeM8PortableArchive', 'parseM8PortableArchive',
+  'M8ArchiveError', 'm8PortableFileName',
   'M8PortableArchive', 'M8PortableArchiveContents', 'M8WorldUpgradedEvent', 'M8ArchiveValidationOptions',
   'M8DurableHeaderV7', 'M8PortableHistoryV7',
   'migrateM7WorldToM8', 'migrateM7PortableWorldToM8',
