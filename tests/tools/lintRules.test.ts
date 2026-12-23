@@ -1,4 +1,5 @@
 import { ESLint, type Linter } from 'eslint';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 interface RuleCase {
@@ -287,6 +288,16 @@ const CASES: readonly RuleCase[] = [
     violated: false,
   },
   {
+    filePath: 'src/workers/x.ts',
+    code: "import { M8ArchiveError } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { m8PortableFileName } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
     filePath: 'src/app/x.ts',
     code: "import { migrateM7WorldToM8, migrateM7PortableWorldToM8, type M8MigrationResult, type MigrateM8Options } from '../persistence/m8Migration';",
     violated: false,
@@ -333,6 +344,24 @@ const CASES: readonly RuleCase[] = [
 
 const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process.cwd() });
 
+const M8_ARCHIVE_PUBLIC_IMPORT_NAMES = ['M8ArchiveError', 'm8PortableFileName'] as const;
+const M8_ARCHIVE_PRIVATE_IMPORT_PROBES = ['validateM8ArchiveState', 'computeM8MigrationId'] as const;
+// Binding names that would make `import { <name> } from` a parse error instead of a lint decision.
+const JS_RESERVED_BINDING_NAMES = new Set([
+  'arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
+  'delete', 'do', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'finally', 'for', 'function',
+  'if', 'implements', 'import', 'in', 'instanceof', 'interface', 'let', 'new', 'null', 'package',
+  'private', 'protected', 'public', 'return', 'static', 'super', 'switch', 'this', 'throw', 'true',
+  'try', 'typeof', 'var', 'void', 'while', 'with', 'yield',
+]);
+// The generator mixes the two public names under test, two known-internal probes, and arbitrary
+// valid identifiers, so the property reaches both the allow and the restrict branch across runs.
+const m8ArchiveImportName = fc.oneof(
+  fc.constantFrom(...M8_ARCHIVE_PUBLIC_IMPORT_NAMES),
+  fc.constantFrom(...M8_ARCHIVE_PRIVATE_IMPORT_PROBES),
+  fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{3,15}$/).filter((name) => !JS_RESERVED_BINDING_NAMES.has(name)),
+);
+
 function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage[] {
   return messages.filter((message) => message.message.includes('[v2/'));
 }
@@ -353,6 +382,21 @@ describe('v2 layer-2 lint rules', () => {
       }
     });
   }
+
+  it('property: m8Archive imports allow only the documented public names (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(m8ArchiveImportName, async (name) => {
+        const hits = await lintV2('src/workers/x.ts', `import { ${name} } from '../persistence/m8Archive';`);
+        const restricted = hits.filter((hit) => hit.message.includes('[v2/archive-internals]'));
+        if ((M8_ARCHIVE_PUBLIC_IMPORT_NAMES as readonly string[]).includes(name)) {
+          expect(restricted, `expected '${name}' from m8Archive to be allowed`).toEqual([]);
+        } else {
+          expect(restricted.length, `expected '${name}' from m8Archive to be restricted`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261222, numRuns: 60 },
+    );
+  });
 
   it('reports zero [v2/ violations across the real repository (src, tools, tests)', async () => {
     const results = await eslint.lintFiles(['src', 'tools', 'tests']);
