@@ -1114,12 +1114,12 @@ export class M8EngineService {
         const index = this.legendsIndex();
         const limits = legendsLimits();
         const kindIndex = index.kinds[legendsKind];
-        if (kindIndex.entries.length === 0 && Number.isInteger(page) && page >= 0) {
+        if (kindIndex.entries.length === 0 && Number.isInteger(page) && page === 0) {
           return {
             kind: 'legends_list',
             value: {
               kind: legendsKind,
-              page,
+              page: 0,
               pageSize: limits.pageSize,
               totalEntries: 0,
               totalPages: 0,

@@ -1,9 +1,16 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import fc from 'fast-check';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 
-import { decodeM8PortableArchive, m8PortableFileName, parseM8PortableArchive } from '../../src/persistence/m8Archive';
+import {
+  createM8PortableArchive,
+  decodeM8PortableArchive,
+  encodeM8PortableArchive,
+  m8PortableFileName,
+  parseM8PortableArchive,
+} from '../../src/persistence/m8Archive';
 import { openM7SaveStore } from '../../src/persistence/m7Store';
 import { createM7PortableArchive, serializeM7PortableArchive } from '../../src/persistence/m7Archive';
 import { openM8SaveStore, type M8SaveStore } from '../../src/persistence/m8Store';
@@ -25,6 +32,11 @@ import {
   listRealms,
   listRuins,
 } from '../../src/simulation/core/m8Queries';
+import {
+  LEGENDS_PAGE_OUT_OF_RANGE,
+  LegendsError,
+  type LegendsKind,
+} from '../../src/simulation/history/types';
 import { M8EngineService, M8ServiceError } from '../../src/workers/m8EngineService';
 import {
   base64ToBytes,
@@ -35,6 +47,7 @@ import {
   type M8CreateCancelledResult,
   type M8CreateWorldResult,
   type M8EngineQuery,
+  type M8EngineQueryResult,
   type M8ExportResult,
   type M8NonAdvanceCommand,
   type M8WorkerOperation,
@@ -109,6 +122,45 @@ function otherLiving(state: M8WorldState, exclude: string): string {
   if (!found) throw new Error('no other living character');
   return String(found.characterId);
 }
+
+/**
+ * Imports a valid M8 world whose `supernatural.artifacts` is empty: a migrated-style
+ * world where the `artifact` legends kind has zero entries (totalPages === 0).
+ */
+async function emptyArtifactKindService(seed: string): Promise<M8EngineService> {
+  const source = serviceOn(new IDBFactory(), `${seed}-source`).service;
+  let exportedBase64: string;
+  try {
+    const created = await createdState(await source.handle({ type: 'create', seed }));
+    exportedBase64 = (await source.exportPortable(created.worldId, 'main')).base64;
+  } finally {
+    source.close();
+  }
+  const decoded = await decodeM8PortableArchive(base64ToBytes(exportedBase64));
+  const parsed = parseM8PortableArchive(decoded.text, { compression: decoded.compression });
+  if (parsed.kind !== 'm8') throw new Error('expected an M8 portable archive');
+  const archive = createM8PortableArchive({
+    state: {
+      ...parsed.archive.state,
+      supernatural: { ...parsed.archive.state.supernatural, artifacts: [] },
+    },
+    objectiveHistory: parsed.archive.objectiveHistory,
+    branch: parsed.archive.branch,
+    exportedAtEpochMs: 1_000,
+  });
+  const encoded = await encodeM8PortableArchive(archive);
+  const target = serviceOn(new IDBFactory(), `${seed}-empty-kind`).service;
+  try {
+    const imported = await createdState(await target.importPortable(bytesToBase64(encoded)));
+    expect(imported.supernatural.artifacts).toEqual([]);
+    return target;
+  } catch (error) {
+    target.close();
+    throw error;
+  }
+}
+
+const EMPTY_KIND: LegendsKind = 'artifact';
 
 describe('M8 engine worker service: create, queries, legends read-only and cache invalidation', () => {
   it('creates a fresh M8 world, serves M7/M8 queries read-only, and invalidates the legends cache on revision change', { timeout: 120_000 }, async () => {
@@ -745,5 +797,150 @@ describe('M8 engine worker service: snapshot and branch operations plus advance 
       duplicate: true,
     });
     service.close();
+  });
+});
+
+describe('M8 engine worker service: legends_list empty-kind page bounds', () => {
+  it('serves only page 0 for an empty kind and rejects every other integer page (fast-check property)', { timeout: 120_000 }, async () => {
+    const service = await emptyArtifactKindService('m8-service-empty-kind-prop');
+    try {
+      const overview = await service.query({ kind: 'legends_overview' }) as unknown as {
+        value: { kinds: { kind: string; count: number; truncated: boolean }[] };
+      };
+      expect(overview.value.kinds.find((entry) => entry.kind === EMPTY_KIND)).toEqual({
+        kind: EMPTY_KIND,
+        count: 0,
+        truncated: false,
+      });
+      await fc.assert(
+        fc.asyncProperty(fc.integer({ min: -3, max: 400 }), async (page) => {
+          if (page === 0) {
+            const message = await service.query({
+              kind: 'legends_list',
+              payload: { kind: EMPTY_KIND, page },
+            }) as unknown as { kind: string; value: Record<string, unknown> };
+            expect(message.kind).toBe('legends_list');
+            expect(message.value).toEqual({
+              kind: EMPTY_KIND,
+              page: 0,
+              pageSize: 50,
+              totalEntries: 0,
+              totalPages: 0,
+              truncated: false,
+              entries: [],
+            });
+            return;
+          }
+          await expectServiceError(
+            service.query({ kind: 'legends_list', payload: { kind: EMPTY_KIND, page } }),
+            LEGENDS_PAGE_OUT_OF_RANGE,
+          );
+        }),
+        {
+          seed: 20261222,
+          numRuns: 120,
+          examples: [[0], [1], [4], [99], [400], [-3]],
+        },
+      );
+    } finally {
+      service.close();
+    }
+  });
+
+  it('keeps non-integer pages off the empty-kind fast path and routes them to legendsList (fast-check property)', { timeout: 60_000 }, async () => {
+    const service = await emptyArtifactKindService('m8-service-empty-kind-fraction');
+    try {
+      const queryNow = (service as unknown as {
+        queryNow(query: unknown): M8EngineQueryResult;
+      }).queryNow.bind(service);
+      fc.assert(
+        fc.property(
+          fc.oneof(
+            fc.double({ noNaN: false, noDefaultInfinity: false }),
+            fc.constant(NaN),
+            fc.constant(Infinity),
+            fc.constant(-Infinity),
+            fc.constant(-0.5),
+            fc.constant(1.5),
+          ).filter((page) => !Number.isInteger(page)),
+          (page) => {
+            let thrown: unknown;
+            try {
+              queryNow({ kind: 'legends_list', payload: { kind: EMPTY_KIND, page } });
+            } catch (error) {
+              thrown = error;
+            }
+            expect(thrown).toBeInstanceOf(LegendsError);
+            expect((thrown as LegendsError).code).toBe(LEGENDS_PAGE_OUT_OF_RANGE);
+          },
+        ),
+        { seed: 20261222, numRuns: 80 },
+      );
+    } finally {
+      service.close();
+    }
+  });
+
+  it('rejects empty-kind pages above and below 0 while preserving page 0 and non-empty kind behavior', { timeout: 120_000 }, async () => {
+    const service = await emptyArtifactKindService('m8-service-empty-kind-regression');
+    try {
+      const pageZero = await service.query({
+        kind: 'legends_list',
+        payload: { kind: EMPTY_KIND, page: 0 },
+      });
+      expect(pageZero).toEqual({
+        kind: 'legends_list',
+        value: {
+          kind: EMPTY_KIND,
+          page: 0,
+          pageSize: 50,
+          totalEntries: 0,
+          totalPages: 0,
+          truncated: false,
+          entries: [],
+        },
+      });
+      for (const page of [1, 3, 4, 99, -1]) {
+        await expectServiceError(
+          service.query({ kind: 'legends_list', payload: { kind: EMPTY_KIND, page } }),
+          LEGENDS_PAGE_OUT_OF_RANGE,
+        );
+      }
+      const nonEmpty = await service.query({
+        kind: 'legends_list',
+        payload: { kind: 'person', page: 0 },
+      }) as unknown as {
+        value: {
+          kind: string;
+          page: number;
+          pageSize: number;
+          totalEntries: number;
+          totalPages: number;
+          truncated: boolean;
+          entries: { entryId: string }[];
+        };
+      };
+      expect(nonEmpty.value.kind).toBe('person');
+      expect(nonEmpty.value.page).toBe(0);
+      expect(nonEmpty.value.pageSize).toBe(50);
+      expect(nonEmpty.value.totalEntries).toBeGreaterThan(50);
+      expect(nonEmpty.value.totalPages).toBe(Math.ceil(nonEmpty.value.totalEntries / 50));
+      expect(nonEmpty.value.truncated).toBe(false);
+      expect(nonEmpty.value.entries.length).toBe(50);
+      await expectServiceError(
+        service.query({ kind: 'legends_list', payload: { kind: 'person', page: 99 } }),
+        LEGENDS_PAGE_OUT_OF_RANGE,
+      );
+      // The protocol schema (m8Protocol.ts:153 `page: z.number().int()`) rejects
+      // non-integer pages before the worker branch; queryNow covers the branch itself.
+      for (const page of [2.5, NaN, Infinity]) {
+        await expectServiceError(
+          service.query({ kind: 'legends_list', payload: { kind: EMPTY_KIND, page } }),
+          'INVALID_QUERY',
+        );
+      }
+    } finally {
+      service.close();
+    }
   });
 });
