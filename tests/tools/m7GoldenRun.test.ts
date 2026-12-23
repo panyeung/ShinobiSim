@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error The M7 golden CLI is a .mts module exporting the scenario registration constants.
-import { M7_CLI_GOLDEN_SCENARIOS, M7_GOLDEN_SCENARIO } from '../../tools/golden-run.mts';
+import { M7_CLI_GOLDEN_SCENARIOS, M7_GOLDEN_SCENARIO, M8_CLI_GOLDEN_SCENARIOS, M8_GOLDEN_SCENARIO } from '../../tools/golden-run.mts';
 
 const FIXTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 
@@ -37,6 +37,53 @@ describe('M7 golden scenario registration (M7-T-28, M7-T-29)', () => {
   it('registers m7-public-24m and one CLI scenario in tools/golden-run.mts', () => {
     expect(M7_GOLDEN_SCENARIO).toBe('m7-public-24m');
     expect(M7_CLI_GOLDEN_SCENARIOS).toEqual(['m7-staged-ruin-24m']);
+  });
+
+  it('registers the additive M8 golden scenarios without touching the M7 registration', () => {
+    expect(M8_GOLDEN_SCENARIO).toBe('m8-public-24m');
+    expect(M8_CLI_GOLDEN_SCENARIOS).toEqual(['m8-historical-240m']);
+    const public24m = loadM7Snapshot('m8-public-24m') as unknown as M7GoldenSnapshot & {
+      readonly prehistoryMonths: number;
+    };
+    expect(public24m.scenario).toBe('m8-public-24m');
+    expect(public24m.seed).toBe('m8-golden-public-1');
+    expect(public24m.engineVersion).toBe('0.10.0');
+    expect(public24m.schemaVersion).toBe(10);
+    expect(public24m.contentPack).toBe('shinobi-m8@1.0.0');
+    expect(public24m.prehistoryMonths).toBe(0);
+    expect(public24m.months).toBe(24);
+    expect(public24m.finalMonthIndex).toBe(24);
+    expect(public24m.finalRevision).toBe(25);
+    expect(public24m.finalHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(public24m.records).toHaveLength(24);
+    for (const [index, record] of public24m.records.entries()) {
+      expect(record.monthIndex).toBe(index + 1);
+      expect(record.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(record.commandStatuses.at(-1)).toBe('advance:applied');
+    }
+    expect(public24m.records[0]!.revision).toBe(2);
+    expect(public24m.records[0]!.commandStatuses).toEqual(['select_start_character:applied', 'advance:applied']);
+
+    const historical = loadM7Snapshot('m8-historical-240m') as unknown as M7GoldenSnapshot & {
+      readonly prehistoryMonths: number;
+    };
+    expect(historical.scenario).toBe('m8-historical-240m');
+    expect(historical.seed).toBe('m8-historical-golden-1');
+    expect(historical.engineVersion).toBe('0.10.0');
+    expect(historical.schemaVersion).toBe(10);
+    expect(historical.contentPack).toBe('shinobi-m8@1.0.0');
+    expect(historical.prehistoryMonths).toBe(240);
+    expect(historical.months).toBe(12);
+    expect(historical.finalMonthIndex).toBe(252);
+    expect(historical.finalRevision).toBe(253);
+    expect(historical.finalHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(historical.records).toHaveLength(12);
+    for (const [index, record] of historical.records.entries()) {
+      expect(record.monthIndex).toBe(241 + index);
+      expect(record.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(record.commandStatuses.at(-1)).toBe('advance:applied');
+    }
+    expect(historical.records[0]!.commandStatuses).toEqual(['select_start_character:applied', 'advance:applied']);
   });
 
   it('pins the m7-public-24m baseline to the C9 snapshot contract', () => {

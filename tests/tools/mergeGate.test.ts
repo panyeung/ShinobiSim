@@ -13,7 +13,7 @@ import type { CiRun, GateInput, GateVerdict, Manifest, ManifestCheck, PrCheck } 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
 const ALLOWED_STATES = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 const FAILING_STATES = ['PENDING', 'FAILURE', 'QUEUED', 'IN_PROGRESS', 'ERROR', 'UNKNOWN', '', 'success'] as const;
-const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7'] as const;
+const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7', 'm8'] as const;
 const PROTOTYPE_KEYS = ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'] as const;
 
 const arbHead = fc.stringMatching(/^[0-9a-f]{7,40}$/u);
@@ -571,7 +571,7 @@ describe('evaluateGate', () => {
   });
 
   it('[M7-P0] rejects missing, unknown or mismatched target milestones without throwing', () => {
-    const unknownTargets = ['m8', 'm5', 'M6', 'm6 ', 'M7', 'm5.6', 'toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'];
+    const unknownTargets = ['m9', 'm5', 'M6', 'm6 ', 'M7', 'm5.6', 'toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'];
     for (const unknown of unknownTargets) {
       const manifest = validManifest('m6');
       const result = evaluateGate(gateInput(manifest, { milestone: unknown }));
@@ -862,6 +862,25 @@ describe('requiredCheckIds', () => {
     expect(new Set(requiredCheckIds('m7')).size).toBe(11);
   });
 
+  it('[M8-P1] pins the approved m8 twelve-check set', () => {
+    expect([...requiredCheckIds('m8')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m8')).toHaveLength(12);
+    expect(new Set(requiredCheckIds('m8')).size).toBe(12);
+  });
+
   it('[M7-P0] exposes a frozen base and an explicit read-only milestone delta table without prototype fallback', () => {
     expect(Object.isFrozen(BASE_CHECK_IDS)).toBe(true);
     expect([...BASE_CHECK_IDS]).toEqual([
@@ -876,10 +895,17 @@ describe('requiredCheckIds', () => {
     expect(MILESTONE_EXTRA_CHECK_IDS.get('m5.5')).toEqual([]);
     expect(MILESTONE_EXTRA_CHECK_IDS.get('m6')).toEqual(['smoke:m5', 'smoke:m6', 'smoke:browser']);
     expect(MILESTONE_EXTRA_CHECK_IDS.get('m7')).toEqual(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:browser']);
+    expect(MILESTONE_EXTRA_CHECK_IDS.get('m8')).toEqual([
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:browser',
+    ]);
     expect(MILESTONE_EXTRA_CHECK_IDS.get('toString')).toBeUndefined();
     expect(MILESTONE_EXTRA_CHECK_IDS.get('constructor')).toBeUndefined();
     expect(MILESTONE_EXTRA_CHECK_IDS.get('__proto__')).toBeUndefined();
-    for (const unknown of ['m8', 'm5', 'M6', 'm6 ', 'M7', '', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    for (const unknown of ['m9', 'm5', 'M6', 'm6 ', 'M7', '', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
       expect(() => requiredCheckIds(unknown)).toThrow(/里程碑/u);
     }
   });

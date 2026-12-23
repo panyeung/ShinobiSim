@@ -62,6 +62,12 @@ describe('M6 browser smoke tooling', () => {
     'report:m7:scenarios',
     'smoke:m7',
   ] as const;
+  // M8 additions land on separate cards; each M8 key is whitelisted with its
+  // exact expected value and no other M8 script key may appear.
+  const M8_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
+    'mutation:report:m8': 'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
+    'smoke:m8': 'npm run build && tsx tools/m8-browser-smoke.mts',
+  };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
     build: 'npm run typecheck && vite build',
@@ -91,7 +97,7 @@ describe('M6 browser smoke tooling', () => {
     check: 'npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4',
   };
 
-  it('[M6-T-24] keeps every M6 baseline script unchanged and allows only whitelisted M7 additions', () => {
+  it('[M6-T-24] keeps every M6 baseline script unchanged and allows only whitelisted M7/M8 additions', () => {
     const scripts = readScripts();
     expect(scripts['smoke:m6']).toBe('npm run build && tsx tools/m6-browser-smoke.mts');
     // Every baseline key is present with its exact M6 value (removed or changed keys fail).
@@ -99,8 +105,15 @@ describe('M6 browser smoke tooling', () => {
     for (const [key, value] of Object.entries(M6_BASELINE_SCRIPTS)) {
       expect(scripts[key], `baseline script ${key} must stay unchanged`).toBe(value);
     }
-    // Any extra key must come from the explicit M7 whitelist (unknown keys fail).
-    const allowed = new Set<string>([...Object.keys(M6_BASELINE_SCRIPTS), ...M7_ALLOWED_SCRIPT_KEYS]);
+    for (const [key, value] of Object.entries(M8_ALLOWED_SCRIPT_KEYS)) {
+      expect(scripts[key], `M8 script ${key} must keep its exact value`).toBe(value);
+    }
+    // Any extra key must come from the explicit M7/M8 whitelist (unknown keys fail).
+    const allowed = new Set<string>([
+      ...Object.keys(M6_BASELINE_SCRIPTS),
+      ...M7_ALLOWED_SCRIPT_KEYS,
+      ...Object.keys(M8_ALLOWED_SCRIPT_KEYS),
+    ]);
     expect(Object.keys(scripts).filter((key) => !allowed.has(key))).toEqual([]);
   });
 
