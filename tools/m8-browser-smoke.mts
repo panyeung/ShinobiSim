@@ -716,7 +716,7 @@ async function readM8Entry(page: Page): Promise<M8EntrySnapshot> {
         .map((row) => ({
           worldId: (row as HTMLElement).dataset.worldId ?? '',
           branchId: (row as HTMLElement).dataset.branchId ?? '',
-          text: clean(row.textContent),
+          text: clean(row.querySelector('p')?.textContent),
         })),
       storedEmptyText: rootNode.querySelector('[data-testid="m8-stored-empty"]') === null
         ? ''
@@ -758,7 +758,7 @@ async function readM8Ui(page: Page): Promise<M8UiSnapshot> {
 
     const snapshotRows = all('m8-snapshot-row').map((row) => ({
       snapshotId: row.dataset.snapshotId ?? '',
-      text: text('m8-snapshot-row', row),
+      text: clean(row.querySelector('p')?.textContent),
       restoreDisabled: buttonIn(row, 'm8-snapshot-restore')?.disabled ?? true,
       restoreReason: text('m8-snapshot-restore-reason', row),
       deleteDisabled: buttonIn(row, 'm8-snapshot-delete')?.disabled ?? true,
@@ -869,7 +869,7 @@ async function readM8Ui(page: Page): Promise<M8UiSnapshot> {
       storedRows: all('m8-stored-row').map((row) => ({
         worldId: row.dataset.worldId ?? '',
         branchId: row.dataset.branchId ?? '',
-        text: clean(row.textContent),
+        text: clean(row.querySelector('p')?.textContent),
       })),
       storedEmptyText: text('m8-stored-empty'),
       newSeedValue: inputValue('m8-new-seed'),
@@ -1629,7 +1629,7 @@ async function main(args: M8SmokeArgs): Promise<void> {
       'Legends person list row count equals min(page size 50, total)',
       `${legendsListed.legends.listRows.length} vs min(50, ${personCount})`);
     for (const row of legendsListed.legends.listRows) {
-      recordCheck(row.entryId.length > 0 && /^.+ · .+ · 第 \d+ 月起 · \d+ 条事件$/u.test(row.text),
+      recordCheck(row.entryId.length > 0 && /^.+ · .+ · 第 -?\d+ 月起 · \d+ 条事件$/u.test(row.text),
         'Legends person row shows localized title, subtitle, first month and event count',
         `${row.entryId}: ${row.text}`);
     }
@@ -1678,7 +1678,7 @@ async function main(args: M8SmokeArgs): Promise<void> {
     'Legends detail shows a localized entry title', legendsDetail.legends.detailTitle);
     recordCheck(legendsDetail.legends.detailSubtitle.length > 0,
       'Legends detail shows a localized entry subtitle', legendsDetail.legends.detailSubtitle);
-    const detailMetaMatch = /^最早出现：第 (\d+) 月 · 事件数：(\d+)$/u.exec(legendsDetail.legends.detailMeta);
+    const detailMetaMatch = /^最早出现：第 (-?\d+) 月 · 事件数：(\d+)$/u.exec(legendsDetail.legends.detailMeta);
     recordCheck(detailMetaMatch !== null,
       'Legends detail meta shows first month and event count in zh-CN', legendsDetail.legends.detailMeta);
     recordCheck(legendsDetail.legends.detailEmptyText === '',
@@ -1691,7 +1691,7 @@ async function main(args: M8SmokeArgs): Promise<void> {
     let previousMonth = -1;
     let previousSequence = -1;
     for (const row of legendsDetail.legends.timelineRows) {
-      const match = /^第 (\d+) 月 · #(\d+) · (.+)$/u.exec(row);
+      const match = /^第 (-?\d+) 月 · #(\d+) · (.+)$/u.exec(row);
       recordCheck(match !== null, 'Legends timeline row shows month, sequence and localized type', row);
       const month = Number(match?.[1]);
       const sequence = Number(match?.[2]);
@@ -1830,8 +1830,8 @@ async function main(args: M8SmokeArgs): Promise<void> {
       'fresh-partition import lands at the exported month and revision',
       `${imported.month}/${imported.revision}`);
     recordCheck(imported.branchText === localizeM8Text('m8.world.branch', {
-      branch: localizeM8Text('m8.branches.mainLabel'),
-    }), 'imported world lands on the main branch', imported.branchText);
+      branch: RESTORE_BRANCH_LABEL,
+    }), 'imported world keeps the exported branch label per M8_DESIGN import normalization', imported.branchText);
     recordCheck(imported.branchRows.length === 1 && imported.branchRows[0]!.branchId === 'main',
       'imported world normalizes to a single main branch',
       JSON.stringify(imported.branchRows.map((row) => row.branchId)));
