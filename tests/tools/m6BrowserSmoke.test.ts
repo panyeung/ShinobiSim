@@ -67,6 +67,9 @@ describe('M6 browser smoke tooling', () => {
   const M8_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
     'mutation:report:m8': 'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
     'smoke:m8': 'npm run build && tsx tools/m8-browser-smoke.mts',
+    'report:m8:scenarios': 'tsx tools/m8-scenario-report.mts',
+    'baseline:m8': 'tsx tools/m8-performance-baseline.ts',
+    'm8:export-scale': 'tsx tools/m8-export-scale.mts',
   };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
