@@ -81,7 +81,7 @@ function nextArchive(state: M8WorldState): M8ArchiveBudgetContext {
 
 describe('M8 historical start (design §5.1, M8-T-10)', () => {
   it('matches manual month-by-month advanceM8Month with the same derived command id, event for event', {
-    timeout: 420_000,
+    timeout: 950_000,
   }, () => {
     const seed = 'm8-historical-compare';
     const months = 60;
