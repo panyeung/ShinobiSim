@@ -1,0 +1,206 @@
+{
+  "pageErrors": [],
+  "externalRequests": [],
+  "requests": [
+    "partition-3 http://127.0.0.1:4196/",
+    "partition-3 http://127.0.0.1:4196/assets/index-DU6JQThl.js",
+    "partition-3 http://127.0.0.1:4196/assets/index-CdRjRmeq.css",
+    "partition-3 http://127.0.0.1:4196/assets/engineWorker-BsyUmvGt.js",
+    "partition-3 http://127.0.0.1:4196/assets/m8EngineClient-BfbpOGA0.js",
+    "partition-3 http://127.0.0.1:4196/assets/m8EngineWorker-C7Pm78Jc.js",
+    "partition-3 http://127.0.0.1:4196/assets/m8View-BcNgNS8A.js",
+    "partition-3 http://127.0.0.1:4196/assets/m4Content-CEw9WOcs.js",
+    "partition-4 http://127.0.0.1:4196/",
+    "partition-4 http://127.0.0.1:4196/assets/index-DU6JQThl.js",
+    "partition-4 http://127.0.0.1:4196/assets/index-CdRjRmeq.css",
+    "partition-4 http://127.0.0.1:4196/assets/engineWorker-BsyUmvGt.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8EngineClient-BfbpOGA0.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8EngineWorker-C7Pm78Jc.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8View-BcNgNS8A.js",
+    "partition-4 http://127.0.0.1:4196/assets/m4Content-CEw9WOcs.js",
+    "partition-4 http://127.0.0.1:4196/",
+    "partition-4 http://127.0.0.1:4196/assets/index-DU6JQThl.js",
+    "partition-4 http://127.0.0.1:4196/assets/index-CdRjRmeq.css",
+    "partition-4 http://127.0.0.1:4196/assets/engineWorker-BsyUmvGt.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8EngineClient-BfbpOGA0.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8EngineWorker-C7Pm78Jc.js",
+    "partition-4 http://127.0.0.1:4196/assets/m8View-BcNgNS8A.js",
+    "partition-4 http://127.0.0.1:4196/assets/m4Content-CEw9WOcs.js"
+  ],
+  "screenshots": [
+    {
+      "file": "scale-868-11-imported-world-desktop.png",
+      "metrics": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    {
+      "file": "scale-868-11-imported-world-mobile-390x844.png",
+      "metrics": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    {
+      "file": "scale-868-11-legends-list-desktop.png",
+      "metrics": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    {
+      "file": "scale-868-11-legends-list-mobile-390x844.png",
+      "metrics": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    {
+      "file": "scale-868-11-ui-export-desktop.png",
+      "metrics": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    {
+      "file": "scale-868-11-ui-export-mobile-390x844.png",
+      "metrics": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    {
+      "file": "scale-868-11-reopened-roundtrip-desktop.png",
+      "metrics": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    {
+      "file": "scale-868-11-reopened-roundtrip-mobile-390x844.png",
+      "metrics": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "S11 868 import matches published month/revision/hash",
+      "ok": true,
+      "detail": "868/868 sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17"
+    },
+    {
+      "name": "S11 868 Legends overview 6 kinds, no history gap",
+      "ok": true,
+      "detail": "[\"人物：72 条\",\"家族：4 条\",\"地点：22 条\",\"技法：12 条\",\"器物：4 条\",\"事件：200 条\"]"
+    },
+    {
+      "name": "S11 868 Legends count person",
+      "ok": true,
+      "detail": "人物：72 条"
+    },
+    {
+      "name": "S11 868 Legends count family",
+      "ok": true,
+      "detail": "家族：4 条"
+    },
+    {
+      "name": "S11 868 Legends count place",
+      "ok": true,
+      "detail": "地点：22 条"
+    },
+    {
+      "name": "S11 868 Legends count technique",
+      "ok": true,
+      "detail": "技法：12 条"
+    },
+    {
+      "name": "S11 868 Legends count artifact",
+      "ok": true,
+      "detail": "器物：4 条"
+    },
+    {
+      "name": "S11 868 Legends count event",
+      "ok": true,
+      "detail": "事件：200 条"
+    },
+    {
+      "name": "S11 868 Legends event list usable and shows truncated hint",
+      "ok": true,
+      "detail": "第 1 / 4 页（共 200 条） 仅显示最早的 200 条"
+    },
+    {
+      "name": "S11 868 UI export <=16MiB, no EXPORT_TOO_LARGE, sha matches",
+      "ok": true,
+      "detail": "主线-m868-r868.shinobi.gz 3561684 sha256:542740244cdd7469a563205fc6ba6cf4b16e9a9ec6032c3cb9f9c90428d67a8b"
+    },
+    {
+      "name": "S11 868 export keeps identity",
+      "ok": true,
+      "detail": "868/868 sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17"
+    },
+    {
+      "name": "S11 partition-4 reimport preserves month/revision/hash",
+      "ok": true,
+      "detail": "868/868 sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17"
+    },
+    {
+      "name": "S11 reopened 868 world hash matches published",
+      "ok": true,
+      "detail": "868/868 sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17"
+    },
+    {
+      "name": "S11 reopened 868 Legends kind counts identical to partition-3",
+      "ok": true,
+      "detail": "第 1 / 4 页（共 200 条）"
+    },
+    {
+      "name": "S11 pageErrors=0 across 868 partitions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S11 no external network requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "partition3": {
+    "importMs": 134300,
+    "month": 868,
+    "revision": 868,
+    "stateHash": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+    "overviewRange": "最早月：0 · 最新月：868 · 头序列：92927",
+    "legendKinds": [
+      "人物：72 条",
+      "家族：4 条",
+      "地点：22 条",
+      "技法：12 条",
+      "器物：4 条",
+      "事件：200 条"
+    ],
+    "exportFileName": "主线-m868-r868.shinobi.gz",
+    "exportBytes": 3561684,
+    "exportSha256": "sha256:542740244cdd7469a563205fc6ba6cf4b16e9a9ec6032c3cb9f9c90428d67a8b",
+    "exportPath": "/Users/panyeung/Projects/ShinobiSim/.worktrees/m8-int/artifacts/m8-playtest-2026-12-23/scale-868/主线-m868-r868.shinobi.gz"
+  },
+  "partition4": {
+    "reimportMs": 135632,
+    "month": 868,
+    "revision": 868,
+    "stateHash": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+    "legendKinds": [
+      "人物：72 条",
+      "家族：4 条",
+      "地点：22 条",
+      "技法：12 条",
+      "器物：4 条",
+      "事件：200 条"
+    ],
+    "eventPageText": "第 1 / 4 页（共 200 条）"
+  },
+  "pageErrorCount": 0,
+  "externalRequestCount": 0
+}

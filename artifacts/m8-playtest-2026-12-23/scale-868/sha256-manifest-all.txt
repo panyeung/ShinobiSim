@@ -1,0 +1,11 @@
+09e0bacbfbb6be6bd394e23bea2df3bb9aae1b8a3b84fd42b9f425267ff81a13  scale-868-11-imported-world-desktop.png
+ef3b42704a4dbfc7d1bd99ef6bb0101be75b721758a86a694e8a2265e2370ae3  scale-868-11-imported-world-mobile-390x844.png
+925f5f9229ee38354ad8066342173b9fd73734b88c7f9e0b8b65c908fa2760a4  scale-868-11-legends-list-desktop.png
+98528f55bbba168bcaf83cc2dacab1610229f2d693d6e975ee9bc5ae490abfc6  scale-868-11-legends-list-mobile-390x844.png
+7aff2ca0e6dbd07ba13973b53b8478b81d31b8cb77858c53b684524a56b8d50e  scale-868-11-reopened-roundtrip-desktop.png
+52c87a12a8543cf2cdddc3d9c28b9a91b94be3eb3f13803ee0d8bba5a5f50f0f  scale-868-11-reopened-roundtrip-mobile-390x844.png
+7ac4ab7474cf21f8161bd88df8a282ae3578ddbef4acb4460958b3b5dbdc8b63  scale-868-11-ui-export-desktop.png
+894a41e245ae2faf72b7486b419f9335ff9e4d1c1164f73bab09199cba0607bf  scale-868-11-ui-export-mobile-390x844.png
+c0550a9da2bc806f6e5e65081095b71d6720c4dfce793fbc55372755d8bac492  scale-868-result.json
+31b6e7e8a6265230a59845b5b8673b972c0972a77f7dabece495b8142fc1ccaf  sha256-manifest.txt
+542740244cdd7469a563205fc6ba6cf4b16e9a9ec6032c3cb9f9c90428d67a8b  主线-m868-r868.shinobi.gz
