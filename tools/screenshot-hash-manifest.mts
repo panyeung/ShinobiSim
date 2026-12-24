@@ -12,7 +12,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+
+import { isEntrypoint } from './entrypoint';
 
 export function buildScreenshotManifest({
   root,
@@ -101,11 +102,6 @@ function parseArgs(args: readonly string[]): CliOptions {
   return { root, include, write };
 }
 
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
-}
-
 function main(): number {
   const options = parseArgs(process.argv.slice(2));
   let manifest: string;
@@ -125,6 +121,6 @@ function main(): number {
   return 0;
 }
 
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   process.exitCode = main();
 }

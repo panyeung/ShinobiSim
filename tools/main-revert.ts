@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+
+import { isEntrypoint } from './entrypoint';
 
 export const REVERT_PAT_ENV = 'REVERT_PAT';
 export const REVERT_BRANCH_PREFIX = 'revert/main-ci-';
@@ -276,12 +277,7 @@ function main(argv: readonly string[]): number {
   usage(command === undefined ? '缺少子命令' : `未知子命令: ${command}`);
 }
 
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
-}
-
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {

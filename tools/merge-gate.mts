@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { isEntrypoint } from './entrypoint';
 import {
   BOOTSTRAP_NOTICE,
   evaluateGateV2,
@@ -123,14 +124,29 @@ function runMainToolsGate(mainToolsDir: string, args: readonly string[]): number
   const result = spawnSync(process.execPath, [tsxCli, mainGate, ...args], {
     cwd: process.cwd(),
     env: { ...process.env, [MAIN_TOOLS_ENV]: '1' },
-    stdio: 'inherit',
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error) {
     console.log('GATE NOT GREEN:');
     console.log(`- 执行 origin/main tools 失败: ${result.error.message}`);
     return 1;
   }
-  return typeof result.status === 'number' ? result.status : 1;
+  const stdout = result.stdout ?? '';
+  const stderr = result.stderr ?? '';
+  if (stdout.length > 0) process.stdout.write(stdout);
+  if (stderr.length > 0) process.stderr.write(stderr);
+  const status = typeof result.status === 'number' ? result.status : 1;
+  if (status !== 0) return status;
+  const hasGreen = stdout.includes('GATE GREEN');
+  const hasNotGreen = stdout.includes('GATE NOT GREEN');
+  if (!hasGreen && !hasNotGreen) {
+    console.log('GATE NOT GREEN:');
+    console.log('- main-tools gate 无有效输出（可能未执行）');
+    return 1;
+  }
+  if (!hasGreen) return 1;
+  return 0;
 }
 
 function fetchPrHead(prNumber: number): { ok: true; head: string } | { ok: false; reason: string } {
@@ -544,11 +560,6 @@ function downloadManifest(
   }
 }
 
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
-}
-
 function main(): number {
   const args = process.argv.slice(2);
   const { milestone, prNumber } = parseArgs(args);
@@ -703,10 +714,13 @@ function main(): number {
   }
   console.log('GATE NOT GREEN:');
   for (const reason of reasons) console.log(`- ${reason}`);
+  if (reasons.some((reason) => reason.includes('目标 milestone 不受支持'))) {
+    console.log('- 请先把 requiredCheckIds 里程碑登记经预登记 PR 合入 origin/main（见 TESTING.md）');
+  }
   return 1;
 }
 
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {
