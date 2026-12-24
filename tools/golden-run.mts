@@ -23,6 +23,16 @@ import { createM7WorldStateSchema, hashM7WorldState } from '../src/simulation/co
 import { createM7World } from '../src/simulation/core/m7WorldCreation';
 import type { M7ArchiveEvent, M7WorldState } from '../src/simulation/core/m7Types';
 import type { M7BudgetClass, M7BudgetEmission, M7BudgetSource } from '../src/simulation/core/m7Budget';
+import { createM8ContentRegistry } from '../src/simulation/core/m8Content';
+import { executeM8Command, type M8ArchiveBudgetContext } from '../src/simulation/core/m8Engine';
+import { createM8World, m8PrehistoryAdvanceCommandId } from '../src/simulation/core/m8WorldCreation';
+import { hashM8WorldState } from '../src/simulation/core/m8State';
+import {
+  M8_CONTENT_PACK_VERSION,
+  type M8ArchiveEvent,
+  type M8BudgetClass,
+  type M8WorldState,
+} from '../src/simulation/core/m8Types';
 import { M6_EVENT_BUDGET_CLASSES } from '../src/simulation/core/m6Types';
 import { derivePoliticsAuthority } from '../src/simulation/politics/authority';
 import {
@@ -982,6 +992,318 @@ function runM7ScenarioCheck(input: {
   }
 }
 
+// ---------------------------------------------------------------------------
+// M8 golden scenarios (design §10, C9c registration). Additive only: the
+// M5/M6/M7 scenario paths above are untouched (design §13 R7).
+// ---------------------------------------------------------------------------
+
+export const M8_GOLDEN_SCENARIO = 'm8-public-24m' as const;
+export const M8_CLI_GOLDEN_SCENARIOS = ['m8-historical-240m'] as const;
+export type M8CliGoldenScenario = (typeof M8_CLI_GOLDEN_SCENARIOS)[number];
+const M8_GOLDEN_SEED = 'm8-golden-public-1';
+const M8_CLI_GOLDEN_SEEDS: Readonly<Record<M8CliGoldenScenario, string>> = Object.freeze({
+  'm8-historical-240m': 'm8-historical-golden-1',
+});
+const M8_PUBLIC_MONTHS = 24;
+const M8_CLI_GOLDEN_MONTHS: Readonly<Record<M8CliGoldenScenario, number>> = Object.freeze({
+  'm8-historical-240m': 12,
+});
+const M8_CLI_GOLDEN_PREHISTORY = Object.freeze({
+  'm8-historical-240m': 240 as const,
+});
+
+const M8_REGISTRY = createM8ContentRegistry();
+
+interface M8GoldenMonthRecord {
+  readonly monthIndex: number;
+  readonly revision: number;
+  readonly hash: string;
+  readonly eventCount: number;
+  readonly eventsThisMonth: number;
+  readonly commandStatuses: readonly string[];
+}
+
+export interface M8GoldenSnapshot {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly engineVersion: string;
+  readonly schemaVersion: number;
+  readonly contentPack: string;
+  /** Real-engine prehistory months run before the starting month (`0` for `new` worlds). */
+  readonly prehistoryMonths: number;
+  /** Bot months advanced from the starting month; final month = prehistoryMonths + months. */
+  readonly months: number;
+  readonly finalMonthIndex: number;
+  readonly finalRevision: number;
+  readonly finalEventCount: number;
+  readonly finalHash: string;
+  readonly records: readonly M8GoldenMonthRecord[];
+}
+
+function m8ContractFactsFor(state: M8WorldState): M8ArchiveBudgetContext['contractFactsById'] {
+  return Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
+    headRevision: state.revision,
+    terminalSettlement: null,
+    deliveryReceipt: null,
+  }])) as M8ArchiveBudgetContext['contractFactsById'];
+}
+
+function m8CurrentArchive(state: M8WorldState): M8ArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex;
+  // Monthly events carry the `m8-month` id for normal advances and the
+  // `m8-prehistory` id for historical-start prehistory; both are the single
+  // `advance` source of their month (checkM8EventBudget requires exactly one
+  // advance execution on every month > 0).
+  const monthlyIds = new Set([
+    deriveStableId('cmd', `m8-month|${state.worldId}|${monthIndex}`),
+    m8PrehistoryAdvanceCommandId(state.worldId, monthIndex),
+  ]);
+  const current = state.events.filter((event) => event.monthIndex === monthIndex);
+  const fieldsOf = (event: M8ArchiveEvent): { budgetClass: string; commandExecutionId: string | null } | null => {
+    const candidate = event as { readonly budgetClass?: unknown; readonly commandExecutionId?: unknown };
+    if (typeof candidate.budgetClass !== 'string') return null;
+    return {
+      budgetClass: candidate.budgetClass,
+      commandExecutionId: typeof candidate.commandExecutionId === 'string' ? candidate.commandExecutionId : null,
+    };
+  };
+  const groups = new Map<string, M8ArchiveEvent[]>();
+  for (const event of current) {
+    const entry = fieldsOf(event);
+    if (!entry || entry.commandExecutionId === null) continue;
+    const group = groups.get(entry.commandExecutionId) ?? [];
+    group.push(event);
+    groups.set(entry.commandExecutionId, group);
+  }
+  const emissions: M8ArchiveBudgetContext['budget']['emissions'] = current.flatMap((event) => {
+    const entry = fieldsOf(event);
+    if (!entry) return [];
+    const { budgetClass, commandExecutionId } = entry;
+    const payload = (event as { readonly payload?: Record<string, unknown> }).payload;
+    let source: string;
+    if (commandExecutionId === null) {
+      source = budgetClass === 'migration' ? 'migration' : 'initialization';
+    } else if (monthlyIds.has(commandExecutionId)) {
+      source = 'advance';
+    } else if (budgetClass === 'player_action') {
+      source = 'player_action_command';
+    } else if (budgetClass === 'sandbox') {
+      source = 'sandbox_command';
+    } else if (budgetClass === 'captivity') {
+      source = 'captivity_command';
+    } else if (groups.get(commandExecutionId)?.some((candidate) => candidate.type === 'combat_encounter_started')) {
+      source = 'combat_command';
+    } else {
+      source = 'ordinary_command';
+    }
+    return [{
+      budgetClass: budgetClass as M8BudgetClass,
+      source,
+      commandExecutionId,
+      contractId: budgetClass === 'contract_monthly' && typeof payload?.contractId === 'string'
+        ? payload.contractId
+        : null,
+      settlementId: budgetClass === 'economy_monthly' && event.type === 'settlement_month_settled'
+        ? (typeof payload?.settlementId === 'string' ? payload.settlementId : null)
+        : null,
+    }];
+  });
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById: m8ContractFactsFor(state),
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'current',
+      unclassifiedLegacyEvents: 0,
+      emissions,
+      activeContractIdsAtMonthEntry: state.contracts.map((contract) => contract.contractId).sort(compareStableIds),
+      ledgerEntryCount: state.economy.ledger.filter((entry) => entry.monthIndex === monthIndex).length,
+      retainedLedgerSuffixCount: state.economy.ledger.length,
+    },
+  };
+}
+
+/**
+ * Deterministic M8 golden bot: at the starting month it issues exactly one
+ * `select_start_character` (lowest-id living character other than the current
+ * holder), then `months` one-month `advance` commands. The selection status is
+ * recorded on the first month record before `advance:applied`.
+ */
+function runM8GoldenBot(
+  scenario: string,
+  seed: string,
+  prehistoryMonths: number,
+  months: number,
+  initial: M8WorldState,
+): M8GoldenSnapshot {
+  let state = initial;
+  let counter = 0;
+  const records: M8GoldenMonthRecord[] = [];
+  const selectionStatuses: string[] = [];
+  {
+    const current = state.politics.controlledCharacterId;
+    const target = state.characters
+      .filter((character) => character.status === 'living'
+        && String(character.characterId) !== String(current ?? ''))
+      .map((character) => String(character.characterId))
+      .sort(compareStableIds)[0];
+    if (target === undefined) throw new Error(`golden m8 ${scenario}: no living start character is available to select`);
+    counter += 1;
+    const outcome = executeM8Command(state, {
+      kind: 'select_start_character',
+      commandId: `${seed}:${counter}`,
+      actorId: 'player',
+      characterId: target,
+    }, m8CurrentArchive(state));
+    if (outcome.result.status !== 'applied') {
+      const detail = outcome.result.status === 'rejected'
+        ? `${outcome.result.code} ${outcome.result.message}`
+        : outcome.result.status;
+      throw new Error(`golden m8 ${scenario}: select_start_character did not apply: ${detail}`);
+    }
+    state = outcome.state;
+    selectionStatuses.push(`select_start_character:${outcome.result.status}`);
+  }
+  for (let month = 0; month < months; month += 1) {
+    const actor = state.politics.controlledCharacterId;
+    if (actor === null) throw new Error(`golden m8 ${scenario}: no controlled character before month ${month + 1}`);
+    counter += 1;
+    const outcome = executeM8Command(state, {
+      commandId: `${seed}:${counter}`,
+      actorId: actor,
+      expectedRevision: state.revision,
+      kind: 'advance',
+      payload: { months: 1, interruptionPolicy: 'none' },
+    }, m8CurrentArchive(state));
+    if (outcome.result.status !== 'applied') {
+      const detail = outcome.result.status === 'rejected'
+        ? `${outcome.result.code} ${outcome.result.message}`
+        : outcome.result.status;
+      throw new Error(`golden m8 ${scenario}: month ${month + 1} advance did not apply: ${detail}`);
+    }
+    state = outcome.state;
+    const statuses = month === 0
+      ? [...selectionStatuses, 'advance:applied']
+      : ['advance:applied'];
+    records.push({
+      monthIndex: state.clock.monthIndex,
+      revision: state.revision,
+      hash: hashM8WorldState(state),
+      eventCount: state.events.length,
+      eventsThisMonth: state.events.filter((event) => event.monthIndex === state.clock.monthIndex).length,
+      commandStatuses: statuses,
+    });
+  }
+  return {
+    scenario,
+    seed,
+    engineVersion: state.engineVersion,
+    schemaVersion: state.schemaVersion,
+    contentPack: M8_CONTENT_PACK_VERSION,
+    prehistoryMonths,
+    months,
+    finalMonthIndex: state.clock.monthIndex,
+    finalRevision: state.revision,
+    finalEventCount: state.events.length,
+    finalHash: hashM8WorldState(state),
+    records,
+  };
+}
+
+/** M8 public-command 24-month golden baseline (seed `m8-golden-public-1`). */
+export function runM8GoldenScenario(): M8GoldenSnapshot {
+  const state = createM8World({ seed: M8_GOLDEN_SEED, registry: M8_REGISTRY });
+  return runM8GoldenBot(M8_GOLDEN_SCENARIO, M8_GOLDEN_SEED, 0, M8_PUBLIC_MONTHS, state);
+}
+
+/**
+ * CLI-only historical scenario (design §10): a real 240-month prehistory from
+ * `createM8World` plus a starting-month selection and 12 one-month advances.
+ */
+function runM8CliGoldenScenario(scenario: M8CliGoldenScenario): M8GoldenSnapshot {
+  switch (scenario) {
+    case 'm8-historical-240m': {
+      const seed = M8_CLI_GOLDEN_SEEDS[scenario];
+      const prehistoryMonths = M8_CLI_GOLDEN_PREHISTORY[scenario];
+      const state = createM8World({
+        seed,
+        registry: M8_REGISTRY,
+        historicalStartMonths: prehistoryMonths,
+      });
+      return runM8GoldenBot(scenario, seed, prehistoryMonths, M8_CLI_GOLDEN_MONTHS[scenario], state);
+    }
+  }
+}
+
+function diffM8Snapshots(expected: M8GoldenSnapshot, actual: M8GoldenSnapshot): string | null {
+  const metadata: readonly (keyof M8GoldenSnapshot)[] = [
+    'scenario', 'seed', 'engineVersion', 'schemaVersion', 'contentPack', 'prehistoryMonths',
+    'months', 'finalMonthIndex', 'finalRevision', 'finalEventCount', 'finalHash',
+  ];
+  for (const key of metadata) {
+    if (JSON.stringify(expected[key]) !== JSON.stringify(actual[key])) {
+      return `${String(key)}: ${JSON.stringify(expected[key])} !== ${JSON.stringify(actual[key])}`;
+    }
+  }
+  const count = Math.max(expected.records.length, actual.records.length);
+  for (let index = 0; index < count; index += 1) {
+    if (JSON.stringify(expected.records[index]) !== JSON.stringify(actual.records[index])) {
+      return `records[${index}]: ${JSON.stringify(expected.records[index])} !== ${JSON.stringify(actual.records[index])}`;
+    }
+  }
+  return null;
+}
+
+function runM8ScenarioCheck(input: {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly target: string;
+  readonly mode: 'check' | 'update';
+  readonly run: () => M8GoldenSnapshot;
+  readonly rows: ResultRow[];
+  readonly failures: string[];
+}): void {
+  const started = performance.now();
+  let snapshot: M8GoldenSnapshot;
+  try {
+    snapshot = input.run();
+  } catch (error) {
+    input.rows.push({
+      scenario: input.scenario,
+      seed: input.seed,
+      hash: '-',
+      elapsed: formatElapsed(performance.now() - started),
+      result: 'FAIL',
+    });
+    input.failures.push(`[${input.scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const elapsed = formatElapsed(performance.now() - started);
+  if (input.mode === 'update') {
+    mkdirSync(path.dirname(path.resolve(input.target)), { recursive: true });
+    writeFileSync(input.target, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+    console.log(`已写入快照: ${input.target}`);
+    return;
+  }
+  let expected: M8GoldenSnapshot | null = null;
+  try {
+    expected = JSON.parse(readFileSync(input.target, 'utf8')) as M8GoldenSnapshot;
+  } catch (error) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`[${input.scenario}] 无法读取快照 ${input.target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+  }
+  if (expected === null) return;
+  const diff = diffM8Snapshots(expected, snapshot);
+  if (diff === null) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+  } else {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`golden run 不匹配 (${input.scenario})：第一处差异 ${diff}\n${GOLDEN_UPDATE_HINT}`);
+  }
+}
+
 function main(): number {
   const args = process.argv.slice(2);
   const scenarioIndex = args.indexOf('--scenario');
@@ -994,6 +1316,10 @@ function main(): number {
     || (M7_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
   const includeM7 = scenarioValue === 'all' || isM7Single;
   const m7Only = isM7Single;
+  const isM8Single = scenarioValue === M8_GOLDEN_SCENARIO
+    || (M8_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
+  const includeM8 = scenarioValue === 'all' || isM8Single;
+  const m8Only = isM8Single;
   const mode = args.includes('--update') ? 'update' : 'check';
   const outIndex = args.indexOf('--out');
   const out = outIndex >= 0 ? args[outIndex + 1] ?? null : null;
@@ -1001,7 +1327,7 @@ function main(): number {
   const rows: ResultRow[] = [];
   const failures: string[] = [];
 
-  if (!m6Only && !m7Only) {
+  if (!m6Only && !m7Only && !m8Only) {
     let options;
     try {
       options = parseGoldenCliArgs(args);
@@ -1082,6 +1408,24 @@ function main(): number {
         target: (m7Only ? out : null) ?? fixturePath(scenario),
         mode,
         run: isPublic ? runM7Public24m : () => runM7CliGoldenScenario(scenario as M7CliGoldenScenario),
+        rows,
+        failures,
+      });
+    }
+  }
+
+  if (includeM8) {
+    const m8Scenarios: readonly string[] = scenarioValue === 'all'
+      ? [M8_GOLDEN_SCENARIO, ...M8_CLI_GOLDEN_SCENARIOS]
+      : [scenarioValue];
+    for (const scenario of m8Scenarios) {
+      const isPublic = scenario === M8_GOLDEN_SCENARIO;
+      runM8ScenarioCheck({
+        scenario,
+        seed: isPublic ? M8_GOLDEN_SEED : M8_CLI_GOLDEN_SEEDS[scenario as M8CliGoldenScenario],
+        target: (m8Only ? out : null) ?? fixturePath(scenario),
+        mode,
+        run: isPublic ? runM8GoldenScenario : () => runM8CliGoldenScenario(scenario as M8CliGoldenScenario),
         rows,
         failures,
       });

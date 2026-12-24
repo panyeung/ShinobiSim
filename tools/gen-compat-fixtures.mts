@@ -44,33 +44,41 @@ import {
   migrateM4WorldToM5,
 } from '../src/persistence/m5Migration';
 import { normalizeM2Source } from '../src/persistence/m3Source';
-import {
-  createM7PortableArchive,
-  parseM7PortableArchive,
-  serializeM7PortableArchive,
-} from '../src/persistence/m7Archive';
+import { parseM7PortableArchive } from '../src/persistence/m7Archive';
 import { migrateM6WorldToM7 } from '../src/persistence/m7Migration';
+import {
+  createM8PortableArchive,
+  createM8PortableHistoryV7,
+  encodeM8PortableArchive,
+  parseM8PortableArchive,
+  type M8PortableArchiveBranch,
+} from '../src/persistence/m8Archive';
+import { migrateM7PortableWorldToM8, migrateM7WorldToM8 } from '../src/persistence/m8Migration';
 import { advanceM3Month, executeCommand, type M3ArchiveBudgetContext } from '../src/simulation/core/engine';
 import { advanceM4Month, type M4ArchiveBudgetContext } from '../src/simulation/core/m4Engine';
 import { advanceM5Month } from '../src/simulation/core/m5Engine';
 import { advanceM6Month } from '../src/simulation/core/m6Engine';
-import { advanceM7Month, executeM7Command, type M7ArchiveBudgetContext } from '../src/simulation/core/m7Engine';
-import { hashCanonical } from '../src/simulation/core/hash';
+import { advanceM8Month, executeM8Command, type M8ArchiveBudgetContext } from '../src/simulation/core/m8Engine';
+import { HASH_VERSION, hashCanonical } from '../src/simulation/core/hash';
 import { compareStableIds, deriveStableId } from '../src/simulation/core/ids';
 import { createM5ContentRegistry } from '../src/simulation/core/m5Content';
 import { createM6ContentRegistry } from '../src/simulation/core/m6Content';
 import { createM7ContentRegistry, m7Content } from '../src/simulation/core/m7Content';
+import { createM8ContentRegistry } from '../src/simulation/core/m8Content';
 import { hashM5WorldState, M5_OFFICE_PROVINCE_BY_ID } from '../src/simulation/core/m5State';
 import { hashM6WorldState } from '../src/simulation/core/m6State';
 import { hashM7WorldState } from '../src/simulation/core/m7State';
+import { hashM8WorldState } from '../src/simulation/core/m8State';
 import { createM6World } from '../src/simulation/core/m6WorldCreation';
-import { createM7World } from '../src/simulation/core/m7WorldCreation';
-import { M6_EVENT_BUDGET_CLASSES } from '../src/simulation/core/m6Types';
+import { createM8World, m8PrehistoryAdvanceCommandId } from '../src/simulation/core/m8WorldCreation';
 import type { M5ArchiveEvent } from '../src/simulation/core/m5Types';
 import type { M6ArchiveEvent } from '../src/simulation/core/m6Types';
-import type { M7ArchiveEvent, M7WorldState } from '../src/simulation/core/m7Types';
-import type { M7BudgetClass, M7BudgetEmission, M7BudgetSource } from '../src/simulation/core/m7Budget';
-import { derivePoliticsAuthority } from '../src/simulation/politics/authority';
+import {
+  M8_PORTABLE_HISTORY_FORMAT_VERSION,
+  type M8ArchiveEvent,
+  type M8BudgetClass,
+  type M8WorldState,
+} from '../src/simulation/core/m8Types';
 import { createM4Registry, m4Content } from '../src/simulation/core/m4Content';
 import { createM1Registry, createM3MapRegistry } from '../src/simulation/core/registry';
 import { createM3World, createWorld } from '../src/simulation/core/state';
@@ -88,6 +96,8 @@ const M6_SEED = 'compat-m6-1';
 const M6_MONTHS = 36;
 const M7_SEED = 'compat-m7-6';
 const M7_MONTHS = 36;
+const M8_SEED = 'compat-m8-1';
+const M8_MONTHS = 36;
 const FIXTURES_DIR = path.join(process.cwd(), 'tests', 'fixtures');
 
 const M5_REGISTRY = createM5ContentRegistry();
@@ -96,8 +106,13 @@ const M6_REGISTRY = createM6ContentRegistry();
 const M6_OPTIONS = { officeProvinceById: M5_OFFICE_PROVINCE_BY_ID };
 const M7_REGISTRY = createM7ContentRegistry();
 const M7_OPTIONS = { content: m7Content(M7_REGISTRY) };
-const M7_SETTLEMENT_IDS = ['shinobi-m3:settlement-s1', 'shinobi-m3:settlement-s2', 'shinobi-m3:settlement-s3',
-  'shinobi-m3:settlement-s4', 'shinobi-m3:settlement-s5', 'shinobi-m3:settlement-s6'] as const;
+const M8_REGISTRY = createM8ContentRegistry();
+const M8_DEFAULT_BRANCH: M8PortableArchiveBranch = {
+  branchId: 'main',
+  label: '主线',
+  parentBranchId: null,
+  forkRevision: null,
+};
 
 function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -279,19 +294,25 @@ function buildM6FixtureText(): {
   };
 }
 
-function m7ContractFactsFor(state: M7WorldState): Record<string, unknown> {
+function m8ContractFactsFor(state: M8WorldState): M8ArchiveBudgetContext['contractFactsById'] {
   return Object.fromEntries(state.contracts.map((contract) => [contract.contractId, {
     headRevision: state.revision,
     terminalSettlement: null,
     deliveryReceipt: null,
-  }]));
+  }])) as M8ArchiveBudgetContext['contractFactsById'];
 }
 
-function m7CurrentArchive(state: M7WorldState): M7ArchiveBudgetContext {
+function m8CurrentArchive(state: M8WorldState): M8ArchiveBudgetContext {
   const monthIndex = state.clock.monthIndex;
-  const monthlyId = deriveStableId('cmd', `m7-month|${state.worldId}|${monthIndex}`);
+  // Monthly events carry the `m8-month` id for normal advances and the
+  // `m8-prehistory` id for historical-start prehistory; both are the single
+  // `advance` source of their month.
+  const monthlyIds = new Set([
+    deriveStableId('cmd', `m8-month|${state.worldId}|${monthIndex}`),
+    m8PrehistoryAdvanceCommandId(state.worldId, monthIndex),
+  ]);
   const current = state.events.filter((event) => event.monthIndex === monthIndex);
-  const fieldsOf = (event: M7ArchiveEvent): { budgetClass: string; commandExecutionId: string | null } | null => {
+  const fieldsOf = (event: M8ArchiveEvent): { budgetClass: string; commandExecutionId: string | null } | null => {
     const candidate = event as { readonly budgetClass?: unknown; readonly commandExecutionId?: unknown };
     if (typeof candidate.budgetClass !== 'string') return null;
     return {
@@ -299,7 +320,7 @@ function m7CurrentArchive(state: M7WorldState): M7ArchiveBudgetContext {
       commandExecutionId: typeof candidate.commandExecutionId === 'string' ? candidate.commandExecutionId : null,
     };
   };
-  const groups = new Map<string, M7ArchiveEvent[]>();
+  const groups = new Map<string, M8ArchiveEvent[]>();
   for (const event of current) {
     const entry = fieldsOf(event);
     if (!entry || entry.commandExecutionId === null) continue;
@@ -307,45 +328,43 @@ function m7CurrentArchive(state: M7WorldState): M7ArchiveBudgetContext {
     group.push(event);
     groups.set(entry.commandExecutionId, group);
   }
-  const emissions: M7BudgetEmission[] = [];
-  for (const event of current) {
+  const emissions: M8ArchiveBudgetContext['budget']['emissions'] = current.flatMap((event) => {
     const entry = fieldsOf(event);
-    if (!entry || !(M6_EVENT_BUDGET_CLASSES as readonly string[]).includes(entry.budgetClass)) continue;
+    if (!entry) return [];
+    const { budgetClass, commandExecutionId } = entry;
     const payload = (event as { readonly payload?: Record<string, unknown> }).payload;
-    let source: M7BudgetSource;
-    if (entry.commandExecutionId === null) {
-      source = entry.budgetClass === 'migration' ? 'migration' : 'initialization';
-    } else if (entry.commandExecutionId === monthlyId) {
+    let source: string;
+    if (commandExecutionId === null) {
+      source = budgetClass === 'migration' ? 'migration' : 'initialization';
+    } else if (monthlyIds.has(commandExecutionId)) {
       source = 'advance';
-    } else if (entry.budgetClass === 'player_action') {
+    } else if (budgetClass === 'player_action') {
       source = 'player_action_command';
-    } else if (entry.budgetClass === 'sandbox') {
+    } else if (budgetClass === 'sandbox') {
       source = 'sandbox_command';
-    } else if (entry.budgetClass === 'captivity') {
+    } else if (budgetClass === 'captivity') {
       source = 'captivity_command';
-    } else if (groups.get(entry.commandExecutionId)?.some((candidate) => candidate.type === 'combat_encounter_started')) {
+    } else if (groups.get(commandExecutionId)?.some((candidate) => candidate.type === 'combat_encounter_started')) {
       source = 'combat_command';
     } else {
       source = 'ordinary_command';
     }
-    const contractParticipant = ((event as { readonly participants?: readonly { readonly kind?: string; readonly id?: string }[] }).participants ?? [])
-      .find((participant) => participant.kind === 'contract' && typeof participant.id === 'string');
-    emissions.push({
-      budgetClass: entry.budgetClass as M7BudgetClass,
+    return [{
+      budgetClass: budgetClass as M8BudgetClass,
       source,
-      commandExecutionId: entry.commandExecutionId,
-      contractId: entry.budgetClass === 'contract_monthly'
-        ? (contractParticipant?.id ?? (typeof payload?.contractId === 'string' ? payload.contractId : null))
+      commandExecutionId,
+      contractId: budgetClass === 'contract_monthly' && typeof payload?.contractId === 'string'
+        ? payload.contractId
         : null,
-      settlementId: entry.budgetClass === 'economy_monthly' && event.type === 'settlement_month_settled'
+      settlementId: budgetClass === 'economy_monthly' && event.type === 'settlement_month_settled'
         ? (typeof payload?.settlementId === 'string' ? payload.settlementId : null)
         : null,
-    });
-  }
+    }];
+  });
   return {
     worldId: state.worldId,
     headRevision: state.revision,
-    contractFactsById: m7ContractFactsFor(state) as M7ArchiveBudgetContext['contractFactsById'],
+    contractFactsById: m8ContractFactsFor(state),
     budget: {
       monthIndex,
       targetMonthStatus: 'current',
@@ -358,12 +377,12 @@ function m7CurrentArchive(state: M7WorldState): M7ArchiveBudgetContext {
   };
 }
 
-function m7NextArchive(state: M7WorldState): M7ArchiveBudgetContext {
+function m8NextArchive(state: M8WorldState): M8ArchiveBudgetContext {
   const monthIndex = state.clock.monthIndex + 1;
   return {
     worldId: state.worldId,
     headRevision: state.revision,
-    contractFactsById: m7ContractFactsFor(state) as M7ArchiveBudgetContext['contractFactsById'],
+    contractFactsById: m8ContractFactsFor(state),
     budget: {
       monthIndex,
       targetMonthStatus: 'next',
@@ -376,143 +395,126 @@ function m7NextArchive(state: M7WorldState): M7ArchiveBudgetContext {
   };
 }
 
-function m7PermissionsOf(state: M7WorldState, characterId: string): readonly string[] {
-  return derivePoliticsAuthority({
-    politics: state.politics,
-    characters: state.characters.map((character) => ({
-      characterId: character.characterId,
-      status: character.status,
-      birthMonthIndex: character.birthMonthIndex,
-    })),
-    characterId: characterId as Parameters<typeof derivePoliticsAuthority>[0]['characterId'],
-    monthIndex: state.clock.monthIndex,
-  }).permissions;
-}
-
-/**
- * Deterministic public-command M7 bot (fixed seed, 36 months): every month the
- * controlled character explores a home-province ruin, confronts an active
- * home creature, offers a spirit_covenant when the home ruin's ward is broken
- * and they hold spend authority, transfers a held artifact to another living
- * non-realm-bound character, enters/leaves an open home realm, then advances.
- * Run with `compat-m7-6` (no state staging) so the frozen M8 canary exercises
- * ruin exploration, artifact provenance transfer, an active pact, awakened
- * records and the full M7 archive writer on a purely command-driven run.
- */
-function buildM7FixtureText(): {
+interface M8FixtureBuild {
   readonly text: string;
+  readonly gzipBytes: Uint8Array;
   readonly stateHash: string;
   readonly checksum: string;
   readonly eventCount: number;
-  readonly ruinExplorationCount: number;
-  readonly transferredArtifactCount: number;
-  readonly activePactCount: number;
-  readonly awakenedCount: number;
-} {
-  let state = createM7World({ seed: M7_SEED, registry: M7_REGISTRY });
-  const history: M7ArchiveEvent[] = [...(state.events as M7ArchiveEvent[])];
-  let counter = 0;
-  for (let month = 0; month < M7_MONTHS; month += 1) {
-    const issue = (kind: string, payload: Record<string, unknown>): void => {
-      counter += 1;
-      const outcome = executeM7Command(state, {
-        commandId: `${M7_SEED}:${counter}`,
-        actorId: state.politics.controlledCharacterId!,
-        expectedRevision: state.revision,
-        kind,
-        payload,
-      }, m7CurrentArchive(state));
-      if (outcome.result.status === 'rejected') return;
-      state = outcome.state;
-      if (outcome.result.status === 'applied') history.push(...outcome.result.events);
-    };
-    const actor = (): string => state.politics.controlledCharacterId!;
-    const actorChar = () => state.characters.find((character) => character.characterId === actor())!;
-    const visitedRealm = state.supernatural.realms.find((realm) => realm.visitorCharacterId === actor());
-    if (visitedRealm !== undefined) {
-      issue('leave_realm', { actingCharacterId: actor(), realmId: visitedRealm.realmId });
-    } else {
-      const here = actorChar();
-      const homeRuin = state.supernatural.ruins.find((ruin) => ruin.provinceId === here.locationId);
-      if (homeRuin !== undefined) {
-        issue('explore_ruin', {
-          actingCharacterId: actor(),
-          ruinId: homeRuin.ruinId,
-          approach: month % 2 === 0 ? 'cautious' : 'bold',
-        });
-      }
-      const homeCreature = state.supernatural.creatures.find((creature) =>
-        creature.provinceId === here.locationId && creature.status === 'active');
-      if (homeCreature !== undefined) {
-        issue('confront_creature', {
-          actingCharacterId: actor(),
-          creatureId: homeCreature.creatureId,
-          approach: month % 3 === 0 ? 'slay' : 'drive_off',
-        });
-      }
-      const ownPact = state.supernatural.pacts.find((pact) => pact.partnerCharacterId === actor());
-      if (ownPact === undefined) {
-        const patron = state.supernatural.ruins.find((ruin) =>
-          ruin.provinceId === actorChar().locationId && ruin.wardBroken);
-        const settlementId = M7_SETTLEMENT_IDS.find((id) => m7PermissionsOf(state, actor()).includes(`account.spend:${id}`));
-        if (patron !== undefined && settlementId !== undefined) {
-          issue('offer_pact', {
-            actingCharacterId: actor(),
-            kind: 'spirit_covenant',
-            patronRef: { kind: 'ruin', id: patron.ruinId },
-            settlementId,
-          });
-        }
-      }
-      const held = state.supernatural.artifacts.find((artifact) =>
-        artifact.holder.kind === 'character' && artifact.holder.id === actor());
-      if (held !== undefined) {
-        const recipient = state.characters.find((character) =>
-          character.characterId !== actor()
-          && character.status === 'living'
-          && !state.supernatural.realms.some((realm) => realm.realmLocationId === character.locationId));
-        if (recipient !== undefined) {
-          issue('transfer_artifact', {
-            actingCharacterId: actor(),
-            artifactId: held.artifactId,
-            recipientCharacterId: recipient.characterId,
-          });
-        }
-      }
-      const entryRealm = state.supernatural.realms.find((realm) => {
-        const gate = state.supernatural.ruins.find((ruin) => ruin.ruinId === realm.gateRuinId);
-        return gate !== undefined && gate.provinceId === actorChar().locationId
-          && realm.status === 'open' && realm.visitorCharacterId === null;
-      });
-      if (entryRealm !== undefined) {
-        issue('enter_realm', { actingCharacterId: actor(), realmId: entryRealm.realmId });
-      }
-    }
-    const advanceOutcome = advanceM7Month({
+  readonly historicalSelectionCount: number;
+  readonly ruinCount: number;
+  readonly creatureCount: number;
+  readonly artifactCount: number;
+}
+
+/**
+ * Forward-compatibility canary (design §2.3): a real M8 world created from
+ * seed `compat-m8-1` does one starting-month `select_start_character`, then
+ * advances 36 months. The plain v2 envelope (`compression: 'none'`) and its
+ * gzip twin (`compression: 'gzip'`, same document otherwise) come from the
+ * real M8 writer/encoder; the complete event chain is accumulated because the
+ * rolling state window drops older events.
+ */
+async function buildM8FixtureText(): Promise<M8FixtureBuild> {
+  let state = createM8World({ seed: M8_SEED, registry: M8_REGISTRY });
+  const history: M8ArchiveEvent[] = [...(state.events as M8ArchiveEvent[])];
+  const current = state.politics.controlledCharacterId;
+  const target = state.characters
+    .filter((character) => character.status === 'living' && String(character.characterId) !== String(current ?? ''))
+    .map((character) => String(character.characterId))
+    .sort(compareStableIds)[0];
+  if (target === undefined) throw new Error('M8 fixture: no living start character is available to select');
+  const selection = executeM8Command(state, {
+    kind: 'select_start_character',
+    commandId: `${M8_SEED}:1`,
+    actorId: 'player',
+    characterId: target,
+  }, m8CurrentArchive(state));
+  if (selection.result.status !== 'applied') {
+    throw new Error(`M8 fixture: select_start_character did not apply: ${selection.result.status}`);
+  }
+  state = selection.state;
+  history.push(...selection.result.events);
+  for (let month = 0; month < M8_MONTHS; month += 1) {
+    const outcome = advanceM8Month({
       state,
-      archive: m7NextArchive(state),
+      archive: m8NextArchive(state),
       interruptionPolicy: 'none',
     });
-    if (advanceOutcome.result.status !== 'applied') {
-      throw new Error(`M7 month ${month} did not apply: ${advanceOutcome.result.status}`);
+    if (outcome.result.status !== 'applied') {
+      throw new Error(`M8 fixture: month ${month + 1} did not apply: ${outcome.result.status}`);
     }
-    history.push(...(advanceOutcome.result.events as M7ArchiveEvent[]));
-    state = advanceOutcome.state;
+    history.push(...(outcome.result.events as M8ArchiveEvent[]));
+    state = outcome.state;
   }
-  const archive = createM7PortableArchive(state, EXPORTED_AT_EPOCH_MS, history, M7_OPTIONS);
-  const text = serializeM7PortableArchive(archive);
-  const ruinExplorationCount = history.filter((event) => event.type === 'ruin_explored').length;
-  const transferredArtifactCount = history.filter((event) =>
-    event.type === 'artifact_moved' && (event.payload as { reason?: string }).reason === 'gifted').length;
+  if (history.length !== state.eventSequence) {
+    throw new Error(`M8 fixture history is incomplete: ${history.length} events vs head sequence ${state.eventSequence}`);
+  }
+  for (let index = 0; index < history.length; index += 1) {
+    if (history[index]!.sequence !== index + 1) {
+      throw new Error(`M8 fixture history sequence gap at index ${index}: ${history[index]!.sequence}`);
+    }
+  }
+  const marker = history.find((event) => event.type === 'world_upgraded'
+    && event.sequence === state.worldUpgradedSequence) as
+    | { readonly id: string; readonly payload: Record<string, unknown> }
+    | undefined;
+  if (marker === undefined) throw new Error('M8 fixture: v8 world_upgraded marker is missing from history');
+  const stringField = (key: string): string => {
+    const value = marker.payload[key];
+    if (typeof value !== 'string') throw new Error(`M8 fixture: marker payload ${key} is not a string`);
+    return value;
+  };
+  const numberField = (key: string): number => {
+    const value = marker.payload[key];
+    if (typeof value !== 'number') throw new Error(`M8 fixture: marker payload ${key} is not a number`);
+    return value;
+  };
+  const objectiveHistory = createM8PortableHistoryV7({
+    formatVersion: M8_PORTABLE_HISTORY_FORMAT_VERSION,
+    worldId: state.worldId,
+    hashAlgorithm: HASH_VERSION,
+    sourceWorldId: stringField('sourceWorldId'),
+    sourceArchiveFloorSequence: numberField('sourceArchiveFloorSequence'),
+    sourceLegacyEventsUnavailable: numberField('sourceLegacyEventsUnavailable'),
+    sourceHistoryDigest: stringField('sourceHistoryDigest'),
+    migrationId: stringField('migrationId'),
+    worldUpgradedEventId: marker.id,
+    worldUpgradedSequence: state.worldUpgradedSequence,
+    archiveFloorSequence: state.archiveFloorSequence,
+    headSequence: state.eventSequence,
+    legacyEventsUnavailable: state.legacyEventsUnavailable,
+    contractFactsStartSequence: state.contractFactsStartSequence,
+    events: structuredClone(history),
+  });
+  const plainArchive = createM8PortableArchive({
+    state,
+    objectiveHistory,
+    branch: M8_DEFAULT_BRANCH,
+    exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
+    compression: 'none',
+  });
+  const text = JSON.stringify(plainArchive);
+  const gzipBytes = await encodeM8PortableArchive(plainArchive);
+  if (gzipBytes[0] !== 0x1f || gzipBytes[1] !== 0x8b) {
+    throw new Error('M8 fixture gzip encoding is unavailable in this runtime');
+  }
+  const parsedPlain = parseM8PortableArchive(text, { compression: 'none' });
+  if (parsedPlain.kind !== 'm8') throw new Error('M8 fixture plain v2 envelope did not parse as M8');
+  const stateHash = hashM8WorldState(state);
+  if (hashM8WorldState(parsedPlain.archive.state) !== stateHash) {
+    throw new Error('M8 fixture roundtrip changed its state hash');
+  }
   return {
     text,
-    stateHash: hashM7WorldState(state),
-    checksum: archive.checksum,
+    gzipBytes,
+    stateHash,
+    checksum: plainArchive.checksum,
     eventCount: history.length,
-    ruinExplorationCount,
-    transferredArtifactCount,
-    activePactCount: state.supernatural.pacts.length,
-    awakenedCount: state.supernatural.awakened.length,
+    historicalSelectionCount: history.filter((event) => event.type === 'historical_start_selected').length,
+    ruinCount: state.supernatural.ruins.length,
+    creatureCount: state.supernatural.creatures.length,
+    artifactCount: state.supernatural.artifacts.length,
   };
 }
 
@@ -522,15 +524,18 @@ function chainPin(migration: ReturnType<typeof migrateM4WorldToM5>): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const m6 = migrateM5WorldToM6(migration.state, migration.history.events, { registry: M6_REGISTRY });
   const m7 = migrateM6WorldToM7(m6.state, m6.history.events, { registry: M7_REGISTRY });
+  const m8 = migrateM7WorldToM8(m7.state, m7.history.events, { registry: M8_REGISTRY });
   return {
     hashM5WorldState: hashM5WorldState(migration.state),
     migrationId: migration.migrationId,
     eventCount: migration.history.events.length,
     hashM6WorldState: hashM6WorldState(m6.state),
     hashM7WorldState: hashM7WorldState(m7.state),
+    hashM8WorldState: hashM8WorldState(m8.state),
   };
 }
 
@@ -541,6 +546,7 @@ function m0ChainPin(m0Text: string): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const raw: unknown = JSON.parse(m0Text);
   validateM0Archive(raw);
@@ -558,6 +564,7 @@ function m1ChainPin(m1Text: string): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const raw = JSON.parse(m1Text) as {
     engineVersion: string;
@@ -604,6 +611,7 @@ function m2ChainPin(): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const registry = createM1Registry();
   let state = createWorld({ seed: M2_SEED, registry });
@@ -632,6 +640,7 @@ function m3FixtureChainPin(m3Text: string): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const registry = createM3MapRegistry();
   const contents = parseM3PortableArchive(m3Text, registry);
@@ -644,6 +653,7 @@ function m4FixtureChainPin(m4Text: string): {
   readonly eventCount: number;
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
+  readonly hashM8WorldState: string;
 } {
   const contents = parseM4PortableArchive(m4Text, { officeProvinceById: frozenM4OfficeProvinces() });
   return chainPin(migrateM4WorldToM5(contents.state, contents.objectiveEvents, { registry: M5_REGISTRY }));
@@ -653,7 +663,11 @@ function jsonText(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function main(): void {
+function main(): Promise<void> {
+  return runMain();
+}
+
+async function runMain(): Promise<void> {
   const m0Text = readFileSync(path.join(FIXTURES_DIR, 'm0-v1-save.json'), 'utf8');
   const m1Text = readFileSync(path.join(FIXTURES_DIR, 'm1-v2-save.json'), 'utf8');
 
@@ -667,6 +681,7 @@ function main(): void {
   }
   const m5ToM6 = migrateM5WorldToM6(parsedM5.state, parsedM5.objectiveEvents, { registry: M6_REGISTRY });
   const m5ToM7 = migrateM6WorldToM7(m5ToM6.state, m5ToM6.history.events, { registry: M7_REGISTRY });
+  const m5ToM8 = migrateM7WorldToM8(m5ToM7.state, m5ToM7.history.events, { registry: M8_REGISTRY });
   const m6Fixture = buildM6FixtureText();
   const m6Text = `${m6Fixture.text}\n`;
   const parsedM6 = parseM6PortableArchive(m6Text, M6_OPTIONS);
@@ -674,12 +689,26 @@ function main(): void {
     throw new Error('M6 fixture roundtrip changed its state hash');
   }
   const m6ToM7 = migrateM6WorldToM7(parsedM6.state, parsedM6.objectiveEvents, { registry: M7_REGISTRY });
-  const m7Fixture = buildM7FixtureText();
-  const m7Text = `${m7Fixture.text}\n`;
+  const m6ToM8 = migrateM7WorldToM8(m6ToM7.state, m6ToM7.history.events, { registry: M8_REGISTRY });
+  // The committed M7 canary is a frozen input (like m0/m1): it predates the
+  // D1 tithe and D39 seek_pact fixes, so regenerating it would change frozen
+  // bytes (forbidden by design §2.3/§13). Read the committed bytes and derive
+  // its M7 pins from them; never rewrite the file here.
+  const m7Text = readFileSync(path.join(FIXTURES_DIR, 'm7-portable-archive.json'), 'utf8');
   const parsedM7 = parseM7PortableArchive(m7Text, M7_OPTIONS);
-  if (hashM7WorldState(parsedM7.state) !== m7Fixture.stateHash) {
-    throw new Error('M7 fixture roundtrip changed its state hash');
-  }
+  const m7Envelope = JSON.parse(m7Text) as { readonly checksum: string };
+  const m7Fixture = {
+    stateHash: hashM7WorldState(parsedM7.state),
+    checksum: m7Envelope.checksum,
+    eventCount: parsedM7.objectiveEvents.length,
+    ruinExplorationCount: parsedM7.objectiveEvents.filter((event) => event.type === 'ruin_explored').length,
+    transferredArtifactCount: parsedM7.objectiveEvents.filter((event) =>
+      event.type === 'artifact_moved' && (event.payload as { reason?: string }).reason === 'gifted').length,
+    activePactCount: parsedM7.state.supernatural.pacts.length,
+    awakenedCount: parsedM7.state.supernatural.awakened.length,
+  };
+  const m7ToM8 = migrateM7PortableWorldToM8(m7Text, { registry: M8_REGISTRY });
+  const m8Fixture = await buildM8FixtureText();
 
   const expected = {
     schema: 'compat-expected/1',
@@ -690,6 +719,7 @@ function main(): void {
       'm2-source': m2ChainPin(),
       'm3-portable': m3FixtureChainPin(m3Text),
       'm4-portable': m4FixtureChainPin(m4Text),
+      'm7-portable': { hashM8WorldState: hashM8WorldState(m7ToM8.state) },
     },
     fixtures: {
       'm3-portable-archive.json': {
@@ -714,6 +744,7 @@ function main(): void {
         eventCount: m5Fixture.eventCount,
         hashM6WorldState: hashM6WorldState(m5ToM6.state),
         hashM7WorldState: hashM7WorldState(m5ToM7.state),
+        hashM8WorldState: hashM8WorldState(m5ToM8.state),
       },
       'm6-portable-archive.json': {
         seed: M6_SEED,
@@ -726,6 +757,7 @@ function main(): void {
         institutionCount: m6Fixture.institutionCount,
         knowledgeChangeCount: m6Fixture.knowledgeChangeCount,
         hashM7WorldState: hashM7WorldState(m6ToM7.state),
+        hashM8WorldState: hashM8WorldState(m6ToM8.state),
       },
       'm7-portable-archive.json': {
         seed: M7_SEED,
@@ -739,6 +771,20 @@ function main(): void {
         transferredArtifactCount: m7Fixture.transferredArtifactCount,
         activePactCount: m7Fixture.activePactCount,
         awakenedCount: m7Fixture.awakenedCount,
+        hashM8WorldState: hashM8WorldState(m7ToM8.state),
+      },
+      'm8-portable-archive.json': {
+        seed: M8_SEED,
+        monthsAdvanced: M8_MONTHS,
+        exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
+        sha256: sha256(m8Fixture.text),
+        hashM8WorldState: m8Fixture.stateHash,
+        checksum: m8Fixture.checksum,
+        eventCount: m8Fixture.eventCount,
+        historicalSelectionCount: m8Fixture.historicalSelectionCount,
+        ruinCount: m8Fixture.ruinCount,
+        creatureCount: m8Fixture.creatureCount,
+        artifactCount: m8Fixture.artifactCount,
       },
     },
   };
@@ -748,16 +794,21 @@ function main(): void {
   writeFileSync(path.join(FIXTURES_DIR, 'm4-portable-archive.json'), m4Text);
   writeFileSync(path.join(FIXTURES_DIR, 'm5-portable-archive.json'), m5Text);
   writeFileSync(path.join(FIXTURES_DIR, 'm6-portable-archive.json'), m6Text);
-  writeFileSync(path.join(FIXTURES_DIR, 'm7-portable-archive.json'), m7Text);
+  writeFileSync(path.join(FIXTURES_DIR, 'm8-portable-archive.json'), m8Fixture.text);
+  writeFileSync(path.join(FIXTURES_DIR, 'm8-portable-archive.json.gz'), m8Fixture.gzipBytes);
   writeFileSync(path.join(FIXTURES_DIR, 'compat-expected.json'), expectedText);
 
   process.stdout.write('compat fixtures written:\n');
   process.stdout.write(`  m3-portable-archive.json sha256=${sha256(m3Text)}\n`);
   process.stdout.write(`  m4-portable-archive.json sha256=${sha256(m4Text)}\n`);
   process.stdout.write(`  m5-portable-archive.json sha256=${sha256(m5Text)} hash=${m5Fixture.stateHash}\n`);
-  process.stdout.write(`  m6-portable-archive.json sha256=${sha256(m6Text)} hash=${m6Fixture.stateHash} months=${M6_MONTHS} institutions=${m6Fixture.institutionCount} knowledgeChanges=${m6Fixture.knowledgeChangeCount} hashM7=${hashM7WorldState(m6ToM7.state)}\n`);
-  process.stdout.write(`  m7-portable-archive.json sha256=${sha256(m7Text)} hash=${m7Fixture.stateHash} months=${M7_MONTHS} explorations=${m7Fixture.ruinExplorationCount} transferred=${m7Fixture.transferredArtifactCount} pacts=${m7Fixture.activePactCount} awakened=${m7Fixture.awakenedCount} events=${m7Fixture.eventCount}\n`);
+  process.stdout.write(`  m6-portable-archive.json sha256=${sha256(m6Text)} hash=${m6Fixture.stateHash} months=${M6_MONTHS} institutions=${m6Fixture.institutionCount} knowledgeChanges=${m6Fixture.knowledgeChangeCount} hashM7=${hashM7WorldState(m6ToM7.state)} hashM8=${hashM8WorldState(m6ToM8.state)}\n`);
+  process.stdout.write(`  m7-portable-archive.json sha256=${sha256(m7Text)} hash=${m7Fixture.stateHash} months=${M7_MONTHS} explorations=${m7Fixture.ruinExplorationCount} transferred=${m7Fixture.transferredArtifactCount} pacts=${m7Fixture.activePactCount} awakened=${m7Fixture.awakenedCount} events=${m7Fixture.eventCount} hashM8=${hashM8WorldState(m7ToM8.state)}\n`);
+  process.stdout.write(`  m8-portable-archive.json sha256=${sha256(m8Fixture.text)} hash=${m8Fixture.stateHash} months=${M8_MONTHS} selections=${m8Fixture.historicalSelectionCount} ruins=${m8Fixture.ruinCount} creatures=${m8Fixture.creatureCount} artifacts=${m8Fixture.artifactCount} events=${m8Fixture.eventCount} gzipBytes=${m8Fixture.gzipBytes.byteLength}\n`);
   process.stdout.write(`  compat-expected.json sha256=${sha256(expectedText)}\n`);
 }
 
-main();
+main().catch((error: unknown) => {
+  process.stderr.write(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
+  process.exitCode = 1;
+});

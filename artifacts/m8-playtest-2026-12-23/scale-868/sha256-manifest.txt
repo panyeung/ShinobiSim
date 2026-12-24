@@ -1,0 +1,2 @@
+input  3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251  3561685  /Users/panyeung/Projects/ShinobiSim/.worktrees/t_6efc7da2/artifacts/m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz
+ui-out sha256:542740244cdd7469a563205fc6ba6cf4b16e9a9ec6032c3cb9f9c90428d67a8b  3561684  /Users/panyeung/Projects/ShinobiSim/.worktrees/m8-int/artifacts/m8-playtest-2026-12-23/scale-868/主线-m868-r868.shinobi.gz

@@ -132,6 +132,26 @@ function reBindM1Fixture(raw: {
 const EXPECTED = JSON.parse(readFixture('compat-expected.json')) as CompatExpected;
 
 describe('M7 compatibility fixtures (M7-T-12, M7-AC-21, M7-AC-22)', () => {
+  it('[M8-C9c] keeps the M7 pins intact and carries the additive M8 forward-compat keys', () => {
+    const raw = JSON.parse(readFixture('compat-expected.json')) as {
+      readonly chains: Readonly<Record<string, { readonly hashM7WorldState?: string; readonly hashM8WorldState?: string }>>;
+      readonly fixtures: Readonly<Record<string, { readonly hashM7WorldState?: string; readonly hashM8WorldState?: string }>>;
+    };
+    for (const chain of ['m0-fixture', 'm1-fixture', 'm2-source', 'm3-portable', 'm4-portable']) {
+      expect(raw.chains[chain]?.hashM7WorldState, chain).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(raw.chains[chain]?.hashM8WorldState, chain).toMatch(/^sha256:[0-9a-f]{64}$/);
+    }
+    expect(raw.chains['m7-portable']?.hashM8WorldState).toMatch(/^sha256:[0-9a-f]{64}$/);
+    for (const fixture of ['m5-portable-archive.json', 'm6-portable-archive.json', 'm7-portable-archive.json']) {
+      expect(raw.fixtures[fixture]?.hashM7WorldState, fixture).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(raw.fixtures[fixture]?.hashM8WorldState, fixture).toMatch(/^sha256:[0-9a-f]{64}$/);
+    }
+    expect(raw.fixtures['m8-portable-archive.json']?.hashM8WorldState).toMatch(/^sha256:[0-9a-f]{64}$/);
+    // The pre-M8 M7 pins are still the exact values existing M7 assertions rely on.
+    expect(raw.fixtures['m7-portable-archive.json']?.hashM7WorldState)
+      .toBe('sha256:a59737a9f78df0c3e189bb0e8aea512cb2fe68333f4faef2bf93411b88ff2b4c');
+  });
+
   it('[M7-T-12] migrates the frozen M6 canary to schema 9, preserves its source bytes and exports an M7 archive M7 accepts and frozen M6 rejects', { timeout: 300_000 }, () => {
     const pin = EXPECTED.fixtures['m6-portable-archive.json'];
     const m6Text = readFixture('m6-portable-archive.json');
