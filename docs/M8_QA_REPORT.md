@@ -5,7 +5,7 @@
 ## 结论摘要
 
 - **功能门（G1 分支隔离、G2 快照/分支上限、G3 Legends + 分享往返）与月 868 规模闭环：MET**。14 步中步骤 1–12 与 14 MET、步骤 13 `not applicable（无 floor>1 样本）`；64/64 真实浏览器断言 PASS，`pageErrors=0`，外部网络请求 `0`，39 张独立捕获 PNG（目录内 47 个 PNG 文件，8 张月 868 截图复制到 `scale-868/`）全部 `vision_analyze` 目视核对。
-- **阻塞缺陷 D1（HIGH）**：M8 时间线「最近事件（历史记录）」中几乎所有常规月结事件被本地化为 `未知事件`（`src/app/m8Localization.ts:384-390` 截断冻结 M1–M6 事件类型委托链）。功能与存档不受影响，但 zh-CN 事件叙事不可读；需要 coder 修复 + 独立复审后才可视为完整通过。
+- **阻塞缺陷 D1（HIGH）**：M8 时间线「最近事件（历史记录）」中几乎所有常规月结事件被本地化为 `未知事件`（`src/app/m8Localization.ts:384-390` 截断冻结 M1–M6 事件类型委托链）。功能与存档不受影响，但 zh-CN 事件叙事不可读；需要 coder 修复 + 独立复审后才可视为完整通过。（已闭环：见下 `D1 修复闭环（补测，2026-12-24）`）
 - 严格口径：浏览器 QA 路径全绿，但**不因本卡宣称整个 M8 里程碑可合并**；按 v3 闸门仍需 `gate:merge GATE GREEN`、architect PASS、master-reviewer GO/CONCERNS，且 D1 需单独修复闭环。
 
 ## 构建与运行环境
@@ -58,12 +58,26 @@
 
 | 级别 | 位置 | 现象与影响 |
 |---|---|---|
-| **HIGH（阻塞 zh-CN 时间线可读性）** | `src/app/m8Localization.ts:384-390` | `localizeM8EventType` 只放行 `M7_EVENT_TYPES` + `historical_start_selected` + `world_upgraded`，其它冻结 M1–M6 类型直接返回 `未知事件`。M8 引擎月结持续生成 `goal_selected / activity_started / activity_completed / skill_progressed / goal_cycle_completed / settlement_month_settled / month_advanced` 等事件（月 63 导出最后 300 条中 297 条；月 868 最近 7 条全部），使「最近事件（历史记录）」几乎全为 `未知事件`。M7 的 `localizeM7EventType`（`src/app/m7Localization.ts:529-535`）会委托冻结链，故 M8 是本地化回归。应委托 `localizeM7EventType` 并补事件类型单测/属性测试。 |
+| **HIGH（阻塞 zh-CN 时间线可读性）** | `src/app/m8Localization.ts:384-390` | `localizeM8EventType` 只放行 `M7_EVENT_TYPES` + `historical_start_selected` + `world_upgraded`，其它冻结 M1–M6 类型直接返回 `未知事件`。M8 引擎月结持续生成 `goal_selected / activity_started / activity_completed / skill_progressed / goal_cycle_completed / settlement_month_settled / month_advanced` 等事件（月 63 导出最后 300 条中 297 条；月 868 最近 7 条全部），使「最近事件（历史记录）」几乎全为 `未知事件`。M7 的 `localizeM7EventType`（`src/app/m7Localization.ts:529-535`）会委托冻结链，故 M8 是本地化回归。应委托 `localizeM7EventType` 并补事件类型单测/属性测试。 → **已修复并独立复验（2026-12-24）**：`fc29d4b`（coder `t_0ee47cab`）+ 独立 reviewer `t_bc9dd8a9` APPROVE；见 `D1 修复闭环（补测，2026-12-24）` |
 | LOW | `src/app/m8View.ts`（分支行） | 初始主线渲染 `分叉于第 无 月`；建议 `无分叉月份`。 |
 | LOW | `src/app/m8View.ts` / `src/app/m8Localization.ts` | Legends 说明 `完整目标归档`（疑 object archive 误译）、`头序列` 生硬；恢复快照分支输入误用 `快照名称不能为空…` 提示。 |
 | LOW | Legends 人物列表 | `第 -478 月起` 等负起始月与 `最早月：0` 并存且未解释；`137 条事件` 与 `事件：47 条` 统计口径未说明。 |
 | LOW | Legends 事件列表 | 可见相同 `生物目击 · 事件 · 第 0 月起 · 1 条事件` 重复行，无区分信息。 |
 | INFO | 导出展示 | 长 sha256 在桌面视口折行，目视易误读；DOM 与下载文件一致。UI 导出与 C10 月 868 文件差 1 字节（gzip 元数据），状态哈希一致。 |
+
+## D1 修复闭环（补测，2026-12-24）
+
+本节为 2026-12-24 补测回填；上方 2026-12-23 原文、已知缺陷表与实测数字全部保留为历史记录，未改写。
+
+1. **根因与修法**：`src/app/m8Localization.ts`（commit `fc29d4b`，coder `t_0ee47cab`；合入 `wt/m8-integration` 的 merge `2a2acc0`）——`localizeM8EventType` 仅对 `historical_start_selected` 返回 M8 标签，其余一切事件类型委托 `localizeM7EventType`（经 M6/M5 冻结链），仅当结果等于 `localizeM7Text('m7.event.unknown')` 哨兵时返回 `localizeM8Text('m8.event.unknown')`；删除不再使用的 `KNOWN_FROZEN_EVENT_TYPES` 与 `M7_EVENT_TYPES` import。`tests/app/m8Localization.test.ts` 先红后绿：红跑 `3 failed | 11 passed`（回归 `goal_selected`；属性 seed `-1976906113` 反例 `["month_advanced"]`、seed `409133345` 反例 `["injury_recovered"]`，均 pin 进 `fc.assert`），修后 14/14 通过（任意字符串委托属性 + 冻结 M1–M7 事件目录 CJK 标签属性 + 回归用例；既有 11 条断言未改）。
+2. **独立复验**（reviewer `t_bc9dd8a9`，独立只读，verdict APPROVE）：真浏览器 Brave headless（Chromium-family，playwright-core 1.65.1 CDP），UA `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36`；构建 head `fc29d4b`；`npm run build` + `vite preview` 后新建 60 月历史起点世界并推进 3 月至第 63 月（`M8 世界存档 · 第 63 月 · 修订版 63`），「最近事件（历史记录）」10 行全 zh-CN（`#10423..#10414` 交替「活动开始」「目标选择」），未知事件 0、`pageErrors=0`、外部网络请求 `0`；桌面 1280×900、移动 390×844 与元素裁切（1006×257）三张 PNG 经 `vision_analyze` 目视确认，无水平溢出。该复验仍披露：未覆盖 `computer_use` 桌面窗口与非 Chromium 浏览器。
+3. **证据路径**：`artifacts/m8-playtest-2026-12-24/`（reviewer 补测原件逐字复制，文件名不变）：
+   - `m8-d1-recent-events-desktop.png` — 185389 B，sha256 `63cf54d1068b615c340a7ac69ecd3aacda4a9069f20daa995ebed53bc323d6a6`
+   - `m8-d1-recent-events-element-desktop.png` — 31353 B，sha256 `0c31569fd668271fe2bb3e017692fbcd21dabbe91b1619de738d1c993fa09da2`
+   - `m8-d1-recent-events-mobile-390x844.png` — 78282 B，sha256 `319429349c6e061320090acb1625ba8c2826e005f6cb45b519d6df54fe89a60e`
+   - `qa-result.json` — 1216 B，sha256 `d99763f1084f7c95f0be6e56904afbcc8918238d0cdc98d15cf6f380a3269163`
+   - `NOTES.txt` — 来源、构建 head、UA、步骤与断言说明。
+4. **历史保留**：2026-12-23 报告仍是历史记录；D1 之外的 LOW/INFO 条目（`m8View.ts`「分叉于第 无 月」、Legends「完整目标归档」/「头序列」、恢复快照提示误用、Legends 负起始月/统计口径、事件列表重复行、长 sha256 折行等）**未修**，照旧披露。
 
 ## 缺口与风险披露（M8-AC-17 / 设计 §13 R1–R14）
 

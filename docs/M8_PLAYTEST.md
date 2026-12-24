@@ -47,7 +47,7 @@
 
 ### 步骤 6 — G1 分支隔离
 
-预期：派生分支推进 3 月；主线月/revision/哈希未变；各自历史页只显示 fork 后事件。实际：派生 `66/67 sha256:ddc3bafd0be8f66d611adffc7c81f865f332473c07550f3b9fef59ba435fb5b4`（`#10931/#10930/#10929 · 第 66 月`），主线 `63/64 sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78`（`#10428/#10427/#10426 · 第 63 月`）。结果：**MET**（事件描述 `未知事件` 见 [QA 报告](M8_QA_REPORT.md) 缺陷 D1）。截图：[派生分支](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-rollback-advanced-desktop.png)、[主线不变桌面](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-main-unchanged-desktop.png)、[主线不变 390×844](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-main-unchanged-mobile-390x844.png)。
+预期：派生分支推进 3 月；主线月/revision/哈希未变；各自历史页只显示 fork 后事件。实际：派生 `66/67 sha256:ddc3bafd0be8f66d611adffc7c81f865f332473c07550f3b9fef59ba435fb5b4`（`#10931/#10930/#10929 · 第 66 月`），主线 `63/64 sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78`（`#10428/#10427/#10426 · 第 63 月`）。结果：**MET**（事件描述 `未知事件` 见 [QA 报告](M8_QA_REPORT.md) 缺陷 D1）。截图：[派生分支](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-rollback-advanced-desktop.png)、[主线不变桌面](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-main-unchanged-desktop.png)、[主线不变 390×844](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-06-branch-main-unchanged-mobile-390x844.png)。（2026-12-24 补测闭环：`未知事件` 已由 `fc29d4b`（coder `t_0ee47cab`）修复并经独立 reviewer `t_bc9dd8a9` APPROVE，见 [M8_QA_REPORT.md](M8_QA_REPORT.md) `D1 修复闭环（补测，2026-12-24）`；证据 [artifacts/m8-playtest-2026-12-24/](../artifacts/m8-playtest-2026-12-24/)）
 
 ### 步骤 7 — 分支上限、改名与删除保护
 
