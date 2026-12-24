@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
 
+import { isEntrypoint } from './entrypoint';
 import { buildManifest, logFileName, planManifestChecks, renderManifestMd } from './v2-gate';
 import type { CheckResult } from './v2-gate';
 
@@ -50,11 +50,6 @@ function runNpmScript(script: string): { exitCode: number; stdout: string; stder
     return { exitCode: 1, stdout, stderr: `${stderr}${result.error.message}\n` };
   }
   return { exitCode: typeof result.status === 'number' ? result.status : 1, stdout, stderr };
-}
-
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
 }
 
 function main(): number {
@@ -134,7 +129,7 @@ function main(): number {
   return manifest.checks.every((check) => check.status === 'pass') ? 0 : 1;
 }
 
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

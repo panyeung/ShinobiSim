@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -13,10 +13,45 @@ const TSX_CLI = path.join(projectRoot, 'node_modules/tsx/dist/cli.mjs');
 const CLI = path.join(projectRoot, 'tools/ci-milestone.mts');
 const tempDirs: string[] = [];
 
+const V2_GATE_SOURCE_WITH_M8 = [
+  'export const MILESTONE_EXTRA_CHECK_IDS: ReadonlyMap<string, readonly string[]> = new Map([',
+  "  ['m5.5', Object.freeze([])],",
+  "  ['m6', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:browser'])],",
+  "  ['m7', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:browser'])],",
+  "  ['m8', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:browser'])],",
+  ']);',
+  '',
+].join('\n');
+
+const V2_GATE_SOURCE_WITHOUT_M8 = V2_GATE_SOURCE_WITH_M8.replace(/^ {2}\['m8'.*\n/mu, '');
+
 function makeTempDir(prefix: string): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
+}
+
+function gitIn(repo: string, args: readonly string[]): void {
+  const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  if (result.error || result.status !== 0) {
+    throw new Error(`git ${args.join(' ')} failed: ${result.stderr || result.error?.message || ''}`);
+  }
+}
+
+function initRegistrationRepo(source: string | null, subject = 'fixture'): string {
+  const repo = makeTempDir('ci-milestone-registration-');
+  gitIn(repo, ['init', '-q']);
+  gitIn(repo, ['config', 'user.email', 'ci@example.invalid']);
+  gitIn(repo, ['config', 'user.name', 'CI Test']);
+  writeFileSync(path.join(repo, 'file.txt'), 'x\n', 'utf8');
+  if (source !== null) {
+    mkdirSync(path.join(repo, 'tools'), { recursive: true });
+    writeFileSync(path.join(repo, 'tools/v2-gate.ts'), source, 'utf8');
+  }
+  gitIn(repo, ['add', '.']);
+  gitIn(repo, ['commit', '-q', '-m', subject]);
+  if (source !== null) gitIn(repo, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  return repo;
 }
 
 afterEach(() => {
@@ -119,9 +154,11 @@ describe('ci-milestone CLI', () => {
   });
 
   it('[M6-CI-MANIFEST] reads the PR title from the PR_TITLE env var with --from-pr-title', () => {
-    const ok = runCli(['--from-pr-title'], { env: { PR_TITLE: 'M6: modular institutions (#7)' } });
+    const repo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M8);
+    const ok = runCli(['--from-pr-title'], { cwd: repo, env: { PR_TITLE: 'M6: modular institutions (#7)' } });
     expect(ok.status).toBe(0);
     expect(ok.stdout).toBe('m6\n');
+    expect(ok.stderr).toBe('');
 
     const missing = runCli(['--from-pr-title'], { env: { PR_TITLE: undefined } });
     expect(missing.status).toBe(1);
@@ -162,5 +199,85 @@ describe('ci-milestone CLI', () => {
   it('[M6-CI-MANIFEST] rejects missing selectors with usage exit 2', () => {
     const result = runCli([]);
     expect(result.status).toBe(2);
+  });
+});
+
+describe('ci-milestone origin/main registration check', () => {
+  it('[M8-C12a] rejects a PR-title milestone missing from the origin/main v2-gate table', () => {
+    const repo = initRegistrationRepo(V2_GATE_SOURCE_WITHOUT_M8);
+    const outputFile = path.join(repo, 'github-output.txt');
+    writeFileSync(outputFile, 'existing=1\n', 'utf8');
+
+    const result = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: {
+        PR_TITLE: 'M8: timeline branches, snapshots, legends and sharing (#13)',
+        GITHUB_OUTPUT: outputFile,
+      },
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('::error::里程碑 m8 未在 origin/main 登记，gate 无法评估；请先合入预登记 PR');
+    expect(readFileSync(outputFile, 'utf8')).toBe('existing=1\n');
+  });
+
+  it('[M8-C12a] accepts a registered PR-title milestone and the M7 pre-registration title', () => {
+    const repo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M8);
+
+    const m8 = runCli(['--from-pr-title'], { cwd: repo, env: { PR_TITLE: 'M8: timeline (#13)' } });
+    expect(m8.status).toBe(0);
+    expect(m8.stdout).toBe('m8\n');
+    expect(m8.stderr).toBe('');
+
+    const preland = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: { PR_TITLE: 'M7: pre-merge register m8 in v2-gate (#14)' },
+    });
+    expect(preland.status).toBe(0);
+    expect(preland.stdout).toBe('m7\n');
+    expect(preland.stderr).toBe('');
+  });
+
+  it('[M8-C12a] skips the registration check for --from-git', () => {
+    const repo = initRegistrationRepo(null, 'M8: milestone without any registration table');
+    const result = runCli(['--from-git'], { cwd: repo });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('m8\n');
+    expect(result.stderr).toBe('');
+  });
+
+  it('[M8-C12a] only warns when the origin/main v2-gate source cannot be read', () => {
+    const repo = initRegistrationRepo(null, 'fixture without an origin remote');
+    const result = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: { PR_TITLE: 'M8: timeline (#13)' },
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('m8\n');
+    expect(result.stderr).toContain('::warning::');
+    expect(result.stderr).not.toContain('::error::');
+  });
+
+  it('[M8-C12a] retries with git fetch --depth=1 origin main when origin/main is not present', () => {
+    const source = makeTempDir('ci-milestone-remote-');
+    gitIn(source, ['init', '-q', '-b', 'main']);
+    gitIn(source, ['config', 'user.email', 'ci@example.invalid']);
+    gitIn(source, ['config', 'user.name', 'CI Test']);
+    mkdirSync(path.join(source, 'tools'), { recursive: true });
+    writeFileSync(path.join(source, 'tools/v2-gate.ts'), V2_GATE_SOURCE_WITH_M8, 'utf8');
+    gitIn(source, ['add', '.']);
+    gitIn(source, ['commit', '-q', '-m', 'M8: registered on origin main']);
+
+    const repo = initRegistrationRepo(null, 'clone without origin/main ref');
+    gitIn(repo, ['remote', 'add', 'origin', `file://${source}`]);
+
+    const result = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: { PR_TITLE: 'M8: timeline (#13)' },
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('m8\n');
+    expect(result.stderr).toBe('');
   });
 });

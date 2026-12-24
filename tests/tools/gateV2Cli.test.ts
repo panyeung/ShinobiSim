@@ -265,6 +265,7 @@ describe('merge-gate CLI v2 trusted tools source', () => {
       'tools/merge-gate.mts': [
         "import { fixtureMainVerdict, requiredCheckIds } from './v2-gate';",
         "console.log('MAIN_GATE_RAN', fixtureMainVerdict(), requiredCheckIds('m7').length, process.argv.slice(2).join(','));",
+        "console.log('GATE GREEN');",
         'process.exitCode = 0;',
         '',
       ].join('\n'),
@@ -272,8 +273,8 @@ describe('merge-gate CLI v2 trusted tools source', () => {
     const result = runGate({ mainTools });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('MAIN_GATE_RAN MAIN_V2_EVALUATOR 1 m5.5,7');
+    expect(result.stdout).toContain('GATE GREEN');
     expect(result.stdout).not.toContain(BOOTSTRAP_NOTICE);
-    expect(result.stdout).not.toContain('GATE GREEN');
   });
 
   it('[M7-P1] propagates a non-green main tools exit status without bootstrap fallback', () => {

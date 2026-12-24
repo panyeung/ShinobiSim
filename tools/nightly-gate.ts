@@ -2,7 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+
+import { isEntrypoint } from './entrypoint';
 
 export const NIGHTLY_WORKFLOW_FILE = 'nightly.yml';
 export const NIGHTLY_WORKFLOW_PATH = `.github/workflows/${NIGHTLY_WORKFLOW_FILE}`;
@@ -678,11 +679,6 @@ function main(argv: readonly string[]): number {
   usage();
 }
 
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
-}
-
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }
