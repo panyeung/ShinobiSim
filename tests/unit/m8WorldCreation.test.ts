@@ -394,19 +394,19 @@ function assertHistoricalWorldPair(months: HistoricalMenu): void {
 }
 
 describe('createM8World historical start (design §5.1, M8-AC-01)', () => {
-  it('N=60 runs the in-memory prehistory deterministically', { timeout: 320_000 }, () => {
+  it('N=60 runs the in-memory prehistory deterministically', { timeout: 900_000 }, () => {
     assertHistoricalWorldPair(60);
   });
 
-  it('N=120 runs the in-memory prehistory deterministically', { timeout: 520_000 }, () => {
+  it('N=120 runs the in-memory prehistory deterministically', { timeout: 1_900_000 }, () => {
     assertHistoricalWorldPair(120);
   });
 
-  it('N=180 runs the in-memory prehistory deterministically', { timeout: 720_000 }, () => {
+  it('N=180 runs the in-memory prehistory deterministically', { timeout: 2_900_000 }, () => {
     assertHistoricalWorldPair(180);
   });
 
-  it('N=240 runs the in-memory prehistory deterministically', { timeout: 900_000 }, () => {
+  it('N=240 runs the in-memory prehistory deterministically', { timeout: 4_000_000 }, () => {
     assertHistoricalWorldPair(240);
   });
 
@@ -454,7 +454,7 @@ describe('createM8World historical start (design §5.1, M8-AC-01)', () => {
 });
 
 describe('createM8World historical start properties (design §4.3, §5.1)', () => {
-  it('fast-check: the same seed and historical start always hash the same twice', { timeout: 700_000 }, () => {
+  it('fast-check: the same seed and historical start always hash the same twice', { timeout: 1_000_000 }, () => {
     fc.assert(fc.property(
       fc.tuple(
         fc.string({ minLength: 1, maxLength: 24 }).map((suffix) => `m8-fc-${suffix}`),

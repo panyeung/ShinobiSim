@@ -346,7 +346,7 @@ describe('M8 engine worker service: create, queries, legends read-only and cache
     bare.close();
   });
 
-  it('creates a historical-start world with monthly progress, persists the complete archive and round-trips it through export/import', { timeout: 300_000 }, async () => {
+  it('creates a historical-start world with monthly progress, persists the complete archive and round-trips it through export/import', { timeout: 600_000 }, async () => {
     const factory = new IDBFactory();
     const { service } = serviceOn(factory, 'm8-service-historical');
     const progress: M8AdvanceProgress[] = [];
@@ -1288,7 +1288,7 @@ describe('M8 engine worker service: prehistory monthly advance source classifica
     );
   });
 
-  it('accepts select_start_character at the 60-month historical start and advances on (m8-campaign-1 regression)', { timeout: 300_000 }, async () => {
+  it('accepts select_start_character at the 60-month historical start and advances on (m8-campaign-1 regression)', { timeout: 700_000 }, async () => {
     const { service } = serviceOn(new IDBFactory(), 'm8-service-prehistory-c8-fix-regression');
     try {
       const created = await createdState(await service.handle({

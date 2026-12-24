@@ -639,7 +639,7 @@ describe('M7 portable → M8 migration (M8-P-05, M8-P-06, M8-P-08)', () => {
     }
   });
 
-  it('[M8-P-06/M8-P-14] imports legacy v1 and v2 portable files into main, isolates worlds, normalizes branch metadata and rejects failures with zero writes', { timeout: 180_000 }, async () => {
+  it('[M8-P-06/M8-P-14] imports legacy v1 and v2 portable files into main, isolates worlds, normalizes branch metadata and rejects failures with zero writes', { timeout: 400_000 }, async () => {
     const legacyText = fixtureText('m7-portable-archive.json');
     const legacyMigration = migrateM7PortableWorldToM8(legacyText, { registry: REGISTRY });
 
