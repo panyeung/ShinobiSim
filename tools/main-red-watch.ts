@@ -3,7 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+
+import { isEntrypoint } from './entrypoint';
 
 export const MAIN_RED_WATCH_WORKFLOW_FILE = 'ci.yml';
 export const MAIN_RED_WATCH_BRANCH = 'main';
@@ -185,12 +186,7 @@ function main(argv: readonly string[]): number {
   return 1;
 }
 
-function isEntrypoint(): boolean {
-  const entry = process.argv[1];
-  return entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url);
-}
-
-if (isEntrypoint()) {
+if (isEntrypoint(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
