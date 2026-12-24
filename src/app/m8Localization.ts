@@ -1,5 +1,4 @@
 import type { M7RejectionCode } from '../simulation/core/m7Commands';
-import { M7_EVENT_TYPES } from '../simulation/core/m7Types';
 import {
   M8_LEGENDS_EVENT_TYPES,
   M8_LEGENDS_HISTORY_GAP_MESSAGE_KEY,
@@ -13,7 +12,7 @@ import {
   localizeM6ProvinceId,
   localizeM6Text,
 } from './m6Localization';
-import { localizeM7EventType, localizeM7Rejection } from './m7Localization';
+import { localizeM7EventType, localizeM7Rejection, localizeM7Text } from './m7Localization';
 
 function ownLabel<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
@@ -381,12 +380,10 @@ export function localizeM8Text(
 /* Events, rejections and worker error codes                                 */
 /* ------------------------------------------------------------------------- */
 
-const KNOWN_FROZEN_EVENT_TYPES: ReadonlySet<string> = new Set([...M7_EVENT_TYPES, 'world_upgraded']);
-
 export function localizeM8EventType(type: string): string {
   if (type === 'historical_start_selected') return localizeM8Text('event.m8.historical_start_selected');
-  if (KNOWN_FROZEN_EVENT_TYPES.has(type)) return localizeM7EventType(type);
-  return localizeM8Text('m8.event.unknown');
+  const frozen = localizeM7EventType(type);
+  return frozen === localizeM7Text('m7.event.unknown') ? localizeM8Text('m8.event.unknown') : frozen;
 }
 
 const M8_ONLY_REJECTION_SET: ReadonlySet<string> = new Set(M8_ONLY_REJECTION_CODES);

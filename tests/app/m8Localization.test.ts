@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import { M6_EVENT_TYPES } from '../../src/simulation/core/m6Types';
+import { M7_EVENT_TYPES } from '../../src/simulation/core/m7Types';
 import { M8_ONLY_REJECTION_CODES } from '../../src/simulation/core/m8Commands';
 import {
   M8_EVENT_TYPES,
@@ -10,6 +12,7 @@ import {
 } from '../../src/simulation/core/m8Types';
 import { LEGENDS_KINDS } from '../../src/simulation/history/types';
 import { M8_WORKER_ERROR_CODES } from '../../src/workers/m8Protocol';
+import { localizeM7EventType, localizeM7Text } from '../../src/app/m7Localization';
 import {
   M8_UI_TEXT,
   M8_UI_TEXT_KEYS,
@@ -94,6 +97,101 @@ describe('M8 zh-CN localization completeness', () => {
     }
     expect(localizeM8EventType('definitely_not_an_event')).toBe(localizeM8Text('m8.event.unknown'));
     expectLocalized(localizeM8EventType('toString'), 'prototype event type');
+  });
+
+  // Frozen M1–M5 event catalog from src/app/localization.ts eventTypeLabels.
+  const FROZEN_M1_M5_EVENT_TYPES = [
+    'month_advanced', 'character_initialized', 'goal_selected', 'activity_started',
+    'skill_progressed', 'travel_edge_arrived', 'activity_completed', 'goal_cycle_completed',
+    'world_migrated', 'world_upgraded', 'character_born', 'parentage_established',
+    'relationship_changed', 'relationship_effect_skipped', 'education_started',
+    'education_progressed', 'education_completed', 'mentor_link_skipped', 'character_died',
+    'activity_interrupted', 'legacy_focus_changed', 'contract_created', 'contract_accepted',
+    'contract_completed', 'contract_cancelled', 'contract_failed', 'contract_settled',
+    'contract_delivery_progressed', 'settlement_month_settled', 'resources_transferred',
+    'controlled_character_changed', 'office_vacated', 'office_filled', 'delegation_granted',
+    'delegation_revoked', 'combat_encounter_started', 'combat_round_resolved',
+    'combat_injury_applied', 'combat_capture_created', 'combat_encounter_resolved',
+    'injury_recovered', 'captive_escape_succeeded', 'captive_escape_failed',
+    'captive_released', 'clan_leader_changed', 'conflict_avoided',
+    'sandbox_settings_changed', 'training_started', 'free_travel_started',
+  ] as const;
+
+  it('regression: timeline labels for frozen M1–M7 engine event types (M8-C11-D1)', () => {
+    const expected: ReadonlyArray<readonly [string, string]> = [
+      ['goal_selected', '目标选择'],
+      ['month_advanced', '月份推进'],
+      ['settlement_month_settled', '聚落月度结算'],
+      ['character_born', '角色诞生'],
+      ['institution_founded', '制度建立'],
+      ['ruin_discovered', '遗迹发现'],
+    ];
+    for (const [type, label] of expected) {
+      expect(localizeM8EventType(type), type).toBe(label);
+    }
+    expect(localizeM8EventType('historical_start_selected')).toBe(
+      localizeM8Text('event.m8.historical_start_selected'),
+    );
+    for (const unknown of [
+      'definitely_not_an_event', 'toString', 'constructor', '__proto__', 'hasOwnProperty', '',
+    ]) {
+      expect(localizeM8EventType(unknown), JSON.stringify(unknown)).toBe(localizeM8Text('m8.event.unknown'));
+    }
+  });
+
+  it('property: localizeM8EventType delegates arbitrary strings to the frozen M7 chain (M8-C11-D1)', () => {
+    const m8Unknown = localizeM8Text('m8.event.unknown');
+    const m7Unknown = localizeM7Text('m7.event.unknown');
+    const historicalLabel = localizeM8Text('event.m8.historical_start_selected');
+    const candidate = fc.oneof(
+      fc.string(),
+      fc.constantFrom(
+        'historical_start_selected', 'toString', '__proto__', 'constructor',
+        'definitely_not_an_event', 'month_advanced', 'goal_selected',
+      ),
+    );
+    fc.assert(
+      fc.property(candidate, (type) => {
+        let label = '';
+        expect(() => { label = localizeM8EventType(type); }, type).not.toThrow();
+        expect(typeof label, type).toBe('string');
+        expect(label.trim().length, `empty label for ${JSON.stringify(type)}`).toBeGreaterThan(0);
+        if (type === 'historical_start_selected') {
+          expect(label, type).toBe(historicalLabel);
+          return;
+        }
+        const m7 = localizeM7EventType(type);
+        expect(label, type).toBe(m7 === m7Unknown ? m8Unknown : m7);
+      }),
+      {
+        seed: -1976906113,
+        numRuns: 300,
+        examples: [['month_advanced'], ['goal_selected'], ['historical_start_selected']],
+      },
+    );
+  });
+
+  it('property: every frozen M1–M7 engine event type keeps its zh-CN timeline label (M8-C11-D1)', () => {
+    const catalog = [...new Set<string>([
+      ...M6_EVENT_TYPES,
+      ...M7_EVENT_TYPES,
+      'world_upgraded',
+      ...FROZEN_M1_M5_EVENT_TYPES,
+    ])];
+    const unknown = localizeM8Text('m8.event.unknown');
+    fc.assert(
+      fc.property(fc.constantFrom(...catalog), (type) => {
+        const label = localizeM8EventType(type);
+        expectLocalized(label, type);
+        expect(label, type).not.toBe(unknown);
+        expect(label, type).toBe(localizeM7EventType(type));
+      }),
+      {
+        seed: 409133345,
+        numRuns: 400,
+        examples: [['injury_recovered'], ['goal_selected'], ['month_advanced']],
+      },
+    );
   });
 
   it('[M8-AC-12] maps every M8-only rejection code to a zh-CN label and delegates frozen codes', () => {
