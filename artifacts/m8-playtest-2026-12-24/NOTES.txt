@@ -1,0 +1,14 @@
+M8 D1 补测证据（reviewer t_bc9dd8a9，2026-12-24）
+来源：/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m8-d1-playtest-2026-12-24/（逐字复制，文件名不变）
+构建 head：fc29d4b（M8-C11-D1-FIX，coder t_0ee47cab）
+浏览器：Brave headless（Chromium-family，playwright-core 1.65.1 CDP）
+UA：Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+视口：桌面 1280x900；移动 390x844；元素裁切 1006x257
+步骤：npm run build + vite preview 后，新建 60 月历史起点世界 → 推进 3 月至第 63 月 → 打开「最近事件（历史记录）」
+断言（qa-result.json）：month「M8 世界存档 · 第 63 月 · 修订版 63」；recentEvents 10 行全 zh-CN（#10423..#10414 交替「活动开始」「目标选择」）；unknownCount=0；pageErrors=[]；externalRequests=[]
+目视：reviewer t_bc9dd8a9 用 vision_analyze 核对三张 PNG 为真实应用 zh-CN 内容（无水平溢出）
+文件（字节数 / sha256）：
+185389  63cf54d1068b615c340a7ac69ecd3aacda4a9069f20daa995ebed53bc323d6a6  m8-d1-recent-events-desktop.png
+31353   0c31569fd668271fe2bb3e017692fbcd21dabbe91b1619de738d1c993fa09da2  m8-d1-recent-events-element-desktop.png
+78282   319429349c6e061320090acb1625ba8c2826e005f6cb45b519d6df54fe89a60e  m8-d1-recent-events-mobile-390x844.png
+1216    d99763f1084f7c95f0be6e56904afbcc8918238d0cdc98d15cf6f380a3269163  qa-result.json
