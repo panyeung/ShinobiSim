@@ -6,11 +6,14 @@ import type { M4EngineClient } from '../workers/m4EngineClient';
 import type { M5EngineClient } from '../workers/m5EngineClient';
 import type { M6EngineClient } from '../workers/m6EngineClient';
 import type { M7EngineClient } from '../workers/m7EngineClient';
+import type { M8EngineClient } from '../workers/m8EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
 import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
 import type { M6WorldState } from '../simulation/core/m6Types';
 import type { M7WorldState } from '../simulation/core/m7Types';
+import type { M8WorldState } from '../simulation/core/m8Types';
+import { isM8CreateCancelled } from '../workers/m8Protocol';
 import { openSaveStore } from '../persistence/store';
 import { createWorldLock } from '../persistence/worldLock';
 import { DiagnosticApp } from './diagnosticApp';
@@ -24,6 +27,13 @@ import {
 } from './localization';
 import { describeM6Error, localizeM6Text } from './m6Localization';
 import { describeM7Error, localizeM7Text } from './m7Localization';
+import {
+  m8CreateCommandId,
+  m8FileToBase64,
+  m8HistoricalStartMonthsFromValue,
+  m8HistoricalStartOptions,
+} from './m8App';
+import { describeM8Error, localizeM8Text } from './m8Localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -42,14 +52,17 @@ let m4Client: M4EngineClient | null = null;
 let m5Client: M5EngineClient | null = null;
 let m6Client: M6EngineClient | null = null;
 let m7Client: M7EngineClient | null = null;
+let m8Client: M8EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
 let disposeM4View: () => void = () => undefined;
 let disposeM5View: () => void = () => undefined;
 let disposeM6View: () => void = () => undefined;
 let disposeM7View: () => void = () => undefined;
-let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' = 'm2';
+let disposeM8View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8' = 'm2';
 const M6_WORLD_STORAGE_KEY = 'shinobi:m6-world';
 const M7_WORLD_STORAGE_KEY = 'shinobi:m7-world';
+const M8_WORLD_STORAGE_KEY = 'shinobi:m8-world';
 let lastM3WorldId = window.localStorage.getItem('shinobi:m3-world') ?? '';
 let lastM4WorldId = window.localStorage.getItem('shinobi:m4-world') ?? '';
 let lastM5WorldId = window.localStorage.getItem('shinobi:m5-world') ?? '';
@@ -84,6 +97,19 @@ function onM7WorldActivated(worldId: string): void {
   if (!rememberM7World(worldId)) throw new Error(localizeM7Text('m7.entry.worldUnremembered'));
 }
 
+function rememberM8World(worldId: string): boolean {
+  try {
+    window.localStorage.setItem(M8_WORLD_STORAGE_KEY, worldId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onM8WorldActivated(worldId: string): void {
+  if (!rememberM8World(worldId)) throw new Error(localizeM8Text('m8.entry.worldUnremembered'));
+}
+
 function getM3Client(): M3EngineClient {
   m3Client ??= createM3EngineClient();
   return m3Client;
@@ -107,6 +133,11 @@ async function getM6Client(): Promise<M6EngineClient> {
 async function getM7Client(): Promise<M7EngineClient> {
   m7Client ??= (await import('../workers/m7EngineClient')).createM7EngineClient();
   return m7Client;
+}
+
+async function getM8Client(): Promise<M8EngineClient> {
+  m8Client ??= (await import('../workers/m8EngineClient')).createM8EngineClient();
+  return m8Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -677,6 +708,328 @@ function appendM7EntryControls(): void {
   root.append(section);
 }
 
+function appendM8EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card m6-entry m7-entry m8-entry';
+  section.setAttribute('aria-labelledby', 'm8-entry-heading');
+  section.dataset.testid = 'm8-entry';
+
+  const heading = document.createElement('h2');
+  heading.id = 'm8-entry-heading';
+  heading.textContent = localizeM8Text('m8.entry.heading');
+  section.append(heading);
+
+  const seedLabel = document.createElement('label');
+  seedLabel.className = 'seed-field';
+  const seedInput = document.createElement('input');
+  seedInput.dataset.testid = 'm8-seed';
+  seedInput.type = 'text';
+  seedInput.value = 'm8-campaign-1';
+  seedInput.autocomplete = 'off';
+  seedLabel.append(localizeM8Text('m8.entry.seedLabel'), seedInput);
+  section.append(seedLabel);
+
+  const historyLabel = document.createElement('label');
+  historyLabel.className = 'seed-field';
+  const historySelect = document.createElement('select');
+  historySelect.dataset.testid = 'm8-historical-start';
+  for (const optionSpec of m8HistoricalStartOptions()) {
+    const option = document.createElement('option');
+    option.value = optionSpec.value;
+    option.textContent = optionSpec.label;
+    historySelect.append(option);
+  }
+  historySelect.value = '0';
+  historyLabel.append(localizeM8Text('m8.entry.historicalStartLabel'), historySelect);
+  section.append(historyLabel);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  const createButton = document.createElement('button');
+  createButton.type = 'button';
+  createButton.dataset.testid = 'm8-create';
+  createButton.textContent = localizeM8Text('m8.entry.create');
+  const cancelButton = document.createElement('button');
+  cancelButton.type = 'button';
+  cancelButton.dataset.testid = 'm8-cancel-create';
+  cancelButton.textContent = localizeM8Text('m8.entry.cancel');
+  const importButton = document.createElement('button');
+  importButton.type = 'button';
+  importButton.dataset.testid = 'm8-import';
+  importButton.textContent = localizeM8Text('m8.entry.import');
+  buttons.append(createButton, cancelButton, importButton);
+  section.append(buttons);
+
+  const createReason = document.createElement('p');
+  createReason.className = 'action-reason m6-reason';
+  createReason.dataset.testid = 'm8-create-reason';
+  createReason.setAttribute('id', 'm8-create-reason');
+  createButton.setAttribute('aria-describedby', 'm8-create-reason');
+  const cancelReason = document.createElement('p');
+  cancelReason.className = 'action-reason m6-reason';
+  cancelReason.dataset.testid = 'm8-cancel-create-reason';
+  cancelReason.setAttribute('id', 'm8-cancel-create-reason');
+  cancelButton.setAttribute('aria-describedby', 'm8-cancel-create-reason');
+  const importReason = document.createElement('p');
+  importReason.className = 'action-reason m6-reason';
+  importReason.dataset.testid = 'm8-import-reason';
+  importReason.setAttribute('id', 'm8-import-reason');
+  importButton.setAttribute('aria-describedby', 'm8-import-reason');
+  section.append(createReason, cancelReason, importReason);
+
+  const progress = document.createElement('p');
+  progress.dataset.testid = 'm8-create-progress';
+  progress.setAttribute('aria-live', 'polite');
+  progress.textContent = localizeM8Text('m8.historicalStart.idle');
+  section.append(progress);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm8-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = localizeM8Text('m8.entry.initialStatus');
+  section.append(status);
+
+  const importFileInput = document.createElement('input');
+  importFileInput.type = 'file';
+  importFileInput.accept = '.gz,.shinobi,.json,application/gzip,application/json';
+  importFileInput.className = 'm6-visually-hidden';
+  importFileInput.dataset.testid = 'm8-import-file';
+  importFileInput.setAttribute('aria-label', localizeM8Text('m8.entry.importFileLabel'));
+  section.append(importFileInput);
+
+  const storedHeading = document.createElement('h3');
+  storedHeading.textContent = localizeM8Text('m8.entry.storedHeading');
+  const storedRefresh = document.createElement('button');
+  storedRefresh.type = 'button';
+  storedRefresh.dataset.testid = 'm8-stored-refresh';
+  storedRefresh.textContent = localizeM8Text('m8.entry.refreshStored');
+  const storedList = document.createElement('div');
+  storedList.dataset.testid = 'm8-stored-list';
+  section.append(storedHeading, storedRefresh, storedList);
+
+  let creating = false;
+  let importing = false;
+  let activeCreateId: string | null = null;
+  let createSequence = 0;
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad' | 'warn'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+
+  const updateControls = (): void => {
+    const locked = creating || importing;
+    createButton.disabled = locked;
+    cancelButton.disabled = !creating;
+    importButton.disabled = locked;
+    createReason.textContent = creating ? localizeM8Text('m8.entry.opening') : '';
+    cancelReason.textContent = creating ? '' : localizeM8Text('m8.historicalStart.reason.cancelIdle');
+    importReason.textContent = importing ? localizeM8Text('m8.entry.importing') : '';
+  };
+
+  const openStored = async (worldId: string, branchId: string): Promise<void> => {
+    if (mode !== 'm2') return;
+    try {
+      const client = await getM8Client();
+      const state = await client.load(worldId, branchId);
+      await enterM8(state, branchId);
+    } catch (error) {
+      setStatus(localizeM8Text('m8.entry.unavailable', { message: describeM8Error(error) }), 'bad');
+    }
+  };
+
+  const refreshStored = async (): Promise<void> => {
+    try {
+      const client = await getM8Client();
+      const items = await client.listStored();
+      if (items.length === 0) {
+        const empty = document.createElement('p');
+        empty.dataset.testid = 'm8-stored-empty';
+        empty.textContent = localizeM8Text('m8.entry.storedEmpty');
+        storedList.replaceChildren(empty);
+        return;
+      }
+      const rows = items.map((item) => {
+        const row = document.createElement('div');
+        row.className = 'm6-block';
+        row.dataset.testid = 'm8-stored-row';
+        row.dataset.worldId = item.worldId;
+        row.dataset.branchId = item.branchId;
+        const label = document.createElement('p');
+        label.textContent = localizeM8Text('m8.entry.storedRow', {
+          month: item.monthIndex,
+          revision: item.revision,
+          branch: item.branchId === 'main'
+            ? localizeM8Text('m8.branches.mainLabel')
+            : localizeM8Text('m8.entry.storedDerivedBranch'),
+        });
+        const openButton = document.createElement('button');
+        openButton.type = 'button';
+        openButton.dataset.testid = 'm8-stored-open';
+        openButton.dataset.worldId = item.worldId;
+        openButton.dataset.branchId = item.branchId;
+        openButton.textContent = localizeM8Text('m8.entry.storedOpen');
+        openButton.addEventListener('click', () => {
+          void openStored(item.worldId, item.branchId);
+        });
+        row.append(label, openButton);
+        return row;
+      });
+      storedList.replaceChildren(...rows);
+    } catch (error) {
+      setStatus(localizeM8Text('m8.entry.unavailable', { message: describeM8Error(error) }), 'bad');
+    }
+  };
+
+  const enterM8 = async (state: M8WorldState, branchId: string): Promise<void> => {
+    if (mode !== 'm2') return;
+    const { mountM8Playtest } = await import('./m8View');
+    const client = await getM8Client();
+    rememberM8World(state.worldId);
+    mode = 'm8';
+    disposeApp();
+    root.replaceChildren();
+    const worldLock = createWorldLock(navigator.locks);
+    disposeM8View = mountM8Playtest(root, client, state, {
+      branchId,
+      worldLock,
+      onWorldActivated: onM8WorldActivated,
+      onBack: () => {
+        disposeM8View();
+        m8Client?.close();
+        m8Client = null;
+        mode = 'm2';
+        renderM2();
+      },
+    });
+  };
+
+  const runImport = async (file: { arrayBuffer(): Promise<ArrayBuffer> }): Promise<void> => {
+    if (mode !== 'm2' || importing || creating) return;
+    importing = true;
+    updateControls();
+    try {
+      const base64 = await m8FileToBase64(file);
+      const client = await getM8Client();
+      setStatus(localizeM8Text('m8.entry.importing'), 'idle');
+      const imported = await client.importPortable(base64);
+      setStatus(localizeM8Text('m8.entry.created', {
+        month: imported.clock.monthIndex,
+        revision: imported.revision,
+      }), 'good');
+      await enterM8(imported, 'main');
+    } catch (error) {
+      setStatus(localizeM8Text('m8.entry.importFailed', { message: describeM8Error(error) }), 'bad');
+    } finally {
+      importing = false;
+      updateControls();
+    }
+  };
+
+  createButton.addEventListener('click', () => {
+    void (async () => {
+      if (mode !== 'm2' || creating) return;
+      const seed = seedInput.value.trim();
+      const months = m8HistoricalStartMonthsFromValue(historySelect.value);
+      if (seed.length === 0) {
+        setStatus(localizeM8Text('m8.entry.needSeed'), 'bad');
+        return;
+      }
+      if (months === null) {
+        setStatus(localizeM8Text('m8.historicalStart.reason.notMenu'), 'bad');
+        return;
+      }
+      creating = true;
+      createSequence += 1;
+      const commandId = m8CreateCommandId(seed, months, createSequence);
+      activeCreateId = commandId;
+      updateControls();
+      progress.textContent = localizeM8Text('m8.entry.creatingProgress', {
+        completed: 0,
+        total: months,
+        revision: 0,
+        monthIndex: 0,
+      });
+      setStatus(localizeM8Text('m8.entry.opening'), 'idle');
+      try {
+        const client = await getM8Client();
+        const result = await client.create(
+          seed,
+          undefined,
+          months,
+          (update) => {
+            progress.textContent = localizeM8Text('m8.entry.creatingProgress', {
+              completed: update.completedMonths,
+              total: update.totalMonths,
+              revision: update.revision,
+              monthIndex: update.monthIndex,
+            });
+          },
+          commandId,
+        );
+        if (isM8CreateCancelled(result)) {
+          const text = localizeM8Text('m8.entry.cancelled', {
+            completed: result.monthsCompleted,
+            total: result.totalMonths,
+          });
+          progress.textContent = text;
+          setStatus(text, 'warn');
+          await refreshStored();
+        } else {
+          const text = localizeM8Text('m8.entry.created', {
+            month: result.clock.monthIndex,
+            revision: result.revision,
+          });
+          progress.textContent = text;
+          setStatus(text, 'good');
+          await enterM8(result, 'main');
+        }
+      } catch (error) {
+        setStatus(localizeM8Text('m8.entry.unavailable', { message: describeM8Error(error) }), 'bad');
+      } finally {
+        creating = false;
+        activeCreateId = null;
+        updateControls();
+      }
+    })();
+  });
+
+  cancelButton.addEventListener('click', () => {
+    if (!creating || activeCreateId === null) return;
+    const commandId = activeCreateId;
+    setStatus(localizeM8Text('m8.entry.cancelling'), 'idle');
+    void getM8Client().then((client) => client.cancel(commandId)).catch((error: unknown) => {
+      setStatus(localizeM8Text('m8.entry.unavailable', { message: describeM8Error(error) }), 'bad');
+    });
+  });
+
+  storedRefresh.addEventListener('click', () => {
+    void refreshStored();
+  });
+
+  importButton.addEventListener('click', () => {
+    if (creating || importing) return;
+    importFileInput.click();
+  });
+
+  importFileInput.addEventListener('change', () => {
+    const file = importFileInput.files?.[0] ?? null;
+    if (file === null) return;
+    void (async () => {
+      try {
+        await runImport(file);
+      } finally {
+        importFileInput.value = '';
+      }
+    })();
+  });
+
+  updateControls();
+  root.append(section);
+}
+
 function appendM3ModeControls(): void {
   const section = document.createElement('section');
   section.className = 'card';
@@ -732,6 +1085,7 @@ function renderM2(): void {
   appendM5EntryControls();
   appendM6EntryControls();
   appendM7EntryControls();
+  appendM8EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
@@ -745,6 +1099,8 @@ window.addEventListener('beforeunload', () => {
   m6Client?.close();
   disposeM7View();
   m7Client?.close();
+  disposeM8View();
+  m8Client?.close();
   store.close();
 });
 

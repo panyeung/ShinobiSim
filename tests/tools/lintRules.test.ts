@@ -1,4 +1,5 @@
 import { ESLint, type Linter } from 'eslint';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 interface RuleCase {
@@ -48,6 +49,12 @@ const CASES: readonly RuleCase[] = [
   { filePath: 'src/app/m7App.ts', code: 'const a = Math.random();', violated: true },
   { filePath: 'src/app/m7View.ts', code: 'const a = Date.now();', violated: true },
   { filePath: 'src/app/x.ts', code: 'el.dataset.worldId = id; const a = Date.now();', violated: true },
+  { filePath: 'src/persistence/m8Store.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/persistence/m8Store.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/persistence/m8Other.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/app/m8App.ts', code: 'const a = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/app/m8App.ts', code: 'const a = Math.random();', violated: true },
+  { filePath: 'src/app/m8View.ts', code: 'const a = Date.now();', violated: true },
 
   // --- v2/layer: civics import boundary (M6 design §8) ---
   { filePath: 'src/simulation/civics/war.ts', code: "import { x } from '../core/m6Engine';", violated: true },
@@ -103,11 +110,38 @@ const CASES: readonly RuleCase[] = [
   { filePath: 'src/simulation/supernatural/ruins.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/supernatural/ruins.ts', code: "const m = await import('./y');", violated: true },
 
+  // --- v2/layer: history import boundary (M8 design §2.5) ---
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../core/m8Engine';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../core/m7Engine';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import type { x } from '../core/m8Types';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../core/m8WorldCreation';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../../persistence/m8Archive';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../../workers/m8EngineClient';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../../app/m8App';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { x } from '../../../tools/m8-harness';", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "import { splitmix64Next } from '../core/rng';", violated: true },
+  {
+    filePath: 'src/simulation/history/legends.ts',
+    code: "import { deepFreeze } from '../core/freeze'; import { compareStableIds } from '../core/ids'; import type { LegendsKind } from './types'; import { RngStreams } from '../core/rng';",
+    violated: false,
+  },
+  { filePath: 'src/simulation/history/selection.ts', code: "import { x } from '../core/m8Engine';", violated: true },
+  { filePath: 'src/simulation/history/selection.ts', code: "import { evaluateHistoricalSelection } from './selection';", violated: false },
+  { filePath: 'src/simulation/history/legends.ts', code: 'const x = Math.random();', violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: 'const t = performance.now();', violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: 'crypto.getRandomValues(new Uint8Array(4));', violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: 'state.schemaVersion = 10;', violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/history/legends.ts', code: "const m = await import('./y');", violated: true },
+
   // --- v2/no-seed-bypass ---
   { filePath: 'src/simulation/core/engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/state.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
   { filePath: 'src/simulation/core/m5WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
   { filePath: 'src/simulation/core/m7WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m8WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m8Engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/m7Engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
   { filePath: 'src/simulation/core/m5Engine.ts', code: 'const r = RngStreams.fromSnapshot(s);', violated: false },
   { filePath: 'src/workers/x.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
@@ -242,6 +276,63 @@ const CASES: readonly RuleCase[] = [
     violated: true,
   },
 
+  // --- v2/archive-internals: M8 archive + migration public surface (M8 design §2.5) ---
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM8PortableArchive, encodeM8PortableArchive, decodeM8PortableArchive, parseM8PortableArchive } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import type { M8PortableArchive, M8PortableArchiveContents, M8DurableHeaderV7, M8PortableHistoryV7, M8ArchiveValidationOptions, M8WorldUpgradedEvent } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { M8ArchiveError } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { m8PortableFileName } from '../persistence/m8Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { migrateM7WorldToM8, migrateM7PortableWorldToM8, type M8MigrationResult, type MigrateM8Options } from '../persistence/m8Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { migrateM0ArchiveToM8, migrateM1ArchiveToM8, migrateM2SourceToM8, migrateM3WorldToM8, migrateM4WorldToM8, migrateM5WorldToM8, migrateM6WorldToM8, migrateM3PortableWorldToM8, migrateM4PortableWorldToM8, migrateM5PortableWorldToM8, migrateM6PortableWorldToM8 } from '../persistence/m8Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { validateM8ArchiveState } from '../persistence/m8Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { createM8DurableHeaderV7 } from '../persistence/m8Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import * as arch from '../persistence/m8Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/x.ts',
+    code: "import { computeM8MigrationId } from '../persistence/m8Migration';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/x.ts',
+    code: "import { computeM8MigrationId } from '../persistence/m8Archive';",
+    violated: true,
+  },
+
   // --- v2/archive-envelope-write / v2/archive-events-write ---
   { filePath: 'src/workers/x.ts', code: 'state.checksum = "x";', violated: true },
   { filePath: 'src/workers/x.ts', code: 'delete archive.checksum;', violated: true },
@@ -252,6 +343,24 @@ const CASES: readonly RuleCase[] = [
 ];
 
 const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process.cwd() });
+
+const M8_ARCHIVE_PUBLIC_IMPORT_NAMES = ['M8ArchiveError', 'm8PortableFileName'] as const;
+const M8_ARCHIVE_PRIVATE_IMPORT_PROBES = ['validateM8ArchiveState', 'computeM8MigrationId'] as const;
+// Binding names that would make `import { <name> } from` a parse error instead of a lint decision.
+const JS_RESERVED_BINDING_NAMES = new Set([
+  'arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
+  'delete', 'do', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'finally', 'for', 'function',
+  'if', 'implements', 'import', 'in', 'instanceof', 'interface', 'let', 'new', 'null', 'package',
+  'private', 'protected', 'public', 'return', 'static', 'super', 'switch', 'this', 'throw', 'true',
+  'try', 'typeof', 'var', 'void', 'while', 'with', 'yield',
+]);
+// The generator mixes the two public names under test, two known-internal probes, and arbitrary
+// valid identifiers, so the property reaches both the allow and the restrict branch across runs.
+const m8ArchiveImportName = fc.oneof(
+  fc.constantFrom(...M8_ARCHIVE_PUBLIC_IMPORT_NAMES),
+  fc.constantFrom(...M8_ARCHIVE_PRIVATE_IMPORT_PROBES),
+  fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{3,15}$/).filter((name) => !JS_RESERVED_BINDING_NAMES.has(name)),
+);
 
 function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage[] {
   return messages.filter((message) => message.message.includes('[v2/'));
@@ -273,6 +382,21 @@ describe('v2 layer-2 lint rules', () => {
       }
     });
   }
+
+  it('property: m8Archive imports allow only the documented public names (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(m8ArchiveImportName, async (name) => {
+        const hits = await lintV2('src/workers/x.ts', `import { ${name} } from '../persistence/m8Archive';`);
+        const restricted = hits.filter((hit) => hit.message.includes('[v2/archive-internals]'));
+        if ((M8_ARCHIVE_PUBLIC_IMPORT_NAMES as readonly string[]).includes(name)) {
+          expect(restricted, `expected '${name}' from m8Archive to be allowed`).toEqual([]);
+        } else {
+          expect(restricted.length, `expected '${name}' from m8Archive to be restricted`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261222, numRuns: 60 },
+    );
+  });
 
   it('reports zero [v2/ violations across the real repository (src, tools, tests)', async () => {
     const results = await eslint.lintFiles(['src', 'tools', 'tests']);
