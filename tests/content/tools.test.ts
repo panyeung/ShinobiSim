@@ -18,6 +18,9 @@ describe('内容文件', () => {
       expect(builtinLife.safeParse(event).success, event.id).toBe(true);
       expect(lifeIssues(event, LIFE), event.id).toEqual([]);
     }
+    const base = LIFE.find((item) => item.cast !== null && item.options.some((option) => option.echo?.text.includes('{other}')))!;
+    const hidden = { ...base, options: base.options.map((option) => (option.echo?.text.includes('{other}') === true ? { ...option, quiet: true as const, past: '{me}走开了。' } : option)) };
+    expect(lifeIssues(hidden, LIFE).join()).toContain('quiet');
     const wrong = { ...LIFE[0], from: 500, to: 100, body: '{other}{from}{', cast: null, kind: 'moment' as const };
     expect(lifeIssues(wrong, LIFE).length).toBeGreaterThanOrEqual(4);
   });

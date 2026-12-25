@@ -9,16 +9,16 @@ export type Stitch = 'plain' | 'choice' | 'echo';
 export interface Biography { name: string; years: string; paragraphs: Part[][]; thread: Stitch[] }
 
 const DIGITS = '零一二三四五六七八九';
-/** 0 至 199 的中文数字。 */
+/** 0 至 999 的中文数字。寿命可以调长，年纪会过二百。 */
 export function han(value: number): string {
   if (value >= 100) {
-    const rest = value - 100;
-    return `一百${rest === 0 ? '' : rest < 10 ? `零${DIGITS[rest]}` : `${rest < 20 ? '一' : ''}${han(rest)}`}`;
+    const rest = value % 100;
+    return `${DIGITS[Math.floor(value / 100)]}百${rest === 0 ? '' : rest < 10 ? `零${DIGITS[rest]}` : `${rest < 20 ? '一' : ''}${han(rest)}`}`;
   }
   const [tens, ones] = [Math.floor(value / 10), value % 10];
   return tens === 0 ? DIGITS[ones] : `${tens === 1 ? '' : DIGITS[tens]}十${ones === 0 ? '' : DIGITS[ones]}`;
 }
-const count = (value: number, unit: string): string => `${value === 2 ? '两' : han(Math.min(199, value))}${unit}`;
+const count = (value: number, unit: string): string => `${value === 2 ? '两' : han(Math.min(999, value))}${unit}`;
 
 /** 由此人主导的事件各有多值得写。没有列出的不写，留在编年史里。 */
 const WORTH: Record<string, number> = {
