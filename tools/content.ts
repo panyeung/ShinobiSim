@@ -31,8 +31,8 @@ export function style(value: string): string[] {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life')]);
-  return { ...life, ...phrases, ...engine };
+  const [life, phrases, engine, lore] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('./lore')]);
+  return { ...life, ...phrases, ...engine, ...lore };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -124,11 +124,18 @@ function phraseContent(tools: Tools): string {
   return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function loreContent(tools: Tools): string {
+  const files = jsonFiles('content/lore').map((file) => ({ file, raw: readJson(file) })).filter((item) => item.raw !== undefined);
+  const { issues, entries } = tools.checkLore(files, style);
+  findings.push(...issues);
+  return `${HEAD}import type { LoreDef } from '../ui/lore';\n\nexport const LORE_DATA: readonly LoreDef[] = ${JSON.stringify(entries, null, 2)};\n`;
+}
+
 async function main(): Promise<void> {
-  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n' };
+  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n', 'src/content/lore.ts': 'export const LORE_DATA = [];\n' };
   for (const [file, text] of Object.entries(seed)) if (!existsSync(file)) writeFileSync(file, text);
   const tools = await modules();
-  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools) };
+  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools), 'src/content/lore.ts': loreContent(tools) };
   const errors = findings.filter((item) => item.level === 'error');
   for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
   if (errors.length > 0) {
