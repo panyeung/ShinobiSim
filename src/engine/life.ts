@@ -127,3 +127,9 @@ export const LIFE: readonly LifeDef[] = LIFE_DATA;
 export interface LifeSource { readonly life: readonly LifeDef[] }
 export const lifeDef = (content: LifeSource, id: string): LifeDef | undefined => LIFE.find((item) => item.id === id) ?? content.life.find((item) => item.id === id);
 export const lifeOption = (content: LifeSource, event: string, option: string): LifeOption | undefined => lifeDef(content, event)?.options.find((item) => item.id === option);
+/** 说的是已经去世的人：丧亲本身，以及由它的回响引出的后续。 */
+export function mourning(content: LifeSource, id: string, path: readonly string[] = []): boolean {
+  const def = lifeDef(content, id);
+  if (def?.kind !== 'chain') return def?.dead === true;
+  return [...LIFE, ...content.life].some((item) => !path.includes(item.id) && item.options.some((option) => option.echo?.next === id) && mourning(content, item.id, [...path, id]));
+}
