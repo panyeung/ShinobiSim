@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { MOD_LIMITS, type Definition } from '../../mods/schema';
 import { placeTales, readTales, taleName, type Tale, type TaleKind } from './tale-draft';
+import { percent, SKILL } from '../text';
 import { say } from '../store';
 import { Button, Dialog } from '../parts';
 
@@ -13,6 +14,18 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
   errand: {
     name: '差事', note: '各地会发布的合约：要什么本领，去哪里办，办成和办砸各是什么结果。', max: MOD_LIMITS.errands,
     size: (item) => { const def = item as Extract<Tale, { type: 'errand' }>; return `要忙 ${def.months} 个月，酬金 ${def.reward} 起`; },
+  },
+  technique: {
+    name: '招式', note: '添加新的技法。本领练到门槛自然领会，也可以由师父传授。', max: MOD_LIMITS.techniques,
+    size: (item) => { const def = item as Extract<Tale, { type: 'technique' }>; return `${SKILL[def.skill]}满 ${def.minXp}，威力 ${def.power}，命中 ${percent(def.hit)}，耗能量 ${def.energy}`; },
+  },
+  creature: {
+    name: '异兽', note: '添加新的传说生物。它会游荡、守着遗迹、寻人立约，也会袭击人。', max: MOD_LIMITS.creatures,
+    size: (item) => `威势 ${(item as Extract<Tale, { type: 'creature' }>).might}`,
+  },
+  site: {
+    name: '秘境', note: '添加一座遗迹、它通往的灵界，和藏在里外的文物。', max: MOD_LIMITS.sites,
+    size: (item) => { const def = item as Extract<Tale, { type: 'site' }>; return `通往${def.realm.name}，藏着${[def.held, def.relic, def.realm.relic].flatMap((entry) => (entry === null ? [] : [entry.name])).join('、')}`; },
   },
   lore: {
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,

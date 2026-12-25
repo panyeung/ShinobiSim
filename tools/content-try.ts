@@ -1,5 +1,6 @@
 // 试跑人生事件：npm run content:try -- [编号…]。不写编号则试跑还没有发布的。
 // 试跑连环故事：npm run content:try -- stories [编号…]。
+// 试跑招式、异兽与秘境：npm run content:try -- techniques、creatures 或 sites [编号…]。
 // 试跑差事：npm run content:try -- errands [编号…]。
 import { readFileSync } from 'node:fs';
 import { LIFE, type LifeOption } from '../src/engine/life';
@@ -8,6 +9,7 @@ import { createContent } from '../src/engine/registry';
 import { Sim } from '../src/engine/sim';
 import { problems } from '../src/engine/invariants';
 import { createWorld } from '../src/engine/worldgen';
+import { isAddKind, tryBuiltinAdditions } from './additions';
 import { tryBuiltinErrands } from './errand-try';
 import { tryStories } from './story-try';
 
@@ -16,8 +18,9 @@ const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8'
 const asked = process.argv.slice(2);
 const stories = asked[0] === 'stories';
 const errands = asked[0] === 'errands';
-const events = stories || errands ? [] : LIFE.filter((item) => (asked.length > 0 ? asked.includes(item.id) : !locked.has(item.id)));
-if (!stories && !errands) for (const id of asked) if (!LIFE.some((item) => item.id === id)) console.error(`没有 ${id}。新写的事件要先运行 npm run content。`);
+const adding = isAddKind(asked[0]) ? asked[0] : null;
+const events = stories || errands || adding !== null ? [] : LIFE.filter((item) => (asked.length > 0 ? asked.includes(item.id) : !locked.has(item.id)));
+if (!stories && !errands && adding === null) for (const id of asked) if (!LIFE.some((item) => item.id === id)) console.error(`没有 ${id}。新写的事件要先运行 npm run content。`);
 
 /** 各方面的得失，正数是得到。性情的变化没有好坏，不计。 */
 function gains({ effects }: LifeOption): number[] {
@@ -26,6 +29,7 @@ function gains({ effects }: LifeOption): number[] {
 }
 
 if (stories) tryStories(asked.slice(1));
+else if (adding !== null) tryBuiltinAdditions(adding, asked.slice(1));
 else if (errands) tryBuiltinErrands(asked.slice(1));
 else if (events.length === 0) console.log('没有要试跑的事件。写上编号可以试跑已经发布的。');
 else {

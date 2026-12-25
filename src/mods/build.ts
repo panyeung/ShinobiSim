@@ -10,6 +10,7 @@ import { byText, hashOf } from '../engine/util';
 import type { LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import type { ErrandDef } from '../engine/errand';
+import { expand, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../engine/additions';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
@@ -105,6 +106,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
   const errands: ErrandDef[] = [];
+  const additions: { techniques: TechniqueAdd[]; creatures: CreatureAdd[]; sites: SiteAdd[] } = { techniques: [], creatures: [], sites: [] };
   for (const { manifest, definitions } of ordered) {
     for (const item of definitions) {
       if (item.type === 'lore' || item.type === 'lines') continue;
@@ -134,6 +136,11 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
           errands.push({ ...def, id: `${manifest.id}:${def.id}` });
           continue;
         }
+        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site') {
+          const { type, ...def } = item;
+          additions[`${type}s`].push({ ...def, id: `${manifest.id}:${def.id}` } as never);
+          continue;
+        }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
         if (type === 'rule') modRules.push(named as RuleDef);
@@ -150,16 +157,20 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
   if (stories.length > MOD_LIMITS.stories) fail('MOD_SET_LIMIT', '', `连环故事总数超过 ${MOD_LIMITS.stories}`);
   if (errands.length > MOD_LIMITS.errands) fail('MOD_SET_LIMIT', '', `差事总数超过 ${MOD_LIMITS.errands}`);
+  for (const [kind, label] of [['techniques', '招式'], ['creatures', '异兽'], ['sites', '秘境']] as const) if (additions[kind].length > MOD_LIMITS[kind]) fail('MOD_SET_LIMIT', '', `${label}总数超过 ${MOD_LIMITS[kind]}`);
   const text = JSON.stringify([modRules, scenarios, life, stories]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
   for (const [, trait] of text.matchAll(/"trait":"([^"]+)"/g)) if (!traits.some((item) => item.id === trait)) fail('MOD_INVALID_REFERENCE', trait, `特征没有定义：${trait}`);
+  // 只与原有的和模组自己的比；内置新添的以后还会变多，不能让装好的模组因此打不开。
+  const added = expand(additions);
   for (const [kind, items] of Object.entries(data)) {
     if (kind === 'rules' || kind === 'routes') continue;
-    const names = items.map((item) => item.name);
+    const names = [...items, ...((added as unknown as Record<string, readonly { name: string }[]>)[kind] ?? [])].map((item) => item.name);
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}), ...(errands.length > 0 ? { errands } : {}) });
+  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}), ...(errands.length > 0 ? { errands } : {}),
+    ...(Object.values(additions).some((items) => items.length > 0) ? { additions } : {}) }, ordered.some((mod) => mod.manifest.kind === 'total_conversion'));
   return { content, changes: [...changes.values()] };
 }
 

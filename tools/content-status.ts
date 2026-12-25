@@ -8,6 +8,7 @@ import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
+import { ADDITIONS } from '../src/engine/additions';
 import { ERRANDS } from '../src/engine/errand';
 import { STORIES } from '../src/engine/story';
 import { CAST_NAMES } from '../src/ui/life-names';
@@ -33,6 +34,7 @@ const topics = [['provinces', '省份'], ['clans', '家族'], ['careers', '行�
 line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${label} ${BASE[kind].filter((item) => written.has(`${kind}:${item.id}`)).length}/${BASE[kind].length}`).join('，')}`, 'lore 5');
 line('连环故事', `${STORIES.length} 个，${STORIES.map((item) => `《${item.title}》`).join('、')}`, 'stories 1 主题');
 line('差事', `${ERRANDS.length} 件，${ERRANDS.map((item) => item.title).join('、')}`, 'errands 5 主题');
+for (const [kind, label, count] of [['techniques', '招式', 6], ['creatures', '异兽', 4], ['sites', '秘境', 2]] as const) line(label, `新写 ${ADDITIONS[kind].length} 个${ADDITIONS[kind].length === 0 ? '' : `，${ADDITIONS[kind].map((item) => item.name).join('、')}`}`, `${kind} ${count} 主题`);
 line('人物说的话', `${TALK_DATA.length} 组，${TALK_DATA.flatMap((item) => item.lines).length} 句。看缺口：npx tsx tools/lines.ts --coverage`, 'talk 10');
 line('此时此地', `${SCENE_DATA.length} 组，${SCENE_DATA.flatMap((item) => item.lines).length} 句`, 'scenes 10');
 line('委托缘由', `${JOB_DATA.length} 组，${JOB_DATA.flatMap((item) => item.lines).length} 句`, 'jobs 10');

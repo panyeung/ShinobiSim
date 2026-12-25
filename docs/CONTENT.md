@@ -40,7 +40,7 @@
    npm run -s content:prompt -- review
    ```
 
-   别的种类写在后面：`review stories`、`review errands`、`review lore`、`review talk`、`review scenes`、`review jobs`，再后面可以写编号或话题。
+   别的种类写在后面：`review stories`、`review errands`、`review techniques`、`review creatures`、`review sites`、`review lore`、`review talk`、`review scenes`、`review jobs`，再后面可以写编号或话题。
 
 6. 自己读一遍。检查管得住格式，管不住好坏。下面的命令把稿子按玩家看到的样子排成一页，写到 `.tmp/content.html`。
 
@@ -74,7 +74,7 @@ npm run content:auto -- life 20 冬天
 
 - 任何提供 `/chat/completions` 接口的服务都行，本机的也行。需要密钥时设 `LLM_KEY`，只从环境变量读，不会写进文件。
 - 设了 `LLM_REVIEW_MODEL`，写完后会再请这个模型审稿。用一个更好的模型。
-- 可以写 `life`、`stories`、`errands`、`lore`、`packs`、`talk`、`scenes`、`jobs`、`phrases`。发出去的只有写作说明和稿子。
+- 可以写 `life`、`stories`、`errands`、`techniques`、`creatures`、`sites`、`lore`、`packs`、`talk`、`scenes`、`jobs`、`phrases`。发出去的只有写作说明和稿子。
 - 费用由你的服务收取，先用小的件数试。
 
 不知道写什么时，看哪里还薄：
@@ -91,6 +91,7 @@ npm run content:status
 | `content/phrases/` | 编年史与小传里反复出现的句子 | 本页 |
 | `content/stories/` | 连环故事，一个故事一个文件 | [连环故事](STORIES.md) |
 | `content/errands/` | 差事，由内容写成的合约，一件一个文件 | [差事](ERRANDS.md) |
+| `content/techniques/`、`content/creatures/`、`content/sites/` | 招式、异兽与秘境，一个一个文件 | [招式、异兽与秘境](WONDERS.md) |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/audio/` | 提示声与背景音乐的 MP3，由声音模型提供 | [声音](SOUNDS.md#放进声音文件) |
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |

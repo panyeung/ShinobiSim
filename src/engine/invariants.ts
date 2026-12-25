@@ -87,6 +87,8 @@ export function problems(world: World, content: Content): string[] {
     }
     if (holder.kind === 'ruin') check(world.ruins.some((ruin) => ruin.id === holder.id && ruin.held === artifact.id), `文物 ${artifact.id} 不在遗迹`);
   }
+  for (const ruin of world.ruins) check(content.ruins.some((item) => item.id === ruin.id && world.realms.some((realm) => realm.id === item.realm)), `遗迹 ${ruin.id} 没有定义或没有灵界`);
+  for (const creature of world.creatures) check(content.creatures.some((item) => item.id === creature.id), `异兽 ${creature.id} 没有定义`);
   for (const ruin of world.ruins) check(ruin.explorations <= 6 && ruin.broken === (ruin.status !== 'sealed'), `遗迹 ${ruin.id} 状态矛盾`);
   for (const pact of world.pacts) check(alive(pact.partner) && pact.breaches < 3 && settlements.has(pact.settlement), `契约 ${pact.id} 无效`);
   check(world.pacts.length <= 8 && new Set(world.pacts.map((item) => item.partner)).size === world.pacts.length, '契约超限');

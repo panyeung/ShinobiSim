@@ -10,6 +10,7 @@ import { closeKin, partnerOf } from '../src/engine/systems/family';
 import { createWorld } from '../src/engine/worldgen';
 import { lifeIssues } from '../src/mods/life';
 import { loreIssues } from '../src/mods/lore';
+import { addIssues, addTexts, isAddition } from '../src/mods/additions';
 import { errandIssues, errandTexts } from '../src/mods/errand';
 import { storyIssues, storyTexts } from '../src/mods/story';
 import type { StoryDef } from '../src/engine/story';
@@ -28,7 +29,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -74,6 +75,8 @@ function texts({ manifest, definitions }: ModDraft): [at: string, text: string, 
       item.parts.forEach((part, i) => add(`parts.${i}.text`, part.text, true));
     } else if (item.type === 'errand') {
       for (const { at, text, ending } of errandTexts(item)) add(at, text, ending);
+    } else if (isAddition(item)) {
+      for (const { at, text, ending } of addTexts(item)) add(at, text, ending);
     } else if (item.type === 'lines') {
       // 短句有自己的一套更细的文字检查，见下面。
     } else {
@@ -149,8 +152,8 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       }
       if (issues.some((issue) => issue.level === 'error')) return;
     }
-    if (item.type === 'story' || item.type === 'lore' || item.type === 'errand') {
-      const issues = item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
+    if (item.type === 'story' || item.type === 'lore' || item.type === 'errand' || isAddition(item)) {
+      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }

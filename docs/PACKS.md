@@ -71,6 +71,10 @@
 
 当地特有的活计写成 `{"type": "errand", …}`，写法见 [差事](ERRANDS.md)。用 `"when": {"province": "p7"}` 限定只有那里发布。模型写好的一批用 `npm run content:add -- errands 回答.json mod-last-well` 收进来。
 
+### 招式、异兽与秘境
+
+当地独有的写成 `technique`、`creature` 或 `site`，写法见 [招式、异兽与秘境](WONDERS.md)。`provinces` 只写故事发生的省，就一定在那里。收稿用 `npm run content:add -- sites 回答.json mod-last-well`。
+
 ### 风物志
 
 改了地名或家族的剧本包，最好附上对应的风物志：`{"type": "lore", …}`，其余写法见 [风物志](LORE.md)。`about` 与内置相同的，在这个世界里会换掉内置的那篇。

@@ -63,10 +63,9 @@ export function MapPage(): JSX.Element {
   const province = content.get('provinces', chosen);
   const route = here === null || here === chosen ? null : findPath(content, here, chosen);
   const settlements = sim.local(chosen);
-  const ruin = world.ruins.find((item) => item.province === chosen);
-  const creature = world.creatures.find((item) => item.alive && item.province === chosen);
+  const ruins = world.ruins.filter((item) => item.province === chosen);
+  const creatures = world.creatures.filter((item) => item.alive && item.province === chosen);
   const people = sim.living.filter((person) => person.loc === chosen && person.id !== me?.id && present(person));
-  const belief = me === null || ruin === undefined ? undefined : beliefOf(me, 'ruin', ruin.id);
   const marks = Object.fromEntries(content.provinces.map((item) => [item.id, sim.local(item.id).map((entry) => sim.nationOf(entry.id)?.name).filter((name, index, list) => name !== undefined && list.indexOf(name) === index).join('、')]).filter(([, name]) => name !== ''));
   return (
     <>
@@ -91,8 +90,11 @@ export function MapPage(): JSX.Element {
             </div>
           );
         })}
-        {ruin !== undefined && <p>此地有遗迹「{names.ruin(ruin.id)}」，{seen ? RUIN_STATUS[ruin.status] : belief === undefined ? '情况不明' : `据说${RUIN_STATUS[belief.value]}`}。</p>}
-        {creature !== undefined && seen && <p>{names.creature(creature.id)}正在此地，{CREATURE_GOAL[creature.goal]}。</p>}
+        {ruins.map((ruin) => {
+          const belief = me === null ? undefined : beliefOf(me, 'ruin', ruin.id);
+          return <p key={ruin.id}>此地有遗迹「{names.ruin(ruin.id)}」，{seen ? RUIN_STATUS[ruin.status] : belief === undefined ? '情况不明' : `据说${RUIN_STATUS[belief.value]}`}。</p>;
+        })}
+        {seen && creatures.map((creature) => <p key={creature.id}>{names.creature(creature.id)}正在此地，{CREATURE_GOAL[creature.goal]}。</p>)}
         {seen && <><h3>在此地的人</h3>{people.length === 0 ? <p class="muted">没有别人。</p> : <p class="people">{people.map((person) => <PersonLink key={person.id} id={person.id} />)}</p>}</>}
       </Section>
     </>

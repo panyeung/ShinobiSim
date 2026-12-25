@@ -1,5 +1,6 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { AddDef, AddKind } from '../src/mods/additions';
 import type { ErrandDef } from '../src/engine/errand';
 import type { LifeDef } from '../src/engine/life';
 import type { StoryDef } from '../src/engine/story';
@@ -36,8 +37,8 @@ function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines, errands] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines'), import('../src/mods/errand')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, ...errands, checkLore: lore.checkLore, checkLines: lines.checkLines };
+  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines, errands, adds, additions] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines'), import('../src/mods/errand'), import('../src/mods/additions'), import('./additions')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, ...errands, ...adds, nameClashes: additions.nameClashes, checkLore: lore.checkLore, checkLines: lines.checkLines };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -191,6 +192,45 @@ function errandContent(tools: Tools): string {
   return `${HEAD}import type { ErrandDef } from '../engine/errand';\n\nexport const ERRAND_DATA: readonly ErrandDef[] = ${JSON.stringify(errands, null, 2)};\n`;
 }
 
+/** 招式、异兽与秘境写进同一个生成文件。 */
+function additionContent(tools: Tools): string {
+  const lock = readJson('content/additions.lock.json') as { kind: AddKind; id: string }[];
+  const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [] };
+  for (const kind of tools.ADD_IDS) {
+    const { label } = tools.ADD_KINDS[kind];
+    for (const file of jsonFiles(`content/${kind}`)) {
+      const error = (at: string, message: string): void => report('error', file, at, message);
+      const raw = readJson(file);
+      if (raw === undefined) continue;
+      const parsed = tools.addSchema(kind).safeParse(raw);
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) error(issue.path.join('.'), issue.message);
+        continue;
+      }
+      const def: AddDef = parsed.data;
+      all[kind].push(def);
+      if (file !== `content/${kind}/${def.id}.json`) error('id', `文件名要与编号一致，应为 ${def.id}.json`);
+      for (const issue of tools.addIssues(def)) error(issue.at, issue.message);
+      for (const { at, text, ending } of tools.addTexts(def)) {
+        for (const issue of style(text)) error(at, issue);
+        if (ending ? !/[。？！…]$/u.test(text) : /[，。！？、]/u.test(text)) error(at, ending ? '要以句末标点结尾' : '名字里不要有标点');
+      }
+      if ('realm' in def && !def.realm.name.endsWith('界')) error('realm.name', '灵界的名字要以「界」结尾');
+    }
+    // 世界里的遗迹、文物和学会的招式都用编号记着。
+    for (const { id } of lock.filter((item) => item.kind === kind)) if (!existsSync(`content/${kind}/${id}.json`)) report('error', `content/${kind}/${id}.json`, '', `这个${label}已经发布，存档里记着它，不能删除或改编号`);
+    const order = new Map(lock.filter((item) => item.kind === kind).map((item, index) => [item.id, index]));
+    all[kind].sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
+  }
+  for (const { kind, id, at, message } of tools.nameClashes(all as never)) report('error', `content/${kind}/${id}.json`, at, message);
+  if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
+    const ids = tools.ADD_IDS.flatMap((kind) => all[kind].map(({ id }) => ({ kind, id })));
+    writeFileSync('content/additions.lock.json', `[\n${ids.map((item) => `  ${JSON.stringify(item)}`).join(',\n')}\n]\n`);
+    console.log(`已把 ${ids.length} 个招式、异兽与秘境记为已发布。`);
+  }
+  return `${HEAD}import type { Additions } from '../engine/additions';\n\nexport const ADDITION_DATA: Additions = ${JSON.stringify(all, null, 2)};\n`;
+}
+
 function phraseContent(tools: Tools): string {
   const all: Record<string, string[]> = {};
   for (const file of jsonFiles('content/phrases')) {
@@ -288,6 +328,7 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
   'src/content/stories.ts': { seed: 'export const STORY_DATA = [];\n', make: storyContent },
   'src/content/errands.ts': { seed: 'export const ERRAND_DATA = [];\n', make: errandContent },
+  'src/content/additions.ts': { seed: 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [] };\n', make: additionContent },
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/talk.ts': { seed: 'export const TALK_DATA = [];\n', make: lineContent('talk', 'TALK_DATA') },
   'src/content/scenes.ts': { seed: 'export const SCENE_DATA = [];\n', make: lineContent('scenes', 'SCENE_DATA') },

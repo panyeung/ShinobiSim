@@ -30,7 +30,8 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'trait') return 'blood';
   if (item.type === 'rule') return 'rules';
   if (item.type === 'life' || item.type === 'story' || item.type === 'errand') return 'life';
-  if (item.type === 'scenario' || item.type === 'lore' || item.type === 'lines') return 'world';
+  if (item.type === 'technique') return 'techniques';
+  if (item.type === 'scenario' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -204,6 +205,7 @@ export function EditorPage(): JSX.Element {
             </>
           )}
           {COLLECTIONS[tab].length > 0 && <ContentFields key={tab} draft={draft} tab={tab} onChange={define} />}
+          {tab === 'techniques' && <TaleList kind="technique" definitions={definitions} broken={broken} onChange={define} />}
           {tab === 'blood' && (
             <>
               <h3>特征</h3>
@@ -238,6 +240,8 @@ export function EditorPage(): JSX.Element {
               <h3>剧本</h3>
               {definitions.map((item, index) => item.type === 'scenario' && <Scenario key={index} item={item} words={words} onChange={(next) => replace(index, next)} onRemove={() => remove(index)} />)}
               <Button onClick={() => define([...definitions, { type: 'scenario', id: freeId(definitions, 'scenario'), title: '新的剧本', intro: '', seed: null, start: 0, clan: null, objectives: [{ id: 'goal-1', label: '撑过五年', when: { month_index: { op: 'gte', value: 60 } } }] }])}>添加剧本</Button>
+              <TaleList kind="creature" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="site" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lines" definitions={definitions} broken={broken} onChange={define} />
             </>

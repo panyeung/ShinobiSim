@@ -1,7 +1,8 @@
 import { SKILLS, type CareerId, type GameEvent, type Person, type Skill, type World } from './types';
 import { ENGINE_VERSION } from './types';
 import { DEFAULT_ASSIST, type Content } from './registry';
-import { OTHER_SURNAMES } from './content';
+import { BASE, OTHER_SURNAMES, type CreatureDef, type RuinDef } from './content';
+import { creatureId, DRAWN, siteIds } from './additions';
 import { Sim } from './sim';
 import { runMonth } from './month';
 import { hashOf } from './util';
@@ -30,7 +31,7 @@ export function createWorld(content: Content, options: WorldOptions, onProgress?
     nations: [], institutions: [],
     knowledge: content.knowledge.map((item) => ({ id: item.id, status: item.initial ? 'known' as const : 'unknown' as const, invented: null, inventor: null, carriers: [], archive: null })),
     research: [], wars: [], truces: [], casualties: 0, foundingCooldown: {},
-    ruins: [], artifacts: [], creatures: [], pacts: [], realms: content.realms.map((item) => ({ id: item.id, open: false, visitor: null, inside: 0, trap: 0, passes: 0, fails: 0 })),
+    ruins: [], artifacts: [], creatures: [], pacts: [], realms: [],
     awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null, crossroads: [], story: null, told: [],
   };
   const sim = new Sim(world, content);
@@ -173,14 +174,24 @@ function foundInstitutions(sim: Sim): void {
 
 function placeWonders(sim: Sim): void {
   const { w, c } = sim;
-  for (const def of c.ruins) {
+  const site = (def: RuinDef, stream: string): void => {
+    w.realms.push({ id: def.realm, open: false, visitor: null, inside: 0, trap: 0, passes: 0, fails: 0 });
     w.ruins.push({
-      id: def.id, province: def.provinces[sim.int('setup', def.provinces.length)], status: 'sealed', broken: false, held: def.held, relic: def.relic, explorations: 0, erosion: 0, lastExplored: null,
+      id: def.id, province: def.provinces[sim.int(stream, def.provinces.length)], status: 'sealed', broken: false, held: def.held, relic: def.relic, explorations: 0, erosion: 0, lastExplored: null,
     });
     const holder = { kind: 'ruin' as const, id: def.id };
     w.artifacts.push({ id: def.held, status: 'intact', holder, provenance: [{ month: 0, kind: 'recorded', from: { kind: 'none' }, to: holder }] });
-  }
-  for (const def of c.creatures) {
-    w.creatures.push({ id: def.id, province: def.provinces[sim.int('setup', def.provinces.length)], alive: true, goal: 'wander', target: null, goalUntil: sim.int('setup', 4), huntCooldown: 12, memory: [] });
-  }
+  };
+  const beast = (def: CreatureDef, stream: string): void => {
+    w.creatures.push({ id: def.id, province: def.provinces[sim.int(stream, def.provinces.length)], alive: true, goal: 'wander', target: null, goalUntil: sim.int(stream, 4), huntCooldown: 12, memory: [] });
+  };
+  for (const def of BASE.ruins) site(c.get('ruins', def.id), 'setup');
+  for (const def of BASE.creatures) beast(c.get('creatures', def.id), 'setup');
+  // 新添的用自己的随机流；内置的抽几样，模组的全都有。
+  const draw = <T>(pool: readonly T[], count: number): T[] => {
+    const left = [...pool];
+    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(sim.int('additions', left.length), 1)[0]);
+  };
+  for (const { id } of [...draw(c.native.sites, DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
+  for (const { id } of [...draw(c.native.creatures, DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
 }

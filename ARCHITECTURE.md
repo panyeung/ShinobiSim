@@ -36,6 +36,7 @@
 | `src/ui/phrases.ts` | 句子的用处与槽位登记 |
 | `src/engine/story.ts`、`src/engine/systems/story.ts` | 连环故事的步骤类型与推进，检查在 `src/mods/story.ts` |
 | `src/engine/errand.ts`、`src/engine/systems/errands.ts` | 差事的类型，发布、把握与判定；格式与检查在 `src/mods/errand.ts` |
+| `src/engine/additions.ts` | 由内容添加的招式、异兽与秘境，由 `registry.ts` 并进通用的列表；格式与检查在 `src/mods/additions.ts` |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |
 | `src/ui/biography.ts`、`src/ui/poster.ts` | 人物小传的文字与图片 |
 | `src/ui/guide.ts` | 头几步与各页初次来到时的说明；进度存在本机偏好里 |

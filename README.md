@@ -29,7 +29,7 @@ npm run sim:report -- 3 1200
 - [重做说明](docs/REBUILD.md)：结构，以及与设计不同之处和原因
 - [人生事件](docs/LIFE_EVENTS.md)：一生中的选择、多年后的回响与名声
 - [写内容](docs/CONTENT.md)：用 JSON 增加事件和文字，可以交给模型批量写
-- [连环故事](docs/STORIES.md)、[差事](docs/ERRANDS.md)、[风物志](docs/LORE.md)、[剧本包](docs/PACKS.md)：各类内容的写法
+- [连环故事](docs/STORIES.md)、[差事](docs/ERRANDS.md)、[招式、异兽与秘境](docs/WONDERS.md)、[风物志](docs/LORE.md)、[剧本包](docs/PACKS.md)：各类内容的写法
 - [短句](docs/LINES.md)：人物说的话与此时此地的情景
 - [图像](docs/IMAGES.md)：给图像模型的提示词，以及怎样收进画好的图
 - [木偶像](docs/PORTRAITS.md)：怎样添加发型、眉眼、衣纹

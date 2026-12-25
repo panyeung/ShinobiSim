@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { brief, isAddKind, reviewBrief } from './additions';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { ERRANDS } from '../src/engine/errand';
@@ -483,6 +484,7 @@ function show(text: string, none: string): void {
 if (process.argv[1]?.endsWith('content-prompt.ts')) {
   if (kind === 'fix') show(fix(), '没有要改的地方。');
   else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
+  else if (kind === 'review' && isAddKind(rest[0])) show(reviewBrief(rest[0], rest.slice(1)), '没有还没发布的。写上编号可以审已经发布的。');
   else if (kind === 'review' && rest[0] === 'errands') show(reviewErrands(rest.slice(1)), '没有还没发布的差事。写上编号可以审已经发布的。');
   else if (kind === 'review' && rest[0] === 'stories') show(reviewStories(rest.slice(1)), '没有还没发布的故事。写上编号可以审已经发布的。');
   else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes' || rest[0] === 'jobs')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
@@ -494,6 +496,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'life') console.log(life());
   else if (kind === 'stories') console.log(stories());
   else if (kind === 'errands') console.log(errands());
+  else if (isAddKind(kind)) console.log(brief(kind, Number(rest[0]) || 4, rest.slice(1).join(' '), STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '写「那个人」「对手」，或省去主语')));
   else if (kind === 'lore') console.log(lore());
   else if (kind === 'phrases') {
     const keys = pickPhrases(rest);
@@ -501,7 +504,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 errands [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、errands、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 errands、techniques、creatures、sites [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、errands、techniques、creatures、sites、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

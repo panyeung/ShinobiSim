@@ -1,0 +1,14 @@
+{
+  "id": "eaves-shrine",
+  "name": "倒檐祠",
+  "desc": "屋檐朝下长进土里，门槛要抬头才看得见。",
+  "provinces": ["p3", "p5"],
+  "ward": 4200,
+  "held": { "name": "空香炉", "desc": "没有香，灰却一天比一天满。", "capability": "warding" },
+  "relic": null,
+  "realm": {
+    "name": "檐下界",
+    "desc": "雨从地上往屋檐里落，脚步声总比人先到。",
+    "relic": { "name": "旧门闩", "desc": "插在哪里，哪里就像有一扇门。", "capability": "sealing" }
+  }
+}

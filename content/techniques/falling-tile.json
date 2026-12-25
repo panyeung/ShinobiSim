@@ -1,0 +1,13 @@
+{
+  "id": "falling-tile",
+  "name": "落瓦",
+  "desc": "先响在屋檐上，人已经到了背后。",
+  "skill": "taijutsu",
+  "minXp": 420,
+  "energy": 46,
+  "hit": -200,
+  "power": 48,
+  "distances": [1],
+  "area": "head",
+  "clan": null
+}

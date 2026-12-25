@@ -4,13 +4,14 @@ import type { Condition, Effect } from '../engine/systems/rules';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
+import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
-import { modSchema, type LifeDraft, type Mod, type ModDraft, type OverrideDef } from './schema';
+import { modSchema, type Definition, type LifeDraft, type Mod, type ModDraft, type OverrideDef } from './schema';
 
 export * from './build';
 
@@ -98,18 +99,17 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
   return counters;
 }
 
-/** 认得连环故事、风物志与短句的第一个引擎版本。 */
-export const STORY_ENGINE = '1.4.0';
-/** 认得差事的第一个引擎版本。 */
-export const ERRAND_ENGINE = '1.6.0';
-const recent = (item: ModDraft['definitions'][number]): boolean => item.type === 'story' || item.type === 'lore' || item.type === 'lines';
+/** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
+const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0' };
 /** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
-const engineFor = (definitions: ModDraft['definitions']): string | null => (definitions.some((item) => item.type === 'errand') ? ERRAND_ENGINE : definitions.some(recent) ? STORY_ENGINE : null);
+const engineFor = (definitions: ModDraft['definitions']): string | null =>
+  definitions.reduce<string | null>((most, { type }) => { const since = SINCE[type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
   const add = (effects: readonly Effect[] | null): void => effects?.forEach((effect) => used.add(PERMISSION_OF[Object.keys(effect)[0]]));
   if (definitions.some((item) => item.type === 'life' || item.type === 'story' || item.type === 'errand')) used.add('change-life');
+  if (definitions.some(isAddition)) used.add('add-things');
   if (definitions.some((item) => item.type === 'errand' && [item.done, item.failed].some(({ effects }) => effects.food !== undefined || effects.materials !== undefined))) used.add('change-stock');
   for (const item of definitions) if (item.type === 'rule') {
     add(item.effects);
@@ -148,8 +148,9 @@ export function checkMod(mod: ModDraft): void {
   const stories = definitions.filter((item) => item.type === 'story');
   if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
   if (definitions.some((item) => item.type === 'errand')) for (const need of usedPermissions(definitions.filter((item) => item.type === 'errand'))) if (!manifest.permissions.includes(need)) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了差事，但没有声明权限 ${need}`);
-  if (definitions.some((item) => item.type === 'errand') && compareVersions(manifest.engine.min, ERRAND_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `差事需要引擎 ${ERRAND_ENGINE}，最低版本不能写得更早`);
-  if (definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事、风物志与短句需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
+  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了招式、异兽或秘境，但没有声明权限 add-things');
+  const since = engineFor(definitions);
+  if (since !== null && compareVersions(manifest.engine.min, since) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `这个模组里的内容需要引擎 ${since}，最低版本不能写得更早`);
   if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
   if (definitions.filter((item) => item.type === 'lines').length > MOD_LIMITS.lines) fail('MOD_SET_LIMIT', '', `短句最多 ${MOD_LIMITS.lines} 组`);
   definitions.forEach((item, index) => {
@@ -188,6 +189,11 @@ export function checkMod(mod: ModDraft): void {
     if (item.type === 'errand') {
       const [issue] = errandIssues(item);
       if (issue !== undefined) fail('MOD_ERRAND_INVALID', at, `差事「${item.title}」的 ${issue.at}：${issue.message}`);
+      return;
+    }
+    if (isAddition(item)) {
+      const [issue] = addIssues(item);
+      if (issue !== undefined) fail('MOD_ADDITION_INVALID', at, `${ADD_KINDS[addKindOf(item.type)!].label}「${item.name}」的 ${issue.at}：${issue.message}`);
       return;
     }
     if (item.type !== 'rule') return;
