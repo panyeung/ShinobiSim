@@ -1,6 +1,8 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
+import type { StoryDef } from '../src/engine/story';
+import type { StoryLock } from '../src/mods/story';
 import type { Mod } from '../src/mods/schema';
 import type { Sound } from '../src/ui/cues';
 import type { PortraitPart } from '../src/ui/portrait-parts';
@@ -28,8 +30,8 @@ export function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, checkLore: lore.checkLore };
+  const [life, phrases, engine, cues, portraits, packs, lore, stories] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, checkLore: lore.checkLore };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -103,6 +105,49 @@ function lifeContent(tools: Tools): string {
     console.log(`已把 ${events.length} 件人生事件记为已发布。`);
   }
   return `${HEAD}import type { LifeDef } from '../engine/life';\n\nexport const LIFE_DATA: readonly LifeDef[] = ${JSON.stringify(events, null, 2)};\n`;
+}
+
+function storyContent(tools: Tools): string {
+  const lock = readJson('content/stories.lock.json') as StoryLock[];
+  const stories: StoryDef[] = [];
+  const broken = new Set<string>();
+  const titles = new Map<string, string>();
+  for (const file of jsonFiles('content/stories')) {
+    const error = (at: string, message: string): void => report('error', file, at, message);
+    const raw = readJson(file);
+    const parsed = tools.storySchema.safeParse(raw);
+    if (raw === undefined || !parsed.success) {
+      broken.add(file);
+      if (raw !== undefined) for (const issue of parsed.error?.issues ?? []) error(issue.path.join('.'), issue.message);
+      continue;
+    }
+    const story = parsed.data as StoryDef;
+    stories.push(story);
+    if (file !== `content/stories/${story.id}.json`) error('id', `文件名要与编号一致，应为 ${story.id}.json`);
+    if (titles.has(story.title)) error('title', `标题与 ${titles.get(story.title)} 重复`);
+    titles.set(story.title, story.id);
+    for (const issue of tools.storyIssues(story)) error(issue.at, issue.message);
+    for (const { at, text, form } of tools.storyTexts(story)) {
+      for (const issue of style(text)) error(at, issue);
+      if (form === 'label' ? /[。！]$/u.test(text) : !/[。？！」…]$/u.test(text)) error(at, form === 'label' ? '标题和按钮文字不要以句号结尾' : '要以句末标点结尾');
+      if (form === 'past' && !text.includes('{me}') && Object.keys(story.roles).every((role) => !text.includes(`{${role}}`)) && !text.includes('{place}')) report('warn', file, at, '没有写到任何人物，单独出现在编年史里时可能看不懂');
+      if (form === 'end' && !text.includes('{me}')) error(at, '结局会单独写进小传，要用 {me} 写明是谁的故事');
+    }
+    const ends = Object.values(story.steps).filter((step) => step.kind === 'end').length;
+    if (ends < 2) report('warn', file, 'steps', '只有一个结局，怎么选都一样');
+  }
+  // 格式都不对的文件上面已经报过，不再说它「不见了」。
+  for (const item of lock) {
+    const file = `content/stories/${item.id}.json`;
+    if (!broken.has(file)) for (const issue of tools.lockIssues(item, stories.find((story) => story.id === item.id))) report('error', file, issue.at, issue.message);
+  }
+  const order = new Map(lock.map((item, index) => [item.id, index]));
+  stories.sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
+  if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
+    writeFileSync('content/stories.lock.json', `[\n${stories.map((item) => `  ${JSON.stringify(tools.storyLock(item))}`).join(',\n')}\n]\n`);
+    console.log(`已把 ${stories.length} 个连环故事记为已发布。`);
+  }
+  return `${HEAD}import type { StoryDef } from '../engine/story';\n\nexport const STORY_DATA: readonly StoryDef[] = ${JSON.stringify(stories, null, 2)};\n`;
 }
 
 function phraseContent(tools: Tools): string {
@@ -194,6 +239,7 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/phrases.ts': { seed: 'export const PHRASE_DATA = {};\n', make: phraseContent },
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
+  'src/content/stories.ts': { seed: 'export const STORY_DATA = [];\n', make: storyContent },
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };

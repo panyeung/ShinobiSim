@@ -8,7 +8,7 @@ import { conditionSchema } from './condition';
  */
 const text = (max: number) => z.string().min(1).max(max);
 const localName = z.string().regex(/^[a-z0-9-]{1,48}$/);
-const amount = (max: number) => z.int().min(-max).max(max);
+export const amount = (max: number) => z.int().min(-max).max(max);
 const optional = <T extends z.ZodType>(shape: T) => shape.optional();
 const axes = (max: number) => z.partialRecord(z.enum(AXES), amount(max));
 const bond = z.partialRecord(z.enum(['trust', 'affection', 'fear', 'obligation', 'rivalry']), amount(3000));
@@ -18,7 +18,7 @@ const effectShape = {
   coins: optional(z.strictObject({ with: z.enum(['other', 'town']), pay: amount(5) })), energy: optional(z.int().min(1).max(400)), hurt: optional(z.int().min(1).max(200)), stress: optional(amount(300)),
   xp: optional(z.strictObject({ skill: z.enum([...SKILLS, 'best', 'theirs']), amount: z.int().min(1).max(200) })), teach: optional(z.int().min(1).max(240)), care: optional(z.int().min(1).max(300)),
 };
-const fullShape = {
+export const fullShape = {
   ...effectShape, hurt: optional(z.int().min(1).max(400)), renown: optional(amount(200)), otherTemper: optional(axes(400)), bond: optional(z.enum(['master', 'pupil'])), heal: optional(z.int().min(1).max(300)),
   wed: optional(z.literal(true)), mourn: optional(z.int().min(1).max(6)), reconcile: optional(z.literal(true)),
 };
@@ -57,7 +57,7 @@ export function involving(events: Known, event: LifeDef, path: readonly string[]
   const sources = events.filter((item) => item.options.some((option) => option.echo?.next === event.id));
   return sources.length > 0 && sources.every((item) => path.includes(item.id) || involving(events, item, [...path, event.id]));
 }
-const reaching = (effects: LifeEffects): boolean =>
+export const reaching = (effects: LifeEffects): boolean =>
   effects.mine !== undefined || effects.theirs !== undefined || effects.teach !== undefined || effects.care !== undefined || effects.otherTemper !== undefined || effects.bond !== undefined || effects.wed === true || effects.coins?.with === 'other' || effects.xp?.skill === 'theirs';
 
 /** 一件人生事件的全部问题：文字里的人物要有着落，后果不能指向不存在的人，且总有一个不需要条件的选项。 */

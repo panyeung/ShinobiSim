@@ -74,7 +74,7 @@ npm run content:auto -- life 20 冬天
 
 - 任何提供 `/chat/completions` 接口的服务都行，本机的也行。需要密钥时设 `LLM_KEY`，只从环境变量读，不会写进文件。
 - 设了 `LLM_REVIEW_MODEL`，写完人生事件或风物志会再请这个模型审稿。用一个更好的模型。
-- 可以写 `life`、`lore`、`packs`、`phrases`。发出去的只有写作说明和稿子。
+- 可以写 `life`、`lore`、`stories`、`packs`、`phrases`。发出去的只有写作说明和稿子。
 - 费用由你的服务收取，先用小的件数试。
 
 不知道写什么时，看哪里还薄：
@@ -89,6 +89,7 @@ npm run content:status
 |---|---|---|
 | `content/life/` | 人生事件，一件一个文件 | 本页 |
 | `content/phrases/` | 编年史与小传里反复出现的句子 | 本页 |
+| `content/stories/` | 连环故事，一个故事一个文件 | [连环故事](STORIES.md) |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |
 | `content/portraits/` | 没有画像时用的木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |

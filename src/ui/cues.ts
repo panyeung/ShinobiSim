@@ -42,6 +42,8 @@ function cueOf({ type, who, data }: Happening, me: number | null): Cue | null {
       return (data.result === 'win') === (side === 0) ? 'victory' : 'defeat';
     }
     case 'rule_offered': return first ? 'choice' : null;
+    case 'story_begun': return first ? 'choice' : null;
+    case 'story_ended': return first ? 'echo' : null;
     case 'life_echo': return first ? 'echo' : null;
     case 'technique_learned': return first ? 'learn' : null;
     case 'contract_completed': return first ? 'coin' : null;

@@ -5,6 +5,7 @@ import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
+import { STORIES } from '../src/engine/story';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { imageIds } from './image-ids';
 
@@ -23,6 +24,7 @@ line('句子', `${Object.keys(PHRASE_DATA).length} 个用处，${thin} 个不足
 const written = new Set(LORE_DATA.map((item) => item.about));
 const topics = [['provinces', '省份'], ['clans', '家族'], ['careers', '行当'], ['techniques', '招式'], ['knowledge', '学问'], ['ruins', '遗迹'], ['realms', '灵界'], ['creatures', '生物'], ['artifacts', '文物']] as const;
 line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${label} ${BASE[kind].filter((item) => written.has(`${kind}:${item.id}`)).length}/${BASE[kind].length}`).join('，')}`, 'lore 5');
+line('连环故事', `${STORIES.length} 个，${STORIES.map((item) => `《${item.title}》`).join('、')}`, 'stories 1 主题');
 line('剧本包', PACKS.length === 0 ? '还没有' : PACKS.map((item) => `《${item.manifest.title}》`).join('、'));
 
 const have = (kind: string, id: string): boolean => existsSync(`content/images/${kind}/${id}.webp`);

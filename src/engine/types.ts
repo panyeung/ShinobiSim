@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.3.0';
+export const ENGINE_VERSION = '1.4.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -42,6 +42,11 @@ export interface Belief {
 export interface LifeMark { event: string; option: string; month: number; other: number | null; from: number | null; echo: number | null }
 /** 有人正站在岔路口，还没有决定。 */
 export interface Crossroad { id: string; event: string; person: number; other: number | null; expires: number }
+
+/** 正在经历的连环故事。expires 是这一步的期限，place 是最近一次要去的省份，lost 是已经去世并交代过的人物。 */
+export interface StoryState { story: string; person: number; roles: Record<string, number>; step: string; begun: number; since: number; expires: number; place: string | null; lost: string[] }
+/** 谁经历过哪个故事：month 是最近一次变化的月份，end 是走到的结局，没有走完则为 null。 */
+export interface StoryRecord { story: string; person: number; month: number; end: string | null }
 
 export type Activity =
   | { kind: 'train'; skill: Skill; left: number; total: number; intense: boolean }
@@ -288,6 +293,8 @@ export interface World {
   pending: PendingChoice[];
   scenario: ScenarioState | null;
   crossroads: Crossroad[];
+  story: StoryState | null;
+  told: StoryRecord[];
 }
 
 /** 重要度：1 日常，2 值得一看，3 世界大事。 */

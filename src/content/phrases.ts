@@ -637,6 +637,26 @@ export const PHRASE_DATA: Record<PhraseKey, readonly string[]> = {
   "event.life_late": [
     "迟迟没有拿定主意，最后"
   ],
+  "event.story_begun": [
+    "{me}遇上了一段故事：「{title}」。",
+    "{me}的「{title}」从这个月开始。"
+  ],
+  "event.story_passed": [
+    "{me}接着经历先人没有走完的「{title}」。"
+  ],
+  "event.story_lapsed": [
+    "{me}迟迟没有动作，「{title}」不了了之。",
+    "{me}拖了太久，「{title}」没有了下文。"
+  ],
+  "event.story_lapsed_dropped": [
+    "{me}放下了「{title}」，不再过问。"
+  ],
+  "event.story_lapsed_gone": [
+    "「{title}」里的人已经不在，{me}也就无从追问了。"
+  ],
+  "event.story_lapsed_passed": [
+    "「{title}」随着{me}的离开，没有了下文。"
+  ],
   "story.age": [
     "{age}岁那年",
     "{age}岁时"

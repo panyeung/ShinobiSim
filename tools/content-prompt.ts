@@ -1,10 +1,12 @@
-// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
+// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- stories [件数] [主题]，或 -- lore [件数] [类别]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
+import { STORIES } from '../src/engine/story';
 import { builtinLife } from '../src/mods/life';
+import { storySchema } from '../src/mods/story';
 import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, readSample, samplesOf, type PhraseKey, type PhraseSpec } from '../src/ui/phrases';
@@ -70,6 +72,59 @@ ${example}
 
 完整的格式定义（JSON Schema）：
 ${JSON.stringify(z.toJSONSchema(z.array(builtinLife), { io: 'input', unrepresentable: 'any' }))}`;
+}
+
+function stories(): string {
+  const count = Number(rest[0]) || 2;
+  const theme = rest.slice(1).join(' ');
+  return `你在为一个忍者人生模拟游戏写「连环故事」：玩家扮演的角色遇上一段分好几步的故事，中间要选择、赶路、等待、受考验，走向不同的结局。
+请写 ${count} 个${theme === '' ? '，题材和结构尽量各不相同' : `，围绕：${theme}`}。只输出一个 JSON 数组，每个故事是数组里的一个对象，不要任何解释。
+
+好故事的标准：
+- 从一件具体的小东西或一次敲门开始，不从大事开始。一个故事只讲一件事。
+- 6 到 14 步，3 到 6 个结局。没有明显正确的结局，坏结局也要有余味。
+- 至少有一次选择，它的后果过一段时间（wait）才找回来，而且让人意外又说得通。
+- 不要每步都是 choice。travel、test、wait、fight 里至少用上两种。
+- 不同的路可以汇到同一步，但汇合后的文字必须对每条来路都说得通。写完后逐条路读一遍。
+
+${STYLE.replace('{other}', '{friend} 之类的人物名')}
+
+一个故事的字段：
+- id：小写英文与连字符，全篇唯一，存盘后不能再改。title 不超过 8 个字。
+- opening：{"from":最小月龄,"to":最大月龄,"chance":每个月开始的万分比,"when":条件}。18 岁是 216，60 岁是 720。chance 一般 200 到 400。when 可不写，例如 {"season":{"from":12,"to":2}}、{"has_child":{}}、{"renown":{"op":"gte","value":100}}、{"not":{"in_province":{"province":"p4"}}}；用 all、any、not 组合。
+- roles：故事里的人物，零到三个，例如 {"friend":{"cast":"friend","gone":"某一步"}}。名字只用小写英文字母，文字里写成 {friend}。人物从玩家身边选，选定后不变。gone 是此人中途去世时转去的一步，可不写，那样故事就不了了之。
+  cast 只能是：${CASTS.map((id) => `${id}（${CAST_NAMES[id]}）`).join('、')}。
+- heir（可不写）：true 表示玩家去世后由继承人接着经历；这时 text 里不要写「你当年」。
+- first：第一步的编号。steps：全部步骤，编号自己取，用小写英文。
+
+步骤的种类（kind）：
+- choice：{"kind":"choice","text":…,"options":[{"id":…,"label":按钮文字,"past":…,"effects":{…},"next":…}]}，2 到 4 个选项，至少一个不耗能量、不涉及钱币。
+- travel：{"kind":"travel","text":…,"to":…,"arrive":去向}。to 是省份编号、"near"（随机相邻一省）、"any"（随机一省）或 "{friend}"（此人所在之处）。text 里可用 {place} 指要去的地方，之后的步骤也可以。
+  省份：${BASE.provinces.map((item) => `${item.id} ${item.name}`).join('、')}。
+- wait：{"kind":"wait","text":…,"months":几个月,"then":去向}。
+- test：{"kind":"test","text":…,"label":按钮文字,"use":…,"hard":"easy"、"fair" 或 "hard","pass":去向,"fail":去向}。use 是技能 ninjutsu 忍术、taijutsu 体术、genjutsu 幻术、medicine 医术、craft 工艺、administration 行政、scholarship 学问，或属性 str 力量、agi 敏捷、foc 专注。普通成年人的把握：easy 七成以上，fair 六成上下，hard 四成上下，专精此道的人再高一两成。
+- fight：{"kind":"fight","text":…,"role":人物名,"mode":"sparring" 或 "hostile","win":去向,"lose":去向,"draw":去向}。draw 可不写。人物必须是成年人。hostile 可能让对方死去，win 的文字不要写明对方生死。
+- end：{"kind":"end","title":结局名,"text":…,"effects":{…},"epilogue":此后如何}。text 会单独写进人物小传，没读过故事的人也要看得懂，必须含 {me}。epilogue 可不写。
+去向是 {"past":…,"effects":{…},"next":下一步}。
+除 wait 与 end 外，每一步可加 "months"（最多等几个月）和 "late"（过期后的去向）。不写 late，过期就不了了之。
+
+文字：
+- text 对着玩家说话，用「你」，80 字以内，写眼前看见的和听见的。只有 end 的 text 用第三人称。
+- label 是按钮上的字，12 字以内，不以句号结尾。
+- past 用第三人称写进编年史，一句话，用 {me} 写明是谁，以句号结尾。
+- 故事里没有固定身份的配角（老人、孩子、债主）可以直接写，不必放进 roles。
+
+effects（可不写）：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；heal 恢复；temper 性情，如 {"empathy":200}，可用 ${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 5，负为得到}；xp {"skill":"best","amount":30 到 120}。
+有两个以上人物时，凡是影响对方的后果，都要在同一层用 "with":"人物名" 写明是谁。
+
+已有的标题，不要重复或雷同：${STORIES.map((item) => item.title).join('、')}。
+已有的 id，不要重复：${STORIES.map((item) => item.id).join(' ')}。
+
+一个合格的例子：
+${readFileSync('content/stories/late-letter.json', 'utf8').trim()}
+
+完整的格式定义（JSON Schema）：
+${JSON.stringify(z.toJSONSchema(z.array(storySchema), { io: 'input', unrepresentable: 'any' }))}`;
 }
 
 /** 少于三句的用处算单薄。 */
@@ -277,6 +332,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'images') show(images(), '不缺图。');
   else if (kind === 'packs') console.log(packs());
   else if (kind === 'life') console.log(life());
+  else if (kind === 'stories') console.log(stories());
   else if (kind === 'lore') console.log(lore());
   else if (kind === 'phrases') {
     const keys = pickPhrases(rest);
@@ -284,7 +340,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
     process.exitCode = 1;
   }
 }

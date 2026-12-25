@@ -2,6 +2,7 @@ import type { Content } from './registry';
 import type { World } from './types';
 import { MAX_LIVING } from './sim';
 import { lifeDef, lifeOption, MAX_MARKS } from './life';
+import { storyDef, storyStep } from './story';
 import { peopleIn } from './systems/contracts';
 import { sum } from './util';
 
@@ -93,5 +94,20 @@ export function problems(world: World, content: Content): string[] {
   check(new Set(paired).size === paired.length, '一人有多个伴侣');
   for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
   for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
+  const { story } = world;
+  if (story !== null) {
+    const def = storyDef(story.story);
+    const step = storyStep(story);
+    check(def !== undefined && step !== undefined && step.kind !== 'end', `故事 ${story.story} 停在不存在的一步`);
+    check(story.person === world.player.id && world.told.some((item) => item.story === story.story && item.person === story.person && item.end === null), '故事不属于受控角色');
+    const cast = Object.values(story.roles);
+    check(def === undefined || (Object.keys(def.roles).length === cast.length && Object.keys(def.roles).every((name) => name in story.roles)), '故事人物不全');
+    check(new Set([story.person, ...cast]).size === cast.length + 1 && cast.every((id) => world.people[id] !== undefined) && story.lost.every((name) => name in story.roles), '故事人物无效');
+    check((story.place === null || provinces.has(story.place)) && story.since >= story.begun, '故事的地点或时间无效');
+  }
+  check(new Set(world.told.map((item) => `${item.story}>${item.person}`)).size === world.told.length && world.told.every((item) => {
+    const def = storyDef(item.story);
+    return def !== undefined && world.people[item.person] !== undefined && (item.end === null || def.steps[item.end]?.kind === 'end');
+  }), '经历过的故事无效');
   return out;
 }

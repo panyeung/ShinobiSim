@@ -1,4 +1,5 @@
 // 试跑人生事件：npm run content:try -- [编号…]。不写编号则试跑还没有发布的。
+// 试跑连环故事：npm run content:try -- stories [编号…]。
 import { readFileSync } from 'node:fs';
 import { LIFE, type LifeOption } from '../src/engine/life';
 import { runMonth } from '../src/engine/month';
@@ -6,12 +7,14 @@ import { createContent } from '../src/engine/registry';
 import { Sim } from '../src/engine/sim';
 import { problems } from '../src/engine/invariants';
 import { createWorld } from '../src/engine/worldgen';
+import { tryStories } from './story-try';
 
 const LIMIT = 50_000;
 const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
 const asked = process.argv.slice(2);
-const events = LIFE.filter((item) => (asked.length > 0 ? asked.includes(item.id) : !locked.has(item.id)));
-for (const id of asked) if (!LIFE.some((item) => item.id === id)) console.error(`没有 ${id}。新写的事件要先运行 npm run content。`);
+const stories = asked[0] === 'stories';
+const events = stories ? [] : LIFE.filter((item) => (asked.length > 0 ? asked.includes(item.id) : !locked.has(item.id)));
+if (!stories) for (const id of asked) if (!LIFE.some((item) => item.id === id)) console.error(`没有 ${id}。新写的事件要先运行 npm run content。`);
 
 /** 各方面的得失，正数是得到。性情的变化没有好坏，不计。 */
 function gains({ effects }: LifeOption): number[] {
@@ -19,7 +22,8 @@ function gains({ effects }: LifeOption): number[] {
   return [effects.renown ?? 0, -(effects.stress ?? 0), -(effects.energy ?? 0), -(effects.hurt ?? 0), -(effects.coins?.pay ?? 0), bond(effects.theirs), bond(effects.mine), effects.xp?.amount ?? 0, effects.teach ?? 0, effects.care ?? 0, effects.heal ?? 0];
 }
 
-if (events.length === 0) console.log('没有要试跑的事件。写上编号可以试跑已经发布的。');
+if (stories) tryStories(asked.slice(1));
+else if (events.length === 0) console.log('没有要试跑的事件。写上编号可以试跑已经发布的。');
 else {
   const content = createContent();
   const met = new Map<string, Record<string, number>>();

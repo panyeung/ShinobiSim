@@ -6,6 +6,7 @@ import { endPact } from './pacts';
 import { closeRealm } from './realms';
 import { cancelContract, failContract, peopleIn } from './contracts';
 import { bequeath, occasion } from './life';
+import { passStory } from './story';
 
 /** 继承顺序：后代 → 其他血亲 → 监护子女 → 弟子；同层先比亲缘距离，再比年长，再比编号。 */
 export function heirsOf(sim: Sim, id: number): Person[] {
@@ -51,6 +52,7 @@ export function takeControl(sim: Sim, person: Person | null, reason: 'death' | '
   sim.w.pending = [];
   if (person !== null) person.willing = false;
   sim.emit('control_changed', [previous, person?.id].filter((id): id is number => id !== undefined && id !== null), { reason, observer: person === null }, 3);
+  passStory(sim, person);
 }
 
 /** 一批死亡的全部后果。批内先全部标记，再清理，因此继承人不会是同批死者。 */

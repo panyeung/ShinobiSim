@@ -13,6 +13,7 @@ import { duelsMonth } from './systems/combat';
 import { decisionsMonth } from './systems/decide';
 import { familyMonth } from './systems/family';
 import { lifeMonth } from './systems/life';
+import { storyMonth } from './systems/story';
 import { beliefsMonth } from './systems/beliefs';
 import { rulesMonth, scenarioMonth } from './systems/rules';
 
@@ -46,6 +47,7 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   supernaturalMonth(sim);
   familyMonth(sim);
   lifeMonth(sim, prehistory);
+  if (!prehistory) storyMonth(sim);
   beliefsMonth(sim);
   const rulePause = rulesMonth(sim, prehistory);
   const scenarioDone = prehistory ? false : scenarioMonth(sim);
