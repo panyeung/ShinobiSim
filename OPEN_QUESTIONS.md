@@ -1,4 +1,7 @@
 # Unresolved implementation decisions
+
+> 分支 `claude/rebuild-game` 重写了实现。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
+
 These are not contradictions of the approved design. Resolve during the relevant stage, or obtain director approval when they affect creative direction.
 
 ## Director selections recorded for M1 (2026-11-28)
@@ -34,18 +37,21 @@ OpenCode2 implements. These approvals do not amend the 31 binding decisions:
 | Topic | Current proposal or uncertainty | Resolve |
 |---|---|---|
 | Title and original lore | Shinobi Chronicles / 忍界物语 is a working title; names and art not finalized | Before public branding |
-| Repository and agents | Dedicated project; actual location, orchestrator, workers and subscriptions unselected | Before M0 |
-| Genetics | M2 inheritance and mutation baseline approved 2026-11-29; special bloodlines and awakening rules remain open | Later design stage |
-| Succession | M2 succession order and no-heir observer fallback approved 2026-11-29; voluntary retirement remains open | Later design stage |
+| Repository and agents | Resolved: this repository; agent policy is in `AGENTS.md` | Resolved |
+| Genetics | M2 inheritance baseline approved 2026-11-29; bloodlines shipped in M5; awakening rules shipped in M7 and adjusted by D47 | Resolved in the [M9 design](docs/M9_DESIGN.md) §4.2; not implemented |
+| Succession | M2 succession order and no-heir observer fallback approved 2026-11-29; voluntary retirement designed 2026-12-25 | Resolved in the [M10 design](docs/M10_DESIGN.md) §8; not implemented |
 | Balance | Non-M2 population, lifespan, power-rank, training and resource rates remain provisional | M1–M5 |
-| Combat | The frozen M4 contract is implemented through engine, archive/migration, store, worker and UI; full check and browser smoke pass. Real-producer worst-case budget evidence, natural fresh-world 3v3 formation and director acceptance remain open. | M4 release acceptance |
+| Combat | M4 accepted 2026-12-08. Natural fresh-world 3v3 formation and a real-producer worst-case budget sample remain unproven | Evidence gap, no design decision open |
 | World scale | MVP and full-world counts are targets, not measured capacity | M3–M5 |
 | Performance | 200 ms monthly tick target superseded by DECISIONS.md D33 (M5 measured baseline: 72-NPC tick p50 1007.22 ms / p95 1697.71 ms / p99 1700.27 ms; 128-living high-load p50 1279.39 ms; generation p50 58.27 ms); D33 is retained for M6, whose gate is same-machine same-day civics-active month-tick p50 ≤ 1.5 × M5 baseline (> 2.0 × fails; between is a disclosed deviation requiring reviewer check; see [M6 design](docs/M6_DESIGN.md) §11); 30 s prehistory target unbenchmarked | M6 gate |
 | Historical fast mode | Resolved by the M8 design: historical starts run the real engine for a bounded prehistory from the closed menu 0/60/120/180/240 months using deterministic derived prehistory command ids; no approximation or fast mode is introduced; replay compatibility means identical hashes across repeated runs, save/reload, export/import, M7→M8 migration and branch copies ([M8 design](docs/M8_DESIGN.md)) | Resolved in the M8 design |
 | Supernatural | Resolved by the M7 design (architect 2026-12-18): immortality and indefinite transcendence are out of M7 scope (see ROADMAP deferred scope); transcendence is a bounded awakened tier (three paths, at most six lifetime records, aging decay); creatures are AI-only autonomous actors and not playable characters; supernatural medicine beyond M4 health stays deferred | Resolved in the M7 design ([M7 design](docs/M7_DESIGN.md)) |
 | Archives | M8 closes the retention and timeline-branch questions: every branch keeps three automatic recovery checkpoints, up to four explicit named snapshots, and branches are bounded at four per world with no merge; the further compaction/archival policy for the complete objective archive beyond those retention bounds, and cloud or remote archives, remain open | M8 (branches/snapshots resolved) → [M8 design](docs/M8_DESIGN.md); further archive retention after M8 |
-| Awakening access | M7 step 8 was blocked because the controlled character had no reachable path to an insight artifact or an awakening slot: all six lifetime awakened records were taken by NPCs before month 80 of the natural campaign, the four artifacts stayed ruin-held and public transfer_artifact was unreachable. How a player obtains an awakening slot or an insight artifact (succession, artifact access, a narrower breakthrough window, or another discipline) is unresolved backlog, not M8 scope | Backlog (architect, M8 design; not M8 scope) |
-| Mods | DSL operations, schema and total-conversion boundaries open | M0–M9 |
+| Awakening access | Resolved 2026-12-25 by D47: relics held by a ruin can be recovered and each awakening path may add at most two of the six lifetime records. No slot is reserved for the player, so awakening stays uncertain | Resolved in the [M9 design](docs/M9_DESIGN.md) §4; not implemented |
+| Mods | Resolved 2026-12-25 by D48: fixed-slot overlays, a closed rule language and bounded total conversions. Adding new base entities stays out of scope | Resolved in the [M9 design](docs/M9_DESIGN.md) §5–§9; not implemented |
+| Information conflict | Forged documents, dedicated espionage commands and religious conflict need the M10 belief data to be stable first | After M10 |
+| Organizations | Splitting and merging clans or institutions, alliances and doctrine have no design | After M10 |
+| Larger worlds | 40–60 provinces and 300–500 characters need a new performance basis; monthly p50 is already about 1 s | After M10 |
 | Cloud | Provider, privacy, sync conflicts and cost not selected | Optional later |
 
 M2 numeric and dependency approvals are recorded above; later-stage questions remain open.

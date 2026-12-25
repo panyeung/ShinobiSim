@@ -1,5 +1,19 @@
 # Changelog
 
+## 重写整个游戏（2026-12-25；分支 `claude/rebuild-game`）
+
+- 从零重写引擎、存档、模组和界面，覆盖 M0–M10 的设计。旧实现留在 `main`。
+- 新增 `docs/REBUILD.md`，记录结构、与设计不同之处和原因。D50 记录这项决定。
+- 不再包含旧版存档的迁移。
+- CI 改为运行 `npm run check` 和浏览器冒烟；原先引用的证据清单脚本已随旧代码移除。
+
+## 设计审计与 M9、M10 设计（2026-12-25；仅设计，未实现）
+
+- 新增 `docs/DESIGN_AUDIT.md`、`docs/M9_DESIGN.md`、`docs/M9_TEST_PLAN.md`、`docs/M10_DESIGN.md`。
+- `DECISIONS.md` 新增 D46–D49：D46 修订 D40，D47 修订 D37 与 D38，D48 落实 D28，D49 落实 D12、D14、D15、D16、D20、D21。`tools/check-docs.ts` 与 `tests/tools/docsInventory.test.ts` 的行数同步为 49。
+- 顶层设计文档补充现状的逐步流程和阶段对照。
+- 更正 M7、M8 设计中与代码不一致的条目，以及 README、ROADMAP、OPEN_QUESTIONS、DATA_SCHEMA、WORLD_GENERATION 的过时状态。
+
 ## M8 模块启动与设计记录（2026-12-22 HST；实现未开始，非验收）
 
 - architect 设计卡 `t_c7372780`（基线 main `1ab1563`，M7 已合并 PR #8）新增 `docs/M8_DESIGN.md` 与 `docs/M8_TEST_PLAN.md`：M8 在未改动的 M0–M7 世界上增加历史起点（真实引擎前史封闭菜单 0/60/120/180/240 月，确定性派生前史命令 id，`origin` `historical:<N>`）、唯一新命令 `select_start_character`（起始月一次、1 条 `historical_start_selected`；`HISTORICAL_SELECTION_CLOSED`/`CHARACTER_UNAVAILABLE`）、同 `worldId` 新 `branchId` 的时间线分支与命名快照（分支 ≤4/世界、快照 ≤4/分支、每分支 3 份自动恢复 checkpoint、无 merge、恢复=新分支）、只读按需 Legends Mode 查询（6 类 200/50/200，不持久化，`historyGap` 披露）、本地分享（outer envelope v2，gzip 或明文 JSON，无网络/云/账号/同步）、导出压缩修复 M7 R3。明确不做：云端/远程归档、分支合并/rebase、多人、AI 散文与信仰/神话模拟、永生/高级灵界、可玩生物、M4 战斗解析器改动。冻结版本 engine `0.10.0` / schema `10`（状态形状与 schema 9 键集合相同，无新切片） / event format `8` / content pack `shinobi-m8@1.0.0` / durable+portable history `7` / outer envelope `2` / IndexedDB `shinobi-chronicles-m8` v1（`m8Worlds`、`m8Checkpoints`、`m8Quarantine`、`m8Snapshots`、`m8Branches`，`worldKey` = `<worldId>#<branchId>`）；D32 容量 512/128 不变；预算/月度阶段零变化（仅月 0 = 531/851、迁移 = 56 事件），无新 RNG 流；D33 性能沿用，M8 门 = 同机同日对照 M7 基线月 tick p50 ≤ 1.5×，> 2.0× 失败。

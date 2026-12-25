@@ -1,4 +1,7 @@
 # Data schema — conceptual contract and M1 implementation
+
+> 分支 `claude/rebuild-game` 重写了实现。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
+
 All IDs are stable opaque strings; content IDs namespaced. Runtime IDs never reused. All records carry schema version where needed. Time is integer world month plus ordered subevent sequence. Validate at import and command boundaries. Proposed fields below are not final TypeScript definitions.
 
 | Entity | Essential fields |
@@ -184,7 +187,7 @@ At the M3 shared-contract review checkpoint, `src/simulation/core/commands.ts` e
 
 The selected new-world office/roster IDs and complete holder templates are recorded in versioned content and independently reviewed; wiring them into world creation remains shared-owner work. The later-birth office/clan inheritance rule is selected and specified above. The M2 migration office mapping remains transaction-time stable character-ID to office-ID assignment; it does not use the birth-membership rule.
 
-## M4 schema 6 shared contract (frozen 2026-12-05; implementation in progress)
+## M4 schema 6 shared contract (frozen 2026-12-05; implemented, accepted 2026-12-08)
 
 M4 content `1.0.0` execution boundary: the current binder accepts only `targetRuleId` values `hostile_living` and `hostile_incapacitated`, `damageType:'blunt'`, and empty `counterTechniqueIds`. Other values remain in the strict schema shape but are rejected by `m4Content` until R2/R4 define and test their executable semantics.
 
@@ -524,7 +527,7 @@ M8 extends the validated M7 world shape with historical starts, timeline branche
 | M8 IndexedDB database | `shinobi-chronicles-m8`, version `1`, stores `m8Worlds` (keyPath `worldKey` = `<worldId>#<branchId>`), `m8Checkpoints`, `m8Quarantine`, `m8Snapshots` and `m8Branches` (keyPath `worldKey`, non-unique index `worldId`) |
 | Branch and snapshot caps | At most 4 branches per world (including `main`), at most 4 snapshots per branch, 3 automatic recovery checkpoints per branch |
 
-Schema 10 keeps the schema-9 state-shape key set unchanged (no new state slice): it only adds the `origin` union member `historical:<N>`, the one new event `historical_start_selected`, and the format-8 boundaries (I-17..I-22 in the M8 design §4.2; design frozen, implementation not started).
+Schema 10 keeps the schema-9 state-shape key set unchanged (no new state slice): it only adds the `origin` union member `historical:<N>`, the one new event `historical_start_selected`, and the format-8 boundaries (I-17..I-22 in the M8 design §4.2; implemented and merged 2026-12-24).
 
 Branch ids are unique only within a world; every world's main branch retains branchId 'main'. Both m8Worlds and m8Branches use the derived local key worldKey = <worldId>#<branchId>. Parent branch references resolve only within the owning world. worldKey is not part of world state or the portable envelope; import recomputes it from the target worldId and normalized main branch.
 

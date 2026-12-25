@@ -1,0 +1,252 @@
+import type { Artifact, Creature, HolderRef, Person, Ruin } from '../types';
+import { idle, present, type Sim } from '../sim';
+import { clamp, sum } from '../util';
+import { pactProblem, pactsMonth, rememberCreature } from './pacts';
+import { enterProblem, enterRealm, realmsMonth } from './realms';
+
+export const MAX_EXPLORATIONS = 6;
+
+export const heldBy = (sim: Sim, person: number): Artifact[] =>
+  sim.w.artifacts.filter((item) => item.status === 'intact' && item.holder.kind === 'person' && item.holder.id === person);
+
+export function grantArtifact(sim: Sim, id: string, person: Person, kind: 'recorded' | 'granted', from: HolderRef): void {
+  const holder: HolderRef = { kind: 'person', id: person.id };
+  sim.w.artifacts.push({ id, status: 'intact', holder, provenance: [{ month: sim.w.month, kind, from, to: holder }] });
+  sim.remember(person, sim.emit('artifact_found', [person.id], { artifact: id, origin: from.kind === 'ruin' ? 'ruin' : 'realm' }, 3), 10000);
+}
+
+/** 超自然加成（万分比）：觉醒、文物与守约的契约之和，硬上限 2800。 */
+export function power(sim: Sim, person: Person): number {
+  const awake = sim.w.awakenings.some((item) => item.person === person.id && item.active && item.wear < 60);
+  const total = (awake ? 600 : 0) + sum(heldBy(sim, person.id).map((item) => sim.c.get('artifacts', item.id).band))
+    + sim.w.pacts.filter((item) => item.partner === person.id && item.breaches === 0).length * 400;
+  return Math.min(awake ? 2800 : 2200, total);
+}
+
+// ---------- 遗迹 ----------
+
+export function wardOf(sim: Sim, ruin: Ruin): number {
+  const guarded = sim.w.creatures.some((item) => item.alive && item.province === ruin.province && (item.goal === 'guard' || item.goal === 'hoard'));
+  return Math.min(9000, sim.c.get('ruins', ruin.id).ward + (guarded ? sim.c.rules.creatureGuardBP : 0));
+}
+
+const relicAvailable = (sim: Sim, ruin: Ruin): boolean => ruin.relic !== null && !sim.w.artifacts.some((item) => item.id === ruin.relic);
+
+/** 各结果的概率，单位万分比。界面直接展示，避免暗箱。 */
+export function explorationOdds(sim: Sim, ruin: Ruin, bold: boolean): { success: number; open: number; wound: number } {
+  const low = 10000 - wardOf(sim, ruin);
+  const success = bold ? Math.min(9500, low + 500) : low;
+  const edge = bold ? Math.min(9900, low + 1500) : low + 1000;
+  return { success, open: edge - success, wound: 10000 - edge };
+}
+
+export function exploreProblem(sim: Sim, person: Person, ruin: Ruin): string | null {
+  if (!idle(person)) return 'CHARACTER_BUSY';
+  if (person.loc !== ruin.province) return 'NOT_HERE';
+  if (ruin.status === 'collapsed') return 'RUIN_COLLAPSED';
+  if (ruin.explorations >= MAX_EXPLORATIONS) return 'RUIN_EXPLORATION_LIMIT';
+  if (ruin.lastExplored === sim.w.month || sim.acted(`explore:${person.id}`)) return 'ALREADY_ACTED';
+  if (person.energy < 200) return 'INSUFFICIENT_ENERGY';
+  if (heldBy(sim, person.id).length >= 3 && (relicAvailable(sim, ruin) || (ruin.broken && ruin.held !== null))) return 'ARTIFACT_HOLDER_CAP';
+  return null;
+}
+
+export function explore(sim: Sim, person: Person, ruin: Ruin, bold: boolean): void {
+  const { w } = sim;
+  const odds = explorationOdds(sim, ruin, bold);
+  const roll = sim.int('ruin', 10000);
+  person.energy -= 200;
+  ruin.explorations += 1;
+  ruin.lastExplored = w.month;
+  ruin.erosion = 0;
+  sim.markActed(`explore:${person.id}`);
+  let outcome: 'loot' | 'open' | 'recover' | 'lore' | 'wound' = 'wound';
+  if (roll < odds.success) outcome = relicAvailable(sim, ruin) ? 'loot' : !ruin.broken ? 'open' : ruin.held !== null ? 'recover' : 'lore';
+  else if (roll < odds.success + odds.open) outcome = ruin.broken ? 'lore' : 'open';
+  sim.emit('ruin_explored', [person.id], { ruin: ruin.id, outcome }, 2);
+  if (outcome === 'loot') {
+    grantArtifact(sim, ruin.relic!, person, 'recorded', { kind: 'ruin', id: ruin.id });
+    ruin.relic = null;
+  } else if (outcome === 'open') {
+    ruin.broken = true;
+    ruin.status = 'open';
+    const realm = w.realms.find((item) => item.id === sim.c.get('ruins', ruin.id).realm)!;
+    realm.open = true;
+    sim.emit('ruin_opened', [person.id], { ruin: ruin.id, realm: realm.id }, 3);
+  } else if (outcome === 'recover') {
+    const artifact = w.artifacts.find((item) => item.id === ruin.held)!;
+    const from = artifact.holder;
+    artifact.holder = { kind: 'person', id: person.id };
+    artifact.provenance.push({ month: w.month, kind: 'recovered', from, to: artifact.holder });
+    ruin.held = null;
+    sim.remember(person, sim.emit('artifact_moved', [person.id], { artifact: artifact.id, reason: 'recovered' }, 3), 10000);
+  } else if (outcome === 'lore') sim.addXp(person, 'scholarship', 30);
+  else {
+    sim.hurt(person, 250);
+    sim.strain(person, 100);
+  }
+  if (ruin.broken && ruin.relic === null && ruin.held === null && ruin.explorations >= MAX_EXPLORATIONS) ruin.status = 'depleted';
+}
+
+function ruinsMonth(sim: Sim): void {
+  for (const ruin of sim.w.ruins) {
+    if (ruin.status !== 'open') continue;
+    ruin.erosion += 1;
+    if (ruin.erosion < 120) continue;
+    ruin.status = 'collapsed';
+    ruin.relic = null;
+    sim.emit('ruin_collapsed', [], { ruin: ruin.id }, 3);
+    const artifact = sim.w.artifacts.find((item) => item.id === ruin.held);
+    ruin.held = null;
+    if (artifact === undefined) continue;
+    const from = artifact.holder;
+    artifact.status = 'destroyed';
+    artifact.holder = { kind: 'none' };
+    artifact.provenance.push({ month: sim.w.month, kind: 'destroyed', from, to: artifact.holder });
+    sim.emit('artifact_destroyed', [], { artifact: artifact.id }, 3);
+  }
+}
+
+// ---------- 生物 ----------
+
+export const confrontChance = (sim: Sim, person: Person, creature: Creature): number =>
+  clamp(5000 + Math.floor((power(sim, person) + Math.floor((person.attr.str + person.attr.agi + person.attr.foc) / 6) - sim.c.get('creatures', creature.id).might) / 2), 1000, 9000);
+
+export function confrontProblem(sim: Sim, person: Person, creature: Creature): string | null {
+  if (!idle(person) || sim.age(person) < 192) return 'CHARACTER_BUSY';
+  if (!creature.alive) return 'CREATURE_DEAD';
+  if (creature.province !== person.loc) return 'NOT_HERE';
+  if (person.vitality < 300) return 'TOO_WEAK';
+  if (sim.acted(`confront:${person.id}`)) return 'ALREADY_ACTED';
+  if (sim.w.pacts.some((item) => item.partner === person.id && item.patron === creature.id)) return 'PACT_PARTNER';
+  return null;
+}
+
+export function confront(sim: Sim, person: Person, creature: Creature, slay: boolean): void {
+  const success = sim.chance('creature', confrontChance(sim, person, creature));
+  sim.markActed(`confront:${person.id}`);
+  creature.target = null;
+  creature.goal = 'wander';
+  creature.goalUntil = sim.w.month + 3;
+  creature.huntCooldown = sim.w.month + 3;
+  if (success && slay) {
+    creature.alive = false;
+    sim.remember(person, sim.emit('creature_slain', [person.id], { creature: creature.id }, 3), 10000);
+    return;
+  }
+  rememberCreature(sim, creature, success ? 'driven_off' : 'attacked', person.id);
+  if (!success) {
+    sim.hurt(person, 300);
+    sim.strain(person, 100);
+    creature.goal = 'hunt';
+    creature.target = person.id;
+    creature.huntCooldown = sim.w.month;
+  }
+  sim.emit('creature_encounter', [person.id], { creature: creature.id, outcome: success ? 'driven_off' : 'mauled' }, 2);
+}
+
+function willing(sim: Sim, creature: Creature): boolean {
+  return sim.w.offices.some((office) => {
+    if (office.holder === null) return false;
+    const person = sim.person(office.holder);
+    const before = creature.goal;
+    creature.goal = 'seek_pact';
+    const ok = pactProblem(sim, person, 'beast_bond', creature.id, office.settlement) === null;
+    creature.goal = before;
+    return ok;
+  });
+}
+
+function creaturesMonth(sim: Sim): void {
+  const { w, c } = sim;
+  for (const creature of w.creatures) {
+    if (!creature.alive) continue;
+    if (creature.goal === 'hunt' && w.month >= creature.huntCooldown) {
+      const prey = (creature.target === null ? undefined : [sim.person(creature.target)].find((person) => present(person) && person.loc === creature.province))
+        ?? sim.living.find((person) => present(person) && person.loc === creature.province && sim.age(person) >= 192);
+      if (prey !== undefined) {
+        const mauled = sim.chance('creature', c.rules.maulBP);
+        rememberCreature(sim, creature, mauled ? 'attacked' : 'sighted', prey.id);
+        if (mauled) {
+          sim.hurt(prey, 300);
+          sim.strain(prey, 100);
+          sim.emit('creature_encounter', [prey.id], { creature: creature.id, outcome: 'mauled' }, 2);
+        }
+      }
+      creature.goal = 'wander';
+      creature.target = null;
+      creature.huntCooldown = w.month + 3;
+      creature.goalUntil = w.month + 3;
+      continue;
+    }
+    if (creature.goalUntil > w.month) continue;
+    creature.target = null;
+    const provinces = c.get('creatures', creature.id).provinces;
+    // 有遗迹需要看守时一半时间守着，其余时间游荡、寻契或狩猎。
+    const ruin = w.ruins.find((item) => item.province === creature.province && item.status !== 'collapsed' && item.status !== 'depleted');
+    const roll = sim.int('creature', 4);
+    if (willing(sim, creature)) creature.goal = 'seek_pact';
+    else if (roll < 2 && ruin !== undefined) creature.goal = ruin.held === null ? 'hoard' : 'guard';
+    else if (roll === 2 && w.month >= creature.huntCooldown) creature.goal = 'hunt';
+    else {
+      creature.goal = 'wander';
+      creature.province = provinces[sim.int('creature', provinces.length)];
+    }
+    creature.goalUntil = w.month + 3;
+  }
+}
+
+// ---------- 觉醒 ----------
+
+function meets(sim: Sim, person: Person, needs: string): boolean {
+  if (needs === 'insight') return heldBy(sim, person.id).some((item) => sim.c.get('artifacts', item.id).capability === 'insight');
+  if (needs === 'beast_bond') return sim.w.pacts.some((item) => item.partner === person.id && item.kind === 'beast_bond');
+  return sim.w.knowledge.some((item) => item.id === 'k12' && item.status === 'known' && item.carriers.includes(person.id));
+}
+
+function awakeningsMonth(sim: Sim): void {
+  const { w, c } = sim;
+  for (const item of w.awakenings) {
+    if (!item.active) continue;
+    item.wear += 1;
+    if (item.wear === 60) sim.emit('awakening_weakened', [item.person], { path: item.path }, 2);
+    if (item.wear >= 120) {
+      item.active = false;
+      sim.emit('awakening_ended', [item.person], { path: item.path, reason: 'aged' }, 2);
+    }
+  }
+  if (w.awakenings.length >= 6) return;
+  for (const person of sim.living) {
+    if (w.awakenings.some((item) => item.person === person.id)) continue;
+    const path = c.paths.find((item) => w.awakenings.filter((entry) => entry.path === item.id).length < 2 && meets(sim, person, item.needs));
+    if (path === undefined || !sim.chance('awakening', c.rules.awakenBP)) continue;
+    w.awakenings.push({ person: person.id, path: path.id, achieved: w.month, wear: 0, active: true });
+    sim.remember(person, sim.emit('awakening', [person.id], { path: path.id }, 3), 10000);
+    return;
+  }
+}
+
+/** NPC 探索：好奇且身体健康的成年人偶尔会去看看，每月全世界至多一次。 */
+export function npcExplore(sim: Sim): void {
+  for (const ruin of sim.w.ruins) {
+    const person = sim.living.filter((item) => !sim.isPlayer(item) && sim.age(item) >= 192 && item.vitality >= 800 && item.temper.curiosity >= 6500 && exploreProblem(sim, item, ruin) === null)
+      .sort((a, b) => b.temper.curiosity - a.temper.curiosity || a.id - b.id)[0];
+    if (person === undefined || !sim.chance('ruin', 150)) continue;
+    explore(sim, person, ruin, person.temper.caution < 4000);
+    return;
+  }
+  for (const realm of sim.w.realms) {
+    const person = sim.living.find((item) => !sim.isPlayer(item) && sim.age(item) >= 216 && item.vitality >= 900 && item.temper.curiosity >= 7500 && item.temper.caution <= 5000 && enterProblem(sim, item, realm) === null);
+    if (person === undefined || !sim.chance('realm', 200)) continue;
+    enterRealm(sim, person, realm);
+    return;
+  }
+}
+
+export function supernaturalMonth(sim: Sim): void {
+  ruinsMonth(sim);
+  creaturesMonth(sim);
+  pactsMonth(sim);
+  realmsMonth(sim);
+  awakeningsMonth(sim);
+}

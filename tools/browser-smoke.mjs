@@ -1,843 +1,215 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+// 真实浏览器冒烟：node tools/browser-smoke.mjs [截图目录]。需先 npm run build。
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import * as fc from 'fast-check';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
-import { findBrowser } from './chrome-path.mjs';
+const shots = process.argv[2] ?? null;
+if (shots !== null) mkdirSync(shots, { recursive: true });
+const PORT = 4179;
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+await new Promise((resolve, reject) => {
+  server.stdout.on('data', (data) => String(data).includes(String(PORT)) && resolve());
+  server.on('exit', () => reject(new Error('预览服务没有启动')));
+});
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const port = Number(process.env.SMOKE_PORT ?? 4176);
-const url = `http://127.0.0.1:${port}/`;
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const errors = [];
+let step = '';
+const ok = (condition, text) => {
+  if (!condition) throw new Error(text);
+  console.log(`  通过：${text}`);
+};
+const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '存档', '设置'];
 
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
+async function open(viewport, deviceScaleFactor = 2) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor, locale: 'zh-CN', acceptDownloads: true });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(`${step}：${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && errors.push(`${step}：${message.text()}`));
+  page.setDefaultTimeout(15000);
+  await page.goto(`http://localhost:${PORT}/`);
+  return { context, page };
+}
+const shot = async (page, name) => shots !== null && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
+const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const button = (page, name, exact = true) => page.getByRole('button', { name, exact });
+const when = (page) => page.locator('.when strong').innerText();
+const settled = async (page) => { await page.locator('.busy').waitFor({ state: 'detached' }); };
+
+async function newWorld(page, name) {
+  await button(page, '开始新的世界').click();
+  await page.getByLabel('世界的名字（可不填）').fill(name);
+  await page.getByRole('textbox', { name: '种子' }).fill('smoke-1');
 }
 
-function canonicalJson(value) {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  const keys = Object.keys(value).sort();
-  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
-}
+try {
+  step = '主菜单';
+  console.log(step);
+  const { page } = await open({ width: 1360, height: 900 });
+  await page.getByText('还没有世界').waitFor();
+  await page.waitForTimeout(1500);
+  await shot(page, 'menu');
 
-function checksum(value) {
-  return `sha256:${createHash('sha256').update(canonicalJson(value)).digest('hex')}`;
-}
+  step = '新世界';
+  console.log(step);
+  await newWorld(page, '冒烟世界');
+  await shot(page, 'new');
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  ok((await when(page)) === '1 年 1 月', '创建世界并进入游戏');
+  await shot(page, 'start');
+  const choose = page.getByRole('button', { name: '成为此人' });
+  if (await choose.count() > 0) await choose.click();
 
-function stableId(prefix, material) {
-  return `${prefix}_${createHash('sha256').update(material).digest('hex').slice(0, 12)}`;
-}
+  step = '玩一个月';
+  console.log(step);
+  const go = (name) => page.locator('.rail').getByRole('button', { name, exact: true }).click();
+  await go('交锋');
+  await page.getByLabel('对手').first().check();
+  await page.getByRole('button', { name: /切磋|开始/ }).last().click();
+  await page.locator('details.log').first().waitFor();
+  ok(true, '切磋一场并看到战报');
+  await go('修行');
+  await page.getByRole('button', { name: /^修习/ }).click();
+  await go('近况');
+  await page.locator('.now .stitches').waitFor();
+  ok(await page.locator('.now .stitches i').count() === 6, '修习进度画成六针');
+  await button(page, '停下').click();
+  await button(page, '确定').click();
+  await go('地图');
+  await page.keyboard.press('Tab');
+  for (let i = 0; i < 12 && !(await page.evaluate(() => document.activeElement.matches('.map .province'))); i += 1) await page.keyboard.press('Tab');
+  ok(await page.evaluate(() => document.activeElement.matches('.map .province')), '用 Tab 能走到地图上的省份');
+  await page.locator('.map .province').nth(1).press('Enter');
+  await page.getByRole('button', { name: /^动身前往/ }).click();
+  await go('近况');
+  await page.locator('.now .stitches').waitFor();
+  ok(true, '用键盘选省份并动身');
 
-async function waitForServer(target, timeoutMs = 30_000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const response = await fetch(target);
-      if (response.ok) return;
-    } catch {
-      // Server is still starting.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-  }
-  throw new Error(`Vite preview server did not start at ${target}`);
-}
+  step = '推进';
+  console.log(step);
+  const before = await when(page);
+  await button(page, '过一个月').click();
+  await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, before);
+  ok((await when(page)) !== before, '推进一个月');
 
-export function previewServerArgs(previewPort) {
-  return [
-    path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'),
-    'preview',
-    '--port',
-    String(previewPort),
-    '--strictPort',
-    '--host',
-    '127.0.0.1',
-    '--bypass-lock',
-  ];
-}
-
-async function text(page, selector) {
-  return (await page.locator(selector).textContent()) ?? '';
-}
-
-async function waitForText(page, selector, predicate, timeoutMs = 15_000) {
-  const start = Date.now();
-  let last = '';
-  while (Date.now() - start < timeoutMs) {
-    last = await text(page, selector);
-    if (predicate(last)) return last;
-    await page.waitForTimeout(50);
-  }
-  const status = await page.locator('[data-testid="status"]').textContent().catch(() => null);
-  const progress = await page.locator('[data-testid="progress-label"]').textContent().catch(() => null);
-  throw new Error(`Timed out waiting for ${selector}; last text: ${JSON.stringify(last)}; status: ${JSON.stringify(status)}; progress: ${JSON.stringify(progress)}`);
-}
-
-async function focusByKeyboard(page, selector) {
-  await page.evaluate(() => {
-    globalThis.document.body.tabIndex = -1;
-    globalThis.document.body.focus();
-  });
-  const target = page.locator(selector);
-  for (let i = 0; i < 200; i += 1) {
-    await page.keyboard.press('Tab');
-    const state = await target.evaluate((element) => ({
-      focused: element === globalThis.document.activeElement,
-      outline: globalThis.getComputedStyle(element).outlineStyle,
-    }));
-    if (state.focused) {
-      assert(state.outline !== 'none', `keyboard focus is not visibly outlined on ${selector}`);
-      return state.outline;
-    }
-  }
-  throw new Error(`Keyboard tab order did not reach ${selector}`);
-}
-
-/**
- * [M2-DET-02] One isolated fresh context with its own storage partition and a
- * frozen wall clock. It creates the fixed-seed world, advances the fixed
- * 12-month stream through the production UI, saves, and reads the durable
- * objective archive back through one readonly IndexedDB transaction.
- */
-async function runDeterminismContext(browser, label, seed, frozenEpochMs) {
-  const context = await browser.newContext();
-  const errors = [];
-  try {
-    await context.addInitScript((epoch) => {
-      Date.now = () => epoch;
-    }, frozenEpochMs);
-
-    const page = await context.newPage();
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-    });
-
-    await page.goto(url, { waitUntil: 'load' });
-    const observedNow = await page.evaluate(() => Date.now());
-    assert(
-      observedNow === frozenEpochMs,
-      `${label} clock freeze did not apply: expected ${frozenEpochMs}, saw ${observedNow}`,
-    );
-    const preexistingWorldCount = await page.evaluate(async () => {
-      const databases = await globalThis.indexedDB.databases();
-      if (!databases.some((database) => database.name === 'shinobi-chronicles')) return 0;
-      const database = await new Promise((resolve, reject) => {
-        const request = globalThis.indexedDB.open('shinobi-chronicles');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      try {
-        return await new Promise((resolve, reject) => {
-          const request = database.transaction('worlds', 'readonly').objectStore('worlds').count();
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      } finally {
-        database.close();
-      }
-    });
-    assert(
-      preexistingWorldCount === 0,
-      `${label} was not a fresh storage partition: ${preexistingWorldCount} worlds already exist`,
-    );
-    await page.locator('[data-testid="create"]').waitFor({ state: 'visible' });
-
-    await page.fill('[data-testid="seed"]', seed);
-    await page.click('[data-testid="create"]');
-    await waitForText(page, '[data-testid="summary-world"]', (value) => value.startsWith('world_'));
-    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '0');
-    const worldId = await text(page, '[data-testid="summary-world"]');
-
-    await page.fill('[data-testid="months"]', '12');
-    await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value === '已推进 12 个月。');
-    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '12');
-    await waitForText(page, '[data-testid="progress-label"]', (value) => value === '空闲');
-    const stateHash = await text(page, '[data-testid="summary-hash"]');
-    assert(stateHash.startsWith('sha256:'), `${label} did not expose a canonical state hash`);
-
-    await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('已保存修订版 12'));
-
-    const durable = await page.evaluate(async (targetWorldId) => {
-      const database = await new Promise((resolve, reject) => {
-        const request = globalThis.indexedDB.open('shinobi-chronicles');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      try {
-        const transaction = database.transaction(
-          ['worlds', 'objectiveArchives', 'objectiveEvents'],
-          'readonly',
-        );
-        const settled = new Promise((resolve, reject) => {
-          transaction.oncomplete = () => resolve();
-          transaction.onerror = () => reject(transaction.error);
-          transaction.onabort = () => reject(transaction.error);
-        });
-        const result = (request) =>
-          new Promise((resolve, reject) => {
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-          });
-        const [head, header, batches, worldCount] = await Promise.all([
-          result(transaction.objectStore('worlds').get(targetWorldId)),
-          result(transaction.objectStore('objectiveArchives').get(targetWorldId)),
-          result(transaction.objectStore('objectiveEvents').index('worldId').getAll(targetWorldId)),
-          result(transaction.objectStore('worlds').count()),
-        ]);
-        await settled;
-        return {
-          savedAtEpochMs: head === undefined ? null : head.savedAtEpochMs,
-          storedRevision: head === undefined ? null : head.revision,
-          header: header ?? null,
-          batches,
-          worldCount,
-        };
-      } finally {
-        database.close();
-      }
-    }, worldId);
-
-    assert(durable.header, `${label} wrote no durable objective archive header`);
-    assert(
-      durable.header.worldId === worldId,
-      `${label} durable header belongs to ${durable.header.worldId}`,
-    );
-    assert(durable.storedRevision === 12, `${label} durable head did not store revision 12`);
-    assert(
-      durable.worldCount === 1,
-      `${label} was not isolated: ${durable.worldCount} saved worlds exist in its partition`,
-    );
-    assert(
-      Array.isArray(durable.batches) && durable.batches.length > 0,
-      `${label} wrote no durable objective event batches`,
-    );
-    // Canonical content of the durable archive: every stored batch body in
-    // contiguous sequence order, hashed with this script's checksum helper.
-    const batchBodies = durable.batches
-      .slice()
-      .sort((left, right) => left.firstSequence - right.firstSequence)
-      .map((batch) => ({
-        worldId: batch.worldId,
-        firstSequence: batch.firstSequence,
-        lastSequence: batch.lastSequence,
-        revisionBefore: batch.revisionBefore,
-        revisionAfter: batch.revisionAfter,
-        kind: batch.kind,
-        operationId: batch.operationId,
-        events: batch.events,
-      }));
-    assert(
-      batchBodies.every((batch) => batch.worldId === worldId),
-      `${label} durable archive contains a batch from another world`,
-    );
-    const archiveHash = checksum({ header: durable.header, batches: batchBodies });
-
-    assert(errors.length === 0, `${label} browser reported errors: ${errors.join(' | ')}`);
-    return { worldId, stateHash, archiveHash, savedAtEpochMs: durable.savedAtEpochMs };
-  } finally {
-    await context.close();
-  }
-}
-
-async function main() {
-  const browserPath = findBrowser();
-  if (!browserPath) {
-    throw new Error('No installed Chrome/Edge found. Set CHROME_PATH; this script never downloads browsers.');
-  }
-  if (!existsSync(path.join(root, 'dist', 'index.html'))) {
-    throw new Error('dist/index.html is missing. Run `npm run build` before the browser smoke.');
+  step = '各页面';
+  console.log(step);
+  for (const name of PAGES) {
+    step = `页面${name}`;
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
+    ok(await page.getByText('这一页显示不出来').count() === 0 && await overflow(page) <= 0, `${name}能显示且不横向溢出`);
+    await shot(page, `page-${PAGES.indexOf(name)}`);
   }
 
-  // Serve the production artifact, not the dev server, so the smoke covers what
-  // a user actually downloads.
-  const server = spawn(process.execPath, previewServerArgs(port), {
-    cwd: root,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let serverLog = '';
-  server.stdout.on('data', (chunk) => {
-    serverLog += chunk.toString();
-  });
-  server.stderr.on('data', (chunk) => {
-    serverLog += chunk.toString();
-  });
-
-  let browser;
-  try {
-    await waitForServer(url);
-    browser = await chromium.launch({ executablePath: browserPath, headless: true });
-    const context = await browser.newContext({ acceptDownloads: true });
-    const page = await context.newPage();
-    const pageErrors = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') pageErrors.push(`console: ${message.text()}`);
-    });
-
-    await page.goto(url, { waitUntil: 'load' });
-    await page.locator('[data-testid="create"]').waitFor({ state: 'visible' });
-
-    // [UI-03] Create through the keyboard and advance with Ctrl+Enter. Automated
-    // keyboard coverage is a backstop; manual acceptance is still required.
-    await page.focus('[data-testid="seed"]');
-    await page.keyboard.press('Control+A');
-    await page.keyboard.type('m0-browser-smoke');
-    await page.keyboard.press('Tab');
-    const focusedTestId = await page.evaluate(
-      () => globalThis.document.activeElement?.getAttribute('data-testid') ?? null,
-    );
-    assert(focusedTestId === 'create', `Tab did not reach Create; focus was ${focusedTestId}`);
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="summary-world"]', (value) => value.startsWith('world_'));
-    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '0');
-    const worldId = await text(page, '[data-testid="summary-world"]');
-    console.log(`PASS create world=${worldId} (keyboard)`);
-
-    await page.fill('[data-testid="months"]', '12');
-    await page.focus('[data-testid="seed"]');
-    await page.keyboard.press('Control+Enter');
-    await waitForText(page, '[data-testid="summary-revision"]', (value) => value === '12');
-    const hashAt12 = await text(page, '[data-testid="summary-hash"]');
-    assert(hashAt12.startsWith('sha256:'), 'state hash was not exposed after advancing');
-    console.log(`PASS advance revision=12 hash=${hashAt12} (Ctrl+Enter)`);
-
-    await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('已保存修订版 12'));
-    console.log('PASS save revision=12');
-
-    const downloadPromise = page.waitForEvent('download');
-    await page.click('[data-testid="export"]');
-    const download = await downloadPromise;
-    const exportPath = path.join(tmpdir(), `shinobi-browser-smoke-${Date.now()}.json`);
-    await download.saveAs(exportPath);
-    const exportedText = readFileSync(exportPath, 'utf8');
-    assert(exportedText.includes('"format":"shinobi-chronicles-save"'), 'export was not a save archive');
-    console.log(`PASS export bytes=${exportedText.length}`);
-
-    await page.fill('[data-testid="months"]', '60');
-    await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="progress-label"]', (value) => /^[1-9]\d* \/ 60 个月$/.test(value));
-
-    // [UI-04] Conflicting controls are disabled while cancellation stays available.
-    assert(
-      await page.isDisabled('[data-testid="advance"]'),
-      'advance stayed enabled during a long advance',
-    );
-    assert(await page.isDisabled('[data-testid="save"]'), 'save stayed enabled during a long advance');
-    assert(
-      await page.isEnabled('[data-testid="cancel"]'),
-      'cancel was not enabled during a long advance',
-    );
-    console.log('PASS busy controls disable conflicting actions');
-
-    await page.click('[data-testid="cancel"]');
-    const cancelStatus = await waitForText(
-      page,
-      '[data-testid="status"]',
-      (value) => value.startsWith('已取消：'),
-    );
-    const revisionAfterCancel = await waitForText(
-      page,
-      '[data-testid="summary-revision"]',
-      (value) => Number(value) > 12,
-    );
-    const hashAfterCancel = await text(page, '[data-testid="summary-hash"]');
-    console.log(`PASS cancel ${cancelStatus} revision=${revisionAfterCancel}`);
-
-    await waitForText(page, '[data-testid="progress-label"]', (value) => value === '空闲');
-    assert(
-      await page.isEnabled('[data-testid="advance"]'),
-      'advance did not re-enable after cancellation',
-    );
-    assert(
-      await page.isDisabled('[data-testid="cancel"]'),
-      'cancel stayed enabled after the advance settled',
-    );
-    console.log('PASS controls reset after cancellation');
-
-    // Autosave already wrote the cancelled boundary; this save is idempotent and
-    // still proves the manual path reports the committed revision.
-    await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) =>
-      value.includes(`已保存修订版 ${revisionAfterCancel}`),
-    );
-    console.log(`PASS save revision=${revisionAfterCancel}`);
-
-    // Importing an older archive with this world's identity must not replace
-    // the newer saved head. Verify that conflict in the source partition, then
-    // verify the portable archive in a fresh IndexedDB partition.
-    await page.setInputFiles('[data-testid="import"]', exportPath);
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('IMPORT_CONFLICT'));
-    assert(
-      (await text(page, '[data-testid="summary-hash"]')) === hashAfterCancel,
-      'conflicting import changed the active world',
-    );
-
-    const importContext = await browser.newContext();
-    try {
-      const importPage = await importContext.newPage();
-      importPage.on('pageerror', (error) => pageErrors.push(error.message));
-      importPage.on('console', (message) => {
-        if (message.type() === 'error') pageErrors.push(`console: ${message.text()}`);
-      });
-      await importPage.goto(url, { waitUntil: 'load' });
-      await importPage.locator('[data-testid="create"]').waitFor({ state: 'visible' });
-      await importPage.setInputFiles('[data-testid="import"]', exportPath);
-      await waitForText(importPage, '[data-testid="status"]', (value) => value.startsWith('已导入'));
-      const hashAfterImport = await waitForText(
-        importPage,
-        '[data-testid="summary-hash"]',
-        (value) => value === hashAt12,
-      );
-      console.log(`PASS import restores hash=${hashAfterImport} in a fresh storage partition`);
-    } finally {
-      await importContext.close();
-    }
-
-    await page.click('[data-testid="load-latest"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已加载'));
-    const hashAfterLoad = await waitForText(
-      page,
-      '[data-testid="summary-hash"]',
-      (value) => value === hashAfterCancel,
-    );
-    assert(
-      hashAfterLoad === hashAfterCancel,
-      'load did not restore the newest autosaved commit',
-    );
-    console.log(`PASS load restores hash=${hashAfterLoad}`);
-
-    // [UI-09] A second tab must not become a writer for the active timeline.
-    const secondPage = await context.newPage();
-    secondPage.on('pageerror', (error) => pageErrors.push(error.message));
-    secondPage.on('console', (message) => {
-      if (message.type() === 'error') pageErrors.push(`console: ${message.text()}`);
-    });
-    await secondPage.goto(url, { waitUntil: 'load' });
-    await secondPage.locator('[data-testid="load-latest"]').waitFor({ state: 'visible' });
-    await secondPage.click('[data-testid="load-latest"]');
-    await waitForText(secondPage, '[data-testid="summary-world"]', (value) => value === worldId);
-    assert(
-      await secondPage.isDisabled('[data-testid="advance"]'),
-      'second tab could advance a timeline already owned by the first tab',
-    );
-    assert(
-      await secondPage.isDisabled('[data-testid="save"]'),
-      'second tab could save a timeline already owned by the first tab',
-    );
-    console.log('PASS second tab remains read-only for the active timeline');
-
-    const unsupportedPage = await context.newPage();
-    unsupportedPage.on('pageerror', (error) => pageErrors.push(error.message));
-    unsupportedPage.on('console', (message) => {
-      if (message.type() === 'error') pageErrors.push(`console: ${message.text()}`);
-    });
-    await unsupportedPage.addInitScript(() => {
-      Object.defineProperty(globalThis.navigator, 'locks', {
-        configurable: true,
-        value: undefined,
-      });
-    });
-    await unsupportedPage.goto(url, { waitUntil: 'load' });
-    await unsupportedPage.locator('[data-testid="load-latest"]').waitFor({ state: 'visible' });
-    await unsupportedPage.click('[data-testid="load-latest"]');
-    await waitForText(unsupportedPage, '[data-testid="summary-world"]', (value) => value === worldId);
-    await waitForText(unsupportedPage, '[data-testid="status"]', (value) =>
-      value.includes('此浏览器不支持时间线锁定'),
-    );
-    assert(
-      await unsupportedPage.isDisabled('[data-testid="advance"]'),
-      'tab without Web Locks support was allowed to advance a world',
-    );
-    console.log('PASS missing Web Locks support stays read-only');
-
-    // [M1-UI-01/02, M1-PER-02/04] Restored M0 archives remain visible and can
-    // be backed up and migrated without replacing the original source record.
-    const m0FixturePath = path.join(root, 'tests', 'fixtures', 'm0-v1-save.json');
-    const m0Archive = JSON.parse(readFileSync(m0FixturePath, 'utf8'));
-    const m0WorldId = m0Archive.state.worldId;
-
-    const corruptArchive = globalThis.structuredClone(m0Archive);
-    const lastIdCharacter = corruptArchive.state.worldId.at(-1);
-    corruptArchive.state.worldId = `${corruptArchive.state.worldId.slice(0, -1)}${lastIdCharacter === '0' ? '1' : '0'}`;
-    const conflictingArchive = globalThis.structuredClone(m0Archive);
-    const pack = conflictingArchive.state.content.packs[0];
-    pack.version = '0.1.1';
-    pack.hash = checksum({ id: pack.id, version: pack.version, definitions: [] });
-    conflictingArchive.state.content.hash = checksum({
-      definitionFormat: 1,
-      packs: conflictingArchive.state.content.packs,
-    });
-    conflictingArchive.state.worldId = stableId(
-      'world',
-      `${conflictingArchive.state.engineVersion}|${conflictingArchive.state.content.hash}|${conflictingArchive.state.seed}`,
-    );
-    conflictingArchive.state.controllerId = stableId(
-      'player',
-      `${conflictingArchive.state.engineVersion}|${conflictingArchive.state.worldId}|controller|${conflictingArchive.state.seed}`,
-    );
-    conflictingArchive.contentManifestHash = conflictingArchive.state.content.hash;
-    conflictingArchive.checksum = checksum(conflictingArchive.state);
-
-    // Seed pre-existing records directly: importing a corrupt archive must be
-    // rejected, while corrupt rows in an existing database remain exportable.
-    await page.evaluate(async (records) => {
-      const database = await new Promise((resolve, reject) => {
-        const request = globalThis.indexedDB.open('shinobi-chronicles');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      try {
-        await new Promise((resolve, reject) => {
-          const transaction = database.transaction('worlds', 'readwrite');
-          for (const { archive, savedAtEpochMs } of records) {
-            transaction.objectStore('worlds').put({
-              worldId: archive.state.worldId,
-              revision: archive.state.revision,
-              savedAtEpochMs,
-              archive,
-            });
-          }
-          transaction.oncomplete = resolve;
-          transaction.onerror = () => reject(transaction.error);
-          transaction.onabort = () => reject(transaction.error);
-        });
-      } finally {
-        database.close();
-      }
-    }, [
-      { archive: corruptArchive, savedAtEpochMs: 1 },
-      { archive: m0Archive, savedAtEpochMs: 2 },
-      { archive: conflictingArchive, savedAtEpochMs: 3 },
-    ]);
-    await page.reload({ waitUntil: 'load' });
-    await page.locator('[data-testid="load-latest"]').waitFor({ state: 'visible' });
-    await page.click('[data-testid="load-latest"]');
-    await waitForText(page, '[data-testid="summary-world"]', (value) => value === worldId);
-    const corruptRow = page.locator(`[data-testid="saved-world-${corruptArchive.state.worldId}"]`);
-    await corruptRow.waitFor({ state: 'visible' });
-    const corruptMigration = corruptRow.locator('[data-action="migrate-legacy"]');
-    assert(await corruptMigration.count() === 0, 'corrupt M0 archive exposed migration controls');
-    assert(
-      (await text(corruptRow, '.action-reason')) ===
-        'M0 存档完整性校验失败；原始导出未经验证，且无法迁移。',
-      'corrupt archive did not expose the exact migration-unavailable reason',
-    );
-    assert(
-      await corruptRow.locator('[data-action="export-raw-unverified"]').isVisible(),
-      'corrupt archive did not offer an explicitly unverified raw export',
-    );
-
-    const legacyRow = page.locator(`[data-testid="saved-world-${m0WorldId}"]`);
-    await legacyRow.waitFor({ state: 'visible' });
-    assert(
-      (await text(legacyRow, '[data-testid="compatibility"]')).includes('incompatible'),
-      'M0 save was not labeled incompatible',
-    );
-
-    await focusByKeyboard(page, `[data-testid="saved-world-${m0WorldId}"] [data-action="export-legacy"]`);
-    const legacyDownloadPromise = page.waitForEvent('download');
-    await page.keyboard.press('Enter');
-    const legacyDownload = await legacyDownloadPromise;
-    const legacyExportPath = path.join(tmpdir(), `shinobi-legacy-export-${Date.now()}.json`);
-    await legacyDownload.saveAs(legacyExportPath);
-    assert(
-      JSON.stringify(JSON.parse(readFileSync(legacyExportPath, 'utf8'))) ===
-        JSON.stringify(m0Archive),
-      'legacy backup export changed the original M0 archive',
-    );
-
-    await secondPage.evaluate((sourceWorldId) => {
-      const harness = globalThis;
-      harness.__m1SourceLockRequest = globalThis.navigator.locks.request(`shinobi-chronicles:world:${sourceWorldId}`, () => {
-        harness.__m1SourceLockHeld = true;
-        return new Promise((resolve) => {
-          harness.__releaseM1SourceLock = resolve;
-        });
-      });
-    }, m0WorldId);
-    await secondPage.waitForFunction(() => globalThis.__m1SourceLockHeld === true);
-    // Availability is sampled when the list refreshes; reload to make the
-    // cross-tab lock state visible in this tab's disabled-control projection.
-    await page.reload({ waitUntil: 'load' });
-    await legacyRow.waitFor({ state: 'visible' });
-    const lockedMigration = legacyRow.locator('[data-action="migrate-legacy"]');
-    assert(await lockedMigration.isDisabled(), 'migration stayed enabled while another tab owns M0 source');
-    const lockedReasonId = await lockedMigration.getAttribute('aria-describedby');
-    assert(lockedReasonId, 'disabled locked migration has no accessible reason');
-    assert(
-      (await text(page, `#${lockedReasonId}`)) ===
-        '当前时间线由另一个标签页占用；请先关闭或切换该标签页。',
-      'source-lock migration reason differs from the contract',
-    );
-    assert(await legacyRow.locator('[data-action="export-legacy"]').isEnabled(), 'source lock disabled legacy export');
-    await secondPage.evaluate(async () => {
-      globalThis.__releaseM1SourceLock?.();
-      await globalThis.__m1SourceLockRequest;
-    });
-    await page.reload({ waitUntil: 'load' });
-    await legacyRow.waitFor({ state: 'visible' });
-
-    const migrateButton = legacyRow.locator('[data-action="migrate-legacy"]');
-    await focusByKeyboard(page, `[data-testid="saved-world-${m0WorldId}"] [data-action="migrate-legacy"]`);
-    const migrateFocusStyle = await migrateButton.evaluate((control) => globalThis.getComputedStyle(control).outlineStyle);
-    assert(migrateFocusStyle !== 'none', 'migration control has no visible keyboard focus');
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已将'));
-    const migratedWorldId = await waitForText(
-      page,
-      '[data-testid="summary-world"]',
-      (value) => value.startsWith('world_') && value !== m0WorldId,
-    );
-    assert(migratedWorldId !== m0WorldId, 'migration reused the M0 world identity');
-    assert(
-      await legacyRow.locator('[data-action="open-migrated"]').isVisible(),
-      'matching migration lineage did not offer Open migrated world',
-    );
-    assert(
-      await legacyRow.locator('[data-action="export-legacy"]').isVisible(),
-      'legacy export disappeared after migration',
-    );
-
-    const conflictingRow = page.locator(`[data-testid="saved-world-${conflictingArchive.state.worldId}"]`);
-    await conflictingRow.waitFor({ state: 'visible' });
-    const conflictingMigration = conflictingRow.locator('[data-action="migrate-legacy"]');
-    assert(await conflictingMigration.isDisabled(), 'conflicting migration target remained enabled');
-    const conflictReasonId = await conflictingMigration.getAttribute('aria-describedby');
-    assert(conflictReasonId, 'disabled conflicting migration has no accessible reason');
-    assert(
-      (await text(page, `#${conflictReasonId}`)) ===
-        '另一个 M1 世界已使用此身份；M0 来源档案已保留。',
-      'target-conflict migration reason differs from the contract',
-    );
-    assert(
-      await conflictingRow.locator('[data-action="export-legacy"]').isEnabled(),
-      'target conflict disabled legacy export',
-    );
-
-    const roster = page.locator('[data-testid="character-roster"]');
-    await roster.waitFor({ state: 'visible' });
-    const firstCharacter = roster.locator('[data-character-id]').first();
-    const inspectedCharacterId = await firstCharacter.getAttribute('data-character-id');
-    assert(inspectedCharacterId, 'roster inspection control did not expose its character ID');
-    await focusByKeyboard(page, `[data-testid="character-roster"] [data-character-id="${inspectedCharacterId}"]`);
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(inspectedCharacterId));
-    assert(await text(page, '[data-testid="focus-state"]') === '观察者模式', 'inspecting a character changed observer focus');
-    const statusControl = page.locator('[data-testid="status"]');
-    assert((await statusControl.getAttribute('role')) === 'status', 'status is not exposed semantically');
-    assert((await text(page, '[data-testid="status"]')).length > 0, 'status has no text independent of color');
-    assert(
-      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('调试'),
-      'objective inspector did not show its debug/omniscient label',
-    );
-    assert(
-      (await page.locator('[data-testid="character-inspector"]').getAttribute('tabindex')) !== null,
-      'inspector is not reachable as a keyboard focus target',
-    );
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert(
-      await page.evaluate(() => globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches),
-      'reduced-motion media preference was not applied in the smoke context',
-    );
-    const reducedMotionRule = await page.evaluate(() => {
-      const findRule = (rules, insideReducedMotion = false) => {
-        for (const rule of rules) {
-          const isReducedMotion = insideReducedMotion ||
-            (rule.conditionText ?? '').includes('prefers-reduced-motion: reduce');
-          if (rule.cssRules) {
-            const nested = findRule(rule.cssRules, isReducedMotion);
-            if (nested) return nested;
-          }
-          if (isReducedMotion && rule.selectorText === 'button:active' && rule.style?.transform === 'none') {
-            return true;
-          }
-        }
-        return false;
-      };
-      return [...globalThis.document.styleSheets].some((sheet) => {
-        try {
-          return findRule(sheet.cssRules);
-        } catch {
-          return false;
-        }
-      });
-    });
-    assert(reducedMotionRule, 'reduced-motion CSS behavior is missing');
-    // [M2-UI-01/02] Focus can be assigned and returned to observer mode. Birth
-    // is an explicit keyboard action and its family evidence appears in the inspector.
-    const livingRow = page.locator('[data-testid^="roster-"]').filter({ hasText: '在世' }).first();
-    const livingRowId = await livingRow.getAttribute('data-testid');
-    const parentId = livingRowId?.slice('roster-'.length);
-    const rowParts = ((await livingRow.locator('span').first().textContent()) ?? '').split(' · ');
-    const templateId = rowParts[2];
-    const locationId = rowParts[4];
-    assert(parentId && templateId && locationId, 'living roster row did not expose birth inputs');
-
-    const focusableTargets = [
-      '[data-testid="character-inspector"]',
-      `[data-testid="roster-${parentId}"] [data-action="focus-character"]`,
-      '[data-testid="create-birth"]',
-      '[data-testid="start-teaching"]',
-    ];
-    await fc.assert(fc.asyncProperty(
-      fc.integer({ min: 0, max: focusableTargets.length - 1 }),
-      async (targetIndex) => {
-        const selector = focusableTargets[targetIndex];
-        assert(selector, 'generated keyboard target was absent');
-        const outline = await focusByKeyboard(page, selector);
-        assert(outline !== 'none', `keyboard focus is not visibly outlined on ${selector}`);
-      },
-    ), { seed: 20261130, numRuns: 12 });
-    await focusByKeyboard(page, `[data-testid="roster-${parentId}"] [data-action="focus-character"]`);
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="focus-state"]', (value) => value === `当前焦点： ${parentId}`);
-    await focusByKeyboard(page, '[data-testid="clear-focus"]');
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="focus-state"]', (value) => value === '观察者模式');
-
-    const birthOptions = [
-      { templateId: 'shinobi-m1:character-sakura', locationIds: ['shinobi-m1:location-hidden-leaf'] },
-      { templateId: 'shinobi-m1:character-ren', locationIds: ['shinobi-m1:location-river-crossing'] },
-      { templateId: 'shinobi-m1:character-taro', locationIds: ['shinobi-m1:location-training-ground'] },
-    ];
-    await fc.assert(fc.asyncProperty(
-      fc.integer({ min: 0, max: birthOptions.length - 1 }),
-      async (index) => {
-        const expected = birthOptions[index];
-        await page.locator('[data-testid="birth-template"]').selectOption(expected.templateId);
-        const actual = await page.locator('[data-testid="birth-location"] option').evaluateAll((options) =>
-          options.map((option) => option.value),
-        );
-        assert(
-          JSON.stringify(actual) === JSON.stringify(expected.locationIds),
-          `template ${expected.templateId} offered invalid birth locations: ${actual.join(', ')}`,
-        );
-      },
-    ), { seed: 20261130, numRuns: 30 });
-    await page.locator('[data-testid="birth-template"]').selectOption(templateId);
-    await page.locator('[data-testid="birth-location"]').selectOption(locationId);
-    await page.locator('[data-testid="birth-biological"]').selectOption(parentId);
-    const priorRosterIds = await page.locator('[data-testid^="roster-"]').evaluateAll((rows) =>
-      rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? ''),
-    );
-    const priorRosterCount = priorRosterIds.length;
-    await focusByKeyboard(page, '[data-testid="create-birth"]');
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已从'));
-    await page.waitForFunction((count) => globalThis.document.querySelectorAll('[data-testid^="roster-"]').length === count + 1, priorRosterCount);
-    const childId = await page.locator('[data-testid^="roster-"]').evaluateAll((rows, previousIds) =>
-      rows.map((row) => row.getAttribute('data-testid')?.slice('roster-'.length) ?? '')
-        .find((characterId) => !previousIds.includes(characterId)), priorRosterIds,
-    );
-    assert(childId && childId !== parentId, 'birth did not add a distinct child');
-    await focusByKeyboard(page, `[data-testid="roster-${childId}"] button[data-character-id="${childId}"]`);
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="character-inspector"]', (value) => value.includes(parentId));
-    assert(
-      (await text(page, '[data-testid="inspector-history"]')).includes('角色诞生'),
-      'birth was missing from the character objective history',
-    );
-
-    // The fixture's initial skills are below the approved teacher threshold;
-    // the keyboard path must still return the stable domain reason.
-    await page.locator('[data-testid="teaching-teacher"]').selectOption(parentId);
-    await page.locator('[data-testid="teaching-learner"]').selectOption(childId);
-    const teachingSkill = await page.locator('[data-testid="teaching-skill"] option').first().getAttribute('value');
-    assert(teachingSkill, 'teaching form exposed no registered skills');
-    await page.locator('[data-testid="teaching-skill"]').selectOption(teachingSkill);
-    await focusByKeyboard(page, '[data-testid="start-teaching"]');
-    await page.keyboard.press('Enter');
-    await waitForText(page, '[data-testid="status"]', (value) => value.includes('TEACHER_SKILL_BELOW_THRESHOLD'));
-    assert(
-      (await text(page, '[data-testid="debug-omniscient-label"]')).includes('调试 / 全知'),
-      'M2 inspector lost its DEBUG / OMNISCIENT label',
-    );
-    console.log('PASS M2 family, focus, teaching and keyboard inspector');
-
-    // [M2-UI-01] Import a deterministic focused-death fixture, pause after its
-    // committed death month, then resume the remaining months in production UI.
-    const deathFixturePath = path.join(tmpdir(), `shinobi-m2-focused-death-${Date.now()}.json`);
-    const fixtureBuild = spawnSync(
-      process.execPath,
-      ['--import', 'tsx', path.join(root, 'tools', 'm2-browser-fixture.ts'), deathFixturePath],
-      { cwd: root, encoding: 'utf8' },
-    );
-    assert(fixtureBuild.status === 0, `focused-death fixture failed: ${fixtureBuild.stderr || fixtureBuild.stdout}`);
-    const focusedDeathId = JSON.parse(readFileSync(deathFixturePath, 'utf8')).state.focusCharacterId;
-    await page.setInputFiles('[data-testid="import"]', deathFixturePath);
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已导入'));
-    await page.click('[data-testid="save"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已保存修订版 0'));
-    await page.fill('[data-testid="months"]', '3');
-    await page.click('[data-testid="advance"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value.startsWith('已暂停（焦点角色死亡）：已完成 1/3 个月。点击“继续”恢复。'));
-    assert(await page.isEnabled('[data-testid="resume"]'), 'focused-death pause did not expose Resume');
-    assert(await page.isDisabled('[data-testid="advance"]'), 'new advance was enabled during a paused request');
-    assert(await text(page, '[data-testid="summary-revision"]') === '1', 'focused-death pause did not durably commit exactly one month');
-    const deceasedRow = page.locator(`[data-testid="roster-${focusedDeathId}"]`);
-    assert((await text(page, `[data-testid="roster-${focusedDeathId}"]`)).includes('已故'), 'death was not visible in the roster');
-    assert(await deceasedRow.locator('[data-action="focus-character"]').count() === 0, 'deceased character still had a focus action');
-    assert((await text(page, '[data-testid="character-inspector"]')).includes('因年迈去世'), 'deceased inspector omitted the death record');
-    await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-paused.png'), fullPage: true });
-    await page.click('[data-testid="resume"]');
-    await waitForText(page, '[data-testid="status"]', (value) => value === '已推进 3 个月。');
-    assert(await text(page, '[data-testid="summary-revision"]') === '3', 'resume did not complete only the two remaining months');
-    await page.screenshot({ path: path.join(tmpdir(), 'shinobi-m2-focused-death-resumed.png'), fullPage: true });
-    console.log('PASS M2 focused-death pause and explicit resume');
-
-    // [M2-DET-02] The same fixed seed and 12-month stream in two isolated fresh
-    // contexts, with distinct frozen wall clocks and no imported state, must
-    // reproduce the world identity, state hash and durable archive hash while
-    // storing different wall-clock metadata.
-    const determinismSeed = 'm0-browser-smoke';
-    const determinismEpochs = [1_700_000_000_000, 1_600_000_000_000];
-    const determinismA = await runDeterminismContext(browser, 'context A', determinismSeed, determinismEpochs[0]);
-    const determinismB = await runDeterminismContext(browser, 'context B', determinismSeed, determinismEpochs[1]);
-    assert(
-      determinismA.worldId === determinismB.worldId,
-      `determinism world id differed: ${determinismA.worldId} vs ${determinismB.worldId}`,
-    );
-    assert(
-      determinismA.stateHash === determinismB.stateHash,
-      `determinism state hash differed: ${determinismA.stateHash} vs ${determinismB.stateHash}`,
-    );
-    assert(
-      determinismA.archiveHash === determinismB.archiveHash,
-      `determinism durable archive hash differed: ${determinismA.archiveHash} vs ${determinismB.archiveHash}`,
-    );
-    assert(
-      determinismA.savedAtEpochMs === determinismEpochs[0] &&
-        determinismB.savedAtEpochMs === determinismEpochs[1],
-      `stored timestamps did not follow their frozen clocks: ${determinismA.savedAtEpochMs} / ${determinismB.savedAtEpochMs}`,
-    );
-    assert(
-      determinismA.savedAtEpochMs !== determinismB.savedAtEpochMs,
-      'the two contexts stored the same savedAtEpochMs',
-    );
-    console.log(
-      `PASS M2-DET-02 dual-context determinism world=${determinismA.worldId} hash=${determinismA.stateHash} archive=${determinismA.archiveHash} savedAt=${determinismA.savedAtEpochMs}/${determinismB.savedAtEpochMs}`,
-    );
-
-    assert(pageErrors.length === 0, `browser reported errors: ${pageErrors.join(' | ')}`);
-    console.log('M2 browser smoke PASS');
-  } finally {
-    await browser?.close();
-    server.kill();
-    if (process.env.SMOKE_DEBUG) console.error(serverLog);
+  step = '切换视角';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '全知').click();
+  for (const name of ['近况', '地图', '人物', '家族', '天下', '秘境', '情报', '编年史']) {
+    step = `全知${name}`;
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
+    if (await page.getByText('这一页显示不出来').count() > 0) throw new Error(`${name}在全知视角下出错`);
   }
-}
+  await page.locator('main .person').first().click();
+  await page.locator('dialog[open]').waitFor();
+  await shot(page, 'person');
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  ok(true, '人物详情可用 Esc 关闭');
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(`M2 browser smoke FAIL: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  });
+  step = '存档';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '保存快照').click();
+  await page.getByText('快照已保存').waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, '导出世界文件').click()]);
+  const file = join(tmpdir(), `smoke-${process.pid}.shinobi`);
+  await download.saveAs(file);
+  ok(readFileSync(file).length > 1000, '导出世界文件');
+  await button(page, '从现在另开分支').click();
+  await page.getByText('已建立并打开分支').waitFor();
+  ok(true, '另开分支');
+  const saved = await when(page);
+  await button(page, '过一年').click();
+  await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, saved);
+  await settled(page);
+  await page.reload();
+  await button(page, '打开').nth(1).waitFor();
+  ok(await button(page, '打开').count() === 2, '刷新后两条分支都在');
+  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByText('世界已导入').waitFor();
+  ok((await when(page)) === saved, '导入的世界停在导出那一刻');
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '回到主菜单').click();
+
+  step = '模组编辑器';
+  console.log(step);
+  await button(page, '模组').click();
+  await button(page, '新建模组').click();
+  await page.getByLabel('标题', { exact: true }).fill('冒烟模组');
+  await button(page, '规则事件').click();
+  await button(page, '添加规则').click();
+  await shot(page, 'editor-rules');
+  await button(page, '家族与职业').click();
+  await page.locator('.override input').first().fill('试作之家');
+  await page.getByText('没有发现问题').waitFor();
+  ok(await overflow(page) <= 0, '编辑器不横向溢出');
+  await button(page, '试运行').click();
+  await page.getByText('规则触发次数').waitFor();
+  await shot(page, 'editor-trial');
+  const [pack] = await Promise.all([page.waitForEvent('download'), button(page, '导出模组').click()]);
+  const modFile = join(tmpdir(), `smoke-${process.pid}.shinobimod.json`);
+  await pack.saveAs(modFile);
+  await page.getByText('已保存到本机').waitFor();
+  await button(page, '返回').click();
+  await page.locator('input[type=file]').setInputFiles(modFile);
+  await page.getByText('已安装「冒烟模组」').waitFor();
+  ok(true, '导出的模组能重新安装');
+  await shot(page, 'mods');
+  const bad = join(tmpdir(), `smoke-${process.pid}-bad.json`);
+  writeFileSync(bad, '{"format":"shinobi-mod","script":"alert(1)"}');
+  await page.locator('input[type=file]').setInputFiles(bad);
+  await page.locator('.notice.bad').waitFor();
+  ok(true, '坏模组被拒绝并说明原因');
+  await button(page, '返回').click();
+  await newWorld(page, '模组世界');
+  await page.getByLabel(/冒烟模组/).check();
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
+  ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
+
+  step = '手机';
+  console.log(step);
+  const phone = await open({ width: 390, height: 844 });
+  await phone.page.waitForTimeout(1500);
+  await shot(phone.page, 'phone-menu');
+  await newWorld(phone.page, '手机世界');
+  await button(phone.page, '创建世界').click();
+  await phone.page.locator('.shell').waitFor();
+  const pick = phone.page.getByRole('button', { name: '成为此人' });
+  if (await pick.count() > 0) await pick.click();
+  for (const name of PAGES) {
+    step = `手机${name}`;
+    if (!['近况', '地图', '修行', '人物'].includes(name)) await phone.page.locator('.rail .more').click();
+    await phone.page.locator('.rail').getByRole('button', { name, exact: true }).last().click();
+    const wide = await overflow(phone.page);
+    if (wide > 0) throw new Error(`手机上${name}横向溢出 ${wide} 像素`);
+    if (['近况', '地图', '修行', '秘境', '编年史', '设置'].includes(name)) await shot(phone.page, `phone-${PAGES.indexOf(name)}`);
+  }
+  ok(true, '390 像素宽下十三个页面都不横向溢出');
+
+  if (errors.length > 0) throw new Error(`页面报错：\n${errors.join('\n')}`);
+  console.log('浏览器冒烟全部通过');
+} catch (error) {
+  console.error(`「${step}」失败：${error.message}`);
+  if (errors.length > 0) console.error(errors.join('\n'));
+  if (shots !== null) for (const context of browser.contexts()) for (const page of context.pages()) await page.screenshot({ path: join(shots, 'failure.png') });
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.kill();
 }

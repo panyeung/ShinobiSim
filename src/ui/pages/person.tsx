@@ -1,0 +1,125 @@
+import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
+import { ATTRS, AXES, RELATION_DIMENSIONS, SKILLS, type Person, type Skill } from '../../engine/types';
+import { ageOf, effective, energyCap, inRealm, masteryBP, present, traveling, vitalityCap } from '../../engine/sim';
+import { childrenOf, partnerOf } from '../../engine/systems/family';
+import { heldBy } from '../../engine/systems/supernatural';
+import { treatmentChance, treatmentOptions } from '../../engine/systems/health';
+import { beliefOf } from '../../engine/systems/beliefs';
+import { set } from '../store';
+import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, healthText, level, monthText, percent, RANK, RELATION, SKILL, activityText } from '../text';
+import type { Area, ConditionKind } from '../model';
+import { Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, useWorld } from '../parts';
+
+/** 「角色所知」视角下，能否直接看到此人。 */
+export function useSight() {
+  const view = useWorld();
+  const { me, all, world, names } = view;
+  const sees = (person: Person): boolean => all || me === null || person.id === me.id || (person.loc === me.loc && !traveling(person) && !traveling(me) && person.died === null);
+  const place = (person: Person): string => {
+    if (sees(person)) return person.died !== null ? '已故' : traveling(person) ? `旅途中，${names.place(person.loc)}一带` : names.place(person.loc);
+    const death = me === null ? undefined : beliefOf(me, 'alive', String(person.id));
+    if (death?.value === 'no') return `据说已故（${confidenceText(death)}）`;
+    const belief = me === null ? undefined : beliefOf(me, 'location', String(person.id));
+    return belief === undefined ? '下落不明' : `据说在${names.place(belief.value)}（${confidenceText(belief)}，${monthText(belief.learned)}）`;
+  };
+  return { ...view, world, sees, place };
+}
+
+export function PersonSheet({ id }: { id: number }): JSX.Element | null {
+  const { world, content, sim, me, names, events, all, sees, place } = useSight();
+  const [lesson, setLesson] = useState<Skill>('taijutsu');
+  const person = world.people[id];
+  if (person === undefined) return null;
+  const self = me?.id === id;
+  const seen = sees(person);
+  const exact = self || all;
+  const dead = seen ? person.died !== null : false;
+  const partner = partnerOf(sim, id);
+  const children = childrenOf(sim, id);
+  const close = (): void => set({ person: null });
+  const near = me !== null && !self && person.died === null && person.loc === me.loc && present(me);
+  const office = world.offices.find((item) => item.holder === id);
+  const history = events.filter((event) => event.who.includes(id) && (all || self || (me !== null && event.who.includes(me.id)) || event.weight === 3)).slice(-40).reverse();
+  const relation = me === null || self ? null : { mine: sim.relation(me.id, id), theirs: sim.relation(id, me.id) };
+  const awake = world.awakenings.find((item) => item.person === id && item.active);
+
+  return (
+    <Dialog title={person.name} onClose={close}>
+      <Facts items={[
+        ['年龄', `${ageText(ageOf(world, person))}${dead ? '（已故）' : ''}`],
+        ['家族', names.clan(person.clan)],
+        ['所在', place(person)],
+        ['正在', seen ? (person.captive !== null ? '被囚' : inRealm(person) ? '在灵界中' : activityText(names, person.activity)) : '不清楚'],
+        ['职业', person.careers.length === 0 ? '无资格' : person.careers.map((item) => `${RANK[item.rank]}${names.career(item.career)}`).join('、')],
+        ['伤病', seen ? healthText(person) : '不清楚'],
+        ...(office !== undefined && (seen || me === null) ? [['职务', `主事${names.settlement(office.settlement)}`] as const] : []),
+        ...(awake !== undefined && seen ? [['觉醒', names.path(awake.path)] as const] : []),
+        ...(person.bloodline !== null && seen ? [['血脉', names.bloodline(person.bloodline)] as const] : []),
+        ...(person.traits.length > 0 && seen ? [['特征', person.traits.map((trait) => content.traits.find((item) => item.id === trait)?.name ?? trait).join('、')] as const] : []),
+        ...(exact ? [['钱币', String(person.coins)] as const, ['文物', heldBy(sim, id).map((item) => names.artifact(item.id)).join('、') || '无'] as const] : []),
+      ]} />
+
+      {near && (
+        <Section title="你可以">
+          <div class="actions">
+            <Do command={{ type: 'spendTime', target: id }} tone="main">一起消磨时间</Do>
+            <Do command={{ type: 'proposePartner', target: id }} confirm={`向${person.name}提出结为伴侣？`}>结为伴侣</Do>
+            <Do command={{ type: 'fight', mode: 'sparring', objective: 'defeat', allies: [], enemies: [id] }}>切磋一场</Do>
+            {person.captive !== null && <Do command={{ type: 'release', captive: id }}>释放</Do>}
+          </div>
+          <div class="row">
+            <Select label="技能" value={lesson} options={SKILLS.map((skill) => [skill, SKILL[skill]] as const)} onChange={setLesson} />
+            <Do command={{ type: 'requestLesson', teacher: id, skill: lesson }}>请求授课</Do>
+            <Do command={{ type: 'teach', student: id, skill: lesson }}>教对方</Do>
+          </div>
+          <p class="muted">对方信任你一千以上时免费授课，否则学费三枚钱币。</p>
+          {heldBy(sim, me!.id).length > 0 && <div class="actions">{heldBy(sim, me!.id).map((item) => <Do key={item.id} command={{ type: 'giveArtifact', artifact: item.id, to: id }} confirm={`把${names.artifact(item.id)}送出去？`}>赠送{names.artifact(item.id)}</Do>)}</div>}
+        </Section>
+      )}
+      {me !== null && (near || self) && treatmentOptions(person).length > 0 && (
+        <Section title="医治">
+          <div class="actions">
+            {treatmentOptions(person).map(({ target }) => (
+              <Do key={target} command={{ type: 'treat', patient: id, target }}>
+                {target.startsWith('injury:') ? `${AREA[target.slice(7) as Area]}伤势` : CONDITION[target as ConditionKind]}（成算 {percent(treatmentChance(me, person, target))}）
+              </Do>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {exact && (
+        <Section title="能力">
+          <Meter label="生命" value={person.vitality} max={vitalityCap(person)} warn={person.vitality < 400} />
+          <Meter label="能量" value={person.energy} max={energyCap(person)} />
+          {ATTRS.map((attr) => <Meter key={attr} label={ATTR[attr]} value={effective(person, attr)} max={10000} />)}
+          <table class="table"><thead><tr><th>技能</th><th>经验</th><th>掌握</th></tr></thead>
+            <tbody>{SKILLS.map((skill) => <tr key={skill}><td>{SKILL[skill]}</td><td>{person.skills[skill]}</td><td>{percent(masteryBP(person.skills[skill]))}</td></tr>)}</tbody></table>
+        </Section>
+      )}
+      {(exact || (relation !== null && relation.mine.trust >= 1500)) && (
+        <Section title="性情">
+          <ul class="plain">{AXES.map((axis) => {
+            const value = person.temper[axis];
+            return <li key={axis}>{AXIS[axis][2]}：{value >= 6500 ? AXIS[axis][1] : value <= 3500 ? AXIS[axis][0] : '不偏不倚'}{exact && `（${value}）`}</li>;
+          })}</ul>
+        </Section>
+      )}
+      {relation !== null && (
+        <Section title="你们之间">
+          <table class="table"><thead><tr><th /><th>你对{person.name}</th><th>{person.name}对你</th></tr></thead>
+            <tbody>{RELATION_DIMENSIONS.map((key) => <tr key={key}><td>{RELATION[key]}</td><td>{level(relation.mine[key])}（{relation.mine[key]}）</td><td>{all || seen ? `${level(relation.theirs[key])}（${relation.theirs[key]}）` : '不清楚'}</td></tr>)}</tbody></table>
+        </Section>
+      )}
+      <Section title="亲人">
+        <Facts items={[
+          ['父母', person.parents.length === 0 ? '不详' : <span class="people">{person.parents.map((item) => <PersonLink key={item} id={item} />)}</span>],
+          ['伴侣', partner === null ? '无' : <PersonLink id={partner} />],
+          ['子女', children.length === 0 ? '无' : <span class="people">{children.map((item) => <PersonLink key={item.id} id={item.id} />)}</span>],
+        ]} />
+      </Section>
+      <Section title="生平"><EventList events={history} empty="你对此人的过去一无所知。" /></Section>
+    </Dialog>
+  );
+}

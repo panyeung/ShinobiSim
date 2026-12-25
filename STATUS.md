@@ -1,5 +1,32 @@
 # Project status
 
+## 重写版（当前，2026-12-25，分支 `claude/rebuild-game`）
+
+整个游戏已从零重写，覆盖 M0–M10 的设计。结构、取舍和与设计的差异见 [重做说明](docs/REBUILD.md)。
+
+**已验证**
+
+- `npm run check`：文档、类型、lint、测试、构建全部通过。
+- 浏览器冒烟在 Chromium 上通过：建世界、切磋、修习、出行、推进、十三个页面、两种视角、存档、分支、导出导入、模组编辑与安装、390 像素宽的手机布局、键盘操作。
+- 九个种子各推演一百年：人口在 68–112 人之间，没有灭绝；知识没有失传；各种子的战争与国家走向不同。
+- 浏览器中连续推进五十年约三秒，中止后保留已过去的月份。
+
+**未验证**
+
+- 没有在 Firefox、Safari 或真实手机上运行。
+- 没有真人长时间试玩；平衡只依据模拟统计。
+- 没有用屏幕阅读器完整走一遍。
+- 新的 CI 配置还没有在 GitHub 上跑过。
+
+**已知限制**
+
+- 打不开旧版存档。
+- 没有声音、插图和云存档；界面只有中文。
+
+以下为旧实现的状态记录，保留作参考。
+
+2026-12-25（设计审计；M9、M10 设计记录，实现未开始）：M8 已于 2026-12-24 由 PR #9 合并，证据与未覆盖项见 `docs/M8_QA_REPORT.md`；下方 2026-12-22 条目中「M8 实现未开始」是当时的状态。本次审计记录在 `docs/DESIGN_AUDIT.md`，主要发现：M7、M8 中玩家不能训练、旅行、签约、教学和战斗；遗迹的 4 件初始文物无法取得；八项已批准方向没有阶段。对应方案写入 `docs/M9_DESIGN.md`、`docs/M9_TEST_PLAN.md` 与 `docs/M10_DESIGN.md`，决定行 D46–D49。只改了文档和文档计数检查，没有改产品代码；M9、M10 的所有验收项均为 `planned`。
+
 2026-12-22（M8 模块启动 · 设计记录，实现未开始）: architect 设计卡 `t_c7372780`（基线 main `1ab1563`，M7 已合并 PR #8）记录 M8 设计 `docs/M8_DESIGN.md` 与验收计划 `docs/M8_TEST_PLAN.md`（按 2026-12-16 总监委托，架构决议即批准；总监保留最终产品验收、死胡同与范围/预算变更）。M8 范围 = 历史起点（真实引擎前史封闭菜单 0/60/120/180/240 月）、同 worldId 新 branchId 的时间线分支与命名快照、只读按需 Legends Mode 查询、本地文件分享（gzip/明文 v2 信封，无网络）与导出压缩修复 M7 R3，及唯一新命令 `select_start_character`；不做云/账号/网络、分支合并/rebase、多人、AI 散文或信仰模拟、永生/高级灵界，R3 对 M8 世界关闭。冻结契约：engine `0.10.0`、schema `10`（状态形状与 schema 9 键集合相同，无新切片；只加 `origin` 联合 `historical:<N>`、事件 `historical_start_selected` 与 format-8 边界 I-17..I-22）、event format `8`、content pack `shinobi-m8@1.0.0`、durable/portable history `7`、outer envelope `2`（16,777,216 B 文件 / 67,108,864 B 解压 JSON 上限，8 MiB 仅留冻结 M7）、IndexedDB `shinobi-chronicles-m8` v1 五 store（`m8Worlds` keyPath `worldKey` = `<worldId>#<branchId>`、`m8Checkpoints`、`m8Quarantine`、`m8Snapshots`、`m8Branches`）；分支上限 4/世界（含 `main`）、快照上限 4/分支、每分支保留 3 份自动恢复 checkpoint；无 merge；删除分支单事务清理且拒绝 `main`/有子分支。预算/月度阶段零变化（仅月 0 = 531/851、迁移 = 56 事件，无新 RNG 流）；M7→M8 与 M0…M7 链迁移追加 1 条 v8 标记并归一 `main`。D41（M8 版本/分支/快照上限）、D42（历史起点/历史选择/回放兼容）、D43（快照/分支/隔离边界）、D44（Legends Mode 只读查询边界）、D45（本地分享/压缩归档/导出恢复）。docs-sync 卡 `t_c51bf854`：`DECISIONS.md` 追加 D41–D45 并把表行校验句改为 45；决定行计数 40→45（`DECISIONS.md`、`tools/check-docs.ts`、`tests/tools/docsInventory.test.ts` 同步）；`OPEN_QUESTIONS.md` Historical fast mode 与 Archives 行按设计关闭并链接 `docs/M8_DESIGN.md`，Archives 后新增 Awakening access backlog 行；`DATA_SCHEMA.md` 追加「M8 schema 10」段；`ROADMAP.md` M7 标注已合并 PR #8、M8 标注进行中；`docs:check` 48 Markdown / 45 decisions。**本条仅记录模块启动与设计冻结；design frozen, implementation not started（M8 实现尚未开始，不是验收通过）。**
 
 2026-12-18（M7 模块启动 · 设计记录，实现未开始）: architect 设计卡 `t_9adaa072` @ `9f83320`（基线 main `ca1fcc8`，M6 已合并 PR #7）记录 M7 设计 `docs/M7_DESIGN.md` 与验收计划 `docs/M7_TEST_PLAN.md`（按 2026-12-16 总监委托，架构决议即批准；总监保留最终产品验收、死胡同与范围/预算变更）。M7 范围 = 在未改动的 M0–M6 世界上新增严格状态切片 `supernatural`：4 处遗迹、8 个唯一文物实例（provenance 追加链）、4 只 AI-only 自主生物、≤8 份活跃超自然契约（`pact`，避免复用 M3 经济合约命名）、4 个灵界、3 条稀有突破路径（有界 awakened 层）；不做永生/高级灵界/可玩生物/生物繁衍/锻造/M4 战斗解析器改动/超自然医术。R1：不重写冻结 `m5Engine.ts`/`m6Engine.ts`，M6 装配层提升进 `monthCore.ts` 并以前缀对照 ≥4 月守住等价。冻结契约：engine `0.9.0`、schema `9`、event format `7`、content pack `shinobi-m7@1.0.0`、durable/portable history `6`、outer envelope `1`、IndexedDB `shinobi-chronicles-m7`；D32 容量 512/128 不变（M7 新数组不计入角色记录）；M6→M7 迁移 55 事件；D33 性能沿用，M7 门为同机同日对照 M6 基线月 tick p50 ≤ 1.5×（> 2.0× 失败）。docs-sync 卡 `t_37e92360`：`DECISIONS.md` 追加 D36（版本/容量/切片上限 + pact 命名）、D37（超自然范围/provenance/守恒/延期边界）、D38（有界力量升级与稀有突破），决定行计数 35→38（`DECISIONS.md:45`、`tools/check-docs.ts`、`tests/tools/docsInventory.test.ts` 同步）；`OPEN_QUESTIONS.md` Supernatural 行关闭并链接 `docs/M7_DESIGN.md`；`DATA_SCHEMA.md` 追加简短「M7 schema 9」段并指向 `docs/M7_DESIGN.md`/`docs/M7_TEST_PLAN.md`；`ROADMAP.md` M7 行标注进行中。**本条仅记录模块启动与设计冻结；M7 实现尚未开始，不是验收通过。**

@@ -1,0 +1,142 @@
+import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
+import { ATTRS, SKILLS, type Skill } from '../../engine/types';
+import { ageOf, ADULT, energyCap, present, vitalityCap } from '../../engine/sim';
+import { contractOf, destination, nextStep } from '../../engine/systems/contracts';
+import { heirsOf } from '../../engine/systems/death';
+import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
+import { set, useStore } from '../store';
+import { activityText, ageText, ATTR, healthText, monthText, PAUSE, SKILL, spanText } from '../text';
+import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Stitches, Tabs, TextField, useWorld } from '../parts';
+
+function Report(): JSX.Element | null {
+  const { report } = useStore();
+  const { me } = useWorld();
+  if (report === null) return null;
+  const own = report.events.filter((event) => me !== null && event.who.includes(me.id));
+  const big = report.events.filter((event) => event.weight === 3 && !own.includes(event));
+  return (
+    <Section title={`过去的 ${spanText(report.months)}`} aside={<Button tone="plain" onClick={() => set({ report: null })}>收起</Button>}>
+      {report.reasons.length > 0 && <p class="banner">停在这里，因为{report.reasons.map((reason) => PAUSE[reason]).join('；')}。</p>}
+      {report.cancelled && <p class="banner">你中止了推进，已经过去的月份都保留了下来。</p>}
+      {me !== null && <><h3>你经历的事</h3><EventList events={own.slice(-30).reverse()} empty="平静的日子，没有什么可说的。" /></>}
+      <h3>传遍各地的大事</h3>
+      <EventList events={big.slice(-20).reverse()} empty="天下无事。" />
+    </Section>
+  );
+}
+
+function Start(): JSX.Element | null {
+  const { world, sim, content, names } = useWorld();
+  const [mode, setMode] = useState<'pick' | 'random' | 'balanced' | 'unrestricted'>('pick');
+  const couples = eligibleCouples(sim);
+  const candidates = sim.living.filter((person) => present(person) && ageOf(world, person) >= ADULT && ageOf(world, person) <= 420).slice(0, 60);
+  const [person, setPerson] = useState(world.player.id ?? candidates[0]?.id ?? 0);
+  const [couple, setCouple] = useState<number>(-1);
+  const [made, setMade] = useState({ name: '', clan: content.clans[0].id, age: 216, aptitude: 10000, attr: { str: 4000, agi: 4000, foc: 4000 }, skills: {} as Partial<Record<Skill, number>>, bloodline: null as string | null });
+  if (world.month !== world.startMonth || world.player.chosen || world.scenario !== null) return null;
+  const free = mode === 'unrestricted';
+  const custom: Extract<Protagonist, { mode: 'balanced' | 'unrestricted' }> = { mode: free ? 'unrestricted' : 'balanced', ...made };
+  return (
+    <Section title="你是谁？">
+      <p>只能在开局的这个月决定一次。{world.player.id === null ? '直接推进则一直旁观。' : `直接推进则由${names.person(world.player.id)}继续。`}</p>
+      <Tabs label="开始方式" value={mode} options={[['pick', '选一个人'], ['random', '从出生开始'], ['balanced', '平衡自定'], ['unrestricted', '自由自定']]} onChange={setMode} />
+      {mode === 'pick' && (
+        <div class="row">
+          <Select label="人物" value={person} options={candidates.map((item) => [item.id, `${item.name}，${ageText(ageOf(world, item))}，${names.clan(item.clan)}，${names.place(item.loc)}`] as const)} onChange={setPerson} />
+          <Button tone="plain" onClick={() => set({ person })}>查看此人</Button>
+          <Do command={{ type: 'selectStart', person }} tone="main">成为此人</Do>
+        </div>
+      )}
+      {mode === 'random' && (
+        <div class="row">
+          <Select label="父母" value={couple} options={[[-1, '交给命运'] as const, ...couples.map((item) => [item.a, `${names.person(item.a)}与${names.person(item.b)}`] as const)]} onChange={setCouple} />
+          <Do command={{ type: 'createProtagonist', protagonist: { mode: 'random', couple: couple === -1 ? null : couple } }} tone="main">出生</Do>
+        </div>
+      )}
+      {(mode === 'balanced' || free) && (
+        <>
+          {!free && <p>已用 {creationCost(custom)} / {CREATION_POINTS} 点。属性从 3000 起算，资质超过一万与血脉都要花费点数。</p>}
+          {free && <p>不受点数限制，存档会永久标记为「自由自定」。</p>}
+          <div class="grid">
+            <TextField label="姓名" value={made.name} max={20} onChange={(name) => setMade({ ...made, name })} />
+            <Select label="家族" value={made.clan} options={content.clans.map((item) => [item.id, item.name] as const)} onChange={(clan) => setMade({ ...made, clan })} />
+            <Select label="血脉" value={made.bloodline ?? ''} options={[['', '无'] as const, ...content.bloodlines.map((item) => [item.id, item.name] as const)]} onChange={(value) => setMade({ ...made, bloodline: value === '' ? null : value })} />
+            <NumberField label="年龄（月）" value={made.age} min={free ? 72 : 216} max={free ? 720 : 360} hint={ageText(made.age)} onChange={(age) => setMade({ ...made, age })} />
+            <NumberField label="资质" value={made.aptitude} min={free ? 5000 : 10000} max={free ? 15000 : 12000} step={100} onChange={(aptitude) => setMade({ ...made, aptitude })} />
+            {ATTRS.map((attr) => <NumberField key={attr} label={ATTR[attr]} value={made.attr[attr]} min={free ? 0 : 3000} max={free ? 10000 : 8000} step={100} onChange={(value) => setMade({ ...made, attr: { ...made.attr, [attr]: value } })} />)}
+            {SKILLS.map((skill) => <NumberField key={skill} label={`${SKILL[skill]}经验`} value={made.skills[skill] ?? 0} min={0} max={free ? 10000 : 300} step={10} onChange={(value) => setMade({ ...made, skills: { ...made.skills, [skill]: value } })} />)}
+          </div>
+          <Do command={{ type: 'createProtagonist', protagonist: custom }} tone="main">创造此人</Do>
+        </>
+      )}
+      <div class="actions"><Do command={{ type: 'observe' }} tone="plain">不扮演任何人，只做旁观者</Do></div>
+    </Section>
+  );
+}
+
+export function HomePage(): JSX.Element {
+  const { world, content, sim, me, names, events } = useWorld();
+  const scenario = content.scenarios.find((item) => item.id === world.scenario?.id);
+  const pending = world.pending.filter((item) => item.person === me?.id);
+  const contract = me === null ? undefined : contractOf(sim, me.id);
+  const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
+  const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
+  return (
+    <>
+      <Start />
+      {pending.map((item) => {
+        const rule = content.modRules.find((entry) => entry.id === item.rule)!;
+        return (
+          <Section key={item.id} title={rule.title}>
+            <p class="prose">{rule.body}</p>
+            <div class="actions">{rule.choices!.map((option) => <Do key={option.id} command={{ type: 'ruleChoice', choice: item.id, option: option.id }} tone="main">{option.label}</Do>)}</div>
+            <p class="muted">{monthText(item.expires)}前没有决定，这件事就过去了。</p>
+          </Section>
+        );
+      })}
+      <Report />
+      {scenario !== undefined && (
+        <Section title={scenario.title}>
+          <p class="prose">{scenario.intro}</p>
+          <ul class="goals">{scenario.objectives.map((goal, index) => {
+            const at = world.scenario!.done[index];
+            return <li key={goal.id} class={at === null ? '' : 'done'}>{goal.label}<small>{at === null ? '未达成' : `${monthText(at)}达成`}</small></li>;
+          })}</ul>
+        </Section>
+      )}
+      {me === null ? <Section title="旁观"><Observer /></Section> : (
+        <Section title={me.name} aside={<Button tone="plain" onClick={() => set({ person: me.id })}>详细资料</Button>}>
+          <div class="split">
+            <div>
+              <Meter label="生命" value={me.vitality} max={vitalityCap(me)} warn={me.vitality < 400} />
+              <Meter label="能量" value={me.energy} max={energyCap(me)} />
+              <Meter label="压力" value={me.stress} max={1000} warn={me.stress >= 700} />
+            </div>
+            <Facts items={[
+              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['伤病', healthText(me)],
+              ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
+            ]} />
+          </div>
+          <div class="now">
+            <div><strong>{me.captive !== null ? `被${names.person(me.captive.by)}囚禁` : activityText(names, me.activity)}</strong>{me.activity !== null ? <Stitches left={me.activity.left} total={me.activity.total} /> : me.captive === null && <span>{world.player.assist.enabled ? '没有安排时，会按你定的方针行动。' : '先给自己安排点事，再推进时间。也可以在设置里开启代为打理。'}</span>}</div>
+            <div class="actions">
+              {me.captive !== null && <Do command={{ type: 'escape' }} tone="main">尝试逃脱</Do>}
+              {me.activity !== null && <Do command={{ type: 'cancelActivity' }} confirm="放下手头的事？">停下</Do>}
+              {me.activity === null && me.captive === null && <><Button onClick={() => set({ page: 'skills' })}>修行</Button><Button onClick={() => set({ page: 'map' })}>出行</Button><Button onClick={() => set({ page: 'contracts' })}>找活干</Button><Do command={{ type: 'rest', months: 3 }}>休养三个月</Do></>}
+            </div>
+          </div>
+          {contract !== undefined && (
+            <div class="now">
+              <div><strong>{names.settlement(contract.issuer)}的合约</strong><span>目的地{names.place(destination(sim, contract))}，酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
+              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step === 'patrol' ? '开始巡逻' : `动身去${names.place(step)}`}</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
+            </div>
+          )}
+        </Section>
+      )}
+      <Section title="最近" aside={<Button tone="plain" onClick={() => set({ page: 'chronicle' })}>翻开编年史</Button>}>
+        <EventList events={events.filter((event) => (me === null ? event.weight >= 2 : event.who.includes(me.id) || event.weight === 3)).slice(-14).reverse()} />
+      </Section>
+    </>
+  );
+}

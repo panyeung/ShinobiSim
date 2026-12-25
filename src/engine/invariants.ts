@@ -1,0 +1,89 @@
+import type { Content } from './registry';
+import type { World } from './types';
+import { MAX_LIVING } from './sim';
+import { sum } from './util';
+
+export const totalCoins = (world: World): number =>
+  sum(world.settlements.map((item) => item.stock.coins)) + sum(world.contracts.map((item) => item.escrow)) + sum(world.people.map((item) => item.coins));
+export const totalPopulation = (world: World): number => sum(world.settlements.map((item) => item.population)) + world.casualties;
+
+/** 逐条检查世界不变量，返回全部问题。读档与测试都使用它。 */
+export function problems(world: World, content: Content): string[] {
+  const out: string[] = [];
+  const check = (ok: boolean, text: string): void => {
+    if (!ok && out.length < 50) out.push(text);
+  };
+  const provinces = new Set(content.provinces.map((item) => item.id));
+  const realms = new Set(content.realms.map((item) => item.id));
+  const alive = (id: number | null): boolean => id === null || world.people[id]?.died === null;
+  const settlements = new Set(world.settlements.map((item) => item.id));
+
+  check(world.contentHash === content.hash, '内容哈希不一致');
+  check(totalCoins(world) === sum(content.settlements.map((item) => item.coins)), `货币不守恒：${totalCoins(world)}`);
+  check(totalPopulation(world) === 1000 * content.settlements.length, `人口不守恒：${totalPopulation(world)}`);
+  check(world.people.filter((person) => person.died === null).length <= MAX_LIVING, '在世人数超限');
+  check(alive(world.player.id), '受控角色已故');
+  world.people.forEach((person, index) => {
+    const at = `角色 ${index}`;
+    check(person.id === index, `${at} 编号错位`);
+    check(person.parents.every((id) => id < index) || person.parents.every((id) => world.people[id] !== undefined), `${at} 双亲不存在`);
+    check(person.parents.every((id) => world.people[id].born < person.born), `${at} 比双亲年长`);
+    check(provinces.has(person.loc) || realms.has(person.loc), `${at} 位置无效`);
+    check(person.coins >= 0, `${at} 欠款`);
+    check(person.beliefs.length <= 16 && person.memories.length <= 32 && person.careers.length <= 3 && person.traits.length <= 4, `${at} 记录超限`);
+    if (person.died !== null) {
+      check(person.vitality === 0 && person.activity === null && person.captive === null && person.coins === 0, `${at} 死后仍有动态状态`);
+      return;
+    }
+    check(person.vitality >= 1 && person.vitality <= 1000, `${at} 生命越界 ${person.vitality}`);
+    check(person.energy >= 0 && person.energy <= 1000, `${at} 能量越界 ${person.energy}`);
+    check(person.stress >= 0 && person.stress <= 1000, `${at} 压力越界`);
+    check(Object.values(person.temper).every((value) => value >= 0 && value <= 10000), `${at} 性格越界`);
+    check(person.captive === null || (alive(person.captive.by) && person.captive.by !== index), `${at} 看守无效`);
+    check(person.captive === null || person.activity === null, `${at} 被俘仍在活动`);
+    const activity = person.activity;
+    if (activity?.kind === 'teach') {
+      const other = world.people[activity.student].activity;
+      check(other?.kind === 'learn' && other.teacher === index, `${at} 学生没有在听课`);
+    }
+    if (activity?.kind === 'learn') {
+      const other = world.people[activity.teacher].activity;
+      check(other?.kind === 'teach' && other.student === index, `${at} 教师没有在授课`);
+    }
+    if (realms.has(person.loc)) check(world.realms.find((realm) => realm.id === person.loc)?.visitor === index, `${at} 滞留灵界`);
+  });
+  for (const settlement of world.settlements) check(Object.values(settlement.stock).every((value) => value >= 0 && value <= 100_000) && settlement.population > 0, `${settlement.id} 存量越界`);
+  for (const office of world.offices) check(settlements.has(office.settlement) && alive(office.holder), `办公室 ${office.settlement} 无效`);
+  check(new Set(world.offices.map((item) => item.holder).filter((id) => id !== null)).size === world.offices.filter((item) => item.holder !== null).length, '一人兼任多个办公室');
+  for (const clan of world.clans) check(alive(clan.leader), `家族 ${clan.id} 首领已故`);
+  for (const contract of world.contracts) check(alive(contract.taker) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
+  check(world.contracts.length <= 48, '合约超限');
+  const members = world.nations.flatMap((nation) => nation.members);
+  check(new Set(members).size === members.length && members.every((id) => settlements.has(id)), '国家成员重复或不存在');
+  check(members.length === world.settlements.length, '有定居点不属于任何国家');
+  for (const nation of world.nations) check(nation.members.includes(nation.capital) && nation.legitimacy >= 0 && nation.legitimacy <= 10000 && alive(nation.ruler), `国家 ${nation.name} 无效`);
+  for (const war of world.wars) check(world.nations.some((item) => item.id === war.aggressor) && world.nations.some((item) => item.id === war.defender) && Math.abs(war.score) < 3, `战争 ${war.id} 无效`);
+  for (const institution of world.institutions) check(settlements.has(institution.settlement) && institution.roles.every(alive), `制度 ${institution.id} 无效`);
+  for (const project of world.research) check(world.institutions.some((item) => item.id === project.institution), `研究 ${project.id} 没有学院`);
+  for (const item of world.knowledge) check(item.carriers.every(alive) && item.carriers.length <= 8 && (item.status === 'known' || item.archive === null), `知识 ${item.id} 无效`);
+  check(new Set(world.artifacts.map((item) => item.id)).size === world.artifacts.length, '文物重复');
+  for (const artifact of world.artifacts) {
+    const { holder } = artifact;
+    check(artifact.status === 'intact' ? holder.kind !== 'none' : holder.kind === 'none', `文物 ${artifact.id} 归属矛盾`);
+    if (holder.kind === 'person') {
+      check(alive(holder.id), `文物 ${artifact.id} 持有人已故`);
+      check(world.artifacts.filter((item) => item.holder.kind === 'person' && item.holder.id === holder.id).length <= 3, `文物持有超限`);
+    }
+    if (holder.kind === 'ruin') check(world.ruins.some((ruin) => ruin.id === holder.id && ruin.held === artifact.id), `文物 ${artifact.id} 不在遗迹`);
+  }
+  for (const ruin of world.ruins) check(ruin.explorations <= 6 && ruin.broken === (ruin.status !== 'sealed'), `遗迹 ${ruin.id} 状态矛盾`);
+  for (const pact of world.pacts) check(alive(pact.partner) && pact.breaches < 3 && settlements.has(pact.settlement), `契约 ${pact.id} 无效`);
+  check(world.pacts.length <= 8 && new Set(world.pacts.map((item) => item.partner)).size === world.pacts.length, '契约超限');
+  check(world.awakenings.length <= 6 && content.paths.every((path) => world.awakenings.filter((item) => item.path === path.id).length <= 2), '觉醒超限');
+  for (const item of world.awakenings) check(!item.active || alive(item.person), '已故者仍在觉醒');
+  check(world.realms.filter((realm) => realm.visitor !== null).length <= 1, '灵界访客超限');
+  const paired = world.couples.flatMap((couple) => [couple.a, couple.b]);
+  check(new Set(paired).size === paired.length, '一人有多个伴侣');
+  for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
+  return out;
+}

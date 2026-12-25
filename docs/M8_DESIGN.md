@@ -178,7 +178,7 @@
 | `M8_LEDGER_MONTHLY_CAP` / `_MONTH_ZERO_CAP` / `_RETENTION_TAIL_CAP` | `548` / `256` / `1,096` | 同 M7 |
 | `M8_EVENT_BUDGET_CLASSES` | 24 类（同 M7） | 无新类 |
 | `M8_EVENT_TYPES` | 24 个（23 M7 + `historical_start_selected`） | `historical_start_selected` 只允许 `public_command` |
-| `M8_MAX_PUBLIC_COMMAND_EXECUTIONS` / `M8_PUBLIC_COMMAND_CAP` / `_MONTH_ZERO_CAP` / `_ENCOUNTER_CAP` | `64` / `315` / `315` / `310` | 同 M7（`M6_MAX_PUBLIC_COMMAND_*`） |
+| `M8_MAX_PUBLIC_COMMAND_EXECUTIONS` / `M8_PUBLIC_COMMAND_CAP` / `_MONTH_ZERO_CAP` / `_ENCOUNTER_CAP` | `64` / `315` / `320` / `310` | 同 M7（`M6_MAX_PUBLIC_COMMAND_*`） |
 | `M8_EVENT_TYPES` 的 `world_upgraded` | v8 标记仅 1 条（固定在 `worldUpgradedSequence`） | 其余 M7 类型沿用 M7 语义 |
 | RNG 流 | **无新增** | 前史走正常月引擎（`world.pulse`/`character.roster`/`character.ai` 与 M7 六流） |
 
@@ -200,7 +200,7 @@ type HistoricalStartSelectedEvent = {
 ```
 
 - **分支、快照、Legends、历史起点元数据都不进状态**：分支 = 持久层 `m8Branches` + 记录键的 `branchId` + durable header v7 的 `{ branchId, parentBranchId, forkRevision }`；快照 = `m8Snapshots`（复制 head 记录 + 元数据）；历史起点 = `origin` 与事件；Legends = 纯函数输出。
-- **为什么不在 header 里放历史起点月数**：`origin = 'historical:<N>'` 已携带 N，header 的 `origin` 字段原样复制 state.origin；起始月 = N（`historical:<N>`）、0（`new`）、迁移月（`migrated:*` 的 v8 标记 `monthIndex`，即源世界月）、fork 月（分支世界不提供选择窗口）。
+- **为什么不在 header 里放历史起点月数**：`origin = 'historical:<N>'` 已携带 N，header 的 `origin` 字段原样复制 state.origin；起始月 = N（`historical:<N>`）、0（`new`）、迁移月（`migrated:*` 的 v8 标记 `monthIndex`，即源世界月）、分支沿用被复制状态的 `origin` 与起始月（2026-12-25 更正：界面在非 `main` 分支关闭选择，M8 引擎不检查分支；M9 改由服务层强制，见 [M9 设计](M9_DESIGN.md) §3.4）。
 
 ```ts
 // durable header v7（M8DurableHeaderV7）= M7 header v6 字段（formatVersion 7、engineVersion 0.10.0、schemaVersion 10、
@@ -216,7 +216,7 @@ type HistoricalStartSelectedEvent = {
 |---|---|---|
 | I-17 | 身份与 origin：`worldId === deriveStableId('world', canonicalJson(['0.10.0', 10, content.hash, seed, origin]))`；`controllerId === deriveStableId('player', '0.10.0|' + worldId + '|controller|' + seed)`；`origin` ∈ 联合；`origin === 'historical:<N>'` ⇒ `clock.monthIndex >= N`；`schemaVersion === 10`、`engineVersion === '0.10.0'` | 改 worldId；`origin='historical:30'`；`origin='historical:120'` 而 `monthIndex=60`；schemaVersion 9 |
 | I-18 | format-8 边界：`events` 中恰有 1 条 `world_upgraded` v8 标记在 `worldUpgradedSequence`（位于 floor..eventSequence 内），其 payload `sourceEngineVersion='0.9.0'`、`sourceSchemaVersion=9`、`targetEngineVersion='0.10.0'`、`targetSchemaVersion=10`、`targetOrigin === state.origin`、`targetContentVersion='shinobi-m8@1.0.0'`、`targetContentHash === state.content.hash`；标记之前无 v8 事件、标记之后全部是 v8；v8 的 `world_upgraded` 只能出现在该序列；`historical_start_selected` 只能 v8 | 两条 v8 标记；标记后出现 v7 事件；标记 payload targetContentVersion 写 `shinobi-m7@1.0.0`；`historical_start_selected` 用 format 7 |
-| I-19 | 历史选择窗口：每世界（存档内）至多 1 条 `historical_start_selected`；它只能在 `origin ∈ {new, historical:<N>}` 且 `monthIndex === startMonth`（`new`→0、`historical:<N>`→N）且当月保留事件中它是首条非 advance 事件时出现；其 `payload.prehistoryMonths` === 起始月数；`payload.nextCharacterId === politics.controlledCharacterId`；`payload.previousCharacterId` === 世界初始受控角色（内容绑定的 S1 持有者派生的 characterId）；`migrated:*` / 分支世界不得含该事件 | 两条选择事件；`historical_start_selected` 出现在 monthIndex 5（`historical:60`）；nextCharacterId 与 `politics.controlledCharacterId` 不符；迁移世界含该事件 |
+| I-19 | 历史选择窗口：每世界（存档内）至多 1 条 `historical_start_selected`；它只能在 `origin ∈ {new, historical:<N>}` 且 `monthIndex === startMonth`（`new`→0、`historical:<N>`→N）且档案与保留事件中没有更早的同类事件时出现（2026-12-25 更正：验证器不要求它是当月首条非 advance 事件）；其 `payload.prehistoryMonths` === 起始月数；`payload.nextCharacterId === politics.controlledCharacterId`；`payload.previousCharacterId` 为命令执行前的受控角色或 `null`，验证器只要求它是已知角色（2026-12-25 更正）；`migrated:*` 世界不得含该事件 | 两条选择事件；`historical_start_selected` 出现在 monthIndex 5（`historical:60`）；nextCharacterId 与 `politics.controlledCharacterId` 不符；迁移世界含该事件 |
 | I-20 | 预算与计数：`historical_start_selected.budgetClass === 'public_command'` 且 `commandExecutionId !== null`；`currentMonthBudgetCounts` 24 类与保留窗口/归档一致（沿用 M7 重算规则）；`currentMonthEventCount ≤ M8_MONTH_EVENT_CAP`；月 0 `≤ 851`；`M8_EVENT_BUDGET_CLASSES_BY_TYPE` 拒绝未知类型/错配类；`M8_MAX_MIGRATION_EVENTS = 56`（迁移世界恰 1 条 v8 标记 + 源事件）；缺类仅限合法旧前缀（pre-marker + 冻结 schema 接受的历史/无版本 + budgetClass === undefined），每月 ≤ M7_MAX_UNCLASSIFIED_LEGACY_EVENTS(97)；24 类分类和 + 未分类数 = 事件总数，未分类仍占总包络 | 选择事件挂 `initialization` 类；月 0 计数 852；未知 budgetClass `m8_monthly` |
 | I-21 | 状态形状与 M7 同构：schema 10 的键集合 === schema 9 的键集合（契约测试）；不得出现 `branchId`/`snapshot`/`legends` 等状态字段（strict `.strict()` 拒绝未知键）；D32 512/128 不变；`supernatural` 等 M7 切片校验器不变 | 状态多出 `m8` 键；`characters` 129 在世；`supernatural` 缺字段 |
 | I-22 | 迁移保真：`migrated:<sha256>` 世界 = 源 M7 世界按迁移规则映射：除 `schemaVersion`/`engineVersion`/`worldId`/`controllerId`/`origin`/`content`/`events`（追加 1 条 v8 标记）/`eventSequence`/`worldUpgradedSequence`/`diagnostics`/`currentMonthEventCount` 之外，所有字段与源逐字节深等；源 M7 事件原样保留；`migrationId`/`sourceHistoryDigest` 同 M7 公式；同源幂等、变源冲突 | 迁移时改写了某个 character 字段；丢了一条源事件；`migrated:` 后 origin 校验不过 |
@@ -265,8 +265,8 @@ export interface CreateM8WorldOptions {
 
 - 允许条件（全部成立，否则拒绝且状态不变）：`origin ∈ {'new', 'historical:<N>'}`；`clock.monthIndex === startMonth`（`new`→0，`historical:<N>`→N）；起始月保留事件中没有 `historical_start_selected`；`characterId` 存在且 `status === 'living'`。
 - 成功：`draft.politics.controlledCharacterId = characterId`；追加 1 条 `historical_start_selected`（payload 见 §4.1：`previousCharacterId` = 调用前 `politics.controlledCharacterId`（可为 `null`？——`new`/`historical` 起始必有内容绑定的初始受控者；若前史导致 observer 模式则为 `null`，因此 payload 的 `previousCharacterId` 允许 `string | null`，I-19 相应写为「`previousCharacterId` 要么为 `null`（前史后 observer）要么等于世界初始受控角色」）；`revision += 1`；`commandLog` 追加幂等记录；budgetClass `public_command`、事件上限 1（`M8_COMMAND_EVENT_CAPS.select_start_character = 1`）。
-- 拒绝码（封闭）：`HISTORICAL_SELECTION_CLOSED`（起始月已过 / 已有选择事件 / `origin` 为 `migrated:*` 或分支 / 非起始月）；`CHARACTER_UNAVAILABLE`（不存在或已故）；`INVALID_COMMAND`（未知 kind 或多余字段）。重复 commandId → `duplicate` 幂等返回（沿用 M7）。
-- 窗口关闭无需状态字段：一旦发生任何 `advance`（`monthIndex` 增 1），`clock.monthIndex !== startMonth` ⇒ 永远 `HISTORICAL_SELECTION_CLOSED`；分支世界的 `origin` 不是 `new`/`historical` ⇒ 永远关闭；迁移世界 `origin = migrated:*` ⇒ 关闭。
+- 拒绝码（封闭）：`HISTORICAL_SELECTION_CLOSED`（起始月已过 / 已有选择事件 / `origin` 为 `migrated:*` / 非起始月）；`CHARACTER_UNAVAILABLE`（不存在或已故）；`INVALID_COMMAND`（未知 kind 或多余字段）。重复 commandId → `duplicate` 幂等返回（沿用 M7）。
+- 窗口关闭无需状态字段：一旦发生任何 `advance`（`monthIndex` 增 1），`clock.monthIndex !== startMonth` ⇒ 永远 `HISTORICAL_SELECTION_CLOSED`；分支世界保留来源 `origin`，因此仍在起始月的分支只由界面关闭（2026-12-25 更正）；迁移世界 `origin = migrated:*` ⇒ 关闭。
 - 迁移世界/分支世界不改变既有受控者：`migrated:*` 保留 M7 的 `politics.controlledCharacterId`；分支复制源状态。
 
 ## 6. 快照与分支（决议 6、7、8）
@@ -402,7 +402,7 @@ M7 的 6 个 `list_*` 原样保留（`m8Protocol` 复用 `m7Queries` 的行类�
 | 迁移 | 56 | `55 + 1 v8 标记` |
 | 迁移源月事件上限 | 2,119 | `M7_MAX_EVENTS` |
 | 账本月 / 月 0 / 尾巴 | 548 / 256 / 1,096 | 同 M7 |
-| 公共命令执行 / 事件上限 | 64 / 315（月 0 315、遭遇月 310） | 同 M7（`M6_MAX_PUBLIC_COMMAND_*`） |
+| 公共命令执行 / 事件上限 | 64 / 315（月 0 320、遭遇月 310） | 同 M7（`M6_MAX_PUBLIC_COMMAND_*`） |
 | `advance` 结果事件上限 | 1,271,400 | `2,119 × 600` |
 | `M8_COMMAND_EVENT_CAPS` | M7 表 + `select_start_character: 1` | — |
 

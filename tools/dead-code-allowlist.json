@@ -1,7 +1,0 @@
-[
-  {
-    "file": "src/simulation/core/m5Types.ts",
-    "name": "M5_MAX_COMMAND_RESULT_EVENTS",
-    "reason": "冻结契约常量，文档引用（DATA_SCHEMA.md:376 per-command result cap）"
-  }
-]

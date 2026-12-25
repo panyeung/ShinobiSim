@@ -1,11 +1,37 @@
-# Modding platform
-Start with validated data-driven content; progress to declarative rules, visual editors and total conversions. No arbitrary JavaScript execution in imported mods.
+# 模组
 
-## Package contract
-Manifest: id, version, compatibleEngineRange, dependencies, conflicts, content paths and hashes. Namespaced IDs; deterministic dependency order; explicit override rules; reject cycles and unresolved references. Campaign pins content manifest. Removing active definitions requires migration or rejection. Assets and text sanitized; bounded archive size and rule execution.
+模组是单个 JSON 文件，只含数据，不能运行代码，也不能联网。在主菜单的「模组」里安装、检查、组合或新建。完整规格见 [M9 设计](docs/M9_DESIGN.md)；与它的差异见 [重做说明](docs/REBUILD.md)。
 
-## Content and rules
-Bloodlines, techniques, characters, geography, institutions, equipment, events, resources, careers and supernatural entities use validated schemas. Rule DSL supports whitelisted predicates and effects, bounded evaluation, deterministic arithmetic and explicit permissions. Event trigger → conditions → choices → effects; NPC evaluates choices using same AI. No network, filesystem or unrestricted eval. Example: spiritual breakthrough + bloodline present + not awakened → choose awaken (consume energy, set trait, record event) or defer. Validate cost and eligibility at execution.
+## 能做什么
 
-## Editors
-Reuse developer inspectors for character, bloodline, technique, event, institution and world editors. Preview, validate, test in isolated sandbox, export package. Total conversion replaces content and supported rules, not necessarily all engine mechanics. Community sharing optional later. Test dependency conflicts, malicious inputs, deterministic loading, missing mods and save compatibility.
+- **改已有内容**：名称、描述和允许范围内的数值。可改的字段列在 `src/mods/fields.ts`。
+- **添加特征**：本身没有效果，由规则赋予和检查。
+- **添加规则**：每隔几个月或某类事件发生时，对符合条件的角色产生效果，或让角色选择。
+- **添加剧本**：开场文字、开始年代、主角出身和目标。
+
+不能增删省份、家族、技法等基础条目，也不能在存档中途更换模组。
+
+## 文件
+
+```json
+{
+  "format": "shinobi-mod",
+  "formatVersion": 1,
+  "manifest": { "id": "mod-example", "version": "1.0.0", "title": "例子" },
+  "definitions": []
+}
+```
+
+这里省略了 manifest 的其余字段。用编辑器导出可以得到完整的文件，权限和指纹会自动填好。
+
+## 安全与限制
+
+- 使用生命、技能、存量、特征、计数器或暂停的规则，会在安装前列出所需权限。
+- 所有名称都带模组编号，不同模组不会互相覆盖。
+- 两个模组改同一字段且没有声明先后时，拒绝一起使用并说明是哪一处。
+- 每个组合在使用前会真的建一个世界并推进一年，出错就拒绝。
+- 所有规则每月合计最多触发 64 次。
+
+## 编辑器
+
+六个编辑页：家族与职业、血脉与特征、技法、规则事件、制度与知识、世界与剧本。每次改动后半秒自动保存，并立即检查。规则会用一句中文复述，方便核对。试运行可推演 1、5 或 10 年，不留下存档。
