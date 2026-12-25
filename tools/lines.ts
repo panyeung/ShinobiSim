@@ -18,7 +18,7 @@ export const LINE_KINDS: Readonly<Record<LineKind, { label: string; size: readon
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const show = (value: unknown): string => (value === undefined ? '空' : JSON.stringify(value));
 export const whenText = (when: When): string => JSON.stringify(when);
-const sameWhen = (when: When): string => JSON.stringify(Object.entries(when).map(([word, value]) => [word, String(value)]).sort());
+export const sameWhen = (when: When): string => JSON.stringify(Object.entries(when).map(([word, value]) => [word, String(value)]).sort());
 // ---------- 句子 ----------
 
 /** 写到了却没有限定的东西：句子会在不对的时候冒出来。 */

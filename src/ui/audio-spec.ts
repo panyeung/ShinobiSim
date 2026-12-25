@@ -86,7 +86,7 @@ export function limitIssues(kind: AudioKind, sound: Mp3, bytes: number): string[
 /** 能用，但多半不好听的地方。 */
 export function soundHints(sound: Mp3): string[] {
   return [
-    ...(sound.damaged ? ['中间有读不懂的部分，请听一遍，不对就重新导出'] : []),
+    ...(sound.damaged ? ['有读不懂的部分，或者没有下载完整，请听一遍，不对就重新导出'] : []),
     ...(sound.rate < 32000 ? [`采样率只有 ${sound.rate} 赫兹，听起来会发闷`] : []),
     ...(sound.kbps < 64 ? [`比特率只有 ${sound.kbps} kbps，听起来会粗糙`] : []),
   ];

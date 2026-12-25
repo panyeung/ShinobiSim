@@ -2,7 +2,7 @@ import type { StoryDef } from '../../engine/story';
 import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
 import { loreIssues, modLore } from '../../mods/lore';
-import type { StoryDraft } from '../../mods/schema';
+import type { Definition, StoryDraft } from '../../mods/schema';
 import { modStory, storyIssues } from '../../mods/story';
 import { describe, extract } from './life-draft';
 
@@ -30,4 +30,16 @@ export function readTales(kind: TaleKind, text: string): { items: Tale[]; issues
     items.push(item);
   });
   return { items, issues: [...new Set(issues)] };
+}
+
+/** 放进模组：编号相同的换掉。正在修改的那一个改了编号，新的就占它的位置，不把旧的留下来。 */
+export function placeTales(definitions: readonly Definition[], items: readonly Tale[], editing: Tale | null): Definition[] {
+  const renamed = editing !== null && !items.some((item) => item.id === editing.id);
+  const next = [...definitions];
+  for (const [index, item] of items.entries()) {
+    const at = next.findIndex((old) => (index === 0 && renamed ? old === editing : old.type === item.type && old.id === item.id));
+    if (at < 0) next.push(item);
+    else next[at] = item;
+  }
+  return next.filter((old) => items.includes(old as Tale) || !items.some((item) => item.type === old.type && item.id === (old as Tale).id));
 }

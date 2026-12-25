@@ -53,6 +53,7 @@ async function add(from: string): Promise<void> {
     console.log(`${from} 里没有图。`);
     process.exitCode = 1;
   }
+  const taken = new Map<string, string>();
   for (const file of files) {
     if (!/\.(png|jpe?g|webp|avif)$/i.test(file)) {
       console.log(`略过 ${inside(from, file)}：只收 png、jpg、webp、avif`);
@@ -60,6 +61,12 @@ async function add(from: string): Promise<void> {
       continue;
     }
     const path = inside(from, file).replace(/\.\w+$/, '.webp');
+    if (taken.has(path)) {
+      console.log(`略过 ${inside(from, file)}：与 ${taken.get(path)!} 是同一个位置，只留一张再收`);
+      process.exitCode = 1;
+      continue;
+    }
+    taken.set(path, inside(from, file));
     const kind = path.split('/')[0] as ImageKindId;
     const size = Object.hasOwn(IMAGE_KINDS, kind) ? IMAGE_KINDS[kind] : { width: 1, height: 1 };
     const issues = imageIssues({ path, ...size, bytes: 0 }, imageIds);

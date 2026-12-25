@@ -112,11 +112,13 @@ it('收图：坏文件只略过那一张，再花的图也压到 300 KB 以内�
   writeFileSync('画稿/places/._p2.png', '系统文件');
   writeFileSync('画稿/places/p2.PNG', whole);
   writeFileSync('画稿/places/p3.gif', '');
+  writeFileSync('画稿/places/p2.jpg', whole);
   writeFileSync('画稿/cover/menu.png', await noise(1200, 1600));
   const { code, said } = await run('add', '画稿');
   expect(code).toBe(1);
   expect(said).toContain('略过 places/p1.png：不是能读懂的图像');
   expect(said).toContain('略过 places/p3.gif：只收');
+  expect(said).toContain('略过 places/p2.jpg：与 places/p2.PNG 是同一个位置');
   expect(said).toContain('图像检查通过，共 2 张');
   expect(existsSync(resolve('content/images/places/p1.webp'))).toBe(false);
   writeFileSync('content/images/.DS_Store', '');

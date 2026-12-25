@@ -1,8 +1,9 @@
 // 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、packs、talk、scenes、jobs、phrases。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { LINE_IDS, type LineEntry, type LineKind } from '../src/mods/line-words';
+import { SET_SIZE } from '../src/mods/lines';
 import { phraseIssues } from '../src/ui/phrases';
-import { formatLines, mergeLines, readLines } from './lines';
+import { formatLines, mergeLines, readLines, sameWhen } from './lines';
 import { style } from './style';
 
 /** 模型常在 JSON 前后加说明或代码围栏，取最外层的数组或对象。 */
@@ -94,15 +95,29 @@ function addToPack(kind: keyof typeof TYPE, data: unknown, id: string, replace: 
   console.log(done.length > 0 ? `收进 ${path}：${done.join('、')}` : '没有收进任何内容。');
 }
 
-/** 短句并进包里同一种的那一组，编号与种类同名；不合格的略过并写明原因。 */
+/** 短句并进包里同一种的那一组，编号与种类同名；写满了另起 talk-2、talk-3。不合格的略过并写明原因。 */
 export function mergeLinesIntoPack(pack: { definitions?: unknown }, kind: LineKind, data: unknown): { count: number; bad: string[] } {
   const list = (pack.definitions ??= []) as (Loose & { entries?: LineEntry[] })[];
   if (!Array.isArray(list)) throw new Error('剧本包的 definitions 不是列表，先改好');
-  const old = list.find((item) => item.type === 'lines' && item.id === kind);
-  const entries = old?.entries ?? [];
+  const sets = list.filter((item) => item.type === 'lines' && item.for === kind && Array.isArray(item.entries)) as { entries: LineEntry[] }[];
   const existing = new Set(readLines(kind).flatMap((item) => (Array.isArray(item.raw) ? (item.raw as LineEntry[]).flatMap((entry) => entry.lines) : [])));
-  const { count, bad } = mergeLines(kind, entries, existing, data);
-  if (count > 0 && old === undefined) list.push({ type: 'lines', id: kind, for: kind, entries });
+  for (const set of sets) for (const entry of set.entries) for (const line of entry.lines) existing.add(line);
+  const fresh: LineEntry[] = [];
+  const { count, bad } = mergeLines(kind, fresh, existing, data);
+  for (const { when, lines } of fresh) for (const line of lines) {
+    const same = sets.map((set) => set.entries.find((entry) => sameWhen(entry.when) === sameWhen(when)));
+    const home = same.find((entry) => entry !== undefined && entry.lines.length < SET_SIZE.lines);
+    const room = sets.find((set, index) => same[index] === undefined && set.entries.length < SET_SIZE.entries);
+    if (home !== undefined) home.lines.push(line);
+    else if (room !== undefined) room.entries.push({ when, lines: [line] });
+    else {
+      let id: string = kind;
+      for (let next = 2; list.some((item) => item.type === 'lines' && item.id === id); next += 1) id = `${kind}-${next}`;
+      const set = { type: 'lines', id, for: kind, entries: [{ when, lines: [line] }] };
+      list.push(set);
+      sets.push(set);
+    }
+  }
   return { count, bad };
 }
 function addLinesToPack(kind: LineKind, data: unknown, id: string): void {

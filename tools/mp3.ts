@@ -42,14 +42,19 @@ export function readMp3(data: Uint8Array): Mp3 | null {
   const { rate, side } = frameAt(data, at)!;
   // 编码器写的说明帧没有声音。
   const info = ['Xing', 'Info'].includes(word(data, at + 4 + side, 4)) || word(data, at + 36, 4) === 'VBRI';
+  // 说明帧里写着总共几帧；实际少了一截，就是没有下载完整。
+  const flags = at + 8 + side;
+  const told = info && flags + 8 <= data.length && word(data, at + 36, 4) !== 'VBRI' && (data[flags + 3] & 1) === 1 ? new DataView(data.buffer, data.byteOffset).getUint32(flags + 4) : 0;
   if (info) at += frameAt(data, at)!.bytes;
   let samples = 0;
+  let frames = 0;
   let bytes = 0;
   let damaged = false;
   while (at >= 0) {
     const frame = frameAt(data, at);
     if (frame !== null) {
       samples += frame.samples;
+      frames += 1;
       bytes += frame.bytes;
       at += frame.bytes;
     } else {
@@ -59,6 +64,7 @@ export function readMp3(data: Uint8Array): Mp3 | null {
     }
   }
   if (samples === 0) return null;
+  if (frames < told * 0.98) damaged = true;
   const seconds = samples / rate;
   return { seconds, rate, kbps: Math.round((bytes * 8) / seconds / 1000), damaged };
 }

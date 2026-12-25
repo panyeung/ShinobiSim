@@ -75,6 +75,10 @@ describe('读 MP3', () => {
     const sound = readMp3(bytes(tag, info, times(20, mono), text('TAG'), times(125, [32])))!;
     expect(sound.seconds).toBeCloseTo((20 * 1152) / 44100, 5);
     expect(sound.damaged).toBe(false);
+    // 说明帧写着二十帧，只剩十帧，是没有下载完整。
+    info.splice(25, 8, 0, 0, 0, 1, 0, 0, 0, 20);
+    expect(readMp3(bytes(info, times(20, mono)))!.damaged).toBe(false);
+    expect(readMp3(bytes(info, times(10, mono)))!.damaged).toBe(true);
     expect(readMp3(bytes(times(5, mono), text('坏掉了'), times(5, mono)))!.damaged).toBe(true);
   });
   it('认出别的格式和读不懂的文件', () => {
