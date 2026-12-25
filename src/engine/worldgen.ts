@@ -1,0 +1,186 @@
+import { SKILLS, type CareerId, type GameEvent, type Person, type Skill, type World } from './types';
+import { ENGINE_VERSION } from './types';
+import { DEFAULT_ASSIST, type Content } from './registry';
+import { OTHER_SURNAMES } from './content';
+import { Sim } from './sim';
+import { runMonth } from './month';
+import { hashOf } from './util';
+import { createPerson, RELATION_START } from './systems/family';
+import { DEFAULT_ORDERS } from './systems/combat';
+import { nationName } from './systems/civics';
+
+export const START_MONTHS = [0, 60, 120, 180, 240] as const;
+
+export interface WorldOptions { seed: string; start: number; scenario: string | null }
+export interface Created { world: World; events: GameEvent[] }
+
+export function createWorld(content: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
+  const { seed, start } = options;
+  const world: World = {
+    format: 1, engine: ENGINE_VERSION, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
+    seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng: {},
+    people: [], relations: {}, mentors: [],
+    player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
+    settings: { lifespanBP: 10000, manualBirth: false },
+    settlements: content.settlements.map((item) => ({
+      id: item.id, name: item.name, province: item.province, population: 1000, stock: { food: item.food, materials: item.materials, coins: item.coins }, parent: null, founded: 0, short: false,
+    })),
+    offices: content.settlements.map((item) => ({ settlement: item.id, holder: null })),
+    delegations: [], clans: content.clans.map((item) => ({ id: item.id, leader: null, vacant: 0 })), contracts: [], lastEncounter: -1, acted: {},
+    nations: [], institutions: [],
+    knowledge: content.knowledge.map((item) => ({ id: item.id, status: item.initial ? 'known' as const : 'unknown' as const, invented: null, inventor: null, carriers: [], archive: null })),
+    research: [], wars: [], truces: [], casualties: 0, foundingCooldown: {},
+    ruins: [], artifacts: [], creatures: [], pacts: [], realms: content.realms.map((item) => ({ id: item.id, open: false, visitor: null, inside: 0, trap: 0, passes: 0, fails: 0 })),
+    awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null,
+  };
+  const sim = new Sim(world, content);
+  foundFamilies(sim);
+  foundInstitutions(sim);
+  placeWonders(sim);
+  const scenario = options.scenario === null ? undefined : content.scenarios.find((item) => item.id === options.scenario);
+  if (options.scenario !== null && scenario === undefined) throw new Error(`剧本不存在：${options.scenario}`);
+  sim.emit('world_created', [], { seed }, 3);
+  const events = [...sim.events];
+  for (let i = 0; i < start; i += 1) {
+    const month = new Sim(world, content);
+    runMonth(month, true);
+    events.push(...month.events);
+    if (onProgress !== undefined && !onProgress(i + 1, start)) return null;
+  }
+  if (scenario !== undefined) world.scenario = { id: scenario.id, done: scenario.objectives.map(() => null), finished: false };
+  // 默认主角：剧本指定家族或全世界中最接近十八岁的人。
+  world.player.id = defaultPlayer(world, scenario?.clan ?? null)?.id ?? null;
+  if (world.player.id !== null) world.people[world.player.id].willing = false;
+  return { world, events };
+}
+
+function defaultPlayer(world: World, clan: string | null): Person | undefined {
+  const target = 216;
+  return world.people.filter((person) => person.died === null && person.captive === null && world.month - person.born >= 180 && (clan === null || person.clan === clan))
+    .sort((a, b) => Math.abs(world.month - a.born - target) - Math.abs(world.month - b.born - target) || a.id - b.id)[0];
+}
+
+/** 每个家族：祖辈一对、三对父母（一方来自外姓）、每对三个孩子，共 18 人左右。 */
+function foundFamilies(sim: Sim): void {
+  const { w, c } = sim;
+  const age = (min: number, span: number): number => -(min + sim.int('setup', span));
+  const link = (from: Person, to: Person, change: Parameters<Sim['relate']>[2]): void => sim.relate(from.id, to.id, change);
+  const marry = (a: Person, b: Person): void => {
+    w.couples.push({ a: Math.min(a.id, b.id), b: Math.max(a.id, b.id), since: 0, lastBirth: null, due: null });
+    link(a, b, RELATION_START.spouse);
+    link(b, a, RELATION_START.spouse);
+  };
+  const raise = (parents: Person[], children: Person[]): void => {
+    for (const child of children) {
+      for (const parent of parents) {
+        link(parent, child, RELATION_START.child);
+        link(child, parent, RELATION_START.parent);
+      }
+      for (const other of children) if (other !== child) link(child, other, RELATION_START.sibling);
+    }
+  };
+  let outsider = 0;
+  for (const clan of c.clans) {
+    const homes = c.settlements.filter((item) => item.clan === clan.id).map((item) => item.province);
+    const main = c.get('settlements', clan.home).province;
+    const elderA = createPerson(sim, { surname: clan.surname, born: age(700, 90), loc: main, clan: clan.id, parents: [] });
+    elderA.bloodline = clan.bloodline;
+    const elderB = createPerson(sim, { surname: OTHER_SURNAMES[outsider++ % OTHER_SURNAMES.length], born: age(690, 90), loc: main, clan: clan.id, parents: [] });
+    marry(elderA, elderB);
+    const adults: Person[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const home = homes[i % homes.length];
+      const adult = createPerson(sim, { surname: clan.surname, born: age(390 + i * 24, 24), loc: home, clan: clan.id, parents: [elderA.id, elderB.id] });
+      adult.bloodline = clan.bloodline;
+      adults.push(adult);
+      const spouse = createPerson(sim, { surname: OTHER_SURNAMES[outsider++ % OTHER_SURNAMES.length], born: age(380 + i * 24, 40), loc: home, clan: clan.id, parents: [] });
+      marry(adult, spouse);
+      const children: Person[] = [];
+      for (let k = 0; k < 3; k += 1) children.push(createPerson(sim, { surname: clan.surname, born: age(120 + (i + k) * 26, 26), loc: home, clan: clan.id, parents: [adult.id, spouse.id] }));
+      raise([adult, spouse], children);
+      for (const child of children) for (const elder of [elderA, elderB]) {
+        link(child, elder, { trust: 2000, affection: 2500 });
+        link(elder, child, { trust: 2000, affection: 3500 });
+      }
+    }
+    raise([elderA, elderB], adults);
+    w.clans.find((item) => item.id === clan.id)!.leader = elderA.id;
+  }
+  // 成年人已有的本领：按年龄给经验，每人一主一辅。
+  for (const person of w.people) {
+    const years = Math.max(0, Math.floor((sim.age(person) - 96) / 12));
+    const main = SKILLS[sim.int('setup', SKILLS.length)];
+    const second = SKILLS[sim.int('setup', SKILLS.length)];
+    const grant = (skill: Skill, amount: number): void => void (person.skills[skill] += amount);
+    grant(main, Math.min(700, years * 18 + sim.int('setup', 60)));
+    grant(second, Math.min(300, years * 8));
+    grant((['ninjutsu', 'taijutsu', 'genjutsu'] as const)[sim.int('setup', 3)], Math.min(300, years * 8));
+    for (const technique of c.techniques) {
+      if (technique.minXp > 0 && technique.minXp <= person.skills[technique.skill] && (technique.clan === null || technique.clan === person.clan)) person.techniques.push(technique.id);
+    }
+  }
+  // 家族间的旧怨，为日后的决斗与战争留下由头。
+  const adults = w.people.filter((person) => sim.age(person) >= 216);
+  for (let i = 0; i < 6; i += 1) {
+    const a = sim.pick('setup', adults);
+    const rivals = adults.filter((person) => person.clan !== a.clan);
+    const b = sim.pick('setup', rivals);
+    link(a, b, { rivalry: 3500, trust: -1500 });
+    link(b, a, { rivalry: 2500, trust: -1000 });
+  }
+}
+
+function foundInstitutions(sim: Sim): void {
+  const { w, c } = sim;
+  const nations = [...new Set(c.settlements.map((item) => item.nation))];
+  for (const id of nations) {
+    const members = c.settlements.filter((item) => item.nation === id);
+    const capital = members[0];
+    w.nations.push({
+      id: sim.nextId('n'), name: nationName(sim, capital.name), capital: capital.id, members: members.map((item) => item.id), clan: capital.clan, legitimacy: 6000,
+      ruler: w.clans.find((item) => item.id === capital.clan)!.leader, vacant: 0, founded: 0, lastSecession: null,
+    });
+  }
+  const used = new Set<number>(w.clans.map((clan) => clan.leader!));
+  for (const settlement of c.settlements) {
+    const local = w.people.filter((person) => person.loc === settlement.province && sim.age(person) >= 300 && !used.has(person.id)).sort((a, b) => b.skills.administration - a.skills.administration || a.id - b.id)[0];
+    if (local === undefined) continue;
+    used.add(local.id);
+    w.offices.find((item) => item.settlement === settlement.id)!.holder = local.id;
+  }
+  // 每个家族的学识最高者带着初始知识；每国首都附近各有一名医师与一名行政。
+  const known = c.knowledge.filter((item) => item.initial);
+  known.forEach((item, index) => {
+    for (const clan of [c.clans[index % c.clans.length], c.clans[(index + 1) % c.clans.length]]) {
+      const scholar = w.people.filter((person) => person.clan === clan.id && sim.age(person) >= 216 && sim.age(person) < 600).sort((a, b) => b.skills.scholarship - a.skills.scholarship || a.id - b.id)[0];
+      const state = w.knowledge.find((entry) => entry.id === item.id)!;
+      if (!state.carriers.includes(scholar.id)) state.carriers.push(scholar.id);
+    }
+  });
+  const certify = (person: Person | undefined, career: CareerId, skill: Skill): void => {
+    if (person === undefined) return;
+    person.careers.push({ career, rank: 1, since: 0, issuer: '' });
+    person.skills[skill] = Math.max(100, person.skills[skill]);
+  };
+  for (const nation of w.nations) {
+    const provinces = nation.members.map((id) => sim.settlement(id).province);
+    const pool = w.people.filter((person) => provinces.includes(person.loc) && sim.age(person) >= 216 && sim.age(person) < 660);
+    for (const [career, skill] of [['healer', 'medicine'], ['administrator', 'administration'], ['teacher', 'scholarship'], ['warrior', 'taijutsu']] as const) {
+      certify([...pool].filter((person) => person.careers.length === 0).sort((a, b) => b.skills[skill] - a.skills[skill] || a.id - b.id)[0], career, skill);
+    }
+  }
+}
+
+function placeWonders(sim: Sim): void {
+  const { w, c } = sim;
+  for (const def of c.ruins) {
+    w.ruins.push({
+      id: def.id, province: def.provinces[sim.int('setup', def.provinces.length)], status: 'sealed', broken: false, held: def.held, relic: def.relic, explorations: 0, erosion: 0, lastExplored: null,
+    });
+    const holder = { kind: 'ruin' as const, id: def.id };
+    w.artifacts.push({ id: def.held, status: 'intact', holder, provenance: [{ month: 0, kind: 'recorded', from: { kind: 'none' }, to: holder }] });
+  }
+  for (const def of c.creatures) {
+    w.creatures.push({ id: def.id, province: def.provinces[sim.int('setup', def.provinces.length)], alive: true, goal: 'wander', target: null, goalUntil: sim.int('setup', 4), huntCooldown: 12, memory: [] });
+  }
+}

@@ -1,68 +1,28 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import { v2Rules } from './eslint.rules.js';
 
-const browserGlobals = {
-  Blob: 'readonly',
-  console: 'readonly',
-  document: 'readonly',
-  File: 'readonly',
-  HTMLElement: 'readonly',
-  HTMLInputElement: 'readonly',
-  indexedDB: 'readonly',
-  MessageEvent: 'readonly',
-  self: 'readonly',
-  setTimeout: 'readonly',
-  structuredClone: 'readonly',
-  TextEncoder: 'readonly',
-  URL: 'readonly',
-  window: 'readonly',
-  Worker: 'readonly',
-};
-
-const nodeGlobals = {
-  Buffer: 'readonly',
-  console: 'readonly',
-  fetch: 'readonly',
-  process: 'readonly',
-  setTimeout: 'readonly',
-  clearTimeout: 'readonly',
-  URL: 'readonly',
+const deterministic = {
+  'no-restricted-globals': ['error', 'window', 'document', 'indexedDB', 'fetch', 'localStorage', 'performance', 'setTimeout'],
+  'no-restricted-properties': ['error',
+    { object: 'Math', property: 'random', message: '引擎只能使用 rng.ts 的命名随机流。' },
+    { object: 'Date', property: 'now', message: '引擎不能读时钟。' }],
+  'no-eval': 'error',
+  'no-new-func': 'error',
+  'no-restricted-imports': ['error', { patterns: ['**/ui/**', '**/store/**', '**/worker/**'] }],
 };
 
 export default tseslint.config(
-  {
-    ignores: [
-      // artifacts/ is evidence only; lint covers src, tests and tools only.
-      'artifacts/**',
-      'dist/**',
-      'coverage/**',
-      'node_modules/**',
-      'playwright-report/**',
-      'test-results/**',
-    ],
-  },
+  { ignores: ['artifacts/**', 'dist/**', 'node_modules/**', 'manual test/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.{ts,mts}'],
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      globals: { ...browserGlobals, ...nodeGlobals },
-    },
+    files: ['**/*.{ts,tsx,js,mjs}'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'module' },
     rules: {
-      '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'no-undef': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
-  {
-    files: ['**/*.js', '**/*.mjs'],
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      globals: nodeGlobals,
-    },
-  },
-  ...v2Rules,
+  { files: ['src/engine/**/*.ts', 'src/mods/**/*.ts'], rules: deterministic },
 );

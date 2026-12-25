@@ -1,0 +1,30 @@
+import { createContent } from '../../src/engine/registry';
+import { createWorld } from '../../src/engine/worldgen';
+import { runMonth } from '../../src/engine/month';
+import { ageOf, Sim } from '../../src/engine/sim';
+import { execute, type Command } from '../../src/engine/commands';
+import type { Person, World } from '../../src/engine/types';
+
+export const content = createContent();
+export const newWorld = (seed = 'test', start = 0): World => createWorld(content, { seed, start, scenario: null })!.world;
+export const run = (world: World, months: number): World => {
+  for (let i = 0; i < months; i += 1) runMonth(new Sim(world, content));
+  return world;
+};
+export const player = (world: World): Person => world.people[world.player.id!];
+/** 执行并断言成功。 */
+export function must(world: World, command: Command): World {
+  const result = execute(world, content, command);
+  if (!result.ok) throw new Error(`${command.type} 被拒绝：${result.code}`);
+  return result.world;
+}
+export const codeOf = (world: World, command: Command): string | null => {
+  const result = execute(world, content, command);
+  return result.ok ? null : result.code;
+};
+/** 主角所在省的其他在场成年人。 */
+export const locals = (world: World): Person[] =>
+  world.people.filter((person) => person.died === null && person.id !== world.player.id && person.loc === player(world).loc && ageOf(world, person) >= 216);
+export const idleAll = (world: World): void => {
+  for (const person of world.people) person.activity = null;
+};
