@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
-export interface Lock { id: string; options: Record<string, boolean> }
+/** 每个选项发布时有没有回响；legacy 表示这段回响还会留给后人。 */
+export interface Lock { id: string; options: Record<string, boolean | 'legacy'> }
 const findings: Finding[] = [];
 const report = (level: Finding['level'], file: string, at: string, message: string): void => void findings.push({ level, file, at, message });
 const HEAD = '// 由 npm run content 从 content/ 生成，不要手改。\n';
@@ -92,13 +93,14 @@ function lifeContent(tools: Tools): string {
     else for (const [option, echo] of Object.entries(options)) {
       const now = event.options.find((item) => item.id === option);
       if (now === undefined) report('error', files.get(id)!, 'options', `选项 ${option} 已经发布，不能删除或改编号`);
-      else if (echo && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
+      else if (echo !== false && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
+      else if (echo === 'legacy' && now.echo?.legacy === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的、留给后人的回响（legacy）不能删除，存档里可能有人继承了它');
     }
   }
   const order = new Map(lock.map((item, index) => [item.id, index]));
   events.sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
   if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
-    writeFileSync('content/life.lock.json', `[\n${events.map((item) => `  ${JSON.stringify({ id: item.id, options: Object.fromEntries(item.options.map((option) => [option.id, option.echo !== undefined])) })}`).join(',\n')}\n]\n`);
+    writeFileSync('content/life.lock.json', `[\n${events.map((item) => `  ${JSON.stringify({ id: item.id, options: Object.fromEntries(item.options.map((option) => [option.id, option.echo?.legacy !== undefined ? 'legacy' : option.echo !== undefined])) })}`).join(',\n')}\n]\n`);
     console.log(`已把 ${events.length} 件人生事件记为已发布。`);
   }
   return `${HEAD}import type { LifeDef } from '../engine/life';\n\nexport const LIFE_DATA: readonly LifeDef[] = ${JSON.stringify(events, null, 2)};\n`;
