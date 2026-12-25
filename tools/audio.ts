@@ -1,5 +1,5 @@
 // 检查声音文件：npm run audio。收进声音文件：npm run audio -- add 文件夹。
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { type AudioKind, limitIssues, type Mp3, pathIssues, soundHints } from '../src/ui/audio-spec';
 import { otherFormat, readMp3 } from './mp3';
@@ -45,7 +45,11 @@ function check(): void {
 
 /** 原样抄进来，不改动声音。有问题的不收。 */
 function add(from: string): void {
-  if (!existsSync(from)) throw new Error(`没有文件夹 ${from}`);
+  if (!existsSync(from) || !statSync(from).isDirectory()) {
+    console.error(`没有文件夹 ${from}`);
+    process.exitCode = 1;
+    return;
+  }
   const files = walk(from);
   if (files.length === 0) {
     console.log(`${from} 里没有文件。提示声放在它的 cues 文件夹，音乐放在 music 文件夹。`);

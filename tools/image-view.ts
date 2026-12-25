@@ -1,19 +1,25 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { IMAGE_KINDS, type ImageKindId } from '../src/ui/image-spec';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
 import { DRAFTS } from './image-auto';
-import { HOME, wants } from './image-wants';
+import { HOME, wants, type Want } from './image-wants';
 
 const escape = (text: string): string => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/** 人物没有固定的套数，也可以自己取名，照文件夹里有的列。 */
+function faces(): Pick<Want, 'file' | 'kind' | 'prompt'>[] {
+  const sets = [HOME, DRAFTS].map((home) => `${home}/people`).filter((dir) => existsSync(dir)).flatMap((dir) => readdirSync(dir));
+  return [...new Set(sets)].sort().flatMap((set) => Object.keys(STAGES).map((stage) => ({ file: `people/${set}/${stage}.png`, kind: 'people' as const, prompt: '' })));
+}
+
 /** 验收页：每个位置一格，有图看图，画稿标出来，缺的写着提示词。 */
 export function imagePage(target = '.tmp/images.html'): string {
-  const all = wants(undefined, 40, true).map((item) => {
+  const all = [...wants(undefined, 0, true), ...faces()].map((item) => {
     const done = `${HOME}/${item.file.replace(/\.png$/, '.webp')}`;
     const draft = `${DRAFTS}/${item.file}`;
     return { ...item, src: existsSync(done) ? done : existsSync(draft) ? draft : null, draft: !existsSync(done) };
   });
   const groups = (Object.keys(IMAGE_KINDS) as ImageKindId[]).map((kind) => {
-    // 人物没有固定的套数，只列已经画了的。
+    // 人物只列已经画了的。
     const items = all.filter((item) => item.kind === kind && (kind !== 'people' || item.src !== null));
     const { label, note, width, height } = IMAGE_KINDS[kind];
     return `<h2>${label}</h2><p>${note}。${width}×${height}，已收 ${items.filter((item) => item.src !== null && !item.draft).length} 张${kind === 'people' ? '' : `，共 ${items.length} 个位置`}。</p><div class="grid">${items.map((item) =>
