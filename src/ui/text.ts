@@ -271,10 +271,10 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'spent_time': return [who(a), '和', who(b), data.good === true ? '相处得很愉快。' : '话不投机。'];
     case 'transfer': return [who(a), `把 ${String(data.amount)} 份${RESOURCE[data.resource as Resource]}从${names.settlement(data.from)}调往${names.settlement(data.to)}。`];
     case 'retired': return [who(a), '退隐了。'];
-    case 'life_lapsed': return [`「${lifeDef(String(data.event))?.title ?? ''}」还没有结果，`, who(b), '已经不在了。'];
-    case 'life_choice': return [...(data.late === true ? ['迟迟没有拿定主意，最后：'] : []), ...fill(lifeOption(String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
+    case 'life_lapsed': return [`「${lifeDef(names.content, String(data.event))?.title ?? ''}」还没有结果，`, who(b), '已经不在了。'];
+    case 'life_choice': return [...(data.late === true ? ['迟迟没有拿定主意，最后：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
     case 'life_echo': {
-      const echo = lifeOption(String(data.event), String(data.option))?.echo;
+      const echo = lifeOption(names.content, String(data.event), String(data.option))?.echo;
       const text = data.legacy === true ? echo?.legacy : data.alone === true ? echo?.alone?.text : echo?.text;
       return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined });
     }

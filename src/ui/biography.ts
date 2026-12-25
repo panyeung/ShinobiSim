@@ -52,7 +52,7 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
   if (type === 'mediated' && data.done !== true) return null;
   if (type === 'couple_formed') return { event, score, parts: [me, '与', { person: who[1 - at] }, '结为伴侣。'] };
   if (type === 'teaching_finished') return at === 0 ? null : { event, score, parts: [me, '跟随', { person: who[0] }, `学完了${SKILL[data.skill as keyof typeof SKILL]}。`] };
-  if (type === 'life_choice') return { event, score, parts: fill(lifeOption(String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] } }) };
+  if (type === 'life_choice') return { event, score, parts: fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] } }) };
   if (type === 'office_filled') return { event, score, parts: [me, `做了${names.settlement(data.settlement)}的主事。`] };
   if (type === 'qualified') {
     // 只写每个行当里走到的最高一级。

@@ -1,12 +1,13 @@
 import { z } from 'zod';
-import { ATTRS, CAPABILITIES, SKILLS } from '../engine/types';
+import { ATTRS, AXES, CAPABILITIES, SKILLS } from '../engine/types';
+import { CASTS } from '../engine/life';
 import { RULE_EVENTS, type Condition, type Effect } from '../engine/systems/rules';
 
-export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4 } as const;
-export const PERMISSIONS = ['change-counter', 'change-health', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
+export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32 } as const;
+export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
 export type ModPermission = (typeof PERMISSIONS)[number];
 export const PERMISSION_NAMES: Record<ModPermission, string> = {
-  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
+  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
 };
 
 const text = (max: number) => z.string().min(1).max(max);
@@ -79,8 +80,28 @@ const scenario = z.strictObject({
   start: z.union([z.literal(0), z.literal(60), z.literal(120), z.literal(180), z.literal(240)]), clan: id.nullable(),
   objectives: z.array(z.strictObject({ id: localName, label: text(120), when: conditionSchema })).min(1).max(8),
 });
-export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario]);
+const optional = <T extends z.ZodType>(shape: T) => shape.optional();
+const axes = (max: number) => z.partialRecord(z.enum(AXES), amount(max));
+const bond = z.partialRecord(z.enum(['trust', 'affection', 'fear', 'obligation', 'rivalry']), amount(3000));
+/** 人生事件可用的后果，是内置事件的一个子集，数值范围与内置的相当。 */
+const lifeEffects = z.strictObject({
+  temper: optional(axes(400)), renown: optional(amount(100)), mine: optional(bond), theirs: optional(bond),
+  coins: optional(z.strictObject({ with: z.enum(['other', 'town']), pay: amount(5) })), energy: optional(z.int().min(1).max(400)), hurt: optional(z.int().min(1).max(200)), stress: optional(amount(300)),
+  xp: optional(z.strictObject({ skill: z.enum([...SKILLS, 'best', 'theirs']), amount: z.int().min(1).max(200) })), teach: optional(z.int().min(1).max(240)), care: optional(z.int().min(1).max(300)),
+});
+const lifeEcho = z.strictObject({
+  after: z.int().min(1).max(240), spread: z.int().min(0).max(240), text: z.string().max(300), effects: lifeEffects, next: optional(localName),
+  alone: optional(z.strictObject({ text: text(300), effects: lifeEffects })), legacy: optional(text(300)), aside: optional(z.literal(true)),
+});
+const life = z.strictObject({
+  type: z.literal('life'), id: localName, title: text(40), body: text(500), kind: z.enum(['stage', 'chain']),
+  from: z.int().min(84).max(1200), to: z.int().min(84).max(9999), every: z.int().min(12).max(1200).nullable(), cast: z.enum(CASTS).nullable(),
+  options: z.array(z.strictObject({ id: localName, label: text(40), past: text(200), lean: axes(1600), effects: lifeEffects, echo: optional(lifeEcho) })).min(2).max(4),
+});
+export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, life]);
 export type Definition = z.infer<typeof definitionSchema>;
+export type LifeDraft = Extract<Definition, { type: 'life' }>;
+export type LifeDraftEffects = LifeDraft['options'][number]['effects'];
 export type OverrideDef = Extract<Definition, { type: 'override' }>;
 
 const span = z.strictObject({ min: version, below: version });

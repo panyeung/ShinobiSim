@@ -204,6 +204,14 @@ try {
   await button(page, '规则事件').click();
   await button(page, '添加规则').click();
   await shot(page, 'editor-rules');
+  await button(page, '人生事件').click();
+  await button(page, '添加人生事件').click();
+  await page.getByLabel('正文').fill('河上漂来一盏灯。');
+  await page.getByLabel('多年后有回响').first().check();
+  await page.getByLabel('加一个后果').first().selectOption({ label: '耗费能量' });
+  await page.getByText('玩家会看到：耗 200 能量').waitFor();
+  ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
+  await shot(page, 'editor-life');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();

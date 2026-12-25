@@ -24,7 +24,7 @@
 | `src/engine/types.ts` | 世界状态的全部类型 |
 | `src/engine/content.ts` | 基础内容与数值 |
 | `src/engine/commands.ts` | 玩家命令的检查与执行 |
-| `src/engine/life.ts` | 人生事件的内容，规则在 `systems/life.ts` |
+| `src/engine/life.ts` | 内置的人生事件，规则在 `systems/life.ts`；模组添加的在 `content.life`，查找时两处都看 |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |
 | `src/ui/biography.ts`、`src/ui/poster.ts` | 人物小传的文字与图片 |
 | `src/ui/guide.ts` | 头几步与各页初次来到时的说明；进度存在本机偏好里 |

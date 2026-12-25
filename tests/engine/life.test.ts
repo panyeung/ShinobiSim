@@ -45,10 +45,10 @@ describe('人生事件的内容', () => {
         seen(option.past, false);
         expect(option.past).toContain('{me}');
         seen(option.label, false);
-        if (option.reply !== undefined) expect(['visit', 'stage']).toContain(lifeDef(option.reply)?.kind);
+        if (option.reply !== undefined) expect(['visit', 'stage']).toContain(lifeDef(content, option.reply)?.kind);
         if (option.echo === undefined) continue;
         const { echo } = option;
-        if (echo.next !== undefined) expect(lifeDef(echo.next)?.kind).toBe('chain');
+        if (echo.next !== undefined) expect(lifeDef(content, echo.next)?.kind).toBe('chain');
         else seen(echo.text, false);
         if (echo.aside === true) expect(echo.text + (echo.legacy ?? '')).not.toContain('{other}');
         if (echo.legacy !== undefined) {
@@ -112,7 +112,7 @@ describe('遇到与决定', () => {
 
   it('同一件事只做一次决定', () => {
     const { world, sim, me } = start();
-    ready(sim, lifeDef('midlife')!, me);
+    ready(sim, lifeDef(content, 'midlife')!, me);
     meet(sim, 'midlife', me, null);
     const choice = road(world).id;
     const next = must(world, { type: 'lifeChoice', choice, option: 'steady' });
@@ -136,7 +136,7 @@ describe('遇到与决定', () => {
 
   it('付不起的选项不能选，也不会改变世界', () => {
     const { world, sim, me } = start();
-    ready(sim, lifeDef('midlife')!, me);
+    ready(sim, lifeDef(content, 'midlife')!, me);
     meet(sim, 'midlife', me, null);
     me.energy = 100;
     expect(execute(world, content, { type: 'lifeChoice', choice: road(world).id, option: 'give' })).toMatchObject({ ok: false, code: 'INSUFFICIENT_ENERGY' });
@@ -145,7 +145,7 @@ describe('遇到与决定', () => {
 
   it('三个月没有决定，就按性情自己决定', () => {
     const { world, sim, me } = start();
-    ready(sim, lifeDef('midlife')!, me);
+    ready(sim, lifeDef(content, 'midlife')!, me);
     Object.assign(me.temper, { ambition: 10000, caution: 0, empathy: 0, loyalty: 0 });
     meet(sim, 'midlife', me, null);
     world.month += 2;
@@ -174,7 +174,7 @@ describe('遇到与决定', () => {
 
   it('牵涉的人先去世，这件事就不了了之', () => {
     const { world, sim, me, other } = start();
-    ready(sim, lifeDef('crossing')!, me);
+    ready(sim, lifeDef(content, 'crossing')!, me);
     meet(sim, 'crossing', me, other);
     resolveDeaths(sim, [{ person: other, cause: 'illness' }]);
     const open = world.crossroads.find((item) => item.event === 'crossing')!;
@@ -203,7 +203,7 @@ describe('由事情引出的选择', () => {
   it('拜师留下师承，多年后师门来信；师父不在了就只剩回忆', () => {
     for (const alive of [true, false]) {
       const { world, sim, me, other } = start();
-      ready(sim, lifeDef('apprentice')!, me);
+      ready(sim, lifeDef(content, 'apprentice')!, me);
       meet(sim, 'apprentice', me, other);
       const next = must(world, { type: 'lifeChoice', choice: road(world).id, option: 'bow' });
       expect(next.mentors).toContain(`${other.id}>${me.id}`);
@@ -269,7 +269,7 @@ describe('别人的选择找上你', () => {
       world.month += 1;
       lifeMonth(sim, true);
     }
-    expect(me.life.every((mark) => lifeDef(mark.event)!.kind !== 'visit')).toBe(true);
+    expect(me.life.every((mark) => lifeDef(content, mark.event)!.kind !== 'visit')).toBe(true);
   });
   const adore = (affection: number, trust: number) => {
     const scene = start();
@@ -322,7 +322,7 @@ describe('回响与继承', () => {
       { event: 'roadside', option: 'pass', month: 0, other: other.id, from: null, echo: 50 },
       { event: 'roadside', option: 'tend', month: 0, other: heir.id, from: null, echo: 50 },
     );
-    bequeath(me, heir);
+    bequeath(sim, me, heir);
     expect(me.life.every((mark) => mark.echo === null)).toBe(true);
     expect(heir.life).toEqual([{ event: 'roadside', option: 'tend', month: 0, other: other.id, from: me.id, echo: 50 }]);
     world.month = 50;
@@ -331,7 +331,7 @@ describe('回响与继承', () => {
     expect(plain(world, eventText(new Names(world, content), echo))).toBe(`${other.name}登门向${heir.name}道谢，说${me.name}当年在路边救过自己。`);
     // 继承来的往事不会再传第二次，也不占用自己的机会。
     heir.life[0].echo = 60;
-    bequeath(heir, other);
+    bequeath(sim, heir, other);
     expect(other.life.filter((mark) => mark.from !== null)).toEqual([]);
   });
 

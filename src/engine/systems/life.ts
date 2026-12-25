@@ -99,7 +99,7 @@ function due(sim: Sim, def: LifeDef, person: Person): boolean {
 
 /** 让某人面对一件事。旁人在当月的人生阶段里自己决定，受控角色有三个月时间。 */
 export function meet(sim: Sim, id: string, person: Person, other: Person | null): void {
-  const def = lifeDef(id)!;
+  const def = lifeDef(sim.c, id)!;
   if (person.died !== null || !due(sim, def, person)) return;
   sim.w.crossroads.push({ id: sim.nextId('h'), event: id, person: person.id, other: other?.id ?? null, expires: sim.w.month + LIFE_MONTHS });
 }
@@ -111,7 +111,7 @@ function leaning(person: Person, option: LifeOption): number {
 }
 
 function decide(sim: Sim, road: Crossroad, prehistory: boolean): void {
-  const def = lifeDef(road.event)!;
+  const def = lifeDef(sim.c, road.event)!;
   const person = sim.person(road.person);
   const other = road.other === null ? null : sim.person(road.other);
   let pick: LifeOption | null = null;
@@ -152,15 +152,15 @@ export function settle(sim: Sim, road: Crossroad, option: LifeOption, alone = fa
 }
 
 /** 牵涉的人已经不在，这件事也就无从决定。 */
-export const moot = (sim: Sim, road: Crossroad): boolean => road.other !== null && sim.person(road.other).died !== null && lifeDef(road.event)!.dead !== true;
+export const moot = (sim: Sim, road: Crossroad): boolean => road.other !== null && sim.person(road.other).died !== null && lifeDef(sim.c, road.event)!.dead !== true;
 
 // ---------- 回响 ----------
 
 function echo(sim: Sim, person: Person, mark: LifeMark): void {
-  const wave = lifeOption(mark.event, mark.option)!.echo!;
+  const wave = lifeOption(sim.c, mark.event, mark.option)!.echo!;
   mark.echo = null;
   const other = mark.other === null || wave.aside === true ? null : sim.person(mark.other);
-  const gone = other !== null && other.died !== null && lifeDef(mark.event)!.dead !== true;
+  const gone = other !== null && other.died !== null && lifeDef(sim.c, mark.event)!.dead !== true;
   if (wave.partner === true && (other === null || partnerOf(sim, person.id) !== other.id)) return;
   if (gone && wave.alone === undefined) return;
   if (!gone && wave.next !== undefined) return meet(sim, wave.next, person, other);
@@ -172,10 +172,10 @@ function echo(sim: Sim, person: Person, mark: LifeMark): void {
 }
 
 /** 去世时把还没有回响的往事交给继承人，其余就此了结。 */
-export function bequeath(person: Person, heir: Person | null): void {
+export function bequeath(sim: Sim, person: Person, heir: Person | null): void {
   for (const mark of person.life) {
     if (mark.echo === null) continue;
-    const wave = lifeOption(mark.event, mark.option)!.echo!;
+    const wave = lifeOption(sim.c, mark.event, mark.option)!.echo!;
     if (heir !== null && wave.legacy !== undefined && mark.from === null && heir.life.length < MAX_MARKS && (wave.aside === true || mark.other !== heir.id)) {
       heir.life.push({ ...mark, from: person.id });
     }
@@ -200,7 +200,7 @@ const suitable: Record<Cast, (sim: Sim, me: Person, other: Person) => boolean> =
 /** 旁人此刻能否把这件事带给受控角色：手头没有未决之事，且每一种回应都到了时候。 */
 function reachable(sim: Sim, def: LifeDef, player: Person): boolean {
   const replies = def.options.flatMap((option) => option.reply ?? []);
-  return replies.length > 0 && !sim.w.crossroads.some((road) => road.person === player.id) && replies.every((id) => due(sim, lifeDef(id)!, player));
+  return replies.length > 0 && !sim.w.crossroads.some((road) => road.person === player.id) && replies.every((id) => due(sim, lifeDef(sim.c, id)!, player));
 }
 
 /** 从同省在场的人里找合适的人；关系最近的优先。 */
@@ -227,7 +227,7 @@ function visitsMonth(sim: Sim): void {
     const { affection, trust } = sim.relation(other.id, me.id);
     return affection >= 3000 && trust >= 2000 && sim.age(other) >= MARRIAGE_AGE && Math.abs(other.born - me.born) <= 180 && partnerOf(sim, other.id) === null && !closeKin(sim, me, other);
   }));
-  if (suitor !== undefined && due(sim, lifeDef('proposal')!, me)) return meet(sim, 'proposal', me, suitor);
+  if (suitor !== undefined && due(sim, lifeDef(sim.c, 'proposal')!, me)) return meet(sim, 'proposal', me, suitor);
   const friend = best(near.filter((other) => sim.age(other) >= 180 && sim.relation(other.id, me.id).trust >= 3500 && partnerOf(sim, me.id) !== other.id && !closeKin(sim, me, other)));
   if (friend !== undefined) meet(sim, 'oath', me, friend);
 }
@@ -243,7 +243,7 @@ export function lifeMonth(sim: Sim, prehistory: boolean): void {
     if (!present(person) || sim.age(person) < 84 || w.month - (person.life.at(-1)?.month ?? -GAP) < GAP) continue;
     if (w.crossroads.some((item) => item.person === person.id) || !sim.chance('life', STAGE_BP)) continue;
     const open: { def: LifeDef; other: Person | null }[] = [];
-    for (const def of LIFE) {
+    for (const def of [...LIFE, ...sim.c.life]) {
       if (def.kind !== 'stage' || !due(sim, def, person)) continue;
       const other = def.cast === null ? null : castFor(sim, def, person, prehistory);
       if (def.cast === null || other !== null) open.push({ def, other });

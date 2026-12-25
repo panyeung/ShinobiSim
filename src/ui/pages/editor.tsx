@@ -3,29 +3,31 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BASE, type Collection } from '../../engine/content';
 import { START_MONTHS } from '../../engine/worldgen';
 import type { TrialReport } from '../../mods/trial';
-import type { Definition, Mod, ModDraft, OverrideDef } from '../../mods/schema';
+import type { Definition, LifeDraft, Mod, ModDraft, OverrideDef } from '../../mods/schema';
 import { buildContent, checkMod, finishMod, ModError, usedPermissions } from '../../mods/load';
 import { COLLECTION_NAMES, FIELDS, type Field as FieldDef } from '../../mods/fields';
 import { PERMISSION_NAMES } from '../../mods/schema';
 import { attempt, download, errorText, say, service, set, useStore } from '../store';
-import { AREA, CAPABILITY, monthText, SKILL, START_NAMES } from '../text';
+import { ageText, AREA, CAPABILITY, monthText, SKILL, START_NAMES } from '../text';
 import type { Area, Skill } from '../model';
 import { Button, Check, Facts, NumberField, Section, Select, Tabs, TextField } from '../parts';
 import { LineChart } from './chart';
 import { KIND } from './mods';
 import { ConditionEditor, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
+import { LifeEditor, newLife } from './life-editor';
 import { newRule, ruleText } from './rule-text';
 
-type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'civics' | 'world';
-const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];
+type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'life' | 'civics' | 'world';
+const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['life', '人生事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];
 const COLLECTIONS: Record<Tab, Collection[]> = {
-  about: [], people: ['clans', 'careers'], blood: ['bloodlines'], techniques: ['techniques'], rules: [], civics: ['blueprints', 'knowledge'],
+  about: [], people: ['clans', 'careers'], blood: ['bloodlines'], techniques: ['techniques'], rules: [], life: [], civics: ['blueprints', 'knowledge'],
   world: ['rules', 'provinces', 'routes', 'settlements', 'ruins', 'artifacts', 'creatures', 'pacts', 'realms', 'paths'],
 };
 const tabOf = (item: Definition | undefined): Tab => {
   if (item === undefined) return 'about';
   if (item.type === 'trait') return 'blood';
   if (item.type === 'rule') return 'rules';
+  if (item.type === 'life') return 'life';
   if (item.type === 'scenario') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
@@ -161,6 +163,7 @@ export function EditorPage(): JSX.Element {
   }, [draft, installed]);
   const broken = problem === null ? undefined : definitions[Number(/definitions[[.](\d+)/.exec(problem.at)?.[1] ?? NaN)];
   const permissions = usedPermissions(definitions);
+  const lives = definitions.filter((item): item is LifeDraft => item.type === 'life');
 
   const exportMod = (): void => void attempt('导出', async () => {
     const { mod, text } = await service.exportDraft(draft);
@@ -212,6 +215,13 @@ export function EditorPage(): JSX.Element {
               <Button tone="main" onClick={() => define([...definitions, newRule(freeId(definitions, 'rule'))])}>添加规则</Button>
             </>
           )}
+          {tab === 'life' && (
+            <>
+              <p class="muted">人生中要自己拿主意的事。旁人也会遇到，按性情决定；多年后的回响让一次选择有始有终。</p>
+              {definitions.map((item, index) => item.type === 'life' && <details key={index} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{item.kind === 'chain' ? '由回响引出' : `${ageText(item.from)}起`}，{item.options.length} 个选项</small></summary><LifeEditor item={item} events={lives} onChange={(next) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这件事</Button></details>)}
+              <Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button>
+            </>
+          )}
           {tab === 'world' && (
             <>
               <h3>剧本</h3>
@@ -223,7 +233,7 @@ export function EditorPage(): JSX.Element {
         <div>
           <Section title="检查">
             {problem === null ? <p class="good">没有发现问题，可以导出。</p> : <><p class="error" role="alert">{problem.text}</p>{broken !== undefined && <Button onClick={() => setTab(tabOf(broken))}>去修改</Button>}</>}
-            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
+            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['人生事件', String(lives.length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
             <div class="actions"><Button tone="main" disabled={problem !== null} onClick={exportMod}>导出模组</Button><Button disabled={problem !== null} onClick={installMod}>安装到本机</Button></div>
           </Section>
           <Section title="试运行">
@@ -234,6 +244,7 @@ export function EditorPage(): JSX.Element {
                 <Facts items={[['出生', String(trial.births)], ['去世', String(trial.deaths)], ['国家', String(trial.nations)], ...trial.objectives.map((month, index) => [`目标 ${index + 1}`, month === null ? '未达成' : `${monthText(month)}达成`] as const)]} />
                 <h4>规则触发次数</h4>
                 {definitions.some((item) => item.type === 'rule') ? <ul class="plain">{definitions.map((item) => item.type === 'rule' && <li key={item.id}>{item.title}：{trial.firings[`${manifest.id}:${item.id}`] ?? 0}</li>)}</ul> : <p class="muted">没有规则。</p>}
+                {lives.length > 0 && <><h4>人生事件被遇到的次数</h4><ul class="plain">{lives.map((item) => <li key={item.id}>{item.title}：{trial.firings[`${manifest.id}:${item.id}`] ?? 0}</li>)}</ul></>}
                 <LineChart title="在世人数" values={trial.living} months={trial.months} /><LineChart title="全世界粮食" values={trial.food} months={trial.months} /><LineChart title="全世界材料" values={trial.materials} months={trial.months} />
               </>
             )}

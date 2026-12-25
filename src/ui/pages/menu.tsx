@@ -90,7 +90,7 @@ export function NewPage(): JSX.Element {
         {story === undefined && <Select label="从何时开始" value={start} options={START_MONTHS.map((month, index) => [month, START_NAMES[index]] as const)} onChange={setStart} hint={start === 0 ? '两个国家，四个家族，六十八个人。' : `先由世界自行演变 ${spanText(start)}，再由你接手。`} />}
         {mods.length > 0 && (
           <fieldset><legend>模组</legend>{mods.map((item) => <Check key={item.key} label={`${item.mod.manifest.title} ${item.mod.manifest.version}`} hint={item.mod.manifest.summary} value={chosen.includes(item.key)} onChange={(on) => setChosen(on ? [...chosen, item.key] : chosen.filter((key) => key !== item.key))} />)}
-            {built.error !== null ? <p class="error" role="alert">{built.error}</p> : chosen.length > 0 && <p class="muted">共改动 {built.changes.length} 处内容，新增 {built.content!.modRules.length} 条规则。</p>}</fieldset>
+            {built.error !== null ? <p class="error" role="alert">{built.error}</p> : chosen.length > 0 && <p class="muted">共改动 {built.changes.length} 处内容，新增 {built.content!.modRules.length} 条规则、{built.content!.life.length} 件人生事件。</p>}</fieldset>
         )}
         {built.content !== null && built.content.scenarios.length > 0 && <Select label="剧本" value={scenario} options={[['', '不使用剧本'] as const, ...built.content.scenarios.map((item) => [item.id, item.title] as const)]} onChange={setScenario} hint={story?.intro} />}
         <div class="actions"><Button tone="main" disabled={built.error !== null || seed.trim() === ''} onClick={create}>创建世界</Button></div>

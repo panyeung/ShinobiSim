@@ -35,7 +35,7 @@ export function problems(world: World, content: Content): string[] {
     check(person.beliefs.length <= 16 && person.memories.length <= 32 && person.careers.length <= 3 && person.traits.length <= 4, `${at} 记录超限`);
     check(Math.abs(person.renown) <= 1000, `${at} 名声越界`);
     check(person.life.length <= MAX_MARKS && person.life.every((mark) => {
-      const option = lifeOption(mark.event, mark.option);
+      const option = lifeOption(content, mark.event, mark.option);
       return option !== undefined && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
     }), `${at} 往事无效`);
     if (person.died !== null) {
@@ -92,6 +92,6 @@ export function problems(world: World, content: Content): string[] {
   const paired = world.couples.flatMap((couple) => [couple.a, couple.b]);
   check(new Set(paired).size === paired.length, '一人有多个伴侣');
   for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
-  for (const road of world.crossroads) check(alive(road.person) && lifeDef(road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
+  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
   return out;
 }

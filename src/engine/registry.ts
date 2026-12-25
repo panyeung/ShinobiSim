@@ -1,6 +1,7 @@
 import type { AssistPolicy, ModRef } from './types';
 import { BASE, type ContentData, type Rules } from './content';
 import { deepFreeze, hashOf } from './util';
+import type { LifeDef } from './life';
 import type { RuleDef, ScenarioDef, TraitDef } from './systems/rules';
 
 /** 一个世界使用的全部内容：基础数据（可能被模组覆盖）加模组规则。 */
@@ -11,10 +12,12 @@ export interface Content extends Omit<ContentData, 'rules'> {
   modRules: RuleDef[];
   traits: TraitDef[];
   scenarios: ScenarioDef[];
+  /** 模组添加的人生事件；内置的在 life.ts。 */
+  life: LifeDef[];
   get: <K extends Exclude<keyof ContentData, 'rules'>>(kind: K, id: string) => ContentData[K][number];
 }
 
-export interface ModContent { mods: ModRef[]; modRules: RuleDef[]; traits: TraitDef[]; scenarios: ScenarioDef[] }
+export interface ModContent { mods: ModRef[]; modRules: RuleDef[]; traits: TraitDef[]; scenarios: ScenarioDef[]; life?: LifeDef[] }
 const NO_MODS: ModContent = { mods: [], modRules: [], traits: [], scenarios: [] };
 
 export function createContent(data: ContentData = BASE, extra: ModContent = NO_MODS): Content {
@@ -24,8 +27,10 @@ export function createContent(data: ContentData = BASE, extra: ModContent = NO_M
   const content: Content = {
     ...rest,
     rules: rules[0],
+    // 没有人生事件时不计入 extra.life，早先的模组组合因此保持原来的哈希。
     hash: hashOf({ data, extra }),
     ...extra,
+    life: extra.life ?? [],
     get: ((kind: string, id: string) => {
       const item = index.get(`${kind}:${id}`);
       if (item === undefined) throw new Error(`内容不存在：${kind}:${id}`);
@@ -35,6 +40,7 @@ export function createContent(data: ContentData = BASE, extra: ModContent = NO_M
   deepFreeze(content.modRules);
   deepFreeze(content.traits);
   deepFreeze(content.scenarios);
+  deepFreeze(content.life);
   return content;
 }
 

@@ -67,7 +67,8 @@ export interface LifeOption {
   echo?: Echo;
 }
 
-export type Cast = 'child_nearby' | 'master' | 'own_child' | 'fallen' | 'enemy' | 'pupil' | 'neighbour' | 'friend' | 'successor';
+export const CASTS = ['child_nearby', 'master', 'own_child', 'fallen', 'enemy', 'pupil', 'neighbour', 'friend', 'successor'] as const;
+export type Cast = (typeof CASTS)[number];
 
 export interface LifeDef {
   id: string;
@@ -674,5 +675,7 @@ export const LIFE: readonly LifeDef[] = [
   },
 ];
 
-export const lifeDef = (id: string): LifeDef | undefined => LIFE.find((item) => item.id === id);
-export const lifeOption = (event: string, option: string): LifeOption | undefined => lifeDef(event)?.options.find((item) => item.id === option);
+/** 模组可以添加的人生事件。编号带模组前缀，不会与内置的重复。 */
+export interface LifeSource { readonly life: readonly LifeDef[] }
+export const lifeDef = (content: LifeSource, id: string): LifeDef | undefined => LIFE.find((item) => item.id === id) ?? content.life.find((item) => item.id === id);
+export const lifeOption = (content: LifeSource, event: string, option: string): LifeOption | undefined => lifeDef(content, event)?.options.find((item) => item.id === option);

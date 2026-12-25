@@ -136,7 +136,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
     w.ruleStates = w.ruleStates.filter((item) => item.subject !== String(person.id));
     w.pending = w.pending.filter((item) => item.person !== person.id);
     w.crossroads = w.crossroads.filter((item) => item.person !== person.id);
-    bequeath(person, heir);
+    bequeath(sim, person, heir);
     Object.assign(person, {
       vitality: 0, energy: 0, injuries: [], captive: null, conditions: [], beliefs: [], memories: [], traits: [], activity: null, goal: null, stress: 0, stressHigh: 0,
     });

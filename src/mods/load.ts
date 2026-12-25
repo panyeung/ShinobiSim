@@ -4,7 +4,8 @@ import { createContent, type Content } from '../engine/registry';
 import type { Condition, Effect, RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
 import { byText, hashOf } from '../engine/util';
 import { FIELDS, type Field } from './fields';
-import { MOD_LIMITS, modSchema, type Mod, type ModDraft, type ModPermission, type OverrideDef } from './schema';
+import type { LifeDef } from '../engine/life';
+import { MOD_LIMITS, modSchema, type LifeDraft, type LifeDraftEffects, type Mod, type ModDraft, type ModPermission, type OverrideDef } from './schema';
 
 /** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
 export class ModError extends Error {
@@ -114,6 +115,7 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
   const add = (effects: readonly Effect[] | null): void => effects?.forEach((effect) => used.add(PERMISSION_OF[Object.keys(effect)[0]]));
+  if (definitions.some((item) => item.type === 'life')) used.add('change-life');
   for (const item of definitions) if (item.type === 'rule') {
     add(item.effects);
     item.choices?.forEach((choice) => add(choice.effects));
@@ -147,6 +149,57 @@ function checkOverride(item: OverrideDef, at: string): void {
   if (target[0] === 'knowledge' && item.path !== 'name' && item.path !== 'desc' && item.path !== 'amount' && BASE.knowledge.find((entry) => entry.id === target[1])!.initial) fail('MOD_OVERRIDE_FORBIDDEN', at, '初始已知的知识没有研究成本');
 }
 
+/** 引到这件事的回响都牵涉另一个人时，这件事也就牵涉另一个人。 */
+function involving(events: readonly LifeDraft[], event: LifeDraft, path: readonly string[] = []): boolean {
+  if (event.kind === 'stage') return event.cast !== null;
+  const sources = events.filter((item) => item.options.some((option) => option.echo?.next === event.id));
+  return sources.length > 0 && sources.every((item) => path.includes(item.id) || involving(events, item, [...path, event.id]));
+}
+
+/** 人生事件：文字里的人物要有着落，后果不能指向不存在的人，且总有一个不需要条件的选项。 */
+function checkLife(item: LifeDraft, events: readonly LifeDraft[], at: string): void {
+  const bad = (message: string): never => fail('MOD_LIFE_INVALID', at, `「${item.title}」${message}`);
+  if (item.from > item.to) bad('的最小年龄大于最大年龄');
+  if (item.kind === 'chain') {
+    if (item.cast !== null) bad('由回响引出，牵涉的人沿用原来那位，不能另选');
+    if (!events.some((other) => other.options.some((option) => option.echo?.next === item.id))) bad('没有任何回响会引到它');
+  }
+  const other = involving(events, item);
+  const words = (value: string, where: string, allowed: readonly string[]): void => {
+    for (const [, name] of value.matchAll(/\{([^{}]*)\}/g)) if (!allowed.includes(name)) bad(`的${where}里不能用 {${name}}${name === 'other' ? '，因为没有牵涉别人' : ''}`);
+    if (/[{}]/.test(value.replace(/\{[^{}]*\}/g, ''))) bad(`的${where}里有不成对的花括号`);
+  };
+  const reach = (effects: LifeDraftEffects, where: string, involved: boolean): void => {
+    const needs = effects.mine !== undefined || effects.theirs !== undefined || effects.teach !== undefined || effects.care !== undefined || effects.coins?.with === 'other' || effects.xp?.skill === 'theirs';
+    if (needs && !involved) bad(`的${where}影响另一个人，却没有牵涉别人`);
+  };
+  const cast = other ? ['me', 'other'] : ['me'];
+  words(item.body, '正文', cast);
+  if (new Set(item.options.map((option) => option.id)).size !== item.options.length) bad('的选项编号重复');
+  if (!item.options.some(({ effects }) => effects.energy === undefined && effects.coins === undefined)) bad('至少要有一个不耗能量、不涉及钱币的选项，否则可能没有路可选');
+  for (const option of item.options) {
+    const where = `选项「${option.label}」`;
+    words(option.label, where, other ? ['other'] : []);
+    words(option.past, where, cast);
+    reach(option.effects, where, other);
+    const { echo } = option;
+    if (echo === undefined) continue;
+    const involved = other && echo.aside !== true;
+    if (echo.next !== undefined) {
+      if (echo.aside === true) bad(`${where}的回响引出另一件事时，不能标为与对方无关`);
+      if (!events.some((entry) => entry.kind === 'chain' && entry.id === echo.next)) bad(`${where}的回响引到了不存在的后续事件 ${echo.next}`);
+    } else if (echo.text === '') bad(`${where}的回响没有文字`);
+    words(echo.text, `${where}的回响`, involved ? ['me', 'other'] : ['me']);
+    reach(echo.effects, `${where}的回响`, involved);
+    if (echo.legacy !== undefined) words(echo.legacy, `${where}留给后人的回响`, involved ? ['me', 'other', 'from'] : ['me', 'from']);
+    if (echo.alone !== undefined) {
+      if (!involved) bad(`${where}的回响与对方无关，不必另写对方已故的情形`);
+      words(echo.alone.text, `${where}的回响`, ['me', 'other']);
+      reach(echo.alone.effects, `${where}的回响`, true);
+    }
+  }
+}
+
 /** 校验单个包内部是否自洽。草稿编辑时也用它。 */
 export function checkMod(mod: ModDraft): void {
   const { manifest, definitions } = mod;
@@ -157,6 +210,8 @@ export function checkMod(mod: ModDraft): void {
   const seen = new Set<string>();
   const own = (reference: string): boolean => reference.startsWith(`${manifest.id}:`);
   const reachable = (reference: string): boolean => own(reference) || manifest.dependencies.some((item) => reference.startsWith(`${item.id}:`));
+  const events = definitions.filter((item): item is LifeDraft => item.type === 'life');
+  if (events.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了人生事件，但没有声明权限 change-life');
   definitions.forEach((item, index) => {
     const at = `definitions[${index}]`;
     const key = item.type === 'override' ? `${item.type}:${item.target}.${item.path}` : item.type === 'trait' ? `trait:${item.id}` : `${item.type}:${item.id}`;
@@ -168,6 +223,7 @@ export function checkMod(mod: ModDraft): void {
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
       return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true), reachable, at));
     }
+    if (item.type === 'life') return checkLife(item, events, at);
     if (item.type !== 'rule') return;
     if ((item.effects === null) === (item.choices === null)) fail('MOD_RULE_INVALID', at, '必须恰好提供直接效果或选项之一');
     if (item.trigger.kind === 'monthly' && item.trigger.offset >= item.trigger.every) fail('MOD_RULE_INVALID', at, '偏移必须小于间隔');
@@ -299,6 +355,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const modRules: RuleDef[] = [];
   const traits: TraitDef[] = [];
   const scenarios: ScenarioDef[] = [];
+  const life: LifeDef[] = [];
   for (const { manifest, definitions } of ordered) {
     for (const item of definitions) {
       if (item.type === 'override') {
@@ -310,6 +367,12 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         written.set(key, manifest.id);
         changes.set(key, { target: item.target, path: item.path, label: fieldOf(item.target, item.path)!.label, from: baseValue(item.target, item.path), to: item.value, mod: manifest.id });
       } else {
+        if (item.type === 'life') {
+          const { type: _type, ...def } = item;
+          const scope = (id: string): string => `${manifest.id}:${id}`;
+          life.push({ ...def, id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
+          continue;
+        }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
         if (type === 'rule') modRules.push(named as RuleDef);
@@ -323,6 +386,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
     }
   }
   if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
+  if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
   const text = JSON.stringify([modRules, scenarios]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
@@ -332,7 +396,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
     const names = items.map((item) => item.name);
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios });
+  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}) });
   return { content, changes: [...changes.values()] };
 }
 

@@ -127,7 +127,7 @@ export function HomePage(): JSX.Element {
         );
       })}
       {roads.map((road) => {
-        const def = lifeDef(road.event)!;
+        const def = lifeDef(content, road.event)!;
         const other = road.other === null ? null : world.people[road.other];
         const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id } };
         return (

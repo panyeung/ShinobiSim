@@ -29,6 +29,7 @@ export function trialRun(content: Content, months: number, seed: string): TrialR
     runMonth(sim, false);
     for (const event of sim.events) {
       if (event.type === 'rule_fired' || event.type === 'rule_offered') report.firings[String(event.data.rule)] = (report.firings[String(event.data.rule)] ?? 0) + 1;
+      if (event.type === 'life_choice') report.firings[String(event.data.event)] = (report.firings[String(event.data.event)] ?? 0) + 1;
       if (event.type === 'death') report.deaths += 1;
       if (event.type === 'birth') report.births += 1;
     }

@@ -445,12 +445,12 @@ const specs: { [T in CommandType]: Spec<T> } = {
     always: true,
     check: (sim, { choice, option }, actor) => {
       const road = sim.w.crossroads.find((item) => item.id === choice && item.person === actor.id);
-      const found = road === undefined || moot(sim, road) ? undefined : lifeOption(road.event, option);
+      const found = road === undefined || moot(sim, road) ? undefined : lifeOption(sim.c, road.event, option);
       return found === undefined ? 'CHOICE_GONE' : lifeProblem(sim, found, actor, road!.other === null ? null : sim.person(road!.other));
     },
     apply: (sim, { choice, option }) => {
       const road = sim.w.crossroads.find((item) => item.id === choice)!;
-      settle(sim, road, lifeOption(road.event, option)!);
+      settle(sim, road, lifeOption(sim.c, road.event, option)!);
     },
   },
   retire: {
