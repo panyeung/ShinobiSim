@@ -1,10 +1,14 @@
 // 审稿页：npm run content:view -- [--all]。默认只排还没发布的人生事件，写到 .tmp/content.html，用浏览器打开。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LIFE, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
+import { STORIES, turnsOf, type StoryDef } from '../src/engine/story';
 import { createWorld } from '../src/engine/worldgen';
 import { buildContent } from '../src/mods/load';
 import { LORE_DATA } from '../src/content/lore';
 import { hint as loreHint, type LoreDef } from '../src/ui/lore';
+import { SCENE_DATA } from '../src/content/scenes';
+import { TALK_DATA } from '../src/content/talk';
+import { LINE_WORDS, type LineEntry, type LineKind } from '../src/ui/lines';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, type PhraseKey } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
@@ -47,6 +51,21 @@ function loreEntry(item: LoreDef): string {
     `<p class="body">${escape(part.text)}${part.known === undefined ? '' : ` <small>解开前显示：${escape(loreHint(names, part.known))}</small>`}</p>`).join('')}</article>`;
 }
 
+/** 故事按步骤排开，去向可以点过去，方便逐条路读。 */
+function storyEntry(def: StoryDef): string {
+  const cast: Record<string, string> = { me: '遥', place: '渡津', ...Object.fromEntries(Object.keys(def.roles).map((name, index) => [name, ['川濑凛', '霜月岳', '赤穗澄'][index]])) };
+  const say = (text: string): string => escape(fill(text, cast).join(''));
+  const link = (id: string): string => `<a href="#${def.id}-${id}">${id}</a>`;
+  const BRANCH: Record<string, string> = { arrive: '到了', then: '之后', pass: '成了', fail: '没成', win: '赢了', lose: '输了', draw: '没分胜负', late: '一直没有理会' };
+  return `<article><h2>${escape(def.title)}</h2><p class="facts">${escape(`${ageText(def.opening.from)}至 ${ageText(def.opening.to)}${def.opening.when === undefined ? '' : `；${conditionText(def.opening.when)}`}；${Object.entries(def.roles).map(([name, role]) => `${cast[name]}是${CAST_NAMES[role.cast]}`).join('，') || '没有别的人物'}`)}。文件 content/stories/${def.id}.json</p>${Object.entries(def.steps).map(([id, step]) =>
+    `<section id="${def.id}-${id}"><p class="body"><b>${id}</b> ${step.kind === 'end' ? `结局「${escape(step.title)}」 ` : ''}${say(step.text)}${step.kind === 'end' && step.epilogue !== undefined ? ` ${say(step.epilogue)}` : ''}</p>${step.kind === 'end' ? '' : `<ul>${turnsOf(step).map(([branch, turn]) =>
+      `<li><strong>${say(step.kind === 'choice' && branch !== 'late' ? step.options.find((option) => option.id === branch)!.label : BRANCH[branch])}</strong> ${say(turn.past)} <small>${escape(lifeHint(turn.effects ?? {}, 'taijutsu', 'craft'))}</small> 到 ${link(turn.next)}</li>`).join('')}</ul>`}</section>`).join('')}</article>`;
+}
+const linesEntry = (kind: LineKind, title: string, entries: readonly LineEntry[]): string => `<article><h2>${title}</h2><dl>${entries.map(({ when, lines }) =>
+  `<dt>${escape(Object.entries(when).map(([word, value]) => `${LINE_WORDS[kind][word].note}：${LINE_WORDS[kind][word].values[String(value)]}`).join('；') || '平常')}</dt>${lines.map((line) => `<dd>${escape(fill(line, { you: '遥', me: '川濑凛', place: '渡津' }).join(''))}</dd>`).join('')}`).join('')}</dl></article>`;
+
+const told = new Set((JSON.parse(readFileSync('content/stories.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
+const stories = STORIES.filter((item) => all || !told.has(item.id));
 const events = LIFE.filter((item) => all || !locked.has(item.id));
 const phrases = Object.entries(PHRASE_DATA).filter(([, lines]) => all || lines.length > 1);
 const page = `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>审稿</title><style>
@@ -54,8 +73,10 @@ body{margin:0 auto;max-width:44rem;padding:2rem 1.2rem;font:17px/1.8 system-ui,'
 h1,h2{font-family:'LXGW WenKai','Kaiti SC',KaiTi,serif;line-height:1.3}article{padding:1.4rem 0;border-top:1px dashed #8a95a3}h2{margin:0}small,.facts{color:#505c6e;font-size:.85rem}
 .facts{margin:.2rem 0 1rem}.body{font-size:1.1rem}ol{padding-left:1.4rem}li{margin:.9rem 0}li p{margin:.2rem 0}.echo{padding-left:.9rem;border-left:3px solid #1d2f52}dt{margin-top:1rem;font-weight:600}dd{margin:0}
 </style><h1>审稿</h1><p>${events.length} 件人生事件，${phrases.length} 类句子。逐件看：正文和选项合不合得上，每个选项有没有人会选，回响是不是由那次选择带来的。</p>${events.map(entry).join('')}
+${stories.length === 0 ? '' : `<h1>连环故事</h1>${stories.map(storyEntry).join('')}`}
+${linesEntry('talk', '人物说的话', TALK_DATA)}${linesEntry('scenes', '此时此地', SCENE_DATA)}
 <h1>风物志</h1>${LORE_DATA.map(loreEntry).join('')}
 <article><h2>句子</h2><dl>${phrases.map(([key, lines]) => `<dt>${escape(PHRASES[key as PhraseKey].note)}</dt>${lines.map((line) => `<dd>${escape(line)}</dd>`).join('')}`).join('')}</dl></article></html>`;
 mkdirSync('.tmp', { recursive: true });
 writeFileSync('.tmp/content.html', page);
-console.log(`写好了 .tmp/content.html：${events.length} 件人生事件，${LORE_DATA.length} 篇风物志，${phrases.length} 类句子。${all ? '' : '加 --all 可以看全部。'}`);
+console.log(`写好了 .tmp/content.html：${events.length} 件人生事件，${stories.length} 个连环故事，${LORE_DATA.length} 篇风物志，${phrases.length} 类句子。${all ? '' : '加 --all 可以看全部。'}`);

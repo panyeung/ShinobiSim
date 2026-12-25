@@ -17,7 +17,7 @@ import { GROUPS, KINDS, WORDS, type Kind } from '../src/ui/lore';
 import { LINE_WORDS, type LineKind } from '../src/ui/lines';
 import { TALK_DATA } from '../src/content/talk';
 import { SCENE_DATA } from '../src/content/scenes';
-import { coverage, LINE_KINDS, topGaps } from './lines';
+import { coverage, LINE_KINDS, readLines, topGaps } from './lines';
 import { facts, itemsOf, LIMITS, plainShape } from './lore';
 import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
 
@@ -292,6 +292,50 @@ function images(): string {
   return lines.join('\n\n');
 }
 
+const EDITOR = '你是一位严格的编辑。请挑毛病，不要客气，也不要改写全文。';
+/** 连环故事的审稿：单看一步没有问题，毛病多在几条路汇合的地方。 */
+function reviewStories(ids: readonly string[]): string {
+  const locked = new Set((JSON.parse(readFileSync('content/stories.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
+  const stories = STORIES.filter((item) => (ids.length > 0 ? ids.includes(item.id) : !locked.has(item.id)));
+  if (stories.length === 0) return '';
+  return `${EDITOR}下面是一个忍者人生模拟游戏里的「连环故事」：玩家一步一步经历，步骤用 next 相连，最后走到某个 end。
+
+先把从 first 到每个 end 的路逐条走一遍，再检查：
+1. 几条路汇到同一步时，那一步的文字对每条来路都说得通吗？有没有提到某条路上没有发生的事？
+2. 人物可能在任何一步去世，随后跳到 roles 里 gone 指的那一步。那一步在每个时刻都说得通吗？
+3. 等待、赶路之后，事情隔了几个月，文字还合时宜吗？late 是过期没有理会，写的像不像没有理会？
+4. 结局的 text 单独拿出来，没读过故事的人看得懂吗？是不是由前面的选择带来的？
+5. 有没有明显正确或没人会选的选项？数值与文字合不合？
+6. 有没有游戏里没有的东西（官府、郡县、现代物品），或写死了对方生死、性别的地方？
+7. 文字是否空泛、说教，或替读者感动？
+
+每条意见写一行：故事编号、步骤编号、问题、怎样改。没有问题的故事写「编号：可以」。
+
+${JSON.stringify(stories, null, 1)}`;
+}
+
+/** 短句的审稿：要紧的是句子配不配得上条件。 */
+function reviewLines(of: LineKind, topics: readonly string[]): string {
+  const files = readLines(of).filter((item) => topics.length === 0 || topics.some((topic) => item.file.endsWith(`/${topic}.json`)));
+  if (files.length === 0) return '';
+  const words = Object.entries(LINE_WORDS[of]).map(([word, { note, values }]) => `- ${word}（${note}）：${Object.entries(values).map(([id, text]) => `${id} ${text}`).join('、')}`).join('\n');
+  return `${EDITOR}下面是一个忍者人生模拟游戏里随处境而变的短句：${of === 'talk' ? '身边的人对玩家说的一句话' : '写玩家这个月身边情景的一两句话'}。条件 when 全部成立时才会出现，除此之外什么都不能假定。
+
+逐句检查：
+1. 有没有说到条件里没有保证的事？例如没有写季节却提到下雪，没有写关系却叫师父。
+2. 是否配得上条件？去掉条件也照样成立的句子，等于没有写条件。
+3. 同一处境每隔几个月就会再出现，读第三遍会不会厌烦？
+4. ${of === 'talk' ? '像不像此人会说的话？不同性情的人说话有没有分别？' : '有没有写出玩家没有做过的事？'}
+5. 是否空泛、说教？
+
+条件的含义：
+${words}
+
+每条意见写一行：原句、问题、怎样改。都没有问题就写「可以」。
+
+${files.map(({ file, raw }) => `${file}\n${JSON.stringify(raw)}`).join('\n\n')}`;
+}
+
 /** 风物志的审稿：最常见的毛病是前后矛盾，和编出游戏里没有的规则。 */
 function reviewLore(ids: readonly string[]): string {
   const entries = LORE_DATA.filter((item) => ids.length === 0 || ids.includes(item.id));
@@ -378,6 +422,8 @@ function show(text: string, none: string): void {
 if (process.argv[1]?.endsWith('content-prompt.ts')) {
   if (kind === 'fix') show(fix(), '没有要改的地方。');
   else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
+  else if (kind === 'review' && rest[0] === 'stories') show(reviewStories(rest.slice(1)), '没有还没发布的故事。写上编号可以审已经发布的。');
+  else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
   else if (kind === 'packs') console.log(packs());
@@ -391,7 +437,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 images [种类] [人物套数]，或 fix（改稿），或 review [stories、lore、talk、scenes] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

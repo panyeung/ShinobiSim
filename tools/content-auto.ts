@@ -73,8 +73,10 @@ async function main(): Promise<void> {
     }
     console.log(`新增 ${written.length} 个文件。`);
   }
-  if ((kind === 'life' || kind === 'lore') && written.length > 0 && LLM_REVIEW_MODEL !== undefined) {
-    const review = tool('content-prompt', 'review', ...(kind === 'lore' ? ['lore'] : []), ...written.map((file) => basename(file, '.json')));
+  const lines = kind === 'talk' || kind === 'scenes';
+  if (kind !== 'phrases' && kind !== 'packs' && (lines || written.length > 0) && LLM_REVIEW_MODEL !== undefined) {
+    // 短句都收进 added 这个话题。
+    const review = tool('content-prompt', 'review', ...(kind === 'life' ? [] : [kind]), ...(lines ? ['added'] : written.map((file) => basename(file, '.json'))));
     if (review.out.trim() !== '') console.log(`\n审稿意见：\n${await ask(LLM_REVIEW_MODEL, review.out, 'review.txt')}`);
   }
   console.log('写完了。请自己读一遍：npm run content:view。人生事件可以再试跑：npm run content:try。');

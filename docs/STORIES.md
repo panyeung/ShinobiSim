@@ -13,7 +13,7 @@ npm run content:try -- stories 编号            # 每个故事玩六十遍，�
 npm run content:lock                           # 发布，锁定编号
 ```
 
-`content:prompt -- review` 与 `content:view` 目前只管人生事件，故事要自己读。
+审稿用 `content:prompt -- review stories 编号`。`content:view` 把还没发布的故事按步骤排开，去向可以点过去，加 `--all` 看全部。
 
 ## 一个故事
 
