@@ -88,10 +88,13 @@ function applyEffects(sim: Sim, effects: LifeEffects, person: Person, other: Per
 
 const own = (person: Person, event: string): LifeMark[] => person.life.filter((mark) => mark.event === event && mark.from === null);
 
+/** 往事已经记满。未决之事做完决定也要占一格，所以一并算上。 */
+const full = (sim: Sim, person: Person): boolean => person.life.length + sim.w.crossroads.filter((road) => road.person === person.id).length >= MAX_MARKS;
+
 /** 一生一次的事是否已经历过；可重复的事是否隔得够久。 */
 function due(sim: Sim, def: LifeDef, person: Person): boolean {
   const age = sim.age(person);
-  if (age < def.from || age > def.to || person.life.length >= MAX_MARKS) return false;
+  if (age < def.from || age > def.to || full(sim, person)) return false;
   if (def.known !== undefined && Math.abs(person.renown) < def.known) return false;
   if (sim.w.crossroads.some((item) => item.person === person.id && item.event === def.id)) return false;
   const last = own(person, def.id).at(-1);
@@ -201,7 +204,8 @@ function echo(sim: Sim, person: Person, mark: LifeMark): void {
   const other = mark.other === null || wave.aside === true ? null : sim.person(mark.other);
   const gone = other !== null && other.died !== null && !mourning(sim.c, mark.event);
   if (wave.partner === true && (other === null || partnerOf(sim, person.id) !== other.id)) return;
-  if (gone && wave.alone === undefined) return;
+  // 留给后人的那一段写的是对方找上门来；对方也不在了，就没有人记得这件事了。
+  if (gone && (wave.alone === undefined || mark.from !== null)) return;
   if (!gone && wave.next !== undefined) {
     if (lucky(sim, lifeDef(sim.c, wave.next)!)) meet(sim, wave.next, person, other);
     return;
@@ -218,7 +222,7 @@ export function bequeath(sim: Sim, person: Person, heir: Person | null): void {
   for (const mark of person.life) {
     if (mark.echo === null) continue;
     const wave = lifeOption(sim.c, mark.event, mark.option)!.echo!;
-    if (heir !== null && wave.legacy !== undefined && mark.from === null && heir.life.length < MAX_MARKS && (wave.aside === true || mark.other !== heir.id)) {
+    if (heir !== null && wave.legacy !== undefined && mark.from === null && !full(sim, heir) && (wave.aside === true || mark.other !== heir.id)) {
       heir.life.push({ ...mark, from: person.id });
     }
     mark.echo = null;
