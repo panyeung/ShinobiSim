@@ -1,0 +1,48 @@
+// 审稿页：npm run content:view -- [--all]。默认只排还没发布的人生事件，写到 .tmp/content.html，用浏览器打开。
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { LIFE, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
+import { PHRASE_DATA } from '../src/content/phrases';
+import { PHRASES, type PhraseKey } from '../src/ui/phrases';
+import { CAST_NAMES } from '../src/ui/life-names';
+import { conditionText } from '../src/ui/pages/rule-text';
+import { ageText, AXIS, fill, lifeHint, spanText } from '../src/ui/text';
+
+const all = process.argv.includes('--all');
+const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
+const escape = (text: string): string => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+const show = (text: string, me = '遥'): string => escape(fill(text, { me, other: '川濑凛', from: '风见朔' }).join(''));
+
+function lean(event: LifeDef, index: number): string {
+  const words = Object.entries(event.options[index].lean).filter(([, value]) => value !== 0).map(([axis, value]) => AXIS[axis as keyof typeof AXIS][value! > 0 ? 1 : 0]);
+  return words.length === 0 ? '旁人随意' : `${words.join('、')}的人多选它`;
+}
+function echoed(echo: Echo): string {
+  const when = echo.spread === 0 ? `${spanText(echo.after)}后` : `${spanText(echo.after)}至 ${spanText(echo.after + echo.spread)}后`;
+  if (echo.next !== undefined) return `<p class="echo"><b>${when}</b> 引出「${escape(LIFE.find((item) => item.id === echo.next)?.title ?? echo.next)}」</p>`;
+  const hint = (effects: Echo['effects']): string => { const text = lifeHint(effects, 'taijutsu', 'craft'); return text === '' ? '' : `<small>${escape(text)}</small>`; };
+  return `<p class="echo"><b>${when}</b> ${show(echo.text)} ${hint(echo.effects)}</p>`
+    + (echo.alone === undefined ? '' : `<p class="echo"><b>若对方已故</b> ${show(echo.alone.text)} ${hint(echo.alone.effects)}</p>`)
+    + (echo.legacy === undefined ? '' : `<p class="echo"><b>若自己先去世，继承人</b> ${show(echo.legacy, '风见澄')}</p>`);
+}
+function entry(event: LifeDef): string {
+  const facts = [
+    event.kind === 'stage' ? '到了年纪就可能遇到' : event.kind === 'chain' ? '由回响引出' : event.kind === 'visit' ? '旁人登门' : OCCASIONS[event.on!].label,
+    event.to >= 1200 ? `${ageText(event.from)}起` : `${ageText(event.from)}至 ${ageText(event.to)}`,
+    event.every === null ? '一生一次' : `至少相隔 ${spanText(event.every)}`,
+    ...(event.cast === null ? [] : [`牵涉${CAST_NAMES[event.cast]}`]), ...(event.when === undefined ? [] : [conditionText(event.when)]), ...(event.chance === undefined ? [] : [`概率 ${event.chance / 100}%`]),
+  ];
+  return `<article><h2>${escape(event.title)}</h2><p class="facts">${escape(facts.join('；'))}。文件 content/life/${event.id}.json</p><p class="body">${show(event.body, '你')}</p><ol>${event.options.map((option, index) =>
+    `<li><strong>${show(option.label)}</strong> <small>${escape(lifeHint(option.effects, 'taijutsu', 'craft'))}</small><p>${show(option.past)} <small>${escape(lean(event, index))}</small></p>${option.echo === undefined ? '' : echoed(option.echo)}</li>`).join('')}</ol></article>`;
+}
+
+const events = LIFE.filter((item) => all || !locked.has(item.id));
+const phrases = Object.entries(PHRASE_DATA).filter(([, lines]) => all || lines.length > 1);
+const page = `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>审稿</title><style>
+body{margin:0 auto;max-width:44rem;padding:2rem 1.2rem;font:17px/1.8 system-ui,'PingFang SC','Microsoft YaHei',sans-serif;color:#18202e;background:#f8faf9}
+h1,h2{font-family:'LXGW WenKai','Kaiti SC',KaiTi,serif;line-height:1.3}article{padding:1.4rem 0;border-top:1px dashed #8a95a3}h2{margin:0}small,.facts{color:#505c6e;font-size:.85rem}
+.facts{margin:.2rem 0 1rem}.body{font-size:1.1rem}ol{padding-left:1.4rem}li{margin:.9rem 0}li p{margin:.2rem 0}.echo{padding-left:.9rem;border-left:3px solid #1d2f52}dt{margin-top:1rem;font-weight:600}dd{margin:0}
+</style><h1>审稿</h1><p>${events.length} 件人生事件，${phrases.length} 类句子。逐件看：正文和选项合不合得上，每个选项有没有人会选，回响是不是由那次选择带来的。</p>${events.map(entry).join('')}
+<article><h2>句子</h2><dl>${phrases.map(([key, lines]) => `<dt>${escape(PHRASES[key as PhraseKey].note)}</dt>${lines.map((line) => `<dd>${escape(line)}</dd>`).join('')}`).join('')}</dl></article></html>`;
+mkdirSync('.tmp', { recursive: true });
+writeFileSync('.tmp/content.html', page);
+console.log(`写好了 .tmp/content.html：${events.length} 件人生事件，${phrases.length} 类句子。${all ? '' : '加 --all 可以看全部。'}`);

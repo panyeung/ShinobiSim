@@ -1,16 +1,18 @@
 import type { JSX } from 'preact';
+import { useMemo, useState } from 'preact/hooks';
 import { AXES, SKILLS } from '../../engine/types';
-import { CASTS, type Cast } from '../../engine/life';
-import type { LifeDraft, LifeDraftEffects } from '../../mods/schema';
-import { ageText, AXIS, fill, lifeHint, SKILL, spanText } from '../text';
-import { Button, Check, NumberField, Select, TextField } from '../parts';
+import { CASTS } from '../../engine/life';
+import { involving } from '../../mods/life';
+import { MOD_LIMITS, type Definition, type LifeDraft, type LifeDraftEffects } from '../../mods/schema';
+import { say } from '../store';
+import { ageText, AXIS, fill, lifeHint, percent, SKILL, spanText } from '../text';
+import { Button, Check, Dialog, NumberField, Select, TextField } from '../parts';
+import { CAST_NAMES, compact, lifeJson, lifeText, OCCASION_OPTIONS, readPaste, STAGE_FROM, withKind, withOccasion } from './life-draft';
+import { ConditionEditor, type Vocabulary } from './rules';
 
 type Option = LifeDraft['options'][number];
 type Echo = NonNullable<Option['echo']>;
 
-export const CAST_NAMES: Record<Cast, string> = {
-  child_nearby: '身边的孩子', master: '本领高出一倍的长辈', own_child: '自己的孩子', fallen: '伤病在身的生人', enemy: '有旧怨的人', pupil: '想学艺的少年', neighbour: '同省的任何成年人', friend: '信得过的成年人', successor: '子女、弟子或同族后辈',
-};
 const BONDS = [['trust', '信任'], ['affection', '好感'], ['obligation', '亏欠'], ['rivalry', '怨怼'], ['fear', '畏惧']] as const;
 
 /** 每一种后果：名称、是否需要牵涉别人、范围、初值，以及在数据里的位置。 */
@@ -69,8 +71,8 @@ function Outcomes({ value, onChange, other }: { value: LifeDraftEffects; onChang
   );
 }
 
-function EchoEditor({ echo, onChange, other, chains }: { echo: Echo; onChange: (echo: Echo) => void; other: boolean; chains: readonly LifeDraft[] }): JSX.Element {
-  const edit = (patch: Partial<Echo>): void => onChange(Object.fromEntries(Object.entries({ ...echo, ...patch }).filter(([, value]) => value !== undefined)) as unknown as Echo);
+function EchoEditor({ echo, onChange, other, dead, chains }: { echo: Echo; onChange: (echo: Echo) => void; other: boolean; dead: boolean; chains: readonly LifeDraft[] }): JSX.Element {
+  const edit = (patch: Partial<Echo>): void => onChange(compact({ ...echo, ...patch }));
   const involved = other && echo.aside !== true;
   return (
     <div class="condition"><div class="rule-editor">
@@ -88,33 +90,118 @@ function EchoEditor({ echo, onChange, other, chains }: { echo: Echo; onChange: (
           {echo.legacy !== undefined && <TextField label="继承人遇到时的文字" value={echo.legacy} max={300} long onChange={(legacy) => edit({ legacy })} />}
         </>
       )}
-      {involved && <Check label="对方已经去世时，改用另一段" hint="不勾选则不再发生" value={echo.alone !== undefined} onChange={(on) => edit({ alone: on ? { text: '{me}想起了{other}。', effects: { stress: 60 } } : undefined })} />}
+      {involved && (!dead || echo.alone !== undefined) && <Check label="对方已经去世时，改用另一段" hint="不勾选则不再发生" value={echo.alone !== undefined} onChange={(on) => edit({ alone: on ? { text: '{me}想起了{other}。', effects: { stress: 60 } } : undefined })} />}
       {echo.alone !== undefined && <><TextField label="对方已故时的文字" value={echo.alone.text} max={300} long onChange={(text) => edit({ alone: { ...echo.alone!, text } })} /><Outcomes value={echo.alone.effects} onChange={(effects) => edit({ alone: { ...echo.alone!, effects } })} other={false} /></>}
     </div></div>
   );
 }
 
-export function LifeEditor({ item, events, onChange }: { item: LifeDraft; events: readonly LifeDraft[]; onChange: (item: LifeDraft) => void }): JSX.Element {
-  const edit = (patch: Partial<LifeDraft>): void => onChange({ ...item, ...patch });
-  // 后续事件沿用原来那个人；是否真的牵涉别人由检查把关。
-  const other = item.cast !== null || item.kind === 'chain';
+/** 例子里的名字，只用来看文字读起来怎样。 */
+const EXAMPLE = { me: '佐仓千寻', other: '石田隼人', from: '佐仓静' };
+const example = (text: string): string => fill(text, EXAMPLE).join('');
+
+/** 玩家会看到的样子。选一项，可以接着看编年史怎样记、日后有什么回响。 */
+export function LifePreview({ item, events, onClose }: { item: LifeDraft; events: readonly LifeDraft[]; onClose: () => void }): JSX.Element {
+  const [picked, pick] = useState<string | null>(null);
+  const option = item.options.find((entry) => entry.id === picked);
+  const echo = option?.echo;
+  const next = events.find((entry) => entry.id === echo?.next);
+  return (
+    <Dialog title={example(item.title)} onClose={onClose}>
+      <p class="prose">{example(item.body)}</p>
+      <ul class="roads">{item.options.map((entry) => <li key={entry.id}><span><Button tone={entry.id === picked ? 'main' : undefined} onClick={() => pick(entry.id)}>{example(entry.label)}</Button></span><span>{preview(entry.effects)}</span></li>)}</ul>
+      {option === undefined ? <p class="muted">人物用的是例子里的名字。选一项，看看之后会发生什么。</p> : (
+        <div aria-live="polite">
+          <h3>编年史会这样记</h3>
+          <p class="prose">{example(option.past)}</p>
+          {echo === undefined ? <p class="muted">这个选项没有回响。</p> : (
+            <>
+              <h3>{spanText(echo.after)}{echo.spread > 0 ? `到 ${spanText(echo.after + echo.spread)}` : ''}之后</h3>
+              <p class="prose">{echo.next === undefined ? example(echo.text) : `引出「${next?.title ?? echo.next}」。`}</p>
+              {echo.next === undefined && <p class="muted">{preview(echo.effects)}</p>}
+              {echo.alone !== undefined && <><h4>如果{EXAMPLE.other}已经去世</h4><p class="prose">{example(echo.alone.text)}</p><p class="muted">{preview(echo.alone.effects)}</p></>}
+              {echo.legacy !== undefined && <><h4>如果由后人遇到</h4><p class="prose">{fill(echo.legacy, { ...EXAMPLE, me: EXAMPLE.from, from: EXAMPLE.me }).join('')}</p></>}
+            </>
+          )}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+/** 粘贴别处写好的事件，逐件列出问题，一次加入所有没有问题的。 */
+export function LifeImport({ definitions, onAdd, onClose }: { definitions: readonly Definition[]; onAdd: (items: LifeDraft[]) => void; onClose: () => void }): JSX.Element {
+  const [text, setText] = useState('');
+  const result = useMemo(() => (text.trim() === '' ? null : readPaste(text, definitions)), [text, definitions]);
+  const list = result === null || typeof result === 'string' ? [] : result;
+  const good = list.flatMap((entry) => (entry.item !== null && entry.issues.length === 0 ? [entry.item] : []));
+  const total = definitions.filter((entry) => entry.type === 'life').length + good.length;
+  const full = total > MOD_LIMITS.life;
+  return (
+    <Dialog title="粘贴人生事件" onClose={onClose}>
+      <label class="field"><span>事件的 JSON</span><textarea rows={10} spellcheck={false} value={text} onInput={(event) => setText(event.currentTarget.value)} /><small>一件事，或者放在方括号里的几件事。前后多出的说明会自动忽略。</small></label>
+      {typeof result === 'string' && <p class="error" role="alert">{result}</p>}
+      {list.length > 0 && (
+        <ul class="conditions pasted" aria-live="polite">{list.map((entry, index) => (
+          <li key={index} class="condition"><strong>{entry.title}</strong>
+            {entry.was !== null && <p class="muted">编号 {entry.was} 已经有了，改为 {entry.id}。</p>}
+            {entry.issues.length === 0 ? <p class="good">没有发现问题。</p> : <ul class="plain error">{entry.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+          </li>
+        ))}</ul>
+      )}
+      {full && <p class="error" role="alert">加入后共有 {total} 件，超过了 {MOD_LIMITS.life} 件的上限。</p>}
+      <div class="actions"><Button tone="main" disabled={good.length === 0 || full} onClick={() => onAdd(good)}>{good.length === 0 ? '加入' : good.length < list.length ? `只加入没有问题的 ${good.length} 件` : `加入 ${good.length} 件`}</Button></div>
+    </Dialog>
+  );
+}
+
+/** 一件事下面的几个动作。剪贴板不可用时，把文字摆出来让人自己复制。 */
+export function LifeActions({ item, events, onDuplicate, onRemove }: { item: LifeDraft; events: readonly LifeDraft[]; onDuplicate: () => void; onRemove: () => void }): JSX.Element {
+  const [open, setOpen] = useState<'preview' | 'json' | null>(null);
+  const copy = (): void => {
+    const done = navigator.clipboard?.writeText(lifeJson(item)) ?? Promise.reject(new Error('不支持'));
+    void done.then(() => say(`已复制「${item.title}」的 JSON。`), () => setOpen('json'));
+  };
+  return (
+    <div class="actions">
+      <Button tone="main" onClick={() => setOpen('preview')}>试一试</Button><Button onClick={onDuplicate}>再做一份</Button><Button onClick={copy}>复制为 JSON</Button><Button tone="bad" onClick={onRemove}>删除这件事</Button>
+      {open === 'preview' && <LifePreview item={item} events={events} onClose={() => setOpen(null)} />}
+      {open === 'json' && <Dialog title="复制为 JSON" onClose={() => setOpen(null)}><label class="field"><span>选中全部文字再复制</span><textarea rows={16} readOnly value={lifeJson(item)} onFocus={(event) => event.currentTarget.select()} /></label></Dialog>}
+    </div>
+  );
+}
+
+export function LifeEditor({ item, events, words, onChange }: { item: LifeDraft; events: readonly LifeDraft[]; words: Vocabulary; onChange: (item: LifeDraft) => void }): JSX.Element {
+  const edit = (patch: Partial<LifeDraft>): void => onChange(compact({ ...item, ...patch }));
+  const other = involving(events, item);
+  const orphan = item.kind === 'chain' && !events.some((entry) => entry.options.some((option) => option.echo?.next === item.id));
+  const least = item.kind === 'stage' ? STAGE_FROM : 0;
   const chains = events.filter((entry) => entry.kind === 'chain' && entry.id !== item.id);
-  const change = (index: number, patch: Partial<Option>): void => edit({ options: item.options.map((option, i) => (i === index ? (Object.fromEntries(Object.entries({ ...option, ...patch }).filter(([, value]) => value !== undefined)) as unknown as Option) : option)) });
+  const change = (index: number, patch: Partial<Option>): void => edit({ options: item.options.map((option, i) => (i === index ? compact({ ...option, ...patch }) : option)) });
   return (
     <div class="rule-editor">
-      <p class="banner">{fill(item.body, { me: '你', other: '某人' }).join('')}</p>
+      <p class="banner">{lifeText(item)}。</p>
       <TextField label="标题" value={item.title} max={40} onChange={(title) => edit({ title })} />
       <TextField label="正文" value={item.body} max={500} long hint={`对着玩家说话。${other ? '用 {other} 指牵涉的人。' : ''}`} onChange={(body) => edit({ body })} />
       <div class="row">
-        <Select label="怎样遇到" value={item.kind} options={[['stage', '到了年纪就可能遇到'], ['chain', '由另一件事的回响引出']]} onChange={(kind) => edit(kind === 'chain' ? { kind, cast: null } : { kind })} />
+        <Select label="怎样遇到" value={item.kind} options={[['stage', '到了年纪就可能遇到'], ['moment', '某件事发生的当月'], ['chain', '由另一件事的回响引出']]} onChange={(kind) => onChange(withKind(item, kind, events))} />
+        {item.kind === 'moment' && <Select label="时机" value={item.on ?? ''} options={OCCASION_OPTIONS} onChange={(on) => { if (on !== '') onChange(withOccasion(item, on)); }} />}
         {item.kind === 'stage' && <Select label="牵涉谁" value={item.cast ?? ''} options={[['', '只关自己'] as const, ...CASTS.map((id) => [id, CAST_NAMES[id]] as const)]} onChange={(cast) => edit({ cast: cast === '' ? null : cast })} />}
       </div>
+      {item.dead === true && <p class="muted">对方已经去世，写在对方身上的后果不会生效。</p>}
+      {orphan && <p class="muted">还没有回响引到这件事。在另一件事的选项里勾选「多年后有回响」，再把「怎样回响」选成引出它。</p>}
       <div class="row">
-        <NumberField label="最小年龄（月）" value={item.from} min={84} max={1200} hint={ageText(item.from)} onChange={(from) => edit({ from })} />
-        <NumberField label="最大年龄（月）" value={item.to} min={84} max={9999} hint={item.to >= 1200 ? '不限' : ageText(item.to)} onChange={(to) => edit({ to })} />
+        <NumberField label="最小年龄（月）" value={item.from} min={least} max={1200} hint={ageText(item.from)} onChange={(from) => edit({ from })} />
+        <NumberField label="最大年龄（月）" value={item.to} min={least} max={9999} hint={item.to >= 1200 ? '不限' : ageText(item.to)} onChange={(to) => edit({ to })} />
         <Check label="一生只有一次" value={item.every === null} onChange={(once) => edit({ every: once ? null : 120 })} />
         {item.every !== null && <NumberField label="至少相隔（月）" value={item.every} min={12} max={1200} onChange={(every) => edit({ every })} />}
       </div>
+      <div class="row">
+        <Check label="不一定会遇到" value={item.chance !== undefined} onChange={(on) => edit({ chance: on ? 5000 : undefined })} />
+        {item.chance !== undefined && <NumberField label="概率（%）" value={Math.max(1, Math.round(item.chance / 100))} min={1} max={100} hint={`其余都合适时，有 ${percent(item.chance)} 的可能`} onChange={(value) => edit({ chance: value * 100 })} />}
+      </div>
+      <h4>条件</h4>
+      <ConditionEditor value={item.when ?? null} onChange={(when) => edit({ when: when ?? undefined })} words={words} person />
       {item.options.map((option, index) => (
         <fieldset key={option.id}><legend>选项 {index + 1}</legend>
           <div class="row"><TextField label="选项文字" value={option.label} max={40} onChange={(label) => change(index, { label })} /><Button tone="plain" disabled={item.options.length <= 2} onClick={() => edit({ options: item.options.filter((_, i) => i !== index) })}>删除选项</Button></div>
@@ -123,7 +210,7 @@ export function LifeEditor({ item, events, onChange }: { item: LifeDraft; events
           <Outcomes value={option.effects} onChange={(effects) => change(index, { effects })} other={other} />
           <details><summary>旁人更可能在什么性情下选它</summary><div class="grid">{AXES.map((axis) => <NumberField key={axis} label={`${AXIS[axis][0]}到${AXIS[axis][1]}`} value={option.lean[axis] ?? 0} min={-1600} max={1600} step={100} onChange={(value) => change(index, { lean: Object.fromEntries(Object.entries({ ...option.lean, [axis]: value }).filter(([, entry]) => entry !== 0)) })} />)}</div></details>
           <Check label="多年后有回响" value={option.echo !== undefined} onChange={(on) => change(index, { echo: on ? { after: 60, spread: 60, text: '{me}又想起了那件事。', effects: { stress: -60 } } : undefined })} />
-          {option.echo !== undefined && <EchoEditor echo={option.echo} onChange={(echo) => change(index, { echo })} other={other} chains={chains} />}
+          {option.echo !== undefined && <EchoEditor echo={option.echo} onChange={(echo) => change(index, { echo })} other={other} dead={item.dead === true} chains={chains} />}
         </fieldset>
       ))}
       <Button disabled={item.options.length >= 4} onClick={() => { let n = 1; while (item.options.some((option) => option.id === `choice-${n}`)) n += 1; edit({ options: [...item.options, { id: `choice-${n}`, label: '新的选项', past: '{me}做了选择。', lean: {}, effects: {} }] }); }}>加一个选项</Button>

@@ -1,4 +1,5 @@
 // 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别]，或 -- phrases [用处开头]
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BASE } from '../src/engine/content';
@@ -37,12 +38,15 @@ ${STYLE}
 字段：
 - id：小写英文与连字符，全篇唯一，存盘后不能再改。选项的 id 在这件事里唯一。
 - title 不超过 8 个字；body 对着玩家说话，60 字以内；label 是按钮上的字，12 字以内，不以句号结尾。
+- body 里用「你」称呼玩家；past 和回响里用 {me}。有牵涉的人时，body、label、past、text 都可以用 {other}。
+- 选项与正文要合得上：正文说米缸见底，就不能有卖余粮的选项。选项写的事要能在当下做完，不要写「又过了两年」。
+- 不要写正文没有交代的身份和处境，例如官府、郡县、农田；这里的地方由各定居点的主事掌管。
 - past 用第三人称写进编年史，必须含 {me}，以句号结尾。
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
-- on（只用于 moment）：
+- on（只用于 moment，全都是事情已经发生之后）：
 ${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}`).join('\n')}
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。
-- every：至少相隔几个月可再遇到；null 是一生一次。
+- every：null 是一生一次，多数事件用它；否则是至少相隔几个月可再遇到，不要小于 120。kind 为 moment 的可以写小些。every 与 cast 两个字段必须写出，不能省略。
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
 ${CASTS.map((id) => `  - ${id}：${CAST_NAMES[id]}`).join('\n')}
 - when（可不写）：额外条件，例如 {"in_province":{"province":"p4"}}、{"season":{"from":12,"to":2}}、{"renown":{"op":"gte","value":200}}、{"coins":{"op":"gte","value":5}}、{"holds_office":{}}、{"has_partner":{}}、{"has_child":{}}、{"at_war":{}}、{"stress":{"op":"gte","value":600}}；用 all、any、not 组合，如 {"all":[…,…]}。
@@ -131,10 +135,60 @@ ${missing.join('\n')}
 ${JSON.stringify(examples)}`;
 }
 
-if (kind === 'life') console.log(life());
+/** 把检查出的错误和原稿一起交还给模型。 */
+function fix(): string {
+  const { stdout, stderr } = spawnSync(process.execPath, ['--import', 'tsx', 'tools/content.ts', '--check'], { encoding: 'utf8' });
+  const found = new Map<string, string[]>();
+  for (const line of `${stdout}\n${stderr}`.split('\n')) {
+    const match = /^(?:错误|提醒) (content\/\S+\.json)(?: 的 )?(.*)$/.exec(line);
+    if (match !== null) found.set(match[1], [...(found.get(match[1]) ?? []), match[2].replace(/^：/, '')]);
+  }
+  if (found.size === 0) return '';
+  return `下面的 JSON 文件没有通过检查。请逐条改正，其余内容保持不变，编号不要改。
+${found.size === 1 ? '只输出改好的 JSON' : '把改好的几份放进一个 JSON 数组输出'}，不要任何解释。
+
+${STYLE}
+
+${[...found].map(([file, lines]) => `文件 ${file}
+要改的地方：
+${lines.map((line) => `- ${line}`).join('\n')}
+原稿：
+${file.startsWith('content/phrases/') ? '只需输出有问题的几句，格式是 {"用处": ["改好的句子"]}。' : readFileSync(file, 'utf8').trim()}`).join('\n\n')}`;
+}
+
+/** 请另一个模型挑毛病：格式检查看不出的情理问题。 */
+function review(): string {
+  const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
+  const events = LIFE.filter((item) => (rest.length > 0 ? rest.includes(item.id) : !locked.has(item.id)));
+  if (events.length === 0) return '';
+  return `你是一位严格的编辑。下面是一个忍者人生模拟游戏里的「人生事件」：角色遇到一件事，选一个做法，多年后可能有回响。请逐件挑毛病，不要客气，也不要改写全文。
+
+逐件检查：
+1. 正文、选项、past 三处说的是不是同一件事？有没有自相矛盾，例如正文说没有粮，选项却卖粮？
+2. ${'{other}'} 的身份是否从头到尾说得通？
+3. 有没有哪个选项明显最好或明显没人会选？
+4. 数值与文字合不合？写了受伤却没有 hurt，写了花钱却没有 coins，都算不合。coins 的 pay 为正是付出，为负是得到。
+5. 回响是不是由那一次选择带来的？过了那么多年还说得通吗？对方可能已经离开此地。
+6. 有没有写出玩家没有做过的事，或游戏里没有的东西（官府、郡县、农田、现代物品）？
+7. 文字是否空泛、说教，或替读者感动？
+
+每条意见写一行：编号、位置、问题、怎样改。没有问题的事件写「编号：可以」。
+
+${JSON.stringify(events, null, 1)}`;
+}
+
+/** 没有要处理的内容时说明一声，不输出空的说明。 */
+function show(text: string, none: string): void {
+  if (text === '') console.error(none);
+  else console.log(text);
+}
+
+if (kind === 'fix') show(fix(), '没有要改的地方。');
+else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
+else if (kind === 'life') console.log(life());
 else if (kind === 'lore') console.log(lore());
 else if (kind === 'phrases') console.log(phrases());
 else {
-  console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别，如 地理]，或 -- phrases [用处开头，如 story]');
+  console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story]，或 fix（改稿），或 review [编号…]（审稿）');
   process.exitCode = 1;
 }

@@ -1,0 +1,10 @@
+{
+  "id": "echo",
+  "note": "往事重来：远处一声钟，慢慢散去",
+  "layers": [
+    { "wave": "sine", "at": 0, "length": 2600, "pitch": 392, "gain": 0.2, "attack": 30 },
+    { "wave": "sine", "at": 0, "length": 1500, "pitch": 1081, "gain": 0.06, "attack": 20 },
+    { "wave": "sine", "at": 60, "length": 2400, "pitch": 196, "gain": 0.14, "attack": 120 },
+    { "wave": "sine", "at": 700, "length": 1800, "pitch": 587.3, "gain": 0.06, "attack": 200 }
+  ]
+}

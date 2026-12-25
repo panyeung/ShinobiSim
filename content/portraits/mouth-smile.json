@@ -1,0 +1,8 @@
+{
+  "id": "mouth-smile",
+  "slot": "mouth",
+  "name": "浅笑",
+  "layers": [
+    { "d": "M54.5 64.5C57 68 63 68 65.5 64.5", "stroke": "accent", "width": 2.2 }
+  ]
+}

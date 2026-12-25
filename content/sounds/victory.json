@@ -1,0 +1,11 @@
+{
+  "id": "victory",
+  "note": "得胜：琴弦四声连上，末一声留长",
+  "layers": [
+    { "wave": "triangle", "at": 0, "length": 360, "pitch": 293.7, "gain": 0.2, "attack": 4, "filter": { "kind": "lowpass", "at": 2200 } },
+    { "wave": "triangle", "at": 120, "length": 420, "pitch": 392, "gain": 0.2, "attack": 4, "filter": { "kind": "lowpass", "at": 2200 } },
+    { "wave": "triangle", "at": 240, "length": 600, "pitch": 440, "gain": 0.2, "attack": 4, "filter": { "kind": "lowpass", "at": 2400 } },
+    { "wave": "triangle", "at": 380, "length": 1500, "pitch": 587.3, "gain": 0.26, "attack": 4, "filter": { "kind": "lowpass", "at": 2600 } },
+    { "wave": "sine", "at": 380, "length": 900, "pitch": 1174.7, "gain": 0.06, "attack": 4 }
+  ]
+}

@@ -27,7 +27,7 @@ export function mergePhrases(files: Record<string, Record<string, string[]>>, ad
   return { count, unknown };
 }
 
-function run(kind: string, file: string): void {
+function run(kind: string, file: string, replace: boolean): void {
   const data = extract(readFileSync(file, 'utf8'));
   if (kind === 'life' || kind === 'lore') {
     for (const item of (Array.isArray(data) ? data : [data]) as { id?: unknown }[]) {
@@ -37,8 +37,8 @@ function run(kind: string, file: string): void {
         continue;
       }
       const path = `content/${kind}/${item.id}.json`;
-      if (existsSync(path)) {
-        console.error(`略过 ${item.id}：${path} 已经存在`);
+      if (existsSync(path) && !replace) {
+        console.error(`略过 ${item.id}：${path} 已经存在。确定要换掉时，在命令末尾加 --replace`);
         process.exitCode = 1;
         continue;
       }
@@ -56,9 +56,9 @@ function run(kind: string, file: string): void {
 }
 
 if (process.argv[1]?.endsWith('content-add.ts')) {
-  const [kind, file] = process.argv.slice(2);
+  const [kind, file] = process.argv.slice(2).filter((item) => item !== '--replace');
   if ((kind !== 'life' && kind !== 'lore' && kind !== 'phrases') || file === undefined) {
     console.error('用法：npm run content:add -- life、lore 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
     process.exitCode = 1;
-  } else run(kind, file);
+  } else run(kind, file, process.argv.includes('--replace'));
 }
