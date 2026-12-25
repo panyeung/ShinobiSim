@@ -24,7 +24,12 @@
 | `src/engine/types.ts` | 世界状态的全部类型 |
 | `src/engine/content.ts` | 基础内容与数值 |
 | `src/engine/commands.ts` | 玩家命令的检查与执行 |
-| `src/engine/life.ts` | 内置的人生事件，规则在 `systems/life.ts`；模组添加的在 `content.life`，查找时两处都看 |
+| `content/` | 人生事件与句子等内容，都是 JSON，写法见 [写内容](docs/CONTENT.md) |
+| `src/content/` | 由 `npm run content` 从 `content/` 生成的模块，不要手改 |
+| `tools/content.ts` | 内容的检查与生成；同目录的 `content-prompt`、`content-add`、`content-try`、`content-view` 负责写作说明、收稿、试跑、审稿 |
+| `src/engine/life.ts` | 人生事件的类型与时机，规则在 `systems/life.ts`；模组添加的在 `content.life`，查找时两处都看 |
+| `src/mods/life.ts`、`src/mods/condition.ts` | 人生事件与条件的格式，内置内容、模组和编辑器共用 |
+| `src/ui/phrases.ts` | 句子的用处与槽位登记 |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |
 | `src/ui/biography.ts`、`src/ui/poster.ts` | 人物小传的文字与图片 |
 | `src/ui/guide.ts` | 头几步与各页初次来到时的说明；进度存在本机偏好里 |
