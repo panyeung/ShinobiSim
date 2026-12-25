@@ -1,0 +1,7 @@
+/** 模组的上限与权限。单独放着，界面用到时不必带上校验格式的库。 */
+export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32, stories: 8 } as const;
+export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
+export type ModPermission = (typeof PERMISSIONS)[number];
+export const PERMISSION_NAMES: Record<ModPermission, string> = {
+  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件与连环故事（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
+};

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ModInfo, TimelineInfo } from '../../store/service';
 import { BASE } from '../../engine/content';
 import { START_MONTHS } from '../../engine/worldgen';
-import { buildContent, modKey } from '../../mods/load';
+import { buildContent, modKey } from '../../mods/build';
 import { attempt, enter, errorText, openBranch, progress, say, service, set } from '../store';
 import { monthText, spanText, START_NAMES } from '../text';
 import { Button, Check, Field, Section, Select, TextField } from '../parts';

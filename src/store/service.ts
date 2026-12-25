@@ -12,9 +12,8 @@ import type { Database} from './db';
 import { CHUNK, chunkRange, type BranchRecord, type PointRecord, type SetRecord, type Summary, type Tx } from './db';
 import { upgrade } from './upgrade';
 import { decodeWorld, encodeWorld, StoreError, verify } from './portable';
+import { MAX_BRANCHES, MAX_SNAPSHOTS } from './limits';
 
-export const MAX_BRANCHES = 4;
-export const MAX_SNAPSHOTS = 4;
 export const MAX_RECOVERIES = 3;
 export const MAX_ADVANCE = 600;
 const SAVE_EVERY_MONTHS = 12;

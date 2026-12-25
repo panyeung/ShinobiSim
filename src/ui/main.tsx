@@ -22,7 +22,7 @@ import { SavesPage } from './pages/saves';
 import { SettingsPage } from './pages/settings';
 import { MenuPage, NewPage } from './pages/menu';
 import { ModsPage } from './pages/mods';
-import { EditorPage } from './pages/editor';
+import { EditorScreen } from './pages/editor-screen';
 
 const PAGE: Record<Page, () => JSX.Element | null> = {
   home: HomePage, map: MapPage, people: PeoplePage, skills: SkillsPage, contracts: ContractsPage, combat: CombatPage, family: FamilyPage, nations: NationsPage, mystery: MysteryPage, intel: IntelPage, chronicle: ChroniclePage, lore: LorePage, saves: SavesPage, settings: SettingsPage,
@@ -126,7 +126,7 @@ function App(): JSX.Element {
   return (
     <>
       <Guard key={screen}>
-        {screen === 'menu' && <MenuPage />}{screen === 'new' && <NewPage />}{screen === 'mods' && <ModsPage />}{screen === 'editor' && draft !== null && <EditorPage />}{screen === 'game' && game !== null && <GameShell />}
+        {screen === 'menu' && <MenuPage />}{screen === 'new' && <NewPage />}{screen === 'mods' && <ModsPage />}{screen === 'editor' && draft !== null && <EditorScreen />}{screen === 'game' && game !== null && <GameShell />}
       </Guard>
       <BusyBar />
       <div class="notices" aria-live="polite">{notice !== null && <div class={`notice ${notice.kind}`} role={notice.kind === 'bad' ? 'alert' : undefined}><span>{notice.text}</span><Button tone="plain" onClick={() => set({ notice: null })}>知道了</Button></div>}</div>

@@ -3,7 +3,7 @@ import { connect, RemoteError } from '../worker/protocol';
 import { check } from '../engine/commands';
 import { INTERRUPTS, type Interrupt } from '../engine/advance';
 import { reasonText } from '../engine/reasons';
-import { buildContent } from '../mods/load';
+import { buildContent } from '../mods/build';
 import type { AdvanceResult, BranchInfo, Opened } from '../store/service';
 import type { Mod, ModDraft } from '../mods/schema';
 import type { Command, Content, GameEvent, World } from './model';

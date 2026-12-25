@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { SKILLS } from '../engine/types';
 import { conditionSchema } from './condition';
+import { MOD_LIMITS, PERMISSIONS } from './limits';
 import { modLife } from './life';
 import { modStory } from './story';
 import { RULE_EVENTS, type Effect } from '../engine/systems/rules';
 
-export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32, stories: 8 } as const;
-export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
-export type ModPermission = (typeof PERMISSIONS)[number];
-export const PERMISSION_NAMES: Record<ModPermission, string> = {
-  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件与连环故事（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
-};
+export { MOD_LIMITS, PERMISSIONS, PERMISSION_NAMES, type ModPermission } from './limits';
 
 const text = (max: number) => z.string().min(1).max(max);
 const modId = z.string().regex(/^mod-[a-z0-9]+(-[a-z0-9]+)*$/).min(5).max(48);
