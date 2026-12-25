@@ -4,6 +4,7 @@ import { childrenOf, partnerOf } from '../engine/systems/family';
 import { LINE_WORDS, type LineEntry, type LineKind, type When } from '../mods/line-words';
 import { errandDef } from '../engine/errand';
 import type { Mod } from '../mods/schema';
+import { scopeOf } from '../mods/things';
 import { stageOf } from './image-spec';
 import type { Names } from './text';
 
@@ -23,7 +24,12 @@ export function withMods(kind: LineKind, entries: readonly LineEntry[], mods: re
   if (known === undefined) joined.set(mods, (known = new Map()));
   let all = known.get(kind);
   if (all === undefined) {
-    const added = mods.flatMap((mod) => mod.definitions.flatMap((item) => (item.type === 'lines' && item.for === kind ? item.entries as LineEntry[] : [])));
+    const added = mods.flatMap((mod) => {
+      const sets = mod.definitions.flatMap((item) => (item.type === 'lines' && item.for === kind ? item.entries as LineEntry[] : []));
+      if (kind !== 'scenes' || sets.length === 0) return sets;
+      const scope = scopeOf(mod);
+      return sets.map(({ when, lines }) => ({ lines, when: { ...when, ...(when.creature === undefined ? {} : { creature: scope('creatures', String(when.creature)) }), ...(when.ruin === undefined ? {} : { ruin: scope('ruins', String(when.ruin)) }) } }));
+    });
     known.set(kind, (all = added.length === 0 ? entries : [...entries, ...added]));
   }
   return all;

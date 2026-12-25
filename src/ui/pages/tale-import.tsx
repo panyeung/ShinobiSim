@@ -37,9 +37,9 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
   },
 };
 
-function TaleDialog({ kind, start, onAdd, onClose }: { kind: TaleKind; start: string; onAdd: (items: readonly Tale[]) => void; onClose: () => void }): JSX.Element {
+function TaleDialog({ kind, definitions, start, onAdd, onClose }: { kind: TaleKind; definitions: readonly Definition[]; start: string; onAdd: (items: readonly Tale[]) => void; onClose: () => void }): JSX.Element {
   const [text, setText] = useState(start);
-  const { items, issues } = useMemo(() => (text.trim() === '' ? { items: [], issues: [] } : readTales(kind, text)), [text]);
+  const { items, issues } = useMemo(() => (text.trim() === '' ? { items: [], issues: [] } : readTales(kind, text, definitions)), [text]);
   const { name } = KIND[kind];
   return (
     <Dialog title={`${start === '' ? '粘贴' : '修改'}${name}`} onClose={onClose}>
@@ -74,7 +74,7 @@ export function TaleList({ kind, definitions, broken, onChange }: { kind: TaleKi
         </div>
       ))}
       <Button disabled={mine.length >= max} onClick={() => setOpen('new')}>粘贴{name}</Button>
-      {open !== null && <TaleDialog kind={kind} start={open === 'new' ? '' : JSON.stringify(open, null, 2)} onAdd={add} onClose={() => setOpen(null)} />}
+      {open !== null && <TaleDialog kind={kind} definitions={definitions} start={open === 'new' ? '' : JSON.stringify(open, null, 2)} onAdd={add} onClose={() => setOpen(null)} />}
     </>
   );
 }

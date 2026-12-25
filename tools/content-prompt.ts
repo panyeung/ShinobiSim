@@ -395,7 +395,7 @@ function reviewLore(ids: readonly string[]): string {
 每条意见写一行：编号、第几段、问题、怎样改。没有问题的写「编号：可以」。
 
 基础资料：
-${[...BASE.provinces, ...BASE.clans, ...BASE.ruins, ...BASE.creatures, ...BASE.realms, ...BASE.artifacts].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
+${[...BASE.provinces, ...BASE.clans, ...itemsOf('ruins'), ...itemsOf('creatures'), ...itemsOf('realms'), ...itemsOf('artifacts')].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
 
 ${JSON.stringify(entries, null, 1)}`;
 }

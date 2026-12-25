@@ -40,7 +40,8 @@ function suits(sim: Sim, settlement: Settlement, { when }: ErrandDef): boolean {
   return when.at_war === undefined || (nation !== undefined && warOf(sim, nation.id) !== undefined);
 }
 
-export interface ErrandOffer { goal: ErrandGoal; reward: number; months: number }
+/** reward 是市价；months 是平常给的期限，least 是一去一回加上办事最少要的月数。 */
+export interface ErrandOffer { goal: ErrandGoal; reward: number; months: number; least: number }
 
 /** 这个月此地可以发布的差事。同一件事同时只有一份，免得各地说一样的话。 */
 export function errandOffers(sim: Sim, settlement: Settlement): ErrandOffer[] {
@@ -50,7 +51,7 @@ export function errandOffers(sim: Sim, settlement: Settlement): ErrandOffer[] {
   return allErrands(c).flatMap((def) => {
     if (open.has(def.id) || !suits(sim, settlement, def)) return [];
     const places = def.where === 'home' ? [settlement.province] : def.where === 'near' ? c.provinces.map((item) => item.id).filter((id) => far(id) >= 1 && far(id) <= 3) : far(def.where) <= FAR ? [def.where] : [];
-    return places.map((province) => ({ goal: { kind: 'errand' as const, errand: def.id, province }, reward: def.reward + Math.floor(far(province) / 2), months: 2 * far(province) + def.months + 6 }));
+    return places.map((province) => ({ goal: { kind: 'errand' as const, errand: def.id, province }, reward: def.reward + Math.floor(far(province) / 2), months: 2 * far(province) + def.months + 6, least: 2 * far(province) + def.months }));
   });
 }
 

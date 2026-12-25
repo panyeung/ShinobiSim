@@ -6,7 +6,6 @@ import { SCENE_DATA } from '../src/content/scenes';
 import { TALK_DATA } from '../src/content/talk';
 import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
-import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { ADDITIONS } from '../src/engine/additions';
 import { ERRANDS } from '../src/engine/errand';
@@ -15,6 +14,7 @@ import { CAST_NAMES } from '../src/ui/life-names';
 import { CUE_IDS } from '../src/ui/cues';
 import { MOOD_IDS } from '../src/ui/audio-spec';
 import { haveAudio } from './audio-prompt';
+import { itemsOf } from './lore';
 import { imageIds } from './image-ids';
 
 const line = (label: string, text: string, next?: string): void => console.log(`${label}：${text}${next === undefined ? '' : `\n  接着写：npm run -s content:prompt -- ${next}`}`);
@@ -31,7 +31,7 @@ line('句子', `${Object.keys(PHRASE_DATA).length} 个用处，${thin} 个不足
 
 const written = new Set(LORE_DATA.map((item) => item.about));
 const topics = [['provinces', '省份'], ['clans', '家族'], ['careers', '行当'], ['techniques', '招式'], ['knowledge', '学问'], ['ruins', '遗迹'], ['realms', '灵界'], ['creatures', '生物'], ['artifacts', '文物']] as const;
-line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${label} ${BASE[kind].filter((item) => written.has(`${kind}:${item.id}`)).length}/${BASE[kind].length}`).join('，')}`, 'lore 5');
+line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${label} ${itemsOf(kind).filter((item) => written.has(`${kind}:${item.id}`)).length}/${itemsOf(kind).length}`).join('，')}`, 'lore 5');
 line('连环故事', `${STORIES.length} 个，${STORIES.map((item) => `《${item.title}》`).join('、')}`, 'stories 1 主题');
 line('差事', `${ERRANDS.length} 件，${ERRANDS.map((item) => item.title).join('、')}`, 'errands 5 主题');
 for (const [kind, label, count] of [['techniques', '招式', 6], ['creatures', '异兽', 4], ['sites', '秘境', 2]] as const) line(label, `新写 ${ADDITIONS[kind].length} 个${ADDITIONS[kind].length === 0 ? '' : `，${ADDITIONS[kind].map((item) => item.name).join('、')}`}`, `${kind} ${count} 主题`);

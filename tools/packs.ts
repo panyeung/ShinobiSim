@@ -10,6 +10,7 @@ import { closeKin, partnerOf } from '../src/engine/systems/family';
 import { createWorld } from '../src/engine/worldgen';
 import { lifeIssues } from '../src/mods/life';
 import { loreIssues } from '../src/mods/lore';
+import { ownThings } from '../src/mods/things';
 import { addIssues, addTexts, isAddition } from '../src/mods/additions';
 import { errandIssues, errandTexts } from '../src/mods/errand';
 import { storyIssues, storyTexts } from '../src/mods/story';
@@ -128,6 +129,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
     if (ending && !/[。？！」…]$/u.test(text)) bad(at, '要以句末标点结尾');
     if (!ending && /[。！]$/u.test(text)) bad(at, '标题、名称和按钮不要以句号结尾');
   }
+  const own = ownThings(draft.definitions);
   const events = draft.definitions.filter((item) => item.type === 'life') as unknown as LifeDef[];
   const attempt = (work: () => void, where: (at: string) => string): void => {
     try {
@@ -144,7 +146,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       return;
     }
     if (item.type === 'lines') {
-      const { issues } = checkLines(item.for, [{ file: '这一组', raw: item.entries }], false);
+      const { issues } = checkLines(item.for, [{ file: '这一组', raw: item.entries }], false, own);
       for (const issue of issues) {
         const at = place(definitions, index, `entries.${issue.at}`);
         if (issue.level === 'error') bad(at, issue.message);
@@ -153,12 +155,12 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       if (issues.some((issue) => issue.level === 'error')) return;
     }
     if (item.type === 'story' || item.type === 'lore' || item.type === 'errand' || isAddition(item)) {
-      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
+      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }
     // 逐条单独检查，一次报出所有定义的问题，而不是停在第一处。
-    attempt(() => checkMod({ ...draft, definitions: [item] }), (at) => (at.startsWith('definitions') ? place(definitions, index) : at));
+    attempt(() => checkMod({ ...draft, definitions: [item] }, own), (at) => (at.startsWith('definitions') ? place(definitions, index) : at));
   });
   if (failed) return null;
   let mod: Mod | null = null;

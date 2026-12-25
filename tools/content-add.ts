@@ -1,6 +1,7 @@
 // 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、errands、techniques、creatures、sites、packs、talk、scenes、jobs、phrases。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { LINE_IDS, type LineEntry, type LineKind } from '../src/mods/line-words';
+import { ownThings } from '../src/mods/things';
 import { SET_SIZE } from '../src/mods/lines';
 import { phraseIssues } from '../src/ui/phrases';
 import { formatLines, mergeLines, readLines, sameWhen } from './lines';
@@ -104,7 +105,7 @@ export function mergeLinesIntoPack(pack: { definitions?: unknown }, kind: LineKi
   const existing = new Set(readLines(kind).flatMap((item) => (Array.isArray(item.raw) ? (item.raw as LineEntry[]).flatMap((entry) => entry.lines) : [])));
   for (const set of sets) for (const entry of set.entries) for (const line of entry.lines) existing.add(line);
   const fresh: LineEntry[] = [];
-  const { count, bad } = mergeLines(kind, fresh, existing, data);
+  const { count, bad } = mergeLines(kind, fresh, existing, data, ownThings(list as { type: string }[]));
   for (const { when, lines } of fresh) for (const line of lines) {
     const same = sets.map((set) => set.entries.find((entry) => sameWhen(entry.when) === sameWhen(when)));
     const home = same.find((entry) => entry !== undefined && entry.lines.length < SET_SIZE.lines);

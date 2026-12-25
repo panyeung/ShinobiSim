@@ -1,11 +1,12 @@
 // 风物志的检查与写作资料，供 content.ts 与 content-prompt.ts 使用。
 import { BASE, type Collection } from '../src/engine/content';
 import { GROUPS, KINDS, WORDS, type Group, type Kind, type LoreDef, type Shape, type Word } from '../src/ui/lore';
+import { isThingKind, NATIVE } from '../src/mods/things';
 import { SKILL } from '../src/ui/text';
 
 export interface LoreIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
 interface Item { id: string; name: string; desc?: string }
-export const itemsOf = (kind: Collection): readonly Item[] => BASE[kind] as unknown as readonly Item[];
+export const itemsOf = (kind: Collection): readonly Item[] => (isThingKind(kind) ? NATIVE[kind] : BASE[kind]) as unknown as readonly Item[];
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const show = (value: unknown): string => (value === undefined ? '空' : JSON.stringify(value));
 const choices = (kind: Collection): string => itemsOf(kind).map((item) => `${item.id}（${item.name}）`).join('、');
@@ -119,12 +120,12 @@ export function facts(kind: Kind, id: string): string {
   const names = (of: Collection, keys: readonly string[]): string => keys.map((key) => name(of, key)).join('、');
   const item = itemsOf(kind).find((entry) => entry.id === id)!;
   const out: string[] = [];
-  const pick = <K extends Kind>(of: K): (typeof BASE)[K][number] => (BASE[of] as readonly Item[]).find((entry) => entry.id === id) as unknown as (typeof BASE)[K][number];
+  const pick = <K extends Kind>(of: K): (typeof BASE)[K][number] => itemsOf(of).find((entry) => entry.id === id) as unknown as (typeof BASE)[K][number];
   switch (kind) {
     case 'provinces': {
       out.push(`地形${pick('provinces').terrain}`, `定居点：${BASE.settlements.filter((entry) => entry.province === id).map((entry) => entry.name).join('、') || '没有'}`);
       out.push(`道路：${BASE.routes.filter((route) => route.a === id || route.b === id).map((route) => `到${name('provinces', route.a === id ? route.b : route.a)}${route.months}个月`).join('、')}`);
-      out.push(`可能有的遗迹：${BASE.ruins.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`, `可能出没的异兽：${BASE.creatures.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`);
+      out.push(`可能有的遗迹：${NATIVE.ruins.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`, `可能出没的异兽：${NATIVE.creatures.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`);
       break;
     }
     case 'settlements': {
@@ -150,7 +151,7 @@ export function facts(kind: Kind, id: string): string {
     case 'realms': out.push(`入口在${name('ruins', pick('realms').ruin)}，封印打开后才能进`, '一次只容一人，最久十二个月；可能被困，可能伤到经络；三次试炼不过会被驱逐'); break;
     case 'creatures': out.push(`出没于${names('provinces', pick('creatures').provinces)}`, '世上只有一只，死了就不会再有'); break;
     case 'artifacts': {
-      const [ruin, realm] = [BASE.ruins.find((entry) => entry.held === id || entry.relic === id), BASE.realms.find((entry) => entry.relic === id)];
+      const [ruin, realm] = [NATIVE.ruins.find((entry) => entry.held === id || entry.relic === id), NATIVE.realms.find((entry) => entry.relic === id)];
       out.push(`世上只有一件，出自${ruin?.name ?? realm?.name ?? '未知之处'}`);
       break;
     }

@@ -1,6 +1,7 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddDef, AddKind } from '../src/mods/additions';
+import type * as adds from '../src/mods/additions';
 import type { ErrandDef } from '../src/engine/errand';
 import type { LifeDef } from '../src/engine/life';
 import type { StoryDef } from '../src/engine/story';
@@ -37,8 +38,8 @@ function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines, errands, adds, additions] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines'), import('../src/mods/errand'), import('../src/mods/additions'), import('./additions')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, ...errands, ...adds, nameClashes: additions.nameClashes, checkLore: lore.checkLore, checkLines: lines.checkLines };
+  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines, errands, adds] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines'), import('../src/mods/errand'), import('../src/mods/additions')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, ...errands, ...adds, checkLore: lore.checkLore, checkLines: lines.checkLines };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -193,7 +194,7 @@ function errandContent(tools: Tools): string {
 }
 
 /** 招式、异兽与秘境写进同一个生成文件。 */
-function additionContent(tools: Tools): string {
+function additionContent(tools: AddTools): string {
   const lock = readJson('content/additions.lock.json') as { kind: AddKind; id: string }[];
   const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [] };
   for (const kind of tools.ADD_IDS) {
@@ -328,7 +329,6 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
   'src/content/stories.ts': { seed: 'export const STORY_DATA = [];\n', make: storyContent },
   'src/content/errands.ts': { seed: 'export const ERRAND_DATA = [];\n', make: errandContent },
-  'src/content/additions.ts': { seed: 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [] };\n', make: additionContent },
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/talk.ts': { seed: 'export const TALK_DATA = [];\n', make: lineContent('talk', 'TALK_DATA') },
   'src/content/scenes.ts': { seed: 'export const SCENE_DATA = [];\n', make: lineContent('scenes', 'SCENE_DATA') },
@@ -336,26 +336,47 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 
+const ADDED = 'src/content/additions.ts';
+type AddTools = typeof adds;
+
 async function main(): Promise<void> {
   for (const [file, { seed }] of Object.entries(SOURCES)) if (!existsSync(file)) writeFileSync(file, seed);
+  // 风物志、短句与剧本包可以指名新添的招式、异兽与秘境，所以这一份先写好，别的代码再载入。
+  if (!existsSync(ADDED)) writeFileSync(ADDED, 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [] };\n');
+  const before = readFileSync(ADDED, 'utf8');
+  const added = additionContent(await import('../src/mods/additions'));
+  const show = (): void => { for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`); };
+  const broken = findings.filter((item) => item.level === 'error').length;
+  if (broken > 0) {
+    // 别的内容会指名它们，接着查只会连带报出一串「没有这样东西」。
+    show();
+    console.error(`共 ${broken} 处错误，没有生成。先改好招式、异兽与秘境，再查其余的内容。`);
+    process.exitCode = 1;
+    return;
+  }
+  const checking = process.argv.includes('--check');
+  if (added !== before) writeFileSync(ADDED, added);
   const tools = await modules();
   const made: Record<string, string> = Object.fromEntries(Object.entries(SOURCES).map(([file, { make }]) => [file, make(tools)]));
   const errors = findings.filter((item) => item.level === 'error');
-  for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
+  show();
+  // 只检查时不留下改动；有错时也退回原样。
+  if (added !== before && (checking || errors.length > 0)) writeFileSync(ADDED, before);
   if (errors.length > 0) {
     console.error(`共 ${errors.length} 处错误，没有生成。`);
     process.exitCode = 1;
     return;
   }
   const stale = Object.entries(made).filter(([file, text]) => readFileSync(file, 'utf8') !== text).map(([file]) => file);
-  if (process.argv.includes('--check')) {
+  if (added !== before) stale.unshift(ADDED);
+  if (checking) {
     if (stale.length > 0) {
       console.error(`${stale.join('、')} 与 content/ 不一致，请运行 npm run content。`);
       process.exitCode = 1;
     } else console.log('内容检查通过。');
     return;
   }
-  for (const file of stale) writeFileSync(file, made[file]);
+  for (const file of stale) if (file !== ADDED) writeFileSync(file, made[file]);
   console.log(`内容检查通过，${stale.length === 0 ? '没有变化' : `更新了 ${stale.join('、')}`}。`);
 }
 await main();

@@ -1,4 +1,5 @@
 import { BASE } from '../engine/content';
+import { NATIVE, NO_THINGS, type Things } from './things';
 
 /** 短句的条件与槽位。界面、模组与工具共用，不带校验格式的库。 */
 
@@ -78,8 +79,8 @@ export const LINE_WORDS: Readonly<Record<LineKind, Readonly<Record<string, WordS
     mourning: { note: '玩家一年内死了父母、伴侣或子女', values: yes('还在难过'), event: true },
     post: { note: '玩家的地位', values: { chief: '某个定居点的主事', clan_head: '一族之长' } },
     age: { note: '玩家的年纪', values: AGES },
-    creature: { note: '同一省里有传说生物', values: { any: '任何一只', ...named(BASE.creatures) }, event: true },
-    ruin: { note: '同一省里有没坍塌的遗迹', values: { any: '任何一处', ...named(BASE.ruins) } },
+    creature: { note: '同一省里有传说生物', values: { any: '任何一只', ...named(NATIVE.creatures) }, event: true },
+    ruin: { note: '同一省里有没坍塌的遗迹', values: { any: '任何一处', ...named(NATIVE.ruins) } },
   },
   // 一份合约从发布到结束，缘由不能变，所以这里只有发布时就定下的事。
   jobs: {
@@ -141,7 +142,8 @@ const CLASHES: Readonly<Record<LineKind, readonly (readonly [Side, Side, string]
 };
 const touches = (when: When, side: Side): string | undefined => Object.keys(side).find((word) => word in when && (side[word] === ANY || side[word]!.includes(String(when[word]))));
 
-export function whenIssues(kind: LineKind, when: unknown): { at: string; message: string }[] {
+/** own 是模组自己添加的异兽与遗迹，也可以指名。 */
+export function whenIssues(kind: LineKind, when: unknown, own: Things = NO_THINGS): { at: string; message: string }[] {
   const words = LINE_WORDS[kind];
   if (!isObject(when)) return [{ at: 'when', message: '要写成对象，例如 {"season":"winter"}；没有条件就写 {}' }];
   const out: { at: string; message: string }[] = [];
@@ -150,7 +152,8 @@ export function whenIssues(kind: LineKind, when: unknown): { at: string; message
       out.push({ at: `when.${word}`, message: `没有「${word}」这种条件，可用的是 ${Object.keys(words).join('、')}` });
       continue;
     }
-    const { values } = words[word];
+    const more = kind === 'scenes' && word === 'creature' ? own.creatures : kind === 'scenes' && word === 'ruin' ? own.ruins : [];
+    const values = { ...words[word].values, ...named(more) };
     const right = !Array.isArray(value) && Object.hasOwn(values, String(value)) && (value === valueOf(word, String(value)));
     if (!right) out.push({ at: `when.${word}`, message: `不能是 ${show(value)}，只能写 ${Object.entries(values).map(([id, label]) => `${show(valueOf(word, id))}（${label}）`).join('、')} 之一${Array.isArray(value) ? '；几种情形都合适就分成几条写，或不写这个条件' : ''}` });
   }
@@ -166,8 +169,8 @@ export function whenIssues(kind: LineKind, when: unknown): { at: string; message
     if (item !== undefined && clean.province !== undefined && !item.provinces.includes(String(clean.province))) out.push({ at: 'when', message: `${item.name}不会在 ${String(clean.province)}，只会在 ${item.provinces.join('、')}` });
   };
   if (kind === 'scenes') {
-    far('creature', BASE.creatures);
-    far('ruin', BASE.ruins);
+    far('creature', [...NATIVE.creatures, ...own.creatures]);
+    far('ruin', [...NATIVE.ruins, ...own.ruins]);
   }
   return out;
 }

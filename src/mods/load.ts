@@ -8,6 +8,7 @@ import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
+import { ownThings, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -133,8 +134,8 @@ function checkOverride(item: OverrideDef, at: string): void {
   if (target[0] === 'knowledge' && item.path !== 'name' && item.path !== 'desc' && item.path !== 'amount' && BASE.knowledge.find((entry) => entry.id === target[1])!.initial) fail('MOD_OVERRIDE_FORBIDDEN', at, '初始已知的知识没有研究成本');
 }
 
-/** 校验单个包内部是否自洽。草稿编辑时也用它。 */
-export function checkMod(mod: ModDraft): void {
+/** 校验单个包内部是否自洽。草稿编辑时也用它。逐条检查时要另给 things，否则认不出同一个包里别的东西。 */
+export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitions)): void {
   const { manifest, definitions } = mod;
   if (!within(ENGINE_VERSION, manifest.engine)) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine', `需要引擎 ${manifest.engine.min} 至 ${manifest.engine.below}，当前为 ${ENGINE_VERSION}`);
   for (const dependency of manifest.dependencies) if (compareVersions(dependency.min, dependency.below) >= 0) fail('MOD_INVALID_REFERENCE', 'manifest.dependencies', '依赖版本范围为空');
@@ -177,12 +178,12 @@ export function checkMod(mod: ModDraft): void {
       return;
     }
     if (item.type === 'lore') {
-      const [issue] = loreIssues(item);
+      const [issue] = loreIssues(item, things);
       if (issue !== undefined) fail('MOD_LORE_INVALID', at, `「${item.title}」的 ${issue.at}：${issue.message}`);
       return;
     }
     if (item.type === 'lines') {
-      const [issue] = linesIssues(item);
+      const [issue] = linesIssues(item, things);
       if (issue !== undefined) fail('MOD_LINES_INVALID', at, `短句 ${item.id} 的 ${issue.at}：${issue.message}`);
       return;
     }

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ADDITIONS } from '../../src/engine/additions';
-import { addIssues, energyFloor, strength, strengthCap } from '../../src/mods/additions';
+import { addIssues, energyFloor, nameClashes, strength, strengthCap } from '../../src/mods/additions';
 import { BASE } from '../../src/engine/content';
 import { buildContent } from '../../src/mods/build';
 import { finishMod, parseMod } from '../../src/mods/load';
 import type { Definition, ModDraft } from '../../src/mods/schema';
-import { nameClashes } from '../../tools/additions';
 import { placeTales, readTales } from '../../src/ui/pages/tale-draft';
 
 const technique = { type: 'technique', id: 'sweep', name: '试招', desc: '先退一步再上前。', skill: 'taijutsu', minXp: 100, energy: 40, hit: 0, power: 30, distances: [0], area: 'arm', clan: null } as const;

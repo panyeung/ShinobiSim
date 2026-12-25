@@ -1,3 +1,4 @@
+import { check, execute, type Command } from '../../src/engine/commands';
 import { describe, expect, it } from 'vitest';
 import { errandOffers, errandOdds, pickErrand } from '../../src/engine/systems/errands';
 import { acceptProblem, cancelContract, contractOf, createContract } from '../../src/engine/systems/contracts';
@@ -186,5 +187,25 @@ describe('差事', () => {
       expect(demandText(names, goal) === '').toBe(skill === null && renown === undefined);
       expect(months).toBeGreaterThan(0);
     }
+  });
+
+  it('主事可以发布此刻合适的差事，酬金不低于市价，期限够来回', () => {
+    const at = scene();
+    cancelContract(at.sim, at.contract, 'expired');
+    const offer = errandOffers(at.sim, at.sim.settlement(at.issuer)).find((item) => item.least > 1)!;
+    const order = (extra: object = {}): Command => ({ type: 'createContract', settlement: at.issuer, goal: offer.goal, reward: offer.reward, months: offer.least, ...extra }) as Command;
+    expect(check(at.world, at.content, order())).toBe('NO_AUTHORITY');
+    at.world.offices.find((item) => item.settlement === at.issuer)!.holder = at.me.id;
+    expect(check(at.world, at.content, order({ reward: offer.reward - 1 }))).toBe('REWARD_TOO_LOW');
+    expect(check(at.world, at.content, order({ months: offer.least - 1 }))).toBe('DEADLINE_TOO_SHORT');
+    expect(check(at.world, at.content, order({ goal: { ...offer.goal, errand: 'none' } }))).toBe('ERRAND_UNAVAILABLE');
+    const coins = totalCoins(at.world);
+    const result = execute(at.world, at.content, order());
+    if (!result.ok) throw new Error(result.code);
+    expect(result.world.contracts).toHaveLength(1);
+    expect(totalCoins(result.world)).toBe(coins);
+    expect(problems(result.world, at.content)).toEqual([]);
+    // 同一件事同时只有一份。
+    expect(check(result.world, at.content, order())).toBe('ERRAND_UNAVAILABLE');
   });
 });

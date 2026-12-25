@@ -1,32 +1,19 @@
 // 招式、异兽与秘境共用的一套：检查、写作说明、审稿、试跑、验收页。
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { ADDITIONS, creatureId, expand, NO_ADDITIONS, siteIds, techniqueId, type Additions, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../src/engine/additions';
+import { ADDITIONS, creatureId, expand, NO_ADDITIONS, siteIds, techniqueId, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../src/engine/additions';
 import { BASE, type TechniqueDef } from '../src/engine/content';
 import { problems } from '../src/engine/invariants';
 import { runMonth } from '../src/engine/month';
 import { createContent, NO_MODS, type Content } from '../src/engine/registry';
 import { masteryBP, Sim } from '../src/engine/sim';
 import { createWorld } from '../src/engine/worldgen';
-import { ADD_KINDS, addNames, addSchema, energyFloor, strength, strengthCap, type AddDef, type AddKind } from '../src/mods/additions';
+import { ADD_KINDS, addSchema, energyFloor, strength, strengthCap, type AddDef, type AddKind } from '../src/mods/additions';
 import { AREA, CAPABILITY, SKILL } from '../src/ui/text';
 
 export const isAddKind = (kind: string | undefined): kind is AddKind => kind !== undefined && Object.hasOwn(ADD_KINDS, kind);
 const DISTANCE = ['贴身', '中距离', '远处'];
 const places = (ids: readonly string[]): string => ids.map((id) => BASE.provinces.find((item) => item.id === id)?.name ?? id).join('、');
-
-/** 与引擎自带的或彼此重名。 */
-export function nameClashes(all: Additions): { kind: AddKind; id: string; at: string; message: string }[] {
-  const out: { kind: AddKind; id: string; at: string; message: string }[] = [];
-  const taken = new Map<string, string>();
-  for (const of of ['techniques', 'creatures', 'ruins', 'realms', 'artifacts'] as const) for (const item of BASE[of]) taken.set(`${of}:${item.name}`, '自带的');
-  for (const kind of Object.keys(ADD_KINDS) as AddKind[]) for (const item of all[kind]) for (const { of, at, name } of addNames(kind, item)) {
-    const other = taken.get(`${of}:${name}`);
-    if (other !== undefined) out.push({ kind, id: item.id, at, message: `「${name}」与${other}重名` });
-    taken.set(`${of}:${name}`, ` ${item.id} `);
-  }
-  return out;
-}
 
 /** 一句话说清数值，给审稿的人看。 */
 export function facts(kind: AddKind, item: AddDef): string {

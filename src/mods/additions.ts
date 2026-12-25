@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BASE } from '../engine/content';
 import { AREAS, CAPABILITIES, SKILLS } from '../engine/types';
-import type { CreatureAdd, SiteAdd, TechniqueAdd, Thing } from '../engine/additions';
+import type { Additions, CreatureAdd, SiteAdd, TechniqueAdd, Thing } from '../engine/additions';
 
 /** 招式、异兽与秘境的格式。内置的（content/techniques/、creatures/、sites/）与模组用同一套。 */
 const id = z.string().regex(/^[a-z0-9-]{1,40}$/);
@@ -49,6 +49,19 @@ export function addNames(kind: AddKind, item: AddDef): { of: 'techniques' | 'cre
   if (kind !== 'sites') return [{ of: kind, at: 'name', name: item.name }];
   const site = item as SiteAdd;
   return [{ of: 'ruins', at: 'name', name: site.name }, { of: 'realms', at: 'realm.name', name: site.realm.name }, ...things(site).map(([at, entry]) => ({ of: 'artifacts' as const, at: `${at}.name`, name: entry.name }))];
+}
+
+/** 与引擎自带的或彼此重名。 */
+export function nameClashes(all: Additions): { kind: AddKind; id: string; at: string; message: string }[] {
+  const out: { kind: AddKind; id: string; at: string; message: string }[] = [];
+  const taken = new Map<string, string>();
+  for (const of of ['techniques', 'creatures', 'ruins', 'realms', 'artifacts'] as const) for (const item of BASE[of]) taken.set(`${of}:${item.name}`, '自带的');
+  for (const kind of Object.keys(ADD_KINDS) as AddKind[]) for (const item of all[kind]) for (const { of, at, name } of addNames(kind, item)) {
+    const other = taken.get(`${of}:${name}`);
+    if (other !== undefined) out.push({ kind, id: item.id, at, message: `「${name}」与${other}重名` });
+    taken.set(`${of}:${name}`, ` ${item.id} `);
+  }
+  return out;
 }
 
 /** 格式之外的问题；没有问题时为空。 */
