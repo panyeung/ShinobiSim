@@ -1,0 +1,404 @@
+{
+  "id": "borrowed-blade",
+  "title": "借出去的刀",
+  "opening": {
+    "from": 216,
+    "to": 660,
+    "chance": 300
+  },
+  "roles": {
+    "friend": {
+      "cast": "friend",
+      "gone": "relic"
+    }
+  },
+  "first": "knock",
+  "steps": {
+    "knock": {
+      "kind": "choice",
+      "months": 2,
+      "text": "{friend}深夜来敲门，想借你的刀，天亮以前就要。问起用处，只说不方便讲。",
+      "options": [
+        {
+          "id": "lend",
+          "label": "把刀递过去",
+          "past": "{friend}深夜来借刀，{me}什么也没有问，把刀递了过去。",
+          "effects": {
+            "theirs": {
+              "trust": 800,
+              "obligation": 1000
+            },
+            "temper": {
+              "loyalty": 150
+            }
+          },
+          "next": "away"
+        },
+        {
+          "id": "ask",
+          "label": "不说清楚就不借",
+          "past": "{friend}深夜来借刀，{me}要对方先把话说清楚。",
+          "effects": {
+            "theirs": {
+              "trust": -200
+            }
+          },
+          "next": "reason"
+        },
+        {
+          "id": "refuse",
+          "label": "说刀不在手边",
+          "past": "{friend}深夜来借刀，{me}说刀不在手边。",
+          "effects": {
+            "theirs": {
+              "trust": -600,
+              "affection": -300
+            },
+            "stress": 60
+          },
+          "next": "cold"
+        }
+      ],
+      "late": {
+        "past": "{friend}在门外站了很久，{me}没有应声。",
+        "effects": {
+          "theirs": {
+            "trust": -400
+          }
+        },
+        "next": "cold"
+      }
+    },
+    "reason": {
+      "kind": "choice",
+      "months": 2,
+      "text": "{friend}低着头说，旧日的债主扣下了自己的徒弟，天一亮就要带走。去要人的话，多半说不通道理。",
+      "options": [
+        {
+          "id": "together",
+          "label": "提上刀，一起去",
+          "past": "{me}提上刀，和{friend}一起出了门。",
+          "effects": {
+            "theirs": {
+              "trust": 1000,
+              "affection": 600
+            }
+          },
+          "next": "bridge"
+        },
+        {
+          "id": "lend",
+          "label": "把刀借出去，自己留下",
+          "past": "{me}听完缘由，把刀借给了{friend}，自己留在屋里。",
+          "effects": {
+            "theirs": {
+              "obligation": 600
+            },
+            "stress": 60
+          },
+          "next": "away"
+        },
+        {
+          "id": "coins",
+          "label": "拿出两枚钱，劝对方去赎人",
+          "past": "{me}拿出两枚钱，劝{friend}先去把人赎回来。",
+          "effects": {
+            "coins": {
+              "with": "other",
+              "pay": 2
+            },
+            "theirs": {
+              "trust": 600,
+              "obligation": 800
+            },
+            "temper": {
+              "caution": 150
+            }
+          },
+          "next": "ransom"
+        }
+      ]
+    },
+    "bridge": {
+      "kind": "test",
+      "months": 2,
+      "text": "三个人守在桥头，徒弟被绑在桥栏上。河水很响，天快亮了。",
+      "label": "从桥下摸过去",
+      "use": "agi",
+      "hard": "fair",
+      "pass": {
+        "past": "{me}和{friend}从桥下摸过去，趁着水声割断绳子，把人带了出来。",
+        "effects": {
+          "theirs": {
+            "affection": 800,
+            "obligation": 1000
+          },
+          "xp": {
+            "skill": "taijutsu",
+            "amount": 40
+          }
+        },
+        "next": "years"
+      },
+      "fail": {
+        "past": "{me}在桥下踩翻了石头，和{friend}一起挨了一顿打，才把人抢出来。",
+        "effects": {
+          "hurt": 200,
+          "theirs": {
+            "affection": 1000,
+            "obligation": 1200
+          }
+        },
+        "next": "years"
+      },
+      "late": {
+        "past": "{me}到了桥头，终究没有动手。天亮以后，人被带走了。",
+        "effects": {
+          "theirs": {
+            "trust": -600
+          },
+          "stress": 100
+        },
+        "next": "cold"
+      }
+    },
+    "away": {
+      "kind": "wait",
+      "months": 1,
+      "text": "刀架空着。外面有什么动静，你都会先往那边看一眼。",
+      "then": {
+        "past": "{friend}把刀还给了{me}，刀刃上多了一道缺口。",
+        "next": "notch"
+      }
+    },
+    "notch": {
+      "kind": "choice",
+      "text": "缺口磨不平。几天以后有人上门打听：桥头伤了人，那一夜，你的刀在哪里？",
+      "options": [
+        {
+          "id": "shield",
+          "label": "说刀一直在自己手里",
+          "past": "有人来查桥头伤人的事，{me}说那一夜刀一直在自己手里。",
+          "effects": {
+            "renown": -30,
+            "theirs": {
+              "trust": 1000,
+              "affection": 800,
+              "obligation": 1500
+            },
+            "temper": {
+              "loyalty": 250
+            }
+          },
+          "next": "years"
+        },
+        {
+          "id": "tell",
+          "label": "说借给了{friend}",
+          "past": "有人来查桥头伤人的事，{me}说那一夜刀借给了{friend}。",
+          "effects": {
+            "renown": 15,
+            "theirs": {
+              "trust": -900,
+              "affection": -900,
+              "rivalry": 800
+            },
+            "stress": 80
+          },
+          "next": "exile"
+        },
+        {
+          "id": "silent",
+          "label": "什么也不说，关上门",
+          "past": "有人来查桥头伤人的事，{me}一句话也没有说，关上了门。",
+          "effects": {
+            "renown": -10,
+            "stress": 60
+          },
+          "next": "years"
+        }
+      ]
+    },
+    "exile": {
+      "kind": "wait",
+      "months": 14,
+      "text": "{friend}赔光了家当，和你在路上遇见时，会先一步走到对面去。",
+      "then": {
+        "past": "过了一年多，{friend}登门来找{me}，手里拿着两把木刀。",
+        "next": "wooden"
+      }
+    },
+    "wooden": {
+      "kind": "fight",
+      "role": "friend",
+      "mode": "sparring",
+      "months": 8,
+      "text": "{friend}把一把木刀放在你脚边，说打一场，打完就算清了。",
+      "win": {
+        "past": "{me}用木刀赢了{friend}。对方坐在地上，忽然笑了出来。",
+        "effects": {
+          "theirs": {
+            "rivalry": -1500,
+            "affection": 800,
+            "trust": 600
+          }
+        },
+        "next": "even"
+      },
+      "lose": {
+        "past": "{me}被{friend}的木刀打倒在地。对方看了一会儿，伸手来扶。",
+        "effects": {
+          "theirs": {
+            "rivalry": -2000,
+            "affection": 1000,
+            "trust": 800
+          }
+        },
+        "next": "even"
+      },
+      "draw": {
+        "past": "{me}和{friend}打到谁也抬不起手，木刀断了一把。",
+        "effects": {
+          "theirs": {
+            "rivalry": -1800,
+            "affection": 1000,
+            "trust": 800
+          }
+        },
+        "next": "even"
+      },
+      "late": {
+        "past": "木刀在{me}门口放了几个月，后来不见了。",
+        "effects": {
+          "stress": 80
+        },
+        "next": "apart"
+      }
+    },
+    "ransom": {
+      "kind": "wait",
+      "months": 6,
+      "text": "徒弟赎回来了。{friend}开始替人搬货，说要一枚一枚地还你。",
+      "then": {
+        "past": "{friend}把钱还给了{me}，用旧布包着。",
+        "effects": {
+          "coins": {
+            "with": "other",
+            "pay": -2
+          }
+        },
+        "next": "cloth"
+      }
+    },
+    "years": {
+      "kind": "wait",
+      "months": 18,
+      "text": "那一夜的事，你和{friend}谁也没有再提。",
+      "then": {
+        "past": "{friend}的徒弟出了师，头一件自己打的东西送到了{me}门上。",
+        "next": "gift"
+      }
+    },
+    "gift": {
+      "kind": "choice",
+      "text": "布里包着一把新刀，尺寸和你那把一样。{friend}站在院外，没有进来。",
+      "options": [
+        {
+          "id": "swap",
+          "label": "收下，把旧刀送给{friend}",
+          "past": "{me}收下新刀，把有缺口的旧刀送给了{friend}。",
+          "effects": {
+            "mine": {
+              "affection": 800,
+              "trust": 800
+            },
+            "theirs": {
+              "affection": 1000,
+              "trust": 1000
+            }
+          },
+          "next": "brothers"
+        },
+        {
+          "id": "keep",
+          "label": "退回去，说旧刀还能用",
+          "past": "{me}把新刀退了回去，说旧刀还能用。",
+          "effects": {
+            "theirs": {
+              "obligation": 500
+            },
+            "temper": {
+              "ambition": -150
+            }
+          },
+          "next": "old"
+        }
+      ]
+    },
+    "brothers": {
+      "kind": "end",
+      "title": "两把刀",
+      "text": "{me}与{friend}各自挂着对方的一把刀，桥头那一夜的事从此不必再说。",
+      "effects": {
+        "stress": -120,
+        "renown": 10
+      },
+      "epilogue": "两把刀都很少出鞘。"
+    },
+    "old": {
+      "kind": "end",
+      "title": "旧刀",
+      "text": "{me}一直用着那把有缺口的刀，有人问起，只说是年轻时不小心。",
+      "effects": {
+        "stress": -60
+      }
+    },
+    "even": {
+      "kind": "end",
+      "title": "清了",
+      "text": "{me}与{friend}用木刀打了一场，把借刀的旧账算清了。",
+      "effects": {
+        "stress": -100
+      }
+    },
+    "apart": {
+      "kind": "end",
+      "title": "对面的路",
+      "text": "{me}说出了借刀的人，与{friend}从此各走路的一边。",
+      "effects": {
+        "theirs": {
+          "affection": -500
+        }
+      }
+    },
+    "cloth": {
+      "kind": "end",
+      "title": "旧布",
+      "text": "{me}用两枚钱替{friend}了结了一桩旧债，刀始终没有出门。",
+      "effects": {
+        "theirs": {
+          "trust": 600
+        },
+        "stress": -60
+      }
+    },
+    "cold": {
+      "kind": "end",
+      "title": "空出来的位子",
+      "text": "{me}没有帮上那一夜的{friend}。后来常坐的那张桌子，对面总是空着。",
+      "effects": {
+        "theirs": {
+          "affection": -600
+        }
+      }
+    },
+    "relic": {
+      "kind": "end",
+      "title": "缺了一个人",
+      "text": "{friend}走了，那一夜借刀的缘由，从此只剩{me}还记得。",
+      "effects": {
+        "stress": 80
+      }
+    }
+  }
+}

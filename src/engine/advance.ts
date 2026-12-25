@@ -2,6 +2,7 @@ import { CAREERS, type GameEvent, type World } from './types';
 import type { Content } from './registry';
 import { Sim } from './sim';
 import { runMonth } from './month';
+import { storyStep } from './story';
 import { qualifyProblem } from './systems/careers';
 
 /** 可选的中断原因，按优先级排列。 */
@@ -38,7 +39,9 @@ export function advanceMonth(world: World, content: Content): { events: GameEven
   if (world.contracts.some((item) => item.taker !== null && item.taker === player && item.deadline - world.month === 2)) reasons.push('contract');
   if (mine('birth', 'expecting')) reasons.push('family');
   if (world.player.id === player && qualifiable(world, content) > before) reasons.push('qualification');
-  if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
+  // 故事走了一步，或这一步只剩一个月。
+  if (mine('story_begun', 'story_step', 'story_ended', 'story_lapsed') || (world.story !== null && world.story.expires - world.month === 1 && storyStep(world.story)?.kind !== 'wait')) reasons.push('choice');
+  else if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
   if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped', 'mediated', 'person_found', 'lead_found') || sim.events.some((event) => event.type === 'infiltrated' && event.data.outcome === 'done' && event.who[0] === player)) reasons.push('done');
   return { events: sim.events, reasons };
 }

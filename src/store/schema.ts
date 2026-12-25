@@ -87,6 +87,8 @@ export const worldSchema: z.ZodType<World> = z.strictObject({
   counters: numbers, ruleStates: list(z.strictObject({ rule: text, subject: text, last: int, count })), pending: list(z.strictObject({ id: text, rule: text, person: count, expires: int }), 4),
   scenario: z.strictObject({ id: text, done: list(nullableInt, 8), finished: z.boolean() }).nullable(),
   crossroads: list(z.strictObject({ id: text, event: text, person: count, other: count.nullable(), expires: int }), 256),
+  story: z.strictObject({ story: text, person: count, roles: z.record(text, count), step: text, begun: int, since: int, expires: int, place: text.nullable(), lost: list(text, 8) }).nullable(),
+  told: list(z.strictObject({ story: text, person: count, month: int, end: text.nullable() }), 4096),
 });
 
 const json: z.ZodType<Json> = z.lazy(() => z.union([z.null(), z.boolean(), int, z.string().max(2000), z.array(json).max(2000), z.record(z.string().max(100), json)]));
@@ -97,6 +99,7 @@ export function danglingPeople(world: World): boolean {
   const size = world.people.length;
   const bad = (id: number | null): boolean => id !== null && id >= size;
   return bad(world.player.id)
+    || (world.story !== null && [world.story.person, ...Object.values(world.story.roles)].some(bad)) || world.told.some((item) => bad(item.person))
     || world.crossroads.some((item) => bad(item.person) || bad(item.other))
     || world.people.some((item) => [...item.parents, ...item.guardians].some(bad) || item.life.some((mark) => bad(mark.other) || bad(mark.from)) || (item.captive !== null && bad(item.captive.by))
       || (item.activity?.kind === 'teach' && bad(item.activity.student)) || (item.activity?.kind === 'learn' && bad(item.activity.teacher)) || item.beliefs.some((belief) => (belief.topic === 'location' || belief.topic === 'alive') && !(Number(belief.subject) < size)))

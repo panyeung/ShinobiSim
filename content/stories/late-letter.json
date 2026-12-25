@@ -1,0 +1,249 @@
+{
+  "id": "late-letter",
+  "title": "迟到的信",
+  "opening": {
+    "from": 192,
+    "to": 720,
+    "when": {
+      "not": {
+        "in_province": {
+          "province": "p4"
+        }
+      }
+    },
+    "chance": 300
+  },
+  "roles": {},
+  "first": "find",
+  "steps": {
+    "find": {
+      "kind": "choice",
+      "text": "旧货摊上买来的皮囊，夹层里缝着一封信。封口完好，上面写着送往霜岭，落款是三十年前的冬天。",
+      "options": [
+        {
+          "id": "carry",
+          "label": "替写信的人送到",
+          "past": "{me}在旧皮囊里发现一封三十年前的信，决定替人送到。",
+          "effects": {
+            "temper": {
+              "loyalty": 150
+            }
+          },
+          "next": "road"
+        },
+        {
+          "id": "open",
+          "label": "拆开看看",
+          "past": "{me}拆开了旧皮囊里那封不属于自己的信。",
+          "effects": {
+            "temper": {
+              "curiosity": 150
+            }
+          },
+          "next": "read"
+        },
+        {
+          "id": "sew",
+          "label": "缝回去，当没看见",
+          "past": "{me}把一封旧信缝回了皮囊的夹层。",
+          "effects": {
+            "stress": 40
+          },
+          "next": "sewn"
+        }
+      ]
+    },
+    "read": {
+      "kind": "choice",
+      "text": "信上只有四个字：不必等我。墨迹在最后一笔洇开，像是停了很久。",
+      "options": [
+        {
+          "id": "carry",
+          "label": "重新封好，送去霜岭",
+          "past": "{me}重新封好那封信，往霜岭去。",
+          "next": "road"
+        },
+        {
+          "id": "burn",
+          "label": "就着灯火烧掉",
+          "past": "{me}把读过的信凑近了灯火。",
+          "effects": {
+            "stress": -40
+          },
+          "next": "burnt"
+        }
+      ]
+    },
+    "road": {
+      "kind": "travel",
+      "text": "信要送到{place}。三十年过去，不知道那户人家还在不在。",
+      "to": "p4",
+      "months": 18,
+      "arrive": {
+        "past": "{me}带着旧信走进{place}，逢人便问收信人的名字。",
+        "next": "ask"
+      },
+      "late": {
+        "past": "{me}始终没有动身，那封信一直压在箱底。",
+        "next": "sewn"
+      }
+    },
+    "ask": {
+      "kind": "test",
+      "text": "没有人记得这个名字。主事的屋里堆着雪灾以前的旧户册，虫蛀了一半，字迹也淡了。",
+      "label": "一页一页地找",
+      "use": "foc",
+      "hard": "fair",
+      "pass": {
+        "past": "{me}在虫蛀的旧户册里找到了收信人的名字。",
+        "effects": {
+          "xp": {
+            "skill": "scholarship",
+            "amount": 30
+          }
+        },
+        "next": "lamp"
+      },
+      "fail": {
+        "past": "{me}翻完了{place}的旧户册，没有找到收信人。",
+        "effects": {
+          "stress": 40
+        },
+        "next": "snow"
+      }
+    },
+    "snow": {
+      "kind": "choice",
+      "text": "天气转坏，再不走就要被雪封在山里。有个孩子说，山背后还有一户人家，要等雪化才上得去。",
+      "options": [
+        {
+          "id": "stay",
+          "label": "等雪化了再找",
+          "past": "{me}决定等到雪化。",
+          "effects": {
+            "temper": {
+              "loyalty": 100
+            }
+          },
+          "next": "thaw"
+        },
+        {
+          "id": "cairn",
+          "label": "把信压在村口的石堆下",
+          "past": "{me}把信压在{place}村口的石堆下，下了山。",
+          "next": "stone"
+        }
+      ]
+    },
+    "thaw": {
+      "kind": "wait",
+      "text": "雪一层一层地落，山背后那点灯火有时看得见，有时看不见。",
+      "months": 4,
+      "then": {
+        "past": "雪化了，{me}沿着露出来的石阶上了山。",
+        "next": "lamp"
+      }
+    },
+    "lamp": {
+      "kind": "choice",
+      "text": "收信的老人还在，眼睛已经看不见了。檐下点着一盏灯，说是给一个人留的。老人把信贴在胸口，请你念出来。信上只有四个字：不必等我。",
+      "options": [
+        {
+          "id": "truth",
+          "label": "照着念",
+          "past": "{me}把信上的四个字照着念了。",
+          "effects": {
+            "stress": 80,
+            "temper": {
+              "loyalty": 100
+            }
+          },
+          "next": "dark"
+        },
+        {
+          "id": "lie",
+          "label": "念成：等我回来",
+          "past": "{me}看着那四个字，念成了另外四个字：等我回来。",
+          "effects": {
+            "stress": 120,
+            "temper": {
+              "empathy": 200
+            }
+          },
+          "next": "winter"
+        },
+        {
+          "id": "mute",
+          "label": "说自己不识字",
+          "past": "{me}说自己不识字，把信放在了老人手边。",
+          "effects": {
+            "stress": 60,
+            "temper": {
+              "caution": 150
+            }
+          },
+          "next": "unread"
+        }
+      ]
+    },
+    "winter": {
+      "kind": "wait",
+      "text": "老人托你带些灯油上山，说今年冬天要把灯点得亮一些。",
+      "months": 10,
+      "then": {
+        "past": "{place}有人捎来口信，说山上的老人过世了。",
+        "next": "lit"
+      }
+    },
+    "sewn": {
+      "kind": "end",
+      "title": "没有寄出的信",
+      "text": "那封写给霜岭的信留在{me}手里，再也没有送到。"
+    },
+    "burnt": {
+      "kind": "end",
+      "title": "灯下的灰",
+      "text": "{me}烧掉了一封别人等了三十年的信，没有对谁提起。",
+      "effects": {
+        "stress": 60
+      }
+    },
+    "stone": {
+      "kind": "end",
+      "title": "石堆下",
+      "text": "{me}把一封三十年前的信留在霜岭的石堆下，等认得名字的人路过。",
+      "effects": {
+        "renown": 5
+      }
+    },
+    "dark": {
+      "kind": "end",
+      "title": "灯灭了",
+      "text": "听{me}念完迟到三十年的信，霜岭的老人坐了很久，起身吹灭了檐下的灯。",
+      "effects": {
+        "renown": 20,
+        "stress": -60
+      },
+      "epilogue": "开春以后，有人看见老人搬到山下，和别人住在了一起。"
+    },
+    "lit": {
+      "kind": "end",
+      "title": "灯还亮着",
+      "text": "霜岭的老人守着{me}念错的那封信过了最后一个冬天，走的时候檐下的灯还亮着。",
+      "effects": {
+        "renown": 10,
+        "stress": 60
+      },
+      "epilogue": "那四个字究竟是什么，只有{me}知道。"
+    },
+    "unread": {
+      "kind": "end",
+      "title": "不识字的人",
+      "text": "{me}把迟到三十年的信送到了霜岭，没有说出信上写了什么。",
+      "effects": {
+        "renown": 15
+      },
+      "epilogue": "听说后来凡有过路的人，老人都会请人进屋坐一坐，却再也没有请谁念信。"
+    }
+  }
+}

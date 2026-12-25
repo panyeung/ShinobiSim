@@ -2,7 +2,7 @@ import { ageOf, ADULT } from '../engine/sim';
 import { AXES, SKILLS, type GameEvent, type Person } from '../engine/types';
 import { lifeOption } from '../engine/life';
 import type { PhraseKey } from './phrases';
-import { AXIS, eventText, fill, monthText, plain, say, SKILL, type Names, type Part } from './text';
+import { AXIS, epilogueText, eventText, fill, monthText, plain, say, SKILL, type Names, type Part } from './text';
 
 /** 一生的一年。做过选择、有过回响的年份在线上缝得长一些。 */
 export type Stitch = 'plain' | 'choice' | 'echo';
@@ -23,7 +23,7 @@ const count = (value: number, unit: string): string => `${value === 2 ? '两' : 
 /** 由此人主导的事件各有多值得写。没有列出的不写，留在编年史里。 */
 const WORTH: Record<string, number> = {
   nation_formed: 100, village_founded: 96, creature_slain: 94, knowledge_invented: 92, ruin_opened: 92, awakening: 90, clan_leader: 84, office_filled: 80, couple_formed: 82,
-  institution_founded: 78, artifact_found: 76, captured: 74, realm_entered: 66, pact_made: 64, life_echo: 62, technique_learned: 54, life_choice: 52, qualified: 40, teaching_finished: 38, escape_succeeded: 60,
+  institution_founded: 78, artifact_found: 76, captured: 74, realm_entered: 66, pact_made: 64, life_echo: 62, technique_learned: 54, life_choice: 52, story_ended: 70, qualified: 40, teaching_finished: 38, escape_succeeded: 60,
   sentenced: 78, person_found: 56, mediated: 56, infiltrated: 58, road_ambush: 48,
 };
 /** 由旁人主导、但属于此人一生的事件：此人在 who 中的位置。 */
@@ -60,6 +60,7 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
     const top = person.careers.find((item) => item.career === data.career)?.rank ?? 0;
     return Number(data.rank) < top ? null : { event, score: score + 8 * Number(data.rank), parts: eventText(names, event) };
   }
+  if (type === 'story_ended') return { event, score, parts: [...eventText(names, event), ...epilogueText(event, names)] };
   // 自己领会的招式人人都有，秘传才值得写。
   return { event, score: type === 'technique_learned' && data.from === null ? 26 : score, parts: eventText(names, event) };
 }

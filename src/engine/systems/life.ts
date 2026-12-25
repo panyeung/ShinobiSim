@@ -18,7 +18,7 @@ const town = (sim: Sim, person: Person) => sim.mainSettlement(person.loc);
 // ---------- 效果 ----------
 
 /** 选项此刻能否执行；返回拒绝码。 */
-export function lifeProblem(sim: Sim, option: LifeOption, person: Person, other: Person | null = null): string | null {
+export function lifeProblem(sim: Sim, option: Pick<LifeOption, 'effects'>, person: Person, other: Person | null = null): string | null {
   const { effects } = option;
   if (effects.wed === true && (other === null || partnerOf(sim, person.id) !== null || partnerOf(sim, other.id) !== null)) return 'ALREADY_PARTNERED';
   if (person.energy < (effects.energy ?? 0)) return 'INSUFFICIENT_ENERGY';
@@ -42,7 +42,7 @@ function sway(sim: Sim, person: Person, change: Partial<Record<Axis, number>>): 
   sim.shape(person, Object.fromEntries(eased));
 }
 
-function applyEffects(sim: Sim, effects: LifeEffects, person: Person, other: Person | null): void {
+export function applyEffects(sim: Sim, effects: LifeEffects, person: Person, other: Person | null): void {
   const alive = other !== null && other.died === null ? other : null;
   if (effects.temper !== undefined) sway(sim, person, effects.temper);
   if (effects.renown !== undefined) sim.fame(person, effects.renown);
@@ -244,10 +244,14 @@ function reachable(sim: Sim, def: LifeDef, player: Person): boolean {
 
 /** 从同省在场的人里找合适的人；关系最近的优先。 */
 function castFor(sim: Sim, def: LifeDef, me: Person, prehistory: boolean): Person | null {
-  const cast = def.cast!;
-  const found = sim.living.filter((other) => other.id !== me.id && (!sim.isPlayer(other) || (!prehistory && reachable(sim, def, other))) && other.loc === me.loc && present(other) && suitable[cast](sim, me, other));
+  return castFrom(sim, def.cast!, me, sim.living.filter((other) => other.id !== me.id && (!sim.isPlayer(other) || (!prehistory && reachable(sim, def, other))) && other.loc === me.loc && present(other)), 'life');
+}
+
+/** 按身份从一群人里选一个；连环故事也用它。 */
+export function castFrom(sim: Sim, cast: Cast, me: Person, pool: readonly Person[], stream: string): Person | null {
+  const found = pool.filter((other) => suitable[cast](sim, me, other));
   if (found.length === 0) return null;
-  if (cast === 'child_nearby' || cast === 'fallen' || cast === 'neighbour' || cast === 'pupil') return sim.pick('life', found);
+  if (cast === 'child_nearby' || cast === 'fallen' || cast === 'neighbour' || cast === 'pupil') return sim.pick(stream, found);
   const close = (other: Person): number => {
     const relation = sim.relation(me.id, other.id);
     return cast === 'enemy' ? relation.rivalry : relation.trust + relation.affection;

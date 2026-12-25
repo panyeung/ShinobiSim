@@ -6,6 +6,8 @@ import type { PauseReason } from '../engine/advance';
 import { DEMAND } from '../engine/systems/contracts';
 import type { Contract, ContractGoal } from '../engine/types';
 import { phrase, type PhraseKey } from './phrases';
+import { storyDef, turnOf, type StoryStep } from '../engine/story';
+import type { Json } from '../engine/util';
 import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
 
 export const SKILL: Record<Skill, string> = { ninjutsu: '忍术', taijutsu: '体术', genjutsu: '幻术', medicine: '医术', craft: '工艺', administration: '行政', scholarship: '学问' };
@@ -172,6 +174,19 @@ export function beliefText(names: Names, topic: unknown, subject: unknown, value
 }
 
 /** 把一条事件写成一句话。 */
+/** 故事里各人的名字：who 依次是主角和故事定义里的人物。 */
+export const storyCast = (story: string, who: readonly number[], place: Json, names: Names): Record<string, Part | undefined> => ({
+  me: { person: who[0] }, ...(place === null || place === undefined ? {} : { place: names.place(place) }),
+  ...Object.fromEntries(Object.keys(storyDef(story)?.roles ?? {}).map((name, index) => [name, who[index + 1] === undefined ? undefined : { person: who[index + 1] }])),
+});
+const storyParts = (event: GameEvent, template: string, names: Names): Part[] => fill(template, storyCast(String(event.data.story), event.who, event.data.place, names));
+export const storyEnd = (event: GameEvent): Extract<StoryStep, { kind: 'end' }> | undefined => {
+  const step = storyDef(String(event.data.story))?.steps[String(event.data.step)];
+  return step?.kind === 'end' ? step : undefined;
+};
+/** 结局之后的一段，小传和近况页用。 */
+export const epilogueText = (event: GameEvent, names: Names): Part[] => storyParts(event, storyEnd(event)?.epilogue ?? '', names);
+
 export function eventText(names: Names, event: GameEvent): Part[] {
   const { data } = event;
   const [a, b] = event.who;
@@ -274,6 +289,14 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'spent_time': return say(data.good === true ? 'event.good_time' : 'event.bad_time', event.id, { me: who(a), other: who(b) });
     case 'transfer': return [who(a), `把 ${String(data.amount)} 份${RESOURCE[data.resource as Resource]}从${names.settlement(data.from)}调往${names.settlement(data.to)}。`];
     case 'retired': return [who(a), '退隐了。'];
+    case 'story_begun': return [who(a), `遇上了一段故事：「${storyDef(String(data.story))?.title ?? ''}」。`];
+    case 'story_step': return storyParts(event, turnOf(storyDef(String(data.story))!.steps[String(data.step)], String(data.branch))?.past ?? '', names);
+    case 'story_ended': return storyParts(event, storyEnd(event)?.text ?? '', names);
+    case 'story_passed': return [who(a), `接着经历先人没有走完的「${storyDef(String(data.story))?.title ?? ''}」。`];
+    case 'story_lapsed': {
+      const title = `「${storyDef(String(data.story))?.title ?? ''}」`;
+      return data.reason === 'dropped' ? [who(a), `放下了${title}，不再过问。`] : data.reason === 'gone' ? [title, '里的人已经不在，', who(a), '也就无从追问了。'] : data.reason === 'passed' ? [title, '随着', who(a), '的离开，没有了下文。'] : [who(a), `迟迟没有动作，${title}不了了之。`];
+    }
     case 'life_lapsed': return [`「${lifeDef(names.content, String(data.event))?.title ?? ''}」还没有结果，`, who(b), '已经不在了。'];
     case 'life_choice': return [...(data.late === true ? ['迟迟没有拿定主意，最后：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
     case 'life_echo': {
@@ -312,7 +335,7 @@ export function logText(names: Names, [round, actor, action, target, technique, 
 export const TOPIC: Record<string, string> = {};
 const topics: Record<string, string> = {
   生死: 'death birth newcomer illness illness_ended outbreak treatment injury_healed expecting',
-  人生: 'life_lapsed life_choice life_echo',
+  人生: 'life_lapsed life_choice life_echo story_begun story_step story_ended story_lapsed story_passed',
   人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist',
   修行: 'teaching_started teaching_finished technique_learned training_stopped activity_done qualified travel_started arrived',
   合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury road_ambush person_found lead_found mediated sentenced infiltrated',

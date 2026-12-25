@@ -16,6 +16,8 @@ import { closeRealm, enterProblem, enterRealm } from './systems/realms';
 import { effectsProblem, resolveChoice } from './systems/rules';
 import { lifeOption } from './life';
 import { lifeProblem, moot, occasions, settle } from './systems/life';
+import { storyStep } from './story';
+import { attemptTest, follow, lapse, storyFight, storyProblem } from './systems/story';
 import { heirsOf, takeControl } from './systems/death';
 
 export type Command =
@@ -58,6 +60,9 @@ export type Command =
   | { type: 'leaveRealm' }
   | { type: 'ruleChoice'; choice: string; option: string }
   | { type: 'lifeChoice'; choice: string; option: string }
+  | { type: 'storyChoice'; step: string; option: string }
+  | { type: 'storyAttempt'; step: string }
+  | { type: 'storyDrop' }
   | { type: 'retire'; successor: number | null }
   | { type: 'assist'; policy: AssistPolicy }
   | { type: 'sandbox'; lifespanBP: number; manualBirth: boolean }
@@ -453,6 +458,21 @@ const specs: { [T in CommandType]: Spec<T> } = {
       settle(sim, road, lifeOption(sim.c, road.event, option)!);
     },
   },
+  storyChoice: {
+    always: true,
+    check: (sim, { step, option }) => {
+      const { story } = sim.w;
+      const now = story === null || story.step !== step ? undefined : storyStep(story);
+      const found = now?.kind === 'choice' ? now.options.find((item) => item.id === option) : undefined;
+      return found === undefined ? 'STORY_GONE' : storyProblem(sim, story!, found.effects);
+    },
+    apply: (sim, { option }) => follow(sim, option),
+  },
+  storyAttempt: {
+    check: (sim, { step }) => (sim.w.story === null || sim.w.story.step !== step || storyStep(sim.w.story)?.kind !== 'test' ? 'STORY_GONE' : null),
+    apply: (sim) => attemptTest(sim),
+  },
+  storyDrop: { always: true, check: (sim) => (sim.w.story === null ? 'STORY_GONE' : null), apply: (sim) => lapse(sim, 'dropped') },
   retire: {
     check: (sim, { successor }, actor) => {
       if (sim.age(actor) < 480 && !actor.conditions.some((item) => item.severity >= 3)) return 'RETIREMENT_NOT_ELIGIBLE';
@@ -593,6 +613,7 @@ export function execute(world: World, content: Content, command: Command): Outco
   const spec = specs[command.type] as Spec<CommandType>;
   spec.apply(sim, command, sim.w.people[draft.player.id ?? 0]);
   occasions(sim, sim.events);
+  storyFight(sim, sim.events);
   draft.revision += 1;
   return { ok: true, world: draft, events: sim.events };
 }

@@ -90,6 +90,7 @@ export const REASONS: Record<string, string> = {
   SKILL_TOO_LOW: '所需技能经验不足',
   SPARRING_DECLINED: '对方不愿或不适合切磋',
   START_CLOSED: '只能在开局当月选择一次',
+  STORY_GONE: '这件事已经过去了',
   SUCCESSOR_NOT_ELIGIBLE: '继任者须在继承顺序中且年满十二岁',
   TEACHER_UNWILLING: '老师信不过你，你也付不起三枚学费',
   TOO_WEAK: '伤势过重，无法应战',
