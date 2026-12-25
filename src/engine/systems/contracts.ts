@@ -86,13 +86,14 @@ export function completeContract(sim: Sim, contract: Contract): void {
   occasion(sim, 'contract_done', taker, null);
 }
 
-export function acceptProblem(sim: Sim, person: Person, contract: Contract): string | null {
+/** 接下合约的条件；loc 可以换成将要去的地方，用来判断值不值得跑一趟。 */
+export function acceptProblem(sim: Sim, person: Person, contract: Contract, loc = person.loc): string | null {
   const { goal } = contract;
   if (contract.taker !== null) return 'CONTRACT_TAKEN';
   if (!present(person) || sim.age(person) < (goal.kind === 'capture' ? 192 : 144)) return 'CHARACTER_UNAVAILABLE';
   if (contractOf(sim, person.id) !== undefined) return 'CONTRACT_LIMIT';
   const places = [sim.settlement(contract.issuer).province, ...(goal.kind === 'deliver' ? [sim.settlement(goal.from).province] : [])];
-  if (!places.includes(person.loc)) return 'NOT_HERE';
+  if (!places.includes(loc)) return 'NOT_HERE';
   if (peopleIn(goal).includes(person.id) || (goal.kind === 'infiltrate' && sim.w.offices.some((office) => office.settlement === goal.settlement && office.holder === person.id))) return 'CONTRACT_CONFLICT';
   const { skills, xp, renown } = DEMAND[goal.kind];
   if (xp > 0 && skills.reduce((total, skill) => total + person.skills[skill], 0) < xp) return 'SKILL_TOO_LOW';

@@ -114,6 +114,32 @@ describe('护送', () => {
   });
 });
 
+describe('当地没有人接的差事', () => {
+  it('附近缺钱又够本领的人赶来，到了才接；同时只来一个', () => {
+    const { world, sim, away } = scene();
+    const from = world.settlements.find((item) => item.province === away)!;
+    const near = world.people.filter((person) => sim.age(person) >= 240 && person.id !== world.player.id);
+    for (const person of near) Object.assign(person, { loc: world.people[world.player.id!].loc, coins: 20 });
+    for (const person of near.slice(0, 2)) Object.assign(person, { coins: 0, vitality: 1000, renown: 0, skills: { ...person.skills, taijutsu: 900 } });
+    for (const office of world.offices) office.holder = null;
+    for (const item of world.institutions) item.roles = [];
+    from.stock.food = 100;
+    const to = world.settlements.find((item) => item.province !== away)!;
+    const contract = createContract(sim, from.id, { kind: 'escort', to: to.id, resource: 'food', quantity: 12 }, 3, 20);
+    contract.created = world.month - 3;
+    const coming = (): Person[] => near.filter((person) => person.activity?.kind === 'travel' && person.activity.path.at(-1) === away);
+    contractsMonth(sim);
+    expect(coming()).toHaveLength(1);
+    expect(contract.taker).toBeNull();
+    contractsMonth(sim);
+    expect(coming()).toHaveLength(1);
+    const [person] = coming();
+    Object.assign(person, { loc: away, activity: null });
+    contractsMonth(sim);
+    expect(contract.taker).toBe(person.id);
+  });
+});
+
 describe('寻人', () => {
   it('扑空时得到新线索，找到后回来报信，托付的人感激你', () => {
     const at = scene();

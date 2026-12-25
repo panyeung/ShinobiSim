@@ -2,6 +2,7 @@ import { COMBAT_SKILLS, type Contract, type ContractGoal, type Person, type Sett
 import { ADULT, combatXp, effective, findPath, idle, masteryBP, present, traveling, type Sim } from '../sim';
 import { clamp } from '../util';
 import { addInjury, releaseCaptive } from './health';
+import { startTravel } from './activity';
 import { abandonActivity, fighterProblem, resolveCombat } from './combat';
 import { beliefOf } from './beliefs';
 import { childrenOf, partnerOf } from './family';
@@ -331,10 +332,27 @@ export function contractsMonth(sim: Sim): void {
     if (contract.taker !== null || w.month - contract.created < wait) continue;
     const candidates = sim.living.filter((person) => !sim.isPlayer(person) && idle(person) && sim.age(person) >= ADULT && person.vitality >= 500 && acceptProblem(sim, person, contract) === null);
     candidates.sort((a, b) => want(b) - want(a) || a.id - b.id);
-    if (candidates.length > 0 && want(candidates[0]) > 0) accept(sim, candidates[0], contract);
+    if (candidates.length > 0) {
+      if (want(candidates[0]) > 0) accept(sim, candidates[0], contract);
+    } else beckon(sim, contract);
   }
 }
 
+/** 有余粮的地方未必有人住。当地没有人能接时，附近缺钱又够本领的人闻讯赶来，到了再接。每件差事同时只有一人在路上。 */
+function beckon(sim: Sim, contract: Contract): void {
+  const { w } = sim;
+  const there = sim.settlement(contract.issuer).province;
+  const suits = (person: Person): boolean => !sim.isPlayer(person) && sim.age(person) >= ADULT && person.vitality >= 500 && want(person) > 0 && acceptProblem(sim, person, contract, there) === null;
+  if (sim.living.some((person) => person.activity?.kind === 'travel' && person.activity.path.at(-1) === there && want(person) > 0)) return;
+  const tied = (person: Person): boolean => w.offices.some((office) => office.holder === person.id) || w.institutions.some((item) => item.roles.includes(person.id));
+  const [near] = sim.living.filter((person) => idle(person) && suits(person) && !tied(person)).map((person) => ({ person, months: distance(sim, person.loc, there) }))
+    .filter(({ months }) => months > 0 && months <= BECKON && w.month + months <= contract.deadline)
+    .sort((a, b) => a.months - b.months || want(b.person) - want(a.person) || a.person.id - b.person.id);
+  if (near !== undefined) startTravel(sim, near.person, there);
+}
+
+/** 闻讯赶来的人最多走几个月。 */
+const BECKON = 3;
 const want = (person: Person): number => person.temper.ambition + person.temper.curiosity - 1000 * Math.min(12, person.coins);
 
 /** 旁人追到了要捉拿的人就动手。与决斗共用每月一场的限制。 */
