@@ -612,6 +612,36 @@ describe('M9 event catalog, budget classes and schema 11 object (design §4.1, �
     expect(M9Types.m9ArchiveEventSchema.safeParse({ ...retagged, eventFormatVersion: 10 }).success).toBe(false);
   });
 
+  it('bridges frozen legacy pipeline events outside the 25-type budget catalog under v9 (design §4.2, I-30)', () => {
+    const monthAdvanced = {
+      eventFormatVersion: 9,
+      id: 'evt_000092',
+      monthIndex: 1,
+      sequence: 92,
+      participants: [],
+      causalRefs: [],
+      visibility: 'objective',
+      budgetClass: 'inherited_pipeline',
+      commandExecutionId: 'cmd_advance_001',
+      type: 'month_advanced',
+      payload: { year: 1, month: 2, pulse: 8685 },
+    };
+    expect(M9Types.M9_EVENT_TYPES as readonly string[]).not.toContain('month_advanced');
+    expect(M9Types.m9EmittedEventSchema.safeParse(monthAdvanced).success).toBe(true);
+    expect(M9Types.m9ArchiveEventSchema.safeParse(monthAdvanced).success).toBe(true);
+    expect(M9Types.m9EmittedEventSchema.safeParse({
+      ...monthAdvanced,
+      payload: { year: 1, month: 2 },
+    }).success).toBe(false);
+    expect(M9Types.m9EmittedEventSchema.safeParse({
+      ...monthAdvanced,
+      payload: { year: 1, month: 2, pulse: 8685, extra: true },
+    }).success).toBe(false);
+    expect(M9Types.m9EmittedEventSchema.safeParse({ ...monthAdvanced, budgetClass: 'bogus' }).success).toBe(false);
+    expect(M9Types.m9EmittedEventSchema.safeParse({ ...monthAdvanced, type: 'm9_unknown_event' }).success).toBe(false);
+    expect(M9Types.m9ArchiveEventSchema.safeParse({ ...monthAdvanced, type: 'm9_unknown_event' }).success).toBe(false);
+  });
+
   it('keeps schema 11 key-isomorphic to schema 10 plus the single rules slice', () => {
     const m9Keys = Object.keys(M9Types.m9WorldStateObjectSchema.shape).sort(compareStableIds);
     const m8Keys = Object.keys(m8WorldStateObjectSchema.shape).sort(compareStableIds);

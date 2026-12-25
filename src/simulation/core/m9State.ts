@@ -581,13 +581,10 @@ export function createM9WorldStateSchema() {
             }
           }
           if (format === M9_EVENT_FORMAT_VERSION) {
-            if (event.type !== 'world_upgraded' && !(M9_EVENT_TYPES as readonly string[]).includes(event.type)) {
-              context.addIssue({
-                code: 'custom',
-                path: ['events', index, 'type'],
-                message: `[I-30] Unknown M9 v9 event type: ${String(event.type)}`,
-              });
-            }
+            // M9_EVENT_TYPES is the 25-entry budget-mapping catalog, not the
+            // full v9 event domain: retagged frozen M1–M8 events are accepted
+            // by the emitted/archive union and validated by their strict legacy
+            // schemas; only catalog members are checked against the mapping.
             if (typeof event.budgetClass !== 'string'
               || !(M9_EVENT_BUDGET_CLASSES as readonly string[]).includes(event.budgetClass)) {
               context.addIssue({
