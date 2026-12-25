@@ -1,14 +1,15 @@
 import { SKILLS, type Axis, type Crossroad, type LifeMark, type Person, type Skill } from '../types';
 import { LIFE, lifeDef, lifeOption, MAX_MARKS, type Cast, type LifeDef, type LifeEffects, type LifeOption } from '../life';
-import { ADULT, inRealm, present, vitalityCap, type Sim } from '../sim';
+import { ADULT, inRealm, MARRIAGE_AGE, present, vitalityCap, type Sim } from '../sim';
 import { clamp } from '../util';
 import { abandonActivity } from './combat';
-import { childrenOf, partnerOf } from './family';
+import { childrenOf, closeKin, formCouple, partnerOf } from './family';
 
 /** 受控角色考虑的时间；过期后按性格自己决定。 */
 export const LIFE_MONTHS = 3;
 const GAP = 6;
 const STAGE_BP = 800;
+const VISIT_BP = 1500;
 
 export const topSkill = (person: Person): Skill => SKILLS.reduce((a, b) => (person.skills[b] > person.skills[a] ? b : a));
 const town = (sim: Sim, person: Person) => sim.mainSettlement(person.loc);
@@ -16,8 +17,9 @@ const town = (sim: Sim, person: Person) => sim.mainSettlement(person.loc);
 // ---------- 效果 ----------
 
 /** 选项此刻能否执行；返回拒绝码。 */
-export function lifeProblem(sim: Sim, option: LifeOption, person: Person): string | null {
+export function lifeProblem(sim: Sim, option: LifeOption, person: Person, other: Person | null = null): string | null {
   const { effects } = option;
+  if (effects.wed === true && (other === null || partnerOf(sim, person.id) !== null || partnerOf(sim, other.id) !== null)) return 'ALREADY_PARTNERED';
   if (person.energy < (effects.energy ?? 0)) return 'INSUFFICIENT_ENERGY';
   if (effects.coins !== undefined) {
     if (effects.coins.with === 'town' && town(sim, person) === undefined) return 'NO_TOWN';
@@ -45,6 +47,7 @@ function applyEffects(sim: Sim, effects: LifeEffects, person: Person, other: Per
   if (effects.renown !== undefined) sim.fame(person, effects.renown);
   if (effects.energy !== undefined) person.energy = Math.max(0, person.energy - effects.energy);
   if (effects.hurt !== undefined) sim.hurt(person, effects.hurt);
+  if (effects.heal !== undefined) person.vitality = clamp(person.vitality + effects.heal, 1, vitalityCap(person));
   if (effects.stress !== undefined) sim.strain(person, effects.stress);
   if (effects.xp !== undefined) {
     const { skill, amount } = effects.xp;
@@ -72,6 +75,7 @@ function applyEffects(sim: Sim, effects: LifeEffects, person: Person, other: Per
   if (effects.theirs !== undefined) sim.relate(alive.id, person.id, effects.theirs);
   if (effects.otherTemper !== undefined) sway(sim, alive, effects.otherTemper);
   if (effects.teach !== undefined) sim.addXp(alive, topSkill(person), effects.teach);
+  if (effects.wed === true) formCouple(sim, person, alive);
   if (effects.care !== undefined) alive.vitality = clamp(alive.vitality + effects.care, 1, vitalityCap(alive));
   if (effects.bond !== undefined) {
     const link = effects.bond === 'master' ? `${alive.id}>${person.id}` : `${person.id}>${alive.id}`;
@@ -106,13 +110,15 @@ function leaning(person: Person, option: LifeOption): number {
   return total;
 }
 
-function decide(sim: Sim, road: Crossroad): void {
+function decide(sim: Sim, road: Crossroad, prehistory: boolean): void {
   const def = lifeDef(road.event)!;
   const person = sim.person(road.person);
+  const other = road.other === null ? null : sim.person(road.other);
   let pick: LifeOption | null = null;
   let top = -Infinity;
   for (const option of def.options) {
-    if (lifeProblem(sim, option, person) !== null) continue;
+    // 终身大事不能由旁人代为决定。
+    if (option.effects.wed === true || lifeProblem(sim, option, person, other) !== null) continue;
     const score = leaning(person, option) + sim.int('life-choice', 600);
     if (score > top) {
       top = score;
@@ -120,7 +126,15 @@ function decide(sim: Sim, road: Crossroad): void {
     }
   }
   // 每件事都至少有一个不需要条件的选项，由测试保证。
-  if (pick !== null) settle(sim, road, pick, true);
+  if (pick === null) return;
+  if (prehistory || def.cast === null || other === null || !sim.isPlayer(other)) return settle(sim, road, pick, true);
+  // 旁人打定了主意，而对象是受控角色：不替玩家承受后果，改为请玩家回应。
+  if (pick.quiet === true) {
+    if (!pick.past.includes('{other}')) road.other = null;
+    return settle(sim, road, pick, true);
+  }
+  sim.w.crossroads.splice(sim.w.crossroads.indexOf(road), 1);
+  if (pick.reply !== undefined) meet(sim, pick.reply, other, person);
 }
 
 export function settle(sim: Sim, road: Crossroad, option: LifeOption, alone = false): void {
@@ -183,9 +197,16 @@ const suitable: Record<Cast, (sim: Sim, me: Person, other: Person) => boolean> =
   successor: (sim, me, other) => sim.age(other) >= 120 && sim.age(other) < 480 && (childrenOf(sim, me.id).includes(other) || sim.w.mentors.includes(`${me.id}>${other.id}`) || (other.clan !== null && other.clan === me.clan)),
 };
 
-/** 从同省在场的人里找合适的人；关系最近的优先。受控角色不会被别人的事牵进来。 */
-function castFor(sim: Sim, cast: Cast, me: Person): Person | null {
-  const found = sim.living.filter((other) => other.id !== me.id && !sim.isPlayer(other) && other.loc === me.loc && present(other) && suitable[cast](sim, me, other));
+/** 旁人此刻能否把这件事带给受控角色：手头没有未决之事，且每一种回应都到了时候。 */
+function reachable(sim: Sim, def: LifeDef, player: Person): boolean {
+  const replies = def.options.flatMap((option) => option.reply ?? []);
+  return replies.length > 0 && !sim.w.crossroads.some((road) => road.person === player.id) && replies.every((id) => due(sim, lifeDef(id)!, player));
+}
+
+/** 从同省在场的人里找合适的人；关系最近的优先。 */
+function castFor(sim: Sim, def: LifeDef, me: Person, prehistory: boolean): Person | null {
+  const cast = def.cast!;
+  const found = sim.living.filter((other) => other.id !== me.id && (!sim.isPlayer(other) || (!prehistory && reachable(sim, def, other))) && other.loc === me.loc && present(other) && suitable[cast](sim, me, other));
   if (found.length === 0) return null;
   if (cast === 'child_nearby' || cast === 'fallen' || cast === 'neighbour' || cast === 'pupil') return sim.pick('life', found);
   const close = (other: Person): number => {
@@ -193,6 +214,22 @@ function castFor(sim: Sim, cast: Cast, me: Person): Person | null {
     return cast === 'enemy' ? relation.rivalry : relation.trust + relation.affection;
   };
   return found.reduce((a, b) => (close(b) > close(a) ? b : a));
+}
+
+/** 对受控角色有深情厚谊的人会登门：单身的求亲，信得过的结拜。 */
+function visitsMonth(sim: Sim): void {
+  const { id } = sim.w.player;
+  const me = id === null ? null : sim.person(id);
+  if (me === null || !present(me) || sim.w.crossroads.some((road) => road.person === me.id) || !sim.chance('visits', VISIT_BP)) return;
+  const near = sim.living.filter((other) => other.id !== me.id && other.loc === me.loc && present(other));
+  const best = (list: Person[]): Person | undefined => list.sort((a, b) => sim.relation(b.id, me.id).affection - sim.relation(a.id, me.id).affection || a.id - b.id)[0];
+  const suitor = partnerOf(sim, me.id) !== null ? undefined : best(near.filter((other) => {
+    const { affection, trust } = sim.relation(other.id, me.id);
+    return affection >= 3000 && trust >= 2000 && sim.age(other) >= MARRIAGE_AGE && Math.abs(other.born - me.born) <= 180 && partnerOf(sim, other.id) === null && !closeKin(sim, me, other);
+  }));
+  if (suitor !== undefined && due(sim, lifeDef('proposal')!, me)) return meet(sim, 'proposal', me, suitor);
+  const friend = best(near.filter((other) => sim.age(other) >= 180 && sim.relation(other.id, me.id).trust >= 3500 && partnerOf(sim, me.id) !== other.id && !closeKin(sim, me, other)));
+  if (friend !== undefined) meet(sim, 'oath', me, friend);
 }
 
 export function lifeMonth(sim: Sim, prehistory: boolean): void {
@@ -208,19 +245,20 @@ export function lifeMonth(sim: Sim, prehistory: boolean): void {
     const open: { def: LifeDef; other: Person | null }[] = [];
     for (const def of LIFE) {
       if (def.kind !== 'stage' || !due(sim, def, person)) continue;
-      const other = def.cast === null ? null : castFor(sim, def.cast, person);
+      const other = def.cast === null ? null : castFor(sim, def, person, prehistory);
       if (def.cast === null || other !== null) open.push({ def, other });
     }
     if (open.length === 0) continue;
     const { def, other } = sim.pick('life', open);
     meet(sim, def.id, person, other);
   }
+  if (!prehistory) visitsMonth(sim);
   for (const road of [...w.crossroads]) {
     const person = sim.person(road.person);
     const player = sim.isPlayer(person) && !prehistory;
     if (moot(sim, road)) {
       w.crossroads.splice(w.crossroads.indexOf(road), 1);
       if (player) sim.emit('life_lapsed', [road.person, road.other!], { event: road.event }, 2);
-    } else if (!player || road.expires <= w.month) decide(sim, road);
+    } else if (!player || road.expires <= w.month) decide(sim, road, prehistory);
   }
 }

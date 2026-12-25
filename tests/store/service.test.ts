@@ -180,7 +180,7 @@ describe('分享文件', () => {
     expect(await code(service.importWorld(new Uint8Array(17 * 1024 * 1024)))).toBe('FILE_TOO_LARGE');
   });
 
-  it('1.0.0 与 1.1.0 的世界升级后继续，历史不变', async () => {
+  it('旧版引擎的世界升级后继续，历史不变', async () => {
     const opened = (await service.create({ ...base, start: 60 }))!;
     const { key } = opened.branch;
     const file = await service.exportWorld(true);
@@ -212,11 +212,13 @@ describe('分享文件', () => {
     body.hash = hashOf(body.world);
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
-    // 1.1.0 不缺字段，只换版本号。
-    const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
-    newer.world.engine = '1.1.0';
-    newer.hash = hashOf(newer.world);
-    expect((await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))))).world.engine).toBe(ENGINE_VERSION);
+    // 之后的版本不缺字段，只换版本号。
+    for (const engine of ['1.1.0', '1.2.0']) {
+      const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
+      newer.world.engine = engine;
+      newer.hash = hashOf(newer.world);
+      expect((await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))))).world.engine).toBe(ENGINE_VERSION);
+    }
   });
 
   it('压缩炸弹在解压途中被截断', async () => {

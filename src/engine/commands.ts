@@ -446,7 +446,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     check: (sim, { choice, option }, actor) => {
       const road = sim.w.crossroads.find((item) => item.id === choice && item.person === actor.id);
       const found = road === undefined || moot(sim, road) ? undefined : lifeOption(road.event, option);
-      return found === undefined ? 'CHOICE_GONE' : lifeProblem(sim, found, actor);
+      return found === undefined ? 'CHOICE_GONE' : lifeProblem(sim, found, actor, road!.other === null ? null : sim.person(road!.other));
     },
     apply: (sim, { choice, option }) => {
       const road = sim.w.crossroads.find((item) => item.id === choice)!;

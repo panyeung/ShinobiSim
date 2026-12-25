@@ -61,7 +61,9 @@ export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | n
   const { coins, energy, hurt, stress = 0, renown = 0, xp, theirs, mine } = effects;
   if (coins !== undefined) out.push(coins.pay > 0 ? `花 ${coins.pay} 枚钱币` : `至多得 ${-coins.pay} 枚钱币`);
   add(energy !== undefined, `耗 ${energy ?? 0} 能量`);
+  add(effects.wed === true, '结为伴侣');
   add(hurt !== undefined, `伤 ${hurt ?? 0} 生命`);
+  add(effects.heal !== undefined, `恢复 ${effects.heal ?? 0} 生命`);
   add(effects.mourn !== undefined, `放下手头的事 ${effects.mourn ?? 0} 个月`);
   add(stress > 0, '压力加重');
   add(stress < 0, '压力减轻');

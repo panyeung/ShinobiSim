@@ -25,6 +25,10 @@ export interface LifeEffects {
   otherTemper?: Partial<Record<Axis, number>>;
   /** 结为师徒：master 是对方作我师父，pupil 是对方作我弟子。 */
   bond?: 'master' | 'pupil';
+  /** 我恢复生命。 */
+  heal?: number;
+  /** 与对方结为伴侣。只能由受控角色亲自决定。 */
+  wed?: true;
   /** 停下手头的事，休养若干月。 */
   mourn?: number;
   /** 与所有人的怨怼减半，双向。 */
@@ -53,6 +57,10 @@ export interface LifeOption {
   id: string;
   label: string;
   past: string;
+  /** 旁人对受控角色这样做时，改为请受控角色回应这一件事，由回应决定后果。 */
+  reply?: string;
+  /** 旁人对受控角色这样做时，无须回应，照常发生。两者都没有则作罢。 */
+  quiet?: true;
   /** 旁人按性格选择时的倾向。 */
   lean: Partial<Record<Axis, number>>;
   effects: LifeEffects;
@@ -65,8 +73,8 @@ export interface LifeDef {
   id: string;
   title: string;
   body: string;
-  /** stage 到了年纪就可能遇到；moment 由某件事当场引出；chain 只由回响引出。 */
-  kind: 'stage' | 'moment' | 'chain';
+  /** stage 到了年纪就可能遇到；moment 由某件事当场引出；chain 只由回响引出；visit 由旁人找上受控角色。 */
+  kind: 'stage' | 'moment' | 'chain' | 'visit';
   from: number;
   to: number;
   /** null 表示一生一次，否则是再次遇到前至少相隔的月数。 */
@@ -89,7 +97,7 @@ export const LIFE: readonly LifeDef[] = [
     body: '{other}被几个大孩子堵在墙角。旁边的人都看见了，没有人出声。',
     options: [
       {
-        id: 'stand', label: '站出去', past: '{me}站了出去，替{other}挨了几下。', lean: { empathy: 1500, caution: -1500 },
+        reply: 'rescued', id: 'stand', label: '站出去', past: '{me}站了出去，替{other}挨了几下。', lean: { empathy: 1500, caution: -1500 },
         effects: { hurt: 200, renown: 15, temper: { empathy: 300, caution: -300 }, mine: { affection: 500 }, theirs: { trust: 1500, affection: 1200, obligation: 1500 } },
         echo: {
           after: 120, spread: 120, text: '{other}还记得小时候墙角那件事，带着谢礼来看{me}。', legacy: '{other}带着谢礼来看{me}，说小时候欠{from}一份情。',
@@ -97,11 +105,11 @@ export const LIFE: readonly LifeDef[] = [
         },
       },
       {
-        id: 'fetch', label: '去叫大人', past: '{me}跑去叫来大人，替{other}解了围。', lean: { caution: 1500, loyalty: 500 },
+        quiet: true, id: 'fetch', label: '去叫大人', past: '{me}跑去叫来大人，替{other}解了围。', lean: { caution: 1500, loyalty: 500 },
         effects: { temper: { caution: 300 }, theirs: { trust: 500, affection: -200 } },
       },
       {
-        id: 'leave', label: '装作没看见', past: '{me}低头走开，没有理会被围住的{other}。', lean: { empathy: -1500, caution: 500 },
+        quiet: true, id: 'leave', label: '装作没看见', past: '{me}低头走开，没有理会被围住的{other}。', lean: { empathy: -1500, caution: 500 },
         effects: { stress: 60, temper: { empathy: -300 }, theirs: { trust: -800, rivalry: 800 } },
         echo: { after: 120, spread: 120, text: '酒席上，{other}当众说起{me}小时候袖手旁观的事。', effects: { renown: -40, stress: 80, theirs: { rivalry: 800 } } },
       },
@@ -138,7 +146,7 @@ export const LIFE: readonly LifeDef[] = [
     body: '{other}看你练了几天，开口说愿意教你。条件是行拜师礼：日后师门有难处，你不能推辞。',
     options: [
       {
-        id: 'bow', label: '行拜师礼', past: '{me}向{other}行了拜师礼。', lean: { loyalty: 1500 },
+        reply: 'pupil', id: 'bow', label: '行拜师礼', past: '{me}向{other}行了拜师礼。', lean: { loyalty: 1500 },
         effects: { bond: 'master', xp: { skill: 'theirs', amount: 160 }, temper: { loyalty: 300 }, mine: { trust: 1500, affection: 500, obligation: 3000 }, theirs: { trust: 1500, affection: 1000 } },
         echo: {
           after: 96, spread: 96, text: '', effects: {}, next: 'summons',
@@ -244,7 +252,7 @@ export const LIFE: readonly LifeDef[] = [
     body: '{other}到了学大人说话的年纪，一举一动都像你。该怎么教？',
     options: [
       {
-        id: 'strict', label: '从严管教', past: '{me}对{other}管教很严。', lean: { ambition: 1200, empathy: -600 },
+        reply: 'scolded', id: 'strict', label: '从严管教', past: '{me}对{other}管教很严。', lean: { ambition: 1200, empathy: -600 },
         effects: { teach: 80, otherTemper: { ambition: 300 }, theirs: { trust: 300, affection: -1200, fear: 800 } },
         echo: { after: 120, spread: 60, text: '{other}说，当年的严格没有白费，只是那时很怕{me}。', effects: { stress: 40, theirs: { trust: 1500, fear: -400 } } },
       },
@@ -254,7 +262,7 @@ export const LIFE: readonly LifeDef[] = [
         echo: { after: 120, spread: 60, text: '{other}做了一件出格的事，回头对{me}说：是你教我不要怕的。', effects: { renown: -15, stress: -60, theirs: { affection: 800, trust: 800 } } },
       },
       {
-        id: 'time', label: '推掉别的事多陪陪', past: '{me}推掉别的事，常陪着{other}。', lean: { empathy: 1400 },
+        reply: 'outing', id: 'time', label: '推掉别的事多陪陪', past: '{me}推掉别的事，常陪着{other}。', lean: { empathy: 1400 },
         effects: { energy: 300, stress: -80, otherTemper: { empathy: 300 }, mine: { affection: 500 }, theirs: { affection: 1800, trust: 1500 } },
         echo: { after: 120, spread: 60, text: '{other}长大后仍常来看{me}，一坐就是半天。', effects: { stress: -150, theirs: { affection: 500 } } },
       },
@@ -265,7 +273,7 @@ export const LIFE: readonly LifeDef[] = [
     body: '{other}倒在路边，情形不妙。你们素无来往，天色也不早了。',
     options: [
       {
-        id: 'tend', label: '停下来照料', past: '{me}在路边照料了素不相识的{other}。', lean: { empathy: 1600 },
+        reply: 'tended', id: 'tend', label: '停下来照料', past: '{me}在路边照料了素不相识的{other}。', lean: { empathy: 1600 },
         effects: { energy: 250, care: 250, renown: 20, temper: { empathy: 200 }, theirs: { trust: 1500, affection: 800, obligation: 2500 } },
         echo: {
           after: 60, spread: 120, text: '{other}登门道谢，说这条命是{me}捡回来的。', legacy: '{other}登门向{me}道谢，说{from}当年在路边救过自己。',
@@ -273,11 +281,11 @@ export const LIFE: readonly LifeDef[] = [
         },
       },
       {
-        id: 'coins', label: '留下两枚钱', past: '{me}给倒在路边的{other}留下两枚钱，继续赶路。', lean: { caution: 800, empathy: 300 },
+        quiet: true, id: 'coins', label: '留下两枚钱', past: '{me}给倒在路边的{other}留下两枚钱，继续赶路。', lean: { caution: 800, empathy: 300 },
         effects: { coins: { with: 'other', pay: 2 }, theirs: { trust: 400, obligation: 800 } },
       },
       {
-        id: 'pass', label: '当作没看见', past: '{me}从倒在路边的{other}身旁走了过去。', lean: { empathy: -1600 },
+        quiet: true, id: 'pass', label: '当作没看见', past: '{me}从倒在路边的{other}身旁走了过去。', lean: { empathy: -1600 },
         effects: { stress: 40, temper: { empathy: -200 }, theirs: { trust: -300 } },
         echo: { after: 24, spread: 60, text: '{other}认出{me}就是那天从身旁走过去的人。', effects: { renown: -25, theirs: { trust: -1500, rivalry: 800 } } },
       },
@@ -288,17 +296,17 @@ export const LIFE: readonly LifeDef[] = [
     body: '{other}就在前面，身边没有别人。你们之间的旧怨，谁也没有忘。',
     options: [
       {
-        id: 'talk', label: '上前把话说开', past: '{me}上前和{other}把旧怨说开了。', lean: { empathy: 1300, caution: 300 },
+        reply: 'olive', id: 'talk', label: '上前把话说开', past: '{me}上前和{other}把旧怨说开了。', lean: { empathy: 1300, caution: 300 },
         effects: { stress: 60, renown: 10, temper: { empathy: 200, ambition: -100 }, mine: { rivalry: -3000, trust: 800 }, theirs: { rivalry: -2000, trust: 800 } },
         echo: { after: 36, spread: 60, text: '{me}和{other}再见面时，已经能坐下来喝一杯。', effects: { stress: -80, mine: { rivalry: -2000, affection: 1000 }, theirs: { rivalry: -2000, affection: 1000 } } },
       },
       {
-        id: 'shame', label: '引来众人，当面羞辱', past: '{me}引来众人，当面羞辱了{other}。', lean: { ambition: 1200, empathy: -1200 },
+        reply: 'shamed', id: 'shame', label: '引来众人，当面羞辱', past: '{me}引来众人，当面羞辱了{other}。', lean: { ambition: 1200, empathy: -1200 },
         effects: { stress: -120, renown: 25, temper: { ambition: 300, empathy: -200 }, mine: { rivalry: -1000 }, theirs: { rivalry: 2500, fear: 1000, trust: -1500 } },
         echo: { after: 24, spread: 60, text: '{other}带人堵住{me}，把当年的羞辱还了回来。', effects: { hurt: 250, renown: -50, theirs: { rivalry: -1500, fear: -500 } } },
       },
       {
-        id: 'avoid', label: '忍下来，绕道走', past: '{me}远远看见{other}，绕道走了。', lean: { caution: 1500 },
+        quiet: true, id: 'avoid', label: '忍下来，绕道走', past: '{me}远远看见{other}，绕道走了。', lean: { caution: 1500 },
         effects: { stress: 100, temper: { caution: 300 } },
       },
     ],
@@ -356,12 +364,12 @@ export const LIFE: readonly LifeDef[] = [
         echo: { after: 48, spread: 72, text: '{other}后来得知{me}早就知情，却从没有说出去。', effects: { renown: 10, theirs: { trust: 2000, affection: 800 } } },
       },
       {
-        id: 'tell', label: '说出去', past: '{me}把{other}的私事说了出去。', lean: { ambition: 300, loyalty: -1400 },
+        reply: 'exposed', id: 'tell', label: '说出去', past: '{me}把{other}的私事说了出去。', lean: { ambition: 300, loyalty: -1400 },
         effects: { renown: 25, stress: -40, temper: { loyalty: -200 }, theirs: { trust: -2500, rivalry: 2000 } },
         echo: { after: 36, spread: 60, aside: true, text: '人们还记得{me}怎样把别人的私事说出去，说话时都留了心。', effects: { renown: -60 } },
       },
       {
-        id: 'press', label: '拿来要好处', past: '{me}拿听来的私事向{other}要好处。', lean: { ambition: 1000, empathy: -1200 },
+        reply: 'pressed', id: 'press', label: '拿来要好处', past: '{me}拿听来的私事向{other}要好处。', lean: { ambition: 1000, empathy: -1200 },
         effects: { coins: { with: 'other', pay: -3 }, temper: { ambition: 200, empathy: -200 }, theirs: { trust: -2000, fear: 1500, rivalry: 1000 } },
         echo: { after: 24, spread: 60, text: '{other}不再忍让，把{me}要挟过自己的事抖了出来。', effects: { renown: -80, theirs: { fear: -1000 } } },
       },
@@ -415,11 +423,11 @@ export const LIFE: readonly LifeDef[] = [
     body: '年纪大了，夜里醒得早。{other}在院子里练功，你开始想，自己能留下什么。',
     options: [
       {
-        id: 'teach', label: '把看家本领传下去', past: '{me}把看家本领传给了{other}。', lean: { empathy: 700, loyalty: 1000 },
+        reply: 'heirloom', id: 'teach', label: '把看家本领传下去', past: '{me}把看家本领传给了{other}。', lean: { empathy: 700, loyalty: 1000 },
         effects: { energy: 350, teach: 240, theirs: { trust: 1500, affection: 1000, obligation: 1500 } },
       },
       {
-        id: 'write', label: '把一生写下来', past: '{me}开始把自己的一生写下来。', lean: { curiosity: 1300 },
+        quiet: true, id: 'write', label: '把一生写下来', past: '{me}开始把自己的一生写下来。', lean: { curiosity: 1300 },
         effects: { energy: 200, renown: 25, xp: { skill: 'scholarship', amount: 60 } },
         echo: {
           after: 60, spread: 120, aside: true, text: '有人慕名而来，想抄一份{me}写下的手记。', legacy: '{me}翻开{from}留下的手记，有些话像是写给自己的。',
@@ -427,8 +435,240 @@ export const LIFE: readonly LifeDef[] = [
         },
       },
       {
-        id: 'forgive', label: '找旧日的冤家和解', past: '{me}逐一去见旧日的冤家，把话说开。', lean: { empathy: 800, ambition: -900 },
+        quiet: true, id: 'forgive', label: '找旧日的冤家和解', past: '{me}逐一去见旧日的冤家，把话说开。', lean: { empathy: 800, ambition: -900 },
         effects: { reconcile: true, stress: -250, renown: -15, temper: { empathy: 200, ambition: -300 } },
+      },
+    ],
+  },
+  // ---------- 别人的选择找上你 ----------
+  {
+    id: 'proposal', title: '登门求亲', kind: 'visit', from: 216, to: EVER, every: 36, cast: null,
+    body: '{other}换了一身干净衣裳登门，说想和你共度余生，问你愿不愿意。',
+    options: [
+      {
+        id: 'yes', label: '答应', past: '{other}登门求亲，{me}答应了。', lean: { loyalty: 900, empathy: 700 },
+        effects: { wed: true, stress: -150, mine: { affection: 1500, trust: 1000 }, theirs: { affection: 1000 } },
+      },
+      {
+        id: 'wait', label: '请对方再等等', past: '{other}登门求亲，{me}请对方再等等。', lean: { caution: 1300 },
+        effects: { temper: { caution: 200 }, mine: { affection: 400 }, theirs: { affection: -300 } },
+      },
+      {
+        id: 'no', label: '婉言谢绝', past: '{other}登门求亲，{me}婉言谢绝了。', lean: { ambition: 1100, loyalty: -500 },
+        effects: { stress: 60, theirs: { affection: -2000, trust: -300 } },
+        echo: { after: 36, spread: 60, text: '{me}听说{other}已经放下了当年求亲的事，心里松了一口气。', effects: { stress: -120, theirs: { affection: 600, trust: 800 } } },
+      },
+    ],
+  },
+  {
+    id: 'oath', title: '一碗酒', kind: 'visit', from: 180, to: EVER, every: 240, cast: null,
+    body: '{other}斟满两碗酒，说这些年最信得过的人就是你，想和你结拜。',
+    options: [
+      {
+        id: 'swear', label: '喝下去，结为异姓手足', past: '{me}与{other}喝下一碗酒，结为异姓手足。', lean: { loyalty: 1400, caution: -300 },
+        effects: { temper: { loyalty: 300 }, mine: { trust: 2000, affection: 1500, obligation: 2500 }, theirs: { trust: 2000, affection: 1500, obligation: 2500 } },
+        echo: {
+          after: 60, spread: 120, text: '{other}听说{me}日子难过，连夜赶来，说当年那碗酒不是白喝的。', legacy: '{other}来看望{me}，说{from}是自己的手足，手足的后人就是自己的家人。',
+          effects: { stress: -250, renown: 20, coins: { with: 'other', pay: -4 }, mine: { trust: 1000, affection: 800 } },
+          alone: { text: '{me}在{other}的墓前放了两碗酒。', effects: { stress: 100, renown: 15, temper: { loyalty: 200 } } },
+        },
+      },
+      {
+        id: 'drink', label: '喝酒，不提结拜', past: '{me}陪{other}喝了那碗酒，没有接结拜的话。', lean: { caution: 1100 },
+        effects: { stress: -80, theirs: { affection: -300 } },
+      },
+      {
+        id: 'decline', label: '说自己担不起', past: '{me}对{other}说，自己担不起这份情义。', lean: { ambition: 700, loyalty: -900 },
+        effects: { temper: { loyalty: -200 }, theirs: { trust: -1000, affection: -1000 } },
+      },
+    ],
+  },
+  {
+    id: 'shamed', title: '当众受辱', kind: 'visit', from: 144, to: EVER, every: 96, cast: null,
+    body: '{other}在人最多的地方拦住你，把旧事一件件翻出来，说得很难听。众人都看着你。',
+    options: [
+      {
+        id: 'bear', label: '忍下来，转身走开', past: '{other}当众羞辱{me}，{me}忍下来走开了。', lean: { caution: 1400 },
+        effects: { stress: 160, renown: -20, temper: { caution: 300 }, mine: { rivalry: 1000 }, theirs: { rivalry: -800 } },
+        echo: { after: 24, spread: 60, text: '人们再说起那天的事，都说{me}有气量，{other}反倒落了不是。', effects: { renown: 50, stress: -120 } },
+      },
+      {
+        id: 'answer', label: '一句一句顶回去', past: '{other}当众羞辱{me}，{me}一句一句顶了回去。', lean: { ambition: 1200, caution: -900 },
+        effects: { renown: 20, stress: -40, temper: { ambition: 200, caution: -200 }, mine: { rivalry: 1500 }, theirs: { rivalry: 1500 } },
+        echo: { after: 24, spread: 60, text: '{me}与{other}在街上又吵了起来，旁人已经懒得劝。', effects: { stress: 100, renown: -25 } },
+      },
+      {
+        id: 'admit', label: '错的地方当面认下', past: '{other}当众羞辱{me}，{me}把错的地方当面认下了。', lean: { empathy: 1100, loyalty: 700 },
+        effects: { stress: 100, temper: { empathy: 300, ambition: -200 }, mine: { rivalry: -1500 }, theirs: { rivalry: -2500, trust: 800 } },
+      },
+    ],
+  },
+  {
+    id: 'olive', title: '冤家登门', kind: 'visit', from: 144, to: EVER, every: 96, cast: null,
+    body: '{other}一个人来见你，没有带兵器，说想把从前的事说开。',
+    options: [
+      {
+        id: 'accept', label: '请进来，把话说开', past: '{other}登门求和，{me}请进屋里，把话说开了。', lean: { empathy: 1300 },
+        effects: { stress: -100, renown: 10, temper: { empathy: 200 }, mine: { rivalry: -3000, trust: 800 }, theirs: { rivalry: -3000, trust: 1200 } },
+        echo: { after: 36, spread: 60, text: '{me}家里有事，头一个来帮忙的竟是{other}。', effects: { stress: -120, mine: { trust: 1500, affection: 1000 } } },
+      },
+      {
+        id: 'terms', label: '要对方先赔礼', past: '{other}登门求和，{me}要对方先赔礼。', lean: { ambition: 1100, caution: 500 },
+        effects: { coins: { with: 'other', pay: -3 }, renown: 10, temper: { ambition: 200 }, mine: { rivalry: -2000 }, theirs: { rivalry: -500, trust: -300 } },
+      },
+      {
+        id: 'shut', label: '关上门', past: '{other}登门求和，{me}关上了门。', lean: { empathy: -1300, loyalty: -300 },
+        effects: { stress: 40, temper: { empathy: -300 }, theirs: { rivalry: 1500, trust: -1000 } },
+        echo: { after: 36, spread: 60, text: '{other}再没有来过。{me}偶尔会想，那天要是开了门会怎样。', effects: { stress: 150, temper: { empathy: 200 } } },
+      },
+    ],
+  },
+  {
+    id: 'tended', title: '陌生人的手', kind: 'visit', from: 84, to: EVER, every: 96, cast: null,
+    body: '你撑不住倒在路边。醒来时{other}正在替你包扎，你们素无来往。',
+    options: [
+      {
+        id: 'thank', label: '记下这份恩情', past: '{other}在路边救了{me}，{me}把这份恩情记在心里。', lean: { loyalty: 1200, empathy: 500 },
+        effects: { heal: 250, temper: { loyalty: 200 }, mine: { trust: 2000, affection: 800, obligation: 2500 }, theirs: { trust: 800, affection: 800 } },
+        echo: {
+          after: 60, spread: 120, text: '{me}备了礼去看{other}，说当年若不是遇上，早就没命了。', effects: { renown: 25, stress: -100, theirs: { trust: 1500, affection: 1000 }, mine: { obligation: -2500 } },
+          alone: { text: '{me}去道谢时才知道{other}已经不在了，把礼物留给了家里人。', effects: { stress: 120, temper: { empathy: 200 } } },
+        },
+      },
+      {
+        id: 'pay', label: '付三枚钱，两不相欠', past: '{other}在路边救了{me}，{me}付了三枚钱，两不相欠。', lean: { caution: 700, ambition: 700 },
+        effects: { heal: 250, coins: { with: 'other', pay: 3 }, mine: { trust: 300 }, theirs: { trust: 200 } },
+      },
+      {
+        id: 'push', label: '推开对方，自己走', past: '{other}想在路边救{me}，{me}推开对方自己走了。', lean: { ambition: 600, empathy: -1100 },
+        effects: { heal: 50, stress: 60, temper: { caution: -200 }, theirs: { trust: -500, affection: -300 } },
+      },
+    ],
+  },
+  {
+    id: 'exposed', title: '传开的私事', kind: 'visit', from: 144, to: EVER, every: 144, cast: null,
+    body: '你最不愿人知道的那件事，一夜之间传遍了街巷。说出去的是{other}。',
+    options: [
+      {
+        id: 'own', label: '坦然承认', past: '{other}说出{me}的私事，{me}坦然承认了。', lean: { loyalty: 900, caution: -700 },
+        effects: { renown: -15, stress: 60, temper: { caution: -200 }, mine: { trust: -2000, rivalry: 800 } },
+        echo: { after: 24, spread: 48, text: '那件事早已没人再提，人们只记得{me}当时没有躲。', effects: { renown: 45, stress: -100 } },
+      },
+      {
+        id: 'confront', label: '找{other}当面理论', past: '{other}说出{me}的私事，{me}找上门去理论。', lean: { ambition: 1000, caution: -400 },
+        effects: { renown: -20, stress: -40, mine: { trust: -2500, rivalry: 2000 }, theirs: { fear: 1200, rivalry: 500 } },
+      },
+      {
+        id: 'hide', label: '闭门不出，等风头过去', past: '{other}说出{me}的私事，{me}闭门不出，等风头过去。', lean: { caution: 1300 },
+        effects: { mourn: 2, renown: -25, stress: 40, temper: { caution: 200 }, mine: { trust: -2500, rivalry: 1000 } },
+      },
+    ],
+  },
+  {
+    id: 'pressed', title: '要挟', kind: 'visit', from: 144, to: EVER, every: 144, cast: null,
+    body: '{other}把你拉到僻静处，说出一件你以为没人知道的事，然后伸出手来。',
+    options: [
+      {
+        id: 'pay', label: '给三枚钱', past: '{other}拿私事要挟{me}，{me}给了钱。', lean: { caution: 1300 },
+        effects: { coins: { with: 'other', pay: 3 }, stress: 100, mine: { rivalry: 1500, fear: 800, trust: -2000 }, theirs: { fear: -300 } },
+      },
+      {
+        id: 'tell', label: '自己先把事情说出去', past: '{other}拿私事要挟{me}，{me}索性自己把事情说了出去。', lean: { loyalty: 900, caution: -800 },
+        effects: { renown: -25, stress: -60, temper: { caution: -300 }, mine: { trust: -2000, rivalry: 1000 } },
+        echo: { after: 24, spread: 48, text: '{other}要挟过{me}的事也传了出来，人们都站在{me}这边。', effects: { renown: 50 } },
+      },
+      {
+        id: 'threaten', label: '反过来吓住对方', past: '{other}拿私事要挟{me}，反被{me}吓住了。', lean: { ambition: 1100, empathy: -700 },
+        effects: { energy: 150, temper: { empathy: -200, ambition: 200 }, mine: { rivalry: 1000, trust: -2000 }, theirs: { fear: 2500, rivalry: 1500 } },
+        echo: { after: 24, spread: 60, text: '{other}缓过劲来，把{me}的私事连同那天的威吓一起抖了出来。', effects: { renown: -60, stress: 80 } },
+      },
+    ],
+  },
+  {
+    id: 'heirloom', title: '看家本领', kind: 'visit', from: 120, to: 479, every: 120, cast: null,
+    body: '{other}年事已高，关上门对你说，想把一辈子的本领传给你，只是要你立誓，日后也要传下去。',
+    options: [
+      {
+        id: 'vow', label: '跪下立誓', past: '{me}在{other}面前立誓，接下了看家本领。', lean: { loyalty: 1500 },
+        effects: { bond: 'master', energy: 250, xp: { skill: 'theirs', amount: 200 }, temper: { loyalty: 300 }, mine: { trust: 1500, affection: 1000, obligation: 2000 }, theirs: { trust: 1500, affection: 1000 } },
+        echo: {
+          after: 60, spread: 60, text: '{other}看{me}练完一遍，点了点头，说可以放心了。', effects: { renown: 30, stress: -120 },
+          alone: { text: '{me}练到一半忽然停下。这一招，{other}当年也总在这里停一停。', effects: { xp: { skill: 'best', amount: 100 }, stress: -60 } },
+        },
+      },
+      {
+        id: 'learn', label: '愿意学，不肯立誓', past: '{me}随{other}学了几手，没有立誓。', lean: { curiosity: 1100 },
+        effects: { energy: 200, xp: { skill: 'theirs', amount: 100 }, temper: { curiosity: 200 }, theirs: { trust: -300 } },
+      },
+      {
+        id: 'refuse', label: '说自己另有打算', past: '{me}对{other}说自己另有打算，没有接下看家本领。', lean: { ambition: 1000, loyalty: -800 },
+        effects: { xp: { skill: 'best', amount: 60 }, temper: { ambition: 200 }, theirs: { trust: -800, affection: -500 } },
+        echo: {
+          after: 60, spread: 60, text: '{other}把本领传给了别人，见到{me}时笑了笑，没有再提。', effects: { stress: 80 },
+          alone: { text: '{other}的看家本领没有人接着练。{me}后来才明白那天推掉的是什么。', effects: { stress: 200, temper: { loyalty: 200 } } },
+        },
+      },
+    ],
+  },
+  {
+    id: 'scolded', title: '挨训', kind: 'visit', from: 60, to: 155, every: 48, cast: null,
+    body: '{other}板着脸，说你这阵子太不像话，罚你把功课从头做一遍。',
+    options: [
+      {
+        id: 'obey', label: '老老实实重做', past: '{me}挨了{other}的训，老老实实把功课重做一遍。', lean: { caution: 900, loyalty: 900 },
+        effects: { energy: 150, xp: { skill: 'theirs', amount: 80 }, temper: { caution: 200 }, mine: { fear: 400 }, theirs: { trust: 500 } },
+      },
+      {
+        id: 'argue', label: '顶嘴', past: '{me}挨了{other}的训，当场顶了嘴。', lean: { ambition: 1100, caution: -900 },
+        effects: { stress: 60, temper: { ambition: 300, caution: -200 }, theirs: { trust: -400 } },
+        echo: { after: 120, spread: 60, text: '{other}笑着对人说，{me}小时候就敢跟自己顶嘴。', effects: { stress: -80, mine: { affection: 800 }, theirs: { affection: 500 } } },
+      },
+      {
+        id: 'sneak', label: '翻墙溜出去玩', past: '{me}挨了{other}的训，翻墙溜出去玩了一天。', lean: { curiosity: 1300 },
+        effects: { hurt: 60, stress: -150, temper: { curiosity: 300 }, theirs: { trust: -500 } },
+      },
+    ],
+  },
+  {
+    id: 'outing', title: '难得的一天', kind: 'visit', from: 60, to: 155, every: 48, cast: null,
+    body: '{other}推掉了别的事，说今天一整天都归你，想去哪里都行。',
+    options: [
+      {
+        id: 'match', label: '去看人比武', past: '{other}带{me}去看了一天比武。', lean: { ambition: 1000 },
+        effects: { xp: { skill: 'taijutsu', amount: 80 }, temper: { ambition: 200 }, mine: { affection: 800 }, theirs: { affection: 500 } },
+      },
+      {
+        id: 'market', label: '去集市，什么都看看', past: '{other}带{me}逛了一天集市。', lean: { curiosity: 1200 },
+        effects: { stress: -200, temper: { curiosity: 300 }, mine: { affection: 1000 }, theirs: { affection: 500 } },
+      },
+      {
+        id: 'stories', label: '哪儿也不去，听{other}讲从前', past: '{me}缠着{other}讲了一天从前的事。', lean: { empathy: 900, loyalty: 600 },
+        effects: { xp: { skill: 'scholarship', amount: 60 }, temper: { loyalty: 200 }, mine: { affection: 1500, trust: 500 }, theirs: { affection: 800 } },
+        echo: {
+          after: 180, spread: 120, text: '{me}把小时候听{other}讲过的事，又讲给了别人听。', effects: { stress: -120, temper: { loyalty: 200 } },
+          alone: { text: '{me}把小时候听{other}讲过的事，又讲给了别人听，讲到一半停了很久。', effects: { stress: 60, temper: { empathy: 200 } } },
+        },
+      },
+    ],
+  },
+  {
+    id: 'rescued', title: '替你出头的人', kind: 'visit', from: 60, to: 167, every: null, cast: null,
+    body: '几个大孩子把你堵在墙角。{other}冲进来挡在你前面，挨了几下，回头问你有没有事。',
+    options: [
+      {
+        id: 'join', label: '站到{other}身边一起打', past: '{other}替{me}出头，{me}也站上前去，两人都挂了彩。', lean: { ambition: 600, caution: -1100 },
+        effects: { hurt: 120, renown: 10, temper: { caution: -300 }, mine: { trust: 1500, affection: 1500 }, theirs: { trust: 2000, affection: 1500 } },
+      },
+      {
+        id: 'thank', label: '道谢，说以后会还', past: '{other}替{me}出头，{me}说以后一定会还。', lean: { loyalty: 1300 },
+        effects: { temper: { loyalty: 300 }, mine: { trust: 1500, affection: 1200, obligation: 2000 }, theirs: { trust: 800, affection: 800 } },
+        echo: {
+          after: 120, spread: 120, text: '{me}找到{other}，把小时候欠下的那份情还上了。', effects: { renown: 25, stress: -100, mine: { obligation: -2000 }, theirs: { trust: 1500, affection: 1200 } },
+        },
+      },
+      {
+        id: 'deny', label: '嘴硬，说不用帮', past: '{other}替{me}出头，{me}却说自己不用帮。', lean: { ambition: 1000, empathy: -700 },
+        effects: { stress: 60, temper: { ambition: 200 }, theirs: { trust: -500, rivalry: 300 } },
       },
     ],
   },

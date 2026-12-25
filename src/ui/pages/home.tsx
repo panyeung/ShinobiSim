@@ -119,7 +119,7 @@ export function HomePage(): JSX.Element {
             <p class="prose"><Sentence parts={fill(def.body, cast)} /></p>
             <ul class="roads">{def.options.map((option) => (
               <li key={option.id}>
-                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{option.label}</Do>
+                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{option.label.replace('{other}', other?.name ?? '')}</Do>
                 <span>{lifeHint(option.effects, topSkill(me!), other === null ? null : topSkill(other))}</span>
               </li>
             ))}</ul>

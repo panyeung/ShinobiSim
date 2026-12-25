@@ -34,7 +34,7 @@ describe('人生事件的内容', () => {
   it('编号不重复，文字里的人物都有着落', () => {
     expect(new Set(LIFE.map((item) => item.id)).size).toBe(LIFE.length);
     for (const def of LIFE) {
-      const involved = def.cast !== null || ['summons', 'bereaved', 'newlywed'].includes(def.id);
+      const involved = def.cast !== null || def.kind === 'visit' || ['summons', 'bereaved', 'newlywed'].includes(def.id);
       expect(def.options.length).toBeGreaterThanOrEqual(3);
       expect(new Set(def.options.map((item) => item.id)).size).toBe(def.options.length);
       const seen = (text: string, from: boolean): void => {
@@ -44,6 +44,8 @@ describe('人生事件的内容', () => {
       for (const option of def.options) {
         seen(option.past, false);
         expect(option.past).toContain('{me}');
+        seen(option.label, false);
+        if (option.reply !== undefined) expect(['visit', 'stage']).toContain(lifeDef(option.reply)?.kind);
         if (option.echo === undefined) continue;
         const { echo } = option;
         if (echo.next !== undefined) expect(lifeDef(echo.next)?.kind).toBe('chain');
@@ -87,7 +89,7 @@ describe('遇到与决定', () => {
         formCouple(sim, me, other);
         world.crossroads = [];
       }
-      const involved = def.cast !== null || ['summons', 'bereaved', 'newlywed'].includes(def.id);
+      const involved = def.cast !== null || def.kind === 'visit' || ['summons', 'bereaved', 'newlywed'].includes(def.id);
       if (def.dead === true) resolveDeaths(sim, [{ person: other, cause: 'age' }]);
       world.crossroads = world.crossroads.filter((item) => item.person !== me.id);
       meet(sim, def.id, me, involved ? other : null);
@@ -212,6 +214,102 @@ describe('由事情引出的选择', () => {
       expect(next.crossroads.some((item) => item.event === 'summons' && item.person === me.id)).toBe(alive);
       expect(later.events.some((event) => event.type === 'life_echo' && event.data.alone === true)).toBe(!alive);
     }
+  });
+});
+
+describe('别人的选择找上你', () => {
+  /** 让对方只会选定某个性情的选项，并只准备好这一件事。 */
+  const approach = (event: string, temper: Partial<Person['temper']>, prepare: (sim: Sim, me: Person, other: Person) => void = () => undefined) => {
+    const { world, sim, me, other } = start();
+    me.born = other.born = world.month - 300;
+    prepare(sim, me, other);
+    Object.assign(other.temper, { ambition: 5000, caution: 5000, empathy: 5000, loyalty: 5000, curiosity: 5000 }, temper);
+    world.crossroads.push({ id: 'h900', event, person: other.id, other: me.id, expires: world.month + 3 });
+    lifeMonth(sim, false);
+    return { world, sim, me, other };
+  };
+  it('对方按性情拿定主意，由你回应；你没有回应前，什么后果也没有', () => {
+    const cases: [string, Partial<Person['temper']>, string][] = [
+      ['crossing', { ambition: 10000, empathy: 0 }, 'shamed'], ['crossing', { empathy: 10000, ambition: 0 }, 'olive'],
+      ['roadside', { empathy: 10000 }, 'tended'], ['overheard', { loyalty: 0, caution: 0 }, 'exposed'], ['overheard', { ambition: 10000, empathy: 0 }, 'pressed'],
+      ['apprentice', { loyalty: 10000, caution: 0, ambition: 0, curiosity: 0 }, 'pupil'],
+    ];
+    for (const [event, temper, reply] of cases) {
+      const { world, me, other } = approach(event, temper, (_sim, person) => { person.born -= 60; });
+      expect(road(world), event).toMatchObject({ event: reply, person: me.id, other: other.id });
+      expect(world.crossroads.some((item) => item.person === other.id)).toBe(false);
+      expect(other.life).toEqual([]);
+      expect(me.life).toEqual([]);
+      expect(problems(world, content)).toEqual([]);
+    }
+  });
+  it('无须回应的照常发生，与你无关的作罢', () => {
+    const seen = approach('crossing', { caution: 10000, ambition: 0, empathy: 0 });
+    expect(seen.other.life[0]).toMatchObject({ option: 'avoid', other: seen.me.id });
+    expect(road(seen.world)).toBeUndefined();
+    const own = approach('twilight', { curiosity: 10000, empathy: 0, loyalty: 0 });
+    expect(own.other.life[0]).toMatchObject({ option: 'write', other: null });
+    const kept = approach('overheard', { caution: 10000, loyalty: 10000, empathy: 10000, ambition: 0 });
+    expect(kept.other.life).toEqual([]);
+    expect(kept.world.crossroads).toEqual([]);
+  });
+  it('有未决之事时不会再有人找上来，前史里也不会', () => {
+    const { world, sim, me, other } = start();
+    me.born = other.born = world.month - 450;
+    world.relations[`${other.id}>${me.id}`] = { trust: 5000, affection: 5000, fear: 0, obligation: 0, rivalry: 5000 };
+    meet(sim, 'midlife', me, null);
+    for (let i = 0; i < 2; i += 1) {
+      world.month += 1;
+      lifeMonth(sim, false);
+      expect(world.crossroads.filter((item) => item.person === me.id)).toHaveLength(1);
+    }
+    world.crossroads = [];
+    me.life = [];
+    for (let i = 0; i < 60; i += 1) {
+      world.month += 1;
+      lifeMonth(sim, true);
+    }
+    expect(me.life.every((mark) => lifeDef(mark.event)!.kind !== 'visit')).toBe(true);
+  });
+  const adore = (affection: number, trust: number) => {
+    const scene = start();
+    const { world, sim, me, other } = scene;
+    me.born = other.born = world.month - 300;
+    me.parents = [];
+    me.guardians = [];
+    for (const person of locals(world)) if (person.id !== other.id) person.loc = 'p2';
+    world.relations[`${other.id}>${me.id}`] = { trust, affection, fear: 0, obligation: 0, rivalry: 0 };
+    me.life = [{ event: 'cornered', option: 'fetch', month: world.month, other: null, from: null, echo: null }];
+    for (let i = 0; i < 80 && road(world) === undefined; i += 1) {
+      world.month += 1;
+      lifeMonth(sim, false);
+      me.life.at(-1)!.month = world.month;
+      world.relations[`${other.id}>${me.id}`] = { trust, affection, fear: 0, obligation: 0, rivalry: 0 };
+    }
+    return scene;
+  };
+  it('深情的人会来求亲：答应便成家，不答应绝不会替你成亲', () => {
+    const { world, me, other } = adore(4000, 2500);
+    expect(road(world)).toMatchObject({ event: 'proposal', other: other.id });
+    const next = must(world, { type: 'lifeChoice', choice: road(world).id, option: 'yes' });
+    expect(next.couples.some((item) => [item.a, item.b].includes(me.id) && [item.a, item.b].includes(other.id))).toBe(true);
+    expect(road(next).event).toBe('newlywed');
+    expect(problems(next, content)).toEqual([]);
+    Object.assign(me.temper, { loyalty: 10000, empathy: 10000, caution: 0, ambition: 0 });
+    world.month += 3;
+    lifeMonth(new Sim(world, content), false);
+    expect(me.life.at(-1)!.option).not.toBe('yes');
+    expect(world.couples.some((item) => [item.a, item.b].includes(me.id))).toBe(false);
+  });
+  it('对方在你答复前另有归宿，就不能再答应', () => {
+    const { world, sim, other } = adore(4000, 2500);
+    const third = sim.living.find((person) => person.id !== other.id && person.id !== world.player.id && !world.couples.some((item) => item.a === person.id || item.b === person.id))!;
+    formCouple(sim, other, third);
+    expect(codeOf(world, { type: 'lifeChoice', choice: road(world).id, option: 'yes' })).toBe('ALREADY_PARTNERED');
+    expect(codeOf(world, { type: 'lifeChoice', choice: road(world).id, option: 'no' })).toBeNull();
+  });
+  it('只有信任的人来结拜', () => {
+    expect(road(adore(1000, 4000).world)?.event).toBe('oath');
   });
 });
 
