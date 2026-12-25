@@ -65,6 +65,8 @@
 
 预期：全新分区导入步骤 9 文件；重复导入不覆盖；M7 v1 明文迁移为 main；截断文件拒绝且不新增世界。实际：分区 2 初始空；导入 `63/64 sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78`；重复 `导入失败：该世界已存在，不会覆盖（WORLD_ALREADY_EXISTS）`；`tests/fixtures/m7-portable-archive.json` 迁移 `36/56 主线 sha256:65657be756fc6345ee0755e7f0ca0d6bdd240cfd36a3dfd90f3665a975c5a303`（与 `compat-expected.json` 一致）；1000 字节截断文件 `导入失败：导入的归档已损坏或被截断（IMPORT_INVALID_ARCHIVE）`，仍 2 世界。结果：**MET**。截图：[导入成功桌面](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-10-import-success-desktop.png)、[导入成功 390×844](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-10-import-success-mobile-390x844.png)、[重复拒](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-10-duplicate-rejected-desktop.png)、[M7 v1 迁移](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-10-m7-migration-success-desktop.png)、[损坏拒](../artifacts/m8-playtest-2026-12-23/world_7675bb5e97d2-10-corrupt-rejected-desktop.png)。
 
+> **勘误（实施日期 2026-12-24，F3 / `t_9f38fc8d` 评论 #607）**：本步骤实际记录中「与 C10 文件差 1 字节为 gzip 元数据」的归因不准确（两文件实测 gzip 头相同；删除 `exportedAtEpochMs` 后其余解析 JSON 内容一致，并非原始解压字节完全相同，也不据此断言压缩大小差的唯一成因）。以下步骤 11 的原始数字与原文保留为 2026-12-23 当时记录；当前有效解释以 [M8_QA_REPORT.md](M8_QA_REPORT.md) 的「gzip 差异归因勘误」一节为准。
+
 ### 步骤 11 — M8-T-32 月 868 规模往返
 
 预期：分区 3 导入 C10 `.shinobi.gz` → 核验月 868/Legends → 界面真实导出 ≤16 MiB → 分区 4 导入并重开核对哈希与事件数、`pageErrors=0`、无外部请求；scale-868 证据目录。
