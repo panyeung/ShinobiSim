@@ -112,7 +112,8 @@ body > #app > .page { margin: 0 auto; }
 .table th, .table td { padding: 0.45rem 0.8rem 0.45rem 0; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); }
 .table th { font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
 .rows > li { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem 1.5rem; flex-wrap: wrap; padding: 0.75rem 0; border-top: 1px solid var(--line); }
-.rows > li > span:first-child { flex: 1 1 18rem; min-width: 0; }
+.rows > li > span:first-child, .rows > li > .thumb + span { flex: 1 1 18rem; min-width: 0; }
+.rows > li > .thumb + span { flex-basis: 10rem; }
 .intro { margin-bottom: 1.2rem; }
 .rows small { display: block; max-width: 48em; }
 .plain li { padding: 0.15rem 0; }
@@ -120,7 +121,7 @@ body > #app > .page { margin: 0 auto; }
 .roads { list-style: none; margin: 0 0 0.8rem; padding: 0; }
 .roads li { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.4rem 1.2rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .roads li > span:last-child { color: var(--ink-soft); }
-.story { display: grid; gap: 0.9rem; max-width: 36em; line-height: 1.85; }
+.story, .story-head { display: grid; gap: 0.9rem; max-width: 36em; line-height: 1.85; }
 .story .actions { margin-top: 0.4rem; }
 .thread { display: flex; flex-wrap: wrap; gap: 8px 5px; align-items: center; }
 .thread i { width: 9px; height: 3px; border-radius: 2px; background: #a5b1c0; }
@@ -135,6 +136,9 @@ body > #app > .page { margin: 0 auto; }
 
 /* 木偶像 */
 .doll { flex: none; display: block; overflow: hidden; }
+.face { object-fit: cover; object-position: 50% 0; border-radius: 4px; }
+.scene { display: block; width: 100%; height: auto; border-radius: 4px; margin-bottom: 0.9rem; }
+.thumb { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 4px; }
 .with-doll { display: flex; align-items: flex-start; gap: 1.2rem 1.8rem; }
 .with-doll > :not(.doll) { flex: 1; min-width: 0; }
 .with-doll .facts { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
