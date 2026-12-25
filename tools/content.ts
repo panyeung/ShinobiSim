@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
 import type { Sound } from '../src/ui/cues';
+import type { PortraitPart } from '../src/ui/portrait-parts';
 import { z } from 'zod';
 
 z.config(z.locales.zhCN());
@@ -35,8 +36,8 @@ export function style(value: string): string[] {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues')]);
-  return { ...life, ...phrases, ...engine, ...cues };
+  const [life, phrases, engine, cues, portraits] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -148,11 +149,42 @@ function soundContent(tools: Tools): string {
   return `${HEAD}import type { Cue, Sound } from '../ui/cues';\n\nexport const SOUND_DATA: Record<Cue, Sound> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function portraitContent(tools: Tools): string {
+  const parts: PortraitPart[] = [];
+  const names = new Map<string, string>();
+  let broken = false;
+  for (const file of jsonFiles('content/portraits')) {
+    const raw = readJson(file);
+    const issues = raw === undefined ? [] : tools.partIssues(raw);
+    for (const issue of issues) report('error', file, issue.at, issue.message);
+    if (raw === undefined || issues.length > 0) {
+      broken = true;
+      continue;
+    }
+    const part = raw as PortraitPart;
+    if (file !== `content/portraits/${part.id}.json`) report('error', file, 'id', `文件名要与编号一致，应为 ${part.id}.json`);
+    const name = `${part.slot} ${part.name}`;
+    if (names.has(name)) report('error', file, 'name', `名字与 ${names.get(name)} 重复`);
+    names.set(name, part.id);
+    parts.push(part);
+  }
+  // 有文件没读懂时，先不说缺少零件，免得误导。
+  if (!broken) for (const issue of tools.setIssues(parts)) report('error', 'content/portraits', '', issue);
+  return `${HEAD}import type { PortraitPart } from '../ui/portrait-parts';\n\nexport const PORTRAIT_PARTS: readonly PortraitPart[] = [\n${parts.map((part) => `  ${JSON.stringify(part)},\n`).join('')}];\n`;
+}
+
+/** 每种内容：生成到哪里，还没有时先放什么，怎样检查并生成。 */
+const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> = {
+  'src/content/life.ts': { seed: 'export const LIFE_DATA = [];\n', make: lifeContent },
+  'src/content/phrases.ts': { seed: 'export const PHRASE_DATA = {};\n', make: phraseContent },
+  'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
+  'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
+};
+
 async function main(): Promise<void> {
-  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n', 'src/content/sounds.ts': 'export const SOUND_DATA = {};\n' };
-  for (const [file, text] of Object.entries(seed)) if (!existsSync(file)) writeFileSync(file, text);
+  for (const [file, { seed }] of Object.entries(SOURCES)) if (!existsSync(file)) writeFileSync(file, seed);
   const tools = await modules();
-  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools), 'src/content/sounds.ts': soundContent(tools) };
+  const made: Record<string, string> = Object.fromEntries(Object.entries(SOURCES).map(([file, { make }]) => [file, make(tools)]));
   const errors = findings.filter((item) => item.level === 'error');
   for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
   if (errors.length > 0) {

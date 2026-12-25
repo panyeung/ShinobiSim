@@ -65,6 +65,7 @@
 | `content/life/` | 人生事件，一件一个文件 | 本页 |
 | `content/phrases/` | 编年史与小传里反复出现的句子 | 本页 |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
+| `content/portraits/` | 木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
 
 `src/content/` 由命令生成，不要手改。
 
