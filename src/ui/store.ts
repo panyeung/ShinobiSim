@@ -55,7 +55,8 @@ export const getState = (): State => state;
 export function set(patch: Partial<State>): void {
   // 只有玩家自己换页才出声；开始、离开和推进时的换页都带着 game。
   if (state.screen === 'game' && patch.page !== undefined && patch.page !== state.page && !('game' in patch)) play('page');
-  state = { ...state, ...patch };
+  // 换页时没带目标，就清掉上一页没有取走的，免得以后翻到不相干的地方。
+  state = { ...state, ...(patch.page === undefined ? {} : { focus: null }), ...patch };
   for (const listener of [...listeners]) listener();
 }
 export function useStore(): State {

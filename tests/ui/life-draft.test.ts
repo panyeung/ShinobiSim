@@ -63,6 +63,17 @@ it('一句话说清何时遇到', () => {
 });
 
 describe('粘贴', () => {
+  it('说明里带着方括号或花括号，也找得到事件', () => {
+    const json = JSON.stringify(life());
+    for (const text of [`以下是事件[1]，{me} 是主角：\n${json}`, `${json}\n注：{me} 会换成名字，见 [2]。`, `先看 [说明]。\n[${json}]\n用到 {me}。`]) {
+      expect(paste(text).map((item) => item.item?.id)).toEqual(['lantern']);
+    }
+    expect(paste(`第一件：${json}\n第二件：${JSON.stringify(life({ id: 'ferry' }))}`).map((item) => item.item?.id)).toEqual(['lantern', 'ferry']);
+    // 没有粘贴完整时，不拿里面的一小段充数。
+    expect(typeof readPaste(json.slice(0, -1), [])).toBe('string');
+    expect(typeof readPaste('只有 {me} 和 [1]。', [])).toBe('string');
+  });
+
   it('一件、几件、不写 type、带说明和代码框都能读', () => {
     const { type: _type, ...bare } = life();
     expect(paste(bare)[0]).toMatchObject({ item: life(), issues: [], was: null });

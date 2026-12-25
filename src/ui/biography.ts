@@ -29,7 +29,8 @@ const WORTH: Record<string, number> = {
 /** 由旁人主导、但属于此人一生的事件：此人在 who 中的位置。 */
 const SECOND = new Set(['couple_formed', 'teaching_finished', 'captured', 'sentenced']);
 
-interface Moment { event: GameEvent; score: number; parts: Part[] }
+/** away：最后说到的是旁人，下一句要重新点明主语。 */
+interface Moment { event: GameEvent; score: number; parts: Part[]; away?: boolean }
 const same = (part: Part | undefined, id: number): boolean => typeof part === 'object' && part.person === id;
 
 /** 把一条事件改写成以此人为主语的句子；不值得写的返回 null。 */
@@ -46,7 +47,7 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
     const key = data.result === 'escaped' ? 'story.fight_escaped' : won === 0 ? 'story.fight_draw' : won > 0 ? 'story.fight_win' : 'story.fight_lose';
     const foes: Part[] = [{ person: sides[1 - mine][0] }, sides[1 - mine].length > 1 ? '等人' : ''];
     const deaths = killed.length > 0 ? ['，', ...say('event.combat_deaths', event.id, { dead: { person: killed[0] } })] : [];
-    return { event, score: 72 + killed.length * 12, parts: [...say(key, event.id, { me, place: names.place(data.province), other: foes }), ...deaths, '。'] };
+    return { event, score: 72 + killed.length * 12, parts: [...say(key, event.id, { me, place: names.place(data.province), other: foes }), ...deaths, '。'], away: killed.length > 0 };
   }
   const score = WORTH[type];
   if (score === undefined || at < 0 || (at > 0 && !(at === 1 && SECOND.has(type)))) return null;
@@ -62,7 +63,10 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
     const top = person.careers.find((item) => item.career === data.career)?.rank ?? 0;
     return Number(data.rank) < top ? null : { event, score: score + 8 * Number(data.rank), parts: eventText(names, event) };
   }
-  if (type === 'story_ended') return { event, score, parts: [...eventText(names, event), ...epilogueText(event, names)] };
+  if (type === 'story_ended') {
+    const epilogue = epilogueText(event, names);
+    return { event, score, parts: [...eventText(names, event), ...epilogue], away: epilogue.length > 0 };
+  }
   // 自己领会的招式人人都有，秘传才值得写。
   return { event, score: type === 'technique_learned' && data.from === null ? 26 : score, parts: eventText(names, event) };
 }
@@ -116,7 +120,7 @@ export function biography(names: Names, events: readonly GameEvent[], person: Pe
     const chosen = inside.filter((item) => picked.includes(item) || causes.has(item));
     const text: Part[] = [];
     let named = false;
-    for (const { event, parts } of chosen) {
+    for (const { event, parts, away } of chosen) {
       const age = years(event.month);
       const gap = age - last;
       const lead = gap === 0 && last >= 0 ? say('story.same_year', event.id, {}) : gap === 1 && last >= 0 ? say('story.next_year', event.id, {})
@@ -126,7 +130,7 @@ export function biography(names: Names, events: readonly GameEvent[], person: Pe
       const about = same(parts[0], id);
       text.push(...lead, '，', ...(about && named ? parts.slice(1) : parts));
       // 上一句说的是旁人时，下一句重新点明主语。
-      named = about;
+      named = about && away !== true;
     }
     if (text.length > 0) paragraphs.push(text);
   }

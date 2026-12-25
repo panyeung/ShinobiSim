@@ -49,6 +49,21 @@ describe('人物小传', () => {
     expect(pairs).toBeGreaterThan(0);
   });
 
+  it('上一句以旁人收尾时，下一句重新点明主语', () => {
+    const person = world.people[world.player.id!];
+    const other = world.people.find((item) => item.id !== person.id)!;
+    const event = (id: number, month: number, type: string, who: number[], data: GameEvent['data']): GameEvent => ({ id, month: person.born + month, type, who, data, weight: 2 });
+    const learned = event(2, 260, 'awakening', [person.id], { path: names.content.paths[0].id });
+    const closers = [
+      event(1, 250, 'story_ended', [person.id, other.id], { story: 'late-letter', step: 'unread', place: 'p1' }),
+      event(1, 250, 'combat', [person.id, other.id], { mode: 'hostile', result: 'win', sides: [[person.id], [other.id]], killed: [other.id], province: 'p1' }),
+    ];
+    for (const closer of closers) {
+      const text = biographyText(names, biography(names, [closer, learned], person));
+      expect(text.split('。').at(text.split('。').findIndex((line) => line.includes('觉醒')))).toContain(person.name);
+    }
+  });
+
   it('一针一年，选择的年份与编年史一致', () => {
     for (const { person, bio } of stories) {
       expect(bio.thread).toHaveLength(Math.floor((person.died! - person.born) / 12) + 1);

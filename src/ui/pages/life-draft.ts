@@ -63,9 +63,7 @@ const TYPES: Record<string, string> = { string: '文字', number: '数字', int:
 export function extract(text: string): unknown {
   const source = text.normalize('NFC').replace(/^\uFEFF/, '').trim();
   const fenced = /```[a-z]*\s*\n([\s\S]*?)```/i.exec(source)?.[1];
-  const start = source.search(/[[{]/);
-  const inner = start < 0 ? undefined : source.slice(start, Math.max(source.lastIndexOf(']'), source.lastIndexOf('}')) + 1);
-  for (const candidate of [source, fenced, inner]) {
+  for (const candidate of [source, fenced]) {
     if (candidate === undefined) continue;
     try {
       return JSON.parse(candidate);
@@ -73,7 +71,37 @@ export function extract(text: string): unknown {
       // 换下一种取法。
     }
   }
-  return undefined;
+  const found = pieces(source).filter((item) => isObject(item) || (Array.isArray(item) && item.some(isObject)));
+  return found.length < 2 ? found[0] : found.flat();
+}
+
+/** 文字里每一段括号配对完整的 JSON。说明里也会有 [1] 或 {me} 这样的括号，读不通的跳过。 */
+function pieces(source: string): unknown[] {
+  const out: unknown[] = [];
+  for (let start = 0; start < source.length; start += 1) {
+    if (source[start] !== '{' && source[start] !== '[') continue;
+    let depth = 0;
+    let quoted = false;
+    let end = start;
+    for (; end < source.length; end += 1) {
+      const char = source[end];
+      if (quoted) {
+        if (char === '\\') end += 1;
+        else if (char === '"') quoted = false;
+      } else if (char === '"') quoted = true;
+      else if (char === '{' || char === '[') depth += 1;
+      else if ((char === '}' || char === ']') && (depth -= 1) === 0) break;
+    }
+    // 括号没有合上，多半是没有粘贴完整，后面的也不可信。
+    if (end >= source.length) return [];
+    try {
+      out.push(JSON.parse(source.slice(start, end + 1)));
+    } catch {
+      // 不是 JSON，跳过这一段。
+    }
+    start = end;
+  }
+  return out;
 }
 
 const at = (value: unknown, path: readonly PropertyKey[]): unknown => path.reduce<unknown>((inner, key) => (typeof inner === 'object' && inner !== null ? (inner as Record<PropertyKey, unknown>)[key] : undefined), value);
