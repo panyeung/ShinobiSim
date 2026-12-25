@@ -9,6 +9,7 @@ import type { Mod, ModDraft } from '../mods/schema';
 import type { Command, Content, GameEvent, World } from './model';
 import { type Cue, cuesFor } from './cues';
 import { play, playAll, tune } from './sound';
+import { tuneMusic } from './music';
 import { INTRO, LESSONS, lessonsBy } from './guide';
 import { eventText, Names, plain } from './text';
 
@@ -23,7 +24,7 @@ export type Page = keyof typeof PAGES;
 export interface Game { branch: BranchInfo; world: World; content: Content; events: GameEvent[]; mods: Mod[] }
 export interface Notice { kind: 'ok' | 'bad'; text: string; id: number }
 export interface Busy { label: string; done: number; total: number; cancel: boolean }
-export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean; guide: boolean; learned: string[]; seen: Page[]; sound: boolean; volume: number }
+export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean; guide: boolean; learned: string[]; seen: Page[]; sound: boolean; volume: number; music: boolean; musicVolume: number }
 export interface State {
   screen: Screen; page: Page; game: Game | null; busy: Busy | null; notice: Notice | null; person: number | null; report: AdvanceResult | null;
   /** 打开下一页时要翻到的东西，例如 provinces:p4；那一页取走后清空。 */
@@ -32,13 +33,15 @@ export interface State {
 }
 
 const PREFS = 'shinobi-preferences';
+const loudness = (value: unknown, base: number): number => (typeof value === 'number' && value >= 0 && value <= 100 ? value : base);
 function loadPrefs(): Preferences {
-  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true, guide: true, learned: [], seen: [], sound: false, volume: 60 };
+  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true, guide: true, learned: [], seen: [], sound: false, volume: 60, music: false, musicVolume: 50 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<Preferences>;
     return {
       view: saved.view === 'all' ? 'all' : 'known', motion: saved.motion !== false, guide: saved.guide !== false,
-      sound: saved.sound === true, volume: typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 100 ? saved.volume : base.volume,
+      sound: saved.sound === true, volume: loudness(saved.volume, base.volume),
+      music: saved.music === true, musicVolume: loudness(saved.musicVolume, base.musicVolume),
       learned: LESSONS.map((item) => item.id).filter((id) => Array.isArray(saved.learned) && saved.learned.includes(id)),
       seen: (Object.keys(INTRO) as Page[]).filter((page) => Array.isArray(saved.seen) && saved.seen.includes(page)),
       interrupts: Array.isArray(saved.interrupts) ? INTERRUPTS.filter((item) => saved.interrupts!.includes(item)) : base.interrupts,
@@ -50,6 +53,7 @@ function loadPrefs(): Preferences {
 
 let state: State = { screen: 'menu', page: 'home', game: null, busy: null, notice: null, person: null, report: null, focus: null, prefs: loadPrefs(), draft: null };
 tune(state.prefs);
+tuneMusic(state.prefs);
 const listeners = new Set<() => void>();
 export const getState = (): State => state;
 export function set(patch: Partial<State>): void {
@@ -106,6 +110,7 @@ export function savePrefs(patch: Partial<Preferences>): void {
   const prefs = { ...state.prefs, ...patch };
   localStorage.setItem(PREFS, JSON.stringify(prefs));
   tune(prefs);
+  tuneMusic(prefs);
   set({ prefs });
 }
 

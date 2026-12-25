@@ -66,6 +66,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
 | 剧本包 | `content/packs/` | [剧本包](PACKS.md) |
 | 声音 | `content/sounds/` | [声音](SOUNDS.md) |
+| 声音文件 | `content/audio/` | [声音](SOUNDS.md)，由外面提供，没有时用合成的 |
 | 图像 | `content/images/` | [图像](IMAGES.md) |
 | 木偶像零件 | `content/portraits/` | [木偶像](PORTRAITS.md)，没有图时的替代 |
 
@@ -97,7 +98,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 2. **补内容**。运行 `npm run content:status`，它列出缺口和对应的命令。最缺的是风物志、招式和不足三种说法的句子。
 3. **补图像**。`npm run -s content:prompt -- images` 输出给图像模型的说明，画好后 `npm run images -- add 文件夹`。有图像接口时用 `npm run images -- auto places 4` 直接画，见 [图像](IMAGES.md)。
 4. **找错**。界面、引擎和模组各做过一轮独立审查，跑过几十年的浏览器试玩。没有细看的是木偶像、图像导入和声音。
-5. **听声音**。十二种提示声没有人听过，默认关闭。
+5. **听声音**。十二种提示声没有人听过，默认关闭。要换成录好的声音或加背景音乐，用 `npm run -s content:prompt -- audio` 和 `npm run audio -- add 文件夹`。
 6. **在 Firefox、Safari、真手机和屏幕阅读器上走一遍**。只在 Chromium 上测过。
 
 ## 已知的问题

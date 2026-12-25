@@ -18,6 +18,7 @@ import { LINE_WORDS, type LineKind } from '../src/ui/lines';
 import { TALK_DATA } from '../src/content/talk';
 import { SCENE_DATA } from '../src/content/scenes';
 import { coverage, LINE_KINDS, readLines, topGaps } from './lines';
+import { audioPrompts } from './audio-prompt';
 import { facts, itemsOf, LIMITS, plainShape } from './lore';
 import { wants } from './image-wants';
 
@@ -399,6 +400,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
+  else if (kind === 'audio') show(audioPrompts(), '不缺声音文件。');
   else if (kind === 'packs') console.log(packs());
   else if (kind === 'talk' || kind === 'scenes') console.log(lines(kind));
   else if (kind === 'life') console.log(life());
@@ -410,7 +412,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 images [种类] [人物套数]，或 fix（改稿），或 review [stories、lore、talk、scenes] [编号或话题…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、lore、talk、scenes] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

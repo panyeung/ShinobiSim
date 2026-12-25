@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { INTERRUPTS } from '../../engine/advance';
 import { SKILLS } from '../../engine/types';
 import { ageOf, present } from '../../engine/sim';
+import { HAS_MUSIC } from '../audio';
 import { CUE_IDS, CUES } from '../cues';
 import { preview } from '../sound';
 import { savePrefs, useStore } from '../store';
@@ -40,6 +41,12 @@ export function SettingsPage(): JSX.Element {
       <Section title="声音">
         <Check label="打开声音" value={prefs.sound} onChange={(sound) => savePrefs({ sound })} hint="过月、遇事、交手时会有轻轻的提示声。" />
         <NumberField label="音量" value={prefs.volume} min={0} max={100} step={10} onChange={(volume) => savePrefs({ volume })} />
+        {HAS_MUSIC && (
+          <>
+            <Check label="打开音乐" value={prefs.music} onChange={(music) => savePrefs({ music })} hint="随季节与处境更换，看不到游戏时暂停。" />
+            <NumberField label="音乐音量" value={prefs.musicVolume} min={0} max={100} step={10} onChange={(musicVolume) => savePrefs({ musicVolume })} />
+          </>
+        )}
         <p class="muted">声音关着也可以试听。音量为零时听不到。</p>
         <ul class="sounds">{CUE_IDS.map((cue) => <li key={cue}><span>{CUES[cue].label}</span><Button tone="plain" label={`试听「${CUES[cue].label}」`} onClick={() => preview(cue)}>试听</Button></li>)}</ul>
       </Section>

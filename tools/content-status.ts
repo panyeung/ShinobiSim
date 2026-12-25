@@ -9,6 +9,9 @@ import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { STORIES } from '../src/engine/story';
 import { CAST_NAMES } from '../src/ui/life-names';
+import { CUE_IDS } from '../src/ui/cues';
+import { MOOD_IDS } from '../src/ui/audio-spec';
+import { haveAudio } from './audio-prompt';
 import { imageIds } from './image-ids';
 
 const line = (label: string, text: string, next?: string): void => console.log(`${label}：${text}${next === undefined ? '' : `\n  接着写：npm run -s content:prompt -- ${next}`}`);
@@ -34,3 +37,4 @@ line('剧本包', PACKS.length === 0 ? '还没有' : PACKS.map((item) => `《${i
 const have = (kind: string, id: string): boolean => existsSync(`content/images/${kind}/${id}.webp`);
 const faces = existsSync('content/images/people') ? readdirSync('content/images/people').length : 0;
 line('图像', `人物 ${faces} 套，${Object.entries(imageIds).map(([kind, ids]) => `${kind} ${ids.filter((id) => have(kind, id)).length}/${ids.length}`).join('，')}`, 'images');
+line('声音文件', `音乐 ${MOOD_IDS.filter((id) => haveAudio('music', id)).length}/${MOOD_IDS.length}，提示声 ${CUE_IDS.filter((id) => haveAudio('cues', id)).length}/${CUE_IDS.length}，没有的提示声用合成的`, 'audio');
