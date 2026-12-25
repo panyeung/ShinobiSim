@@ -1,0 +1,9 @@
+{
+  "id": "pattern-running",
+  "slot": "pattern",
+  "name": "平针纹",
+  "clan": null,
+  "layers": [
+    { "d": "M28 82H94M25 88.4H94M28 94.8H94M25 101.2H94M28 107.6H94M25 114H94M28 120.4H94M25 126.8H94M28 133.2H94M25 139.6H94M28 146H94M25 152.4H94", "stroke": "thread", "width": 1.2, "dash": "3.4 2.6" }
+  ]
+}
