@@ -7,6 +7,7 @@ import { buildContent } from '../mods/load';
 import type { AdvanceResult, BranchInfo, Opened } from '../store/service';
 import type { Mod, ModDraft } from '../mods/schema';
 import type { Command, Content, GameEvent, World } from './model';
+import { INTRO, LESSONS, lessonsBy } from './guide';
 import { eventText, Names, plain } from './text';
 
 export const service = connect(new Worker(new URL('../worker/worker.ts', import.meta.url), { type: 'module' }));
@@ -20,7 +21,7 @@ export type Page = keyof typeof PAGES;
 export interface Game { branch: BranchInfo; world: World; content: Content; events: GameEvent[]; mods: Mod[] }
 export interface Notice { kind: 'ok' | 'bad'; text: string; id: number }
 export interface Busy { label: string; done: number; total: number; cancel: boolean }
-export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean }
+export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean; guide: boolean; learned: string[]; seen: Page[] }
 export interface State {
   screen: Screen; page: Page; game: Game | null; busy: Busy | null; notice: Notice | null; person: number | null; report: AdvanceResult | null;
   prefs: Preferences; draft: { key: string; draft: ModDraft } | null;
@@ -28,11 +29,13 @@ export interface State {
 
 const PREFS = 'shinobi-preferences';
 function loadPrefs(): Preferences {
-  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true };
+  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true, guide: true, learned: [], seen: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<Preferences>;
     return {
-      view: saved.view === 'all' ? 'all' : 'known', motion: saved.motion !== false,
+      view: saved.view === 'all' ? 'all' : 'known', motion: saved.motion !== false, guide: saved.guide !== false,
+      learned: LESSONS.map((item) => item.id).filter((id) => Array.isArray(saved.learned) && saved.learned.includes(id)),
+      seen: (Object.keys(INTRO) as Page[]).filter((page) => Array.isArray(saved.seen) && saved.seen.includes(page)),
       interrupts: Array.isArray(saved.interrupts) ? INTERRUPTS.filter((item) => saved.interrupts!.includes(item)) : base.interrupts,
     };
   } catch {
@@ -96,6 +99,13 @@ export function savePrefs(patch: Partial<Preferences>): void {
   set({ prefs });
 }
 
+/** 学会一步就记下；关掉指引后不再记。 */
+export function learn(...ids: string[]): void {
+  const { guide, learned } = state.prefs;
+  const fresh = ids.filter((id) => !learned.includes(id));
+  if (guide && fresh.length > 0) savePrefs({ learned: [...learned, ...fresh] });
+}
+
 export function enter(opened: Opened, page: Page = 'home'): void {
   set({ screen: 'game', page, person: null, report: null, game: { branch: opened.branch, world: opened.world, events: opened.events, mods: opened.mods, content: buildContent(opened.mods).content } });
 }
@@ -128,6 +138,7 @@ export async function act(command: Command, done?: string): Promise<boolean> {
   }
   const game = { ...state.game, world: result.world, events: [...state.game.events, ...result.events] };
   set({ game });
+  learn(...lessonsBy(command.type));
   const names = new Names(game.world, game.content);
   const text = result.events.slice(0, 3).map((event) => plain(game.world, eventText(names, event))).join(' ');
   say(text !== '' ? text : done ?? '已完成。');
@@ -144,6 +155,8 @@ export async function advance(months: number): Promise<void> {
     return;
   }
   set({ game: { ...state.game, world: result.world, events: [...state.game.events, ...result.events] }, report: result, page: months > 1 || result.reasons.length > 0 ? 'home' : state.page });
+  // 直接推进等于默认了开局的人选。
+  if (result.months > 0) learn('who', 'month');
 }
 
 export function leave(): void {

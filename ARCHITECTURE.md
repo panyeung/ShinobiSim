@@ -27,6 +27,7 @@
 | `src/engine/life.ts` | 人生事件的内容，规则在 `systems/life.ts` |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |
 | `src/ui/biography.ts`、`src/ui/poster.ts` | 人物小传的文字与图片 |
+| `src/ui/guide.ts` | 头几步与各页初次来到时的说明；进度存在本机偏好里 |
 | `src/engine/systems/` | 各系统的每月规则 |
 | `src/engine/invariants.ts` | 世界必须始终满足的条件 |
 | `src/store/service.ts` | 存档、分支、模组的全部操作 |

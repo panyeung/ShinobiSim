@@ -52,6 +52,7 @@ export function SettingsPage(): JSX.Element {
           ['种子', world.seed], ['引擎版本', world.engine], ['内容指纹', content.hash.slice(0, 16)], ['模组', game.mods.length === 0 ? '无' : game.mods.map((mod) => `${mod.manifest.title} ${mod.manifest.version}`).join('、')],
           ['标记', [world.player.sandboxed && '沙盒', world.player.unrestricted && '自由自定'].filter(Boolean).join('、') || '无'],
         ]} />
+        <Check label="显示新手指引" value={prefs.guide} onChange={(guide) => savePrefs(guide ? { guide, learned: [], seen: [] } : { guide })} hint="重新打开会从头开始。" />
         <Check label="显示动画" value={prefs.motion} onChange={(motion) => savePrefs({ motion })} />
       </Section>
     </>

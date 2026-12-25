@@ -61,18 +61,24 @@ try {
   ok((await when(page)) === '1 年 1 月', '创建世界并进入游戏');
   await shot(page, 'start');
   const choose = page.getByRole('button', { name: '成为此人' });
+  ok(await page.getByRole('heading', { name: '头几步' }).count() === 1 && await page.getByText('决定你是谁').count() === 1, '新玩家看到头几步');
   if (await choose.count() > 0) await choose.click();
+  await page.getByText('已经会了 1 件').waitFor();
+  ok(true, '做过的一步不再列出');
 
   step = '玩一个月';
   console.log(step);
   const go = (name) => page.locator('.rail').getByRole('button', { name, exact: true }).click();
   await go('交锋');
+  ok(await page.locator('.intro').count() === 1, '初次来到一页有一句说明');
   await page.getByLabel('对手').first().check();
   await page.getByRole('button', { name: /切磋|开始/ }).last().click();
   await page.locator('details.log').first().waitFor();
   ok(true, '切磋一场并看到战报');
   await go('修行');
   await page.getByRole('button', { name: /^修习/ }).click();
+  await go('交锋');
+  ok(await page.locator('.intro').count() === 0, '第二次来就不再说明');
   await go('近况');
   await page.locator('.now .stitches').waitFor();
   ok(await page.locator('.now .stitches i').count() === 6, '修习进度画成六针');

@@ -9,7 +9,8 @@ import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
 import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
-import { set, useStore } from '../store';
+import { ahead, LESSONS } from '../guide';
+import { savePrefs, set, useStore } from '../store';
 import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 
@@ -75,6 +76,20 @@ function Start(): JSX.Element | null {
         </>
       )}
       <div class="actions"><Do command={{ type: 'observe' }} tone="plain">不扮演任何人，只做旁观者</Do></div>
+    </Section>
+  );
+}
+
+function Guide(): JSX.Element | null {
+  const { prefs } = useStore();
+  const next = ahead(prefs.learned);
+  if (!prefs.guide || next.length === 0) return null;
+  return (
+    <Section title="头几步" aside={<Button tone="plain" onClick={() => savePrefs({ guide: false })}>不再显示</Button>}>
+      <p class="muted">不必按顺序，做过就算。已经会了 {prefs.learned.length} 件，共 {LESSONS.length} 件。</p>
+      <ul class="rows">{next.map((item) => (
+        <li key={item.id}><span><strong>{item.title}</strong><small>{item.why}</small></span>{item.page === 'home' ? <small>{item.go}</small> : <Button onClick={() => set({ page: item.page })}>{item.go}</Button>}</li>
+      ))}</ul>
     </Section>
   );
 }
@@ -166,6 +181,7 @@ export function HomePage(): JSX.Element {
           )}
         </Section>
       )}
+      <Guide />
       <Section title="最近" aside={<Button tone="plain" onClick={() => set({ page: 'chronicle' })}>翻开编年史</Button>}>
         <EventList events={events.filter((event) => (me === null ? event.weight >= 2 : event.who.includes(me.id) || event.weight === 3)).slice(-14).reverse()} />
       </Section>

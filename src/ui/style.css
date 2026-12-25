@@ -69,6 +69,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rail .brand { padding: 0 1.2rem 1rem; font-size: 1.3rem; }
 .rail button { min-height: 42px; padding: 0.35rem 1.2rem; border: 0; background: none; text-align: start; cursor: pointer; color: inherit; }
 .rail button:hover { background: #2a406b; }
+/* 三组：自己、天下、存取 */
+.rail button.first:not(:nth-child(2)) { margin-top: 1rem; }
 /* 当前页：左侧一列缝线 */
 .rail button[aria-current] { font-weight: 700; background: repeating-linear-gradient(var(--yama) 0 9px, transparent 9px 14px) 6px 4px / 3px 100% no-repeat var(--ai-deep); }
 .rail .more { display: none; }
@@ -111,6 +113,7 @@ body > #app > .page { margin: 0 auto; }
 .table th { font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
 .rows > li { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem 1.5rem; flex-wrap: wrap; padding: 0.75rem 0; border-top: 1px solid var(--line); }
 .rows > li > span:first-child { flex: 1 1 18rem; min-width: 0; }
+.intro { margin-bottom: 1.2rem; }
 .rows small { display: block; max-width: 48em; }
 .plain li { padding: 0.15rem 0; }
 .goals li { padding: 0.4rem 0; display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid var(--line); }
@@ -259,6 +262,7 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
   .menu-main { padding: 1.2rem 0.6rem; }
   .rail { position: fixed; z-index: 10; inset: auto 0 0; height: 60px; padding: 0; flex-direction: row; overflow: visible; }
   .rail .brand, .rail button:not(.primary, .more) { display: none; }
+  .rail button.first:not(:nth-child(2)) { margin-top: 0; }
   .rail button { flex: 1; min-height: 60px; padding: 0; text-align: center; }
   .rail .more { display: block; }
   .rail button[aria-current] { background: repeating-linear-gradient(90deg, var(--yama) 0 9px, transparent 9px 14px) center 6px / 60% 3px no-repeat var(--ai-deep); }

@@ -1,7 +1,8 @@
 import { Component, render, type ComponentChildren, type JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import './style.css';
-import { advance, getState, type Page, PAGES, service, set, useStore } from './store';
+import { INTRO } from './guide';
+import { advance, getState, learn, type Page, PAGES, savePrefs, service, set, useStore } from './store';
 import { monthText } from './text';
 import { Button, NumberField, Observer, useWorld } from './parts';
 import { HomePage } from './pages/home';
@@ -53,6 +54,21 @@ function Advance(): JSX.Element {
   );
 }
 
+/** 初次来到一页时的说明，离开这一页就算看过。 */
+function Intro({ page }: { page: Page }): JSX.Element | null {
+  const { prefs } = useStore();
+  const [fresh] = useState(prefs.guide && !prefs.seen.includes(page));
+  useEffect(() => {
+    if (page === 'family') learn('family');
+    return () => {
+      const { guide, seen } = getState().prefs;
+      if (guide && INTRO[page] !== undefined && !seen.includes(page)) savePrefs({ seen: [...seen, page] });
+    };
+  }, []);
+  return fresh && prefs.guide && INTRO[page] !== undefined ? <p class="banner intro">{INTRO[page]}</p> : null;
+}
+
+const GROUPS: Page[][] = [['home', 'skills', 'contracts', 'combat', 'family'], ['map', 'people', 'nations', 'mystery', 'intel', 'chronicle'], ['saves', 'settings']];
 const PRIMARY: Page[] = ['home', 'map', 'skills', 'people'];
 
 function GameShell(): JSX.Element {
@@ -72,12 +88,12 @@ function GameShell(): JSX.Element {
       </header>
       <nav class={`rail${more ? ' open' : ''}`} aria-label="页面">
         <span class="brand">忍者编年史</span>
-        {(Object.keys(PAGES) as Page[]).map((id) => link(id, PRIMARY.includes(id) ? 'primary' : ''))}
+        {GROUPS.flatMap((group) => group.map((id, index) => link(id, `${PRIMARY.includes(id) ? 'primary' : ''}${index === 0 ? ' first' : ''}`)))}
         <button type="button" class="more" aria-expanded={more} onClick={() => setMore(!more)}>{PRIMARY.includes(page) ? '更多' : PAGES[page]}</button>
       </nav>
       <main ref={main} class="page" key={page}>
         <h1 class="hidden">{PAGES[page]}</h1>
-        <Guard key={page}><Current /></Guard>
+        <Guard key={page}><Intro page={page} /><Current /></Guard>
         {page === 'home' && me === null && world.people.every((item) => item.died !== null) && <Observer />}
       </main>
       {person !== null && <Guard key={`person-${person}`}><PersonSheet key={person} id={person} /></Guard>}
