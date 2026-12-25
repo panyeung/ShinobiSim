@@ -83,6 +83,7 @@ function lifeContent(tools: Tools): string {
       }
       if (option.echo.alone !== undefined) read(`${at}.echo.alone.text`, option.echo.alone.text, true);
     });
+    if (event.kind === 'stage' && event.every !== null && event.every < 60 && event.chance === undefined) warn('every', '相隔太短，会反复遇到；一般写 null，或 120 以上');
     if (event.options.every((option) => option.echo === undefined)) warn('options', '没有任何选项有多年后的回响');
   }
   // 已发布的编号记在存档里，不能消失。

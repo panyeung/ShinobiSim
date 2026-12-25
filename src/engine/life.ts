@@ -84,7 +84,7 @@ export const OCCASIONS = {
   qualified: { label: '取得一项资格', other: null },
   victory: { label: '在厮杀中得胜', other: '对手' },
   defeat: { label: '在厮杀中落败', other: '对手' },
-  freed: { label: '脱离囚禁', other: '囚禁自己的人' },
+  freed: { label: '已经脱离囚禁，重获自由之后', other: '囚禁自己的人' },
   recovered: { label: '大病初愈', other: null },
   office: { label: '做了主事', other: null },
   clan_head: { label: '成为一族之首', other: null },
@@ -118,7 +118,7 @@ export interface LifeDef {
 }
 
 /** 每人最多记住这么多次选择。 */
-export const MAX_MARKS = 40;
+export const MAX_MARKS = 80;
 
 /** 内置的人生事件。每件一个文件，在 content/life/ 里；改完运行 npm run content。 */
 export const LIFE: readonly LifeDef[] = LIFE_DATA;

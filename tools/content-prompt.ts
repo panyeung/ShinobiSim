@@ -34,12 +34,15 @@ ${STYLE}
 字段：
 - id：小写英文与连字符，全篇唯一，存盘后不能再改。选项的 id 在这件事里唯一。
 - title 不超过 8 个字；body 对着玩家说话，60 字以内；label 是按钮上的字，12 字以内，不以句号结尾。
+- body 里用「你」称呼玩家；past 和回响里用 {me}。有牵涉的人时，body、label、past、text 都可以用 {other}。
+- 选项与正文要合得上：正文说米缸见底，就不能有卖余粮的选项。选项写的事要能在当下做完，不要写「又过了两年」。
+- 不要写正文没有交代的身份和处境，例如官府、郡县、农田；这里的地方由各定居点的主事掌管。
 - past 用第三人称写进编年史，必须含 {me}，以句号结尾。
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
-- on（只用于 moment）：
+- on（只用于 moment，全都是事情已经发生之后）：
 ${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}`).join('\n')}
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。
-- every：至少相隔几个月可再遇到；null 是一生一次。
+- every：null 是一生一次，多数事件用它；否则是至少相隔几个月可再遇到，不要小于 120。kind 为 moment 的可以写小些。every 与 cast 两个字段必须写出，不能省略。
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
 ${CASTS.map((id) => `  - ${id}：${CAST_NAMES[id]}`).join('\n')}
 - when（可不写）：额外条件，例如 {"in_province":{"province":"p4"}}、{"season":{"from":12,"to":2}}、{"renown":{"op":"gte","value":200}}、{"coins":{"op":"gte","value":5}}、{"holds_office":{}}、{"has_partner":{}}、{"has_child":{}}、{"at_war":{}}、{"stress":{"op":"gte","value":600}}；用 all、any、not 组合，如 {"all":[…,…]}。

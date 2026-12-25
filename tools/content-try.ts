@@ -26,6 +26,7 @@ else {
   const echoes = new Map<string, number>();
   const started = Date.now();
   let years = 0;
+  let lives = 0;
   let broken: string | undefined;
   for (let seed = 1; Date.now() - started < LIMIT && seed <= 4; seed += 1) {
     const { world } = createWorld(content, { seed: `try-${seed}`, start: 0, scenario: null })!;
@@ -42,6 +43,7 @@ else {
       }
       if (month % 12 === 11) {
         years += 1;
+        lives += world.people.filter((person) => person.died === null).length / 70;
         broken ??= problems(world, content)[0];
       }
     }
@@ -51,10 +53,11 @@ else {
   for (const event of events) {
     const counts = met.get(event.id) ?? {};
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
-    console.log(`\n${event.title}（${event.id}）：遇到 ${total} 次，每百年 ${Math.round((total * 100) / Math.max(1, years))} 次；回响 ${echoes.get(event.id) ?? 0} 次`);
+    console.log(`\n${event.title}（${event.id}）：遇到 ${total} 次，每人一生约 ${(total / Math.max(1, lives)).toFixed(1)} 次；回响 ${echoes.get(event.id) ?? 0} 次`);
     for (const option of event.options) console.log(`  ${option.label}：${counts[option.id] ?? 0} 次`);
     if (total === 0) console.log(event.kind === 'visit' ? '  提醒：登门的事只由玩家遇到，推演里不会出现。' : '  提醒：从未遇到。条件、年龄或概率可能太苛刻。');
-    else if (total >= 20) for (const option of event.options) if ((counts[option.id] ?? 0) * 20 < total) console.log(`  提醒：几乎没有人选「${option.label}」，看看 lean 是否都偏向别的选项。`);
+    if (total / Math.max(1, lives) > 3) console.log('  提醒：太常遇到了。把 every 写大些，或加上 chance、when。');
+    if (total >= 20) for (const option of event.options) if ((counts[option.id] ?? 0) * 20 < total) console.log(`  提醒：几乎没有人选「${option.label}」，看看 lean 是否都偏向别的选项。`);
     for (const a of event.options) for (const b of event.options) {
       const [x, y] = [gains(a), gains(b)];
       if (a !== b && a.echo === undefined && b.echo === undefined && x.every((value, index) => value >= y[index]) && x.some((value, index) => value > y[index])) console.log(`  提醒：「${a.label}」处处不比「${b.label}」差，后者没有值得选的理由。`);

@@ -288,7 +288,9 @@ export function lifeMonth(sim: Sim, prehistory: boolean): void {
       if ((def.cast === null || other !== null) && lucky(sim, def)) open.push({ def, other });
     }
     if (open.length === 0) continue;
-    const { def, other } = sim.pick('life', open);
+    // 没有经历过的事优先，内容再多也不会被几件反复的事占满。
+    const fresh = open.filter((item) => own(person, item.def.id).length === 0);
+    const { def, other } = sim.pick('life', fresh.length > 0 ? fresh : open);
     meet(sim, def.id, person, other);
   }
   occasions(sim, sim.events.filter((event) => event.month === w.month));
