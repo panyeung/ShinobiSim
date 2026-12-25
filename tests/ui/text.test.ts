@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REASONS } from '../../src/engine/reasons';
-import { eventText, logText, Names, plain, TOPIC } from '../../src/ui/text';
+import { beliefText, eventText, logText, Names, plain, TOPIC } from '../../src/ui/text';
 import { newRule, ruleText } from '../../src/ui/pages/rule-text';
 import { createWorld } from '../../src/engine/worldgen';
 import { runMonth } from '../../src/engine/month';
@@ -41,6 +41,14 @@ describe('界面文字', () => {
       }
     }
     expect(seen.size).toBeGreaterThan(45);
+  });
+
+  it('听说的国家后来消亡了，句子里也没有占位的称呼', () => {
+    const { world } = createWorld(content, { seed: 'gone', start: 0, scenario: null })!;
+    const names = new Names(world, content);
+    for (const value of ['yes', 'no']) expect(plain(world, beliefText(names, 'war', 'n999', value))).toMatch(/^一个后来消亡的国家(在打仗|没有打仗)$/);
+    const { id, name } = world.nations[0];
+    expect(plain(world, beliefText(names, 'war', id, 'yes'))).toBe(`${name}正在打仗`);
   });
 
   it('每个拒绝原因都有中文说明', () => {

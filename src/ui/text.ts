@@ -182,7 +182,9 @@ export function beliefText(names: Names, topic: unknown, subject: unknown, value
     case 'office': return value === '' ? [`${names.settlement(subject)}无人主事`] : [`${names.settlement(subject)}由`, who(Number(value)), '主事'];
     case 'ruin': return [`${names.ruin(subject)}${RUIN_STATUS[String(value)] ?? ''}`];
     default: {
-      const nation = names.world.nations.find((item) => item.id === subject)?.name ?? '某国';
+      const nation = names.world.nations.find((item) => item.id === subject)?.name;
+      // 消亡的国家不再留在世界里，名字也就无从查起。
+      if (nation === undefined) return [`一个后来消亡的国家${value === 'yes' ? '在打仗' : '没有打仗'}`];
       return [value === 'yes' ? `${nation}正在打仗` : `${nation}眼下太平`];
     }
   }
