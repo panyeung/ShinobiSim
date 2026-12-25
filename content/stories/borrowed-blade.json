@@ -328,7 +328,7 @@
               "obligation": 500
             },
             "temper": {
-              "ambition": -150
+              "ambition": -200
             }
           },
           "next": "old"

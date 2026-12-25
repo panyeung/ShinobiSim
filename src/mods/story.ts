@@ -43,7 +43,7 @@ const RESERVED = ['arrive', 'then', 'pass', 'fail', 'win', 'lose', 'draw', 'late
 const YOUNG = ['child_nearby', 'own_child', 'pupil', 'successor'];
 
 /** 从起点出发能走到的步骤。through 返回假时，那一步能到，但不再往下走。 */
-function walk(def: StoryDef, from: readonly string[], through: (step: StoryStep) => boolean = () => true): Set<string> {
+export function walk(def: StoryDef, from: readonly string[], through: (step: StoryStep) => boolean = () => true): Set<string> {
   const seen = new Set<string>();
   const queue = [...from];
   for (let id = queue.pop(); id !== undefined; id = queue.pop()) {

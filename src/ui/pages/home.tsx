@@ -14,6 +14,7 @@ import { moot, topSkill } from '../../engine/systems/life';
 import { ahead, LESSONS } from '../guide';
 import { savePrefs, set, useStore } from '../store';
 import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 
 function Report(): JSX.Element | null {
@@ -147,6 +148,7 @@ export function HomePage(): JSX.Element {
           </Section>
         );
       })}
+      <StoryPanel />
       <Report />
       {scenario !== undefined && (
         <Section title={scenario.title}>

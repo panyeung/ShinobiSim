@@ -64,6 +64,7 @@
 |---|---|---|
 | `content/life/` | 人生事件，一件一个文件 | 本页 |
 | `content/phrases/` | 编年史与小传里反复出现的句子 | 本页 |
+| `content/stories/` | 连环故事，一个故事一个文件 | [连环故事](STORIES.md) |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/portraits/` | 木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
 

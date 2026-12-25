@@ -329,7 +329,7 @@ export const STORY_DATA: readonly StoryDef[] = [
             "past": "{me}把新刀退了回去，说旧刀还能用。",
             "effects": {
               "temper": {
-                "ambition": -150
+                "ambition": -200
               },
               "theirs": {
                 "obligation": 500
@@ -697,7 +697,7 @@ export const STORY_DATA: readonly StoryDef[] = [
             "effects": {
               "stress": 40
             },
-            "next": "sewn"
+            "next": "hang"
           }
         ]
       },
@@ -719,6 +719,36 @@ export const STORY_DATA: readonly StoryDef[] = [
               "stress": -40
             },
             "next": "burnt"
+          }
+        ]
+      },
+      "hang": {
+        "kind": "wait",
+        "text": "皮囊挂在门后。每次出门，手都会碰到夹层里那一点硬的地方。",
+        "months": 7,
+        "then": {
+          "past": "皮囊开了线，那封旧信自己掉了出来，落在{me}脚边。",
+          "next": "again"
+        }
+      },
+      "again": {
+        "kind": "choice",
+        "text": "信封上的字被汗水洇掉了一半，再过一年，恐怕连地名也认不出了。",
+        "options": [
+          {
+            "id": "carry",
+            "label": "趁还认得，送到霜岭去",
+            "past": "{me}捡起掉出来的旧信，决定送到霜岭去。",
+            "next": "road"
+          },
+          {
+            "id": "chest",
+            "label": "压到箱底",
+            "past": "{me}捡起掉出来的旧信，压到了箱底。",
+            "effects": {
+              "stress": 40
+            },
+            "next": "sewn"
           }
         ]
       },
