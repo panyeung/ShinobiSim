@@ -119,15 +119,17 @@ interface FixtureOptions {
   readonly origin?: M9Types.M9Origin;
   readonly monthIndex?: number;
   readonly manifest?: ContentManifest;
+  readonly seed?: string;
 }
 
 function buildFixture(options: FixtureOptions = {}): M9WorldState {
   const origin = options.origin ?? 'new';
   const monthIndex = options.monthIndex ?? 0;
   const manifest = options.manifest ?? BASE_MANIFEST;
-  const m6 = createM6World({ seed: SEED, registry: M6_REGISTRY });
-  const worldId = deriveM9WorldId({ contentHash: manifest.hash, seed: SEED, origin });
-  const controllerId = deriveM9ControllerId(worldId, SEED);
+  const seed = options.seed ?? SEED;
+  const m6 = createM6World({ seed, registry: M6_REGISTRY });
+  const worldId = deriveM9WorldId({ contentHash: manifest.hash, seed, origin });
+  const controllerId = deriveM9ControllerId(worldId, seed);
   const v8Sequence = m6.eventSequence + 1;
   const v8Marker = M8Types.m8EmittedEventSchema.parse({
     eventFormatVersion: M8Types.M8_EVENT_FORMAT_VERSION,
@@ -374,6 +376,257 @@ function retaggedRuinOpenedRaw(state: M9WorldState, options: {
     type: 'ruin_opened',
     payload: { ruinId: 'ruin_000001', provinceId: 'shinobi-m3:province-p4', explorerCharacterId: characterId },
   };
+}
+
+interface RetagTemplate {
+  readonly type: string;
+  readonly budgetClass: string;
+  readonly commandExecutionId: string | null;
+  readonly participants: readonly { readonly kind: string; readonly id: string }[];
+  readonly payload: Record<string, unknown>;
+}
+
+// Real M1–M6 pipeline events taken verbatim from the committed
+// tests/fixtures/m6-portable-archive.json archive (type, budgetClass,
+// commandExecutionId, participants and payload). None of them is a member of
+// the 25-type M9 budget-mapping catalog, yet all are legal v9 retag events.
+const RETAG_TEMPLATES = {
+  activity_started: {
+    type: 'activity_started',
+    budgetClass: 'contract_monthly',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [
+      { kind: 'character', id: 'character_4dc1ad89b440' },
+      { kind: 'contract', id: 'contract_8fb56ce0920b' },
+      { kind: 'province', id: 'shinobi-m1:location-river-crossing' },
+    ],
+    payload: {
+      characterId: 'character_4dc1ad89b440',
+      goalId: 'goal_1506402c8b02',
+      activityId: 'activity_9bdcd0934aa5',
+      kind: 'travel',
+      targetId: 'shinobi-m1:location-river-crossing',
+    },
+  },
+  character_initialized: {
+    type: 'character_initialized',
+    budgetClass: 'initialization',
+    commandExecutionId: null,
+    participants: [{ kind: 'character', id: 'character_0318b080da44' }],
+    payload: {
+      characterId: 'character_0318b080da44',
+      templateId: 'shinobi-m5:character-25',
+      clanId: 'shinobi-m3:clan-s4-s6',
+      officeMembershipOfficeIds: [],
+      bloodlineId: null,
+      professionId: 'shinobi-m5:profession-1',
+    },
+  },
+  contract_accepted: {
+    type: 'contract_accepted',
+    budgetClass: 'contract_monthly',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [
+      { kind: 'account', id: 'account_f53a1297e445' },
+      { kind: 'character', id: 'character_4dc1ad89b440' },
+      { kind: 'contract', id: 'contract_8fb56ce0920b' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s5' },
+    ],
+    payload: {
+      contractId: 'contract_8fb56ce0920b',
+      recipientCharacterId: 'character_4dc1ad89b440',
+      rewardAccountId: 'account_f53a1297e445',
+    },
+  },
+  contract_created: {
+    type: 'contract_created',
+    budgetClass: 'public_command',
+    commandExecutionId: 'command_094a34d763af',
+    participants: [
+      { kind: 'account', id: 'account_7cd0fa7a63dc' },
+      { kind: 'account', id: 'account_96c8b5bb52b6' },
+      { kind: 'character', id: 'character_19236fb5f17f' },
+      { kind: 'contract', id: 'contract_8fb56ce0920b' },
+      { kind: 'office', id: 'shinobi-m3:office-authority-s2' },
+      { kind: 'province', id: 'shinobi-m1:location-river-crossing' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s2' },
+    ],
+    payload: {
+      contractId: 'contract_8fb56ce0920b',
+      issuerCharacterId: 'character_19236fb5f17f',
+      issuerOfficeId: 'shinobi-m3:office-authority-s2',
+      issuerAccountId: 'account_96c8b5bb52b6',
+      escrowAccountId: 'account_7cd0fa7a63dc',
+      objective: { kind: 'reach_province', targetProvinceId: 'shinobi-m1:location-river-crossing' },
+      deadlineMonthIndex: 12,
+      rewardResourceId: 'shinobi-m3:resource-currency',
+      rewardQuantity: 1,
+    },
+  },
+  goal_selected: {
+    type: 'goal_selected',
+    budgetClass: 'inherited_pipeline',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [{ kind: 'character', id: 'character_0318b080da44' }],
+    payload: {
+      characterId: 'character_0318b080da44',
+      goalId: 'goal_0d0789bd156f',
+      score: 4230,
+      reasonCodes: [],
+    },
+  },
+  institution_founded: {
+    type: 'institution_founded',
+    budgetClass: 'institution_monthly',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [
+      { kind: 'character', id: 'character_ef2e296c43c0' },
+      { kind: 'institution', id: 'institution_000001' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s6' },
+    ],
+    payload: {
+      institutionId: 'institution_000001',
+      blueprintId: 'shinobi-m6:blueprint-academy',
+      settlementId: 'shinobi-m3:settlement-s6',
+      founderCharacterId: 'character_ef2e296c43c0',
+      trigger: 'emergence',
+      cost: { food: 8, materials: 4 },
+    },
+  },
+  institution_role_changed: {
+    type: 'institution_role_changed',
+    budgetClass: 'institution_monthly',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [
+      { kind: 'character', id: 'character_29502110febd' },
+      { kind: 'institution', id: 'institution_000001' },
+    ],
+    payload: {
+      institutionId: 'institution_000001',
+      slotId: 'scholar-1',
+      previousHolderId: null,
+      holderId: 'character_29502110febd',
+      reason: 'assigned',
+    },
+  },
+  knowledge_invented: {
+    type: 'knowledge_invented',
+    budgetClass: 'initialization',
+    commandExecutionId: null,
+    participants: [
+      { kind: 'character', id: 'character_0c827005149d' },
+      { kind: 'character', id: 'character_19236fb5f17f' },
+      { kind: 'knowledge', id: 'shinobi-m6:knowledge-01' },
+    ],
+    payload: {
+      knowledgeId: 'shinobi-m6:knowledge-01',
+      origin: 'initial',
+      inventorId: null,
+      projectId: null,
+      carrierIds: ['character_0c827005149d', 'character_19236fb5f17f'],
+    },
+  },
+  month_advanced: {
+    type: 'month_advanced',
+    budgetClass: 'inherited_pipeline',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [],
+    payload: { year: 1, month: 2, pulse: 8685 },
+  },
+  nation_formed: {
+    type: 'nation_formed',
+    budgetClass: 'initialization',
+    commandExecutionId: null,
+    participants: [
+      { kind: 'clan', id: 'shinobi-m3:clan-s1-s3' },
+      { kind: 'nation', id: 'nation_000001' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s1' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s2' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s3' },
+    ],
+    payload: {
+      nationId: 'nation_000001',
+      capitalSettlementId: 'shinobi-m3:settlement-s1',
+      rulingClanId: 'shinobi-m3:clan-s1-s3',
+      memberSettlementIds: [
+        'shinobi-m3:settlement-s1',
+        'shinobi-m3:settlement-s2',
+        'shinobi-m3:settlement-s3',
+      ],
+      reason: 'initial',
+    },
+  },
+  settlement_month_settled: {
+    type: 'settlement_month_settled',
+    budgetClass: 'economy_monthly',
+    commandExecutionId: 'cmd_30f7d18ce1f4',
+    participants: [
+      { kind: 'account', id: 'account_09ffa1f1f3b7' },
+      { kind: 'account', id: 'account_5d7bfa36cd4b' },
+      { kind: 'account', id: 'account_cff39028771f' },
+      { kind: 'settlement', id: 'shinobi-m3:settlement-s1' },
+    ],
+    payload: {
+      settlementId: 'shinobi-m3:settlement-s1',
+      resources: [
+        { resourceId: 'shinobi-m3:resource-currency', produced: 0, requested: 0, consumed: 0, shortfall: 0, balanceAfter: 24 },
+        { resourceId: 'shinobi-m3:resource-food', produced: 14, requested: 7, consumed: 7, shortfall: 0, balanceAfter: 49 },
+        { resourceId: 'shinobi-m3:resource-materials', produced: 1, requested: 2, consumed: 2, shortfall: 0, balanceAfter: 5 },
+      ],
+    },
+  },
+} satisfies Record<string, RetagTemplate>;
+
+type RetagType = keyof typeof RETAG_TEMPLATES;
+const NON_CATALOG_RETAG_TYPES = Object.keys(RETAG_TEMPLATES) as RetagType[];
+
+function retagEventRaw(
+  template: RetagTemplate,
+  sequence: number,
+  monthIndex: number,
+  overrides: {
+    readonly type?: string;
+    readonly budgetClass?: string;
+    readonly commandExecutionId?: string | null;
+    readonly payload?: Record<string, unknown>;
+  } = {},
+): Record<string, unknown> {
+  return {
+    eventFormatVersion: M9Types.M9_EVENT_FORMAT_VERSION,
+    id: formatSequenceId('evt', sequence),
+    monthIndex,
+    sequence,
+    participants: structuredClone(template.participants),
+    causalRefs: [],
+    visibility: 'objective',
+    budgetClass: overrides.budgetClass ?? template.budgetClass,
+    commandExecutionId: overrides.commandExecutionId === undefined
+      ? template.commandExecutionId
+      : overrides.commandExecutionId,
+    type: overrides.type ?? template.type,
+    payload: structuredClone(overrides.payload ?? template.payload),
+  };
+}
+
+function withRetaggedEvent(
+  state: M9WorldState,
+  raw: Record<string, unknown>,
+  options: { readonly parseArchive?: boolean } = {},
+): M9WorldState {
+  const next = clone(state);
+  const monthIndex = raw.monthIndex as number;
+  const sequence = raw.sequence as number;
+  next.clock.monthIndex = monthIndex;
+  next.tickCount = monthIndex;
+  const event = options.parseArchive === false ? raw : M9Types.m9ArchiveEventSchema.parse(raw);
+  (next.events as unknown[]).push(event);
+  next.eventSequence = sequence;
+  next.currentMonthEventCount = 1;
+  next.currentMonthBirthCount = 0;
+  const commandExecutionId = raw.commandExecutionId;
+  const commandIds = typeof commandExecutionId === 'string' ? [commandExecutionId] : [];
+  next.currentMonthCommandExecutionIds = commandIds as unknown as M9WorldState['currentMonthCommandExecutionIds'];
+  return next;
 }
 
 describe('M9 world state fixture, hashing and identity (I-29)', () => {
@@ -829,5 +1082,227 @@ describe('M9 budget catalog and month counters (I-33)', () => {
         if (!expected) expect(issuesOf(state)).toContain('[I-33]');
       },
     ), { numRuns: 40 });
+  });
+
+  it('pins the 25-entry budget catalog order, budget classes and per-type mapping verbatim', () => {
+    const expectedTypes = [
+      'ruin_discovered', 'ruin_opened', 'ruin_explored', 'ruin_collapsed',
+      'artifact_recorded', 'artifact_moved', 'artifact_destroyed',
+      'creature_sighted', 'creature_goal_changed', 'creature_encounter_resolved', 'creature_died',
+      'pact_formed', 'pact_tithe_shortfall', 'pact_breached', 'pact_ended',
+      'realm_gate_opened', 'realm_entered', 'realm_trial_resolved', 'realm_trapped', 'realm_exited',
+      'breakthrough_achieved', 'breakthrough_weakened', 'breakthrough_ended',
+      'historical_start_selected', 'rule_fired',
+    ] as const;
+    const expectedClasses = [
+      'initialization', 'migration', 'inherited_pipeline', 'economy_monthly', 'contract_monthly',
+      'politics_monthly', 'public_command', 'combat', 'captivity', 'health_monthly',
+      'clan_leadership', 'sandbox', 'player_action', 'institution_monthly', 'village_monthly',
+      'knowledge_monthly', 'nation_monthly', 'war_monthly', 'ruin_monthly', 'artifact_monthly',
+      'creature_monthly', 'pact_monthly', 'realm_monthly', 'breakthrough_monthly', 'rule_monthly',
+    ] as const;
+    const expectedMapping: Readonly<Record<string, readonly string[]>> = {
+      ruin_discovered: ['initialization', 'migration'],
+      ruin_opened: ['public_command'],
+      ruin_explored: ['public_command'],
+      ruin_collapsed: ['ruin_monthly'],
+      artifact_recorded: ['initialization', 'migration', 'public_command', 'realm_monthly'],
+      artifact_moved: ['public_command', 'artifact_monthly'],
+      artifact_destroyed: ['artifact_monthly'],
+      creature_sighted: ['initialization', 'migration'],
+      creature_goal_changed: ['creature_monthly'],
+      creature_encounter_resolved: ['creature_monthly', 'public_command'],
+      creature_died: ['public_command'],
+      pact_formed: ['public_command', 'pact_monthly'],
+      pact_tithe_shortfall: ['pact_monthly'],
+      pact_breached: ['public_command', 'pact_monthly'],
+      pact_ended: ['public_command', 'pact_monthly'],
+      realm_gate_opened: ['public_command'],
+      realm_entered: ['public_command'],
+      realm_trial_resolved: ['realm_monthly'],
+      realm_trapped: ['realm_monthly'],
+      realm_exited: ['public_command', 'realm_monthly'],
+      breakthrough_achieved: ['breakthrough_monthly'],
+      breakthrough_weakened: ['breakthrough_monthly'],
+      breakthrough_ended: ['breakthrough_monthly'],
+      historical_start_selected: ['public_command'],
+      rule_fired: ['rule_monthly'],
+    };
+    expect([...M9Types.M9_EVENT_TYPES]).toEqual([...expectedTypes]);
+    expect([...M9Types.M9_EVENT_BUDGET_CLASSES]).toEqual([...expectedClasses]);
+    expect(Object.keys(M9Types.M9_EVENT_BUDGET_CLASSES_BY_TYPE)).toEqual([...expectedTypes]);
+    expect(Object.keys(expectedMapping)).toEqual([...expectedTypes]);
+    for (const type of expectedTypes) {
+      expect(M9Types.M9_EVENT_BUDGET_CLASSES_BY_TYPE[type], type).toEqual(expectedMapping[type]);
+    }
+  });
+});
+
+describe('M9 v9 retag events outside the 25-type budget catalog (I-30, C1 erratum t_1e2b3f57)', () => {
+  it('I-30 accepts a valid v9 month_advanced inside a complete schema-11 world (fixed regression)', () => {
+    const raw = retagEventRaw(RETAG_TEMPLATES.month_advanced, BASE.eventSequence + 1, 1);
+    expect(M9Types.m9EmittedEventSchema.safeParse(raw).success, 'month_advanced emitted').toBe(true);
+    const world = withRetaggedEvent(clone(), raw);
+    expectValid(world, 'retagged month_advanced');
+    expect(checkM9WorldInvariants(world)).toEqual([]);
+  });
+
+  it('I-30 accepts every non-catalog legacy pipeline event type as a valid v9 retag (fixed regression)', () => {
+    expect(NON_CATALOG_RETAG_TYPES).toHaveLength(11);
+    for (const type of NON_CATALOG_RETAG_TYPES) {
+      expect(M9Types.M9_EVENT_TYPES as readonly string[], type).not.toContain(type);
+      const template = RETAG_TEMPLATES[type];
+      const raw = retagEventRaw(template, BASE.eventSequence + 1, 1);
+      expect(M9Types.m9EmittedEventSchema.safeParse(raw).success, `${type} emitted`).toBe(true);
+      expect(M9Types.m9ArchiveEventSchema.safeParse(raw).success, `${type} archive`).toBe(true);
+      const world = withRetaggedEvent(clone(), raw);
+      expectValid(world, `retagged ${type}`);
+      expect(checkM9WorldInvariants(world), type).toEqual([]);
+    }
+  });
+
+  it('I-30 accepts generated valid v9 retag worlds across seeds, types and legal fields (property)', () => {
+    expect(NON_CATALOG_RETAG_TYPES).toHaveLength(11);
+    for (const type of NON_CATALOG_RETAG_TYPES) {
+      expect(M9Types.M9_EVENT_TYPES as readonly string[], type).not.toContain(type);
+    }
+    fc.assert(fc.property(
+      fc.record({
+        seed: fc.stringMatching(/^[a-z0-9-]{1,24}$/u),
+        monthIndex: fc.integer({ min: 1, max: 6 }),
+        type: fc.constantFrom(...NON_CATALOG_RETAG_TYPES),
+        monthAdvancedPulse: fc.integer({ min: 0, max: 9999 }),
+        goalScore: fc.integer({ min: 0, max: 10_000 }),
+        goalReasonSet: fc.constantFrom('none', 'progress', 'urgency'),
+        activityKind: fc.constantFrom<'train' | 'travel'>('train', 'travel'),
+      }),
+      ({ seed, monthIndex, type, monthAdvancedPulse, goalScore, goalReasonSet, activityKind }) => {
+        const template = RETAG_TEMPLATES[type];
+        let payload: Record<string, unknown> = template.payload;
+        if (type === 'month_advanced') {
+          payload = {
+            ...template.payload,
+            year: 1 + Math.floor((monthIndex - 1) / 12),
+            month: (monthIndex % 12) + 1,
+            pulse: monthAdvancedPulse,
+          };
+        } else if (type === 'goal_selected') {
+          const reasonCodes = goalReasonSet === 'none'
+            ? []
+            : goalReasonSet === 'progress' ? ['GOAL_PROGRESS'] : ['GOAL_URGENCY', 'TIE_SEEDED'];
+          payload = { ...template.payload, score: goalScore, reasonCodes };
+        } else if (type === 'activity_started') {
+          payload = {
+            ...template.payload,
+            kind: activityKind,
+            targetId: activityKind === 'train' ? 'ninjutsu' : 'shinobi-m1:location-river-crossing',
+          };
+        }
+        const base = buildFixture({ seed });
+        const raw = retagEventRaw(template, base.eventSequence + 1, monthIndex, { payload });
+        const world = withRetaggedEvent(base, raw);
+        const label = `${type} seed=${seed} month=${monthIndex}`;
+        const parsed = SCHEMA.safeParse(world);
+        expect(parsed.success, `${label}: ${issuesOf(world)}`).toBe(true);
+        expect(checkM9WorldInvariants(world), label).toEqual([]);
+      },
+    ), { numRuns: 50 });
+  });
+
+  it('I-30 rejects m9_unknown_event at emitted, archive and complete-world entry points', () => {
+    const raw = retagEventRaw(RETAG_TEMPLATES.month_advanced, BASE.eventSequence + 1, 1, {
+      type: 'm9_unknown_event',
+    });
+    expect(M9Types.M9_EVENT_TYPES as readonly string[]).not.toContain('m9_unknown_event');
+    expect(M9Types.m9EmittedEventSchema.safeParse(raw).success, 'emitted').toBe(false);
+    expect(M9Types.m9ArchiveEventSchema.safeParse(raw).success, 'archive').toBe(false);
+    const world = withRetaggedEvent(clone(), raw, { parseArchive: false });
+    expect(SCHEMA.safeParse(world).success, 'complete world').toBe(false);
+    expect(checkM9WorldInvariants(world).length).toBeGreaterThan(0);
+  });
+
+  it('I-33 rejects invalid budget classes and catalog mapping mismatches at every entry point', () => {
+    const invalidClass = retagEventRaw(RETAG_TEMPLATES.month_advanced, BASE.eventSequence + 1, 1, {
+      budgetClass: 'bogus',
+    });
+    expect(M9Types.m9EmittedEventSchema.safeParse(invalidClass).success, 'invalid class emitted').toBe(false);
+    expect(M9Types.m9ArchiveEventSchema.safeParse(invalidClass).success, 'invalid class archive').toBe(false);
+    const invalidClassWorld = withRetaggedEvent(clone(), invalidClass, { parseArchive: false });
+    expect(SCHEMA.safeParse(invalidClassWorld).success, 'invalid class world').toBe(false);
+    expect(issuesOf(invalidClassWorld)).toContain('[I-33] Unknown M9 budget class: bogus');
+
+    const characterId = firstLivingId(BASE);
+    const mismatched = retagEventRaw(RETAG_TEMPLATES.month_advanced, BASE.eventSequence + 1, 1, {
+      type: 'historical_start_selected',
+      budgetClass: 'initialization',
+      commandExecutionId: null,
+      payload: { previousCharacterId: null, nextCharacterId: characterId, prehistoryMonths: 0 },
+    });
+    const mismatchedRaw = {
+      ...mismatched,
+      participants: [{ kind: 'character', id: characterId }],
+    };
+    expect(M9Types.m9EmittedEventSchema.safeParse(mismatchedRaw).success, 'mismatch emitted').toBe(false);
+    expect(M9Types.m9ArchiveEventSchema.safeParse(mismatchedRaw).success, 'mismatch archive').toBe(false);
+    const mismatchedWorld = withRetaggedEvent(clone(), mismatchedRaw, { parseArchive: false });
+    expect(SCHEMA.safeParse(mismatchedWorld).success, 'mismatch world').toBe(false);
+    expect(issuesOf(mismatchedWorld)).toContain('[I-33] Budget class initialization is not assigned to historical_start_selected');
+  });
+
+  it('I-30 rejects retagged old payloads with missing or extra fields at every entry point', () => {
+    for (const [label, payload] of [
+      ['missing pulse', { year: 1, month: 2 }],
+      ['extra field', { year: 1, month: 2, pulse: 8685, extra: true }],
+    ] as const) {
+      const raw = retagEventRaw(RETAG_TEMPLATES.month_advanced, BASE.eventSequence + 1, 1, { payload });
+      expect(M9Types.m9EmittedEventSchema.safeParse(raw).success, `${label} emitted`).toBe(false);
+      expect(M9Types.m9ArchiveEventSchema.safeParse(raw).success, `${label} archive`).toBe(false);
+      const world = withRetaggedEvent(clone(), raw, { parseArchive: false });
+      expect(SCHEMA.safeParse(world).success, `${label} world`).toBe(false);
+    }
+  });
+
+  it('I-30 keeps the marker boundary for retagged legacy events and the dedicated I-30/I-32 negatives', () => {
+    const early = retagEventRaw(RETAG_TEMPLATES.month_advanced, 1, 0);
+    const earlyWorld = clone();
+    (earlyWorld.events as unknown[]).unshift(M9Types.m9ArchiveEventSchema.parse(early));
+    expectInvalid(earlyWorld, 'v9 month_advanced before the marker', '[I-30]');
+
+    const lateV8 = clone();
+    const lateV8Raw = retagEventRaw(RETAG_TEMPLATES.month_advanced, lateV8.eventSequence + 1, 1);
+    (lateV8.events as unknown[]).push(M9Types.m9ArchiveEventSchema.parse({
+      ...lateV8Raw,
+      eventFormatVersion: M8Types.M8_EVENT_FORMAT_VERSION,
+    }));
+    lateV8.eventSequence += 1;
+    lateV8.clock.monthIndex = 1;
+    lateV8.tickCount = 1;
+    lateV8.currentMonthEventCount = 1;
+    expectInvalid(lateV8, 'format-8 month_advanced after the marker', '[I-30]');
+
+    const duplicateMarker = clone();
+    const marker = markerOf(duplicateMarker);
+    const secondSequence = duplicateMarker.eventSequence + 1;
+    (duplicateMarker.events as unknown[]).push(M9Types.m9WorldUpgradedEventSchema.parse({
+      ...(marker as unknown as Record<string, unknown>),
+      id: formatSequenceId('evt', secondSequence),
+      sequence: secondSequence,
+    }));
+    duplicateMarker.eventSequence = secondSequence;
+    duplicateMarker.currentMonthEventCount = duplicateMarker.events.filter((event) =>
+      event.monthIndex === duplicateMarker.clock.monthIndex).length;
+    expectInvalid(duplicateMarker, 'duplicate v9 world_upgraded marker', '[I-30]');
+
+    const wrongRuleClass = M9Types.ruleFiredEventSchema.safeParse({
+      ...ruleFiredRaw(SCENARIO_BASE),
+      budgetClass: 'public_command',
+    });
+    expect(wrongRuleClass.success).toBe(false);
+    expect(issueText(wrongRuleClass.success ? [] : wrongRuleClass.error.issues)).toContain('[I-32]');
+
+    const ruleCountMismatch = clone(SCENARIO_BASE);
+    appendRuleFired(ruleCountMismatch);
+    ruleCountMismatch.rules.ruleFireCounts[RULE_ID] = 2;
+    expectInvalid(ruleCountMismatch, 'ruleFireCounts mismatch', '[I-32]');
   });
 });
