@@ -51,9 +51,48 @@ function addLines(kind: 'talk' | 'scenes', data: unknown, topic: string, replace
   console.log(count > 0 ? `加入 ${count} 句，在 ${path}。` : '没有新的句子。');
 }
 
+const TYPE = { life: 'life', lore: 'lore', stories: 'story' } as const;
+type Loose = Record<string, unknown> & { id?: unknown };
+
+/** 把人生事件、连环故事或风物志收进一个剧本包，而不是放进内置内容。编号相同的，只有写了 --replace 才换掉。 */
+export function mergeIntoPack(pack: { definitions?: unknown }, kind: keyof typeof TYPE, added: readonly unknown[], replace: boolean): { done: string[]; skipped: string[] } {
+  const list = (pack.definitions ??= []) as Loose[];
+  if (!Array.isArray(list)) throw new Error('剧本包的 definitions 不是列表，先改好');
+  const [done, skipped]: [string[], string[]] = [[], []];
+  for (const raw of added as Loose[]) {
+    const id = typeof raw === 'object' && raw !== null && typeof raw.id === 'string' ? raw.id : null;
+    if (id === null) {
+      skipped.push('有一篇没有编号');
+      continue;
+    }
+    const at = list.findIndex((item) => item.type === TYPE[kind] && item.id === id);
+    if (at >= 0 && !replace) {
+      skipped.push(`${id} 已经在包里，要换掉就在命令末尾加 --replace`);
+      continue;
+    }
+    const item = { type: TYPE[kind], ...raw };
+    if (at >= 0) list[at] = item;
+    else list.push(item);
+    done.push(id);
+  }
+  return { done, skipped };
+}
+
+function addToPack(kind: keyof typeof TYPE, data: unknown, id: string, replace: boolean): void {
+  const path = `content/packs/${id}.json`;
+  if (!/^mod-[a-z0-9-]{1,44}$/.test(id) || !existsSync(path)) throw new Error(`没有剧本包 ${id}，已有的是 ${readdirSync('content/packs').map((name) => name.replace('.json', '')).join('、')}`);
+  const pack = JSON.parse(readFileSync(path, 'utf8')) as { definitions?: unknown };
+  const { done, skipped } = mergeIntoPack(pack, kind, Array.isArray(data) ? data : [data], replace);
+  if (done.length > 0) writeFileSync(path, `${JSON.stringify(pack, null, 2)}\n`);
+  for (const item of skipped) console.error(`略过：${item}`);
+  if (skipped.length > 0) process.exitCode = 1;
+  console.log(done.length > 0 ? `收进 ${path}：${done.join('、')}` : '没有收进任何内容。');
+}
+
 function run(kind: string, file: string, replace: boolean, topic: string | undefined): void {
   const data = extract(readFileSync(file, 'utf8'));
   if (kind === 'talk' || kind === 'scenes') addLines(kind, data, topic ?? 'added', replace && topic !== undefined);
+  else if (topic !== undefined && (kind === 'life' || kind === 'lore' || kind === 'stories')) addToPack(kind, data, topic, replace);
   else if (kind === 'life' || kind === 'lore' || kind === 'stories' || kind === 'packs') {
     for (const raw of (Array.isArray(data) ? data : [data]) as { id?: unknown; manifest?: { id?: unknown } }[]) {
       // 剧本包的编号写在 manifest 里。
@@ -86,7 +125,7 @@ function run(kind: string, file: string, replace: boolean, topic: string | undef
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file, topic] = process.argv.slice(2).filter((item) => item !== '--replace');
   if (!['life', 'lore', 'stories', 'packs', 'talk', 'scenes', 'phrases'].includes(kind) || file === undefined) {
-    console.error('用法：npm run content:add -- life、lore、stories、packs、talk、scenes 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter');
+    console.error('用法：npm run content:add -- life、lore、stories、packs、talk、scenes 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter；life、lore 与 stories 可以再写剧本包的编号，收进那个包，例如 npm run content:add -- stories 回答.json mod-last-well');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'), topic);
 }

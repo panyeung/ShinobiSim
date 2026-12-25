@@ -98,6 +98,7 @@ ${STYLE.replace('{other}', '{friend} 之类的人物名')}
 - opening：{"from":最小月龄,"to":最大月龄,"chance":每个月开始的万分比,"when":条件}。18 岁是 216，60 岁是 720。chance 一般 200 到 400。when 可不写，例如 {"season":{"from":12,"to":2}}、{"has_child":{}}、{"renown":{"op":"gte","value":100}}、{"not":{"in_province":{"province":"p4"}}}；用 all、any、not 组合。
 - roles：故事里的人物，零到三个，例如 {"friend":{"cast":"friend","gone":"某一步"}}。名字只用小写英文字母，文字里写成 {friend}。人物从玩家身边选，选定后不变。gone 是此人中途去世时转去的一步，可不写，那样故事就不了了之。
   cast 只能是：${CASTS.map((id) => `${id}（${CAST_NAMES[id]}）`).join('、')}。
+  少见的身份（enemy、master、pupil、fallen）不要再配苛刻的 when，否则几乎没有人能遇到。
 - heir（可不写）：true 表示玩家去世后由继承人接着经历；这时 text 里不要写「你当年」。
 - first：第一步的编号。steps：全部步骤，编号自己取，用小写英文。
 

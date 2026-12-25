@@ -4,7 +4,7 @@ import { LIFE } from '../../src/engine/life';
 import { builtinLife, lifeIssues } from '../../src/mods/life';
 import { phrase, phraseIssues, PHRASES, type PhraseKey } from '../../src/ui/phrases';
 import { PHRASE_DATA } from '../../src/content/phrases';
-import { extract, mergePhrases } from '../../tools/content-add';
+import { extract, mergeIntoPack, mergePhrases } from '../../tools/content-add';
 import { lifeLock, lifeLockIssues, type Lock } from '../../tools/life-lock';
 
 describe('内容文件', () => {
@@ -70,4 +70,11 @@ describe('内容文件', () => {
     expect(bad).toEqual(['event.retired「{me}走了」：要以句号结尾', 'event.retired「3」：不是文字']);
     expect(files['a.json']['event.retired']).toEqual(['{me}退隐了。', '{me}不再过问外事。']);
   });
+});
+
+it('故事、事件与风物志可以收进剧本包，编号相同的要明说才换掉', () => {
+  const pack = { definitions: [{ type: 'story', id: 'a', title: '旧' }, { type: 'lore', id: 'a' }] as unknown[] };
+  expect(mergeIntoPack(pack, 'stories', [{ id: 'a', title: '新' }, { id: 'b' }, 5], false)).toMatchObject({ done: ['b'], skipped: [expect.stringContaining('a 已经在包里'), '有一篇没有编号'] });
+  expect(mergeIntoPack(pack, 'stories', [{ id: 'a', title: '新' }], true).done).toEqual(['a']);
+  expect(pack.definitions).toEqual([{ type: 'story', id: 'a', title: '新' }, { type: 'lore', id: 'a' }, { type: 'story', id: 'b' }]);
 });

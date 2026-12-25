@@ -155,6 +155,18 @@ npm run -s content:prompt -- packs 霜岭矿难之后，留下来的人
 npm run content:add -- packs 回答.json
 ```
 
+包收好以后，再分头给它添内容。故事、人生事件和风物志各有完整的写作说明，比一次写完整个包稳妥。最后写上包的编号，就会收进那个包，而不是放进内置内容：
+
+```bash
+npm run -s content:prompt -- stories 1 矿洞里留下来的人
+```
+
+```bash
+npm run content:add -- stories 回答.json mod-last-well
+```
+
+`life` 与 `lore` 同样可用。收好后运行 `npm run content -- --deep`，看每个结局走得到几次。
+
 提示词的正文就是下面这段，要改就改这里。
 
 ```text
