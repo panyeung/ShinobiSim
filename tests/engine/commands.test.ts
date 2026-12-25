@@ -121,6 +121,14 @@ describe('命令', () => {
     world = must(world, { type: 'retire', successor: heir.id });
     expect(world.player.id).toBe(heir.id);
     expect(world.people[parent.id].died).toBeNull();
+    expect(world.player.former).toEqual([parent.id]);
+    // 退隐的人后来去世，认得过谁仍然留着；旁人的照旧清掉。
+    const [friend, stranger] = world.people.filter((person) => person.died === null && person.id !== parent.id && person.id !== heir.id);
+    for (const id of [parent.id, stranger.id]) world.relations[`${id}>${friend.id}`] = { trust: 100, affection: 100, fear: 0, obligation: 0, rivalry: 0 };
+    resolveDeaths(new Sim(world, content), [{ person: world.people[parent.id], cause: 'illness' }, { person: stranger, cause: 'illness' }]);
+    expect(world.relations[`${parent.id}>${friend.id}`]).toBeDefined();
+    expect(world.relations[`${stranger.id}>${friend.id}`]).toBeUndefined();
+    expect(problems(world, content)).toEqual([]);
   });
 
   it('遗迹先破封再取出文物', () => {

@@ -224,12 +224,17 @@ describe('分享文件', () => {
     body.hash = hashOf(body.world);
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
-    // 之后的版本只缺连环故事。
-    for (const engine of ['1.1.0', '1.2.0', '1.3.0']) {
+    // 之后的版本只缺连环故事，或只缺退隐过的人；已有的故事进度不能清掉。
+    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0']) {
       const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
       newer.world.engine = engine;
+      delete (newer.world.player as { former?: unknown }).former;
+      if (engine === '1.4.0') newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
       newer.hash = hashOf(newer.world);
-      expect((await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))))).world.engine).toBe(ENGINE_VERSION);
+      const { world } = await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))));
+      expect(world.engine).toBe(ENGINE_VERSION);
+      expect(world.player.former).toEqual([]);
+      expect(world.told).toHaveLength(engine === '1.4.0' ? 1 : 0);
     }
   });
 

@@ -48,6 +48,7 @@ export function heirsOf(sim: Sim, id: number): Person[] {
 
 export function takeControl(sim: Sim, person: Person | null, reason: 'death' | 'retire'): void {
   const previous = sim.w.player.id;
+  if (reason === 'retire' && previous !== null && !sim.w.player.former.includes(previous)) sim.w.player.former.push(previous);
   sim.w.player.id = person?.id ?? null;
   sim.w.pending = [];
   if (person !== null) person.willing = false;
@@ -135,7 +136,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       if (other.died !== null || couple.due === null) w.couples.splice(w.couples.indexOf(couple), 1);
     }
     // 玩家扮演的人，生前认得谁要留着：风物志靠它数往来过的人，不能一换代就忘了。
-    if (!sim.isPlayer(person)) for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
+    if (!sim.isPlayer(person) && !w.player.former.includes(person.id)) for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
     w.ruleStates = w.ruleStates.filter((item) => item.subject !== String(person.id));
     w.pending = w.pending.filter((item) => item.person !== person.id);
     w.crossroads = w.crossroads.filter((item) => item.person !== person.id);

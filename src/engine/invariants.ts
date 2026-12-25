@@ -26,6 +26,7 @@ export function problems(world: World, content: Content): string[] {
   check(totalPopulation(world) === 1000 * content.settlements.length, `人口不守恒：${totalPopulation(world)}`);
   check(world.people.filter((person) => person.died === null).length <= MAX_LIVING, '在世人数超限');
   check(alive(world.player.id), '受控角色已故');
+  check(new Set(world.player.former).size === world.player.former.length && world.player.former.every((id) => world.people[id] !== undefined), '退隐过的人记错了');
   world.people.forEach((person, index) => {
     const at = `角色 ${index}`;
     check(person.id === index, `${at} 编号错位`);
