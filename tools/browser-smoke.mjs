@@ -155,6 +155,17 @@ try {
     await shot(page, `page-${PAGES.indexOf(name)}`);
   }
 
+  step = '声音';
+  console.log(step);
+  await page.evaluate(() => {
+    const start = AudioScheduledSourceNode.prototype.start;
+    window.heard = 0;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.heard += 1; return start.apply(this, args); };
+  });
+  await page.getByRole('button', { name: '试听「开战」' }).click();
+  await page.waitForFunction(() => window.heard > 0);
+  ok(await page.getByLabel('打开声音').isChecked() === false, '声音默认关闭，仍可试听');
+
   step = '切换视角';
   console.log(step);
   await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
@@ -166,6 +177,7 @@ try {
   }
   await page.locator('main .person').first().click();
   await page.locator('dialog[open]').waitFor();
+  ok(await page.locator('dialog[open]').getByRole('img', { name: /的(木偶像|画像)/ }).count() > 0, '人物有自己的样子');
   await shot(page, 'person');
   await page.keyboard.press('Escape');
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
@@ -240,6 +252,17 @@ try {
   await page.locator('.shell').waitFor();
   await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
   ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
+
+  step = '自带的剧本包';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '回到主菜单').click();
+  await newWorld(page, '赤沙世界');
+  await page.getByLabel(/赤沙的最后一口井/).check();
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  ok(await page.locator('.goals li').count() >= 3, '用自带的剧本包创建世界并看到目标');
+  await shot(page, 'pack');
 
   step = '手机';
   console.log(step);
