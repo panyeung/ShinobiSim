@@ -10,6 +10,7 @@ export const IMAGE_KINDS = {
   people: { label: '人物', width: 480, height: 640, note: '一人一个文件夹，里面按年纪分' },
   places: { label: '省份风景', width: 1200, height: 500, note: '地图页' },
   events: { label: '人生事件', width: 1200, height: 500, note: '遇到这件事时，在正文上方' },
+  stories: { label: '连环故事', width: 1200, height: 500, note: '近况页，故事进行时在最上方' },
   clans: { label: '家族纹章', width: 480, height: 480, note: '家族页' },
   ruins: { label: '遗迹', width: 480, height: 480, note: '秘境页' },
   creatures: { label: '传说生物', width: 480, height: 480, note: '秘境页' },

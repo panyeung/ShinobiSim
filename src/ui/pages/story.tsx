@@ -5,6 +5,7 @@ import { goal, isAttr, testOdds } from '../../engine/systems/story';
 import { topSkill } from '../../engine/systems/life';
 import type { StoryState } from '../../engine/types';
 import { ATTR, epilogueText, eventText, fill, lifeHint, monthText, percent, plain, SKILL, spanText, storyCast, storyEnd } from '../text';
+import { Picture } from '../picture';
 import { Do, EventList, Section, Sentence, useWorld } from '../parts';
 
 type Of<K extends StoryStep['kind']> = Extract<StoryStep, { kind: K }>;
@@ -81,6 +82,7 @@ function Current({ state, def, step }: { state: StoryState; def: StoryDef; step:
   const left = Math.max(1, state.expires - world.month);
   return (
     <Section title={def.title} aside={<Do command={{ type: 'storyDrop' }} tone="plain" confirm="放下以后不会再遇到。">放下这件事</Do>}>
+      <Picture kind="stories" id={def.id} />
       {past.length > 0 && <><h3>到目前为止</h3><EventList events={past} /></>}
       <p class="prose"><Sentence parts={tell(step.text)} /></p>
       {step.kind === 'choice' && <Choice state={state} def={def} step={step} />}

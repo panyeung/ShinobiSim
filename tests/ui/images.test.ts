@@ -36,7 +36,7 @@ describe('图像', () => {
   });
 
   it('指出放错地方、尺寸不对和过大的图', () => {
-    const ids = { places: ['p1'], events: [], clans: [], ruins: [], creatures: [], realms: [], artifacts: [], lore: [] };
+    const ids = { places: ['p1'], events: [], stories: [], clans: [], ruins: [], creatures: [], realms: [], artifacts: [], lore: [] };
     const good = { ...IMAGE_KINDS.places, path: 'places/p1.webp', bytes: 1000 };
     expect(imageIssues(good, ids)).toEqual([]);
     expect(imageIssues({ ...good, path: 'places/p9.png', width: 5, bytes: 999_999 }, ids)).toHaveLength(4);

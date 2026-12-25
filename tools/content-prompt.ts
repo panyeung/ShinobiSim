@@ -282,6 +282,7 @@ function images(): string {
   for (const item of BASE.creatures) want('creatures', item.id, `正方形插图，传说生物${item.name}：${item.desc}全身，体型巨大。`);
   for (const item of BASE.realms) want('realms', item.id, `正方形插图，灵界${item.name}：${item.desc}`);
   for (const item of BASE.artifacts) want('artifacts', item.id, `正方形插图，一件器物${item.name}：${item.desc}单独放在素色布上，正面。`);
+  for (const item of STORIES) want('stories', item.id, `横幅插图，故事题为${item.title}，开头是：${item.steps[item.first].text.replace(/\{\w+\}/gu, '另一个人')}整个故事只用这一张，画故事里反复出现的物件或地方，不画结局。人物只画背影、侧影或手，看不清脸。`);
   for (const item of LORE_DATA) want('lore', item.id, `横幅插图，${item.group}，题为${item.title}：${item.parts[0].text}画物件、地方或手上的活，不画清楚的脸。`);
   const count = Number(rest[1]) || 12;
   if (only === undefined || only === 'people') for (let index = 0; index < count; index += 1) {
