@@ -1,5 +1,12 @@
 # Changelog
 
+## 重写整个游戏（2026-12-25；分支 `claude/rebuild-game`）
+
+- 从零重写引擎、存档、模组和界面，覆盖 M0–M10 的设计。旧实现留在 `main`。
+- 新增 `docs/REBUILD.md`，记录结构、与设计不同之处和原因。D50 记录这项决定。
+- 不再包含旧版存档的迁移。
+- CI 改为运行 `npm run check` 和浏览器冒烟；原先引用的证据清单脚本已随旧代码移除。
+
 ## 设计审计与 M9、M10 设计（2026-12-25；仅设计，未实现）
 
 - 新增 `docs/DESIGN_AUDIT.md`、`docs/M9_DESIGN.md`、`docs/M9_TEST_PLAN.md`、`docs/M10_DESIGN.md`。

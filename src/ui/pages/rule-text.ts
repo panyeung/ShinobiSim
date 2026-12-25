@@ -59,3 +59,5 @@ export function ruleText(rule: Extract<Definition, { type: 'rule' }>): string {
     `。${rule.cooldown > 0 ? `同一对象间隔至少 ${rule.cooldown} 个月，` : ''}最多触发 ${rule.maxFirings} 次。`,
   ].join('');
 }
+
+export const newRule = (id: string): Extract<Definition, { type: 'rule' }> => ({ type: 'rule', id, title: '新的规则', body: '', trigger: { kind: 'monthly', every: 12, offset: 0 }, subject: 'controlled', when: null, chanceBP: 10000, cooldown: 0, maxFirings: 1000, effects: [{ adjust_energy: { amount: 50 } }], choices: null });

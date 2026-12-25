@@ -39,7 +39,7 @@ function Start(): JSX.Element | null {
   const custom: Extract<Protagonist, { mode: 'balanced' | 'unrestricted' }> = { mode: free ? 'unrestricted' : 'balanced', ...made };
   return (
     <Section title="你是谁？">
-      <p>只能在开局的这个月决定一次。直接推进则由{names.person(world.player.id)}继续。</p>
+      <p>只能在开局的这个月决定一次。{world.player.id === null ? '直接推进则一直旁观。' : `直接推进则由${names.person(world.player.id)}继续。`}</p>
       <Tabs label="开始方式" value={mode} options={[['pick', '选一个人'], ['random', '从出生开始'], ['balanced', '平衡自定'], ['unrestricted', '自由自定']]} onChange={setMode} />
       {mode === 'pick' && (
         <div class="row">

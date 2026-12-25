@@ -34,7 +34,7 @@ export function StitchMap({ provinces, routes, marks = {}, chosen = null, here =
       ))}
       {provinces.map((item) => (
         <g key={item.id} class={`province${chosen === item.id ? ' chosen' : ''}${here === item.id ? ' here' : ''}`} transform={`translate(${item.x} ${item.y})`}
-          {...(onChoose === undefined ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': chosen === item.id, 'aria-label': `${item.name}${here === item.id ? '，你在这里' : ''}`, onClick: () => onChoose(item.id), onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onChoose(item.id); } } })}>
+          {...(onChoose === undefined ? {} : { role: 'button', tabindex: 0, 'aria-pressed': chosen === item.id, 'aria-label': `${item.name}${here === item.id ? '，你在这里' : ''}`, onClick: () => onChoose(item.id), onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onChoose(item.id); } } })}>
           <circle r="26" />
           <path class="glyph" d={GLYPH[item.id] ?? GLYPH.p1} />
           <text y="46">{item.name}</text>

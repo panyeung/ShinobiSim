@@ -12,7 +12,7 @@ jobs:
   check:
     name: Typecheck, lint, test, build, smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,22 +23,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Resolve milestone from PR title
-        id: pr_milestone
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: npx tsx tools/ci-milestone.mts --from-pr-title
-      - name: Resolve milestone from merge commit subject (push)
-        id: main_milestone
-        if: github.event_name == 'push'
-        run: npx tsx tools/ci-milestone.mts --from-git --notify-manager
-      - name: Evidence manifest
-        run: npm run evidence:manifest -- ${{ steps.pr_milestone.outputs.milestone || steps.main_milestone.outputs.milestone }} --include smoke:m5 --include smoke:browser
-      - name: Upload evidence manifest
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: evidence-manifest-${{ steps.pr_milestone.outputs.milestone || steps.main_milestone.outputs.milestone }}
-          path: artifacts/${{ steps.pr_milestone.outputs.milestone || steps.main_milestone.outputs.milestone }}/
-          if-no-files-found: warn
+      - run: npm run check
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run smoke:browser

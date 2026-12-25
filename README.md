@@ -1,29 +1,33 @@
-# Shinobi Chronicles
+# 忍者编年史
 
-Single-player browser ninja-life simulator. M0–M8 are merged; M9 and M10 are designed but not implemented. Current integration and acceptance status is in [STATUS.md](STATUS.md).
+在浏览器里过完一个忍者的一生，再看它之后的许多代。单人、离线、存档只在本机。
 
-## Run
+每回合是一个月。你可以修习、拜师、接合约、切磋或结仇、成家、治理村庄与国家、探索遗迹。其余的人也在过自己的日子，无论你做什么，历史都会继续。角色去世后，由继承人接着走下去。
 
-Requires Node 22.12 or newer.
+## 运行
+
+需要 Node 22.12 或更新的版本。
 
 ```sh
 npm ci
 npm run dev
-npm run docs:check
-npm test
-npm run build
-npm run check
-npm run smoke:browser
-npm run evidence:manifest -- <milestone>
-npm run gate:merge -- <milestone> <pr>
 ```
 
-`npm run dev` starts the local diagnostic interface. Browser smoke uses an installed Chrome or Edge; set `CHROME_PATH` to select the executable.
+## 检查
 
-## Canonical documents
+```sh
+npm run check
+npm run smoke:browser
+npm run sim:report -- 3 1200
+```
 
-- Product and approved direction: [GAME_DESIGN.md](GAME_DESIGN.md), [DECISIONS.md](DECISIONS.md)
-- Architecture, stages, and open choices: [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)
-- Data and milestone contracts: [DATA_SCHEMA.md](DATA_SCHEMA.md), [docs/](docs/)
-- Agent policy: [AGENTS.md](AGENTS.md)
-- Changes: [CHANGELOG.md](CHANGELOG.md)
+`smoke:browser` 需要 Chromium。找不到时，用环境变量 `CHROMIUM_PATH` 指定位置。
+
+## 文档
+
+- [重做说明](docs/REBUILD.md)：结构，以及与设计不同之处和原因
+- [状态](STATUS.md)：已完成和未验证的部分
+- [模组](MODDING.md)、[存档](PERSISTENCE.md)、[架构](ARCHITECTURE.md)、[测试](TESTING.md)
+- [决定](DECISIONS.md)、[路线图](ROADMAP.md) 与 `docs/` 下各里程碑的设计
+
+许可：MIT。

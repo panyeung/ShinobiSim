@@ -62,8 +62,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .when strong { font: 600 1.35rem/1.2 var(--display); font-variant-numeric: tabular-nums; margin-inline-end: 0.9rem; }
 .when span { color: var(--ink-soft); }
 .advance { display: flex; gap: 0.5rem; position: relative; }
-.advance .main { background: var(--yama); border-color: var(--yama); color: var(--ai-deep); font-weight: 600; }
-.advance .main:hover { background: #f6c252; }
+.advance .main:enabled { background: var(--yama); border-color: var(--yama); color: var(--ai-deep); font-weight: 600; }
+.advance .main:enabled:hover { background: #f6c252; }
 .popover { position: absolute; top: calc(100% + 0.6rem); right: 0; width: min(20rem, 90vw); padding: 1rem; display: grid; gap: 0.7rem; background: var(--sheet); border: 1px solid var(--ai); border-radius: 4px; }
 .rail { grid-area: rail; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 1.2rem 0; background: var(--ai); color: var(--thread); }
 .rail .brand { padding: 0 1.2rem 1rem; font-size: 1.3rem; }
@@ -81,7 +81,7 @@ body > #app > .page { margin: 0 auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.9rem 1.2rem; }
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.8rem 1rem; }
 /* 与带标签的输入框对齐：让出一行标签的高度 */
-.row > .button, .row > .do, .row > .check, .row > .tools { margin-top: 1.72rem; }
+.row > .button, .row > .do, .row > .check, .row > .tools, .orders .tools { margin-top: 1.72rem; }
 .section > .button, .rule-editor > .button { justify-self: start; }
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem; }
 .actions > .muted { align-self: center; }
@@ -173,8 +173,9 @@ legend { padding: 0 0.4rem; color: var(--ink-soft); }
 .tabs button:hover { background: var(--ai-wash); }
 .tabs button[aria-pressed='true'] { font-weight: 700; color: var(--ai); border-bottom-color: var(--ai); }
 .orders { counter-reset: order; }
-.orders > li { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); counter-increment: order; }
-.orders > li::before { content: counter(order); width: 1.4rem; padding-bottom: 0.5rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.orders > li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); counter-increment: order; }
+.orders > li::before { content: counter(order); width: 1.4rem; padding-top: 2.1rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.orders > li > span:not(.tools) { padding-top: 2.1rem; }
 .tools { display: inline-flex; }
 
 /* 对话框 */

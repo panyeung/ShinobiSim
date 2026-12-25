@@ -13,8 +13,8 @@ import type { Area, Skill } from '../model';
 import { Button, Check, Facts, NumberField, Section, Select, Tabs, TextField } from '../parts';
 import { LineChart } from './chart';
 import { KIND } from './mods';
-import { ConditionEditor, newRule, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
-import { ruleText } from './rule-text';
+import { ConditionEditor, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
+import { newRule, ruleText } from './rule-text';
 
 type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'civics' | 'world';
 const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];

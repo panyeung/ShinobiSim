@@ -115,7 +115,6 @@ function EffectsEditor({ value, onChange, words, world }: { value: Effect[]; onC
   );
 }
 
-export const newRule = (id: string): RuleDraft => ({ type: 'rule', id, title: '新的规则', body: '', trigger: { kind: 'monthly', every: 12, offset: 0 }, subject: 'controlled', when: null, chanceBP: 10000, cooldown: 0, maxFirings: 1000, effects: [{ adjust_energy: { amount: 50 } }], choices: null });
 
 export function RuleEditor({ rule, onChange, words }: { rule: RuleDraft; onChange: (rule: RuleDraft) => void; words: Vocabulary }): JSX.Element {
   const edit = (patch: Partial<RuleDraft>): void => onChange({ ...rule, ...patch });

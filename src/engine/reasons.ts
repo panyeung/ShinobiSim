@@ -3,7 +3,7 @@ export const REASONS: Record<string, string> = {
   ALLY_UNWILLING: '同伴不够信任你（需要信任 1000 或同族）',
   ALREADY_ACTED: '本月已经做过了',
   ALREADY_HERE: '你已经在这里',
-  ALREADY_OBSERVING: '已经是观察者',
+  ALREADY_OBSERVING: '你已经在旁观',
   ALREADY_PARTNERED: '一方已有伴侣',
   ARTIFACT_HOLDER_CAP: '每人最多持有三件文物',
   ARTIFACT_NOT_HELD: '你没有持有这件文物',

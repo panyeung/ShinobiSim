@@ -63,6 +63,31 @@ try {
   const choose = page.getByRole('button', { name: '成为此人' });
   if (await choose.count() > 0) await choose.click();
 
+  step = '玩一个月';
+  console.log(step);
+  const go = (name) => page.locator('.rail').getByRole('button', { name, exact: true }).click();
+  await go('交锋');
+  await page.getByLabel('对手').first().check();
+  await page.getByRole('button', { name: /切磋|开始/ }).last().click();
+  await page.locator('details.log').first().waitFor();
+  ok(true, '切磋一场并看到战报');
+  await go('修行');
+  await page.getByRole('button', { name: /^修习/ }).click();
+  await go('近况');
+  await page.locator('.now .stitches').waitFor();
+  ok(await page.locator('.now .stitches i').count() === 6, '修习进度画成六针');
+  await button(page, '停下').click();
+  await button(page, '确定').click();
+  await go('地图');
+  await page.keyboard.press('Tab');
+  for (let i = 0; i < 12 && !(await page.evaluate(() => document.activeElement.matches('.map .province'))); i += 1) await page.keyboard.press('Tab');
+  ok(await page.evaluate(() => document.activeElement.matches('.map .province')), '用 Tab 能走到地图上的省份');
+  await page.locator('.map .province').nth(1).press('Enter');
+  await page.getByRole('button', { name: /^动身前往/ }).click();
+  await go('近况');
+  await page.locator('.now .stitches').waitFor();
+  ok(true, '用键盘选省份并动身');
+
   step = '推进';
   console.log(step);
   const before = await when(page);

@@ -1,4 +1,7 @@
 # Interface specification
+
+> 分支 `claude/rebuild-game` 重写了实现。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
+
 M1 currently ships a responsive diagnostic/observer page, not the full
 campaign UI. It uses readable typography, a muted palette, original styling,
 keyboard-visible focus, reduced-motion behavior and textual status messages.

@@ -1,4 +1,20 @@
 # QA and milestone acceptance
+
+## 重写后的测试（当前）
+
+| 命令 | 内容 |
+|---|---|
+| `npm test` | 单元与集成测试，约二十秒 |
+| `npm run smoke:browser` | 真实浏览器走完主要流程，含键盘与 390 像素宽的手机布局 |
+| `npm run sim:report -- <种子数> <月数> [首个种子]` | 长期推演的统计，用来看平衡 |
+
+- `tests/engine/`：确定性、随机命令序列下的不变量、每类命令的成功与拒绝。
+- `tests/mods/`：格式、权限、冲突、顺序、规则执行与恶意输入。
+- `tests/store/`：保存、损坏后恢复、分支隔离、导入导出、模组绑定。
+- `tests/ui/`：每种事件、拒绝原因和规则都有中文说明。
+
+以下各节描述旧实现的测试，保留作参考。
+
 Independent reviewer must not be the implementing agent. If independent review cannot run, report blocked; do not substitute a self-review verdict. Record exact commit, environment, commands, seed, results, artifacts and known limitations.
 
 This matrix lists evidence used across the project. The approved test plan for each milestone defines which rows apply. Record each row as passed, not applicable with a reason, or unverified. Record any director-accepted gap separately; an accepted gap is not a passing test.

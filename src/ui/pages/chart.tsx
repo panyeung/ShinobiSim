@@ -20,7 +20,7 @@ export function LineChart({ title, values, months }: { title: string; values: re
   return (
     <figure class="chart">
       <figcaption>{title}<output>第 {month(index)} 个月：{values[index]}</output></figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} tabIndex={0} role="img" aria-label={`${title}，从 ${values[0]} 到 ${values.at(-1)!}`} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)}
+      <svg viewBox={`0 0 ${W} ${H}`} tabindex={0} role="img" aria-label={`${title}，从 ${values[0]} 到 ${values.at(-1)!}`} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)}
         onKeyDown={(event) => { if (event.key === 'ArrowLeft') setAt(Math.max(0, index - 1)); if (event.key === 'ArrowRight') setAt(Math.min(values.length - 1, index + 1)); }}>
         {[0, top / 2, top].map((value) => <g key={value}><line class="grid-line" x1={LEFT} x2={W - 12} y1={y(value)} y2={y(value)} /><text x={LEFT - 6} y={y(value) + 4} text-anchor="end">{value}</text></g>)}
         <polyline points={values.map((value, i) => `${x(i)},${y(value)}`).join(' ')} />
