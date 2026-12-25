@@ -4,6 +4,7 @@ import type { Condition, Effect } from '../engine/systems/rules';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
+import { linesIssues } from './lines';
 import { loreIssues } from './lore';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
@@ -96,9 +97,9 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
   return counters;
 }
 
-/** 认得连环故事与风物志条目的第一个引擎版本。 */
+/** 认得连环故事、风物志与短句的第一个引擎版本。 */
 export const STORY_ENGINE = '1.4.0';
-const recent = (item: ModDraft['definitions'][number]): boolean => item.type === 'story' || item.type === 'lore';
+const recent = (item: ModDraft['definitions'][number]): boolean => item.type === 'story' || item.type === 'lore' || item.type === 'lines';
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -140,8 +141,9 @@ export function checkMod(mod: ModDraft): void {
   if (events.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了人生事件，但没有声明权限 change-life');
   const stories = definitions.filter((item) => item.type === 'story');
   if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
-  if (definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事与风物志需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
+  if (definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事、风物志与短句需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
   if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
+  if (definitions.filter((item) => item.type === 'lines').length > MOD_LIMITS.lines) fail('MOD_SET_LIMIT', '', `短句最多 ${MOD_LIMITS.lines} 组`);
   definitions.forEach((item, index) => {
     const at = `definitions[${index}]`;
     const key = item.type === 'override' ? `${item.type}:${item.target}.${item.path}` : item.type === 'trait' ? `trait:${item.id}` : `${item.type}:${item.id}`;
@@ -168,6 +170,11 @@ export function checkMod(mod: ModDraft): void {
     if (item.type === 'lore') {
       const [issue] = loreIssues(item);
       if (issue !== undefined) fail('MOD_LORE_INVALID', at, `「${item.title}」的 ${issue.at}：${issue.message}`);
+      return;
+    }
+    if (item.type === 'lines') {
+      const [issue] = linesIssues(item);
+      if (issue !== undefined) fail('MOD_LINES_INVALID', at, `短句 ${item.id} 的 ${issue.at}：${issue.message}`);
       return;
     }
     if (item.type !== 'rule') return;

@@ -16,6 +16,7 @@ import { tryStory } from './story-try';
 import { buildContent, checkMod, finishMod, fitManifest, ModError } from '../src/mods/load';
 import { modSchema, type Definition, type Mod, type ModDraft } from '../src/mods/schema';
 import { trialBuild, trialRun } from '../src/mods/trial';
+import { checkLines } from './lines';
 import { style } from './style';
 
 z.config(z.locales.zhCN());
@@ -26,7 +27,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -70,6 +71,8 @@ function texts({ manifest, definitions }: ModDraft): [at: string, text: string, 
     } else if (item.type === 'lore') {
       add('title', item.title, false);
       item.parts.forEach((part, i) => add(`parts.${i}.text`, part.text, true));
+    } else if (item.type === 'lines') {
+      // 短句有自己的一套更细的文字检查，见下面。
     } else {
       add('title', item.title, false);
       add('body', item.body, true);
@@ -133,6 +136,15 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       for (const issue of lifeIssues(item as unknown as LifeDef, events)) bad(place(definitions, index), `「${item.title}」${issue}`);
       item.options.forEach((option, i) => { if (!option.past.includes('{me}')) bad(place(definitions, index, `options.${i}.past`), '要用 {me} 写明是谁做的'); });
       return;
+    }
+    if (item.type === 'lines') {
+      const { issues } = checkLines(item.for, [{ file: '这一组', raw: item.entries }], false);
+      for (const issue of issues) {
+        const at = place(definitions, index, `entries.${issue.at}`);
+        if (issue.level === 'error') bad(at, issue.message);
+        else report('warn', file, at, issue.message);
+      }
+      if (issues.some((issue) => issue.level === 'error')) return;
     }
     if (item.type === 'story' || item.type === 'lore') {
       const issues = item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);

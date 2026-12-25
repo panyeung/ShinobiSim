@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SCENE_DATA } from '../../src/content/scenes';
 import { TALK_DATA } from '../../src/content/talk';
 import type { LineEntry } from '../../src/ui/lines';
-import { checkLines, mergeLines, readLines, whenIssues } from '../../tools/lines';
+import { whenIssues } from '../../src/mods/line-words';
+import { checkLines, mergeLines, readLines } from '../../tools/lines';
 
 describe('短句的内容', () => {
   it('现有的句子全部合格，与生成的模块一致', () => {

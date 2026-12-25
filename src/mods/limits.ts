@@ -1,7 +1,7 @@
 /** 模组的上限与权限。单独放着，界面用到时不必带上校验格式的库。 */
 import type { Collection } from '../engine/content';
 
-export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32, stories: 8, lore: 64 } as const;
+export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32, stories: 8, lore: 64, lines: 16 } as const;
 export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
 export type ModPermission = (typeof PERMISSIONS)[number];
 export const PERMISSION_NAMES: Record<ModPermission, string> = {

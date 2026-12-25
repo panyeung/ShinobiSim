@@ -18,6 +18,8 @@ npm run content
 npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇到却没有专门写的处境
 ```
 
+话题写成剧本包的编号，如 `mod-last-well`，就收进那个包，只在用这个包的世界里出现。
+
 说明里带有全部条件的解释、当前的缺口、已有的句子和例子。`content:add` 略过重复的和不合格的，并逐句写明原因，可以贴回给模型重写。
 
 ## 格式
@@ -31,7 +33,7 @@ npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇�
 ```
 
 - `when` 里的条件要全部满足；没有条件写 `{}`。每个条件只写一个值。
-- 条件的名字、取值和解释登记在 `src/ui/lines.ts` 的 `LINE_WORDS`，写作说明与检查都由此而来。
+- 条件的名字、取值和解释登记在 `src/mods/line-words.ts` 的 `LINE_WORDS`，写作说明与检查都由此而来。
 - 每组写两句以上，这样隔月不会重样。
 
 ## 怎样挑选
@@ -54,4 +56,4 @@ npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇�
 - 说话的人可以流露自己的心绪、伤病与对玩家的看法；性情要玩家对此人的信任满 1500 才会影响说的话，与人物资料里的规矩一致。
 - 句子单独打包，写得再多也不拖慢打开游戏。
 
-加一个条件：在 `LINE_WORDS` 登记，在 `talkFacts` 或 `sceneFacts` 里算出此刻成立的取值；会互相矛盾的，写进 `tools/lines.ts` 的 `CLASHES`。
+加一个条件：在 `LINE_WORDS` 登记，在 `src/ui/lines.ts` 的 `talkFacts` 或 `sceneFacts` 里算出此刻成立的取值；会互相矛盾的，写进 `src/mods/line-words.ts` 的 `CLASHES`。
