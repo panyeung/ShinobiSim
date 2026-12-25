@@ -18,7 +18,7 @@ function useStory(state: StoryState, def: StoryDef) {
   const parts = storyCast(def.id, [state.person, ...roles.map((name) => state.roles[name])], state.place, names);
   const hint = (effects: StoryEffects | undefined, role: string | undefined): string => {
     const other = role ?? (roles.length === 1 ? roles[0] : undefined);
-    return lifeHint(effects ?? {}, topSkill(view.me!), other === undefined ? null : topSkill(world.people[state.roles[other]]));
+    return lifeHint(effects ?? {}, topSkill(view.me!), other === undefined ? null : topSkill(world.people[state.roles[other]]), names.thing);
   };
   return { ...view, hint, tell: (text: string) => fill(text, parts), label: (text: string): string => plain(world, fill(text, parts)) };
 }

@@ -6,10 +6,12 @@ import { BASE } from '../../engine/content';
 import type { Definition } from '../../mods/schema';
 import { ATTR, CAPABILITY, SKILL } from '../text';
 import { Button, NumberField, Select, TextField } from '../parts';
-import { EVENT_NAMES, OP, ruleText, SUBJECT } from './rule-text';
+import { existing, isThingCondition, THING_CONDITIONS, type ThingKind, type Things } from '../../mods/things';
+import { EVENT_NAMES, OP, RUIN_STATUS, ruleText, SUBJECT } from './rule-text';
 
 export type RuleDraft = Extract<Definition, { type: 'rule' }>;
-export interface Vocabulary { modId: string; traits: string[]; counters: string[] }
+/** things 是模组自己添加的招式、异兽与秘境。 */
+export interface Vocabulary { modId: string; traits: string[]; counters: string[]; things: Things }
 
 const named = (items: readonly { id: string; name: string }[]) => items.map((item) => [item.id, item.name] as const);
 const PROVINCES = named(BASE.provinces);
@@ -28,8 +30,17 @@ const CONDITIONS: Record<string, [label: string, make: (words: Vocabulary) => Co
   is_awakened: ['已觉醒', () => ({ is_awakened: {} })], is_controlled: ['是受控角色', () => ({ is_controlled: {} })],
   counter: ['计数器', ({ modId, counters }) => ({ counter: { counter: `${modId}:${counters[0] ?? 'count'}`, op: 'gte', value: 1 } })], month_index: ['已过月数', () => ({ month_index: { op: 'gte', value: 12 } })], knowledge_known: ['知识流传', () => ({ knowledge_known: { knowledge: 'k01' } })],
   province_stock: ['某省存量', () => ({ province_stock: { province: 'p1', resource: 'food', op: 'lt', value: 20 } })],
+  knows_technique: ['会某一招', () => ({ knows_technique: { technique: 't01' } })], owns_artifact: ['持有某件文物', () => ({ owns_artifact: { artifact: 'a1' } })], in_realm: ['身在某处灵界', () => ({ in_realm: { realm: 'e1' } })],
+  near_creature: ['与某只异兽同在一省', () => ({ near_creature: { creature: 'x1' } })], pact_with: ['与某只异兽有约', () => ({ pact_with: { creature: 'x1' } })], near_ruin: ['与某处遗迹同在一省', () => ({ near_ruin: { ruin: 'u1' } })],
+  creature_alive: ['某只异兽还活着', () => ({ creature_alive: { creature: 'x1' } })], ruin_status: ['某处遗迹的状况', () => ({ ruin_status: { ruin: 'u1', status: 'open' } })],
 };
-const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'season', 'knowledge_known', 'province_stock'];
+const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'season', 'knowledge_known', 'province_stock', 'creature_alive', 'ruin_status'];
+const THING_LABELS: Record<ThingKind, string> = { techniques: '招式', creatures: '异兽', ruins: '遗迹', realms: '灵界', artifacts: '文物' };
+const STATUS = Object.entries(RUIN_STATUS) as [keyof typeof RUIN_STATUS, string][];
+
+/** 从游戏自带的和模组自己添加的里面选一个。 */
+export const ThingSelect = ({ kind, value, own, onChange }: { kind: ThingKind; value: string; own: Things; onChange: (id: string) => void }): JSX.Element =>
+  <Select label={THING_LABELS[kind]} value={value} options={named(existing(kind, own))} onChange={onChange} />;
 
 const Compare = ({ value, onChange }: { value: { op: Op; value: number }; onChange: (patch: { op?: Op; value?: number }) => void }): JSX.Element => (
   <><Select label="比较" value={value.op} options={OPS} onChange={(op) => onChange({ op })} /><NumberField label="数值" value={value.value} min={-1_000_000} max={1_000_000} hint=" " onChange={(next) => onChange({ value: next })} /></>
@@ -65,6 +76,8 @@ function ConditionNode({ value, onChange, words, person, depth, tools }: { value
         {'has_trait' in value && <TraitSelect words={words} value={value.has_trait.trait} onChange={(trait) => patch({ trait })} />}
         {'holds_artifact' in value && <Select label="能力" value={value.holds_artifact.capability} options={CAPABILITIES.map((item) => [item, CAPABILITY[item]] as const)} onChange={(capability) => patch({ capability })} />}
         {'knowledge_known' in value && <Select label="知识" value={value.knowledge_known.knowledge} options={named(BASE.knowledge)} onChange={(knowledge) => patch({ knowledge })} />}
+        {isThingCondition(kind) && <ThingSelect kind={THING_CONDITIONS[kind][1]} own={words.things} value={(value as unknown as Record<string, Record<string, string>>)[kind][THING_CONDITIONS[kind][0]]} onChange={(id) => patch({ [THING_CONDITIONS[kind][0]]: id })} />}
+        {'ruin_status' in value && <Select label="状况" value={value.ruin_status.status} options={STATUS} onChange={(status) => patch({ status })} />}
         {'season' in value && <><NumberField label="从几月" value={value.season.from} min={1} max={12} onChange={(from) => patch({ from })} /><NumberField label="到几月" value={value.season.to} min={1} max={12} onChange={(to) => patch({ to })} /></>}
         {'counter' in value && <CounterField words={words} value={value.counter.counter} onChange={(counter) => patch({ counter })} />}
         {'province_stock' in value && <><Select label="省份" value={value.province_stock.province} options={PROVINCES} onChange={(province) => patch({ province })} /><Select label="物资" value={value.province_stock.resource} options={STOCK} onChange={(resource) => patch({ resource })} /></>}
@@ -125,7 +138,7 @@ export function RuleEditor({ rule, onChange, words }: { rule: RuleDraft; onChang
   const subjects = (Object.keys(SUBJECT) as Subject[]).filter((item) => (item !== 'each_living' || rule.trigger.kind === 'monthly') && (item !== 'event_character' || rule.trigger.kind === 'event') && (item !== 'world' || rule.choices === null));
   return (
     <div class="rule-editor">
-      <p class="banner">{ruleText(rule)}</p>
+      <p class="banner">{ruleText(rule, words.things)}</p>
       <TextField label="标题" value={rule.title} max={80} onChange={(title) => edit({ title })} />
       <TextField label="说明文字" value={rule.body} max={2000} long onChange={(body) => edit({ body })} />
       <h4>何时</h4>

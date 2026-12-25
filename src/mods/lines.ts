@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NO_THINGS, type Things } from './things';
 import { LINE_IDS, LINE_SLOTS, whenIssues, type When } from './line-words';
 
 /**
@@ -12,17 +13,17 @@ export const modLines = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   for: z.enum(LINE_IDS),
   entries: z.array(z.strictObject({
-    when: z.record(z.string().max(40), z.union([z.string().max(40), z.int(), z.boolean()])),
+    when: z.record(z.string().max(40), z.union([z.string().max(64), z.int(), z.boolean()])),
     lines: z.array(z.string().min(1).max(160)).min(1).max(SET_SIZE.lines),
   })).min(1).max(SET_SIZE.entries),
 });
 export type LinesDraft = z.infer<typeof modLines>;
 
 /** 格式之外的问题；没有问题时为空。 */
-export function linesIssues(item: LinesDraft): { at: string; message: string }[] {
+export function linesIssues(item: LinesDraft, own: Things = NO_THINGS): { at: string; message: string }[] {
   const slots = LINE_SLOTS[item.for];
   return item.entries.flatMap(({ when, lines }, index) => [
-    ...whenIssues(item.for, when as When).map((issue) => ({ at: `entries.${index}.${issue.at}`, message: issue.message })),
+    ...whenIssues(item.for, when as When, own).map((issue) => ({ at: `entries.${index}.${issue.at}`, message: issue.message })),
     ...lines.flatMap((line, position) => {
       const at = `entries.${index}.lines.${position}`;
       const out: { at: string; message: string }[] = [];

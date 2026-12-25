@@ -1,0 +1,31 @@
+{
+  "id": "mend-bridge",
+  "title": "修桥",
+  "task": "把{place}那座塌了半边的木桥修好",
+  "why": [
+    "桥面缺了七块板，赶集的人都在绕远路。",
+    "上个月有一辆车卡在桥中间，车主到现在还没来取。",
+    "{town}的木匠看过，说光换板子不够，桩子也得重新打。"
+  ],
+  "where": "home",
+  "skill": "craft",
+  "need": 60,
+  "odds": 6500,
+  "months": 2,
+  "reward": 4,
+  "done": {
+    "text": "{me}修好了{place}的木桥，头一个走过去的是一只羊。",
+    "effects": {
+      "xp": 50,
+      "renown": 10
+    }
+  },
+  "failed": {
+    "text": "{me}修的桥没有撑过第一场大水，{place}的人又绕起了远路。",
+    "effects": {
+      "xp": 20,
+      "renown": -5,
+      "stress": 60
+    }
+  }
+}

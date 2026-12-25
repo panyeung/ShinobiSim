@@ -1,0 +1,13 @@
+{
+  "id": "wet-straw",
+  "name": "湿草烟",
+  "desc": "点着一把湿草，白烟贴着地面漫过去。",
+  "skill": "ninjutsu",
+  "minXp": 260,
+  "energy": 42,
+  "hit": 350,
+  "power": 5,
+  "distances": [1, 2],
+  "area": "torso",
+  "clan": null
+}

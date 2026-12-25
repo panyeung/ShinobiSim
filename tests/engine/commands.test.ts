@@ -1,3 +1,4 @@
+import { errandOffers } from '../../src/engine/systems/errands';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { check, creationCost, execute, type Command } from '../../src/engine/commands';
@@ -191,6 +192,7 @@ function randomCommand(world: World, pick: (bound: number) => number): Command {
     () => ({ type: 'setWilling', willing: pick(2) === 0 }), () => ({ type: 'acceptContract', contract: world.contracts.length === 0 ? 'o0' : any(world.contracts).id }),
     () => ({ type: 'pursueContract' }), () => ({ type: 'abandonContract' }),
     () => ({ type: 'createContract', settlement: place(), goal: { kind: 'deliver', resource: 'food', quantity: 6, from: place() }, reward: 2, months: 6 }),
+    () => { const offers = errandOffers(new Sim(world, content), any(world.settlements)); const goal = offers.length === 0 ? { kind: 'errand' as const, errand: 'none', province: province() } : any(offers).goal; return { type: 'createContract', settlement: place(), goal, reward: 1 + pick(8), months: 4 + pick(16) }; },
     () => ({ type: 'transfer', from: place(), to: place(), resource: any(['food', 'materials', 'coins'] as const), amount: 1 + pick(10) }),
     () => ({ type: 'delegate', to: person(), settlement: place(), permissions: ['spend', 'contract', 'command'], months: 12 }), () => ({ type: 'resign' }),
     () => ({ type: 'takeRole', institution: world.institutions.length === 0 ? 'i0' : any(world.institutions).id, slot: pick(2) }),
@@ -211,6 +213,7 @@ function randomCommand(world: World, pick: (bound: number) => number): Command {
 }
 
 describe('随机命令', () => {
+  const covered = new Set<string>();
   it.each(['f1', 'f2', 'f3', 'f4'])('种子 %s：任意命令序列都保持不变量，且检查与执行一致', (seed) => {
     let world = newWorld(seed);
     const counters: Record<string, number> = {};
@@ -238,8 +241,11 @@ describe('随机命令', () => {
       if (i % 4 === 3) advanceMonth(world, content);
       expect(problems(world, content), `${i} ${JSON.stringify(command)}`).toEqual([]);
     }
-    expect(accepted.size).toBeGreaterThan(12);
+    accepted.forEach((type) => covered.add(type));
+    expect(accepted.size).toBeGreaterThan(8);
   });
+  // 单个种子走到哪里会随内容增减而晃动，合起来看才说明问题。
+  it('四个种子合起来，走到了大多数命令的成功分支', () => { expect(covered.size).toBeGreaterThan(22); });
 });
 
 it('源码中的每个拒绝码都有中文说明', () => {

@@ -1,7 +1,8 @@
 import type { z } from 'zod';
-import { OCCASIONS, type Cast, type LifeDef, type Occasion } from '../../engine/life';
+import { OCCASION_OF, OCCASIONS, type Cast, type LifeDef, type Occasion } from '../../engine/life';
 import { involving, lifeIssues, modLife } from '../../mods/life';
 import type { Definition, LifeDraft } from '../../mods/schema';
+import { existing, NO_THINGS, ownThings, type Things } from '../../mods/things';
 import { ageText, percent, spanText } from '../text';
 import { conditionText } from './rule-text';
 
@@ -19,7 +20,7 @@ export const STAGE_FROM = 84;
 /** 去掉值为 undefined 的字段；导出的文件里不留空位。 */
 export const compact = <T extends object>(value: T): T => Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 
-export const withOccasion = (item: LifeDraft, on: Occasion): LifeDraft => compact({ ...item, kind: 'moment', cast: null, on, dead: on === 'bereaved' ? true : undefined });
+export const withOccasion = (item: LifeDraft, on: Occasion): LifeDraft => compact({ ...item, kind: 'moment', cast: null, on, of: undefined, dead: on === 'bereaved' ? true : undefined });
 
 /** 换一种遇到的方式。原先牵涉别人的，换过之后仍牵涉别人，已写好的文字和后果因此不会落空。 */
 export function withKind(item: LifeDraft, kind: LifeKind, events: readonly LifeDraft[]): LifeDraft {
@@ -27,14 +28,16 @@ export function withKind(item: LifeDraft, kind: LifeKind, events: readonly LifeD
   const other = involving(events, item);
   if (kind === 'moment') return withOccasion(item, other ? 'newlywed' : 'recovered');
   const from = kind === 'stage' ? Math.max(STAGE_FROM, item.from) : item.from;
-  return compact({ ...item, kind, from, to: Math.max(from, item.to), cast: kind === 'stage' && other ? 'friend' : null, on: undefined, dead: undefined });
+  return compact({ ...item, kind, from, to: Math.max(from, item.to), cast: kind === 'stage' && other ? 'friend' : null, on: undefined, of: undefined, dead: undefined });
 }
 
 /** 用一句中文复述何时会遇到，让作者核对。 */
-export function lifeText(item: LifeDraft): string {
+export function lifeText(item: LifeDraft, own: Things = NO_THINGS): string {
+  const about = item.on === undefined || item.of === undefined ? undefined : OCCASION_OF[item.on];
+  const only = about === undefined ? '' : `，只限${existing(about, own).find((entry) => entry.id === item.of)?.name ?? item.of}`;
   const ages = item.to >= 1200 ? (item.from === 0 ? '' : `满 ${ageText(item.from)}`) : `${ageText(item.from)}到 ${ageText(item.to)}`;
-  const start = item.kind === 'chain' ? '由另一件事的回响引出' : item.kind === 'moment' ? `${item.on === undefined ? '还没有选时机' : OCCASIONS[item.on].label}时遇到` : `到了年纪就可能遇到，${item.cast === null ? '只关自己' : `牵涉${CAST_NAMES[item.cast]}`}`;
-  return [start, ages, item.when === undefined ? '' : `须${conditionText(item.when)}`, item.chance === undefined ? '' : `有 ${percent(item.chance)} 的可能`, item.every === null ? '一生一次' : `至少隔 ${spanText(item.every)}`].filter(Boolean).join('，');
+  const start = item.kind === 'chain' ? '由另一件事的回响引出' : item.kind === 'moment' ? `${item.on === undefined ? '还没有选时机' : OCCASIONS[item.on].label}时遇到${only}` : `到了年纪就可能遇到，${item.cast === null ? '只关自己' : `牵涉${CAST_NAMES[item.cast]}`}`;
+  return [start, ages, item.when === undefined ? '' : `须${conditionText(item.when, own)}`, item.chance === undefined ? '' : `有 ${percent(item.chance)} 的可能`, item.every === null ? '一生一次' : `至少隔 ${spanText(item.every)}`].filter(Boolean).join('，');
 }
 
 /** 在已有编号之外取一个新的：lantern 之后是 lantern-2。 */
@@ -190,7 +193,8 @@ export function readPaste(text: string, definitions: readonly Definition[]): Pas
   if (parsed === undefined) return '读不出内容。请粘贴完整的 JSON：一件事是一对花括号，几件事放在一对方括号里。';
   const list = Array.isArray(parsed) ? parsed as unknown[] : [parsed];
   if (list.length === 0) return '方括号里什么也没有。';
-  const existing = definitions.filter((item): item is LifeDraft => item.type === 'life');
+  const own = ownThings(definitions);
+  const before = definitions.filter((item): item is LifeDraft => item.type === 'life');
   const batch = renumber(list.map((raw): Raw => (isObject(raw) ? { ...raw, type: raw.type ?? 'life' } : { type: 'life' })), idsOf(definitions));
   const outlines = batch.map(({ raw }) => outline(raw));
   const result = batch.map(({ raw, was }, index): Pasted => {
@@ -200,9 +204,9 @@ export function readPaste(text: string, definitions: readonly Definition[]): Pas
     if (raw.type !== 'life') return { title, id, was, item: null, issues: [`type 是 ${String(raw.type)}，不是人生事件`] };
     const checked = modLife.safeParse(raw);
     const issues = checked.success ? [] : checked.error.issues.flatMap((issue) => describe(issue, raw));
-    const around = [...existing, ...outlines];
+    const around = [...before, ...outlines];
     try {
-      issues.push(...lifeIssues(checked.success ? checked.data : patched(raw), around).map((issue) => issue.replace(/^的/, '')));
+      issues.push(...lifeIssues(checked.success ? checked.data : patched(raw), around, own).map((issue) => issue.replace(/^的/, '')));
     } catch {
       // 形状差得太远，没法再往下检查；格式的问题已经列出。
     }
@@ -214,7 +218,7 @@ export function readPaste(text: string, definitions: readonly Definition[]): Pas
     settled = true;
     for (const entry of result) {
       if (entry.issues.length > 0) continue;
-      const broken = lifeIssues(entry.item!, [...existing, ...good]);
+      const broken = lifeIssues(entry.item!, [...before, ...good], own);
       if (broken.length === 0) continue;
       entry.issues.push('本身没有问题，但与它相连的事有问题，要一起改好');
       settled = false;

@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Mod } from '../../mods/schema';
-import { experience, GROUPS, hint, openParts, tally, withMods, type Group, type Kind, type LoreDef } from '../lore';
+import { experience, fitting, GROUPS, hint, openParts, tally, withMods, type Group, type Kind, type LoreDef } from '../lore';
 import { getState, type Page, PAGES, set } from '../store';
 import { Picture } from '../picture';
 import { Button, Section, Tabs, useWorld } from '../parts';
@@ -70,7 +70,8 @@ function Entry({ entry, open, start }: { entry: LoreDef; open: readonly boolean[
 
 export function LorePage(): JSX.Element {
   const { game, world, content, events, all } = useWorld();
-  const { entries, failed, retry } = useLore(game.mods);
+  const { entries: written, failed, retry } = useLore(game.mods);
+  const entries = useMemo(() => (written === null ? null : fitting(world, content, written)), [written, world, content]);
   const focus = useFocus();
   const [chosen, choose] = useState<Group | null>(null);
   if (entries === null) return <Section title="风物志">{failed ? <><p class="error">没能载入。请检查网络后再试。</p><Button onClick={retry}>再试一次</Button></> : <p class="muted">正在翻找。</p>}</Section>;

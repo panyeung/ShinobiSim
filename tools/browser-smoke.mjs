@@ -143,6 +143,25 @@ try {
   }
   ok(await special.count() > 0, '由实况引出的合约出现在合约页');
   await shot(page, 'contracts');
+
+  step = '差事';
+  console.log(step);
+  const errand = page.locator('.rows li').filter({ hasText: '要忙' }).filter({ has: page.locator('button[aria-disabled=false]') });
+  for (let i = 0; i < 120; i += 1) {
+    await page.locator('.rail').getByRole('button', { name: '合约', exact: true }).click();
+    if (await errand.count() > 0) break;
+    const now = await when(page);
+    await button(page, '过一个月').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  await shot(page, 'errands');
+  await errand.first().getByRole('button', { name: '接下' }).click();
+  await page.locator('.banner').filter({ hasText: '你正在履行' }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: '近况', exact: true }).click();
+  await page.locator('.now').filter({ hasText: /的.+合约/ }).getByRole('button', { name: /^(开始|动身去)/ }).waitFor();
+  await shot(page, 'errand-home');
+  ok(true, '接下由内容写成的差事，近况里可以动手');
   await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
   await button(page, '角色所知').click();
 
@@ -222,8 +241,21 @@ try {
   await page.getByLabel('多年后有回响').first().check();
   await page.getByLabel('加一个后果').first().selectOption({ label: '耗费能量' });
   await page.getByText('玩家会看到：耗 200 能量').waitFor();
+  await page.getByLabel('加一个后果').first().selectOption({ label: '学会一招' });
+  await page.getByRole('combobox', { name: '招式', exact: true }).selectOption({ label: '流火' });
+  await page.getByText('学会「流火」').first().waitFor();
   ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
   await shot(page, 'editor-life');
+  await page.getByLabel('怎样遇到').selectOption({ label: '某件事发生的当月' });
+  await page.getByLabel('时机').selectOption({ label: '被异兽所伤（只关自己）' });
+  await page.getByLabel('只限某一个').check();
+  await page.getByRole('combobox', { name: '异兽', exact: true }).selectOption({ label: '河蛟' });
+  await button(page, '添加条件').click();
+  await page.getByRole('combobox', { name: '条件', exact: true }).selectOption({ label: '某处遗迹的状况' });
+  await page.getByRole('combobox', { name: '遗迹', exact: true }).selectOption({ label: '观潮窟' });
+  await page.locator('.rule-editor .banner', { hasText: '只限河蛟' }).filter({ hasText: '须观潮窟已经打开' }).waitFor();
+  ok(await overflow(page) <= 0, '条件与时机可以指名异兽和遗迹');
+  await shot(page, 'editor-named');
   await button(page, '粘贴连环故事').click();
   await page.getByLabel('故事的 JSON').fill('{"id":"x"}');
   await page.getByRole('dialog').getByRole('alert').waitFor();

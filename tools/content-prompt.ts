@@ -2,9 +2,12 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { brief, isAddKind, reviewBrief } from './additions';
 import { BASE } from '../src/engine/content';
-import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
+import { CASTS, LIFE, OCCASION_OF, OCCASIONS } from '../src/engine/life';
+import { ERRANDS } from '../src/engine/errand';
 import { STORIES } from '../src/engine/story';
+import { errandSchema } from '../src/mods/errand';
 import { builtinLife } from '../src/mods/life';
 import { storySchema } from '../src/mods/story';
 import { PACKS } from '../src/content/packs';
@@ -30,6 +33,21 @@ const STYLE = `文风：
 - 不用英文、箭头、圆点、破折号，标点一律全角。不用现代词汇。
 - 不提真实作品里的人名、地名、招式。`;
 
+/** 条件里怎样指名招式、异兽、遗迹与文物，以及全部可用的编号。 */
+function thingWords(): string {
+  const list = (of: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts'): string => itemsOf(of).map((item) => `${item.id} ${item.name}`).join('、');
+  return `  也可以指名一样东西：{"knows_technique":{"technique":"t05"}} 会这一招；{"near_creature":{"creature":"x1"}} 这只异兽此刻就在同一省；{"pact_with":{"creature":"x1"}} 与它有约；{"creature_alive":{"creature":"x1"}} 它还活着；{"near_ruin":{"ruin":"u1"}} 这处遗迹就在同一省；{"ruin_status":{"ruin":"u1","status":"open"}} 遗迹的状况，sealed 还封着、open 已经打开、depleted 已经搜空、collapsed 已经坍塌；{"owns_artifact":{"artifact":"a1"}} 持有这件文物。
+  文字里提到某只异兽、某处遗迹、某一招或某件文物，就必须用条件限定。编号带连字符的异兽与秘境不是每个世界都有，没有的世界里条件永远不成立。
+  - 招式：${list('techniques')}
+  - 异兽：${list('creatures')}
+  - 遗迹：${list('ruins')}
+  - 灵界：${list('realms')}
+  - 文物：${list('artifacts')}`;
+}
+
+/** 后果里能给的招式、文物与消息。 */
+const giftWords = (where: string): string => `  还可以给实在的东西，只能写在 ${where}里：learn 学会一招，写招式编号，不论本领够不够、是不是别家的秘传；artifact 得到一件文物，写文物编号；news 对方说起一处遗迹的状况，写遗迹编号，须有对方。已经会了、已经有主、世界里没有的，就不会遇到。文物每个世界只有一件，要给得郑重。至少留一个不给这些的选项。`;
+
 function life(): string {
   const count = Number(rest[0]) || 5;
   const theme = rest.slice(1).join(' ');
@@ -54,18 +72,22 @@ ${STYLE}
 - past 用第三人称写进编年史，必须含 {me}，以句号结尾。
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
 - on（只用于 moment，全都是事情已经发生之后）：
-${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}`).join('\n')}
+${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}${id === 'creature_slain' ? '（旁人几乎不会遇到，多半是玩家）' : ''}`).join('\n')}
+- of（可不写）：只在说的是这一个时引出，写编号，编号见 when。例如 "on":"technique_learned","of":"t05" 是学会这一招的时候。只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}。
+  这些时机引出的事，body、label、past 和回响里可以用 {thing}，游戏里会换成当时的那一招、那只异兽、那处遗迹、那处灵界或那件文物的名字；由它的 next 引出的 chain 也可以用。不写 of 时用 {thing} 说出是哪一样，不要写死名字，文字要对每一样都说得通；title 里不能用。
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。
 - every：null 是一生一次，多数事件用它；否则是至少相隔几个月可再遇到，不要小于 120。kind 为 moment 的可以写小些。every 与 cast 两个字段必须写出，不能省略。
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
 ${CASTS.map((id) => `  - ${id}：${CAST_NAMES[id]}`).join('\n')}
 - when（可不写）：额外条件，例如 {"in_province":{"province":"p4"}}、{"season":{"from":12,"to":2}}、{"renown":{"op":"gte","value":200}}、{"coins":{"op":"gte","value":5}}、{"holds_office":{}}、{"has_partner":{}}、{"has_child":{}}、{"at_war":{}}、{"stress":{"op":"gte","value":600}}；用 all、any、not 组合，如 {"all":[…,…]}。
   省份：${BASE.provinces.map((item) => `${item.id} ${item.name}`).join('、')}。家族：${BASE.clans.map((item) => `${item.id} ${item.name}`).join('、')}（用 {"in_clan":{"clan":"c1"}}）。
+${thingWords()}
 - chance（可不写）：条件都合适时真正遇到的万分比。
 - dead：只有 on 为 bereaved 时写 true。
 - lean：旁人的性情越合越可能选它，-1600 到 1600。性情：${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}。
 - effects：直接后果，每个选项至少一种。常用幅度：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；temper 性情变化 ±100 到 ±400；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 3，负为得到}；xp {"skill":"best","amount":30 到 120}；teach 对方长本事 40 到 120；care 对方康复 100 到 300。
   只关自己的事不能用 theirs、mine、teach、care，也不能写 {other}。
+${giftWords('选项的 effects ')}
 - echo（可不写）：{"after":至少过几个月,"spread":最多再晚几个月,"text":"第三人称一句话","effects":{…}}；after 一般 24 到 180。
   可加 "aside":true 表示与当初那个人无关；"alone":{"text":…,"effects":…} 是对方已故时改用的一段；"legacy":"…" 是自己先去世时由继承人遇到的文字，须用 {me} 指继承人、{from} 指先人。
   "next":"另一件 chain 事件的 id" 则引出下一件事，此时 text 写空字符串。
@@ -78,6 +100,70 @@ ${example}
 
 完整的格式定义（JSON Schema）：
 ${JSON.stringify(z.toJSONSchema(z.array(builtinLife), { io: 'input', unrepresentable: 'any' }))}`;
+}
+
+function errands(): string {
+  const count = Number(rest[0]) || 4;
+  const theme = rest.slice(1).join(' ');
+  return `你在为一个忍者人生模拟游戏写「差事」：各地出钱请人办的事，列在合约页上，玩家和旁人都可以接。接下以后走到办事的地方，忙一到四个月，一次见分晓：办成，或者办砸。
+请写 ${count} 件${theme === '' ? '，题材尽量各不相同' : `，围绕：${theme}`}。只输出一个 JSON 数组，每件差事是数组里的一个对象，不要任何解释。
+
+好差事的标准：
+- 是一件具体的手艺活、体力活或麻烦事，说得出要动手做什么。
+- 不与游戏已有的合约重复：送信、运送、巡逻、护送、寻人、调解、追捕、潜入。
+- 本领、难处、办砸的样子合得上：修屋顶办砸是漏雨，不是中毒。
+- 三种毛病不要犯：不给人物起名字；不写官府、郡县；不写谁死了、哪里打仗，除非 when 里写了 at_war。
+
+${STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '用 {me}，写「那个人」「对方」，或省去主语')}
+- 数字用汉字写。
+
+字段（除 renown 与 when 外都要写）：
+- id：小写英文与连字符，存盘后不能再改。
+- title：这种合约的叫法，两到四个字，动词开头，如「修桥」。会接在「开始」「忙着」后面，也会写成「修桥合约」。不写标点。
+- task：要做什么，十到二十五个字，显示在发布的地方后面，如「渡津町：把渡津那座塌了半边的木桥修好」。不以句号结尾。可以用 {place} 办事的省、{town} 发布的地方。
+- why：两到四句，说明为什么要托人去办，每份合约显示一句。写一个旁人看得见的细节，不写「你」「我」，不重复 task，也不预告结果。各十到四十字，以句号结尾。
+- where：home 在本地；near 在一到三个月路程的别省，由程序挑，文字里不要写死那里的地形；也可以写省份编号：${BASE.provinces.map((item) => `${item.id} ${item.name}（${item.terrain}）`).join('、')}。
+  拿不准就写 home。不是 home 的，task 必须用 {place} 写明去哪里，而且要是非出门不可的事：去采、去取、去请教、去修两地之间的路，最后的好处回到 {town}。在 {town} 就能做的事（补屋顶、织网、打井）都写 home。
+- skill：用哪一种本领。medicine 医术、craft 工艺、administration 行政、scholarship 学问、ninjutsu 忍术、taijutsu 体术、genjutsu 幻术、combat 三种武艺合计；null 是谁都能办。
+- need：接下它至少要有的经验。0 是谁都行，40 到 100 是学过一阵，200 到 400 是熟手，600 以上很少有人接得了。skill 为 null 时写 0。
+- renown（可不写）：至少要有的名声，-50 是名声不能太差，50 是要有好名声。
+- odds：刚够格的人办成的万分比，一般 5000 到 8000。本领越高越有把握。
+- months：1 到 4，到了地方要忙几个月。
+- reward：1 到 8 枚钱币，一般一个月一两枚，要本领或有危险的多些。
+- when（可不写）：发布时的条件，可用 season（"spring"、"summer"、"autumn"、"winter"）、province（发布的地方在哪个省）、food（"short" 发布的地方缺粮，"plenty" 不缺）、at_war（true 正在打仗）、creature（这只异兽此刻就在办事的省：${itemsOf('creatures').map((item) => `${item.id} ${item.name}`).join('、')}）。差事不会伤到或赶走异兽，办成也只写躲开、引开、看清。文字里写到季节、缺粮、打仗、某只异兽，就必须在这里写明。
+- done、failed：办成与办砸，各写 {"text":"…","effects":{…}}。
+  - text：第三人称一句话，写进编年史，必须含 {me}，以句号结尾。写看得见的结果，不写心情。
+  - effects 可用：xp 所用本领的长进，10 到 80（skill 为 null 时不能写）；renown 名声，-20 到 20，办成一般是 5 到 15；stress 压力，-60 到 120；hurt 受伤，40 到 200；food、materials 发布的地方粮食、材料的增减，-6 到 6。没有就写 {}。
+  - 文字里写了受伤就要有 hurt，写了少了粮食就要有 food。办砸已经会另外失去一些名声，failed 里不必再写很多。
+
+已有的叫法，不要重复或雷同：${ERRANDS.map((item) => item.title).join('、')}。
+已有的 id，不要重复：${ERRANDS.map((item) => item.id).join(' ')}。
+
+一个合格的例子：
+${readFileSync('content/errands/mend-bridge.json', 'utf8').trim()}
+
+完整的格式定义（JSON Schema）：
+${JSON.stringify(z.toJSONSchema(z.array(errandSchema), { io: 'input', unrepresentable: 'any' }))}`;
+}
+
+function reviewErrands(ids: readonly string[]): string {
+  const locked = new Set((JSON.parse(readFileSync('content/errands.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
+  const defs = ERRANDS.filter((item) => (ids.length > 0 ? ids.includes(item.id) : !locked.has(item.id)));
+  if (defs.length === 0) return '';
+  return `你是一位严格的编辑。下面是一个忍者人生模拟游戏里的「差事」：各地出钱请人办的事，办成或办砸各有一句结果。请逐件挑毛病，不要改写全文。
+
+逐件检查：
+1. title、task、why、办成、办砸说的是不是同一件事？
+2. 所用的本领（skill）与这件事合不合？
+3. 文字与 effects 合不合？写了受伤却没有 hurt，写了少了粮食却没有 food，都算不合。
+4. 有没有写到 when 里没有保证的事，例如季节、缺粮、打仗？where 为 near 时，有没有写死那里的地形？
+5. why 有没有把任务或结果又说了一遍？互相之间有没有矛盾？
+6. where 不是 home 的，是不是真的非去别处不可？材料与东西对不对得上，例如草屋顶不会用瓦？
+7. 文字是否空泛、说教？
+
+每条意见写一行：编号、位置、问题、怎样改。没有问题的写「编号：可以」。
+
+${JSON.stringify(defs, null, 1)}`;
 }
 
 function stories(): string {
@@ -98,6 +184,8 @@ ${STYLE.replace('{other}', '{friend} 之类的人物名')}
 一个故事的字段：
 - id：小写英文与连字符，全篇唯一，存盘后不能再改。title 不超过 8 个字。
 - opening：{"from":最小月龄,"to":最大月龄,"chance":每个月开始的万分比,"when":条件}。18 岁是 216，60 岁是 720。chance 一般 200 到 400。when 可不写，例如 {"season":{"from":12,"to":2}}、{"has_child":{}}、{"renown":{"op":"gte","value":100}}、{"not":{"in_province":{"province":"p4"}}}；用 all、any、not 组合。
+${thingWords()}
+  when 只在故事开始时看一次，后来异兽走了、遗迹塌了，故事照常往下走，文字不要写死它们还在。
 - roles：故事里的人物，零到三个，例如 {"friend":{"cast":"friend","gone":"某一步"}}。名字只用小写英文字母，文字里写成 {friend}。人物从玩家身边选，选定后不变。gone 是此人中途去世时转去的一步，可不写，那样故事就不了了之。
   cast 只能是：${CASTS.map((id) => `${id}（${CAST_NAMES[id]}）`).join('、')}。
   少见的身份（enemy、master、pupil、fallen）不要再配苛刻的 when，否则几乎没有人能遇到。
@@ -125,6 +213,7 @@ ${STYLE.replace('{other}', '{friend} 之类的人物名')}
 - 选项的 id 不能用 arrive、then、pass、fail、win、lose、draw、late，这些另有用处。不同步骤的选项 id 可以相同。
 
 effects（可不写）：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；heal 恢复；temper 性情，如 {"empathy":200}，可用 ${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 5，负为得到}；xp {"skill":"best","amount":30 到 120}。
+${giftWords('choice 的选项')}
 有两个以上人物时，凡是影响对方的后果，都要在同一层用 "with":"人物名" 写明是谁。
 
 已有的标题，不要重复或雷同：${STORIES.map((item) => item.title).join('、')}。
@@ -328,7 +417,7 @@ function reviewLore(ids: readonly string[]): string {
 每条意见写一行：编号、第几段、问题、怎样改。没有问题的写「编号：可以」。
 
 基础资料：
-${[...BASE.provinces, ...BASE.clans, ...BASE.ruins, ...BASE.creatures, ...BASE.realms, ...BASE.artifacts].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
+${[...BASE.provinces, ...BASE.clans, ...itemsOf('ruins'), ...itemsOf('creatures'), ...itemsOf('realms'), ...itemsOf('artifacts')].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
 
 ${JSON.stringify(entries, null, 1)}`;
 }
@@ -417,6 +506,8 @@ function show(text: string, none: string): void {
 if (process.argv[1]?.endsWith('content-prompt.ts')) {
   if (kind === 'fix') show(fix(), '没有要改的地方。');
   else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
+  else if (kind === 'review' && isAddKind(rest[0])) show(reviewBrief(rest[0], rest.slice(1)), '没有还没发布的。写上编号可以审已经发布的。');
+  else if (kind === 'review' && rest[0] === 'errands') show(reviewErrands(rest.slice(1)), '没有还没发布的差事。写上编号可以审已经发布的。');
   else if (kind === 'review' && rest[0] === 'stories') show(reviewStories(rest.slice(1)), '没有还没发布的故事。写上编号可以审已经发布的。');
   else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes' || rest[0] === 'jobs')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
@@ -426,6 +517,8 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'talk' || kind === 'scenes' || kind === 'jobs') console.log(lines(kind));
   else if (kind === 'life') console.log(life());
   else if (kind === 'stories') console.log(stories());
+  else if (kind === 'errands') console.log(errands());
+  else if (isAddKind(kind)) console.log(brief(kind, Number(rest[0]) || 4, rest.slice(1).join(' '), STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '写「那个人」「对手」，或省去主语')));
   else if (kind === 'lore') console.log(lore());
   else if (kind === 'phrases') {
     const keys = pickPhrases(rest);
@@ -433,7 +526,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 errands、techniques、creatures、sites [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、errands、techniques、creatures、sites、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

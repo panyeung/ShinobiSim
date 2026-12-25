@@ -3,6 +3,7 @@ import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
 import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
 import { acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS } from './systems/contracts';
+import { errandOffers } from './systems/errands';
 import { accept, nextStep, settle as settleContract, startWork } from './systems/jobs';
 import { abandonActivity, fighterProblem, resolveCombat, type CombatMode, type Objective } from './systems/combat';
 import { releaseCaptive, treat, treatmentProblem, tryEscape, type TreatTarget } from './systems/health';
@@ -34,7 +35,7 @@ export type Command =
   | { type: 'acceptContract'; contract: string }
   | { type: 'pursueContract' }
   | { type: 'abandonContract' }
-  | { type: 'createContract'; settlement: string; goal: { kind: 'courier' | 'patrol'; province: string } | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string }; reward: number; months: number }
+  | { type: 'createContract'; settlement: string; goal: { kind: 'courier' | 'patrol'; province: string } | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string } | { kind: 'errand'; errand: string; province: string }; reward: number; months: number }
   | { type: 'transfer'; from: string; to: string; resource: Resource; amount: number }
   | { type: 'delegate'; to: number; settlement: string; permissions: Permission[]; months: number }
   | { type: 'revoke'; delegation: string }
@@ -207,7 +208,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (sim, _command, actor) => {
       const contract = contractOf(sim, actor.id)!;
       const step = nextStep(sim, actor, contract)!;
-      if (step === 'work') startWork(actor, contract);
+      if (step === 'work') startWork(sim, actor, contract);
       else startTravel(sim, actor, step, contract.id);
     },
   },
@@ -224,6 +225,12 @@ const specs: { [T in CommandType]: Spec<T> } = {
       if (goal.kind === 'deliver') {
         if (goal.from === settlement || !range(goal.quantity, 1, 50)) return 'INVALID_VALUE';
         return own.stock.coins < reward + deliveryPrice(goal.quantity) ? 'INSUFFICIENT_STOCK' : null;
+      }
+      if (goal.kind === 'errand') {
+        const offer = errandOffers(sim, own).find((item) => item.goal.errand === goal.errand && item.goal.province === goal.province);
+        if (offer === undefined) return 'ERRAND_UNAVAILABLE';
+        if (reward < offer.reward) return 'REWARD_TOO_LOW';
+        if (months < offer.least) return 'DEADLINE_TOO_SHORT';
       }
       if (goal.kind === 'patrol' && goal.province !== own.province) return 'INVALID_VALUE';
       if (goal.kind === 'courier' && goal.province === own.province) return 'INVALID_VALUE';

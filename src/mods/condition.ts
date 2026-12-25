@@ -6,6 +6,8 @@ const reference = z.string().regex(/^mod-[a-z0-9-]+:[a-z0-9-]{1,48}$/);
 const id = z.string().regex(/^[a-z][0-9]{1,3}$/);
 const op = z.enum(['lt', 'lte', 'eq', 'gte', 'gt']);
 const value = z.int().min(-1_000_000).max(1_000_000);
+/** 招式、异兽等可以由内容和模组新添，是否存在留到 conditionIssues 里查。 */
+const thing = z.string().min(1).max(64);
 const none = z.strictObject({});
 const skill = z.enum(SKILLS);
 const stock = z.enum(['food', 'materials']);
@@ -39,4 +41,12 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() => z.union([
   z.strictObject({ month_index: z.strictObject({ op, value }) }),
   z.strictObject({ knowledge_known: z.strictObject({ knowledge: id }) }),
   z.strictObject({ province_stock: z.strictObject({ province: id, resource: stock, op, value }) }),
+  z.strictObject({ knows_technique: z.strictObject({ technique: thing }) }),
+  z.strictObject({ owns_artifact: z.strictObject({ artifact: thing }) }),
+  z.strictObject({ in_realm: z.strictObject({ realm: thing }) }),
+  z.strictObject({ near_creature: z.strictObject({ creature: thing }) }),
+  z.strictObject({ pact_with: z.strictObject({ creature: thing }) }),
+  z.strictObject({ near_ruin: z.strictObject({ ruin: thing }) }),
+  z.strictObject({ creature_alive: z.strictObject({ creature: thing }) }),
+  z.strictObject({ ruin_status: z.strictObject({ ruin: thing, status: z.enum(['sealed', 'open', 'depleted', 'collapsed']) }) }),
 ]));

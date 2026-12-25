@@ -7,6 +7,7 @@ import type { GameEvent } from '../src/engine/types';
 import { createWorld } from '../src/engine/worldgen';
 import { canTalk, GATES, gateOf, LINE_SLOTS, LINE_WORDS, jobFacts, matching, sceneFacts, talkFacts, type Facts, type LineEntry, type LineKind, type When } from '../src/ui/lines';
 import { LINE_IDS, valueOf, whenIssues } from '../src/mods/line-words';
+import { NO_THINGS, type Things } from '../src/mods/things';
 import { style } from './style';
 
 export interface LineIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
@@ -58,7 +59,7 @@ export function lineIssues(kind: LineKind, line: unknown, when: When): { level: 
 }
 
 /** 检查一种短句的全部文件，一次列出全部问题。有错误时不返回条目。whole 为否时是模组带的一组，不必自己备齐兜底的句子。 */
-export function checkLines(kind: LineKind, files: readonly { file: string; raw: unknown }[], whole = true): { issues: LineIssue[]; entries: LineEntry[] } {
+export function checkLines(kind: LineKind, files: readonly { file: string; raw: unknown }[], whole = true, own: Things = NO_THINGS): { issues: LineIssue[]; entries: LineEntry[] } {
   const issues: LineIssue[] = [];
   const entries: LineEntry[] = [];
   const seen = new Map<string, string>();
@@ -70,7 +71,7 @@ export function checkLines(kind: LineKind, files: readonly { file: string; raw: 
       if (!isObject(entry)) return report('error', String(index), '要写成 {"when":{…},"lines":["…"]}');
       for (const key of Object.keys(entry)) if (key !== 'when' && key !== 'lines') report('error', `${index}.${key}`, '没有这个字段，只能写 when、lines');
       const { when, lines } = entry;
-      const wrong = whenIssues(kind, when);
+      const wrong = whenIssues(kind, when, own);
       for (const issue of wrong) report('error', `${index}.${issue.at}`, issue.message);
       const clean = wrong.length === 0 ? when as When : {};
       if (wrong.length === 0) {
@@ -104,14 +105,14 @@ export function checkLines(kind: LineKind, files: readonly { file: string; raw: 
 }
 
 /** 把模型写的条目并进一个文件：条件相同的合在一起，已有的句子略过，不合格的写明原因。 */
-export function mergeLines(kind: LineKind, target: LineEntry[], existing: ReadonlySet<string>, added: unknown): { count: number; bad: string[] } {
+export function mergeLines(kind: LineKind, target: LineEntry[], existing: ReadonlySet<string>, added: unknown, own: Things = NO_THINGS): { count: number; bad: string[] } {
   const bad: string[] = [];
   const known = new Set([...existing, ...target.flatMap((entry) => entry.lines)]);
   let count = 0;
   for (const [index, entry] of (Array.isArray(added) ? added : [added]).entries()) {
     if (!isObject(entry) || !Array.isArray(entry.lines) || entry.lines.length === 0) { bad.push(`第 ${index + 1} 项：要写成 {"when":{…},"lines":["…"]}`); continue; }
     const extra = Object.keys(entry).filter((key) => key !== 'when' && key !== 'lines').map((key) => `没有 ${key} 这个字段`);
-    const wrong = [...extra, ...whenIssues(kind, entry.when).map((issue) => `${issue.at}：${issue.message}`)];
+    const wrong = [...extra, ...whenIssues(kind, entry.when, own).map((issue) => `${issue.at}：${issue.message}`)];
     if (wrong.length > 0) { bad.push(`第 ${index + 1} 项 ${show(entry.when)}：${wrong.join('；')}`); continue; }
     const when = entry.when as When;
     for (const line of entry.lines as unknown[]) {

@@ -5,13 +5,16 @@
 import type { ModRef } from '../engine/types';
 import { BASE, type Collection, type ContentData } from '../engine/content';
 import { createContent, type Content } from '../engine/registry';
-import type { RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
+import type { Condition, RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
 import { byText, hashOf } from '../engine/util';
-import type { LifeDef } from '../engine/life';
+import { OCCASION_OF, type LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
+import type { ErrandDef } from '../engine/errand';
+import { expand, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../engine/additions';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
+import { scopeCondition, scopeOf, scopeGifts } from './things';
 
 /** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
 export class ModError extends Error {
@@ -103,7 +106,13 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const scenarios: ScenarioDef[] = [];
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
-  for (const { manifest, definitions } of ordered) {
+  const errands: ErrandDef[] = [];
+  const additions: { techniques: TechniqueAdd[]; creatures: CreatureAdd[]; sites: SiteAdd[] } = { techniques: [], creatures: [], sites: [] };
+  for (const mod of ordered) {
+    const { manifest, definitions } = mod;
+    // 条件里写的是模组自己的短编号，在这里换成世界里的。
+    const world = scopeOf(mod);
+    const when = <T extends { when?: Condition | null }>(item: T): T => (item.when === undefined || item.when === null ? item : { ...item, when: scopeCondition(item.when, world) });
     for (const item of definitions) {
       if (item.type === 'lore' || item.type === 'lines') continue;
       if (item.type === 'override') {
@@ -118,20 +127,34 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         if (item.type === 'life') {
           const { type: _type, ...def } = item;
           const scope = (id: string): string => `${manifest.id}:${id}`;
-          life.push({ ...def, id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
+          life.push({ ...when(def), ...(def.of === undefined ? {} : { of: world(OCCASION_OF[def.on!]!, def.of) }), id: scope(def.id), options: def.options.map((entry) => ({ ...entry, effects: scopeGifts(entry.effects, world) })).map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
           continue;
         }
         if (item.type === 'story') {
           const { type: _type, ...def } = item;
           // 人物的次序决定编年史里谁是谁。模组文件里键的次序不保证不变，这里统一按名字排。
-          stories.push({ ...def, id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
+          const steps = Object.fromEntries(Object.entries(def.steps).map(([id, step]) => [id, step.kind !== 'choice' ? step : { ...step, options: step.options.map((option) => (option.effects === undefined ? option : { ...option, effects: scopeGifts(option.effects, world) })) }]));
+          stories.push({ ...def, steps, opening: when(def.opening), id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
+          continue;
+        }
+        if (item.type === 'errand') {
+          const { type: _type, ...def } = item;
+          errands.push({ ...def, ...(def.when?.creature === undefined ? {} : { when: { ...def.when, creature: world('creatures', def.when.creature) } }), id: `${manifest.id}:${def.id}` });
+          continue;
+        }
+        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site') {
+          const { type, ...def } = item;
+          additions[`${type}s`].push({ ...def, id: `${manifest.id}:${def.id}` } as never);
           continue;
         }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
-        if (type === 'rule') modRules.push(named as RuleDef);
+        if (type === 'rule') modRules.push(when(named as RuleDef));
         else if (type === 'trait') traits.push(named as TraitDef);
-        else scenarios.push(named as ScenarioDef);
+        else {
+          const scenario = named as ScenarioDef;
+          scenarios.push({ ...scenario, objectives: scenario.objectives.map(when) });
+        }
       }
     }
     if (manifest.kind === 'total_conversion') {
@@ -142,16 +165,21 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
   if (stories.length > MOD_LIMITS.stories) fail('MOD_SET_LIMIT', '', `连环故事总数超过 ${MOD_LIMITS.stories}`);
+  if (errands.length > MOD_LIMITS.errands) fail('MOD_SET_LIMIT', '', `差事总数超过 ${MOD_LIMITS.errands}`);
+  for (const [kind, label] of [['techniques', '招式'], ['creatures', '异兽'], ['sites', '秘境']] as const) if (additions[kind].length > MOD_LIMITS[kind]) fail('MOD_SET_LIMIT', '', `${label}总数超过 ${MOD_LIMITS[kind]}`);
   const text = JSON.stringify([modRules, scenarios, life, stories]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
   for (const [, trait] of text.matchAll(/"trait":"([^"]+)"/g)) if (!traits.some((item) => item.id === trait)) fail('MOD_INVALID_REFERENCE', trait, `特征没有定义：${trait}`);
+  // 只与原有的和模组自己的比；内置新添的以后还会变多，不能让装好的模组因此打不开。
+  const added = expand(additions);
   for (const [kind, items] of Object.entries(data)) {
     if (kind === 'rules' || kind === 'routes') continue;
-    const names = items.map((item) => item.name);
+    const names = [...items, ...((added as unknown as Record<string, readonly { name: string }[]>)[kind] ?? [])].map((item) => item.name);
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}) });
+  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}), ...(errands.length > 0 ? { errands } : {}),
+    ...(Object.values(additions).some((items) => items.length > 0) ? { additions } : {}) }, ordered.some((mod) => mod.manifest.kind === 'total_conversion'));
   return { content, changes: [...changes.values()] };
 }
 

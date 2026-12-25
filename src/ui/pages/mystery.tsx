@@ -15,6 +15,8 @@ export function MysteryPage(): JSX.Element {
   const spend = me === null ? [] : world.settlements.filter((item) => sim.can(me, 'spend', item.id));
   const [payer, setPayer] = useState('');
   const from = spend.some((item) => item.id === payer) ? payer : spend[0]?.id ?? world.settlements[0].id;
+  /** 有权动用当地存量的，进灵界由公中出材料；其余的人自己花钱买。 */
+  const publicCost = (province: string): boolean => { const payer = sim.mainSettlement(province); return me !== null && payer !== undefined && sim.can(me, 'spend', payer.id); };
   const here = (province: string): boolean => me !== null && me.loc === province;
   const holder = (ref: HolderRef): JSX.Element | string => (ref.kind === 'person' ? <PersonLink id={ref.id} /> : ref.kind === 'ruin' ? names.ruin(ref.id) : '无');
   const own = me === null ? [] : heldBy(sim, me.id);
@@ -57,7 +59,7 @@ export function MysteryPage(): JSX.Element {
           const grudge = me !== null && creature.memory.some((item) => item.person === me.id && (item.kind === 'attacked' || item.kind === 'broken' || item.kind === 'driven_off'));
           return (
             <li key={creature.id}><Picture kind="creatures" id={creature.id} /><span><strong>{def.name}</strong><small>{def.desc}</small>
-              <small>{!creature.alive ? '已死' : seen ? `在${names.place(creature.province)}，${CREATURE_GOAL[creature.goal]}${creature.target === null ? '' : `：${names.person(creature.target)}`}${grudge ? '。它记得你' : ''}` : '不知去向'}</small></span>
+              <small>{!creature.alive ? '已死' : seen ? `在${names.place(creature.province)}，${CREATURE_GOAL[creature.goal]}${creature.target === null ? '' : `：${names.person(creature.target)}`}${grudge ? '。它记得你' : ''}${me !== null && creature.goal === 'hunt' && creature.target !== me.id && here(creature.province) ? '。这时赶走它，能护住被追的人' : ''}` : '不知去向'}</small></span>
               {creature.alive && me !== null && here(creature.province) && <span class="actions"><Do command={{ type: 'confront', creature: creature.id, slay: false }}>驱赶（成算 {percent(confrontChance(sim, me, creature))}）</Do><Do command={{ type: 'confront', creature: creature.id, slay: true }} tone="bad" confirm="它一旦死去，就永远不会回来。">猎杀</Do></span>}</li>
           );
         })}</ul>
@@ -68,7 +70,7 @@ export function MysteryPage(): JSX.Element {
           const gate = gateProvince(sim, realm);
           return (
             <li key={realm.id}><Picture kind="realms" id={realm.id} /><span><strong>{def.name}</strong><small>{def.desc}</small><small>入口在{names.ruin(def.ruin)}（{names.place(gate)}），{all || here(gate) ? realm.open ? '已开启' : '未开启' : '情况不明'}{all && realm.visitor !== null && <>，<PersonLink id={realm.visitor} />在其中</>}</small></span>
-              {here(gate) && <Do command={{ type: 'enterRealm', realm: realm.id }} confirm="里面可能困住你几个月，也可能伤到经络。" tone="main">进入，材料 {ENTRY_COST}</Do>}</li>
+              {here(gate) && <Do command={{ type: 'enterRealm', realm: realm.id }} confirm="里面可能困住你几个月，也可能伤到经络。" tone="main">进入，{publicCost(gate) ? `公中出${RESOURCE.materials}` : `自己出${RESOURCE.coins}`} {ENTRY_COST}</Do>}</li>
           );
         })}</ul>
       </Section>

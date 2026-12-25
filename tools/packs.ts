@@ -10,6 +10,9 @@ import { closeKin, partnerOf } from '../src/engine/systems/family';
 import { createWorld } from '../src/engine/worldgen';
 import { lifeIssues } from '../src/mods/life';
 import { loreIssues } from '../src/mods/lore';
+import { ownThings } from '../src/mods/things';
+import { addIssues, addTexts, isAddition } from '../src/mods/additions';
+import { errandIssues, errandTexts } from '../src/mods/errand';
 import { storyIssues, storyTexts } from '../src/mods/story';
 import type { StoryDef } from '../src/engine/story';
 import { tryStory } from './story-try';
@@ -27,7 +30,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -71,6 +74,10 @@ function texts({ manifest, definitions }: ModDraft): [at: string, text: string, 
     } else if (item.type === 'lore') {
       add('title', item.title, false);
       item.parts.forEach((part, i) => add(`parts.${i}.text`, part.text, true));
+    } else if (item.type === 'errand') {
+      for (const { at, text, ending } of errandTexts(item)) add(at, text, ending);
+    } else if (isAddition(item)) {
+      for (const { at, text, ending } of addTexts(item)) add(at, text, ending);
     } else if (item.type === 'lines') {
       // 短句有自己的一套更细的文字检查，见下面。
     } else {
@@ -122,6 +129,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
     if (ending && !/[。？！」…]$/u.test(text)) bad(at, '要以句末标点结尾');
     if (!ending && /[。！]$/u.test(text)) bad(at, '标题、名称和按钮不要以句号结尾');
   }
+  const own = ownThings(draft.definitions);
   const events = draft.definitions.filter((item) => item.type === 'life') as unknown as LifeDef[];
   const attempt = (work: () => void, where: (at: string) => string): void => {
     try {
@@ -133,12 +141,12 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
   };
   draft.definitions.forEach((item, index) => {
     if (item.type === 'life') {
-      for (const issue of lifeIssues(item as unknown as LifeDef, events)) bad(place(definitions, index), `「${item.title}」${issue}`);
+      for (const issue of lifeIssues(item as unknown as LifeDef, events, own)) bad(place(definitions, index), `「${item.title}」${issue}`);
       item.options.forEach((option, i) => { if (!option.past.includes('{me}')) bad(place(definitions, index, `options.${i}.past`), '要用 {me} 写明是谁做的'); });
       return;
     }
     if (item.type === 'lines') {
-      const { issues } = checkLines(item.for, [{ file: '这一组', raw: item.entries }], false);
+      const { issues } = checkLines(item.for, [{ file: '这一组', raw: item.entries }], false, own);
       for (const issue of issues) {
         const at = place(definitions, index, `entries.${issue.at}`);
         if (issue.level === 'error') bad(at, issue.message);
@@ -146,13 +154,13 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       }
       if (issues.some((issue) => issue.level === 'error')) return;
     }
-    if (item.type === 'story' || item.type === 'lore') {
-      const issues = item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
+    if (item.type === 'story' || item.type === 'lore' || item.type === 'errand' || isAddition(item)) {
+      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef, own);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }
     // 逐条单独检查，一次报出所有定义的问题，而不是停在第一处。
-    attempt(() => checkMod({ ...draft, definitions: [item] }), (at) => (at.startsWith('definitions') ? place(definitions, index) : at));
+    attempt(() => checkMod({ ...draft, definitions: [item] }, own), (at) => (at.startsWith('definitions') ? place(definitions, index) : at));
   });
   if (failed) return null;
   let mod: Mod | null = null;
@@ -258,7 +266,7 @@ const median = (values: number[]): number => [...values].sort((a, b) => a - b)[M
 export function deepReport(mod: Mod, content: Content, months = 120): string {
   const lines = [`\n「${mod.manifest.title}」推演 ${months / 12} 年`];
   const { firings } = trialRun(content, months, 'pack-deep');
-  const names = [...content.modRules, ...content.life].filter((item) => item.id.startsWith(`${mod.manifest.id}:`));
+  const names = [...content.modRules, ...content.life, ...content.errands].filter((item) => item.id.startsWith(`${mod.manifest.id}:`));
   for (const item of names) lines.push(`  ${item.title}：发生 ${firings[item.id] ?? 0} 次`);
   for (const story of content.stories.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) lines.push(...tryStory(content, story).map((line) => `  ${line}`));
   for (const scenario of content.scenarios.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) {

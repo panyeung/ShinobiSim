@@ -61,6 +61,8 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 |---|---|---|
 | 人生事件 | `content/life/` | [人生事件](LIFE_EVENTS.md) |
 | 连环故事 | `content/stories/` | [连环故事](STORIES.md) |
+| 差事 | `content/errands/` | [差事](ERRANDS.md) |
+| 招式、异兽、秘境 | `content/techniques/`、`content/creatures/`、`content/sites/` | [招式、异兽与秘境](WONDERS.md)，三类共用一套代码 |
 | 句子 | `content/phrases/` | [写内容](CONTENT.md) |
 | 人物说的话、此时此地、委托缘由 | `content/talk/`、`content/scenes/`、`content/jobs/` | [短句](LINES.md) |
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
@@ -82,7 +84,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 
 ### 增加一种新的内容
 
-照着风物志做，它最简单：
+照着风物志做，它最简单。要进到世界里的，照着招式做，看 `src/engine/additions.ts`、`src/mods/additions.ts` 和 `tools/additions.ts`。
 
 1. 类型与计算放 `src/ui/lore.ts` 或 `src/engine/`。
 2. 检查放 `tools/lore.ts`，一次列出全部问题，写明文件与位置。
@@ -103,4 +105,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 
 ## 已知的问题
 
-- 模组不能添加合约种类。
+- 差事只有六件样本，还没有请人玩过。
+- 新写的招式只有两招，异兽与秘境各一个样本。各写到四个以上，新世界之间才看得出不同。
+- 模组只能指名自己添加的招式、异兽与秘境，不能指名它依赖的模组的。
+- 由招式、异兽与秘境引出的人生事件一件也还没有写，条件、时机、`{thing}` 和给招式文物的写法都已备好，写法见 [招式、异兽与秘境](WONDERS.md#让别的内容提到它们)。

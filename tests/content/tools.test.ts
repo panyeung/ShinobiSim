@@ -76,5 +76,6 @@ it('故事、事件与风物志可以收进剧本包，编号相同的要明说�
   const pack = { definitions: [{ type: 'story', id: 'a', title: '旧' }, { type: 'lore', id: 'a' }] as unknown[] };
   expect(mergeIntoPack(pack, 'stories', [{ id: 'a', title: '新' }, { id: 'b' }, 5], false)).toMatchObject({ done: ['b'], skipped: [expect.stringContaining('a 已经在包里'), '有一篇没有编号'] });
   expect(mergeIntoPack(pack, 'stories', [{ id: 'a', title: '新' }], true).done).toEqual(['a']);
-  expect(pack.definitions).toEqual([{ type: 'story', id: 'a', title: '新' }, { type: 'lore', id: 'a' }, { type: 'story', id: 'b' }]);
+  expect(mergeIntoPack(pack, 'errands', [{ id: 'a', title: '补网' }], false)).toMatchObject({ done: ['a'], skipped: [] });
+  expect(pack.definitions).toEqual([{ type: 'story', id: 'a', title: '新' }, { type: 'lore', id: 'a' }, { type: 'story', id: 'b' }, { type: 'errand', id: 'a', title: '补网' }]);
 });

@@ -1,8 +1,8 @@
 import { ATTRS, SKILLS, type Attr, type GameEvent, type Person, type Skill, type StoryState } from '../types';
-import { allStories, roleIn, STEP_MONTHS, storyDef, STORY_GAP, storyStep, turnOf, type Hardness, type StoryDef, type StoryEffects } from '../story';
+import { allStories, roleIn, STEP_MONTHS, storyDef, storyGifts, STORY_GAP, storyStep, turnOf, type Hardness, type StoryDef, type StoryEffects } from '../story';
 import { effective, findPath, inRealm, masteryBP, present, traveling, type Sim } from '../sim';
 import { clamp, type Json } from '../util';
-import { applyEffects, castFrom, lifeProblem } from './life';
+import { applyEffects, castFrom, givingProblem, lifeProblem } from './life';
 import { holds } from './rules';
 
 /**
@@ -107,6 +107,9 @@ export function attemptTest(sim: Sim): void {
 
 // ---------- 开始 ----------
 
+/** 故事里要给的招式、文物与消息是否都还给得出。 */
+export const giftable = (sim: Sim, def: StoryDef, person: Person): boolean => storyGifts(def).every((effects) => givingProblem(sim, effects, person) === null);
+
 /** 从身边的人里选齐人物；缺一个就不能开始。 */
 export function castStory(sim: Sim, def: StoryDef, person: Person): Record<string, number> | null {
   const roles: Record<string, number> = {};
@@ -134,7 +137,7 @@ function open(sim: Sim, person: Person): void {
   if (own.some((item) => w.month - item.month < STORY_GAP)) return;
   const age = sim.age(person);
   const ready = allStories(sim.c).filter((def) => age >= def.opening.from && age <= def.opening.to && !own.some((item) => item.story === def.id)
-    && (def.opening.when === undefined || holds(sim, def.opening.when, person)) && sim.chance('story', def.opening.chance));
+    && (def.opening.when === undefined || holds(sim, def.opening.when, person)) && giftable(sim, def, person) && sim.chance('story', def.opening.chance));
   if (ready.length === 0) return;
   const def = ready.length === 1 ? ready[0] : sim.pick('story', ready);
   const roles = castStory(sim, def, person);

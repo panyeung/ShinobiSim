@@ -10,9 +10,11 @@ import { resolveDeaths } from '../../src/engine/systems/death';
 import { endCouple, formCouple } from '../../src/engine/systems/family';
 import { completeContract, createContract } from '../../src/engine/systems/contracts';
 import { releaseCaptive } from '../../src/engine/systems/health';
+import { makePact } from '../../src/engine/systems/pacts';
+import { explore } from '../../src/engine/systems/supernatural';
 import { lifeMonth, meet, occasion, occasions } from '../../src/engine/systems/life';
 import { holds, type Condition } from '../../src/engine/systems/rules';
-import { buildContent } from '../../src/mods/load';
+import { buildContent, finishMod } from '../../src/mods/load';
 import type { Definition, LifeDraft } from '../../src/mods/schema';
 import { draft, pack } from '../mods/helpers';
 import { idleAll, player } from './helpers';
@@ -35,7 +37,7 @@ const setting = (content: Content): { world: World; sim: Sim; me: Person; other:
   world.crossroads = [];
   // 内置的丧亲、新婚、酬金也会竞争同一时机，当作刚经历过。
   const other = sim.living.find((person) => person.id !== me.id && person.loc === me.loc && !me.parents.includes(person.id) && !person.parents.includes(me.id) && sim.age(person) >= 216)!;
-  for (const person of sim.living) person.life = LIFE.filter((def) => def.kind === 'moment').map((def) => ({ event: def.id, option: def.options[0].id, month: world.month, other: null, from: null, echo: null }));
+  for (const person of sim.living) person.life = LIFE.filter((def) => def.kind === 'moment').map((def) => ({ event: def.id, option: def.options[0].id, month: world.month, other: null, from: null, about: null, echo: null }));
   return { world, sim, me, other };
 };
 const mine = (world: World) => world.crossroads.filter((road) => road.person === world.player.id);
@@ -59,6 +61,15 @@ const HAPPEN: Record<Occasion, (sim: Sim, me: Person, other: Person) => void> = 
   clan_head: (sim, me) => void sim.emit('clan_leader', [me.id], {}),
   founded: (sim, me) => void sim.emit('village_founded', [me.id], {}),
   awakened: (sim, me) => void sim.emit('awakening', [me.id], {}),
+  technique_learned: (sim, me) => void sim.emit('technique_learned', [me.id], { technique: 't05', from: null }),
+  creature_driven: (sim, me) => void sim.emit('creature_encounter', [me.id], { creature: 'x1', outcome: 'driven_off' }),
+  creature_mauled: (sim, me) => void sim.emit('creature_encounter', [me.id], { creature: 'x1', outcome: 'mauled' }),
+  creature_slain: (sim, me) => void sim.emit('creature_slain', [me.id], { creature: 'x1' }),
+  creature_pact: (sim, me) => makePact(sim, me, 'beast_bond', 'x1', sim.w.settlements[0].id),
+  ruin_explored: (sim, me) => void sim.emit('ruin_explored', [me.id], { ruin: 'u1', outcome: 'lore' }),
+  ruin_opened: (sim, me) => { sim.emit('ruin_explored', [me.id], { ruin: 'u1', outcome: 'open' }); sim.emit('ruin_opened', [me.id], { ruin: 'u1', realm: 'e1' }); },
+  realm_left: (sim, me) => void sim.emit('realm_left', [me.id], { realm: 'e1', reason: 'left' }),
+  artifact_found: (sim, me) => { sim.emit('ruin_explored', [me.id], { ruin: 'u1', outcome: 'loot' }); sim.emit('artifact_found', [me.id], { artifact: 'a1', origin: 'ruin' }); },
 };
 const DIRECT: Occasion[] = ['bereaved', 'newlywed', 'contract_done'];
 
@@ -126,7 +137,7 @@ describe('时机', () => {
     };
     expect(only({})).toBe(1);
     expect(only({ from: 1200 })).toBe(0);
-    expect(only({ every: null }, (me) => me.life.push({ event: 'mod-now:qualified', option: 'a', month: 0, other: null, from: null, echo: null }))).toBe(0);
+    expect(only({ every: null }, (me) => me.life.push({ event: 'mod-now:qualified', option: 'a', month: 0, other: null, from: null, about: null, echo: null }))).toBe(0);
     const when: Condition = { coins: { op: 'gte', value: 5 } };
     expect(only({ when }, (me) => void (me.coins = 4))).toBe(0);
     expect(only({ when }, (me) => void (me.coins = 5))).toBe(1);
@@ -147,6 +158,38 @@ describe('时机', () => {
     expect(rate(3000)).toBeGreaterThan(240);
     expect(rate(3000)).toBeLessThan(360);
     expect(rate(1)).toBeLessThan(10);
+  });
+});
+
+describe('指名是哪一个的时机', () => {
+  const met = (content: Content, act: (sim: Sim, me: Person) => void): string[] => {
+    const { world, sim, me } = setting(content);
+    act(sim, me);
+    occasions(sim, sim.events);
+    return mine(world).map((road) => road.event);
+  };
+  it('写了 of 的只认那一个，并且先于泛泛的', () => {
+    const both = contentOf(moment('technique_learned', { id: 'any' }), moment('technique_learned', { id: 'this', of: 't05' }));
+    const learn = (technique: string) => (sim: Sim, me: Person): void => void sim.emit('technique_learned', [me.id], { technique, from: null });
+    expect(met(both, learn('t05'))).toEqual(['mod-now:this']);
+    expect(met(both, learn('t06'))).toEqual(['mod-now:any']);
+    expect(met(contentOf(moment('technique_learned', { of: 't05' })), learn('t06'))).toEqual([]);
+  });
+  it('与遗迹之灵立约不算与异兽立约', () => {
+    expect(met(base, (sim, me) => makePact(sim, me, 'spirit_covenant', 'u1', sim.w.settlements[0].id))).toEqual([]);
+  });
+  it('真的探遗迹也会引出', () => {
+    const { world, sim, me } = setting(contentOf(moment('ruin_explored', { of: 'u1' }), moment('ruin_opened', { of: 'u1' }), moment('artifact_found')));
+    const ruin = world.ruins.find((item) => item.id === 'u1')!;
+    me.loc = ruin.province;
+    explore(sim, me, ruin, true);
+    occasions(sim, sim.events);
+    expect(mine(world)).toHaveLength(1);
+  });
+  it('of 只能与说得出是哪一个的时机合用，编号要存在', () => {
+    expect(() => finishMod(draft('mod-now', { definitions: [moment('qualified', { of: 't05' })] }))).toThrow(/of 只能/);
+    expect(() => finishMod(draft('mod-now', { definitions: [moment('technique_learned', { of: 't99' })] }))).toThrow(/没有「t99」/);
+    expect(() => finishMod(draft('mod-now', { definitions: [moment('technique_learned', { of: 'x1' })] }))).toThrow(/没有「x1」/);
   });
 });
 
@@ -224,6 +267,35 @@ describe('新的条件', () => {
     expect(months(3, 5)).toEqual([3, 4, 5]);
     expect(months(12, 2)).toEqual([1, 2, 12]);
     expect(months(7, 7)).toEqual([7]);
+  });
+
+  it('指名招式、异兽、遗迹、灵界与文物', () => {
+    const { world, sim, me } = setting(base);
+    const creature = world.creatures.find((item) => item.id === 'x1')!;
+    const ruin = world.ruins.find((item) => item.id === 'u1')!;
+    const is = (condition: Condition, person: Person | null = me): boolean => holds(sim, condition, person);
+    me.techniques = ['t05'];
+    expect([is({ knows_technique: { technique: 't05' } }), is({ knows_technique: { technique: 't06' } })]).toEqual([true, false]);
+    creature.province = me.loc;
+    expect(is({ near_creature: { creature: 'x1' } })).toBe(true);
+    expect(is({ creature_alive: { creature: 'x1' } }, null)).toBe(true);
+    creature.province = 'p0';
+    expect(is({ near_creature: { creature: 'x1' } })).toBe(false);
+    creature.alive = false;
+    expect(is({ creature_alive: { creature: 'x1' } })).toBe(false);
+    expect(is({ creature_alive: { creature: 'x-none' } })).toBe(false);
+    expect(is({ pact_with: { creature: 'x2' } })).toBe(false);
+    makePact(sim, me, 'beast_bond', 'x2', world.settlements[0].id);
+    expect(is({ pact_with: { creature: 'x2' } })).toBe(true);
+    expect([is({ ruin_status: { ruin: 'u1', status: 'sealed' } }, null), is({ ruin_status: { ruin: 'u1', status: 'open' } }, null)]).toEqual([true, false]);
+    me.loc = ruin.province;
+    expect(is({ near_ruin: { ruin: 'u1' } })).toBe(true);
+    const artifact = world.artifacts[0];
+    expect(is({ owns_artifact: { artifact: artifact.id } })).toBe(false);
+    artifact.holder = { kind: 'person', id: me.id };
+    expect(is({ owns_artifact: { artifact: artifact.id } })).toBe(true);
+    me.loc = 'e1';
+    expect([is({ in_realm: { realm: 'e1' } }), is({ in_realm: { realm: 'e2' } }), is({ in_realm: { realm: 'e1' } }, null)]).toEqual([true, false, false]);
   });
 
   it('条件里的特征必须有定义', () => {

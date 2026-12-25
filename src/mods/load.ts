@@ -1,15 +1,19 @@
 import { ENGINE_VERSION } from '../engine/types';
 import { BASE, type Collection } from '../engine/content';
 import type { Condition, Effect } from '../engine/systems/rules';
+import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
+import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
+import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
+import { giftsIn, missingThings, ownThings, thingsIn, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
-import { modSchema, type LifeDraft, type Mod, type ModDraft, type OverrideDef } from './schema';
+import { modSchema, type Definition, type LifeDraft, type Mod, type ModDraft, type OverrideDef } from './schema';
 
 export * from './build';
 
@@ -63,7 +67,7 @@ function checkText(value: unknown, at: string): void {
   else if (value !== null && typeof value === 'object') for (const [key, item] of Object.entries(value)) checkText(item, at === '' ? key : `${at}.${key}`);
 }
 
-const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled']);
+const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled', 'knows_technique', 'owns_artifact', 'in_realm', 'near_creature', 'pact_with', 'near_ruin']);
 const PERMISSION_OF: Record<string, ModPermission> = {
   adjust_vitality: 'change-health', adjust_energy: 'change-health', grant_skill_xp: 'change-skill', adjust_stock: 'change-stock',
   add_trait: 'change-trait', remove_trait: 'change-trait', add_counter: 'change-counter', request_pause: 'request-pause',
@@ -74,7 +78,9 @@ function known(kind: Collection, id: string, at: string): void {
 }
 
 /** 遍历条件树，返回所引用的计数器。 */
-function checkCondition(condition: Condition, at: string, person: boolean): string[] {
+function checkCondition(condition: Condition, at: string, person: boolean, things: Things): string[] {
+  const [missing] = missingThings(condition, things);
+  if (missing !== undefined) fail('MOD_INVALID_REFERENCE', at, missing);
   let nodes = 0;
   const counters: string[] = [];
   const walk = (item: Condition, depth: number): void => {
@@ -97,14 +103,35 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
   return counters;
 }
 
-/** 认得连环故事、风物志与短句的第一个引擎版本。 */
-export const STORY_ENGINE = '1.4.0';
-const recent = (item: ModDraft['definitions'][number]): boolean => item.type === 'story' || item.type === 'lore' || item.type === 'lines';
+/** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
+const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0' };
+/** 用到 1.8.0 才有的写法：条件指名招式、异兽等，或由它们引出人生事件。 */
+function namesThings(item: Definition): boolean {
+  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).length > 0;
+  switch (item.type) {
+    case 'life': return named(item.when) || (item.on !== undefined && OCCASION_OF[item.on] !== undefined);
+    case 'story': return named(item.opening.when);
+    case 'rule': return named(item.when);
+    case 'scenario': return item.objectives.some((goal) => named(goal.when));
+    case 'errand': return item.when?.creature !== undefined;
+    default: return false;
+  }
+}
+/** 用到 1.9.0 才有的写法：文字里说出是哪一样，或在选项里给招式、文物与消息。 */
+function givesThings(item: Definition): boolean {
+  if (item.type === 'life') return JSON.stringify(item).includes('{thing}') || item.options.some((option) => giftsIn(option.effects).length > 0);
+  return item.type === 'story' && Object.values(item.steps).some((step) => step.kind === 'choice' && step.options.some((option) => giftsIn(option.effects).length > 0));
+}
+/** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
+const engineFor = (definitions: ModDraft['definitions']): string | null =>
+  definitions.reduce<string | null>((most, item) => { const since = givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
   const add = (effects: readonly Effect[] | null): void => effects?.forEach((effect) => used.add(PERMISSION_OF[Object.keys(effect)[0]]));
-  if (definitions.some((item) => item.type === 'life' || item.type === 'story')) used.add('change-life');
+  if (definitions.some((item) => item.type === 'life' || item.type === 'story' || item.type === 'errand')) used.add('change-life');
+  if (definitions.some(isAddition)) used.add('add-things');
+  if (definitions.some((item) => item.type === 'errand' && [item.done, item.failed].some(({ effects }) => effects.food !== undefined || effects.materials !== undefined))) used.add('change-stock');
   for (const item of definitions) if (item.type === 'rule') {
     add(item.effects);
     item.choices?.forEach((choice) => add(choice.effects));
@@ -127,8 +154,8 @@ function checkOverride(item: OverrideDef, at: string): void {
   if (target[0] === 'knowledge' && item.path !== 'name' && item.path !== 'desc' && item.path !== 'amount' && BASE.knowledge.find((entry) => entry.id === target[1])!.initial) fail('MOD_OVERRIDE_FORBIDDEN', at, '初始已知的知识没有研究成本');
 }
 
-/** 校验单个包内部是否自洽。草稿编辑时也用它。 */
-export function checkMod(mod: ModDraft): void {
+/** 校验单个包内部是否自洽。草稿编辑时也用它。逐条检查时要另给 things，否则认不出同一个包里别的东西。 */
+export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitions)): void {
   const { manifest, definitions } = mod;
   if (!within(ENGINE_VERSION, manifest.engine)) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine', `需要引擎 ${manifest.engine.min} 至 ${manifest.engine.below}，当前为 ${ENGINE_VERSION}`);
   for (const dependency of manifest.dependencies) if (compareVersions(dependency.min, dependency.below) >= 0) fail('MOD_INVALID_REFERENCE', 'manifest.dependencies', '依赖版本范围为空');
@@ -141,7 +168,10 @@ export function checkMod(mod: ModDraft): void {
   if (events.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了人生事件，但没有声明权限 change-life');
   const stories = definitions.filter((item) => item.type === 'story');
   if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
-  if (definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事、风物志与短句需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
+  if (definitions.some((item) => item.type === 'errand')) for (const need of usedPermissions(definitions.filter((item) => item.type === 'errand'))) if (!manifest.permissions.includes(need)) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了差事，但没有声明权限 ${need}`);
+  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了招式、异兽或秘境，但没有声明权限 add-things');
+  const since = engineFor(definitions);
+  if (since !== null && compareVersions(manifest.engine.min, since) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `这个模组里的内容需要引擎 ${since}，最低版本不能写得更早`);
   if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
   if (definitions.filter((item) => item.type === 'lines').length > MOD_LIMITS.lines) fail('MOD_SET_LIMIT', '', `短句最多 ${MOD_LIMITS.lines} 组`);
   definitions.forEach((item, index) => {
@@ -153,28 +183,38 @@ export function checkMod(mod: ModDraft): void {
     if (item.type === 'scenario') {
       if (item.clan !== null) known('clans', item.clan, at);
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
-      return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true), reachable, at));
+      return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true, things), reachable, at));
     }
     if (item.type === 'life') {
-      const [issue] = lifeIssues(item, events);
+      const [issue] = lifeIssues(item, events, things);
       if (issue !== undefined) fail('MOD_LIFE_INVALID', at, `「${item.title}」${issue}`);
-      if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true), reachable, at);
+      if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true, things), reachable, at);
       return;
     }
     if (item.type === 'story') {
-      const [issue] = storyIssues(item as StoryDef);
+      const [issue] = storyIssues(item as StoryDef, things);
       if (issue !== undefined) fail('MOD_STORY_INVALID', at, `「${item.title}」${issue.at}：${issue.message}`);
-      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true), reachable, at);
+      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true, things), reachable, at);
       return;
     }
     if (item.type === 'lore') {
-      const [issue] = loreIssues(item);
+      const [issue] = loreIssues(item, things);
       if (issue !== undefined) fail('MOD_LORE_INVALID', at, `「${item.title}」的 ${issue.at}：${issue.message}`);
       return;
     }
     if (item.type === 'lines') {
-      const [issue] = linesIssues(item);
+      const [issue] = linesIssues(item, things);
       if (issue !== undefined) fail('MOD_LINES_INVALID', at, `短句 ${item.id} 的 ${issue.at}：${issue.message}`);
+      return;
+    }
+    if (item.type === 'errand') {
+      const [issue] = errandIssues(item, things);
+      if (issue !== undefined) fail('MOD_ERRAND_INVALID', at, `差事「${item.title}」的 ${issue.at}：${issue.message}`);
+      return;
+    }
+    if (isAddition(item)) {
+      const [issue] = addIssues(item);
+      if (issue !== undefined) fail('MOD_ADDITION_INVALID', at, `${ADD_KINDS[addKindOf(item.type)!].label}「${item.name}」的 ${issue.at}：${issue.message}`);
       return;
     }
     if (item.type !== 'rule') return;
@@ -187,7 +227,7 @@ export function checkMod(mod: ModDraft): void {
       if (!item.choices.some((choice) => choice.effects.length === 0)) fail('MOD_RULE_INVALID', at, '至少要有一个没有效果的选项');
       if (new Set(item.choices.map((choice) => choice.id)).size !== item.choices.length) fail('MOD_RULE_INVALID', at, '选项编号重复');
     }
-    if (item.when !== null) checkReferences(checkConditionTraits(item.when, at, item.subject !== 'world'), reachable, at);
+    if (item.when !== null) checkReferences(checkConditionTraits(item.when, at, item.subject !== 'world', things), reachable, at);
     for (const effects of item.effects === null ? item.choices!.map((choice) => choice.effects) : [item.effects]) {
       if (effects.filter((effect) => 'adjust_stock' in effect).length > 1) fail('MOD_RULE_INVALID', at, '每组效果最多修改一次存量');
       for (const effect of effects) {
@@ -204,8 +244,8 @@ export function checkMod(mod: ModDraft): void {
   });
 }
 
-function checkConditionTraits(condition: Condition, at: string, person: boolean): string[] {
-  const references = checkCondition(condition, at, person);
+function checkConditionTraits(condition: Condition, at: string, person: boolean, things: Things): string[] {
+  const references = checkCondition(condition, at, person, things);
   const text = JSON.stringify(condition);
   for (const match of text.matchAll(/"trait":"([^"]+)"/g)) references.push(match[1]);
   return references;
@@ -246,8 +286,8 @@ export function parseMod(input: Uint8Array | string): Mod {
 
 /** 可以由内容推出来的部分：用到的权限，以及最低引擎版本。作者不必自己写对。 */
 export function fitManifest({ manifest, definitions }: Pick<ModDraft, 'manifest' | 'definitions'>): ModDraft['manifest'] {
-  const early = definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0;
-  return { ...manifest, permissions: usedPermissions(definitions), engine: early ? { ...manifest.engine, min: STORY_ENGINE } : manifest.engine };
+  const need = engineFor(definitions);
+  return { ...manifest, permissions: usedPermissions(definitions), engine: need !== null && compareVersions(manifest.engine.min, need) < 0 ? { ...manifest.engine, min: need } : manifest.engine };
 }
 
 /** 由草稿生成可导出的模组：排序、补权限、算哈希并完整校验。 */

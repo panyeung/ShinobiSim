@@ -1,0 +1,29 @@
+{
+  "id": "mountain-herbs",
+  "title": "采药",
+  "task": "到{place}采一批退热的草药",
+  "why": [
+    "{town}的药柜空了三格，郎中已经在用陈年的渣子。",
+    "孩子们咳了一个多月，家里都在问还有没有药。"
+  ],
+  "where": "near",
+  "skill": "medicine",
+  "need": 40,
+  "odds": 7000,
+  "months": 1,
+  "reward": 3,
+  "done": {
+    "text": "{me}从{place}背回两捆草药，{town}的屋檐下晾满了叶子。",
+    "effects": {
+      "xp": 40,
+      "renown": 10
+    }
+  },
+  "failed": {
+    "text": "{me}在{place}认错了叶子，背回来的一筐都不能用。",
+    "effects": {
+      "xp": 20,
+      "stress": 50
+    }
+  }
+}

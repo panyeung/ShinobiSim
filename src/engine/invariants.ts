@@ -2,6 +2,7 @@ import type { Content } from './registry';
 import type { World } from './types';
 import { MAX_LIVING } from './sim';
 import { lifeDef, lifeOption, MAX_MARKS } from './life';
+import { errandDef } from './errand';
 import { storyDef, storyStep } from './story';
 import { peopleIn } from './systems/contracts';
 import { sum } from './util';
@@ -27,6 +28,8 @@ export function problems(world: World, content: Content): string[] {
   check(world.people.filter((person) => person.died === null).length <= MAX_LIVING, '在世人数超限');
   check(alive(world.player.id), '受控角色已故');
   check(new Set(world.player.former).size === world.player.former.length && world.player.former.every((id) => world.people[id] !== undefined), '退隐过的人记错了');
+  const things = new Set([content.techniques, content.creatures, content.ruins, content.realms, content.artifacts].flatMap((list) => list.map((item) => item.id)));
+  const known = (about: string | null): boolean => about === null || things.has(about);
   world.people.forEach((person, index) => {
     const at = `角色 ${index}`;
     check(person.id === index, `${at} 编号错位`);
@@ -38,7 +41,7 @@ export function problems(world: World, content: Content): string[] {
     check(Math.abs(person.renown) <= 1000, `${at} 名声越界`);
     check(person.life.length <= MAX_MARKS && person.life.every((mark) => {
       const option = lifeOption(content, mark.event, mark.option);
-      return option !== undefined && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
+      return option !== undefined && known(mark.about) && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
     }), `${at} 往事无效`);
     if (person.died !== null) {
       check(person.vitality === 0 && person.activity === null && person.captive === null && person.coins === 0, `${at} 死后仍有动态状态`);
@@ -66,6 +69,7 @@ export function problems(world: World, content: Content): string[] {
   check(new Set(world.offices.map((item) => item.holder).filter((id) => id !== null)).size === world.offices.filter((item) => item.holder !== null).length, '一人兼任多个办公室');
   for (const clan of world.clans) check(alive(clan.leader), `家族 ${clan.id} 首领已故`);
   for (const contract of world.contracts) check(alive(contract.taker) && peopleIn(contract.goal).every(alive) && !peopleIn(contract.goal).includes(contract.taker ?? -1) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
+  for (const { id, goal } of world.contracts) if (goal.kind === 'errand') check(errandDef(content, goal.errand) !== undefined && content.provinces.some((item) => item.id === goal.province), `差事 ${id} 无效`);
   check(world.contracts.length <= 48, '合约超限');
   const members = world.nations.flatMap((nation) => nation.members);
   check(new Set(members).size === members.length && members.every((id) => settlements.has(id)), '国家成员重复或不存在');
@@ -85,6 +89,8 @@ export function problems(world: World, content: Content): string[] {
     }
     if (holder.kind === 'ruin') check(world.ruins.some((ruin) => ruin.id === holder.id && ruin.held === artifact.id), `文物 ${artifact.id} 不在遗迹`);
   }
+  for (const ruin of world.ruins) check(content.ruins.some((item) => item.id === ruin.id && world.realms.some((realm) => realm.id === item.realm)), `遗迹 ${ruin.id} 没有定义或没有灵界`);
+  for (const creature of world.creatures) check(content.creatures.some((item) => item.id === creature.id), `异兽 ${creature.id} 没有定义`);
   for (const ruin of world.ruins) check(ruin.explorations <= 6 && ruin.broken === (ruin.status !== 'sealed'), `遗迹 ${ruin.id} 状态矛盾`);
   for (const pact of world.pacts) check(alive(pact.partner) && pact.breaches < 3 && settlements.has(pact.settlement), `契约 ${pact.id} 无效`);
   check(world.pacts.length <= 8 && new Set(world.pacts.map((item) => item.partner)).size === world.pacts.length, '契约超限');
@@ -94,7 +100,7 @@ export function problems(world: World, content: Content): string[] {
   const paired = world.couples.flatMap((couple) => [couple.a, couple.b]);
   check(new Set(paired).size === paired.length, '一人有多个伴侣');
   for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
-  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
+  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined) && known(road.about), `人生选择 ${road.id} 无效`);
   const { story } = world;
   if (story !== null) {
     const def = storyDef(content, story.story);

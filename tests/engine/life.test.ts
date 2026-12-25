@@ -69,7 +69,7 @@ describe('人生事件的内容', () => {
 
   it('每个选项都有代价或放弃，直接后果写得出来', () => {
     for (const def of LIFE) for (const option of def.options) {
-      const hint = lifeHint(option.effects, 'taijutsu', 'craft');
+      const hint = lifeHint(option.effects, 'taijutsu', 'craft', () => '某样东西');
       expect(hint, `${def.id}.${option.id}`).toMatch(/\p{Script=Han}/u);
       expect(hint).not.toMatch(/undefined|NaN|[a-z]/);
     }
@@ -93,7 +93,7 @@ describe('遇到与决定', () => {
       const involved = involving(LIFE, def);
       if (def.dead === true) resolveDeaths(sim, [{ person: other, cause: 'age' }]);
       // 直接摆到面前，条件与概率另有测试。
-      world.crossroads = [{ id: 'h9999', event: def.id, person: me.id, other: involved ? other.id : null, expires: world.month + 3 }];
+      world.crossroads = [{ id: 'h9999', event: def.id, person: me.id, other: involved ? other.id : null, about: null, expires: world.month + 3 }];
       const next = must(world, { type: 'lifeChoice', choice: road(world).id, option: option.id });
       expect(problems(next, content), `${def.id}.${option.id}`).toEqual([]);
       expect(totalCoins(next)).toBe(total);
@@ -225,7 +225,7 @@ describe('别人的选择找上你', () => {
     me.born = other.born = world.month - 300;
     prepare(sim, me, other);
     Object.assign(other.temper, { ambition: 5000, caution: 5000, empathy: 5000, loyalty: 5000, curiosity: 5000 }, temper);
-    world.crossroads.push({ id: 'h900', event, person: other.id, other: me.id, expires: world.month + 3 });
+    world.crossroads.push({ id: 'h900', event, person: other.id, other: me.id, about: null, expires: world.month + 3 });
     lifeMonth(sim, false);
     return { world, sim, me, other };
   };
@@ -280,7 +280,7 @@ describe('别人的选择找上你', () => {
     me.guardians = [];
     for (const person of locals(world)) if (person.id !== other.id) person.loc = 'p2';
     world.relations[`${other.id}>${me.id}`] = { trust, affection, fear: 0, obligation: 0, rivalry: 0 };
-    me.life = [{ event: 'cornered', option: 'fetch', month: world.month, other: null, from: null, echo: null }];
+    me.life = [{ event: 'cornered', option: 'fetch', month: world.month, other: null, from: null, about: null, echo: null }];
     for (let i = 0; i < 80 && road(world) === undefined; i += 1) {
       world.month += 1;
       lifeMonth(sim, false);
@@ -319,13 +319,13 @@ describe('回响与继承', () => {
     const { world, sim, me, other } = start();
     const heir = locals(world).find((person) => person.id !== other.id)!;
     me.life.push(
-      { event: 'roadside', option: 'tend', month: 0, other: other.id, from: null, echo: 50 },
-      { event: 'roadside', option: 'pass', month: 0, other: other.id, from: null, echo: 50 },
-      { event: 'roadside', option: 'tend', month: 0, other: heir.id, from: null, echo: 50 },
+      { event: 'roadside', option: 'tend', month: 0, other: other.id, from: null, about: null, echo: 50 },
+      { event: 'roadside', option: 'pass', month: 0, other: other.id, from: null, about: null, echo: 50 },
+      { event: 'roadside', option: 'tend', month: 0, other: heir.id, from: null, about: null, echo: 50 },
     );
     bequeath(sim, me, heir);
     expect(me.life.every((mark) => mark.echo === null)).toBe(true);
-    expect(heir.life).toEqual([{ event: 'roadside', option: 'tend', month: 0, other: other.id, from: me.id, echo: 50 }]);
+    expect(heir.life).toEqual([{ event: 'roadside', option: 'tend', month: 0, other: other.id, from: me.id, about: null, echo: 50 }]);
     world.month = 50;
     lifeMonth(sim, false);
     const echo = sim.events.find((event) => event.type === 'life_echo' && event.who[0] === heir.id)!;
@@ -339,7 +339,7 @@ describe('回响与继承', () => {
   it('往事有上限：都还用得着时，不再遇到新的事', () => {
     const { world, sim, me } = start();
     me.born = world.month - 450;
-    me.life = Array.from({ length: MAX_MARKS }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: 9999 }));
+    me.life = Array.from({ length: MAX_MARKS }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, about: null, echo: 9999 }));
     meet(sim, 'midlife', me, null);
     expect(world.crossroads).toEqual([]);
   });
@@ -348,7 +348,7 @@ describe('回响与继承', () => {
     const { world, sim, me, other } = start();
     me.born = world.month - 450;
     me.parents = [];
-    const mark = (event: string, option: string, rest: Partial<Person['life'][number]> = {}): Person['life'][number] => ({ event, option, month: world.month, other: null, from: null, echo: null, ...rest });
+    const mark = (event: string, option: string, rest: Partial<Person['life'][number]> = {}): Person['life'][number] => ({ event, option, month: world.month, other: null, from: null, about: null, echo: null, ...rest });
     const once = LIFE.find((def) => def.every === null && def.to >= 450 && def.id !== 'midlife')!;
     const waiting = mark('roadside', 'tend', { other: other.id, echo: 9999 });
     const lived = mark(once.id, once.options[0].id);
@@ -367,14 +367,14 @@ describe('回响与继承', () => {
 
   it('未决之事也占往事的位置，做完决定、继承往事都不会超出上限', () => {
     const { world, sim, me, other } = start();
-    const full = (count: number): Person['life'] => Array.from({ length: count }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: 9999 }));
+    const full = (count: number): Person['life'] => Array.from({ length: count }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, about: null, echo: 9999 }));
     me.born = world.month - 450;
     me.parents = [];
     me.life = full(MAX_MARKS - 1);
     meet(sim, 'midlife', me, null);
     meet(sim, 'gossip', Object.assign(me, { renown: 100 }), null);
     expect(world.crossroads.filter((item) => item.person === me.id)).toHaveLength(1);
-    other.life = [{ event: 'roadside', option: 'tend', month: 0, other: locals(world).find((person) => person.id !== other.id)!.id, from: null, echo: 500 }];
+    other.life = [{ event: 'roadside', option: 'tend', month: 0, other: locals(world).find((person) => person.id !== other.id)!.id, from: null, about: null, echo: 500 }];
     bequeath(sim, other, me);
     const [choice] = world.crossroads;
     const next = must(world, { type: 'lifeChoice', choice: choice.id, option: 'steady' });
@@ -385,7 +385,7 @@ describe('回响与继承', () => {
   it('留给后人的往事，牵涉的人也去世之后就此了结', () => {
     const { world, sim, me, other } = start();
     const heir = locals(world).find((person) => person.id !== other.id)!;
-    heir.life = [{ event: 'oath', option: 'swear', month: 0, other: other.id, from: me.id, echo: 50 }];
+    heir.life = [{ event: 'oath', option: 'swear', month: 0, other: other.id, from: me.id, about: null, echo: 50 }];
     resolveDeaths(sim, [{ person: other, cause: 'age' }]);
     sim.events.length = 0;
     world.month = 50;

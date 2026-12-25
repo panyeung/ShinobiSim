@@ -3,9 +3,10 @@ import type {
   Activity, Area, Axis, Belief, CombatMode, ConditionKind, CreatureGoal, GameEvent, OrderAction, OrderCondition, Permission, Person, RelationDimension, Resource, Skill, World,
 } from './model';
 import type { PauseReason } from '../engine/advance';
-import { DEMAND } from '../engine/systems/contracts';
+import { demandOf } from '../engine/systems/contracts';
 import type { Contract, ContractGoal } from '../engine/types';
 import { phrase, spaced, variant, type PhraseKey } from './phrases';
+import { errandDef } from '../engine/errand';
 import { storyDef, turnOf, type StoryStep } from '../engine/story';
 import type { Json } from '../engine/util';
 import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
@@ -79,13 +80,16 @@ export const people = (ids: readonly number[]): Part[] => ids.flatMap((id, index
 const coinsText = (value: unknown): string => `${String(value)} 枚钱币`;
 
 /** 选项的直接后果，由规则数据写成文字，不会与实际不符。日后的回响不在此透露。 */
-export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null): string {
+export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null, thing: (id: string) => string): string {
   const out: string[] = [];
   const add = (when: boolean, text: string): void => void (when && out.push(text));
   const { coins, energy, hurt, stress = 0, renown = 0, xp, theirs, mine } = effects;
   if (coins !== undefined) out.push(coins.pay > 0 ? `花 ${coins.pay} 枚钱币` : `至多得 ${-coins.pay} 枚钱币`);
   add(energy !== undefined, `耗 ${energy ?? 0} 能量`);
   add(effects.wed === true, '结为伴侣');
+  if (effects.learn !== undefined) out.push(`学会「${thing(effects.learn)}」`);
+  if (effects.artifact !== undefined) out.push(`得到${thing(effects.artifact)}`);
+  if (effects.news !== undefined) out.push(`得知${thing(effects.news)}眼下的状况`);
   add(hurt !== undefined, `伤 ${hurt ?? 0} 生命`);
   add(effects.heal !== undefined, `恢复 ${effects.heal ?? 0} 生命`);
   add(effects.mourn !== undefined, `放下手头的事 ${effects.mourn ?? 0} 个月`);
@@ -130,8 +134,14 @@ export class Names {
   knowledge = (id: unknown): string => this.of('knowledge', id);
   clan = (id: unknown): string => (id === null ? '无家族' : this.of('clans', id));
   bloodline = (id: unknown): string => this.of('bloodlines', id);
+  /** 招式、异兽、遗迹、灵界或文物，不论是哪一类。 */
+  thing = (id: unknown): string => {
+    const { techniques, creatures, ruins, realms, artifacts } = this.content;
+    return [techniques, creatures, ruins, realms, artifacts].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
+  };
   patron = (id: unknown): string => { const text = String(id); return text.startsWith('x') ? this.creature(id) : text.startsWith('u') ? this.ruin(id) : this.realm(id); };
   rule = (id: unknown): string => this.content.modRules.find((item) => item.id === id)?.title ?? '一条规则';
+  errand = (id: unknown): string => errandDef(this.content, String(id))?.title ?? '差事';
 }
 
 export function activityText(names: Names, activity: Activity | null): string {
@@ -143,13 +153,17 @@ export function activityText(names: Names, activity: Activity | null): string {
     case 'teach': return `教${world.people[activity.student].name}${SKILL[activity.skill]}`;
     case 'learn': return `随${world.people[activity.teacher].name}学${SKILL[activity.skill]}`;
     case 'patrol': return '巡逻';
-    case 'task': return world.contracts.find((item) => item.id === activity.contract)?.goal.kind === 'mediate' ? '居中调解' : '暗中潜伏';
+    case 'task': {
+      const goal = world.contracts.find((item) => item.id === activity.contract)?.goal;
+      return goal?.kind === 'errand' ? `忙着${names.errand(goal.errand)}` : goal?.kind === 'mediate' ? '居中调解' : '暗中潜伏';
+    }
     case 'rest': return '休养';
   }
 }
 
-export const GOAL: Record<ContractGoal['kind'], string> = { courier: '送信', patrol: '巡逻', deliver: '运送', escort: '护送', search: '寻人', mediate: '调解', capture: '追捕', infiltrate: '潜入' };
-const goalText = (kind: unknown): string => GOAL[kind as ContractGoal['kind']] ?? '';
+const GOAL: Record<Exclude<ContractGoal['kind'], 'errand'>, string> = { courier: '送信', patrol: '巡逻', deliver: '运送', escort: '护送', search: '寻人', mediate: '调解', capture: '追捕', infiltrate: '潜入' };
+/** 合约的叫法。goal 可以是合约的目标，也可以是事件里记下的种类。 */
+export const goalText = (names: Names, goal: { kind?: unknown; errand?: unknown }): string => (goal.kind === 'errand' ? names.errand(goal.errand) : GOAL[goal.kind as keyof typeof GOAL] ?? '');
 
 /** 一份合约要做什么。 */
 export function contractText(names: Names, contract: Contract): Part[] {
@@ -163,12 +177,13 @@ export function contractText(names: Names, contract: Contract): Part[] {
     case 'mediate': return ['调解', who(goal.a), '与', who(goal.b), '的积怨'];
     case 'capture': return ['活捉', who(goal.person), `，最近一次听说是在${names.place(goal.seen)}`];
     case 'infiltrate': return [goal.done ? `带着${names.settlement(goal.settlement)}的底细回去` : `潜入${names.settlement(goal.settlement)}摸清底细`];
+    case 'errand': return fill(errandDef(names.content, goal.errand)?.task ?? '办一件差事', { place: names.place(goal.province), town: names.settlement(contract.issuer) });
   }
 }
 
 /** 接下它需要什么；人人都能接的返回空字符串。 */
-export function demandText(kind: ContractGoal['kind']): string {
-  const { skills, xp, renown } = DEMAND[kind];
+export function demandText(names: Names, goal: ContractGoal): string {
+  const { skills, xp, renown } = demandOf(names.content, goal);
   const out: string[] = [];
   if (xp > 0) out.push(`${skills.map((skill) => SKILL[skill]).join('、')}${skills.length > 1 ? '合计' : ''}满 ${xp}`);
   if (renown !== null) out.push(renown < 0 ? '名声不能太差' : `名声不低于 ${renown}`);
@@ -222,7 +237,7 @@ export function eventText(names: Names, event: GameEvent): Part[] {
       const key = ({ inherited: 'event.artifact_inherited', gifted: 'event.artifact_gifted', recovered: 'event.artifact_recovered' } as const)[String(data.reason)] ?? 'event.artifact_lost';
       return say(key, event.id, { me, other, artifact: names.artifact(data.artifact) });
     }
-    case 'artifact_found': return say('event.artifact_found', event.id, { me, where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
+    case 'artifact_found': return data.origin === 'given' ? say('event.artifact_given', event.id, { me, artifact: names.artifact(data.artifact) }) : say('event.artifact_found', event.id, { me, where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
     case 'artifact_destroyed': return say('event.artifact_destroyed', event.id, { artifact: names.artifact(data.artifact) });
     case 'captured': return say('event.captured', event.id, { me, other });
     case 'captive_released': return say(variant('event.captive_released', data.reason), event.id, { me });
@@ -266,11 +281,11 @@ export function eventText(names: Names, event: GameEvent): Part[] {
       const cast = { me: people(sides[0]), other: people(sides[1]), lead: who(sides[0][0]), place: names.place(data.province) };
       return [...say(`event.combat_${data.mode === 'sparring' ? 'spar' : 'fight'}_${result}`, event.id, cast), ...(killed.length > 0 ? ['，', ...say('event.combat_deaths', event.id, { dead: people(killed) })] : []), '。'];
     }
-    case 'contract_created': return say('event.contract_created', event.id, { town: names.settlement(data.issuer), kind: goalText(data.kind), pay: coinsText(data.reward) });
-    case 'contract_accepted': return say('event.contract_accepted', event.id, { me, town: names.settlement(data.issuer), kind: goalText(data.kind) });
+    case 'contract_created': return say('event.contract_created', event.id, { town: names.settlement(data.issuer), kind: goalText(names, data), pay: coinsText(data.reward) });
+    case 'contract_accepted': return say('event.contract_accepted', event.id, { me, town: names.settlement(data.issuer), kind: goalText(names, data) });
     case 'contract_loaded': return say('event.contract_loaded', event.id, { me, town: names.settlement(data.from), goods: goods() });
-    case 'contract_completed': return say('event.contract_completed', event.id, { me, town: names.settlement(data.issuer), kind: goalText(data.kind), pay: coinsText(data.reward) });
-    case 'contract_ended': return say(variant('event.contract_ended', data.reason), event.id, { town: names.settlement(data.issuer), kind: goalText(data.kind) });
+    case 'contract_completed': return say('event.contract_completed', event.id, { me, town: names.settlement(data.issuer), kind: goalText(names, data), pay: coinsText(data.reward) });
+    case 'contract_ended': return say(variant('event.contract_ended', data.reason), event.id, { town: names.settlement(data.issuer), kind: goalText(names, data) });
     case 'patrol_injury': return say('event.patrol_injury', event.id, { me, area: AREA[data.area as Area] });
     case 'road_ambush': return say(data.repelled === true ? 'event.ambush_repelled' : 'event.ambush_robbed', event.id, { me });
     case 'person_found': return say('event.person_found', event.id, { me, other, place: names.place(data.province) });
@@ -278,12 +293,16 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'mediated': return say(data.done === true ? 'event.mediated' : 'event.mediated_failed', event.id, { me, other, third: who(event.who[2]) });
     case 'sentenced': return say('event.sentenced', event.id, { me, other, town: settlement() });
     case 'infiltrated': return say(data.outcome === 'done' ? 'event.infiltrated_done' : data.outcome === 'hurt' ? 'event.infiltrated_hurt' : 'event.infiltrated_caught', event.id, { me, town: settlement() });
+    case 'errand_done': {
+      const def = errandDef(names.content, String(data.errand));
+      return def === undefined ? [me, '办了一件差事。'] : fill((data.done === true ? def.done : def.failed).text, { me, place: names.place(data.province), town: names.settlement(data.issuer) });
+    }
     case 'rumor': return say('event.rumor', event.id, { other, news: beliefText(names, data.topic, data.subject, data.value) });
     case 'ruin_explored': return say(variant('event.ruin_explored', data.outcome), event.id, { me, ruin: names.ruin(data.ruin) });
     case 'ruin_opened': return say('event.ruin_opened', event.id, { me, ruin: names.ruin(data.ruin), realm: names.realm(data.realm) });
     case 'ruin_collapsed': return say('event.ruin_collapsed', event.id, { ruin: names.ruin(data.ruin) });
     case 'creature_slain': return say('event.creature_slain', event.id, { me, creature: names.creature(data.creature) });
-    case 'creature_encounter': return say(data.outcome === 'mauled' ? 'event.creature_mauled' : 'event.creature_repelled', event.id, { me, creature: names.creature(data.creature) });
+    case 'creature_encounter': return b === undefined ? say(data.outcome === 'mauled' ? 'event.creature_mauled' : 'event.creature_repelled', event.id, { me, creature: names.creature(data.creature) }) : say('event.creature_saved', event.id, { me, other, creature: names.creature(data.creature) });
     case 'clan_leader': return say('event.clan_leader', event.id, { me, clan: names.clan(data.clan) });
     case 'office_filled': return say('event.office_filled', event.id, { me, town: settlement() });
     case 'delegated': return say('event.delegated', event.id, { me, other, town: settlement() });
@@ -317,11 +336,11 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'story_passed': return say('event.story_passed', event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'story_lapsed': return say(variant('event.story_lapsed', data.reason), event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'life_lapsed': return say('event.life_lapsed', event.id, { title: lifeDef(names.content, String(data.event))?.title ?? '', other });
-    case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
+    case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b), thing: names.thing(data.about) })];
     case 'life_echo': {
       const echo = lifeOption(names.content, String(data.event), String(data.option))?.echo;
       const text = data.legacy === true ? echo?.legacy : data.alone === true ? echo?.alone?.text : echo?.text;
-      return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined });
+      return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined, thing: names.thing(data.about) });
     }
     case 'sandbox': return ['世界的法则被改动了。'];
     case 'rule_fired': return a === undefined ? [`${names.rule(data.rule)}。`] : [`${names.rule(data.rule)}：`, who(a), '。'];
@@ -364,7 +383,7 @@ const topics: Record<string, string> = {
   人生: 'life_lapsed life_choice life_echo story_begun story_step story_ended story_lapsed story_passed',
   人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist',
   修行: 'teaching_started teaching_finished technique_learned training_stopped activity_done qualified travel_started arrived',
-  合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury road_ambush person_found lead_found mediated sentenced infiltrated',
+  合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury road_ambush person_found lead_found mediated sentenced infiltrated errand_done',
   交锋: 'combat captured captive_released escape_succeeded escape_failed',
   邦国: 'war_declared war_campaign war_shortage war_ended settlement_taken nation_formed nation_joined nation_dissolved clan_leader office_filled delegated resigned transfer food_shortage village_founded',
   学问: 'institution_founded institution_declined institution_recovered institution_dissolved role_filled knowledge_taught research_started research_cancelled knowledge_invented knowledge_archived knowledge_lost',

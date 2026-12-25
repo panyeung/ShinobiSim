@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.5.0';
+export const ENGINE_VERSION = '1.9.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -38,10 +38,10 @@ export interface Belief {
   learned: number;
 }
 
-/** 人生中做过的一次选择。from 是把这段往事留下来的先人，echo 是回响到来的月份。 */
-export interface LifeMark { event: string; option: string; month: number; other: number | null; from: number | null; echo: number | null }
+/** 人生中做过的一次选择。from 是把这段往事留下来的先人，about 是当时说的那一招、那只异兽等的编号，echo 是回响到来的月份。 */
+export interface LifeMark { event: string; option: string; month: number; other: number | null; from: number | null; about: string | null; echo: number | null }
 /** 有人正站在岔路口，还没有决定。 */
-export interface Crossroad { id: string; event: string; person: number; other: number | null; expires: number }
+export interface Crossroad { id: string; event: string; person: number; other: number | null; about: string | null; expires: number }
 
 /** 正在经历的连环故事。expires 是这一步的期限，place 是最近一次要去的省份，lost 是已经去世并交代过的人物。 */
 export interface StoryState { story: string; person: number; roles: Record<string, number>; step: string; begun: number; since: number; expires: number; place: string | null; lost: string[] }
@@ -131,7 +131,9 @@ export type ContractGoal =
   | { kind: 'search'; person: number; by: number; seen: string; found: boolean }
   | { kind: 'mediate'; a: number; b: number }
   | { kind: 'capture'; person: number; seen: string }
-  | { kind: 'infiltrate'; settlement: string; done: boolean };
+  | { kind: 'infiltrate'; settlement: string; done: boolean }
+  /** 由内容写成的差事，见 errand.ts；province 是办事的地方。 */
+  | { kind: 'errand'; errand: string; province: string };
 export interface Contract {
   id: string;
   issuer: string;

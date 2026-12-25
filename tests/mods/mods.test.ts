@@ -189,7 +189,7 @@ describe('规则在世界中的表现', () => {
   it('试运行给出统计', () => {
     const { content } = buildContent([finishMod(draft('mod-test', { definitions: [rule()] }))]);
     const report = trialRun(content, 12, 'x');
-    expect(Object.values(report.firings)[0]).toBe(12);
+    expect(Object.entries(report.firings).filter(([id]) => id.startsWith('mod-test:')).map(([, count]) => count)).toEqual([12]);
     expect(report.living.length).toBeGreaterThan(5);
   });
 });

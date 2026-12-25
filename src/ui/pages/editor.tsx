@@ -18,6 +18,7 @@ import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
 import { TaleList } from './tale-import';
 import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
+import { ownThings } from '../../mods/things';
 
 type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'life' | 'civics' | 'world';
 const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['life', '人生事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];
@@ -29,8 +30,9 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item === undefined) return 'about';
   if (item.type === 'trait') return 'blood';
   if (item.type === 'rule') return 'rules';
-  if (item.type === 'life' || item.type === 'story') return 'life';
-  if (item.type === 'scenario' || item.type === 'lore' || item.type === 'lines') return 'world';
+  if (item.type === 'life' || item.type === 'story' || item.type === 'errand') return 'life';
+  if (item.type === 'technique') return 'techniques';
+  if (item.type === 'scenario' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -150,7 +152,7 @@ export function EditorPage(): JSX.Element {
   const redo = (): void => { const [next, ...rest] = future; if (next !== undefined) { setFuture(rest); setPast([...past, draft]); setDraft(next); } };
 
   const words: Vocabulary = {
-    modId: manifest.id, traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
+    modId: manifest.id, things: ownThings(definitions), traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
     counters: [...new Set([...JSON.stringify(definitions).matchAll(new RegExp(`"${manifest.id.replace(/[^a-z0-9-]/g, '')}:([a-z0-9-]+)","amount"`, 'g'))].map((match) => match[1]))],
   };
   const problem = useMemo(() => {
@@ -204,6 +206,7 @@ export function EditorPage(): JSX.Element {
             </>
           )}
           {COLLECTIONS[tab].length > 0 && <ContentFields key={tab} draft={draft} tab={tab} onChange={define} />}
+          {tab === 'techniques' && <TaleList kind="technique" definitions={definitions} broken={broken} onChange={define} />}
           {tab === 'blood' && (
             <>
               <h3>特征</h3>
@@ -214,7 +217,7 @@ export function EditorPage(): JSX.Element {
           )}
           {tab === 'rules' && (
             <>
-              {definitions.map((item, index) => item.type === 'rule' && <details key={index} open={broken === item || definitions.filter((entry) => entry.type === 'rule').length === 1}><summary><strong>{item.title}</strong><small>{ruleText(item)}</small></summary><RuleEditor rule={item} words={words} onChange={(next: RuleDraft) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这条规则</Button></details>)}
+              {definitions.map((item, index) => item.type === 'rule' && <details key={index} open={broken === item || definitions.filter((entry) => entry.type === 'rule').length === 1}><summary><strong>{item.title}</strong><small>{ruleText(item, words.things)}</small></summary><RuleEditor rule={item} words={words} onChange={(next: RuleDraft) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这条规则</Button></details>)}
               <Button tone="main" onClick={() => define([...definitions, newRule(freeId(definitions, 'rule'))])}>添加规则</Button>
             </>
           )}
@@ -222,14 +225,15 @@ export function EditorPage(): JSX.Element {
             <>
               <p class="muted">人生中要自己拿主意的事。旁人也会遇到，按性情决定；多年后的回响让一次选择有始有终。</p>
               {definitions.map((item, index) => item.type === 'life' && (
-                <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item)}</small></summary>
+                <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item, words.things)}</small></summary>
                   <LifeEditor item={item} events={lives} words={words} onChange={(next) => replace(index, next)} />
-                  <LifeActions item={item} events={lives} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
+                  <LifeActions item={item} events={lives} own={words.things} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
                 </details>
               ))}
               <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>
               {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
               <TaleList kind="story" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="errand" definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
           {tab === 'world' && (
@@ -237,6 +241,8 @@ export function EditorPage(): JSX.Element {
               <h3>剧本</h3>
               {definitions.map((item, index) => item.type === 'scenario' && <Scenario key={index} item={item} words={words} onChange={(next) => replace(index, next)} onRemove={() => remove(index)} />)}
               <Button onClick={() => define([...definitions, { type: 'scenario', id: freeId(definitions, 'scenario'), title: '新的剧本', intro: '', seed: null, start: 0, clan: null, objectives: [{ id: 'goal-1', label: '撑过五年', when: { month_index: { op: 'gte', value: 60 } } }] }])}>添加剧本</Button>
+              <TaleList kind="creature" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="site" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lines" definitions={definitions} broken={broken} onChange={define} />
             </>

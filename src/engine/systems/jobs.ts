@@ -7,7 +7,8 @@ import { abandonActivity, fighterProblem, resolveCombat } from './combat';
 import { beliefOf } from './beliefs';
 import { childrenOf, partnerOf } from './family';
 import { warOf } from './civics';
-import { acceptProblem, cancelContract, completeContract, contractOf, createContract, failContract, MAX_CONTRACTS, peopleIn } from './contracts';
+import { errandOdds, errandOf, finishErrand, pickErrand } from './errands';
+import { acceptProblem, cancelContract, completeContract, contractOf, createContract, failContract, labelOf, MAX_CONTRACTS, peopleIn } from './contracts';
 
 const byId = (a: { id: string }, b: { id: string }): number => Number(a.id.slice(1)) - Number(b.id.slice(1));
 const distance = (sim: Sim, a: string, b: string): number => findPath(sim.c, a, b)?.months ?? 99;
@@ -22,7 +23,7 @@ export function destination(sim: Sim, contract: Contract): string {
   const { goal } = contract;
   const home = sim.settlement(contract.issuer).province;
   switch (goal.kind) {
-    case 'courier': case 'patrol': return goal.province;
+    case 'courier': case 'patrol': case 'errand': return goal.province;
     case 'deliver': case 'mediate': return home;
     case 'escort': return sim.settlement(goal.to).province;
     case 'search': return goal.found ? home : goal.seen;
@@ -47,6 +48,7 @@ export function jobOdds(sim: Sim, person: Person, contract: Contract): number | 
     case 'escort': return 10000 - Math.floor((ambushChance(sim, contract as Contract & { goal: { kind: 'escort' } }) * (10000 - repelChance(person))) / 10000);
     case 'mediate': return mediateChance(person);
     case 'infiltrate': return stealth(person);
+    case 'errand': return errandOdds(sim, person, contract.goal);
     default: return null;
   }
 }
@@ -63,17 +65,18 @@ export function nextStep(sim: Sim, person: Person, contract: Contract): string |
   }
   const to = destination(sim, contract);
   if (person.loc !== to) return to;
-  if (goal.kind === 'patrol' || (goal.kind === 'infiltrate' && !goal.done)) return 'work';
+  if (goal.kind === 'patrol' || goal.kind === 'errand' || (goal.kind === 'infiltrate' && !goal.done)) return 'work';
   return goal.kind === 'mediate' && together(sim, goal, to) ? 'work' : null;
 }
 
-export function startWork(person: Person, contract: Contract): void {
-  person.activity = { kind: contract.goal.kind === 'patrol' ? 'patrol' : 'task', contract: contract.id, left: 1, total: 1 };
+export function startWork(sim: Sim, person: Person, contract: Contract): void {
+  const months = contract.goal.kind === 'errand' ? errandOf(sim, contract.goal).months : 1;
+  person.activity = { kind: contract.goal.kind === 'patrol' ? 'patrol' : 'task', contract: contract.id, left: months, total: months };
 }
 
 export function accept(sim: Sim, person: Person, contract: Contract): void {
   contract.taker = person.id;
-  sim.emit('contract_accepted', [person.id], { contract: contract.id, issuer: contract.issuer, kind: contract.goal.kind }, sim.isPlayer(person) ? 2 : 1);
+  sim.emit('contract_accepted', [person.id], { contract: contract.id, issuer: contract.issuer, ...labelOf(contract.goal) }, sim.isPlayer(person) ? 2 : 1);
   settle(sim, person);
 }
 
@@ -177,6 +180,7 @@ export function finishWork(sim: Sim, person: Person, contract: Contract): void {
   const { goal } = contract;
   const weight = sim.isPlayer(person) ? 2 : 1;
   if (goal.kind === 'patrol') return finishPatrol(sim, person, contract);
+  if (goal.kind === 'errand') return finishErrand(sim, person, contract as Contract & { goal: { kind: 'errand' } });
   if (goal.kind === 'mediate') {
     if (!together(sim, goal, person.loc)) return;
     const done = sim.chance('jobs', mediateChance(person));
@@ -314,6 +318,11 @@ export function contractsMonth(sim: Sim): void {
       createContract(sim, settlement.id, { kind: 'deliver', resource, quantity, from: source.id, price: 2, loaded: false }, c.rules.deliverReward, 12);
     }
     if (settlement.stock.coins < 12 || !sim.chance('contracts', c.rules.contractBP)) continue;
+    const errand = pickErrand(sim, settlement);
+    if (errand !== null) {
+      createContract(sim, settlement.id, errand.goal, errand.reward, errand.months);
+      continue;
+    }
     const special = openings(sim, settlement);
     if (special.length > 0 && sim.chance('contracts', 6000)) {
       const { goal, reward, months } = sim.pick('contracts', special);

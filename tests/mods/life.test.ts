@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BASE } from '../../src/engine/content';
 import { createContent } from '../../src/engine/registry';
 import { createWorld } from '../../src/engine/worldgen';
 import { runMonth } from '../../src/engine/month';
@@ -61,7 +62,9 @@ describe('模组的人生事件', () => {
 
   it('没有人生事件的组合，内容哈希与以前的算法一致', () => {
     const plain = buildContent([pack(draft('mod-a', { definitions: [rule()], manifest: { permissions: ['change-health'] } }))]).content;
-    const { rules, clans, careers, bloodlines, techniques, blueprints, knowledge, provinces, routes, settlements, ruins, artifacts, creatures, pacts, realms, paths, mods, modRules, traits, scenarios } = plain;
+    const { rules, clans, careers, bloodlines, blueprints, knowledge, provinces, routes, settlements, pacts, paths, mods, modRules, traits, scenarios } = plain;
+    // 内置新添的招式、异兽与秘境也并在这些列表里，但不计入哈希，算之前要先去掉。
+    const [techniques, ruins, artifacts, creatures, realms] = (['techniques', 'ruins', 'artifacts', 'creatures', 'realms'] as const).map((kind) => plain[kind].slice(0, BASE[kind].length));
     const same = createContent({ rules: [rules], clans, careers, bloodlines, techniques, blueprints, knowledge, provinces, routes, settlements, ruins, artifacts, creatures, pacts, realms, paths } as unknown as Parameters<typeof createContent>[0], { mods, modRules, traits, scenarios });
     expect(plain.life).toEqual([]);
     expect(same.hash).toBe(plain.hash);

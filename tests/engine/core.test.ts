@@ -62,7 +62,9 @@ describe('世界生成', () => {
     expect(totalCoins(world)).toBe(240);
     expect(totalPopulation(world)).toBe(6000);
     expect(world.offices.every((office) => office.holder !== null)).toBe(true);
-    expect(world.artifacts).toHaveLength(4);
+    // 四处自带的遗迹各封存一件，抽中的新秘境也各有一件。
+    expect(world.artifacts).toHaveLength(world.ruins.length);
+    expect(world.ruins.length).toBeGreaterThanOrEqual(4);
     expect(problems(world, content)).toEqual([]);
   });
   it('历史起点等于从头推进同样月数', () => {

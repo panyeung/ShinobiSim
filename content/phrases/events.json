@@ -52,6 +52,11 @@
   "event.artifact_lost": [
     "{artifact}随{me}的死下落不明。"
   ],
+  "event.artifact_given": [
+    "{me}得到了{artifact}。",
+    "{me}从此有了{artifact}。",
+    "{me}收下了{artifact}。"
+  ],
   "event.artifact_found": [
     "{me}在{where}中得到{artifact}。"
   ],
@@ -335,6 +340,11 @@
   "event.contract_ended_beaten": [
     "{town}的一份{kind}合约因不敌对方而作罢。"
   ],
+  "event.contract_ended_botched": [
+    "{town}的{kind}合约办砸了，到此作罢。",
+    "{kind}的事没有办成，{town}收回了合约。",
+    "{town}另想办法去了，{kind}的合约不再作数。"
+  ],
   "event.contract_ended_exposed": [
     "{town}的一份{kind}合约因败露而作废。"
   ],
@@ -427,6 +437,11 @@
   ],
   "event.creature_repelled": [
     "{me}赶走了{creature}。"
+  ],
+  "event.creature_saved": [
+    "{me}赶走了{creature}，护住了{other}。",
+    "{me}挡在{other}前面，把{creature}赶走了。",
+    "{me}从{creature}跟前救下了{other}。"
   ],
   "event.clan_leader": [
     "{me}成为{clan}之首。"

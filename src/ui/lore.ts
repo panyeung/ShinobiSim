@@ -4,6 +4,7 @@ import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/ty
 import type { Content } from '../engine/registry';
 import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
 import type { Mod } from '../mods/schema';
+import { isThingKind, namedThings, scopeOf, type ThingKind } from '../mods/things';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
@@ -238,12 +239,56 @@ export function hint(names: Names, known: Known): string {
   return `${'any' in known ? known.any.map(one).join('，或者') : 'all' in known ? known.all.map(one).join('，并且') : one(known)}，会知道得更多。`;
 }
 
+/** 条件里指名的东西换成世界里的编号。 */
+function scopeLeaf(item: Leaf, scope: ReturnType<typeof scopeOf>): Leaf {
+  const [word, value] = Object.entries(item)[0] as [string, unknown];
+  const kind = `${word}s`;
+  if (!isThingKind(kind)) return item;
+  return { [word]: typeof value === 'string' ? scope(kind, value) : { ...(value as { id: string }), id: scope(kind, (value as { id: string }).id) } } as Leaf;
+}
+const mapKnown = (known: Known, change: (item: Leaf) => Leaf): Known => ('any' in known ? { any: known.any.map(change) } : 'all' in known ? { all: known.all.map(change) } : change(known));
+
 /** 内置的条目加上模组的；写同一样东西的，用模组的那篇，后装的优先。 */
 export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): readonly LoreDef[] {
-  const added = mods.flatMap((mod) => mod.definitions.flatMap((item): LoreDef[] => (item.type === 'lore' ? [{ id: `${mod.manifest.id}:${item.id}`, about: item.about, title: item.title, group: item.group, parts: item.parts }] : [])));
+  const added = mods.flatMap((mod) => {
+    const scope = scopeOf(mod);
+    return mod.definitions.flatMap((item): LoreDef[] => {
+      if (item.type !== 'lore') return [];
+      const [kind, id] = (item.about ?? '').split(':');
+      return [{
+        id: `${mod.manifest.id}:${item.id}`, about: item.about !== null && isThingKind(kind) ? `${kind}:${scope(kind, id)}` : item.about, title: item.title, group: item.group,
+        parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeLeaf(leaf, scope)) })) as LorePart[],
+      }];
+    });
+  });
   if (added.length === 0) return entries;
   const last = new Map([...entries, ...added].map((item) => [item.about ?? item.id, item]));
   return [...last.values()];
+}
+
+/** 新添的异兽与秘境不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
+export function fitting(world: World, content: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
+  const ruins = content.ruins.filter((item) => world.ruins.some((other) => other.id === item.id));
+  const realms = content.realms.filter((item) => world.realms.some((other) => other.id === item.id));
+  const here: Record<ThingKind, ReadonlySet<string>> = {
+    techniques: new Set(content.techniques.map((item) => item.id)), creatures: new Set(world.creatures.map((item) => item.id)),
+    ruins: new Set(ruins.map((item) => item.id)), realms: new Set(realms.map((item) => item.id)),
+    artifacts: new Set([...ruins.flatMap((item) => [item.held, item.relic]), ...realms.map((item) => item.relic)].filter((id) => id !== null)),
+  };
+  const possible = (known: Known | undefined): Known | null | undefined => {
+    if (known === undefined) return known;
+    const ok = (item: Leaf): boolean => namedThings(item).every(({ kind, id }) => here[kind].has(id));
+    if (!('any' in known)) return ('all' in known ? known.all.every(ok) : ok(known)) ? known : null;
+    const left = known.any.filter(ok);
+    return left.length === known.any.length ? known : left.length === 0 ? null : left.length === 1 ? left[0] : { any: left };
+  };
+  return entries.flatMap((entry) => {
+    // 模组的编号里自己也有冒号，只在头一个冒号处分开。
+    const [kind, ...rest] = (entry.about ?? '').split(':');
+    if (isThingKind(kind) && !here[kind].has(rest.join(':'))) return [];
+    const parts = entry.parts.flatMap((part) => { const known = possible(part.known); return known === null ? [] : known === part.known ? [part] : [{ text: part.text, known }]; });
+    return [parts.length === entry.parts.length && parts.every((part, index) => part === entry.parts[index]) ? entry : { ...entry, parts }];
+  });
 }
 
 /** x 为 null 时一切都看得见，用于全知视角。 */

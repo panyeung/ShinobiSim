@@ -3,8 +3,10 @@ import { LIFE, lifeDef, lifeOption, mourning, MAX_MARKS, type Cast, type LifeDef
 import { ADULT, inRealm, MARRIAGE_AGE, present, vitalityCap, type Sim } from '../sim';
 import { clamp } from '../util';
 import { abandonActivity } from './combat';
+import { learn } from './beliefs';
 import { childrenOf, closeKin, formCouple, partnerOf } from './family';
 import { holds } from './rules';
+import { grantArtifact, heldBy } from './supernatural';
 
 /** 受控角色考虑的时间；过期后按性格自己决定。 */
 export const LIFE_MONTHS = 3;
@@ -16,6 +18,16 @@ export const topSkill = (person: Person): Skill => SKILLS.reduce((a, b) => (pers
 const town = (sim: Sim, person: Person) => sim.mainSettlement(person.loc);
 
 // ---------- 效果 ----------
+
+/** 招式、文物与消息此刻能不能给；返回拒绝码。 */
+export function givingProblem(sim: Sim, { learn: technique, artifact, news }: LifeEffects, person: Person): string | null {
+  if (technique !== undefined && person.techniques.includes(technique)) return 'TECHNIQUE_KNOWN';
+  if (artifact !== undefined) {
+    if (sim.w.artifacts.some((item) => item.id === artifact)) return 'ARTIFACT_TAKEN';
+    if (heldBy(sim, person.id).length >= 3) return 'ARTIFACT_HOLDER_CAP';
+  }
+  return news !== undefined && !sim.w.ruins.some((item) => item.id === news) ? 'RUIN_ABSENT' : null;
+}
 
 /** 选项此刻能否执行；返回拒绝码。 */
 export function lifeProblem(sim: Sim, option: Pick<LifeOption, 'effects'>, person: Person, other: Person | null = null): string | null {
@@ -30,7 +42,7 @@ export function lifeProblem(sim: Sim, option: Pick<LifeOption, 'effects'>, perso
     if (person.captive !== null) return 'CAPTIVE';
     if (inRealm(person)) return 'IN_REALM';
   }
-  return null;
+  return givingProblem(sim, effects, person);
 }
 
 /** 性情越极端越难再往那边走，免得几次选择就把人推到尽头。 */
@@ -71,7 +83,16 @@ export function applyEffects(sim: Sim, effects: LifeEffects, person: Person, oth
       if (relation.rivalry > 0 && key.split('>').includes(String(person.id))) relation.rivalry = Math.floor(relation.rivalry / 2);
     }
   }
+  if (effects.learn !== undefined && !person.techniques.includes(effects.learn)) {
+    person.techniques.push(effects.learn);
+    sim.emit('technique_learned', alive === null ? [person.id] : [person.id, alive.id], { technique: effects.learn, from: alive?.id ?? null }, 2);
+  }
+  if (effects.artifact !== undefined && givingProblem(sim, { artifact: effects.artifact }, person) === null) grantArtifact(sim, effects.artifact, person, 'gifted', { kind: 'none' }, 'given');
   if (alive === null) return;
+  const ruin = sim.w.ruins.find((item) => item.id === effects.news);
+  if (ruin !== undefined && learn(person, { topic: 'ruin', subject: ruin.id, value: ruin.status, confidence: 8000, source: alive.id, learned: sim.w.month }) && sim.isPlayer(person)) {
+    sim.emit('rumor', [person.id, alive.id], { topic: 'ruin', subject: ruin.id, value: ruin.status });
+  }
   if (effects.mine !== undefined) sim.relate(person.id, alive.id, effects.mine);
   if (effects.theirs !== undefined) sim.relate(alive.id, person.id, effects.theirs);
   if (effects.otherTemper !== undefined) sway(sim, alive, effects.otherTemper);
@@ -137,32 +158,39 @@ function due(sim: Sim, def: LifeDef, person: Person): boolean {
   if (sim.w.crossroads.some((item) => item.person === person.id && item.event === def.id)) return false;
   const last = own(person, def.id).at(-1);
   if (last !== undefined && (def.every === null || sim.w.month - last.month < def.every)) return false;
+  // 已经会的招式、有了主的文物，都没有可说的了。文物只有一件，留给受控角色，不让旁人在漫长的岁月里先拿走。
+  if (def.options.some(({ effects }) => (effects.artifact !== undefined && !sim.isPlayer(person)) || givingProblem(sim, effects, person) !== null)) return false;
   return def.when === undefined || holds(sim, def.when, person);
 }
 
 /** 让某人面对一件事。旁人在当月的人生阶段里自己决定，受控角色有三个月时间。 */
-export function meet(sim: Sim, id: string, person: Person, other: Person | null): void {
+export function meet(sim: Sim, id: string, person: Person, other: Person | null, about: string | null = null): void {
   const def = lifeDef(sim.c, id)!;
   if (person.died !== null || !due(sim, def, person)) return;
-  sim.w.crossroads.push({ id: sim.nextId('h'), event: id, person: person.id, other: other?.id ?? null, expires: sim.w.month + LIFE_MONTHS });
+  sim.w.crossroads.push({ id: sim.nextId('h'), event: id, person: person.id, other: other?.id ?? null, about, expires: sim.w.month + LIFE_MONTHS });
 }
 
 const lucky = (sim: Sim, def: LifeDef): boolean => def.chance === undefined || sim.chance('life', def.chance);
 const everything = (sim: Sim): readonly LifeDef[] => (sim.c.life.length === 0 ? LIFE : [...LIFE, ...sim.c.life]);
 
 /** 某个时机到来：从写给它的事件里挑一件。没有合适的就什么也不发生。 */
-export function occasion(sim: Sim, on: Occasion, person: Person, other: Person | null): void {
+export function occasion(sim: Sim, on: Occasion, person: Person, other: Person | null, of?: string): void {
   if (person.died !== null) return;
-  const open = everything(sim).filter((def) => def.on === on && due(sim, def, person) && lucky(sim, def));
-  if (open.length > 0) meet(sim, (open.length === 1 ? open[0] : sim.pick('life', open)).id, person, other);
+  const fit = everything(sim).filter((def) => def.on === on && (def.of === undefined || def.of === of) && due(sim, def, person) && lucky(sim, def));
+  // 专写这一个的，比泛泛写这一类的优先。
+  const exact = fit.filter((def) => def.of !== undefined);
+  const open = exact.length > 0 ? exact : fit;
+  if (open.length > 0) meet(sim, (open.length === 1 ? open[0] : sim.pick('life', open)).id, person, other, of);
 }
 
 /** 由编年史里刚发生的事引出的时机。已有未决之事的人不再添一件；对方已死也就无从再有牵涉。 */
 export function occasions(sim: Sim, events: readonly GameEvent[]): void {
-  const come = (on: Occasion, id: number | undefined, other?: number): void => {
+  const come = (on: Occasion, id: number | undefined, other?: number, of?: string): void => {
     if (id === undefined || sim.w.crossroads.some((road) => road.person === id) || (other !== undefined && sim.person(other).died !== null)) return;
-    occasion(sim, on, sim.person(id), other === undefined ? null : sim.person(other));
+    occasion(sim, on, sim.person(id), other === undefined ? null : sim.person(other), of);
   };
+  /** 探遗迹的结果写在后面的消息里，先让位给打开封印和得到文物。 */
+  const later: (() => void)[] = [];
   for (const { type, who, data } of events) {
     if (type === 'couple_ended') who.forEach((id, index) => come('separated', id, who[1 - index]));
     else if (type === 'birth') who.slice(1).forEach((id) => come('new_child', id, who[0]));
@@ -181,7 +209,17 @@ export function occasions(sim: Sim, events: readonly GameEvent[]): void {
     else if (type === 'clan_leader') come('clan_head', who[0]);
     else if (type === 'village_founded') come('founded', who[0]);
     else if (type === 'awakening') come('awakened', who[0]);
+    else if (type === 'technique_learned') come('technique_learned', who[0], undefined, String(data.technique));
+    else if (type === 'creature_encounter') come(data.outcome === 'mauled' ? 'creature_mauled' : 'creature_driven', who[0], undefined, String(data.creature));
+    else if (type === 'creature_slain') come('creature_slain', who[0], undefined, String(data.creature));
+    else if (type === 'pact_made' && sim.w.creatures.some((item) => item.id === data.patron)) come('creature_pact', who[0], undefined, String(data.patron));
+    else if (type === 'ruin_opened') come('ruin_opened', who[0], undefined, String(data.ruin));
+    else if (type === 'realm_left') come('realm_left', who[0], undefined, String(data.realm));
+    else if (type === 'artifact_found') come('artifact_found', who[0], undefined, String(data.artifact));
+    else if (type === 'artifact_moved' && data.reason === 'recovered') come('artifact_found', who[0], undefined, String(data.artifact));
+    else if (type === 'ruin_explored') later.push(() => come('ruin_explored', who[0], undefined, String(data.ruin)));
   }
+  for (const run of later) run();
 }
 
 function leaning(person: Person, option: LifeOption): number {
@@ -223,11 +261,11 @@ export function settle(sim: Sim, road: Crossroad, option: LifeOption, alone = fa
   sim.w.crossroads.splice(sim.w.crossroads.indexOf(road), 1);
   applyEffects(sim, option.effects, person, other);
   record(sim, person, {
-    event: road.event, option: option.id, month: sim.w.month, other: road.other, from: null,
+    event: road.event, option: option.id, month: sim.w.month, other: road.other, from: null, about: road.about,
     echo: option.echo === undefined ? null : sim.w.month + option.echo.after + sim.int('life-echo', option.echo.spread + 1),
   });
   const player = sim.isPlayer(person);
-  const event = sim.emit('life_choice', other === null ? [person.id] : [person.id, other.id], { event: road.event, option: option.id, late: player && alone }, player ? 2 : 1);
+  const event = sim.emit('life_choice', other === null ? [person.id] : [person.id, other.id], { event: road.event, option: option.id, late: player && alone, ...(road.about === null ? {} : { about: road.about }) }, player ? 2 : 1);
   sim.remember(person, event, 5000);
 }
 
@@ -245,13 +283,13 @@ function echo(sim: Sim, person: Person, mark: LifeMark): void {
   // 留给后人的那一段写的是对方找上门来；对方也不在了，就没有人记得这件事了。
   if (gone && (wave.alone === undefined || mark.from !== null)) return;
   if (!gone && wave.next !== undefined) {
-    if (lucky(sim, lifeDef(sim.c, wave.next)!)) meet(sim, wave.next, person, other);
+    if (lucky(sim, lifeDef(sim.c, wave.next)!)) meet(sim, wave.next, person, other, mark.about);
     return;
   }
   const { effects } = gone ? wave.alone! : wave;
   applyEffects(sim, effects, person, other);
   const who = [person.id, ...(other === null ? [] : [other.id]), ...(mark.from === null ? [] : [mark.from])];
-  const event = sim.emit('life_echo', who, { event: mark.event, option: mark.option, other: other !== null, alone: gone, legacy: mark.from !== null }, sim.isPlayer(person) ? 2 : 1);
+  const event = sim.emit('life_echo', who, { event: mark.event, option: mark.option, other: other !== null, alone: gone, legacy: mark.from !== null, ...(mark.about === null ? {} : { about: mark.about }) }, sim.isPlayer(person) ? 2 : 1);
   sim.remember(person, event, 5000);
 }
 

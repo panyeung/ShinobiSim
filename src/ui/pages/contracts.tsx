@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { contractOf } from '../../engine/systems/contracts';
 import { destination, jobOdds, patrolRisk } from '../../engine/systems/jobs';
+import { errandOf, errandOffers } from '../../engine/systems/errands';
 import { findPath } from '../../engine/sim';
 import type { Command, Contract, Permission } from '../model';
 import { contractText, demandText, monthText, percent, PERMISSION } from '../text';
@@ -18,18 +19,18 @@ export function ContractsPage(): JSX.Element {
     <>
       <Section title="合约">
         {own !== undefined && <p class="banner">你正在履行{names.settlement(own.issuer)}的合约：<Sentence parts={contractText(names, own)} />，{monthText(own.deadline)}到期。回到「近况」继续。</p>}
-        {me !== null && <p class="muted">酬金在完成时付清。特别的差事由各地的实情引出，头两个月没有旁人来抢。</p>}
+        {me !== null && <p class="muted">酬金在完成时付清。特别的合约由各地的实情引出，头两个月没有旁人来抢。</p>}
         {open.length === 0 ? <p class="muted">这里暂时没有人发布合约。推进一个月再看，或者去别处。</p> : (
           <ul class="rows">{open.map((item) => {
             const route = me === null || !me.loc.startsWith('p') ? null : findPath(sim.c, me.loc, destination(sim, item));
-            const needs = demandText(item.goal.kind);
+            const needs = demandText(names, item.goal);
             const odds = me === null ? null : item.goal.kind === 'patrol' ? 10000 - patrolRisk(me) : jobOdds(sim, me, item);
             return (
               <li key={item.id}>
                 <span>
                   <strong>{names.settlement(item.issuer)}</strong>：<Sentence parts={contractText(names, item)} />
                   <JobLine contract={item} />
-                  <small>酬金 {item.reward}，{monthText(item.deadline)}到期{route !== null && route.months > 0 && `，路程 ${route.months} 个月`}{odds !== null && `，你${item.goal.kind === 'patrol' ? '不受伤' : '办成'}的把握 ${percent(odds)}`}{needs !== '' && `。需要${needs}`}</small>
+                  <small>酬金 {item.reward}，{monthText(item.deadline)}到期{route !== null && route.months > 0 && `，路程 ${route.months} 个月`}{item.goal.kind === 'errand' && `，要忙 ${errandOf(sim, item.goal).months} 个月`}{odds !== null && `，你${item.goal.kind === 'patrol' ? '不受伤' : '办成'}的把握 ${percent(odds)}`}{needs !== '' && `。需要${needs}`}</small>
                 </span>
                 {me !== null && <Do command={{ type: 'acceptContract', contract: item.id }} tone="main">接下</Do>}
               </li>
@@ -47,7 +48,8 @@ export function Governance(): JSX.Element | null {
   const { world, sim, me, names } = useWorld();
   const own = world.settlements.filter((item) => (['spend', 'contract'] as const).some((permission) => sim.can(me!, permission, item.id)));
   const [settlement, setSettlement] = useState(own[0]?.id ?? '');
-  const [kind, setKind] = useState<'courier' | 'patrol' | 'deliver'>('patrol');
+  const [kind, setKind] = useState<'courier' | 'patrol' | 'deliver' | 'errand'>('patrol');
+  const [errand, setErrand] = useState('');
   const [province, setProvince] = useState('p1');
   const [from, setFrom] = useState(world.settlements[0].id);
   const [resource, setResource] = useState<'food' | 'materials' | 'coins'>('food');
@@ -64,9 +66,14 @@ export function Governance(): JSX.Element | null {
   const target = others.some((item) => item.id === to) ? to : others[0].id;
   const provinces = sim.c.provinces.filter((item) => item.id !== sim.settlement(at).province).map((item) => [item.id, item.name] as const);
   const away = provinces.some(([id]) => id === province) ? province : provinces[0][0];
+  const offers = errandOffers(sim, sim.settlement(at));
+  const offerId = ({ goal }: (typeof offers)[number]): string => `${goal.errand}/${goal.province}`;
+  const offer = kind !== 'errand' ? undefined : offers.find((item) => offerId(item) === errand) ?? offers[0];
+  // 差事有市价和最短的期限，填得再低也按那个数。
+  const [pay, term] = offer === undefined ? [reward, months] : [Math.max(reward, offer.reward), Math.max(months, offer.least)];
   const create: Command = {
-    type: 'createContract', settlement: at, reward, months,
-    goal: kind === 'deliver' ? { kind, resource: resource === 'materials' ? 'materials' : 'food', quantity, from: source } : { kind, province: kind === 'patrol' ? sim.settlement(at).province : away },
+    type: 'createContract', settlement: at, reward: pay, months: term,
+    goal: offer !== undefined ? offer.goal : kind === 'deliver' ? { kind, resource: resource === 'materials' ? 'materials' : 'food', quantity, from: source } : { kind: kind === 'courier' ? 'courier' : 'patrol', province: kind !== 'courier' ? sim.settlement(at).province : away },
   };
   const adults = sim.living.filter((person) => person.id !== me!.id && sim.age(person) >= 192 && (person.loc === me!.loc || person.clan === me!.clan));
   const stock = sim.settlement(at).stock;
@@ -76,11 +83,12 @@ export function Governance(): JSX.Element | null {
       <Select label="定居点" value={at} options={own.map((item) => [item.id, item.name] as const)} onChange={setSettlement} hint={`粮食 ${stock.food}，材料 ${stock.materials}，钱币 ${stock.coins}`} />
       <h3>发布合约</h3>
       <div class="row">
-        <Select label="种类" value={kind} options={[['patrol', '巡逻本地'], ['courier', '送信'], ['deliver', '买进物资']]} onChange={setKind} />
+        <Select label="种类" value={kind === 'errand' && offer === undefined ? 'patrol' : kind} options={[['patrol', '巡逻本地'], ['courier', '送信'], ['deliver', '买进物资'], ...(offers.length > 0 ? [['errand', '本地的差事'] as const] : [])]} onChange={setKind} />
+        {offer !== undefined && <Select label="要办的事" value={offerId(offer)} options={offers.map((item) => [offerId(item), `${names.errand(item.goal.errand)}${item.goal.province === sim.settlement(at).province ? '' : `，去${names.place(item.goal.province)}`}`] as const)} onChange={setErrand} hint={`市价 ${offer.reward}`} />}
         {kind === 'courier' && <Select label="送往" value={away} options={provinces} onChange={setProvince} />}
         {kind === 'deliver' && <><Select label="向谁买" value={source} options={others.map((item) => [item.id, item.name] as const)} onChange={setFrom} /><Select label="物资" value={resource === 'materials' ? 'materials' : 'food'} options={[['food', '粮食'], ['materials', '材料']]} onChange={setResource} /><NumberField label="数量" value={quantity} min={1} max={50} onChange={setQuantity} /></>}
-        <NumberField label="酬金" value={reward} min={1} max={20} onChange={setReward} />
-        <NumberField label="期限（月）" value={months} min={1} max={24} onChange={setMonths} />
+        <NumberField label="酬金" value={pay} min={offer?.reward ?? 1} max={20} onChange={setReward} />
+        <NumberField label="期限（月）" value={term} min={offer?.least ?? 1} max={24} onChange={setMonths} />
         <Do command={create}>发布</Do>
       </div>
       <h3>调拨存量</h3>

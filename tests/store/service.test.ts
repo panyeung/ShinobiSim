@@ -154,7 +154,7 @@ describe('分享文件', () => {
     const full = structuredClone(world);
     const def = LIFE.find((item) => item.cast === null && item.options.some((option) => option.echo === undefined))!;
     const option = def.options.find((item) => item.echo === undefined)!.id;
-    full.people[full.player.id!].life = Array.from({ length: MAX_MARKS }, () => ({ event: def.id, option, month: full.month, other: null, from: null, echo: null }));
+    full.people[full.player.id!].life = Array.from({ length: MAX_MARKS }, () => ({ event: def.id, option, month: full.month, other: null, from: null, about: null, echo: null }));
     const opened = await service.importWorld(await encodeWorld('记满', full, events, [], false));
     expect(hashOf(opened.world)).toBe(hashOf(full));
   });
@@ -225,16 +225,19 @@ describe('分享文件', () => {
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
     // 之后的版本只缺连环故事，或只缺退隐过的人；已有的故事进度不能清掉。
-    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0']) {
+    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0']) {
       const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
       newer.world.engine = engine;
-      delete (newer.world.player as { former?: unknown }).former;
-      if (engine === '1.4.0') newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
+      for (const mark of (newer.world.people as { life: { about?: unknown }[] }[]).flatMap((person) => person.life)) delete mark.about;
+      for (const road of newer.world.crossroads as { about?: unknown }[]) delete road.about;
+      if (engine < '1.5.0') delete (newer.world.player as { former?: unknown }).former;
+      if (engine >= '1.4.0') newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
       newer.hash = hashOf(newer.world);
       const { world } = await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))));
       expect(world.engine).toBe(ENGINE_VERSION);
       expect(world.player.former).toEqual([]);
-      expect(world.told).toHaveLength(engine === '1.4.0' ? 1 : 0);
+      expect(world.people.flatMap((person) => person.life).every((mark) => mark.about === null)).toBe(true);
+      expect(world.told).toHaveLength(engine >= '1.4.0' ? 1 : 0);
     }
   });
 
