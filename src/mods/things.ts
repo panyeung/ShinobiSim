@@ -68,7 +68,24 @@ export function scopeCondition(condition: Condition, scope: (kind: ThingKind, id
   const [field, kind] = THING_CONDITIONS[word];
   return { [word]: { ...value, [field]: scope(kind, String(value[field])) } } as unknown as Condition;
 }
+
+/** 后果里给出的东西：写在哪个字段，是哪一类。 */
+export const GIFTS = { learn: 'techniques', artifact: 'artifacts', news: 'ruins' } as const satisfies Record<string, ThingKind>;
+export type Gift = keyof typeof GIFTS;
+export const GIFT_FIELDS = Object.keys(GIFTS) as Gift[];
+type Giving = { readonly [K in Gift]?: string };
+/** 后果里给出了哪些东西。 */
+export const giftsIn = (effects: Giving | undefined): { field: Gift; kind: ThingKind; id: string }[] =>
+  GIFT_FIELDS.flatMap((field) => { const id = effects?.[field]; return id === undefined ? [] : [{ field, kind: GIFTS[field], id }]; });
+export const scopeGifts = <T extends Giving>(effects: T, scope: (kind: ThingKind, id: string) => string): T =>
+  ({ ...effects, ...Object.fromEntries(giftsIn(effects).map(({ field, kind, id }) => [field, scope(kind, id)])) });
+
 export const existing = (kind: ThingKind, own: Things): readonly { id: string; name: string }[] => [...NATIVE[kind], ...own[kind]];
 /** 条件里指名了却不存在的东西。 */
 export const missingThings = (condition: Condition | undefined, own: Things): string[] =>
   (condition === undefined ? [] : thingsIn(condition)).filter(({ kind, id }) => !existing(kind, own).some((item) => item.id === id)).map(({ id }) => `没有「${id}」这样东西`);
+/** 后果里给出了却不存在的东西。 */
+export const missingGifts = (effects: Giving | undefined, own: Things): string[] =>
+  giftsIn(effects).filter(({ kind, id }) => !existing(kind, own).some((item) => item.id === id)).map(({ field, id }) => `${field} 写错了，没有「${id}」这样东西`);
+/** 不论哪一类，按编号找名字。 */
+export const thingName = (id: string, own: Things): string => THING_KINDS.flatMap((kind) => existing(kind, own).find((item) => item.id === id)?.name ?? []).at(0) ?? id;

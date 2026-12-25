@@ -80,13 +80,16 @@ export const people = (ids: readonly number[]): Part[] => ids.flatMap((id, index
 const coinsText = (value: unknown): string => `${String(value)} 枚钱币`;
 
 /** 选项的直接后果，由规则数据写成文字，不会与实际不符。日后的回响不在此透露。 */
-export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null): string {
+export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null, thing: (id: string) => string): string {
   const out: string[] = [];
   const add = (when: boolean, text: string): void => void (when && out.push(text));
   const { coins, energy, hurt, stress = 0, renown = 0, xp, theirs, mine } = effects;
   if (coins !== undefined) out.push(coins.pay > 0 ? `花 ${coins.pay} 枚钱币` : `至多得 ${-coins.pay} 枚钱币`);
   add(energy !== undefined, `耗 ${energy ?? 0} 能量`);
   add(effects.wed === true, '结为伴侣');
+  if (effects.learn !== undefined) out.push(`学会「${thing(effects.learn)}」`);
+  if (effects.artifact !== undefined) out.push(`得到${thing(effects.artifact)}`);
+  if (effects.news !== undefined) out.push(`得知${thing(effects.news)}眼下的状况`);
   add(hurt !== undefined, `伤 ${hurt ?? 0} 生命`);
   add(effects.heal !== undefined, `恢复 ${effects.heal ?? 0} 生命`);
   add(effects.mourn !== undefined, `放下手头的事 ${effects.mourn ?? 0} 个月`);
@@ -131,6 +134,11 @@ export class Names {
   knowledge = (id: unknown): string => this.of('knowledge', id);
   clan = (id: unknown): string => (id === null ? '无家族' : this.of('clans', id));
   bloodline = (id: unknown): string => this.of('bloodlines', id);
+  /** 招式、异兽、遗迹、灵界或文物，不论是哪一类。 */
+  thing = (id: unknown): string => {
+    const { techniques, creatures, ruins, realms, artifacts } = this.content;
+    return [techniques, creatures, ruins, realms, artifacts].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
+  };
   patron = (id: unknown): string => { const text = String(id); return text.startsWith('x') ? this.creature(id) : text.startsWith('u') ? this.ruin(id) : this.realm(id); };
   rule = (id: unknown): string => this.content.modRules.find((item) => item.id === id)?.title ?? '一条规则';
   errand = (id: unknown): string => errandDef(this.content, String(id))?.title ?? '差事';
@@ -229,7 +237,7 @@ export function eventText(names: Names, event: GameEvent): Part[] {
       const key = ({ inherited: 'event.artifact_inherited', gifted: 'event.artifact_gifted', recovered: 'event.artifact_recovered' } as const)[String(data.reason)] ?? 'event.artifact_lost';
       return say(key, event.id, { me, other, artifact: names.artifact(data.artifact) });
     }
-    case 'artifact_found': return say('event.artifact_found', event.id, { me, where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
+    case 'artifact_found': return data.origin === 'given' ? say('event.artifact_given', event.id, { me, artifact: names.artifact(data.artifact) }) : say('event.artifact_found', event.id, { me, where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
     case 'artifact_destroyed': return say('event.artifact_destroyed', event.id, { artifact: names.artifact(data.artifact) });
     case 'captured': return say('event.captured', event.id, { me, other });
     case 'captive_released': return say(variant('event.captive_released', data.reason), event.id, { me });
@@ -328,11 +336,11 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'story_passed': return say('event.story_passed', event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'story_lapsed': return say(variant('event.story_lapsed', data.reason), event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'life_lapsed': return say('event.life_lapsed', event.id, { title: lifeDef(names.content, String(data.event))?.title ?? '', other });
-    case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
+    case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b), thing: names.thing(data.about) })];
     case 'life_echo': {
       const echo = lifeOption(names.content, String(data.event), String(data.option))?.echo;
       const text = data.legacy === true ? echo?.legacy : data.alone === true ? echo?.alone?.text : echo?.text;
-      return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined });
+      return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined, thing: names.thing(data.about) });
     }
     case 'sandbox': return ['世界的法则被改动了。'];
     case 'rule_fired': return a === undefined ? [`${names.rule(data.rule)}。`] : [`${names.rule(data.rule)}：`, who(a), '。'];

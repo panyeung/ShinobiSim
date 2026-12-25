@@ -15,7 +15,7 @@ import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
 import { ahead, LESSONS } from '../guide';
 import { savePrefs, set, useStore } from '../store';
-import { activityText, ageText, ATTR, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { activityText, ageText, ATTR, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, plain, renownText, SKILL, spanText } from '../text';
 import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 import { cuesFor } from '../cues';
@@ -141,15 +141,15 @@ export function HomePage(): JSX.Element {
       {roads.map((road) => {
         const def = lifeDef(content, road.event)!;
         const other = road.other === null ? null : world.people[road.other];
-        const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id } };
+        const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id }, thing: names.thing(road.about) };
         return (
           <Section key={road.id} title={def.title}>
             <Picture kind="events" id={road.event} />
             <p class="prose"><Sentence parts={fill(def.body, cast)} /></p>
             <ul class="roads">{def.options.map((option) => (
               <li key={option.id}>
-                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{option.label.replace('{other}', other?.name ?? '')}</Do>
-                <span>{lifeHint(option.effects, topSkill(me!), other === null ? null : topSkill(other))}</span>
+                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{plain(world, fill(option.label, cast))}</Do>
+                <span>{lifeHint(option.effects, topSkill(me!), other === null ? null : topSkill(other), names.thing)}</span>
               </li>
             ))}</ul>
             <p class="muted">到 {monthText(road.expires)}还没有决定，{me!.name}会按自己的性情去做。有些后果要过很多年才看得到。</p>

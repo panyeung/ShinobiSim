@@ -3,7 +3,7 @@ import type { Condition } from './systems/rules';
 import { LIFE_DATA } from '../content/life';
 
 /**
- * 人生事件的内容。文字里可用 {me}（经历此事的人）、{other}（牵涉的人）、{from}（留下这段往事的先人）。
+ * 人生事件的内容。文字里可用 {me}（经历此事的人）、{other}（牵涉的人）、{from}（留下这段往事的先人）、{thing}（时机说的那一招、那只异兽等）。
  * 正文与选项对着玩家说话，past 与回响用第三人称，写进编年史。
  */
 export interface LifeEffects {
@@ -35,6 +35,12 @@ export interface LifeEffects {
   mourn?: number;
   /** 与所有人的怨怼减半，双向。 */
   reconcile?: true;
+  /** 学会这一招，不论本领够不够、是不是别家的秘传。以下三种只写在选项里，办不到时选项不能选，也不会遇到这件事。 */
+  learn?: string;
+  /** 得到这件文物。世上只有一件，已经有主就不能再给，因此只有受控角色会遇到。 */
+  artifact?: string;
+  /** 对方说起这处遗迹眼下的状况。 */
+  news?: string;
 }
 
 export interface Echo {

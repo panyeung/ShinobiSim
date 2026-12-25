@@ -9,10 +9,10 @@ export const MAX_EXPLORATIONS = 6;
 export const heldBy = (sim: Sim, person: number): Artifact[] =>
   sim.w.artifacts.filter((item) => item.status === 'intact' && item.holder.kind === 'person' && item.holder.id === person);
 
-export function grantArtifact(sim: Sim, id: string, person: Person, kind: 'recorded' | 'granted', from: HolderRef): void {
+export function grantArtifact(sim: Sim, id: string, person: Person, kind: 'recorded' | 'granted' | 'gifted', from: HolderRef, origin: 'ruin' | 'realm' | 'given'): void {
   const holder: HolderRef = { kind: 'person', id: person.id };
   sim.w.artifacts.push({ id, status: 'intact', holder, provenance: [{ month: sim.w.month, kind, from, to: holder }] });
-  sim.remember(person, sim.emit('artifact_found', [person.id], { artifact: id, origin: from.kind === 'ruin' ? 'ruin' : 'realm' }, 3), 10000);
+  sim.remember(person, sim.emit('artifact_found', [person.id], { artifact: id, origin }, 3), 10000);
 }
 
 /** 超自然加成（万分比）：觉醒、文物与守约的契约之和，硬上限 2800。 */
@@ -65,7 +65,7 @@ export function explore(sim: Sim, person: Person, ruin: Ruin, bold: boolean): vo
   else if (roll < odds.success + odds.open) outcome = ruin.broken ? 'lore' : 'open';
   sim.emit('ruin_explored', [person.id], { ruin: ruin.id, outcome }, 2);
   if (outcome === 'loot') {
-    grantArtifact(sim, ruin.relic!, person, 'recorded', { kind: 'ruin', id: ruin.id });
+    grantArtifact(sim, ruin.relic!, person, 'recorded', { kind: 'ruin', id: ruin.id }, 'ruin');
     ruin.relic = null;
   } else if (outcome === 'open') {
     ruin.broken = true;

@@ -14,7 +14,7 @@ import { expand, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../en
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
-import { scopeCondition, scopeOf } from './things';
+import { scopeCondition, scopeOf, scopeGifts } from './things';
 
 /** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
 export class ModError extends Error {
@@ -127,13 +127,14 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         if (item.type === 'life') {
           const { type: _type, ...def } = item;
           const scope = (id: string): string => `${manifest.id}:${id}`;
-          life.push({ ...when(def), ...(def.of === undefined ? {} : { of: world(OCCASION_OF[def.on!]!, def.of) }), id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
+          life.push({ ...when(def), ...(def.of === undefined ? {} : { of: world(OCCASION_OF[def.on!]!, def.of) }), id: scope(def.id), options: def.options.map((entry) => ({ ...entry, effects: scopeGifts(entry.effects, world) })).map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
           continue;
         }
         if (item.type === 'story') {
           const { type: _type, ...def } = item;
           // 人物的次序决定编年史里谁是谁。模组文件里键的次序不保证不变，这里统一按名字排。
-          stories.push({ ...def, opening: when(def.opening), id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
+          const steps = Object.fromEntries(Object.entries(def.steps).map(([id, step]) => [id, step.kind !== 'choice' ? step : { ...step, options: step.options.map((option) => (option.effects === undefined ? option : { ...option, effects: scopeGifts(option.effects, world) })) }]));
+          stories.push({ ...def, steps, opening: when(def.opening), id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
           continue;
         }
         if (item.type === 'errand') {

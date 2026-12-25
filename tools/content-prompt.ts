@@ -45,6 +45,9 @@ function thingWords(): string {
   - 文物：${list('artifacts')}`;
 }
 
+/** 后果里能给的招式、文物与消息。 */
+const giftWords = (where: string): string => `  还可以给实在的东西，只能写在 ${where}里：learn 学会一招，写招式编号，不论本领够不够、是不是别家的秘传；artifact 得到一件文物，写文物编号；news 对方说起一处遗迹的状况，写遗迹编号，须有对方。已经会了、已经有主、世界里没有的，就不会遇到。文物每个世界只有一件，要给得郑重。至少留一个不给这些的选项。`;
+
 function life(): string {
   const count = Number(rest[0]) || 5;
   const theme = rest.slice(1).join(' ');
@@ -70,7 +73,8 @@ ${STYLE}
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
 - on（只用于 moment，全都是事情已经发生之后）：
 ${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}${(PLAYER_ONLY as readonly string[]).includes(id) ? '（只有玩家会遇到）' : ''}`).join('\n')}
-- of（可不写）：只在说的是这一个时引出，写编号，编号见 when。例如 "on":"technique_learned","of":"t05" 是学会这一招的时候。只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}。不写 of 时，文字里就不能说出是哪一招、哪只异兽、哪处遗迹。
+- of（可不写）：只在说的是这一个时引出，写编号，编号见 when。例如 "on":"technique_learned","of":"t05" 是学会这一招的时候。只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}。
+  这些时机引出的事，body、label、past 和回响里可以用 {thing}，游戏里会换成当时的那一招、那只异兽、那处遗迹、那处灵界或那件文物的名字；由它的 next 引出的 chain 也可以用。不写 of 时用 {thing} 说出是哪一样，不要写死名字，文字要对每一样都说得通；title 里不能用。
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。
 - every：null 是一生一次，多数事件用它；否则是至少相隔几个月可再遇到，不要小于 120。kind 为 moment 的可以写小些。every 与 cast 两个字段必须写出，不能省略。
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
@@ -83,6 +87,7 @@ ${thingWords()}
 - lean：旁人的性情越合越可能选它，-1600 到 1600。性情：${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}。
 - effects：直接后果，每个选项至少一种。常用幅度：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；temper 性情变化 ±100 到 ±400；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 3，负为得到}；xp {"skill":"best","amount":30 到 120}；teach 对方长本事 40 到 120；care 对方康复 100 到 300。
   只关自己的事不能用 theirs、mine、teach、care，也不能写 {other}。
+${giftWords('选项的 effects ')}
 - echo（可不写）：{"after":至少过几个月,"spread":最多再晚几个月,"text":"第三人称一句话","effects":{…}}；after 一般 24 到 180。
   可加 "aside":true 表示与当初那个人无关；"alone":{"text":…,"effects":…} 是对方已故时改用的一段；"legacy":"…" 是自己先去世时由继承人遇到的文字，须用 {me} 指继承人、{from} 指先人。
   "next":"另一件 chain 事件的 id" 则引出下一件事，此时 text 写空字符串。
@@ -208,6 +213,7 @@ ${thingWords()}
 - 选项的 id 不能用 arrive、then、pass、fail、win、lose、draw、late，这些另有用处。不同步骤的选项 id 可以相同。
 
 effects（可不写）：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；heal 恢复；temper 性情，如 {"empathy":200}，可用 ${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 5，负为得到}；xp {"skill":"best","amount":30 到 120}。
+${giftWords('choice 的选项')}
 有两个以上人物时，凡是影响对方的后果，都要在同一层用 "with":"人物名" 写明是谁。
 
 已有的标题，不要重复或雷同：${STORIES.map((item) => item.title).join('、')}。

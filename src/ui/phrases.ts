@@ -30,6 +30,7 @@ export const PHRASES = {
   'event.artifact_gifted': { note: 'me 把文物送给 other', slots: ['me', 'artifact', 'other'], form: 'subject' },
   'event.artifact_recovered': { note: '从遗迹里取回文物', slots: ['me', 'artifact'], form: 'subject' },
   'event.artifact_lost': { note: 'me 去世，带着的文物不知所终', slots: ['me', 'artifact'], form: 'free' },
+  'event.artifact_given': { note: '在一件事里得到文物，正文已经写过怎样得来', slots: ['me', 'artifact'], form: 'subject' },
   'event.artifact_found': { note: '在 where（遗迹或灵界）得到文物', slots: ['me', 'where', 'artifact'], form: 'subject', sample: { where: '灵界' } },
   'event.artifact_destroyed': { note: '文物毁于遗迹坍塌', slots: ['artifact'], form: 'free' },
   'event.captured': { note: 'me 被 other 俘获', slots: ['me', 'other'], form: 'subject' },

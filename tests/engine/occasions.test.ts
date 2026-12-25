@@ -37,7 +37,7 @@ const setting = (content: Content): { world: World; sim: Sim; me: Person; other:
   world.crossroads = [];
   // 内置的丧亲、新婚、酬金也会竞争同一时机，当作刚经历过。
   const other = sim.living.find((person) => person.id !== me.id && person.loc === me.loc && !me.parents.includes(person.id) && !person.parents.includes(me.id) && sim.age(person) >= 216)!;
-  for (const person of sim.living) person.life = LIFE.filter((def) => def.kind === 'moment').map((def) => ({ event: def.id, option: def.options[0].id, month: world.month, other: null, from: null, echo: null }));
+  for (const person of sim.living) person.life = LIFE.filter((def) => def.kind === 'moment').map((def) => ({ event: def.id, option: def.options[0].id, month: world.month, other: null, from: null, about: null, echo: null }));
   return { world, sim, me, other };
 };
 const mine = (world: World) => world.crossroads.filter((road) => road.person === world.player.id);
@@ -137,7 +137,7 @@ describe('时机', () => {
     };
     expect(only({})).toBe(1);
     expect(only({ from: 1200 })).toBe(0);
-    expect(only({ every: null }, (me) => me.life.push({ event: 'mod-now:qualified', option: 'a', month: 0, other: null, from: null, echo: null }))).toBe(0);
+    expect(only({ every: null }, (me) => me.life.push({ event: 'mod-now:qualified', option: 'a', month: 0, other: null, from: null, about: null, echo: null }))).toBe(0);
     const when: Condition = { coins: { op: 'gte', value: 5 } };
     expect(only({ when }, (me) => void (me.coins = 4))).toBe(0);
     expect(only({ when }, (me) => void (me.coins = 5))).toBe(1);

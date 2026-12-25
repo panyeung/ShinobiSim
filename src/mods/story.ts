@@ -4,7 +4,7 @@ import { CASTS, type LifeEffects } from '../engine/life';
 import { HARDNESS, roleIn, turnsOf, type StoryDef, type StoryEffects, type StoryStep } from '../engine/story';
 import { BASE } from '../engine/content';
 import { conditionSchema } from './condition';
-import { missingThings, NO_THINGS, type Things } from './things';
+import { giftsIn, missingGifts, missingThings, NO_THINGS, type Things } from './things';
 import { amount, fullShape, reaching } from './life';
 
 /** 连环故事的格式与检查。后果与人生事件相同，只是不能结为伴侣或守丧。 */
@@ -143,7 +143,9 @@ export function storyIssues(def: StoryDef, own: Things = NO_THINGS): StoryIssue[
     }
     bad(/[{}]/.test(value.replace(/\{[^{}]*\}/g, '')), at, '有不成对的花括号');
   };
-  const reach = (item: { effects?: StoryEffects; with?: string }, at: string): void => {
+  const reach = (item: { effects?: StoryEffects; with?: string }, at: string, choosing = false): void => {
+    for (const issue of missingGifts(item.effects, own)) bad(true, `${at}.effects`, issue);
+    bad(!choosing && giftsIn(item.effects).length > 0, `${at}.effects`, '招式、文物与消息（learn、artifact、news）只能写在 choice 的选项里');
     bad(item.with !== undefined && !roles.includes(item.with), `${at}.with`, `没有 ${item.with} 这个人物`);
     if (item.with !== undefined) used.add(item.with);
     if (item.effects === undefined || !reaching(item.effects as LifeEffects)) return;
@@ -164,7 +166,7 @@ export function storyIssues(def: StoryDef, own: Things = NO_THINGS): StoryIssue[
       const where = step.kind === 'choice' && branch !== 'late' ? `${at}.options.${step.options.findIndex((option) => option.id === branch)}` : `${at}.${branch}`;
       bad(!has(item.next), `${where}.next`, `没有 ${item.next} 这一步`);
       words(item.past, `${where}.past`, place);
-      reach(item, where);
+      reach(item, where, step.kind === 'choice' && branch !== 'late');
     }
     if (step.kind === 'choice') {
       step.options.forEach((option, index) => {
@@ -173,7 +175,7 @@ export function storyIssues(def: StoryDef, own: Things = NO_THINGS): StoryIssue[
         bad(RESERVED.includes(option.id), `${at}.options.${index}.id`, `${option.id} 另有用处，换一个编号`);
       });
       bad(new Set(step.options.map((option) => option.id)).size !== step.options.length, `${at}.options`, '选项编号重复');
-      bad(!step.options.some((option) => option.effects?.energy === undefined && (option.effects?.coins?.pay ?? 0) <= 0 && option.effects?.coins?.with !== 'town'), `${at}.options`, '至少要有一个不耗能量、不花钱、也不与定居点往来的选项，否则可能没有路可选');
+      bad(!step.options.some((option) => option.effects?.energy === undefined && (option.effects?.coins?.pay ?? 0) <= 0 && option.effects?.coins?.with !== 'town' && giftsIn(option.effects).length === 0), `${at}.options`, '至少要有一个不耗能量、不花钱、也不与定居点往来的选项，否则可能没有路可选');
     }
     if (step.kind === 'travel') {
       const role = roleIn(step.to);

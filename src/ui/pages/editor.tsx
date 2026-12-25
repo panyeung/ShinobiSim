@@ -227,7 +227,7 @@ export function EditorPage(): JSX.Element {
               {definitions.map((item, index) => item.type === 'life' && (
                 <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item, words.things)}</small></summary>
                   <LifeEditor item={item} events={lives} words={words} onChange={(next) => replace(index, next)} />
-                  <LifeActions item={item} events={lives} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
+                  <LifeActions item={item} events={lives} own={words.things} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
                 </details>
               ))}
               <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>

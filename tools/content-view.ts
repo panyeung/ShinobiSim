@@ -1,6 +1,8 @@
 // 审稿页：npm run content:view -- [--all]。默认只排还没发布的人生事件，写到 .tmp/content.html，用浏览器打开。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { LIFE, OCCASION_OF, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
+import { LIFE, OCCASION_OF, OCCASIONS, type Echo, type LifeDef, type LifeEffects } from '../src/engine/life';
+import { sampleThing } from '../src/mods/life';
+import { NO_THINGS, thingName } from '../src/mods/things';
 import { ADDITIONS } from '../src/engine/additions';
 import { ADD_IDS, ADD_KINDS, addTexts, type AddDef, type AddKind } from '../src/mods/additions';
 import { facts } from './additions';
@@ -25,7 +27,10 @@ import { ageText, AXIS, fill, lifeHint, Names, SKILL, spanText } from '../src/ui
 const all = process.argv.includes('--all');
 const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
 const escape = (text: string): string => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
-const show = (text: string, me = '遥'): string => escape(fill(text, { me, other: '川濑凛', from: '风见朔' }).join(''));
+/** 正在写的这件事里 {thing} 用的例子。 */
+let thing: string | undefined;
+const show = (text: string, me = '遥'): string => escape(fill(text, { me, other: '川濑凛', from: '风见朔', thing }).join(''));
+const effectText = (effects: LifeEffects): string => lifeHint(effects, 'taijutsu', 'craft', (id) => thingName(id, NO_THINGS));
 
 function lean(event: LifeDef, index: number): string {
   const words = Object.entries(event.options[index].lean).filter(([, value]) => value !== 0).map(([axis, value]) => AXIS[axis as keyof typeof AXIS][value! > 0 ? 1 : 0]);
@@ -34,12 +39,13 @@ function lean(event: LifeDef, index: number): string {
 function echoed(echo: Echo): string {
   const when = echo.spread === 0 ? `${spanText(echo.after)}后` : `${spanText(echo.after)}至 ${spanText(echo.after + echo.spread)}后`;
   if (echo.next !== undefined) return `<p class="echo"><b>${when}</b> 引出「${escape(LIFE.find((item) => item.id === echo.next)?.title ?? echo.next)}」</p>`;
-  const hint = (effects: Echo['effects']): string => { const text = lifeHint(effects, 'taijutsu', 'craft'); return text === '' ? '' : `<small>${escape(text)}</small>`; };
+  const hint = (effects: Echo['effects']): string => { const text = effectText(effects); return text === '' ? '' : `<small>${escape(text)}</small>`; };
   return `<p class="echo"><b>${when}</b> ${show(echo.text)} ${hint(echo.effects)}</p>`
     + (echo.alone === undefined ? '' : `<p class="echo"><b>若对方已故</b> ${show(echo.alone.text)} ${hint(echo.alone.effects)}</p>`)
     + (echo.legacy === undefined ? '' : `<p class="echo"><b>若自己先去世，继承人</b> ${show(echo.legacy, '风见澄')}</p>`);
 }
 function entry(event: LifeDef): string {
+  thing = sampleThing(LIFE, event);
   const facts = [
     event.kind === 'stage' ? '到了年纪就可能遇到' : event.kind === 'chain' ? '由回响引出' : event.kind === 'visit' ? '旁人登门' : `${OCCASIONS[event.on!].label}${event.of === undefined ? '' : `，只限${itemsOf(OCCASION_OF[event.on!]!).find((item) => item.id === event.of)?.name ?? event.of}`}`,
     event.to >= 1200 ? `${ageText(event.from)}起` : `${ageText(event.from)}至 ${ageText(event.to)}`,
@@ -47,7 +53,7 @@ function entry(event: LifeDef): string {
     ...(event.cast === null ? [] : [`牵涉${CAST_NAMES[event.cast]}`]), ...(event.when === undefined ? [] : [conditionText(event.when)]), ...(event.chance === undefined ? [] : [`概率 ${event.chance / 100}%`]),
   ];
   return `<article><h2>${escape(event.title)}</h2><p class="facts">${escape(facts.join('；'))}。文件 content/life/${event.id}.json</p><p class="body">${show(event.body, '你')}</p><ol>${event.options.map((option, index) =>
-    `<li><strong>${show(option.label)}</strong> <small>${escape(lifeHint(option.effects, 'taijutsu', 'craft'))}</small><p>${show(option.past)} <small>${escape(lean(event, index))}</small></p>${option.echo === undefined ? '' : echoed(option.echo)}</li>`).join('')}</ol></article>`;
+    `<li><strong>${show(option.label)}</strong> <small>${escape(effectText(option.effects))}</small><p>${show(option.past)} <small>${escape(lean(event, index))}</small></p>${option.echo === undefined ? '' : echoed(option.echo)}</li>`).join('')}</ol></article>`;
 }
 
 /** 条件写成玩家看到的提示，要有一个世界才能把编号换成名字。 */
@@ -66,7 +72,7 @@ function storyEntry(def: StoryDef): string {
   const BRANCH: Record<string, string> = { arrive: '到了', then: '之后', pass: '成了', fail: '没成', win: '赢了', lose: '输了', draw: '没分胜负', late: '一直没有理会' };
   return `<article><h2>${escape(def.title)}</h2><p class="facts">${escape(`${ageText(def.opening.from)}至 ${ageText(def.opening.to)}${def.opening.when === undefined ? '' : `；${conditionText(def.opening.when)}`}；${Object.entries(def.roles).map(([name, role]) => `${cast[name]}是${CAST_NAMES[role.cast]}`).join('，') || '没有别的人物'}`)}。文件 content/stories/${def.id}.json</p>${Object.entries(def.steps).map(([id, step]) =>
     `<section id="${def.id}-${id}"><p class="body"><b>${id}</b> ${step.kind === 'end' ? `结局「${escape(step.title)}」 ` : ''}${say(step.text)}${step.kind === 'end' && step.epilogue !== undefined ? ` ${say(step.epilogue)}` : ''}</p>${step.kind === 'end' ? '' : `<ul>${turnsOf(step).map(([branch, turn]) =>
-      `<li><strong>${say(step.kind === 'choice' && branch !== 'late' ? step.options.find((option) => option.id === branch)!.label : BRANCH[branch])}</strong> ${say(turn.past)} <small>${escape(lifeHint(turn.effects ?? {}, 'taijutsu', 'craft'))}</small> 到 ${link(turn.next)}</li>`).join('')}</ul>`}</section>`).join('')}</article>`;
+      `<li><strong>${say(step.kind === 'choice' && branch !== 'late' ? step.options.find((option) => option.id === branch)!.label : BRANCH[branch])}</strong> ${say(turn.past)} <small>${escape(effectText(turn.effects ?? {}))}</small> 到 ${link(turn.next)}</li>`).join('')}</ul>`}</section>`).join('')}</article>`;
 }
 const linesEntry = (kind: LineKind, title: string, entries: readonly LineEntry[]): string => `<article><h2>${title}</h2><dl>${entries.map(({ when, lines }) =>
   `<dt>${escape(Object.entries(when).map(([word, value]) => `${LINE_WORDS[kind][word].note}：${LINE_WORDS[kind][word].values[String(value)]}`).join('；') || '平常')}</dt>${lines.map((line) => `<dd>${escape(fill(line, { you: '遥', me: '川濑凛', place: '渡津' }).join(''))}</dd>`).join('')}`).join('')}</dl></article>`;

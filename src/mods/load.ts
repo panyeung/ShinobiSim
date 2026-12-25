@@ -9,7 +9,7 @@ import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { missingThings, ownThings, thingsIn, type Things } from './things';
+import { giftsIn, missingThings, ownThings, thingsIn, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -117,9 +117,14 @@ function namesThings(item: Definition): boolean {
     default: return false;
   }
 }
+/** 用到 1.9.0 才有的写法：文字里说出是哪一样，或在选项里给招式、文物与消息。 */
+function givesThings(item: Definition): boolean {
+  if (item.type === 'life') return JSON.stringify(item).includes('{thing}') || item.options.some((option) => giftsIn(option.effects).length > 0);
+  return item.type === 'story' && Object.values(item.steps).some((step) => step.kind === 'choice' && step.options.some((option) => giftsIn(option.effects).length > 0));
+}
 /** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, item) => { const since = namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();

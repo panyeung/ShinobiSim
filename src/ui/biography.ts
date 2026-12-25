@@ -56,7 +56,7 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
   if (type === 'mediated' && data.done !== true) return null;
   if (type === 'couple_formed') return { event, score, parts: say('event.couple_formed', event.id, { me, other: { person: who[1 - at] } }) };
   if (type === 'teaching_finished') return at === 0 ? null : { event, score, parts: say('story.learned', event.id, { me, other: { person: who[0] }, skill: SKILL[data.skill as keyof typeof SKILL] }) };
-  if (type === 'life_choice') return { event, score, parts: fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] } }) };
+  if (type === 'life_choice') return { event, score, parts: fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] }, thing: names.thing(data.about) }) };
   if (type === 'office_filled') return { event, score, parts: say('story.office', event.id, { me, town: names.settlement(data.settlement) }) };
   if (type === 'qualified') {
     // 只写每个行当里走到的最高一级。

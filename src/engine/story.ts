@@ -39,6 +39,9 @@ export type StoryStep =
   | ({ kind: 'fight'; role: string; mode: 'sparring' | 'hostile'; win: Turn; lose: Turn; draw?: Turn } & Timed)
   | { kind: 'end'; title: string; text: string; effects?: StoryEffects; with?: string; epilogue?: string };
 
+/** 选项里给的招式、文物与消息，开始之前要都还给得出。 */
+export const storyGifts = (def: StoryDef): StoryEffects[] => Object.values(def.steps).flatMap((step) => (step.kind === 'choice' ? step.options.flatMap((option) => option.effects ?? []) : []));
+
 export interface StoryDef {
   id: string;
   title: string;

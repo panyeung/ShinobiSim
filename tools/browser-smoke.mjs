@@ -241,6 +241,9 @@ try {
   await page.getByLabel('多年后有回响').first().check();
   await page.getByLabel('加一个后果').first().selectOption({ label: '耗费能量' });
   await page.getByText('玩家会看到：耗 200 能量').waitFor();
+  await page.getByLabel('加一个后果').first().selectOption({ label: '学会一招' });
+  await page.getByRole('combobox', { name: '招式', exact: true }).selectOption({ label: '流火' });
+  await page.getByText('学会「流火」').first().waitFor();
   ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
   await shot(page, 'editor-life');
   await page.getByLabel('怎样遇到').selectOption({ label: '某件事发生的当月' });

@@ -24,12 +24,12 @@ const events = stories || errands || adding !== null ? [] : LIFE.filter((item) =
 if (!stories && !errands && adding === null) for (const id of asked) if (!LIFE.some((item) => item.id === id)) console.error(`没有 ${id}。新写的事件要先运行 npm run content。`);
 
 /** 这件事指名的招式、异兽等。 */
-const thingsOf = (event: LifeDef): string[] => [...(event.of === undefined ? [] : [event.of]), ...(event.when === undefined ? [] : thingsIn(event.when).map((item) => item.id))];
+const thingsOf = (event: LifeDef): string[] => [...(event.of === undefined ? [] : [event.of]), ...(event.when === undefined ? [] : thingsIn(event.when).map((item) => item.id)), ...event.options.flatMap((option) => option.effects.news ?? [])];
 
 /** 各方面的得失，正数是得到。性情的变化没有好坏，不计。 */
 function gains({ effects }: LifeOption): number[] {
   const bond = (item: LifeOption['effects']['mine']): number => (item?.trust ?? 0) + (item?.affection ?? 0) - (item?.rivalry ?? 0);
-  return [effects.renown ?? 0, -(effects.stress ?? 0), -(effects.energy ?? 0), -(effects.hurt ?? 0), -(effects.coins?.pay ?? 0), bond(effects.theirs), bond(effects.mine), effects.xp?.amount ?? 0, effects.teach ?? 0, effects.care ?? 0, effects.heal ?? 0];
+  return [effects.renown ?? 0, -(effects.stress ?? 0), -(effects.energy ?? 0), -(effects.hurt ?? 0), -(effects.coins?.pay ?? 0), bond(effects.theirs), bond(effects.mine), effects.xp?.amount ?? 0, effects.teach ?? 0, effects.care ?? 0, effects.learn === undefined ? 0 : 1, effects.artifact === undefined ? 0 : 1, effects.news === undefined ? 0 : 1, effects.heal ?? 0];
 }
 
 if (stories) tryStories(asked.slice(1));
@@ -71,7 +71,7 @@ else {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     console.log(`\n${event.title}（${event.id}）：遇到 ${total} 次，每人一生约 ${(total / Math.max(1, lives)).toFixed(1)} 次；回响 ${echoes.get(event.id) ?? 0} 次`);
     for (const option of event.options) console.log(`  ${option.label}：${counts[option.id] ?? 0} 次`);
-    if (total === 0) console.log(event.kind === 'visit' ? '  提醒：登门的事只由玩家遇到，推演里不会出现。' : event.on !== undefined && PLAYER_ONLY.includes(event.on) ? '  提醒：旁人不会主动对付异兽，这件事只由玩家遇到，推演里不会出现。' : thingsOf(event).some((id) => id.includes('-')) ? '  提醒：从未遇到。说的是新添的东西，不是每个世界都有，推演的四个世界里可能正好没有。' : '  提醒：从未遇到。条件、年龄或概率可能太苛刻。');
+    if (total === 0) console.log(event.kind === 'visit' ? '  提醒：登门的事只由玩家遇到，推演里不会出现。' : event.options.some((option) => option.effects.artifact !== undefined) ? '  提醒：给文物的事只由玩家遇到，推演里不会出现。' : event.on !== undefined && PLAYER_ONLY.includes(event.on) ? '  提醒：旁人不会主动对付异兽，这件事只由玩家遇到，推演里不会出现。' : thingsOf(event).some((id) => id.includes('-')) ? '  提醒：从未遇到。说的是新添的东西，不是每个世界都有，推演的四个世界里可能正好没有。' : '  提醒：从未遇到。条件、年龄或概率可能太苛刻。');
     if (total / Math.max(1, lives) > 3) console.log('  提醒：太常遇到了。把 every 写大些，或加上 chance、when。');
     if (total >= 20) for (const option of event.options) if ((counts[option.id] ?? 0) * 20 < total) console.log(`  提醒：几乎没有人选「${option.label}」，看看 lean 是否都偏向别的选项。`);
     for (const a of event.options) for (const b of event.options) {

@@ -6,7 +6,7 @@ export const PERMISSIONS = ['add-things', 'change-counter', 'change-health', 'ch
 export type ModPermission = (typeof PERMISSIONS)[number];
 export const PERMISSION_NAMES: Record<ModPermission, string> = {
   'add-things': '添加招式、异兽与秘境（连同里面的文物）',
-  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件、连环故事与差事（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
+  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件、连环故事与差事（改变性情、关系与名声，也可能教会招式、给出文物）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
 };
 
 /** 风物志可以写的内容，各归一类。没有对应内容的题目（about 为 null）可以放进任何一类。 */

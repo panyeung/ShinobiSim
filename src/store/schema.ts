@@ -37,7 +37,7 @@ const person = z.strictObject({
   beliefs: list(z.strictObject({ topic: z.enum(TOPICS), subject: text, value: text, confidence: count, source: z.union([z.literal('witness'), count]), learned: int }), 16),
   careers: list(z.strictObject({ career: z.enum(CAREERS), rank: z.int().min(1).max(3), since: int, issuer: text }), 3), taught: count, coins: count,
   activity: activity.nullable(), goal: skill.nullable(), memories: list(z.strictObject({ event: count, month: int, salience: int }), 32), mingled: nullableInt, traits: list(text, 4), willing: z.boolean(),
-  renown: z.int().min(-1000).max(1000), life: list(z.strictObject({ event: text, option: text, month: int, other: count.nullable(), from: count.nullable(), echo: nullableInt }), MAX_MARKS),
+  renown: z.int().min(-1000).max(1000), life: list(z.strictObject({ event: text, option: text, month: int, other: count.nullable(), from: count.nullable(), about: text.nullable(), echo: nullableInt }), MAX_MARKS),
 });
 const holder = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('person'), id: count }), z.strictObject({ kind: z.literal('ruin'), id: text }), z.strictObject({ kind: z.literal('none') })]);
 const permission = z.enum(['spend', 'contract', 'command']);
@@ -88,7 +88,7 @@ export const worldSchema: z.ZodType<World> = z.strictObject({
   couples: list(z.strictObject({ a: count, b: count, since: int, lastBirth: nullableInt, due: nullableInt }), 128),
   counters: numbers, ruleStates: list(z.strictObject({ rule: text, subject: text, last: int, count })), pending: list(z.strictObject({ id: text, rule: text, person: count, expires: int }), 4),
   scenario: z.strictObject({ id: text, done: list(nullableInt, 8), finished: z.boolean() }).nullable(),
-  crossroads: list(z.strictObject({ id: text, event: text, person: count, other: count.nullable(), expires: int }), 256),
+  crossroads: list(z.strictObject({ id: text, event: text, person: count, other: count.nullable(), about: text.nullable(), expires: int }), 256),
   story: z.strictObject({ story: text, person: count, roles: z.record(text, count), step: text, begun: int, since: int, expires: int, place: text.nullable(), lost: list(text, 8) }).nullable(),
   told: list(z.strictObject({ story: text, person: count, month: int, end: text.nullable() }), 4096),
 });

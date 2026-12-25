@@ -59,7 +59,7 @@ export function realmsMonth(sim: Sim): void {
       const blessing = passed && realm.passes === 3 && relic !== null && !w.artifacts.some((item) => item.id === relic) && heldBy(sim, person.id).length < 3;
       sim.addXp(person, person.bloodline === null ? 'ninjutsu' : c.get('bloodlines', person.bloodline).skill, passed ? 60 : 20);
       sim.emit('realm_trial', [person.id], { realm: realm.id, passed, blessing }, 2);
-      if (blessing) grantArtifact(sim, relic, person, 'granted', { kind: 'none' });
+      if (blessing) grantArtifact(sim, relic, person, 'granted', { kind: 'none' }, 'realm');
     }
     if (realm.fails >= 3) closeRealm(sim, realm, 'ejected');
     else if (realm.inside >= 12) closeRealm(sim, realm, 'timeout');

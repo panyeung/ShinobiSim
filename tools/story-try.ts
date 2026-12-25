@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { execute, type Command } from '../src/engine/commands';
 import { STORIES, storyDef, storyStep, type StoryDef } from '../src/engine/story';
-import { begin, castStory, goal } from '../src/engine/systems/story';
+import { begin, castStory, giftable, goal } from '../src/engine/systems/story';
 import { holds } from '../src/engine/systems/rules';
 import { walk } from '../src/mods/story';
 import { thingsIn } from '../src/mods/things';
@@ -26,7 +26,7 @@ function ready(content: Content, base: World, def: StoryDef, turn: number): Worl
     const person = fit[(turn * 7 + i) % fit.length];
     world.player.id = person.id;
     if (def.opening.when !== undefined && !holds(sim, def.opening.when, person)) continue;
-    const roles = castStory(sim, def, person);
+    const roles = giftable(sim, def, person) ? castStory(sim, def, person) : null;
     if (roles === null) continue;
     world.crossroads = world.crossroads.filter((road) => road.person !== person.id);
     world.rng.story = turn * 1000;

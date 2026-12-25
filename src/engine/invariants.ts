@@ -28,6 +28,8 @@ export function problems(world: World, content: Content): string[] {
   check(world.people.filter((person) => person.died === null).length <= MAX_LIVING, '在世人数超限');
   check(alive(world.player.id), '受控角色已故');
   check(new Set(world.player.former).size === world.player.former.length && world.player.former.every((id) => world.people[id] !== undefined), '退隐过的人记错了');
+  const things = new Set([content.techniques, content.creatures, content.ruins, content.realms, content.artifacts].flatMap((list) => list.map((item) => item.id)));
+  const known = (about: string | null): boolean => about === null || things.has(about);
   world.people.forEach((person, index) => {
     const at = `角色 ${index}`;
     check(person.id === index, `${at} 编号错位`);
@@ -39,7 +41,7 @@ export function problems(world: World, content: Content): string[] {
     check(Math.abs(person.renown) <= 1000, `${at} 名声越界`);
     check(person.life.length <= MAX_MARKS && person.life.every((mark) => {
       const option = lifeOption(content, mark.event, mark.option);
-      return option !== undefined && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
+      return option !== undefined && known(mark.about) && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
     }), `${at} 往事无效`);
     if (person.died !== null) {
       check(person.vitality === 0 && person.activity === null && person.captive === null && person.coins === 0, `${at} 死后仍有动态状态`);
@@ -98,7 +100,7 @@ export function problems(world: World, content: Content): string[] {
   const paired = world.couples.flatMap((couple) => [couple.a, couple.b]);
   check(new Set(paired).size === paired.length, '一人有多个伴侣');
   for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
-  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
+  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined) && known(road.about), `人生选择 ${road.id} 无效`);
   const { story } = world;
   if (story !== null) {
     const def = storyDef(content, story.story);

@@ -142,7 +142,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
           <ol class="marks">{marks.map((mark) => (
             <li key={`${mark.event}${mark.month}`}>
               <b>{ageText(mark.month - person.born)}</b>
-              <span>{lifeDef(content, mark.event)!.title}：<Sentence parts={fill(lifeOption(content, mark.event, mark.option)!.past, { me: { person: id }, other: mark.other === null ? undefined : { person: mark.other } })} /></span>
+              <span>{lifeDef(content, mark.event)!.title}：<Sentence parts={fill(lifeOption(content, mark.event, mark.option)!.past, { me: { person: id }, other: mark.other === null ? undefined : { person: mark.other }, thing: names.thing(mark.about) })} /></span>
             </li>
           ))}</ol>
         </Section>

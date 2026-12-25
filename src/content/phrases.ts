@@ -168,6 +168,11 @@ export const PHRASE_DATA: Record<PhraseKey, readonly string[]> = {
   "event.artifact_lost": [
     "{artifact}随{me}的死下落不明。"
   ],
+  "event.artifact_given": [
+    "{me}得到了{artifact}。",
+    "{me}从此有了{artifact}。",
+    "{me}收下了{artifact}。"
+  ],
   "event.artifact_found": [
     "{me}在{where}中得到{artifact}。"
   ],
