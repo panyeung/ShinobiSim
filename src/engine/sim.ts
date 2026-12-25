@@ -1,5 +1,5 @@
 import { draw } from './rng';
-import type { Content } from './registry';
+import { hereOf, viewOf, type Content } from './registry';
 import type { Route } from './content';
 import {
   AXES, COMBAT_SKILLS, RELATION_DIMENSIONS,
@@ -88,7 +88,12 @@ export class Sim {
   readonly events: GameEvent[] = [];
   readonly deaths: number[] = [];
 
-  constructor(readonly w: World, readonly c: Content) {}
+  /** 收窄到这个世界的内容：别的世界才有的地方与家族，这里看不见。 */
+  readonly c: Content;
+
+  constructor(readonly w: World, content: Content) {
+    this.c = viewOf(content, hereOf(w));
+  }
 
   private alive: Person[] = [];
   private born = -1;

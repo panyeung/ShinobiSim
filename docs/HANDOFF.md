@@ -64,6 +64,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 | 差事 | `content/errands/` | [差事](ERRANDS.md) |
 | 招式、异兽、秘境 | `content/techniques/`、`content/creatures/`、`content/sites/` | [招式、异兽与秘境](WONDERS.md)，三类共用一套代码 |
 | 制度、学问 | `content/institutions/`、`content/knowledge/` | [制度与学问](CIVICS.md)，作用在 `src/engine/systems/gives.ts` |
+| 地方、家族 | `content/places/`、`content/clans/` | [地方与家族](PLACES.md)，地图位置在 `src/ui/map-layout.ts` |
 | 句子 | `content/phrases/` | [写内容](CONTENT.md) |
 | 人物说的话、此时此地、委托缘由 | `content/talk/`、`content/scenes/`、`content/jobs/` | [短句](LINES.md) |
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
@@ -110,4 +111,5 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 - 新写的招式只有两招，异兽与秘境各一个样本。各写到四个以上，新世界之间才看得出不同。
 - 模组只能指名自己添加的东西，不能指名它依赖的模组的。
 - 制度与学问各只有两份样例，等着加写。它们的作用限于七种好处，要别的作用得改 `src/engine/systems/gives.ts` 与 `src/mods/additions.ts`。
+- 地方有两份样例，家族只有一份，等着加写。`world.provinces` 记着这个世界有哪些省；引擎与界面读内容要用 `sim.c`，它已经收窄到这个世界，直接读 `createContent()` 会列出没有的地方。
 - 由招式、异兽与秘境引出的人生事件一件也还没有写，条件、时机、`{thing}` 和给招式文物的写法都已备好，写法见 [招式、异兽与秘境](WONDERS.md#让别的内容提到它们)。

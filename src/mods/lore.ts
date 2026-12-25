@@ -8,14 +8,13 @@ import { LORE_GROUPS, LORE_KINDS } from './limits';
  * 模组里的风物志条目。只给人读，不影响世界，所以不进引擎，由界面直接从模组里取。
  * 格式与 content/lore/ 相同；界面的 LoreDef 与这里的类型对不上时，编译会报错。
  */
-const one = (kind: Collection) => z.enum(BASE[kind].map((item) => item.id) as [string, ...string[]]);
-/** 招式、异兽、遗迹、灵界、文物、制度与学问可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
+/** 招式、异兽、遗迹、灵界、文物、制度、学问、省份与家族可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
 const thing = z.string().min(1).max(64);
 const whole = (min: number, max: number) => z.int().min(min).max(max);
 const leaf = z.union([
-  z.strictObject({ visited: one('provinces') }),
-  z.strictObject({ lived: z.strictObject({ province: one('provinces'), months: whole(1, 600) }) }),
-  z.strictObject({ clan: z.strictObject({ id: one('clans'), met: whole(1, 20) }) }),
+  z.strictObject({ visited: thing }),
+  z.strictObject({ lived: z.strictObject({ province: thing, months: whole(1, 600) }) }),
+  z.strictObject({ clan: z.strictObject({ id: thing, met: whole(1, 20) }) }),
   z.strictObject({ rank: z.strictObject({ career: z.enum(CAREERS), at: whole(1, 3) }) }),
   z.strictObject({ technique: thing }),
   z.strictObject({ knowledge: thing }),

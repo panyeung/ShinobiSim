@@ -1,4 +1,4 @@
-// 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、errands、techniques、creatures、sites、institutions、knowledge、packs、talk、scenes、jobs、phrases。
+// 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、errands、techniques、creatures、sites、institutions、knowledge、places、clans、packs、talk、scenes、jobs、phrases。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { LINE_IDS, type LineEntry, type LineKind } from '../src/mods/line-words';
 import { ownThings } from '../src/mods/things';
@@ -55,7 +55,7 @@ function addLines(kind: LineKind, data: unknown, topic: string, replace: boolean
   console.log(count > 0 ? `加入 ${count} 句，在 ${path}。` : '没有新的句子。');
 }
 
-const TYPE = { life: 'life', lore: 'lore', stories: 'story', errands: 'errand', techniques: 'technique', creatures: 'creature', sites: 'site', institutions: 'institution', knowledge: 'knowledge' } as const;
+const TYPE = { life: 'life', lore: 'lore', stories: 'story', errands: 'errand', techniques: 'technique', creatures: 'creature', sites: 'site', institutions: 'institution', knowledge: 'knowledge', places: 'place', clans: 'clan' } as const;
 const isEntry = (kind: string): kind is keyof typeof TYPE => Object.hasOwn(TYPE, kind);
 type Loose = Record<string, unknown> & { id?: unknown };
 
@@ -167,7 +167,7 @@ function run(kind: string, file: string, replace: boolean, topic: string | undef
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file, topic] = process.argv.slice(2).filter((item) => item !== '--replace');
   if (![...Object.keys(TYPE), 'packs', ...LINE_IDS, 'phrases'].includes(kind) || file === undefined) {
-    console.error('用法：npm run content:add -- life、lore、stories、errands、techniques、creatures、sites、institutions、knowledge、packs、talk、scenes、jobs 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter；前七种可以再写剧本包的编号，收进那个包，例如 npm run content:add -- stories 回答.json mod-last-well');
+    console.error('用法：npm run content:add -- life、lore、stories、errands、techniques、creatures、sites、institutions、knowledge、places、clans、packs、talk、scenes、jobs 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter；前七种可以再写剧本包的编号，收进那个包，例如 npm run content:add -- stories 回答.json mod-last-well');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'), topic);
 }

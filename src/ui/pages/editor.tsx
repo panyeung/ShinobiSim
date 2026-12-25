@@ -33,7 +33,8 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'life' || item.type === 'story' || item.type === 'errand') return 'life';
   if (item.type === 'technique') return 'techniques';
   if (item.type === 'institution' || item.type === 'knowledge') return 'civics';
-  if (item.type === 'scenario' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
+  if (item.type === 'clan') return 'people';
+  if (item.type === 'scenario' || item.type === 'place' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -237,6 +238,7 @@ export function EditorPage(): JSX.Element {
               <TaleList kind="errand" definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
+          {tab === 'people' && <TaleList kind="clan" definitions={definitions} broken={broken} onChange={define} />}
           {tab === 'civics' && (
             <>
               <TaleList kind="knowledge" definitions={definitions} broken={broken} onChange={define} />
@@ -248,6 +250,7 @@ export function EditorPage(): JSX.Element {
               <h3>剧本</h3>
               {definitions.map((item, index) => item.type === 'scenario' && <Scenario key={index} item={item} words={words} onChange={(next) => replace(index, next)} onRemove={() => remove(index)} />)}
               <Button onClick={() => define([...definitions, { type: 'scenario', id: freeId(definitions, 'scenario'), title: '新的剧本', intro: '', seed: null, start: 0, clan: null, objectives: [{ id: 'goal-1', label: '撑过五年', when: { month_index: { op: 'gte', value: 60 } } }] }])}>添加剧本</Button>
+              <TaleList kind="place" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="creature" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="site" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />

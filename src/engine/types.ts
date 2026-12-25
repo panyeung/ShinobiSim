@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.10.0';
+export const ENGINE_VERSION = '1.11.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -270,6 +270,8 @@ export interface World {
     orders: Order[];
   };
   settings: { lifespanBP: number; manualBirth: boolean };
+  /** 这个世界有哪些省。由内容写成的每个世界只抽一两处，clans 同样只列这个世界有的家族。 */
+  provinces: string[];
   settlements: Settlement[];
   offices: Office[];
   delegations: Delegation[];

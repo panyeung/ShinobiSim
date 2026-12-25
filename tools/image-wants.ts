@@ -33,10 +33,10 @@ export const events = [...LIFE, ...packed('life')];
 export const stories = [...STORIES, ...packed('story')];
 export const lore = [...LORE_DATA, ...packed('lore')];
 
-/** 新添的异兽、秘境与制度，游戏自带的在前，剧本包里的在后。 */
+/** 新添的异兽、秘境、制度、地方与家族，游戏自带的在前，剧本包里的在后。 */
 const added = [ADDITIONS, ...PACKS.map((mod): Additions => {
-  const of = (type: 'creature' | 'site' | 'institution') => mod.definitions.flatMap((item) => (item.type === type ? [{ ...item, id: `${mod.manifest.id}:${item.id}` }] : []));
-  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'], institutions: of('institution') as unknown as Additions['institutions'], knowledge: [] };
+  const of = (type: 'creature' | 'site' | 'institution' | 'place' | 'clan') => mod.definitions.flatMap((item) => (item.type === type ? [{ ...item, id: `${mod.manifest.id}:${item.id}` }] : []));
+  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'], institutions: of('institution') as unknown as Additions['institutions'], knowledge: [], places: of('place') as unknown as Additions['places'], clans: of('clan') as unknown as Additions['clans'] };
 })].map(expand);
 /** 自带的与新添的合在一起，这几种都有图。 */
 export const wonders = {
@@ -58,12 +58,12 @@ export function wants(kind?: string, people = 12, all = false): Want[] {
   };
   want('cover', 'menu', '竖幅，游戏的封面。清晨，一个忍者的背影站在山口，看着山谷里的村子。主体在画面正中，四周可以裁掉。整体偏深，上面要压白字。');
   for (const [id, text] of Object.entries(MOMENTS)) want('moments', id, `横幅插图，${text}。画物件和地方，不画人脸。`);
-  for (const item of BASE.provinces) want('places', item.id, `横幅风景，${item.terrain}。${item.name}：${item.desc}远景为主，人物极小或没有。主体放在画面中间一带，上下会被裁掉一些。`);
+  for (const item of [...BASE.provinces, ...added.flatMap((entry) => entry.provinces)]) want('places', item.id, `横幅风景，${item.terrain}。${item.name}：${item.desc}远景为主，人物极小或没有。主体放在画面中间一带，上下会被裁掉一些。`);
   for (const item of PACKS) want('packs', item.manifest.id, `横幅插图，剧本包题为${item.manifest.title}：${item.manifest.summary}画一处地方或一件物件，不画清楚的脸。`);
   for (const item of events) want('events', item.id, `横幅插图，表现这一刻：${plain(item.body)}人物只画背影、侧影或手，看不清脸，也看不出性别。`);
   for (const item of stories) want('stories', item.id, `横幅插图，故事题为${item.title}，开头是：${plain(item.steps[item.first].text)}整个故事只用这一张，画故事里反复出现的物件或地方，不画结局。人物只画背影、侧影或手，看不清脸。`);
   for (const item of lore) want('lore', item.id, `横幅插图，${item.group}，题为${item.title}：${item.parts[0].text}画物件、地方或手上的活，不画清楚的脸。`);
-  for (const item of BASE.clans) want('clans', item.id, `正方形的家族纹章，${item.name}：${item.desc}单一图形，左右对称，靛青底上的白线，像刺子绣。`);
+  for (const item of [...BASE.clans, ...added.flatMap((entry) => entry.clans)]) want('clans', item.id, `正方形的家族纹章，${item.name}：${item.desc}单一图形，左右对称，靛青底上的白线，像刺子绣。`);
   for (const item of BASE.careers) want('careers', item.id, `正方形插图，职业${item.name}：${item.desc}画这一行的工具，单独放在素色布上，不画人。`);
   for (const item of [...BASE.blueprints, ...added.flatMap((entry) => entry.blueprints)]) want('blueprints', item.id, `正方形插图，村里的${item.name}：${item.desc}木造房屋的外观，从斜上方看。`);
   for (const item of wonders.ruins) want('ruins', item.id, `正方形插图，遗迹${item.name}：${item.desc}`);

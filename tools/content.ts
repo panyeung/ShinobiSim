@@ -194,10 +194,10 @@ function errandContent(tools: Tools): string {
   return `${HEAD}import type { ErrandDef } from '../engine/errand';\n\nexport const ERRAND_DATA: readonly ErrandDef[] = ${JSON.stringify(errands, null, 2)};\n`;
 }
 
-/** 招式、异兽、秘境、制度与学问写进同一个生成文件。 */
+/** 招式、异兽、秘境、制度、学问、地方与家族写进同一个生成文件。 */
 function additionContent(tools: AddTools): string {
   const lock = readJson('content/additions.lock.json') as { kind: AddKind; id: string }[];
-  const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };
+  const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [] };
   const found: { file: string; def: AddDef }[] = [];
   for (const kind of tools.ADD_IDS) {
     const { label } = tools.ADD_KINDS[kind];
@@ -225,7 +225,7 @@ function additionContent(tools: AddTools): string {
     const order = new Map(lock.filter((item) => item.kind === kind).map((item, index) => [item.id, index]));
     all[kind].sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
   }
-  // 制度与学问彼此指名，读完全部再查。
+  // 制度与学问、地方与家族彼此指名，读完全部再查。
   const own = expand(all as never);
   for (const { file, def } of found) {
     for (const { at, message } of tools.addIssues(def, own)) report('error', file, at, message);
@@ -350,7 +350,7 @@ type AddTools = typeof adds;
 async function main(): Promise<void> {
   for (const [file, { seed }] of Object.entries(SOURCES)) if (!existsSync(file)) writeFileSync(file, seed);
   // 风物志、短句与剧本包可以指名新添的东西，所以这一份先写好，别的代码再载入。
-  if (!existsSync(ADDED)) writeFileSync(ADDED, 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };\n');
+  if (!existsSync(ADDED)) writeFileSync(ADDED, 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [] };\n');
   const before = readFileSync(ADDED, 'utf8');
   const added = additionContent(await import('../src/mods/additions'));
   const show = (): void => { for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`); };

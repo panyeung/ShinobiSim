@@ -28,10 +28,10 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('vitality' in condition) return `生命${OP[condition.vitality.op]} ${condition.vitality.value}`;
   if ('energy' in condition) return `能量${OP[condition.energy.op]} ${condition.energy.value}`;
   if ('stress' in condition) return `压力${OP[condition.stress.op]} ${condition.stress.value}`;
-  if ('in_province' in condition) return `身在${nameOf('provinces', condition.in_province.province)}`;
-  if ('in_clan' in condition) return `属于${nameOf('clans', condition.in_clan.clan)}`;
+  if ('in_province' in condition) return `身在${thing('provinces', condition.in_province.province)}`;
+  if ('in_clan' in condition) return `属于${thing('clans', condition.in_clan.clan)}`;
   if ('holds_office' in condition) return '担任主事';
-  if ('has_bloodline' in condition) return `身负${nameOf('bloodlines', condition.has_bloodline.bloodline)}血脉`;
+  if ('has_bloodline' in condition) return `身负${thing('bloodlines', condition.has_bloodline.bloodline)}血脉`;
   if ('has_trait' in condition) return `有特征${local(condition.has_trait.trait)}`;
   if ('holds_artifact' in condition) return `持有${CAPABILITY[condition.holds_artifact.capability]}之力的文物`;
   if ('renown' in condition) return `名声${OP[condition.renown.op]} ${condition.renown.value}`;
@@ -54,7 +54,7 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('near_ruin' in condition) return `${thing('ruins', condition.near_ruin.ruin)}就在同一省`;
   if ('creature_alive' in condition) return `${thing('creatures', condition.creature_alive.creature)}还活着`;
   if ('ruin_status' in condition) return `${thing('ruins', condition.ruin_status.ruin)}${RUIN_STATUS[condition.ruin_status.status]}`;
-  return `${nameOf('provinces', condition.province_stock.province)}的${RESOURCE[condition.province_stock.resource]}${OP[condition.province_stock.op]} ${condition.province_stock.value}`;
+  return `${thing('provinces', condition.province_stock.province)}的${RESOURCE[condition.province_stock.resource]}${OP[condition.province_stock.op]} ${condition.province_stock.value}`;
 }
 
 const signed = (value: number): string => (value >= 0 ? `增加 ${value}` : `减少 ${-value}`);

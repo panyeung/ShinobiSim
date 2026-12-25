@@ -10,7 +10,7 @@ import { byText, hashOf } from '../engine/util';
 import { OCCASION_OF, type LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import type { ErrandDef } from '../engine/errand';
-import { expand, type Additions } from '../engine/additions';
+import { ADDITIONS, expand, NO_ADDITIONS, type Additions } from '../engine/additions';
 import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
@@ -108,7 +108,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
   const errands: ErrandDef[] = [];
-  const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };
+  const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [] };
   for (const mod of ordered) {
     const { manifest, definitions } = mod;
     // 条件里写的是模组自己的短编号，在这里换成世界里的。
@@ -140,10 +140,14 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         }
         if (item.type === 'errand') {
           const { type: _type, ...def } = item;
-          errands.push({ ...def, ...(def.when?.creature === undefined ? {} : { when: { ...def.when, creature: world('creatures', def.when.creature) } }), id: `${manifest.id}:${def.id}` });
+          const { when: need } = def;
+          errands.push({
+            ...def, id: `${manifest.id}:${def.id}`, ...(def.where.startsWith('p-') ? { where: world('provinces', def.where) } : {}),
+            ...(need === undefined ? {} : { when: { ...need, ...(need.creature === undefined ? {} : { creature: world('creatures', need.creature) }), ...(need.province === undefined ? {} : { province: world('provinces', need.province) }) } }),
+          });
           continue;
         }
-        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site' || item.type === 'institution' || item.type === 'knowledge') {
+        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site' || item.type === 'institution' || item.type === 'knowledge' || item.type === 'place' || item.type === 'clan') {
           const { type, ...def } = item;
           additions[addKindOf(type)!].push({ ...scopeAddition(def, world), id: `${manifest.id}:${def.id}` } as never);
           continue;
@@ -154,7 +158,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         else if (type === 'trait') traits.push(named as TraitDef);
         else {
           const scenario = named as ScenarioDef;
-          scenarios.push({ ...scenario, objectives: scenario.objectives.map(when) });
+          scenarios.push({ ...scenario, clan: scenario.clan === null ? null : world('clans', scenario.clan), objectives: scenario.objectives.map(when) });
         }
       }
     }
@@ -180,7 +184,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
   const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}), ...(errands.length > 0 ? { errands } : {}),
-    ...(Object.values(additions).some((items) => items.length > 0) ? { additions } : {}) }, ordered.some((mod) => mod.manifest.kind === 'total_conversion'));
+    ...(Object.values(additions).some((items) => items.length > 0) ? { additions } : {}) }, ordered.some((mod) => mod.manifest.kind === 'total_conversion') ? NO_ADDITIONS : ADDITIONS);
   return { content, changes: [...changes.values()] };
 }
 

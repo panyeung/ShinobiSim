@@ -58,7 +58,7 @@ describe('检查会拦下写错的包', () => {
       raw.definitions[1].when = { in_province: { province: 'p9' } };
     });
     expect(text).toContain('不存在的内容 c9');
-    expect(text).toContain('不存在的内容 p9');
+    expect(text).toContain('没有「p9」这样东西');
   });
 
   it('文风、文件名与人生事件的规矩', () => {

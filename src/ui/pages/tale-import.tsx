@@ -35,6 +35,14 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
     name: '学问', note: '添加要在学院研究出来的学问。它可以开出新制度，也可以让某种机构多给一份好处。', max: MOD_LIMITS.knowledge,
     size: (item) => { const def = item as Extract<Tale, { type: 'knowledge' }>; return `研究 ${def.points} 点${def.helps === null ? '' : `，${givesText(def.helps.gives)}`}`; },
   },
+  place: {
+    name: '地方', note: '添加一个新的省，连同通往各省的路和省里的镇子。由新家族当家的，与那个家族写在同一组里粘贴，各写上 type。', max: MOD_LIMITS.places,
+    size: (item) => { const { terrain, roads, town } = item as Extract<Tale, { type: 'place' }>; return `${terrain}，${roads.length} 条路，${town === null ? '没有人住' : `镇子叫${town.name}`}`; },
+  },
+  clan: {
+    name: '家族', note: '添加一个新的家族，连同它的血脉与秘传。在新镇子当家的，与那处地方写在同一组里粘贴，各写上 type。', max: MOD_LIMITS.clans,
+    size: (item) => { const { bloodline, art } = item as Extract<Tale, { type: 'clan' }>; return `血脉${bloodline.name}，秘传「${art.name}」`; },
+  },
   lore: {
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,
     size: (item) => { const { group, parts } = item as Extract<Tale, { type: 'lore' }>; return `${group}，${parts.length} 段`; },

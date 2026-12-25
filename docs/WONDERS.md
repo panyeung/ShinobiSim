@@ -13,7 +13,7 @@ npm run content:try -- techniques                   # 试跑，后面可以写�
 npm run content:lock                                # 发布，锁定编号
 ```
 
-审稿用 `content:prompt -- review techniques`。锁定的编号在 `content/additions.lock.json`，与 [制度、学问](CIVICS.md) 共用一份。
+审稿用 `content:prompt -- review techniques`。锁定的编号在 `content/additions.lock.json`，与 [制度、学问](CIVICS.md)、[地方、家族](PLACES.md) 共用一份。
 
 ## 招式
 
@@ -47,7 +47,7 @@ npm run content:lock                                # 发布，锁定编号
 
 ## 异兽
 
-`content/creatures/编号.json`：`id`、`name`、`desc`、`provinces`（会出没的省，一到四个）、`might`（威势，3000 到 9000）。5000 是一个好手有望赶走的，8000 以上几乎没人惹得起。
+`content/creatures/编号.json`：`id`、`name`、`desc`、`provinces`（会出没的省，一到四个，可以写新添的 `p-编号`）、`might`（威势，3000 到 9000）。5000 是一个好手有望赶走的，8000 以上几乎没人惹得起。
 
 ### 有人出面
 

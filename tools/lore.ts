@@ -1,6 +1,7 @@
 // 风物志的检查与写作资料，供 content.ts 与 content-prompt.ts 使用。
 import { BASE, type Collection } from '../src/engine/content';
 import { GROUPS, KINDS, WORDS, type Group, type Kind, type LoreDef, type Shape, type Word } from '../src/ui/lore';
+import { ADDITIONS, expand } from '../src/engine/additions';
 import { isThingKind, NATIVE } from '../src/mods/things';
 import { givesText, SKILL } from '../src/ui/text';
 
@@ -99,7 +100,7 @@ export function checkLore(files: readonly { file: string; raw: unknown }[], styl
       if (!/[。？！」…]$/u.test(part.text)) error(`${at}.text`, '要以句末标点结尾');
       const other = once(texts, part.text, `${file} 的 ${at}`);
       if (other !== undefined) error(`${at}.text`, `与 ${other} 完全相同`);
-      for (const [name] of part.text.matchAll(/(?:风见|川濑|霜月|赤穗|[\u4e00-\u9fff]{2})氏/gu)) if (!BASE.clans.some((clan) => clan.name === name)) issues.push({ level: 'warn', file, at: `${at}.text`, message: `提到「${name}」，世上只有${BASE.clans.map((clan) => clan.name).join('、')}四家，请确认` });
+      for (const [name] of part.text.matchAll(/(?:风见|川濑|霜月|赤穗|[\u4e00-\u9fff]{2})氏/gu)) if (!NATIVE.clans.some((clan) => clan.name === name)) issues.push({ level: 'warn', file, at: `${at}.text`, message: `提到「${name}」，世上只有${NATIVE.clans.map((clan) => clan.name).join('、')}四家，请确认` });
       return undefined;
     });
     if (parts.length > 0 && parts.every((part) => isObject(part) && 'known' in part)) error('parts', '至少要有一段不写 known，让人一开始就能读到');
@@ -114,6 +115,7 @@ export function checkLore(files: readonly { file: string; raw: unknown }[], styl
   return issues.some((item) => item.level === 'error') ? { issues, entries: [] } : { issues, entries: entries.sort((a, b) => order(a) - order(b) || (a.id < b.id ? -1 : 1)) };
 }
 
+const ROUTES = [...BASE.routes, ...expand(ADDITIONS).routes];
 /** 写作时不能违背的事实，由基础内容生成。 */
 export function facts(kind: Kind, id: string): string {
   const name = (of: Collection, key: string): string => itemsOf(of).find((item) => item.id === key)!.name;
@@ -123,8 +125,8 @@ export function facts(kind: Kind, id: string): string {
   const pick = <K extends Kind>(of: K): (typeof BASE)[K][number] => itemsOf(of).find((entry) => entry.id === id) as unknown as (typeof BASE)[K][number];
   switch (kind) {
     case 'provinces': {
-      out.push(`地形${pick('provinces').terrain}`, `定居点：${BASE.settlements.filter((entry) => entry.province === id).map((entry) => entry.name).join('、') || '没有'}`);
-      out.push(`道路：${BASE.routes.filter((route) => route.a === id || route.b === id).map((route) => `到${name('provinces', route.a === id ? route.b : route.a)}${route.months}个月`).join('、')}`);
+      out.push(`地形${pick('provinces').terrain}`, `定居点：${NATIVE.settlements.filter((entry) => entry.province === id).map((entry) => entry.name).join('、') || '没有'}`);
+      out.push(`道路：${ROUTES.filter((route) => route.a === id || route.b === id).map((route) => `到${name('provinces', route.a === id ? route.b : route.a)}${route.months}个月`).join('、')}`);
       out.push(`可能有的遗迹：${NATIVE.ruins.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`, `可能出没的异兽：${NATIVE.creatures.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`);
       break;
     }
@@ -138,7 +140,7 @@ export function facts(kind: Kind, id: string): string {
       out.push(`本家在${name('settlements', def.home)}`, `血脉${name('bloodlines', def.bloodline)}`, `秘传${name('techniques', def.technique)}，只有族人能自己领会，外人要由会的人亲自教`);
       break;
     }
-    case 'bloodlines': out.push(`属于${BASE.clans.find((clan) => clan.bloodline === id)?.name ?? '无人'}`); break;
+    case 'bloodlines': out.push(`属于${NATIVE.clans.find((clan) => clan.bloodline === id)?.name ?? '无人'}`); break;
     case 'careers': out.push(`看重${pick('careers').skills.map((skill) => SKILL[skill]).join('、')}`, `由${name('blueprints', pick('careers').blueprint)}颁发资格，分三级，升级要经验也要年头`); break;
     case 'blueprints': out.push(`职位：${pick('blueprints').slots.join('、')}`, `每月维护粮食 ${pick('blueprints').upkeep}`, ...(pick('blueprints').needs === null ? [] : [`先要有人懂得${name('knowledge', pick('blueprints').needs!)}`]), ...(pick('blueprints').gives === undefined ? [] : [givesText(pick('blueprints').gives!), '不是每个世界都有'])); break;
     case 'techniques': {

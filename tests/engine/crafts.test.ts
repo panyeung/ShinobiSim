@@ -15,7 +15,7 @@ import { createWorld } from '../../src/engine/worldgen';
 
 const house = (id: string, gives: Gives, more: Partial<InstitutionAdd> = {}): InstitutionAdd => ({ id, name: `试${id}`, desc: '门口挂着一串干椒。', posts: ['管事'], career: 'artisan', food: 10, materials: 0, upkeep: 1, needs: null, gives, ...more });
 const study = (id: string, helps: KnowledgeAdd['helps'], more: Partial<KnowledgeAdd> = {}): KnowledgeAdd => ({ id, name: `学${id}`, desc: '写在一张旧皮子上。', needs: [], points: 40, materials: 1, helps, ...more });
-const made = (more: Partial<Additions>): Content => createContent(BASE, { ...NO_MODS, additions: { ...NO_ADDITIONS, ...more } }, true);
+const made = (more: Partial<Additions>): Content => createContent(BASE, { ...NO_MODS, additions: { ...NO_ADDITIONS, ...more } }, NO_ADDITIONS);
 const start = (content: Content, seed = 'craft'): World => createWorld(content, { seed, start: 0, scenario: null })!.world;
 const build = (world: World, blueprint: string, settlement = 's1'): Institution => {
   const item: Institution = { id: `i${900 + world.institutions.length}`, blueprint, settlement, status: 'active', founded: 0, roles: [null], unpaid: 0, vacant: 0, declining: 0 };

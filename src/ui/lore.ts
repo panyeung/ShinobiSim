@@ -1,10 +1,10 @@
 import { findPath } from '../engine/sim';
 import type { Collection } from '../engine/content';
 import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/types';
-import type { Content } from '../engine/registry';
+import { hereOf, viewOf, type Content } from '../engine/registry';
 import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
 import type { Mod } from '../mods/schema';
-import { isThingKind, kindOfWord, namedThings, scopeOf, type ThingKind } from '../mods/things';
+import { isThingKind, namedThings, scopeKnown, scopeOf, type ThingKind } from '../mods/things';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
@@ -176,7 +176,7 @@ let last: { world: World; events: readonly GameEvent[]; month: number; revision:
 /** 见闻只在世界变动后重算一次。 */
 export function experience(world: World, content: Content, events: readonly GameEvent[]): Experience {
   if (last === null || last.world !== world || last.events !== events || last.month !== world.month || last.revision !== world.revision || last.count !== events.length) {
-    last = { world, events, month: world.month, revision: world.revision, count: events.length, value: gather(world, content, events) };
+    last = { world, events, month: world.month, revision: world.revision, count: events.length, value: gather(world, viewOf(content, hereOf(world)), events) };
   }
   return last.value;
 }
@@ -239,13 +239,6 @@ export function hint(names: Names, known: Known): string {
   return `${'any' in known ? known.any.map(one).join('，或者') : 'all' in known ? known.all.map(one).join('，并且') : one(known)}，会知道得更多。`;
 }
 
-/** 条件里指名的东西换成世界里的编号。 */
-function scopeLeaf(item: Leaf, scope: ReturnType<typeof scopeOf>): Leaf {
-  const [word, value] = Object.entries(item)[0] as [string, unknown];
-  const kind = kindOfWord(word);
-  if (!isThingKind(kind)) return item;
-  return { [word]: typeof value === 'string' ? scope(kind, value) : { ...(value as { id: string }), id: scope(kind, (value as { id: string }).id) } } as Leaf;
-}
 const mapKnown = (known: Known, change: (item: Leaf) => Leaf): Known => ('any' in known ? { any: known.any.map(change) } : 'all' in known ? { all: known.all.map(change) } : change(known));
 
 /** 内置的条目加上模组的；写同一样东西的，用模组的那篇，后装的优先。 */
@@ -257,7 +250,7 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
       const [kind, id] = (item.about ?? '').split(':');
       return [{
         id: `${mod.manifest.id}:${item.id}`, about: item.about !== null && isThingKind(kind) ? `${kind}:${scope(kind, id)}` : item.about, title: item.title, group: item.group,
-        parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeLeaf(leaf, scope)) })) as LorePart[],
+        parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeKnown(leaf, scope)) })) as LorePart[],
       }];
     });
   });
@@ -266,8 +259,10 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
   return [...last.values()];
 }
 
-/** 新添的异兽、秘境、制度与学问不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
-export function fitting(world: World, content: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
+/** 新添的异兽、秘境、制度、学问、地方与家族不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
+export function fitting(world: World, whole: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
+  const content = viewOf(whole, hereOf(world));
+  const ids = (items: readonly { id: string }[]): ReadonlySet<string> => new Set(items.map((item) => item.id));
   const ruins = content.ruins.filter((item) => world.ruins.some((other) => other.id === item.id));
   const realms = content.realms.filter((item) => world.realms.some((other) => other.id === item.id));
   const here: Record<ThingKind, ReadonlySet<string>> = {
@@ -275,6 +270,7 @@ export function fitting(world: World, content: Content, entries: readonly LoreDe
     ruins: new Set(ruins.map((item) => item.id)), realms: new Set(realms.map((item) => item.id)),
     artifacts: new Set([...ruins.flatMap((item) => [item.held, item.relic]), ...realms.map((item) => item.relic)].filter((id) => id !== null)),
     blueprints: new Set(world.blueprints), knowledge: new Set(world.knowledge.map((item) => item.id)),
+    provinces: ids(content.provinces), settlements: ids(content.settlements), clans: ids(content.clans), bloodlines: ids(content.bloodlines),
   };
   const possible = (known: Known | undefined): Known | null | undefined => {
     if (known === undefined) return known;

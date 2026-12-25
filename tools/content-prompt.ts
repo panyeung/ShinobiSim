@@ -23,6 +23,7 @@ import { JOB_DATA } from '../src/content/jobs';
 import { SCENE_DATA } from '../src/content/scenes';
 import { coverage, LINE_KINDS, readLines, topGaps } from './lines';
 import { audioPrompts } from './audio-prompt';
+import { NATIVE } from '../src/mods/things';
 import { facts, itemsOf, LIMITS, plainShape } from './lore';
 import { wants } from './image-wants';
 
@@ -35,9 +36,9 @@ const STYLE = `文风：
 
 /** 条件里怎样指名招式、异兽、遗迹与文物，以及全部可用的编号。 */
 function thingWords(): string {
-  const list = (of: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts' | 'blueprints' | 'knowledge'): string => itemsOf(of).map((item) => `${item.id} ${item.name}`).join('、');
+  const list = (of: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts' | 'blueprints' | 'knowledge' | 'provinces' | 'clans'): string => itemsOf(of).map((item) => `${item.id} ${item.name}`).join('、');
   return `  也可以指名一样东西：{"knows_technique":{"technique":"t05"}} 会这一招；{"near_creature":{"creature":"x1"}} 这只异兽此刻就在同一省；{"pact_with":{"creature":"x1"}} 与它有约；{"creature_alive":{"creature":"x1"}} 它还活着；{"near_ruin":{"ruin":"u1"}} 这处遗迹就在同一省；{"ruin_status":{"ruin":"u1","status":"open"}} 遗迹的状况，sealed 还封着、open 已经打开、depleted 已经搜空、collapsed 已经坍塌；{"owns_artifact":{"artifact":"a1"}} 持有这件文物；{"near_institution":{"institution":"academy"}} 同一省里有这种机构；{"knowledge_known":{"knowledge":"k05"}} 世上有人懂得这项学问。
-  文字里提到某只异兽、某处遗迹、某一招、某件文物或某种机构，就必须用条件限定。编号带连字符的异兽、秘境、制度与学问不是每个世界都有，没有的世界里条件永远不成立。
+  文字里提到某只异兽、某处遗迹、某一招、某件文物或某种机构，就必须用条件限定。编号带连字符的异兽、秘境、制度、学问、省份与家族不是每个世界都有，没有的世界里条件永远不成立。
   - 招式：${list('techniques')}
   - 异兽：${list('creatures')}
   - 遗迹：${list('ruins')}
@@ -82,7 +83,7 @@ ${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
 ${CASTS.map((id) => `  - ${id}：${CAST_NAMES[id]}`).join('\n')}
 - when（可不写）：额外条件，例如 {"in_province":{"province":"p4"}}、{"season":{"from":12,"to":2}}、{"renown":{"op":"gte","value":200}}、{"coins":{"op":"gte","value":5}}、{"holds_office":{}}、{"has_partner":{}}、{"has_child":{}}、{"at_war":{}}、{"stress":{"op":"gte","value":600}}；用 all、any、not 组合，如 {"all":[…,…]}。
-  省份：${BASE.provinces.map((item) => `${item.id} ${item.name}`).join('、')}。家族：${BASE.clans.map((item) => `${item.id} ${item.name}`).join('、')}（用 {"in_clan":{"clan":"c1"}}）。
+  省份：${itemsOf('provinces').map((item) => `${item.id} ${item.name}`).join('、')}。家族：${itemsOf('clans').map((item) => `${item.id} ${item.name}`).join('、')}（用 {"in_clan":{"clan":"c1"}}）。
 ${thingWords()}
 - chance（可不写）：条件都合适时真正遇到的万分比。
 - dead：只有 on 为 bereaved 时写 true。
@@ -124,7 +125,7 @@ ${STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '用 {me}
 - title：这种合约的叫法，两到四个字，动词开头，如「修桥」。会接在「开始」「忙着」后面，也会写成「修桥合约」。不写标点。
 - task：要做什么，十到二十五个字，显示在发布的地方后面，如「渡津町：把渡津那座塌了半边的木桥修好」。不以句号结尾。可以用 {place} 办事的省、{town} 发布的地方。
 - why：两到四句，说明为什么要托人去办，每份合约显示一句。写一个旁人看得见的细节，不写「你」「我」，不重复 task，也不预告结果。各十到四十字，以句号结尾。
-- where：home 在本地；near 在一到三个月路程的别省，由程序挑，文字里不要写死那里的地形；也可以写省份编号：${BASE.provinces.map((item) => `${item.id} ${item.name}（${item.terrain}）`).join('、')}。
+- where：home 在本地；near 在一到三个月路程的别省，由程序挑，文字里不要写死那里的地形；也可以写省份编号，带连字符的不是每个世界都有：${NATIVE.provinces.map((item) => `${item.id} ${item.name}（${item.terrain}）`).join('、')}。
   拿不准就写 home。不是 home 的，task 必须用 {place} 写明去哪里，而且要是非出门不可的事：去采、去取、去请教、去修两地之间的路，最后的好处回到 {town}。在 {town} 就能做的事（补屋顶、织网、打井）都写 home。
 - skill：用哪一种本领。medicine 医术、craft 工艺、administration 行政、scholarship 学问、ninjutsu 忍术、taijutsu 体术、genjutsu 幻术、combat 三种武艺合计；null 是谁都能办。
 - need：接下它至少要有的经验。0 是谁都行，40 到 100 是学过一阵，200 到 400 是熟手，600 以上很少有人接得了。skill 为 null 时写 0。
@@ -419,7 +420,7 @@ function reviewLore(ids: readonly string[]): string {
 每条意见写一行：编号、第几段、问题、怎样改。没有问题的写「编号：可以」。
 
 基础资料：
-${[...BASE.provinces, ...BASE.clans, ...itemsOf('ruins'), ...itemsOf('creatures'), ...itemsOf('realms'), ...itemsOf('artifacts'), ...itemsOf('blueprints'), ...itemsOf('knowledge')].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
+${[...itemsOf('provinces'), ...itemsOf('clans'), ...itemsOf('ruins'), ...itemsOf('creatures'), ...itemsOf('realms'), ...itemsOf('artifacts'), ...itemsOf('blueprints'), ...itemsOf('knowledge')].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
 
 ${JSON.stringify(entries, null, 1)}`;
 }
@@ -528,7 +529,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 errands、techniques、creatures、sites、institutions、knowledge [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、errands、techniques、creatures、sites、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 errands、techniques、creatures、sites、institutions、knowledge、places、clans [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、errands、techniques、creatures、sites、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

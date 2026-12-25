@@ -139,5 +139,77 @@ export const ADDITION_DATA: Additions = {
       "materials": 2,
       "helps": null
     }
+  ],
+  "places": [
+    {
+      "id": "bald-ridge",
+      "name": "秃岭",
+      "desc": "山上的树砍光了，只剩一地树桩，下雨时整面坡往下淌泥。",
+      "terrain": "荒山",
+      "roads": [
+        {
+          "to": "p1",
+          "months": 2
+        },
+        {
+          "to": "p4",
+          "months": 2
+        }
+      ],
+      "town": null
+    },
+    {
+      "id": "reed-isle",
+      "name": "苇洲",
+      "desc": "江心一片沙洲，芦苇高过人头，涨水时只剩屋顶。",
+      "terrain": "沙洲",
+      "roads": [
+        {
+          "to": "p2",
+          "months": 1
+        },
+        {
+          "to": "p8",
+          "months": 3
+        }
+      ],
+      "town": {
+        "name": "苇洲渡",
+        "nation": "own",
+        "clan": "c-reed",
+        "food": 36,
+        "materials": 10,
+        "foodMade": 9,
+        "foodUsed": 7,
+        "materialsMade": 3,
+        "materialsUsed": 3
+      }
+    }
+  ],
+  "clans": [
+    {
+      "id": "reed",
+      "name": "苇原氏",
+      "desc": "撑船为生，小孩先会游水，后会走路。",
+      "home": "s-reed-isle",
+      "bloodline": {
+        "name": "潮息",
+        "desc": "能在水下闭气一炷香。训练幻术时经验多一成。",
+        "skill": "genjutsu"
+      },
+      "art": {
+        "name": "没篙",
+        "desc": "竹篙没进水里，再从对手脚边冒出来。",
+        "skill": "taijutsu",
+        "minXp": 400,
+        "energy": 50,
+        "hit": 200,
+        "power": 35,
+        "distances": [
+          1
+        ],
+        "area": "leg"
+      }
+    }
   ]
 };

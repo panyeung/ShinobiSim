@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LIFE, OCCASION_OF, OCCASIONS, type Echo, type LifeDef, type LifeEffects } from '../src/engine/life';
 import { sampleThing } from '../src/mods/life';
-import { NO_THINGS, thingName } from '../src/mods/things';
+import { NATIVE, NO_THINGS, thingName } from '../src/mods/things';
 import { ADDITIONS } from '../src/engine/additions';
 import { ADD_IDS, ADD_KINDS, ADD_NAMES, addTexts, type AddDef, type AddKind } from '../src/mods/additions';
 import { facts } from './additions';
@@ -21,7 +21,6 @@ import { PHRASES, type PhraseKey } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { itemsOf } from './lore';
 import { conditionText } from '../src/ui/pages/rule-text';
-import { BASE } from '../src/engine/content';
 import { ageText, AXIS, fill, lifeHint, Names, SKILL, spanText } from '../src/ui/text';
 
 const all = process.argv.includes('--all');
@@ -79,7 +78,7 @@ const linesEntry = (kind: LineKind, title: string, entries: readonly LineEntry[]
 
 const SPOT: Record<string, string> = { home: '本地', near: '邻近的省' };
 const errandEntry = (def: (typeof ERRANDS)[number]): string => {
-  const where = SPOT[def.where] ?? BASE.provinces.find((item) => item.id === def.where)?.name ?? def.where;
+  const where = SPOT[def.where] ?? NATIVE.provinces.find((item) => item.id === def.where)?.name ?? def.where;
   const tell = (text: string): string => escape(fill(text, { me: '遥', town: '渡津町', place: where }).join(''));
   const facts = [`办事的地方：${where}`, def.skill === null ? '谁都能办' : `${def.skill === 'combat' ? '体术、忍术、幻术合计' : SKILL[def.skill]}满 ${def.need}`, `刚够格时有 ${def.odds / 100}% 的把握`, `忙 ${def.months} 个月`, `酬金 ${def.reward} 起`, ...(def.when === undefined ? [] : [`条件 ${JSON.stringify(def.when)}`])];
   return `<article><h2>${escape(def.title)}</h2><p class="facts">${escape(facts.join('；'))}</p><p class="body">渡津町：${tell(def.task)}</p><ul>${def.why.map((line) => `<li>${tell(line)}</li>`).join('')}</ul><p><b>办成</b> ${tell(def.done.text)} <small>${escape(JSON.stringify(def.done.effects))}</small></p><p><b>办砸</b> ${tell(def.failed.text)} <small>${escape(JSON.stringify(def.failed.effects))}</small></p></article>`;

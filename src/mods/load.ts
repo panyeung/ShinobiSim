@@ -1,5 +1,5 @@
 import { ENGINE_VERSION } from '../engine/types';
-import { BASE, type Collection } from '../engine/content';
+import { BASE } from '../engine/content';
 import type { Condition, Effect } from '../engine/systems/rules';
 import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
@@ -9,7 +9,7 @@ import { ADD_KINDS, ADD_NAMES, addIssues, addKindOf, isAddition } from './additi
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { giftsIn, missingThings, namedThings, ownThings, thingsIn, type Things } from './things';
+import { giftsIn, isGeo, missingThings, namedThings, ownThings, thingsIn, type ThingKind, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -73,10 +73,6 @@ const PERMISSION_OF: Record<string, ModPermission> = {
   add_trait: 'change-trait', remove_trait: 'change-trait', add_counter: 'change-counter', request_pause: 'request-pause',
 };
 
-function known(kind: Collection, id: string, at: string): void {
-  if (!BASE[kind].some((item) => item.id === id)) fail('MOD_INVALID_REFERENCE', at, `引用了不存在的内容 ${id}`);
-}
-
 /** 遍历条件树，返回所引用的计数器。 */
 function checkCondition(condition: Condition, at: string, person: boolean, things: Things): string[] {
   const [missing] = missingThings(condition, things);
@@ -92,10 +88,6 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
     if ('not' in item) return walk(item.not, depth + 1);
     const kind = Object.keys(item)[0];
     if (!person && NEEDS_PERSON.has(kind)) fail('MOD_RULE_INVALID', at, `对象是世界时不能使用条件 ${kind}`);
-    if ('in_province' in item) known('provinces', item.in_province.province, at);
-    if ('province_stock' in item) known('provinces', item.province_stock.province, at);
-    if ('in_clan' in item) known('clans', item.in_clan.clan, at);
-    if ('has_bloodline' in item) known('bloodlines', item.has_bloodline.bloodline, at);
     if ('counter' in item) counters.push(item.counter.counter);
   };
   walk(condition, 1);
@@ -103,15 +95,30 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
 }
 
 /** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
-const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0', institution: '1.10.0', knowledge: '1.10.0' };
-type Named = { kind: string; id: string };
+const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0', institution: '1.10.0', knowledge: '1.10.0', place: '1.11.0', clan: '1.11.0' };
+type Named = { kind: ThingKind; id: string };
 /** 制度与新添的学问，1.10.0 起才能指名；自带的学问一直可以。 */
 const crafted = ({ kind, id }: Named): boolean => kind === 'blueprints' || (kind === 'knowledge' && id.startsWith('k-'));
 /** 用到 1.8.0 才有的写法：条件指名招式、异兽等，或由它们引出人生事件。 */
-const namesThings = (item: Definition): boolean => names(item, ({ kind }) => kind !== 'knowledge') || (item.type === 'life' && item.on !== undefined && OCCASION_OF[item.on] !== undefined) || (item.type === 'errand' && item.when?.creature !== undefined);
+const namesThings = (item: Definition): boolean => names(item, ({ kind }) => kind !== 'knowledge' && !isGeo(kind)) || (item.type === 'life' && item.on !== undefined && OCCASION_OF[item.on] !== undefined) || (item.type === 'errand' && item.when?.creature !== undefined);
 /** 用到 1.10.0 才有的写法：条件或风物志指名制度与新添的学问。 */
 const namesCrafts = (item: Definition): boolean =>
   names(item, crafted) || (item.type === 'lore' && (/^(?:blueprints:b|knowledge:k)-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(crafted))));
+/** 新添的省、镇子、家族与血脉，1.11.0 起才能指名；自带的一直可以。 */
+const isNew = (id: string | null | undefined): boolean => /^[a-z]-/u.test(id ?? '');
+const settled = ({ kind, id }: Named): boolean => isGeo(kind) && isNew(id);
+/** 用到 1.11.0 才有的写法：条件、风物志、短句、差事、剧本、异兽或秘境指名新添的省与家族。 */
+function namesPlaces(item: Definition): boolean {
+  if (names(item, settled)) return true;
+  switch (item.type) {
+    case 'lore': return /^(?:provinces|settlements|clans|bloodlines):[a-z]-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(settled));
+    case 'lines': return item.entries.some(({ when }) => isNew(String(when.province ?? '')) || isNew(String(when.to ?? '')));
+    case 'errand': return isNew(item.where) || isNew(item.when?.province);
+    case 'scenario': return isNew(item.clan);
+    case 'creature': case 'site': return item.provinces.some(isNew);
+    default: return false;
+  }
+}
 /** 条件里有没有指名某一类东西。 */
 function names(item: Definition, which: (thing: Named) => boolean): boolean {
   const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).some(which);
@@ -130,7 +137,7 @@ function givesThings(item: Definition): boolean {
 }
 /** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, item) => { const since = namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = namesPlaces(item) ? '1.11.0' : namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -187,7 +194,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
     seen.add(key);
     if (item.type === 'override') return checkOverride(item, at);
     if (item.type === 'scenario') {
-      if (item.clan !== null) known('clans', item.clan, at);
+      if (item.clan !== null && ![...BASE.clans, ...things.clans].some((entry) => entry.id === item.clan)) fail('MOD_INVALID_REFERENCE', at, `引用了不存在的内容 ${item.clan}`);
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
       return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true, things), reachable, at));
     }

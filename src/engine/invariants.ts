@@ -1,4 +1,5 @@
-import type { Content } from './registry';
+import { BASE } from './content';
+import { hereOf, viewOf, type Content } from './registry';
 import type { World } from './types';
 import { MAX_LIVING } from './sim';
 import { lifeDef, lifeOption, MAX_MARKS } from './life';
@@ -12,7 +13,8 @@ export const totalCoins = (world: World): number =>
 export const totalPopulation = (world: World): number => sum(world.settlements.map((item) => item.population)) + world.casualties;
 
 /** 逐条检查世界不变量，返回全部问题。读档与测试都使用它。 */
-export function problems(world: World, content: Content): string[] {
+export function problems(world: World, whole: Content): string[] {
+  const content = viewOf(whole, hereOf(world));
   const out: string[] = [];
   const check = (ok: boolean, text: string): void => {
     if (!ok && out.length < 50) out.push(text);
@@ -23,6 +25,12 @@ export function problems(world: World, content: Content): string[] {
   const settlements = new Set(world.settlements.map((item) => item.id));
 
   check(world.contentHash === content.hash, '内容哈希不一致');
+  // 世界里有的省与家族，内容里都要有，自带的一个不少；家族的镇子、镇子当家的家族也都在，否则有人无家可归。
+  check(provinces.size === world.provinces.length && content.provinces.length === world.provinces.length && BASE.provinces.every((item) => provinces.has(item.id)), '省份无效');
+  const clans = new Set(world.clans.map((item) => item.id));
+  check(clans.size === world.clans.length && content.clans.length === world.clans.length && BASE.clans.every((item) => clans.has(item.id)), '家族无效');
+  check(content.clans.every((item) => settlements.has(item.home)) && content.settlements.every((item) => settlements.has(item.id) && clans.has(item.clan)), '家族与定居点对不上');
+  check(world.settlements.every((item) => provinces.has(item.province)), '定居点不在这个世界的省里');
   check(totalCoins(world) === sum(content.settlements.map((item) => item.coins)), `货币不守恒：${totalCoins(world)}`);
   check(totalPopulation(world) === 1000 * content.settlements.length, `人口不守恒：${totalPopulation(world)}`);
   check(world.people.filter((person) => person.died === null).length <= MAX_LIVING, '在世人数超限');

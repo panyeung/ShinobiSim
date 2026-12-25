@@ -1,8 +1,9 @@
 import { SKILLS, type CareerId, type GameEvent, type KnowledgeState, type Person, type Skill, type World } from './types';
 import { ENGINE_VERSION } from './types';
-import { DEFAULT_ASSIST, type Content } from './registry';
+import { DEFAULT_ASSIST, viewOf, type Content } from './registry';
+import { draw } from './rng';
 import { BASE, OTHER_SURNAMES, type CreatureDef, type RuinDef } from './content';
-import { blueprintId, creatureId, DRAWN, expand, knowledgeId, siteIds, withNeeds } from './additions';
+import { blueprintId, clanIds, creatureId, DRAWN, expand, knowledgeId, placeIds, siteIds, withHomes, withNeeds } from './additions';
 import { Sim } from './sim';
 import { runMonth } from './month';
 import { hashOf } from './util';
@@ -17,14 +18,33 @@ export interface Created { world: World; events: GameEvent[] }
 
 const unstudied = (id: string): KnowledgeState => ({ id, status: 'unknown', invented: null, inventor: null, carriers: [], archive: null });
 
-export function createWorld(content: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
+/** 这个世界有哪些省与家族：自带的都在；内置新添的抽一处地方，它不带来新家族时再抽一族，各自连同所需的；模组的全都有。 */
+function settle({ native, additions, provinces, clans }: Content, seed: string, rng: World['rng']): { provinces: string[]; clans: string[] } {
+  const pick = (pool: readonly string[], count: number): string[] => {
+    const left = [...pool];
+    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(draw(seed, rng, 'places', left.length), 1)[0]);
+  };
+  const first = withHomes(native, pick(native.places.map(({ id }) => placeIds(id).province), DRAWN.places));
+  const families = native.clans.map(({ id }) => clanIds(id).clan);
+  const here = new Set([...BASE.provinces.map((item) => item.id), ...BASE.clans.map((item) => item.id),
+    ...(first.some((id) => families.includes(id)) ? first : withHomes(native, [...first, ...pick(families, DRAWN.clans)])),
+    ...additions.places.map(({ id }) => placeIds(id).province), ...additions.clans.map(({ id }) => clanIds(id).clan)]);
+  const listed = (items: readonly { id: string }[]): string[] => items.map((item) => item.id).filter((id) => here.has(id));
+  return { provinces: listed(provinces), clans: listed(clans) };
+}
+
+export function createWorld(whole: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
   const { seed, start } = options;
+  const rng: World['rng'] = {};
+  const here = settle(whole, seed, rng);
+  const content = viewOf(whole, here);
   const world: World = {
     format: 1, engine: ENGINE_VERSION, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
-    seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng: {},
+    seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng,
     people: [], relations: {}, mentors: [],
     player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, former: [], assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
     settings: { lifespanBP: 10000, manualBirth: false },
+    provinces: here.provinces,
     settlements: content.settlements.map((item) => ({
       id: item.id, name: item.name, province: item.province, population: 1000, stock: { food: item.food, materials: item.materials, coins: item.coins }, parent: null, founded: 0, short: false,
     })),
@@ -85,8 +105,10 @@ function foundFamilies(sim: Sim): void {
   };
   let outsider = 0;
   for (const clan of c.clans) {
-    const homes = c.settlements.filter((item) => item.clan === clan.id).map((item) => item.province);
     const main = c.get('settlements', clan.home).province;
+    const held = c.settlements.filter((item) => item.clan === clan.id).map((item) => item.province);
+    // 寄居在别族镇子上的家族，全都住在那里。
+    const homes = held.length > 0 ? held : [main];
     const elderA = createPerson(sim, { surname: clan.surname, born: age(700, 90), loc: main, clan: clan.id, parents: [] });
     elderA.bloodline = clan.bloodline;
     const elderB = createPerson(sim, { surname: OTHER_SURNAMES[outsider++ % OTHER_SURNAMES.length], born: age(690, 90), loc: main, clan: clan.id, parents: [] });
@@ -206,8 +228,9 @@ function placeWonders(sim: Sim): void {
   };
   for (const def of BASE.ruins) site(c.get('ruins', def.id), 'setup');
   for (const def of BASE.creatures) beast(c.get('creatures', def.id), 'setup');
-  // 新添的用自己的随机流；内置的抽几样，模组的全都有。
-  const draw = <T>(pool: readonly T[], count: number): T[] => drawFrom(sim, 'additions', pool, count);
-  for (const { id } of [...draw(c.native.sites, DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
-  for (const { id } of [...draw(c.native.creatures, DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
+  // 新添的用自己的随机流；内置的抽几样，模组的全都有。只在别的世界才有的地方出没的，不放进来。
+  const able = (kind: 'ruins' | 'creatures', id: string): boolean => c.get(kind, id).provinces.length > 0;
+  const pickSome = <T>(pool: readonly T[], count: number): T[] => drawFrom(sim, 'additions', pool, count);
+  for (const { id } of [...pickSome(c.native.sites.filter(({ id }) => able('ruins', siteIds(id).ruin)), DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
+  for (const { id } of [...pickSome(c.native.creatures.filter(({ id }) => able('creatures', creatureId(id))), DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
 }

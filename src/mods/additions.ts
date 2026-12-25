@@ -1,17 +1,20 @@
 import { z } from 'zod';
-import { BASE } from '../engine/content';
+import { BASE, OTHER_SURNAMES } from '../engine/content';
 import { AREAS, CAPABILITIES, CAREERS, SKILLS } from '../engine/types';
 import type { Gives } from '../engine/content';
-import type { Additions, CreatureAdd, InstitutionAdd, KnowledgeAdd, SiteAdd, TechniqueAdd, Thing } from '../engine/additions';
+import type { Additions, ClanAdd, CreatureAdd, InstitutionAdd, KnowledgeAdd, PlaceAdd, SiteAdd, TechniqueAdd, Thing, TownAdd } from '../engine/additions';
 import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
-import { knowledgeId } from '../engine/additions';
+import { clanIds, knowledgeId, placeIds } from '../engine/additions';
 import { NO_THINGS, type Things } from './things';
 
-/** 招式、异兽、秘境、制度与学问的格式。内置的（content/ 下各有一个目录）与模组用同一套。 */
+/** 招式、异兽、秘境、制度、学问、地方与家族的格式。内置的（content/ 下各有一个目录）与模组用同一套。 */
 const id = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const name = z.string().min(1).max(8);
 const desc = z.string().min(4).max(60);
-const provinces = z.array(z.enum(BASE.provinces.map((item) => item.id))).min(1).max(4);
+/** 新添的省、镇子、家族写 p-、s-、c- 加编号，是否存在留到 addIssues 里查。 */
+const added = (letter: string) => z.string().regex(new RegExp(`^${letter}-[a-z0-9-]{1,40}$`));
+const baseProvince = z.enum(BASE.provinces.map((item) => item.id));
+const provinces = z.array(z.union([baseProvince, added('p')])).min(1).max(4);
 const thing = z.strictObject({ name, desc, capability: z.enum(CAPABILITIES) });
 
 export const techniqueSchema = z.strictObject({
@@ -39,6 +42,22 @@ export const institutionSchema = z.strictObject({
 export const knowledgeSchema = z.strictObject({
   id, name, desc, needs: z.array(ref).max(2), points: z.int().min(24).max(120), materials: z.int().min(1).max(4), helps: z.strictObject({ at: ref, gives: givesSchema }).nullable(),
 });
+/** 镇子每月产多少、用多少的范围，也写进写作说明与文档。 */
+export const TOWN = { food: [15, 70], materials: [5, 20], foodMade: [2, 16], foodUsed: [4, 12], materialsMade: [0, 10], materialsUsed: [1, 7] } as const satisfies Partial<Record<keyof TownAdd, readonly [number, number]>>;
+const rate = (key: keyof typeof TOWN) => z.int().min(TOWN[key][0]).max(TOWN[key][1]);
+const townSchema = z.strictObject({
+  name: z.string().min(2).max(5), nation: z.enum(['n1', 'n2', 'own']), clan: z.union([z.enum(BASE.clans.map((item) => item.id)), added('c')]),
+  food: rate('food'), materials: rate('materials'), foodMade: rate('foodMade'), foodUsed: rate('foodUsed'), materialsMade: rate('materialsMade'), materialsUsed: rate('materialsUsed'),
+});
+export const placeSchema = z.strictObject({
+  id, name: z.string().min(2).max(4), desc, terrain: z.string().min(2).max(4), roads: z.array(z.strictObject({ to: baseProvince, months: z.int().min(1).max(4) })).min(1).max(3), town: townSchema.nullable(),
+});
+export const clanSchema = z.strictObject({
+  id, name: z.string().min(2).max(4), desc, home: z.union([z.enum(BASE.settlements.map((item) => item.id)), added('s')]),
+  bloodline: z.strictObject({ name, desc, skill: z.enum(SKILLS) }), art: techniqueSchema.omit({ id: true, clan: true }),
+});
+export const modPlace = placeSchema.extend({ type: z.literal('place') });
+export const modClan = clanSchema.extend({ type: z.literal('clan') });
 export const modInstitution = institutionSchema.extend({ type: z.literal('institution') });
 export const modKnowledge = knowledgeSchema.extend({ type: z.literal('knowledge') });
 export const modTechnique = techniqueSchema.extend({ type: z.literal('technique') });
@@ -46,15 +65,19 @@ export const modCreature = creatureSchema.extend({ type: z.literal('creature') }
 export const modSite = siteSchema.extend({ type: z.literal('site') });
 
 export * from './add-kinds';
-export type AddDef<K extends AddKind = AddKind> = { techniques: TechniqueAdd; creatures: CreatureAdd; sites: SiteAdd; institutions: InstitutionAdd; knowledge: KnowledgeAdd }[K];
-export type AddDraft = z.infer<typeof modTechnique> | z.infer<typeof modCreature> | z.infer<typeof modSite> | z.infer<typeof modInstitution> | z.infer<typeof modKnowledge>;
+export type AddDef<K extends AddKind = AddKind> = { techniques: TechniqueAdd; creatures: CreatureAdd; sites: SiteAdd; institutions: InstitutionAdd; knowledge: KnowledgeAdd; places: PlaceAdd; clans: ClanAdd }[K];
+export type AddDraft = z.infer<typeof modTechnique> | z.infer<typeof modCreature> | z.infer<typeof modSite> | z.infer<typeof modInstitution> | z.infer<typeof modKnowledge> | z.infer<typeof modPlace> | z.infer<typeof modClan>;
 export const isAddition = (item: { type: string }): item is AddDraft => addKindOf(item.type) !== undefined;
-export const addSchema = (kind: AddKind) => ({ techniques: techniqueSchema, creatures: creatureSchema, sites: siteSchema, institutions: institutionSchema, knowledge: knowledgeSchema })[kind];
+export const addSchema = (kind: AddKind) => ({ techniques: techniqueSchema, creatures: creatureSchema, sites: siteSchema, institutions: institutionSchema, knowledge: knowledgeSchema, places: placeSchema, clans: clanSchema })[kind];
 
 /** 一招有多厉害：威力加命中。门槛越高才可以越厉害，家族秘传可以再高一些。 */
 export const strength = ({ power, hit }: Pick<TechniqueAdd, 'power' | 'hit'>): number => power + hit / 10;
 export const strengthCap = ({ minXp, clan }: Pick<TechniqueAdd, 'minXp' | 'clan'>): number => Math.min(95, 30 + Math.floor(minXp / 20) + (clan === null ? 0 : 15));
 export const energyFloor = (item: Pick<TechniqueAdd, 'power' | 'hit'>): number => Math.max(20, Math.ceil(20 + strength(item) / 2));
+
+/** 一个镇子每月净得多少，材料一份折两份粮食。自带的六镇都在这个范围里；太富的地方会养出太多人，太穷的撑不下去。 */
+export const surplus = ({ foodMade, foodUsed, materialsMade, materialsUsed }: Pick<TownAdd, 'foodMade' | 'foodUsed' | 'materialsMade' | 'materialsUsed'>): number => foodMade - foodUsed + 2 * (materialsMade - materialsUsed);
+export const SURPLUS = [-3, 6] as const;
 
 /** 好处折成分量，好比较：一份约等于每月一份粮食。 */
 export const worthOf = ({ food = 0, materials = 0, guard = 0, order = 0, vigor = 0, calm = 0, teach }: Gives): number =>
@@ -71,11 +94,15 @@ const things = (site: SiteAdd): [at: string, item: Thing][] => [['held', site.he
 export function addTexts(item: AddDef): AddText[] {
   const pair = (at: string, { name: title, desc: text }: { name: string; desc: string }): AddText[] => [{ at: `${at}name`, text: title, ending: false }, { at: `${at}desc`, text, ending: true }];
   if ('posts' in item) return [...pair('', item), ...item.posts.map((text, index) => ({ at: `posts.${index}`, text, ending: false }))];
+  if ('roads' in item) return [...pair('', item), { at: 'terrain', text: item.terrain, ending: false }, ...(item.town === null ? [] : [{ at: 'town.name', text: item.town.name, ending: false }])];
+  if ('bloodline' in item) return [...pair('', item), ...pair('bloodline.', item.bloodline), ...pair('art.', item.art)];
   return 'ward' in item ? [...pair('', item), ...pair('realm.', item.realm), ...things(item).flatMap(([at, entry]) => pair(`${at}.`, entry))] : pair('', item);
 }
-const NAMED = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge'] as const;
+const NAMED = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge', 'provinces', 'settlements', 'clans', 'bloodlines'] as const;
 /** 同一类里不能重名的名称，按引擎里的集合归类。 */
 export function addNames(kind: AddKind, item: AddDef): { of: (typeof NAMED)[number]; at: string; name: string }[] {
+  if (kind === 'places') { const { name: own, town } = item as PlaceAdd; return [{ of: 'provinces', at: 'name', name: own }, ...(town === null ? [] : [{ of: 'settlements' as const, at: 'town.name', name: town.name }])]; }
+  if (kind === 'clans') { const def = item as ClanAdd; return [{ of: 'clans', at: 'name', name: def.name }, { of: 'bloodlines', at: 'bloodline.name', name: def.bloodline.name }, { of: 'techniques', at: 'art.name', name: def.art.name }]; }
   if (kind !== 'sites') return [{ of: kind === 'institutions' ? 'blueprints' : kind, at: 'name', name: item.name }];
   const site = item as SiteAdd;
   return [{ of: 'ruins', at: 'name', name: site.name }, { of: 'realms', at: 'realm.name', name: site.realm.name }, ...things(site).map(([at, entry]) => ({ of: 'artifacts' as const, at: `${at}.name`, name: entry.name }))];
@@ -107,12 +134,13 @@ function circular(item: KnowledgeAdd, own: Things): boolean {
   return false;
 }
 
-/** 格式之外的问题；没有问题时为空。own 是同一批或同一个模组里添加的，制度与学问可以彼此指名。 */
+/** 格式之外的问题；没有问题时为空。own 是同一批或同一个模组里添加的，制度与学问、地方与家族可以彼此指名。 */
 export function addIssues(item: AddDef, own: Things = NO_THINGS): { at: string; message: string }[] {
   const out: { at: string; message: string }[] = [];
   const bad = (when: boolean, at: string, message: string): void => void (when && out.push({ at, message }));
   for (const { at, text } of addTexts(item)) bad(/[{}\n]/u.test(text) || text.trim() === '', at, '不能空着，也不能用花括号或换行');
   if ('might' in item || 'ward' in item) bad(new Set(item.provinces).size !== item.provinces.length, 'provinces', '省份重复了');
+  if ('provinces' in item) item.provinces.forEach((id, index) => bad(![...BASE.provinces, ...own.provinces].some((entry) => entry.id === id), `provinces.${index}`, `没有「${id}」这个省，自带的写 p1 到 p8，新添的写 p-编号`));
   if ('ward' in item) {
     const names = things(item).map(([, entry]) => entry.name);
     bad(new Set(names).size !== names.length, 'held', '几件文物不能同名');
@@ -141,6 +169,26 @@ export function addIssues(item: AddDef, own: Things = NO_THINGS): { at: string; 
     }
     const floor = pointsFloor(item.helps?.gives ?? null);
     bad(item.points < floor, 'points', `来得太容易了：这样的好处至少要 ${floor} 点`);
+  }
+  if ('roads' in item) {
+    bad(new Set(item.roads.map((road) => road.to)).size !== item.roads.length, 'roads', '到同一省的路写了两条');
+    if (item.town !== null) {
+      const { town } = item;
+      const mine = town.clan.startsWith('c-') ? own.clans.find((entry) => entry.id === town.clan) : undefined;
+      bad(town.clan.startsWith('c-') && mine === undefined, 'town.clan', `没有「${town.clan}」这个家族，自带的写 c1 到 c4，新添的写 c-编号`);
+      bad(mine !== undefined && mine.home !== placeIds(item.id).town, 'town.clan', `${mine?.name}的 home 要写成 ${placeIds(item.id).town}，才是这里当家的家族`);
+      bad(town.nation === 'own' && !town.clan.startsWith('c-'), 'town.nation', '自成一国的，要由一个新添的家族当家；一个家族不能同时统领两国');
+      const net = surplus(town);
+      bad(net < SURPLUS[0] || net > SURPLUS[1], 'town', `每月粮食的盈余加上两倍材料的盈余是 ${net}，要在 ${SURPLUS.join(' 到 ')} 之间`);
+    }
+  }
+  if ('bloodline' in item) {
+    bad(!/^\p{Script=Han}{1,3}氏$/u.test(item.name), 'name', '要写成姓加「氏」，例如「风见氏」');
+    bad([...BASE.clans.map((entry) => entry.surname), ...OTHER_SURNAMES].includes(item.name.slice(0, -1)), 'name', '已经有人姓这个姓了');
+    const home = own.settlements.find((entry) => entry.id === item.home);
+    bad(item.home.startsWith('s-') && home === undefined, 'home', `没有「${item.home}」这个镇子，自带的写 s1 到 s6，新添的写 s-编号`);
+    bad(home !== undefined && home.clan.startsWith('c-') && home.clan !== clanIds(item.id).clan, 'home', `${home?.name}由另一个新添的家族当家，换一处住`);
+    for (const issue of addIssues({ ...item.art, id: item.id, clan: BASE.clans[0].id })) if (issue.at !== 'name' && issue.at !== 'desc') bad(true, `art.${issue.at}`, issue.message);
   }
   if ('distances' in item) {
     const [value, cap, floor] = [strength(item), strengthCap(item), energyFloor(item)];

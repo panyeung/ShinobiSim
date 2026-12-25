@@ -309,8 +309,9 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
   .with-doll > .split > .facts { flex: 1 0 100%; }
   .notices { inset: auto 0.6rem 70px; }
   .busy { bottom: 60px; }
-  .map .province text { font-size: 24px; }
-  .map .province .mark { font-size: 17px; }
+  /* 字大了，往下挪一点，免得省名压着圆圈、国名压着省名。 */
+  .map .province text { font-size: 24px; stroke-width: 4px; transform: translateY(5px); }
+  .map .province .mark { font-size: 17px; transform: translateY(11px); }
   .events li, .roads li { grid-template-columns: 1fr; gap: 0; }
   .roads li { gap: 0.4rem; }
   .year { grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0.7rem; }

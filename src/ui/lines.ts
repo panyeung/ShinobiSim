@@ -4,7 +4,7 @@ import { childrenOf, partnerOf } from '../engine/systems/family';
 import { LINE_WORDS, type LineEntry, type LineKind, type When } from '../mods/line-words';
 import { errandDef } from '../engine/errand';
 import type { Mod } from '../mods/schema';
-import { scopeOf } from '../mods/things';
+import { scopeOf, type ThingKind } from '../mods/things';
 import { stageOf } from './image-spec';
 import type { Names } from './text';
 
@@ -17,6 +17,8 @@ export { LINE_SLOTS, LINE_WORDS, type LineEntry, type LineKind, type When, type 
 /** 此刻成立的条件：每个条件词此刻满足哪些取值。 */
 export type Facts = Record<string, readonly string[]>;
 
+/** 哪些条件词指名了东西。 */
+const NAMING: Record<string, ThingKind | undefined> = { creature: 'creatures', ruin: 'ruins', province: 'provinces', to: 'provinces' };
 const joined = new WeakMap<readonly Mod[], Map<LineKind, readonly LineEntry[]>>();
 /** 内置的句子加上模组带来的。结果记下来，同一局里总是同一个数组。 */
 export function withMods(kind: LineKind, entries: readonly LineEntry[], mods: readonly Mod[]): readonly LineEntry[] {
@@ -26,9 +28,9 @@ export function withMods(kind: LineKind, entries: readonly LineEntry[], mods: re
   if (all === undefined) {
     const added = mods.flatMap((mod) => {
       const sets = mod.definitions.flatMap((item) => (item.type === 'lines' && item.for === kind ? item.entries as LineEntry[] : []));
-      if (kind !== 'scenes' || sets.length === 0) return sets;
+      if (sets.length === 0) return sets;
       const scope = scopeOf(mod);
-      return sets.map(({ when, lines }) => ({ lines, when: { ...when, ...(when.creature === undefined ? {} : { creature: scope('creatures', String(when.creature)) }), ...(when.ruin === undefined ? {} : { ruin: scope('ruins', String(when.ruin)) }) } }));
+      return sets.map(({ when, lines }) => ({ lines, when: Object.fromEntries(Object.entries(when).map(([word, value]) => [word, NAMING[word] === undefined ? value : scope(NAMING[word], String(value))])) }));
     });
     known.set(kind, (all = added.length === 0 ? entries : [...entries, ...added]));
   }

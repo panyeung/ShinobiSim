@@ -37,7 +37,7 @@
 | `src/engine/story.ts`、`src/engine/systems/story.ts` | 连环故事的步骤类型与推进，检查在 `src/mods/story.ts` |
 | `src/engine/errand.ts`、`src/engine/systems/errands.ts` | 差事的类型，发布、把握与判定；格式与检查在 `src/mods/errand.ts` |
 | `src/engine/systems/gives.ts` | 由内容添加的制度与学问有什么作用，旁人何时用得着；自带的作用在 `civics.ts` |
-| `src/engine/additions.ts` | 由内容添加的招式、异兽、秘境、制度与学问，由 `registry.ts` 并进通用的列表；格式与检查在 `src/mods/additions.ts` |
+| `src/engine/additions.ts` | 由内容添加的招式、异兽、秘境、制度、学问、地方与家族，由 `registry.ts` 并进通用的列表，再用 `viewOf` 收窄到这个世界有的；格式与检查在 `src/mods/additions.ts` |
 | `src/mods/things.ts` | 风物志与短句可以指名哪些东西，模组的短编号怎样换成世界里的 |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |
 | `src/ui/biography.ts`、`src/ui/poster.ts` | 人物小传的文字与图片 |

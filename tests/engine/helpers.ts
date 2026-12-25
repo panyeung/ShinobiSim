@@ -1,11 +1,14 @@
-import { createContent } from '../../src/engine/registry';
+import { ADDITIONS } from '../../src/engine/additions';
+import { BASE } from '../../src/engine/content';
+import { createContent, NO_MODS } from '../../src/engine/registry';
 import { createWorld } from '../../src/engine/worldgen';
 import { runMonth } from '../../src/engine/month';
 import { ageOf, Sim } from '../../src/engine/sim';
 import { execute, type Command } from '../../src/engine/commands';
 import type { Person, World } from '../../src/engine/types';
 
-export const content = createContent();
+/** 不带内置新添的地方与家族：它们一多，抽到的就变，靠种子找局面的测试会跟着变。专门的测试在 places.test.ts。 */
+export const content = createContent(BASE, NO_MODS, { ...ADDITIONS, places: [], clans: [] });
 export const newWorld = (seed = 'test', start = 0): World => createWorld(content, { seed, start, scenario: null })!.world;
 export const run = (world: World, months: number): World => {
   for (let i = 0; i < months; i += 1) runMonth(new Sim(world, content));

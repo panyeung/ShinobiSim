@@ -1,11 +1,12 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { findPath, present } from '../../engine/sim';
 import { ratesOf } from '../../engine/systems/economy';
 import { beliefOf } from '../../engine/systems/beliefs';
 import type { Province } from '../../engine/content';
 import { confidenceText, CREATURE_GOAL, monthText, RESOURCE, RUIN_STATUS } from '../text';
 import { Picture } from '../picture';
+import { placed } from '../map-layout';
 import { Do, Facts, PersonLink, Section, useWorld } from '../parts';
 import { LoreLink, useFocus } from './lore';
 
@@ -23,13 +24,14 @@ function stitches(a: Province, b: Province, months: number): { x1: number; y1: n
   });
 }
 
-export function StitchMap({ provinces, routes, marks = {}, chosen = null, here = null, path = [], onChoose }: {
+export function StitchMap({ provinces: listed, routes, marks = {}, chosen = null, here = null, path = [], onChoose }: {
   provinces: readonly Province[]; routes: readonly { id: string; a: string; b: string; months: number }[]; marks?: Record<string, string>; chosen?: string | null; here?: string | null; path?: readonly string[]; onChoose?: (id: string) => void;
 }): JSX.Element {
+  const provinces = useMemo(() => placed(listed, routes), [listed, routes]);
   const at = (id: string): Province => provinces.find((item) => item.id === id)!;
   const onPath = (a: string, b: string): boolean => path.some((id, index) => index > 0 && ((id === a && path[index - 1] === b) || (id === b && path[index - 1] === a)));
   return (
-    <svg class="map" viewBox="60 40 720 430" role="group" aria-label="各省与道路">
+    <svg class="map" viewBox="60 40 720 444" role="group" aria-label="各省与道路">
       {routes.map((route) => (
         <g key={route.id} class={`route${onPath(route.a, route.b) ? ' on' : ''}`}><title>{`${at(route.a).name}到${at(route.b).name}，${route.months} 个月`}</title>
           {stitches(at(route.a), at(route.b), route.months).map((line, index) => <line key={index} {...line} />)}</g>
@@ -38,7 +40,7 @@ export function StitchMap({ provinces, routes, marks = {}, chosen = null, here =
         <g key={item.id} class={`province${chosen === item.id ? ' chosen' : ''}${here === item.id ? ' here' : ''}`} transform={`translate(${item.x} ${item.y})`}
           {...(onChoose === undefined ? {} : { role: 'button', tabindex: 0, 'aria-pressed': chosen === item.id, 'aria-label': `${item.name}${here === item.id ? '，你在这里' : ''}`, onClick: () => onChoose(item.id), onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onChoose(item.id); } } })}>
           <circle r="26" />
-          <path class="glyph" d={GLYPH[item.id] ?? GLYPH.p1} />
+          <path class="glyph" d={GLYPH[item.id] ?? GLYPH.other} />
           <text y="46">{item.name}</text>
           {marks[item.id] !== undefined && <text class="mark" y="62">{marks[item.id]}</text>}
         </g>
@@ -47,11 +49,12 @@ export function StitchMap({ provinces, routes, marks = {}, chosen = null, here =
   );
 }
 
-/** 每省一个刺子纹样，线条走向取自地形。 */
+/** 每省一个刺子纹样，线条走向取自地形。由内容写成的省都用最后这一个。 */
 const GLYPH: Record<string, string> = {
   p1: 'M-14 8q4-14 7 0M-4 10q4-20 8 0M7 8q4-14 7 0', p2: 'M-15-6q7.5-7 15 0t15 0M-15 3q7.5-7 15 0t15 0M-15 12q7.5-7 15 0t15 0',
   p3: 'M-15-10L-3 12M15-10L3 12M-9-10L0 6L9-10', p4: 'M-15 10L-4-11L3 2L8-6L15 10M-8-3L-4 0L0-4', p5: 'M-15 10h30M-12 4h24M-8-2h16M-4-8h8',
   p6: 'M-15 8q8-10 15-2t15-4M-15 0q8-10 15-2t15-4M8-12a4 4 0 1 0 .1 0', p7: 'M-8 6v-9a8 8 0 0 1 16 0v9zM-12 6h24M0 6v5', p8: 'M-15-9h16v19M1-3l7 3M1 4l12 5M8-10l4 3 4-3',
+  other: 'M-13 0L0-13L13 0L0 13zM-6 0L0-6L6 0L0 6z',
 };
 
 export function MapPage(): JSX.Element {

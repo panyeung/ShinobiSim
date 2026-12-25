@@ -281,6 +281,16 @@ try {
   await page.getByText('每月多产材料 1；维护粮食 1').waitFor();
   ok(await overflow(page) <= 0, '编辑器可以粘贴学问，再粘贴要用它的制度');
   await shot(page, 'editor-civics');
+  await button(page, '世界与剧本').click();
+  await button(page, '粘贴地方').click();
+  await page.getByLabel('地方的 JSON').fill(JSON.stringify([
+    { type: 'place', id: 'smoke-isle', name: '雾洲', desc: '江心一片沙地，早晚都看不见岸。', terrain: '沙洲', roads: [{ to: 'p2', months: 1 }], town: { name: '雾洲渡', nation: 'own', clan: 'c-smoke-fog', food: 30, materials: 10, foodMade: 9, foodUsed: 7, materialsMade: 3, materialsUsed: 3 } },
+    { type: 'clan', id: 'smoke-fog', name: '雾岛氏', desc: '撑船为生的一家，说话声音很轻。', home: 's-smoke-isle', bloodline: { name: '雾息', desc: '能在水下闭气半刻钟。训练幻术时经验多一成。', skill: 'genjutsu' }, art: { name: '沉篙', desc: '竹篙没进水里，再从脚边出来。', skill: 'taijutsu', minXp: 300, energy: 50, hit: 100, power: 30, distances: [1], area: 'leg' } },
+  ]));
+  await button(page, '放进模组').click();
+  await page.getByText('雾洲渡').first().waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以一次粘贴彼此指名的地方与家族');
+  await shot(page, 'editor-place');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();

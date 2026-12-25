@@ -8,6 +8,8 @@ import { NATIVE, NO_THINGS, type Things } from './things';
 const text = (max: number) => z.string().min(1).max(max);
 const amount = (max: number) => z.int().min(-max).max(max);
 const provinces = BASE.provinces.map((item) => item.id);
+/** 新添的省写 p-编号，是否存在留到 errandIssues 里查。 */
+const newProvince = z.string().regex(/^p-[a-z0-9-]{1,40}$/);
 const result = z.strictObject({
   text: text(160),
   effects: z.strictObject({
@@ -16,9 +18,9 @@ const result = z.strictObject({
 });
 export const errandSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/), title: text(6), task: text(40), why: z.array(text(80)).min(1).max(6),
-  where: z.enum(['home', 'near', ...provinces]), skill: z.enum([...SKILLS, 'combat']).nullable(), need: z.int().min(0).max(1000), renown: z.int().min(-200).max(400).optional(),
+  where: z.union([z.enum(['home', 'near', ...provinces]), newProvince]), skill: z.enum([...SKILLS, 'combat']).nullable(), need: z.int().min(0).max(1000), renown: z.int().min(-200).max(400).optional(),
   odds: z.int().min(1000).max(10000), months: z.int().min(1).max(4), reward: z.int().min(1).max(8),
-  when: z.strictObject({ season: z.enum(['spring', 'summer', 'autumn', 'winter']).optional(), province: z.enum(provinces).optional(), food: z.enum(['short', 'plenty']).optional(), at_war: z.literal(true).optional(), creature: z.string().min(1).max(64).optional() }).optional(),
+  when: z.strictObject({ season: z.enum(['spring', 'summer', 'autumn', 'winter']).optional(), province: z.union([z.enum(provinces), newProvince]).optional(), food: z.enum(['short', 'plenty']).optional(), at_war: z.literal(true).optional(), creature: z.string().min(1).max(64).optional() }).optional(),
   done: result, failed: result,
 });
 export const modErrand = errandSchema.extend({ type: z.literal('errand') });
@@ -48,7 +50,9 @@ export function errandIssues(def: ErrandDef, own: Things = NO_THINGS): { at: str
   }
   bad(def.skill === null && def.need > 0, 'need', '没有写 skill，need 要写 0');
   bad(def.where !== 'home' && def.where !== 'near' && def.when?.province === def.where, 'where', '发布的地方与办事的地方是同一省，写 "home"');
-  const spot = BASE.provinces.find((item) => item.id === def.where)?.name;
+  const lands = [...NATIVE.provinces, ...own.provinces];
+  for (const [at, id] of [['where', def.where], ['when.province', def.when?.province]] as const) bad(id !== undefined && id !== 'home' && id !== 'near' && !lands.some((item) => item.id === id), at, `没有「${id}」这个省`);
+  const spot = lands.find((item) => item.id === def.where)?.name;
   bad(def.where !== 'home' && !def.task.includes('{place}') && (spot === undefined || !def.task.includes(spot)), 'task', '办事的地方不在本地，要用 {place} 写明去哪里；若不必出门，where 写 "home"');
   const beast = [...NATIVE.creatures, ...own.creatures].find((item) => item.id === def.when?.creature);
   bad(def.when?.creature !== undefined && beast === undefined, 'when.creature', `没有「${def.when?.creature}」这只异兽`);
