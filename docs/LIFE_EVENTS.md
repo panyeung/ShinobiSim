@@ -2,7 +2,7 @@
 
 每个人一生中会遇到一些要自己拿主意的事。选择会改变性情、关系、名声和本领，其中许多会在多年后再次找上门。旁人遵守同样的规则，按各自的性情决定。
 
-内容在 `src/engine/life.ts`，规则在 `src/engine/systems/life.ts`。
+内容在 `content/life/`，一件一个文件，写法见 [写内容](CONTENT.md)。规则在 `src/engine/systems/life.ts`。
 
 ## 自己遇到的十六件事
 
