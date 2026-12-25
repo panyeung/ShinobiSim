@@ -6,7 +6,7 @@ import { problems, totalCoins } from '../../src/engine/invariants';
 import { advanceMonth } from '../../src/engine/advance';
 import { runMonth } from '../../src/engine/month';
 import { Sim } from '../../src/engine/sim';
-import type { GameEvent, Person, World } from '../../src/engine/types';
+import { ENGINE_VERSION, type GameEvent, type Person, type World } from '../../src/engine/types';
 import { eventText, Names, plain } from '../../src/ui/text';
 import { biography } from '../../src/ui/biography';
 import { upgrade } from '../../src/store/upgrade';
@@ -265,7 +265,7 @@ describe('连环故事', () => {
       const { story: _story, told: _told, ...old } = newWorld('story-old');
       expect(worldSchema.safeParse(old).success).toBe(false);
       const next = worldSchema.parse(upgrade({ ...old, engine } as unknown as World));
-      expect(next).toMatchObject({ engine: '1.4.0', story: null, told: [] });
+      expect(next).toMatchObject({ engine: ENGINE_VERSION, story: null, told: [] });
       expect(problems(next, content)).toEqual([]);
       advanceMonth(next, content);
     }

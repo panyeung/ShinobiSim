@@ -62,7 +62,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 | 人生事件 | `content/life/` | [人生事件](LIFE_EVENTS.md) |
 | 连环故事 | `content/stories/` | [连环故事](STORIES.md) |
 | 句子 | `content/phrases/` | [写内容](CONTENT.md) |
-| 人物说的话、此时此地 | `content/talk/`、`content/scenes/` | [短句](LINES.md) |
+| 人物说的话、此时此地、委托缘由 | `content/talk/`、`content/scenes/`、`content/jobs/` | [短句](LINES.md) |
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
 | 剧本包 | `content/packs/` | [剧本包](PACKS.md) |
 | 声音 | `content/sounds/` | [声音](SOUNDS.md) |

@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { LINE_SLOTS, whenIssues, type When } from './line-words';
+import { LINE_IDS, LINE_SLOTS, whenIssues, type When } from './line-words';
 
 /**
- * 模组里的短句：人物说的话与此时此地。只给人读，不影响世界，由界面直接从模组里取。
- * 一项是一组，条件与 content/talk/、content/scenes/ 相同。
+ * 模组里的短句：人物说的话、此时此地与合约的缘由。只给人读，不影响世界，由界面直接从模组里取。
+ * 一项是一组，条件与 content/talk/、content/scenes/、content/jobs/ 相同。
  */
 export const modLines = z.strictObject({
   type: z.literal('lines'),
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
-  for: z.enum(['talk', 'scenes']),
+  for: z.enum(LINE_IDS),
   entries: z.array(z.strictObject({
     when: z.record(z.string().max(40), z.union([z.string().max(40), z.int(), z.boolean()])),
     lines: z.array(z.string().min(1).max(160)).min(1).max(16),

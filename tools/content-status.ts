@@ -1,6 +1,7 @@
 // 内容一览：npm run content:status。看哪里还薄，决定接着写什么。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { LORE_DATA } from '../src/content/lore';
+import { JOB_DATA } from '../src/content/jobs';
 import { SCENE_DATA } from '../src/content/scenes';
 import { TALK_DATA } from '../src/content/talk';
 import { PACKS } from '../src/content/packs';
@@ -32,6 +33,7 @@ line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${
 line('连环故事', `${STORIES.length} 个，${STORIES.map((item) => `《${item.title}》`).join('、')}`, 'stories 1 主题');
 line('人物说的话', `${TALK_DATA.length} 组，${TALK_DATA.flatMap((item) => item.lines).length} 句。看缺口：npx tsx tools/lines.ts --coverage`, 'talk 10');
 line('此时此地', `${SCENE_DATA.length} 组，${SCENE_DATA.flatMap((item) => item.lines).length} 句`, 'scenes 10');
+line('委托缘由', `${JOB_DATA.length} 组，${JOB_DATA.flatMap((item) => item.lines).length} 句`, 'jobs 10');
 line('剧本包', PACKS.length === 0 ? '还没有' : PACKS.map((item) => `《${item.manifest.title}》`).join('、'));
 
 const have = (kind: string, id: string): boolean => existsSync(`content/images/${kind}/${id}.webp`);

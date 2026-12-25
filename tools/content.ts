@@ -250,6 +250,7 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/talk.ts': { seed: 'export const TALK_DATA = [];\n', make: lineContent('talk', 'TALK_DATA') },
   'src/content/scenes.ts': { seed: 'export const SCENE_DATA = [];\n', make: lineContent('scenes', 'SCENE_DATA') },
+  'src/content/jobs.ts': { seed: 'export const JOB_DATA = [];\n', make: lineContent('jobs', 'JOB_DATA') },
   'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 

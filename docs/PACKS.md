@@ -71,7 +71,7 @@
 
 改了地名或家族的剧本包，最好附上对应的风物志：`{"type": "lore", …}`，其余写法见 [风物志](LORE.md)。`about` 与内置相同的，在这个世界里会换掉内置的那篇。
 
-要让当地人说当地的话，就带一组短句：`{"type": "lines", "id": "talk", "for": "talk", "entries": [{"when": {…}, "lines": ["…"]}]}`，写法见 [短句](LINES.md)。模型写好的一批可以用 `npm run content:add -- talk 回答.json mod-last-well` 收进来，`scenes` 也一样。
+要让当地人说当地的话，就带一组短句：`{"type": "lines", "id": "talk", "for": "talk", "entries": [{"when": {…}, "lines": ["…"]}]}`，写法见 [短句](LINES.md)。模型写好的一批可以用 `npm run content:add -- talk 回答.json mod-last-well` 收进来，`scenes` 与 `jobs` 也一样。
 
 ### 地点与家族
 

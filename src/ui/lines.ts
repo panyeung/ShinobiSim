@@ -1,5 +1,5 @@
 import { ageOf, inRealm, present, relationOf, traveling, type Sim } from '../engine/sim';
-import { AXES, CAREERS, type Axis, type CareerId, type GameEvent, type Person, type World } from '../engine/types';
+import { AXES, CAREERS, type Axis, type CareerId, type Contract, type GameEvent, type Person, type World } from '../engine/types';
 import { childrenOf, partnerOf } from '../engine/systems/family';
 import { LINE_WORDS, type LineEntry, type LineKind, type When } from '../mods/line-words';
 import type { Mod } from '../mods/schema';
@@ -9,7 +9,7 @@ import type { Names } from './text';
 export { LINE_SLOTS, LINE_WORDS, type LineEntry, type LineKind, type When, type WordSpec } from '../mods/line-words';
 
 /**
- * 按处境挑短句：人物说的话（talk）与此时此地（scenes）。句子当场选出，从不存盘。写法与原因见 docs/LINES.md。
+ * 按处境挑短句：人物说的话（talk）、此时此地（scenes）与合约的缘由（jobs）。句子当场选出，从不存盘。写法与原因见 docs/LINES.md。
  * 条件与槽位的登记在 src/mods/line-words.ts，模组也要用。
  */
 /** 此刻成立的条件：每个条件词此刻满足哪些取值。 */
@@ -139,6 +139,16 @@ export function sceneFacts(sim: Sim, events: readonly GameEvent[], me: Person): 
   };
 }
 
+/** 合约发布时就定下的事；接下之后也不变，所以同一份合约的缘由始终是同一句。 */
+export function jobFacts(sim: Sim, { goal, issuer, created }: Contract): Facts {
+  const month = (created % 12) + 1;
+  return {
+    kind: [goal.kind], resource: goal.kind === 'deliver' || goal.kind === 'escort' ? [goal.resource] : [],
+    province: [sim.settlement(issuer).province], to: goal.kind === 'courier' ? [goal.province] : goal.kind === 'escort' ? [sim.settlement(goal.to).province] : [],
+    season: [seasonOf(month)], month: [String(month)],
+  };
+}
+
 // ---------- 挑选 ----------
 
 /** 有些处境太特别，平常的话说出来会不对，只用写明了的条目。返回 null 表示没有限制。 */
@@ -147,6 +157,7 @@ export function gateOf(kind: LineKind, facts: Facts): { at: When; allows: (when:
     const stay = facts.stay[0];
     return stay === undefined ? null : { at: { stay }, allows: (when) => when.stay === stay };
   }
+  if (kind === 'jobs') return { at: { kind: facts.kind[0] }, allows: (when) => when.kind === facts.kind[0] };
   if (facts.age.includes('child')) return { at: { age: 'child' }, allows: (when) => when.age === 'child' };
   if (facts.relation.includes('enemy')) return { at: { relation: 'enemy' }, allows: (when) => when.relation === 'enemy' || 'rivalry' in when };
   return null;
@@ -155,6 +166,7 @@ export function gateOf(kind: LineKind, facts: Facts): { at: When; allows: (when:
 export const GATES: Readonly<Record<LineKind, readonly When[]>> = {
   talk: [{}, { age: 'child' }, { relation: 'enemy' }],
   scenes: [{}, { stay: 'road' }, { stay: 'captive' }, { stay: 'realm' }],
+  jobs: Object.keys(LINE_WORDS.jobs.kind.values).map((kind) => ({ kind })),
 };
 
 export const holds = (when: When, facts: Facts): boolean => Object.entries(when).every(([word, value]) => facts[word]?.includes(String(value)) === true);
@@ -213,6 +225,13 @@ export function talkLine(sim: Sim, names: Names, events: readonly GameEvent[], e
 }
 
 /** 玩家这个月身边的情景。 */
+/** 编号像 q12，取其中的数字。 */
+export function jobLine(sim: Sim, names: Names, entries: readonly LineEntry[], contract: Contract): string | null {
+  const facts = jobFacts(sim, contract);
+  const choice = choose('jobs', entries, facts, sim.w.seed, contract.created, Number(contract.id.replace(/\D/gu, '')));
+  return choice === null ? null : fillLine(choice.line, { town: names.settlement(contract.issuer), place: names.place(facts.province[0]) });
+}
+
 export function sceneLine(sim: Sim, names: Names, events: readonly GameEvent[], entries: readonly LineEntry[], me: Person | null): string | null {
   if (me === null || me.died !== null) return null;
   const choice = remembered(sim.w, events, entries, 'scene', () => choose('scenes', entries, sceneFacts(sim, events, me), sim.w.seed, sim.w.month, me.id));

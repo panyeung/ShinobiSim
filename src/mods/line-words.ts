@@ -3,10 +3,11 @@ import { BASE } from '../engine/content';
 /** 短句的条件与槽位。界面、模组与工具共用，不带校验格式的库。 */
 
 /**
- * 随处境而变的短句：人物说的话（talk）与此时此地（scenes），两种共用一套机制。
+ * 随处境而变的短句：人物说的话（talk）、此时此地（scenes）与合约的缘由（jobs），共用一套机制。
  * 句子是 content/ 里的数据，当场按世界选出，从不存盘。写法与原因见 docs/LINES.md。
  */
-export type LineKind = 'talk' | 'scenes';
+export const LINE_IDS = ['talk', 'scenes', 'jobs'] as const;
+export type LineKind = (typeof LINE_IDS)[number];
 export type When = Record<string, string | number | boolean>;
 export interface LineEntry { when: When; lines: string[] }
 
@@ -80,11 +81,27 @@ export const LINE_WORDS: Readonly<Record<LineKind, Readonly<Record<string, WordS
     creature: { note: '同一省里有传说生物', values: { any: '任何一只', ...named(BASE.creatures) }, event: true },
     ruin: { note: '同一省里有没坍塌的遗迹', values: { any: '任何一处', ...named(BASE.ruins) } },
   },
+  // 一份合约从发布到结束，缘由不能变，所以这里只有发布时就定下的事。
+  jobs: {
+    kind: {
+      note: '哪一种合约；每条都必须写明',
+      values: {
+        courier: '送信到别的省', deliver: '从别处买来货物，运回发布的地方', patrol: '在本地巡逻一个月', escort: '把本地的货物护送到别处', search: '替人寻找失去音信的亲人',
+        mediate: '调解本地两个人的积怨', capture: '活捉一个名声很坏的人', infiltrate: '潜入敌国的一处地方，摸清底细',
+      },
+    },
+    resource: { note: '货物是什么；只有 deliver 与 escort 有', values: { food: '粮食', materials: '材料，如木料、麻布、铁' } },
+    province: { note: '发布合约的地方在哪个省', values: PROVINCE.values },
+    to: { note: '要送到哪个省；只有 courier 与 escort 有', values: PROVINCE.values },
+    season: { note: '发布时的季节', values: SEASON.values },
+    month: { note: '发布时的月份', values: MONTH.values },
+  },
 };
 /** 花括号里可以写什么，以及检查时用的示例。 */
 export const LINE_SLOTS: Readonly<Record<LineKind, Readonly<Record<string, string>>>> = {
   talk: { you: '川濑遥', me: '霜月岳', place: '渡津' },
   scenes: { place: '渡津' },
+  jobs: { town: '渡津町', place: '渡津' },
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -116,6 +133,11 @@ const CLASHES: Readonly<Record<LineKind, readonly (readonly [Side, Side, string]
     [{ stay: ['realm'] }, { province: ANY, land: ANY, food: ANY, at_war: ANY, creature: ANY, ruin: ANY }, '灵界不在任何省里'],
     [{ age: ['child'] }, { post: ANY }, '孩童不会主事'],
   ],
+  jobs: [
+    [{ season: ANY }, { month: ANY }, 'season 与 month 只写一个'],
+    [{ resource: ANY }, { kind: ['courier', 'patrol', 'search', 'mediate', 'capture', 'infiltrate'] }, '只有运送和护送才有货物'],
+    [{ to: ANY }, { kind: ['deliver', 'patrol', 'search', 'mediate', 'capture', 'infiltrate'] }, '只有送信和护送才有要去的省'],
+  ],
 };
 const touches = (when: When, side: Side): string | undefined => Object.keys(side).find((word) => word in when && (side[word] === ANY || side[word]!.includes(String(when[word]))));
 
@@ -134,6 +156,7 @@ export function whenIssues(kind: LineKind, when: unknown): { at: string; message
   }
   if (out.length > 0) return out;
   const clean = when as When;
+  if (kind === 'jobs' && clean.kind === undefined) out.push({ at: 'when', message: '要写明 kind，是哪一种合约' });
   for (const [a, b, why] of CLASHES[kind]) {
     const [x, y] = [touches(clean, a), touches(clean, b)];
     if (x !== undefined && y !== undefined) out.push({ at: 'when', message: `${x} 与 ${y} 不会同时成立：${why}` });

@@ -15,8 +15,8 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
     size: (item) => { const { group, parts } = item as Extract<Tale, { type: 'lore' }>; return `${group}，${parts.length} 段`; },
   },
   lines: {
-    name: '短句', note: '人物说的话，或近况里此时此地的一句。一组一组地写，与内置的句子混在一起用。', max: MOD_LIMITS.lines,
-    size: (item) => { const set = item as Extract<Tale, { type: 'lines' }>; return `${set.for === 'talk' ? '人物说的话' : '此时此地'}，${set.entries.flatMap((entry) => entry.lines).length} 句`; },
+    name: '短句', note: '人物说的话、近况里此时此地的一句，或合约的缘由。一组一组地写，与内置的句子混在一起用。', max: MOD_LIMITS.lines,
+    size: (item) => { const set = item as Extract<Tale, { type: 'lines' }>; return `${{ talk: '人物说的话', scenes: '此时此地', jobs: '委托缘由' }[set.for]}，${set.entries.flatMap((entry) => entry.lines).length} 句`; },
   },
 };
 

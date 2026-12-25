@@ -1,6 +1,6 @@
-// 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、packs、talk、scenes、phrases。
+// 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、stories、packs、talk、scenes、jobs、phrases。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import type { LineEntry } from '../src/ui/lines';
+import { LINE_IDS, type LineEntry, type LineKind } from '../src/mods/line-words';
 import { phraseIssues } from '../src/ui/phrases';
 import { formatLines, mergeLines, readLines } from './lines';
 import { style } from './style';
@@ -38,8 +38,10 @@ export function mergePhrases(files: Record<string, Record<string, string[]>>, ad
   return { count, unknown, bad };
 }
 
+const isLine = (kind: string): kind is LineKind => (LINE_IDS as readonly string[]).includes(kind);
+
 /** 短句并进一个话题的文件；不合格的略过，逐句写明原因。 */
-function addLines(kind: 'talk' | 'scenes', data: unknown, topic: string, replace: boolean): void {
+function addLines(kind: LineKind, data: unknown, topic: string, replace: boolean): void {
   if (!/^[a-z0-9-]{1,48}$/.test(topic)) throw new Error(`话题「${topic}」只能用小写英文、数字和连字符，它是文件名`);
   const path = `content/${kind}/${topic}.json`;
   const others = readLines(kind).filter((item) => Array.isArray(item.raw));
@@ -92,8 +94,8 @@ function addToPack(kind: keyof typeof TYPE, data: unknown, id: string, replace: 
   console.log(done.length > 0 ? `收进 ${path}：${done.join('、')}` : '没有收进任何内容。');
 }
 
-/** 短句并进包里同一种的那一组，编号就叫 talk 或 scenes；不合格的略过并写明原因。 */
-export function mergeLinesIntoPack(pack: { definitions?: unknown }, kind: 'talk' | 'scenes', data: unknown): { count: number; bad: string[] } {
+/** 短句并进包里同一种的那一组，编号与种类同名；不合格的略过并写明原因。 */
+export function mergeLinesIntoPack(pack: { definitions?: unknown }, kind: LineKind, data: unknown): { count: number; bad: string[] } {
   const list = (pack.definitions ??= []) as (Loose & { entries?: LineEntry[] })[];
   if (!Array.isArray(list)) throw new Error('剧本包的 definitions 不是列表，先改好');
   const old = list.find((item) => item.type === 'lines' && item.id === kind);
@@ -103,7 +105,7 @@ export function mergeLinesIntoPack(pack: { definitions?: unknown }, kind: 'talk'
   if (count > 0 && old === undefined) list.push({ type: 'lines', id: kind, for: kind, entries });
   return { count, bad };
 }
-function addLinesToPack(kind: 'talk' | 'scenes', data: unknown, id: string): void {
+function addLinesToPack(kind: LineKind, data: unknown, id: string): void {
   const { path, pack } = packAt(id);
   const { count, bad } = mergeLinesIntoPack(pack, kind, data);
   if (count > 0) writeFileSync(path, `${JSON.stringify(pack, null, 2)}\n`);
@@ -113,8 +115,8 @@ function addLinesToPack(kind: 'talk' | 'scenes', data: unknown, id: string): voi
 
 function run(kind: string, file: string, replace: boolean, topic: string | undefined): void {
   const data = extract(readFileSync(file, 'utf8'));
-  if ((kind === 'talk' || kind === 'scenes') && topic?.startsWith('mod-') === true) addLinesToPack(kind, data, topic);
-  else if (kind === 'talk' || kind === 'scenes') addLines(kind, data, topic ?? 'added', replace && topic !== undefined);
+  if (isLine(kind) && topic?.startsWith('mod-') === true) addLinesToPack(kind, data, topic);
+  else if (isLine(kind)) addLines(kind, data, topic ?? 'added', replace && topic !== undefined);
   else if (topic !== undefined && (kind === 'life' || kind === 'lore' || kind === 'stories')) addToPack(kind, data, topic, replace);
   else if (kind === 'life' || kind === 'lore' || kind === 'stories' || kind === 'packs') {
     for (const raw of (Array.isArray(data) ? data : [data]) as { id?: unknown; manifest?: { id?: unknown } }[]) {
@@ -147,8 +149,8 @@ function run(kind: string, file: string, replace: boolean, topic: string | undef
 
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file, topic] = process.argv.slice(2).filter((item) => item !== '--replace');
-  if (!['life', 'lore', 'stories', 'packs', 'talk', 'scenes', 'phrases'].includes(kind) || file === undefined) {
-    console.error('用法：npm run content:add -- life、lore、stories、packs、talk、scenes 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter；life、lore 与 stories 可以再写剧本包的编号，收进那个包，例如 npm run content:add -- stories 回答.json mod-last-well');
+  if (!['life', 'lore', 'stories', 'packs', ...LINE_IDS, 'phrases'].includes(kind) || file === undefined) {
+    console.error('用法：npm run content:add -- life、lore、stories、packs、talk、scenes、jobs 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json；talk 与 scenes 还可以再写收进哪个话题，例如 npm run content:add -- talk 回答.json winter；life、lore 与 stories 可以再写剧本包的编号，收进那个包，例如 npm run content:add -- stories 回答.json mod-last-well');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'), topic);
 }

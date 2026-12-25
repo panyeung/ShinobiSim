@@ -4,7 +4,7 @@ import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
 import { Portrait } from '../doll';
-import { SceneLine } from '../lines-view';
+import { JobLine, SceneLine } from '../lines-view';
 import { Picture } from '../picture';
 import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
@@ -194,7 +194,7 @@ export function HomePage(): JSX.Element {
           </div>
           {contract !== undefined && (
             <div class="now">
-              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
+              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span><JobLine contract={contract} /></div>
               <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
             </div>
           )}
