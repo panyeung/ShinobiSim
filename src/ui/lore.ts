@@ -4,7 +4,7 @@ import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/ty
 import type { Content } from '../engine/registry';
 import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
 import type { Mod } from '../mods/schema';
-import { isThingKind, namedThings, scopeOf, type ThingKind } from '../mods/things';
+import { isThingKind, kindOfWord, namedThings, scopeOf, type ThingKind } from '../mods/things';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
@@ -242,7 +242,7 @@ export function hint(names: Names, known: Known): string {
 /** 条件里指名的东西换成世界里的编号。 */
 function scopeLeaf(item: Leaf, scope: ReturnType<typeof scopeOf>): Leaf {
   const [word, value] = Object.entries(item)[0] as [string, unknown];
-  const kind = `${word}s`;
+  const kind = kindOfWord(word);
   if (!isThingKind(kind)) return item;
   return { [word]: typeof value === 'string' ? scope(kind, value) : { ...(value as { id: string }), id: scope(kind, (value as { id: string }).id) } } as Leaf;
 }
@@ -266,7 +266,7 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
   return [...last.values()];
 }
 
-/** 新添的异兽与秘境不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
+/** 新添的异兽、秘境、制度与学问不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
 export function fitting(world: World, content: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
   const ruins = content.ruins.filter((item) => world.ruins.some((other) => other.id === item.id));
   const realms = content.realms.filter((item) => world.realms.some((other) => other.id === item.id));
@@ -274,6 +274,7 @@ export function fitting(world: World, content: Content, entries: readonly LoreDe
     techniques: new Set(content.techniques.map((item) => item.id)), creatures: new Set(world.creatures.map((item) => item.id)),
     ruins: new Set(ruins.map((item) => item.id)), realms: new Set(realms.map((item) => item.id)),
     artifacts: new Set([...ruins.flatMap((item) => [item.held, item.relic]), ...realms.map((item) => item.relic)].filter((id) => id !== null)),
+    blueprints: new Set(world.blueprints), knowledge: new Set(world.knowledge.map((item) => item.id)),
   };
   const possible = (known: Known | undefined): Known | null | undefined => {
     if (known === undefined) return known;

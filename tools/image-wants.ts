@@ -33,10 +33,10 @@ export const events = [...LIFE, ...packed('life')];
 export const stories = [...STORIES, ...packed('story')];
 export const lore = [...LORE_DATA, ...packed('lore')];
 
-/** 新添的异兽与秘境，游戏自带的在前，剧本包里的在后。 */
+/** 新添的异兽、秘境与制度，游戏自带的在前，剧本包里的在后。 */
 const added = [ADDITIONS, ...PACKS.map((mod): Additions => {
-  const of = (type: 'creature' | 'site') => mod.definitions.flatMap((item) => (item.type === type ? [{ ...item, id: `${mod.manifest.id}:${item.id}` }] : []));
-  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'] };
+  const of = (type: 'creature' | 'site' | 'institution') => mod.definitions.flatMap((item) => (item.type === type ? [{ ...item, id: `${mod.manifest.id}:${item.id}` }] : []));
+  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'], institutions: of('institution') as unknown as Additions['institutions'], knowledge: [] };
 })].map(expand);
 /** 自带的与新添的合在一起，这几种都有图。 */
 export const wonders = {
@@ -65,7 +65,7 @@ export function wants(kind?: string, people = 12, all = false): Want[] {
   for (const item of lore) want('lore', item.id, `横幅插图，${item.group}，题为${item.title}：${item.parts[0].text}画物件、地方或手上的活，不画清楚的脸。`);
   for (const item of BASE.clans) want('clans', item.id, `正方形的家族纹章，${item.name}：${item.desc}单一图形，左右对称，靛青底上的白线，像刺子绣。`);
   for (const item of BASE.careers) want('careers', item.id, `正方形插图，职业${item.name}：${item.desc}画这一行的工具，单独放在素色布上，不画人。`);
-  for (const item of BASE.blueprints) want('blueprints', item.id, `正方形插图，村里的${item.name}：${item.desc}木造房屋的外观，从斜上方看。`);
+  for (const item of [...BASE.blueprints, ...added.flatMap((entry) => entry.blueprints)]) want('blueprints', item.id, `正方形插图，村里的${item.name}：${item.desc}木造房屋的外观，从斜上方看。`);
   for (const item of wonders.ruins) want('ruins', item.id, `正方形插图，遗迹${item.name}：${item.desc}`);
   for (const item of wonders.creatures) want('creatures', item.id, `正方形插图，传说生物${item.name}：${item.desc}全身，体型巨大。`);
   for (const item of wonders.realms) want('realms', item.id, `正方形插图，灵界${item.name}：${item.desc}`);

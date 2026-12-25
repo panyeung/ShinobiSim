@@ -197,8 +197,13 @@ describe('分享文件', () => {
     const { key } = opened.branch;
     const file = await service.exportWorld(true);
     // 去掉新增的字段，还原成旧版写下的样子。
+    // 旧世界里没有由内容写成的制度与学问。
+    const plain = (world: Record<string, unknown>): Record<string, unknown> => {
+      const { blueprints: _blueprints, ...rest } = world as Record<string, unknown> & { institutions: { blueprint: string }[]; knowledge: { id: string }[]; research: { knowledge: string }[] };
+      return { ...rest, institutions: rest.institutions.filter((item) => !item.blueprint.startsWith('b-')), knowledge: rest.knowledge.filter((item) => !item.id.startsWith('k-')), research: rest.research.filter((item) => !item.knowledge.startsWith('k-')) };
+    };
     const age = (world: Record<string, unknown>): Record<string, unknown> => {
-      const { crossroads: _roads, ...rest } = world;
+      const { crossroads: _roads, ...rest } = plain(world);
       return { ...rest, engine: '1.0.0', people: (world.people as Record<string, unknown>[]).map(({ renown: _renown, life: _life, ...person }) => person) };
     };
     const old = age(opened.world as unknown as Record<string, unknown>);
@@ -225,18 +230,21 @@ describe('分享文件', () => {
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
     // 之后的版本只缺连环故事，或只缺退隐过的人；已有的故事进度不能清掉。
-    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0']) {
+    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.9.0']) {
       const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
-      newer.world.engine = engine;
-      for (const mark of (newer.world.people as { life: { about?: unknown }[] }[]).flatMap((person) => person.life)) delete mark.about;
-      for (const road of newer.world.crossroads as { about?: unknown }[]) delete road.about;
+      newer.world = { ...plain(newer.world), engine };
+      const marks = (newer.world.people as { life: { about?: unknown }[] }[]).flatMap((person) => person.life);
+      // 1.9.0 起记得往事说的是哪一样，升级时要留着。
+      if (engine === '1.9.0') for (const mark of marks) mark.about = mark === marks[0] ? 't01' : null;
+      else for (const mark of [...marks, ...newer.world.crossroads as { about?: unknown }[]]) delete mark.about;
       if (engine < '1.5.0') delete (newer.world.player as { former?: unknown }).former;
       if (engine >= '1.4.0') newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
       newer.hash = hashOf(newer.world);
       const { world } = await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))));
       expect(world.engine).toBe(ENGINE_VERSION);
       expect(world.player.former).toEqual([]);
-      expect(world.people.flatMap((person) => person.life).every((mark) => mark.about === null)).toBe(true);
+      expect(world.people.flatMap((person) => person.life).filter((mark) => mark.about !== null)).toHaveLength(engine === '1.9.0' ? 1 : 0);
+      expect(world.blueprints).toEqual(['granary', 'workshop', 'academy', 'archive', 'garrison', 'council']);
       expect(world.told).toHaveLength(engine >= '1.4.0' ? 1 : 0);
     }
   });

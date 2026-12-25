@@ -1,4 +1,5 @@
 import type { Content } from '../engine/registry';
+import type { Gives } from '../engine/content';
 import type {
   Activity, Area, Axis, Belief, CombatMode, ConditionKind, CreatureGoal, GameEvent, OrderAction, OrderCondition, Permission, Person, RelationDimension, Resource, Skill, World,
 } from './model';
@@ -111,6 +112,19 @@ export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | n
   return out.join('，');
 }
 
+/** 由内容写成的制度与学问每月给当地什么，一样一句。 */
+export function givesText({ food, materials, guard, order, vigor, calm, teach }: Gives): string {
+  const out: string[] = [];
+  if (food !== undefined) out.push(`每月多产粮食 ${food}`);
+  if (materials !== undefined) out.push(`每月多产材料 ${materials}`);
+  if (guard !== undefined) out.push(`打仗时兵力多 ${guard}`);
+  if (order !== undefined) out.push(`设在国都时每月合法性多 ${order}`);
+  if (vigor !== undefined) out.push(`同省的人每月多恢复生命 ${vigor}`);
+  if (calm !== undefined) out.push(`同省的人每月减轻压力 ${calm}`);
+  if (teach !== undefined) out.push(`同省的人每月多长${SKILL[teach.skill]}经验 ${teach.xp}，只教到入门`);
+  return out.join('，');
+}
+
 /** 所有名称查找都允许目标不存在，历史事件可能提到已经消失的事物。 */
 export class Names {
   constructor(readonly world: World, readonly content: Content) {}
@@ -134,10 +148,10 @@ export class Names {
   knowledge = (id: unknown): string => this.of('knowledge', id);
   clan = (id: unknown): string => (id === null ? '无家族' : this.of('clans', id));
   bloodline = (id: unknown): string => this.of('bloodlines', id);
-  /** 招式、异兽、遗迹、灵界或文物，不论是哪一类。 */
+  /** 招式、异兽、遗迹、灵界、文物、制度或学问，不论是哪一类。 */
   thing = (id: unknown): string => {
-    const { techniques, creatures, ruins, realms, artifacts } = this.content;
-    return [techniques, creatures, ruins, realms, artifacts].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
+    const { techniques, creatures, ruins, realms, artifacts, blueprints, knowledge } = this.content;
+    return [techniques, creatures, ruins, realms, artifacts, blueprints, knowledge].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
   };
   patron = (id: unknown): string => { const text = String(id); return text.startsWith('x') ? this.creature(id) : text.startsWith('u') ? this.ruin(id) : this.realm(id); };
   rule = (id: unknown): string => this.content.modRules.find((item) => item.id === id)?.title ?? '一条规则';

@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.9.0';
+export const ENGINE_VERSION = '1.10.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -278,6 +278,8 @@ export interface World {
   lastEncounter: number;
   acted: Record<string, number>;
   nations: Nation[];
+  /** 这个世界能办的制度。由内容写成的每个世界只抽几种。knowledge 同样只列这个世界有的学问。 */
+  blueprints: string[];
   institutions: Institution[];
   knowledge: KnowledgeState[];
   research: Research[];

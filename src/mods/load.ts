@@ -5,11 +5,11 @@ import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
-import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
+import { ADD_KINDS, ADD_NAMES, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { giftsIn, missingThings, ownThings, thingsIn, type Things } from './things';
+import { giftsIn, missingThings, namedThings, ownThings, thingsIn, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -96,7 +96,6 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
     if ('province_stock' in item) known('provinces', item.province_stock.province, at);
     if ('in_clan' in item) known('clans', item.in_clan.clan, at);
     if ('has_bloodline' in item) known('bloodlines', item.has_bloodline.bloodline, at);
-    if ('knowledge_known' in item) known('knowledge', item.knowledge_known.knowledge, at);
     if ('counter' in item) counters.push(item.counter.counter);
   };
   walk(condition, 1);
@@ -104,16 +103,23 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
 }
 
 /** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
-const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0' };
+const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0', institution: '1.10.0', knowledge: '1.10.0' };
+type Named = { kind: string; id: string };
+/** 制度与新添的学问，1.10.0 起才能指名；自带的学问一直可以。 */
+const crafted = ({ kind, id }: Named): boolean => kind === 'blueprints' || (kind === 'knowledge' && id.startsWith('k-'));
 /** 用到 1.8.0 才有的写法：条件指名招式、异兽等，或由它们引出人生事件。 */
-function namesThings(item: Definition): boolean {
-  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).length > 0;
+const namesThings = (item: Definition): boolean => names(item, ({ kind }) => kind !== 'knowledge') || (item.type === 'life' && item.on !== undefined && OCCASION_OF[item.on] !== undefined) || (item.type === 'errand' && item.when?.creature !== undefined);
+/** 用到 1.10.0 才有的写法：条件或风物志指名制度与新添的学问。 */
+const namesCrafts = (item: Definition): boolean =>
+  names(item, crafted) || (item.type === 'lore' && (/^(?:blueprints:b|knowledge:k)-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(crafted))));
+/** 条件里有没有指名某一类东西。 */
+function names(item: Definition, which: (thing: Named) => boolean): boolean {
+  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).some(which);
   switch (item.type) {
-    case 'life': return named(item.when) || (item.on !== undefined && OCCASION_OF[item.on] !== undefined);
+    case 'life': return named(item.when);
     case 'story': return named(item.opening.when);
     case 'rule': return named(item.when);
     case 'scenario': return item.objectives.some((goal) => named(goal.when));
-    case 'errand': return item.when?.creature !== undefined;
     default: return false;
   }
 }
@@ -124,7 +130,7 @@ function givesThings(item: Definition): boolean {
 }
 /** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, item) => { const since = givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -169,7 +175,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
   const stories = definitions.filter((item) => item.type === 'story');
   if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
   if (definitions.some((item) => item.type === 'errand')) for (const need of usedPermissions(definitions.filter((item) => item.type === 'errand'))) if (!manifest.permissions.includes(need)) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了差事，但没有声明权限 ${need}`);
-  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了招式、异兽或秘境，但没有声明权限 add-things');
+  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了${ADD_NAMES}之一，但没有声明权限 add-things`);
   const since = engineFor(definitions);
   if (since !== null && compareVersions(manifest.engine.min, since) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `这个模组里的内容需要引擎 ${since}，最低版本不能写得更早`);
   if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
@@ -213,7 +219,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
       return;
     }
     if (isAddition(item)) {
-      const [issue] = addIssues(item);
+      const [issue] = addIssues(item, things);
       if (issue !== undefined) fail('MOD_ADDITION_INVALID', at, `${ADD_KINDS[addKindOf(item.type)!].label}「${item.name}」的 ${issue.at}：${issue.message}`);
       return;
     }

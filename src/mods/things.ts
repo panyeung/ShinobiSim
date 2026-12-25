@@ -1,27 +1,30 @@
-import { ADDITIONS, expand, type Additions } from '../engine/additions';
+import { ADDITIONS, expand, type Additions, type InstitutionAdd, type KnowledgeAdd } from '../engine/additions';
 import type { Condition } from '../engine/systems/rules';
-import { BASE, type ArtifactDef, type CreatureDef, type RealmDef, type RuinDef, type TechniqueDef } from '../engine/content';
+import { BASE, type ArtifactDef, type BlueprintDef, type CreatureDef, type KnowledgeDef, type RealmDef, type RuinDef, type TechniqueDef } from '../engine/content';
 
 /**
- * 风物志与短句可以指名的招式、异兽、遗迹、灵界与文物。
+ * 风物志、短句与条件可以指名的招式、异兽、遗迹、灵界、文物、制度与学问。
  * 编号与世界里的相同，例如 creatures 的 x1、x-lantern-ox。模组指自己添加的那些时不写模组名，
  * 写 x-beast 就行，用到时再换成世界里的 x-模组编号:beast。
  */
-export interface Things { techniques: readonly TechniqueDef[]; creatures: readonly CreatureDef[]; ruins: readonly RuinDef[]; realms: readonly RealmDef[]; artifacts: readonly ArtifactDef[] }
+export interface Things {
+  techniques: readonly TechniqueDef[]; creatures: readonly CreatureDef[]; ruins: readonly RuinDef[]; realms: readonly RealmDef[]; artifacts: readonly ArtifactDef[];
+  blueprints: readonly BlueprintDef[]; knowledge: readonly KnowledgeDef[];
+}
 export type ThingKind = keyof Things;
-export const THING_KINDS = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts'] as const satisfies readonly ThingKind[];
+export const THING_KINDS = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge'] as const satisfies readonly ThingKind[];
 export const isThingKind = (kind: string): kind is ThingKind => (THING_KINDS as readonly string[]).includes(kind);
-export const NO_THINGS: Things = { techniques: [], creatures: [], ruins: [], realms: [], artifacts: [] };
+export const NO_THINGS: Things = { techniques: [], creatures: [], ruins: [], realms: [], artifacts: [], blueprints: [], knowledge: [] };
 
 export const join = (a: Things, b: Things): Things =>
-  ({ techniques: [...a.techniques, ...b.techniques], creatures: [...a.creatures, ...b.creatures], ruins: [...a.ruins, ...b.ruins], realms: [...a.realms, ...b.realms], artifacts: [...a.artifacts, ...b.artifacts] });
+  Object.fromEntries(THING_KINDS.map((kind) => [kind, [...a[kind], ...b[kind]]])) as unknown as Things;
 /** 游戏自带的与由内容新添的。 */
 export const NATIVE: Things = join(BASE, expand(ADDITIONS));
 
 type Loose = { readonly type: string; readonly id?: unknown };
 const additionsOf = (definitions: readonly Loose[], scope: (id: string) => string): Additions => {
   const of = (type: string): never[] => definitions.filter((item) => item.type === type).map((item) => ({ ...item, id: scope(String(item.id)) }) as never);
-  return { techniques: of('technique'), creatures: of('creature'), sites: of('site') };
+  return { techniques: of('technique'), creatures: of('creature'), sites: of('site'), institutions: of('institution'), knowledge: of('knowledge') };
 };
 /** 模组自己添加的那些，编号不带模组名。 */
 export const ownThings = (definitions: readonly Loose[]): Things => expand(additionsOf(definitions, (id) => id));
@@ -33,12 +36,22 @@ export function scopeOf({ manifest, definitions }: { manifest: { id: string }; d
   return (kind, id) => map.get(`${kind}/${id}`) ?? id;
 }
 
+/** 风物志的条件用的词指的是哪一类。 */
+export const kindOfWord = (word: string): string => (word === 'knowledge' ? word : `${word}s`);
+/** 制度与学问彼此指名的，换成世界里的编号。 */
+export const scopeAddition = <T extends object>(item: T, scope: (kind: ThingKind, id: string) => string): T => {
+  if ('posts' in item) { const { needs } = item as unknown as InstitutionAdd; return { ...item, needs: needs === null ? null : scope('knowledge', needs) }; }
+  if (!('points' in item)) return item;
+  const { needs, helps } = item as unknown as KnowledgeAdd;
+  return { ...item, needs: needs.map((id) => scope('knowledge', id)), helps: helps === null ? null : { ...helps, at: scope('blueprints', helps.at) } };
+};
+
 /** 风物志的条件里指名的东西：哪一类，哪个编号。 */
 export function namedThings(known: unknown): { kind: ThingKind; id: string }[] {
   if (typeof known !== 'object' || known === null) return [];
   const [word, value] = Object.entries(known)[0] ?? [];
   if ((word === 'any' || word === 'all') && Array.isArray(value)) return value.flatMap(namedThings);
-  const kind = `${word}s`;
+  const kind = kindOfWord(word);
   return isThingKind(kind) ? [{ kind, id: String(typeof value === 'object' && value !== null ? (value as { id?: unknown }).id : value) }] : [];
 }
 
@@ -46,6 +59,7 @@ export function namedThings(known: unknown): { kind: ThingKind; id: string }[] {
 export const THING_CONDITIONS = {
   knows_technique: ['technique', 'techniques'], owns_artifact: ['artifact', 'artifacts'], in_realm: ['realm', 'realms'], near_creature: ['creature', 'creatures'], pact_with: ['creature', 'creatures'],
   near_ruin: ['ruin', 'ruins'], creature_alive: ['creature', 'creatures'], ruin_status: ['ruin', 'ruins'],
+  near_institution: ['institution', 'blueprints'], knowledge_known: ['knowledge', 'knowledge'],
 } as const satisfies Record<string, readonly [string, ThingKind]>;
 export type ThingCondition = keyof typeof THING_CONDITIONS;
 export const isThingCondition = (kind: string): kind is ThingCondition => Object.hasOwn(THING_CONDITIONS, kind);

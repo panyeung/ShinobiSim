@@ -1,17 +1,19 @@
-// 招式、异兽与秘境共用的一套：检查、写作说明、审稿、试跑、验收页。
+// 招式、异兽、秘境、制度与学问共用的一套：检查、写作说明、审稿、试跑、验收页。
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { ADDITIONS, creatureId, expand, NO_ADDITIONS, siteIds, techniqueId, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../src/engine/additions';
+import { ADDITIONS, blueprintId, creatureId, expand, knowledgeId, NO_ADDITIONS, siteIds, techniqueId, withNeeds, type CreatureAdd, type InstitutionAdd, type KnowledgeAdd, type SiteAdd, type TechniqueAdd } from '../src/engine/additions';
 import { BASE, type TechniqueDef } from '../src/engine/content';
 import { problems } from '../src/engine/invariants';
 import { runMonth } from '../src/engine/month';
 import { createContent, NO_MODS, type Content } from '../src/engine/registry';
 import { masteryBP, Sim } from '../src/engine/sim';
 import { createWorld } from '../src/engine/worldgen';
-import { ADD_KINDS, addSchema, energyFloor, strength, strengthCap, type AddDef, type AddKind } from '../src/mods/additions';
-import { AREA, CAPABILITY, SKILL } from '../src/ui/text';
+import { ADD_KINDS, addSchema, energyFloor, GIVES, strength, strengthCap, TEACH_XP, WORTH_CAP, worthOf, type AddDef, type AddKind } from '../src/mods/additions';
+import { TEACH_CAP } from '../src/engine/systems/gives';
+import { AREA, CAPABILITY, givesText, SKILL } from '../src/ui/text';
 
 export const isAddKind = (kind: string | undefined): kind is AddKind => kind !== undefined && Object.hasOwn(ADD_KINDS, kind);
+const CAREER_NAMES = Object.fromEntries(BASE.careers.map((item) => [item.id, item.name]));
 const DISTANCE = ['贴身', '中距离', '远处'];
 const places = (ids: readonly string[]): string => ids.map((id) => BASE.provinces.find((item) => item.id === id)?.name ?? id).join('、');
 
@@ -22,6 +24,15 @@ export function facts(kind: AddKind, item: AddDef): string {
     return `${SKILL[move.skill]}满 ${move.minXp} 领会，耗能量 ${move.energy}，威力 ${move.power}，命中 ${move.hit / 100}%，${move.distances.map((at) => DISTANCE[at]).join('或')}，伤${AREA[move.area]}${move.clan === null ? '' : `，${BASE.clans.find((clan) => clan.id === move.clan)!.name}秘传`}。厉害 ${strength(move)}，这个门槛最多 ${strengthCap(move)}`;
   }
   if (kind === 'creatures') return `出没于${places((item as CreatureAdd).provinces)}，威势 ${(item as CreatureAdd).might}`;
+  const named = (of: 'blueprints' | 'knowledge', id: string): string => [...BASE[of], ...expand(ADDITIONS)[of]].find((entry) => entry.id === id)?.name ?? id;
+  if (kind === 'institutions') {
+    const def = item as InstitutionAdd;
+    return `${givesText(def.gives)}（折合 ${worthOf(def.gives)} 份）；建造粮食 ${def.food}、材料 ${def.materials}，每月维护粮食 ${def.upkeep}；${def.posts.join('、')}由${CAREER_NAMES[def.career]}优先出任${def.needs === null ? '' : `；先要有人懂得${named('knowledge', def.needs)}`}`;
+  }
+  if (kind === 'knowledge') {
+    const def = item as KnowledgeAdd;
+    return `研究 ${def.points} 点，每月材料 ${def.materials}${def.needs.length === 0 ? '' : `；先要有人懂得${def.needs.map((id) => named('knowledge', id)).join('、')}`}；${def.helps === null ? '自己没有作用，只用来开出别的' : `${named('blueprints', def.helps.at)}${givesText(def.helps.gives)}`}`;
+  }
   const site = item as SiteAdd;
   return `在${places(site.provinces)}之一，守护 ${site.ward / 100}%；封存${site.held.name}（${CAPABILITY[site.held.capability]}）${site.relic === null ? '' : `，头一次得手可得${site.relic.name}（${CAPABILITY[site.relic.capability]}）`}；通往${site.realm.name}${site.realm.relic === null ? '' : `，馈赠${site.realm.relic.name}（${CAPABILITY[site.realm.relic.capability]}）`}`;
 }
@@ -30,7 +41,15 @@ export function facts(kind: AddKind, item: AddDef): string {
 
 const CAPABILITIES = `能力（capability）只有五种，决定这件文物帮得上什么忙：${Object.entries(CAPABILITY).map(([id, label]) => `${id} ${label}`).join('、')}`;
 const PLACES = `省份：${BASE.provinces.map((item) => `${item.id} ${item.name}，${item.terrain}，${item.desc}`).join('\n  ')}`;
+const GAINS = `好处（gives）写一样，至多两样：
+  food 每月多产粮食，${GIVES.food.join(' 到 ')}；materials 每月多产材料，${GIVES.materials.join(' 到 ')}；guard 打仗时多出的兵力，${GIVES.guard.join(' 到 ')}；order 设在国都时每月多出的合法性，${GIVES.order.join(' 到 ')}；
+  vigor 同省的人每月多恢复的生命，${GIVES.vigor.join(' 到 ')}；calm 同省的人每月减轻的压力，${GIVES.calm.join(' 到 ')}；
+  teach 同省的人每月多长的经验，写成 {"skill":"craft","xp":4}，xp 是 ${TEACH_XP.join(' 到 ')}，只教到 ${TEACH_CAP} 点入门为止，skill 是 ${Object.entries(SKILL).map(([id, label]) => `${id} ${label}`).join('、')}。
+  好处折成份数：粮食每点 1 份，材料每点 1.5 份，兵力每点 0.4 份，合法性每 50 点 1 份，生命与压力每 20 点 1 份，经验每 4 点 1 份。`;
+const refs = (of: 'blueprints' | 'knowledge'): string => [...BASE[of], ...expand(ADDITIONS)[of]].map((item) => `${item.id} ${item.name}`).join('、');
 const EXAMPLE: Record<AddKind, unknown> = {
+  institutions: { id: 'dye-yard', name: '染坊', desc: '晾布的竹架高过屋顶，沟里的水一天换三种颜色。', posts: ['染头'], career: 'artisan', food: 10, materials: 3, upkeep: 1, needs: null, gives: { materials: 1, teach: { skill: 'craft', xp: 4 } } },
+  knowledge: { id: 'knot-tally', name: '结绳', desc: '绳上打几个结，借出去多少粮，不识字的人也赖不掉。', needs: ['k03'], points: 40, materials: 1, helps: { at: 'council', gives: { order: 40 } } },
   techniques: { id: 'low-tide', name: '退潮', desc: '先让半步，再把对手脚下的地面带走。', skill: 'taijutsu', minXp: 300, energy: 42, hit: 200, power: 20, distances: [0, 1], area: 'leg', clan: null },
   creatures: { id: 'salt-crab', name: '盐背蟹', desc: '壳上结着一层白霜，走过的地方寸草不生。', provinces: ['p6', 'p8'], might: 5600 },
   sites: {
@@ -40,6 +59,20 @@ const EXAMPLE: Record<AddKind, unknown> = {
   },
 };
 const FIELDS: Record<AddKind, string> = {
+  institutions: `一种制度是各地可以办起来的一处机构：花粮食和材料建起来，每月要粮食养，有人主持才管用，每月给当地一点好处。
+- name：二到四个字，像一个地方，如「染坊」「渡口」。desc：十到三十个字，写站在门口看见、听见的，不写它有什么用，用处由游戏另写。
+- posts：主持它的职位，一到两个，各二到四个字，如 ["染头"]。career：哪一行的人优先，${BASE.careers.map((item) => `${item.id} ${item.name}`).join('、')}。
+- gives：${GAINS} 一处制度最多 ${WORTH_CAP.institutions} 份。好处要与它是什么地方相称。
+- upkeep：每月维护粮食，1 到 6，至少是份数的三分之一，向上取整。food：建造粮食，4 到 30，至少是份数的两倍再加 2。materials：建造材料，0 到 10。
+- needs：先要有人懂得哪项学问才办得起来，写它的编号；多数写 null。可用的学问：${refs('knowledge')}。
+- 不要写官府、寺庙的香火钱、学堂考试这类这里没有的东西。它在哪个省都可能办起来，文字不能写死地形。`,
+  knowledge: `一项学问要由学院里的人花上一两年研究出来，靠人记着、靠档案馆收着，懂的人都死了就失传。
+- name：二到四个字，像一门手艺或一个法子，如「引水」「结绳」。desc：十到三十个字，写人怎样用它，不写数值，也不写「效率提高」。
+- needs：先要有人懂得的学问，零到两项，写编号。可用的：${refs('knowledge')}。
+- helps：它让哪一种机构每月多给一份好处，写成 {"at":"granary","gives":{…}}；自己没有作用、只用来开出新制度或下一项学问的写 null。可用的机构：${refs('blueprints')}。
+  ${GAINS} 一项学问最多 ${WORTH_CAP.knowledge} 份，凡是有这种机构的地方都得到，所以要写得比制度小。
+- points：研究点数，24 到 120，至少是 24 加份数的八倍。materials：研究时每月耗的材料，1 到 4。
+- 好处要与机构相称，也要与说明里的法子相称。`,
   techniques: `- name：二到四个字，像一个动作或一种景象，不写「术」「拳」「秘技」之类的后缀。
 - desc：八到二十个字，写看得见、听得见的一点，不解释原理，不写「威力巨大」。
 - skill：ninjutsu 忍术、taijutsu 体术、genjutsu 幻术；medicine 医术、craft 工艺也可以有一两招。名字与说明要像这一门：体术是身体，忍术是火、水、镖、影，幻术是声音与错觉。
@@ -63,9 +96,10 @@ const FIELDS: Record<AddKind, string> = {
 - 文物写 {name, desc, capability}：一件拿得动的旧东西，desc 写一个古怪但不解释的细节。${CAPABILITIES}。能力要与东西相称。
 - 遗迹、灵界与文物要像同一个地方来的。`,
 };
+const ownOf = (kind: AddKind): readonly { name: string; desc: string }[] => (kind === 'sites' ? BASE.ruins : kind === 'institutions' ? BASE.blueprints : BASE[kind]);
 export function brief(kind: AddKind, count: number, theme: string, styleGuide: string): string {
   const { label } = ADD_KINDS[kind];
-  const old = [...(kind === 'sites' ? BASE.ruins : BASE[kind]), ...ADDITIONS[kind]];
+  const old = [...ownOf(kind), ...ADDITIONS[kind]];
   const things = kind === 'sites' ? [...BASE.realms, ...BASE.artifacts, ...expand(ADDITIONS).realms, ...expand(ADDITIONS).artifacts].map((item) => item.name) : [];
   return `你在为一个忍者人生模拟游戏写「${label}」。
 请写 ${count} 个${theme === '' ? '，彼此尽量不同' : `，围绕：${theme}`}。只输出一个 JSON 数组，每个${label}是数组里的一个对象，不要任何解释。
@@ -76,7 +110,7 @@ ${styleGuide}
 字段：
 - id：小写英文与连字符，存盘后不能再改。
 ${FIELDS[kind]}
-${kind === 'techniques' ? '' : `\n${PLACES}\n`}
+${kind === 'creatures' || kind === 'sites' ? `\n${PLACES}\n` : ''}
 已有的，不要重复或雷同：
 ${old.map((item) => `- ${item.name}：${item.desc}`).join('\n')}${things.length === 0 ? '' : `\n已有的灵界与文物：${things.join('、')}`}
 已有的 id：${ADDITIONS[kind].map((item) => item.id).join(' ') || '无'}。
@@ -89,6 +123,8 @@ ${JSON.stringify(z.toJSONSchema(z.array(addSchema(kind)), { io: 'input', unrepre
 }
 
 const CHECKS: Record<AddKind, string> = {
+  institutions: '1. 好处与这个地方是干什么的合不合？职位像不像管这里的人？\n2. 说明有没有写死某一省的地形，或写出数值？\n3. 与已有的机构是不是换个说法？',
+  knowledge: '1. 这个法子说得通吗？给的好处与它、与那种机构合不合？\n2. 所需的学问是不是真的用得上？\n3. 与已有的是不是换个说法？',
   techniques: '1. 名字像不像这一门本领？说明与距离、伤在哪里合不合，例如远处用的却写贴身？\n2. 与已有的招式是不是换个说法？',
   creatures: '1. 样子与出没的省份合不合？\n2. 是不是真实神话或现成作品里的妖怪？\n3. 与已有的是不是换个说法？',
   sites: '1. 遗迹、灵界与文物像不像同一个地方来的？\n2. 可能在几个省的，文字有没有写死某一省的地形？\n3. 文物的能力与东西合不合？',
@@ -103,7 +139,7 @@ export function reviewBrief(kind: AddKind, ids: readonly string[]): string {
 ${CHECKS[kind]}
 4. 文字是否空泛，有没有「神秘」「强大」「古老」这样没有画面的词？
 
-已有的：${(kind === 'sites' ? BASE.ruins : BASE[kind]).map((item) => `${item.name}（${item.desc}）`).join('、')}
+已有的：${ownOf(kind).map((item) => `${item.name}（${item.desc}）`).join('、')}
 
 每条意见写一行：编号、位置、问题、怎样改。没有问题的写「编号：可以」。
 
@@ -132,8 +168,57 @@ function techniqueReport(items: readonly TechniqueAdd[], content: Content, world
   });
 }
 
+/** 制度与学问的试跑：连同它们所需的一起放进世界，看多久办得起来、撑不撑得住。 */
+function tryCrafts(kind: 'institutions' | 'knowledge', items: readonly (InstitutionAdd | KnowledgeAdd)[], months: number): string[] {
+  const every = expand(ADDITIONS);
+  const idOf = kind === 'institutions' ? blueprintId : knowledgeId;
+  // 一个世界里放得太多会互相抢人手，每次至多放两样。
+  const groups = Array.from({ length: Math.ceil(items.length / 2) }, (_, i) => items.slice(i * 2, i * 2 + 2));
+  const rounds = Math.max(3, Math.floor(8 / groups.length));
+  const out: string[] = [];
+  let broken: string | undefined;
+  for (const group of groups) {
+    const chosen = withNeeds(every, group.map(({ id }) => idOf(id)));
+    const content = createContent(BASE, { ...NO_MODS, additions: { ...NO_ADDITIONS, institutions: ADDITIONS.institutions.filter(({ id }) => chosen.includes(blueprintId(id))), knowledge: ADDITIONS.knowledge.filter(({ id }) => chosen.includes(knowledgeId(id))) } }, true);
+    const seen = new Map<string, { first: number[]; count: number; gone: number; left: number }>(chosen.map((id) => [id, { first: [], count: 0, gone: 0, left: 0 }]));
+    for (let seed = 1; seed <= rounds; seed += 1) {
+      const { world } = createWorld(content, { seed: `add-${seed}`, start: 0, scenario: null })!;
+      const begun = new Set<string>();
+      for (let month = 0; month < months; month += 1) {
+        const sim = new Sim(world, content);
+        runMonth(sim);
+        for (const { type, data } of sim.events) {
+          const tally = seen.get(String(kind === 'institutions' ? data.blueprint : data.knowledge));
+          if (tally === undefined) continue;
+          if (type === 'institution_founded' || type === 'knowledge_invented') {
+            tally.count += 1;
+            const id = String(kind === 'institutions' ? data.blueprint : data.knowledge);
+            if (!begun.has(id)) tally.first.push(Math.ceil((month + 1) / 12));
+            begun.add(id);
+          } else if (type === 'institution_dissolved' || type === 'knowledge_lost') tally.gone += 1;
+        }
+        if (month % 12 === 11) broken ??= problems(world, content)[0];
+      }
+      for (const [id, tally] of seen) tally.left += kind === 'institutions' ? world.institutions.filter((item) => item.blueprint === id).length : Number(world.knowledge.some((item) => item.id === id && item.status === 'known'));
+    }
+    for (const item of group) {
+      const { first, count, gone, left } = seen.get(idOf(item.id))!;
+      const mean = (value: number): string => (value / rounds).toFixed(1);
+      const when = first.length === 0 ? '' : `，头一次平均在第 ${Math.round(first.reduce((a, b) => a + b, 0) / first.length)} 年`;
+      out.push(kind === 'institutions'
+        ? `${item.name}（${item.id}）：${rounds} 个世界里 ${first.length} 个办了起来${when}；平均办 ${mean(count)} 处，散 ${mean(gone)} 处，到最后还有 ${mean(left)} 处`
+        : `${item.name}（${item.id}）：${rounds} 个世界里 ${first.length} 个研究了出来${when}；失传 ${mean(gone)} 次，到最后 ${left} 个世界还有人懂`);
+      if (first.length === 0) out.push(`  提醒：${months / 12} 年里没有人${kind === 'institutions' ? '办' : '研究出来'}。${kind === 'institutions' ? '可能建造太贵、所需的学问太难，或当地用不着这样的好处' : 'points 可能太高，或所需的学问太深'}。`);
+      if (kind === 'institutions' && count > 0 && gone > count * 0.7) out.push('  提醒：办起来又散掉的很多。upkeep 可能太高。');
+    }
+  }
+  if (broken !== undefined) process.exitCode = 1;
+  return [`推演了 ${(groups.length * rounds * months) / 12} 年。${broken === undefined ? '世界始终一致。' : `世界出现不一致：${broken}`}`, `下面是每个 ${months / 12} 年的世界里发生的事。这里没有玩家。`, ...out];
+}
+
 /** 单放这几样进世界，推演若干年，写给作者看。 */
 export function tryAdditions(kind: AddKind, items: readonly AddDef[], seeds = 4, months = 600): string[] {
+  if (kind === 'institutions' || kind === 'knowledge') return tryCrafts(kind, items as readonly (InstitutionAdd | KnowledgeAdd)[], months);
   const count = new Map<string, Record<string, number>>();
   const learned = new Map<string, number>();
   let [adults, years, broken] = [0, 0, undefined as string | undefined];

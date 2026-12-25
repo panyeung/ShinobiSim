@@ -10,6 +10,7 @@ export const REASONS: Record<string, string> = {
   TECHNIQUE_KNOWN: '这一招已经会了',
   RUIN_ABSENT: '这个世界没有这处遗迹',
   ARTIFACT_NOT_HELD: '你没有持有这件文物',
+  BLUEPRINT_ABSENT: '这里没有人听说过这种机构',
   BLUEPRINT_LOCKED: '缺少所需知识',
   CAPTIVE: '被俘期间不能这样做',
   CAREER_LIMIT: '每人最多三种职业',

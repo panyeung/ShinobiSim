@@ -92,6 +92,7 @@ npm run content:status
 | `content/stories/` | 连环故事，一个故事一个文件 | [连环故事](STORIES.md) |
 | `content/errands/` | 差事，由内容写成的合约，一件一个文件 | [差事](ERRANDS.md) |
 | `content/techniques/`、`content/creatures/`、`content/sites/` | 招式、异兽与秘境，一个一个文件 | [招式、异兽与秘境](WONDERS.md) |
+| `content/institutions/`、`content/knowledge/` | 各地能办的机构，和学院里研究的学问，一个一个文件 | [制度与学问](CIVICS.md) |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/audio/` | 提示声与背景音乐的 MP3，由声音模型提供 | [声音](SOUNDS.md#放进声音文件) |
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |

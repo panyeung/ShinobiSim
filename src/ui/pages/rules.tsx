@@ -10,7 +10,7 @@ import { existing, isThingCondition, THING_CONDITIONS, type ThingKind, type Thin
 import { EVENT_NAMES, OP, RUIN_STATUS, ruleText, SUBJECT } from './rule-text';
 
 export type RuleDraft = Extract<Definition, { type: 'rule' }>;
-/** things 是模组自己添加的招式、异兽与秘境。 */
+/** things 是模组自己添加的招式、异兽、制度等等。 */
 export interface Vocabulary { modId: string; traits: string[]; counters: string[]; things: Things }
 
 const named = (items: readonly { id: string; name: string }[]) => items.map((item) => [item.id, item.name] as const);
@@ -31,11 +31,11 @@ const CONDITIONS: Record<string, [label: string, make: (words: Vocabulary) => Co
   counter: ['计数器', ({ modId, counters }) => ({ counter: { counter: `${modId}:${counters[0] ?? 'count'}`, op: 'gte', value: 1 } })], month_index: ['已过月数', () => ({ month_index: { op: 'gte', value: 12 } })], knowledge_known: ['知识流传', () => ({ knowledge_known: { knowledge: 'k01' } })],
   province_stock: ['某省存量', () => ({ province_stock: { province: 'p1', resource: 'food', op: 'lt', value: 20 } })],
   knows_technique: ['会某一招', () => ({ knows_technique: { technique: 't01' } })], owns_artifact: ['持有某件文物', () => ({ owns_artifact: { artifact: 'a1' } })], in_realm: ['身在某处灵界', () => ({ in_realm: { realm: 'e1' } })],
-  near_creature: ['与某只异兽同在一省', () => ({ near_creature: { creature: 'x1' } })], pact_with: ['与某只异兽有约', () => ({ pact_with: { creature: 'x1' } })], near_ruin: ['与某处遗迹同在一省', () => ({ near_ruin: { ruin: 'u1' } })],
+  near_creature: ['与某只异兽同在一省', () => ({ near_creature: { creature: 'x1' } })], pact_with: ['与某只异兽有约', () => ({ pact_with: { creature: 'x1' } })], near_ruin: ['与某处遗迹同在一省', () => ({ near_ruin: { ruin: 'u1' } })], near_institution: ['同一省里有某种机构', () => ({ near_institution: { institution: 'academy' } })],
   creature_alive: ['某只异兽还活着', () => ({ creature_alive: { creature: 'x1' } })], ruin_status: ['某处遗迹的状况', () => ({ ruin_status: { ruin: 'u1', status: 'open' } })],
 };
 const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'season', 'knowledge_known', 'province_stock', 'creature_alive', 'ruin_status'];
-const THING_LABELS: Record<ThingKind, string> = { techniques: '招式', creatures: '异兽', ruins: '遗迹', realms: '灵界', artifacts: '文物' };
+const THING_LABELS: Record<ThingKind, string> = { techniques: '招式', creatures: '异兽', ruins: '遗迹', realms: '灵界', artifacts: '文物', blueprints: '制度', knowledge: '知识' };
 const STATUS = Object.entries(RUIN_STATUS) as [keyof typeof RUIN_STATUS, string][];
 
 /** 从游戏自带的和模组自己添加的里面选一个。 */
@@ -75,7 +75,6 @@ function ConditionNode({ value, onChange, words, person, depth, tools }: { value
         {'has_bloodline' in value && <Select label="血脉" value={value.has_bloodline.bloodline} options={named(BASE.bloodlines)} onChange={(bloodline) => patch({ bloodline })} />}
         {'has_trait' in value && <TraitSelect words={words} value={value.has_trait.trait} onChange={(trait) => patch({ trait })} />}
         {'holds_artifact' in value && <Select label="能力" value={value.holds_artifact.capability} options={CAPABILITIES.map((item) => [item, CAPABILITY[item]] as const)} onChange={(capability) => patch({ capability })} />}
-        {'knowledge_known' in value && <Select label="知识" value={value.knowledge_known.knowledge} options={named(BASE.knowledge)} onChange={(knowledge) => patch({ knowledge })} />}
         {isThingCondition(kind) && <ThingSelect kind={THING_CONDITIONS[kind][1]} own={words.things} value={(value as unknown as Record<string, Record<string, string>>)[kind][THING_CONDITIONS[kind][0]]} onChange={(id) => patch({ [THING_CONDITIONS[kind][0]]: id })} />}
         {'ruin_status' in value && <Select label="状况" value={value.ruin_status.status} options={STATUS} onChange={(status) => patch({ status })} />}
         {'season' in value && <><NumberField label="从几月" value={value.season.from} min={1} max={12} onChange={(from) => patch({ from })} /><NumberField label="到几月" value={value.season.to} min={1} max={12} onChange={(to) => patch({ to })} /></>}

@@ -1,5 +1,5 @@
 import type { StoryDef } from '../../engine/story';
-import { addIssues, isAddition, modCreature, modSite, modTechnique, type AddDraft } from '../../mods/additions';
+import { addIssues, isAddition, modCreature, modInstitution, modKnowledge, modSite, modTechnique, type AddDraft } from '../../mods/additions';
 import { errandIssues, modErrand, type ErrandDraft } from '../../mods/errand';
 import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
@@ -14,16 +14,15 @@ export type Tale = StoryDraft | LoreDraft | LinesDraft | ErrandDraft | AddDraft;
 export const taleName = (item: Tale): string => (item.type === 'lines' ? item.id : isAddition(item) ? item.name : item.title);
 export type TaleKind = Tale['type'];
 
-const SCHEMA = { story: modStory, lore: modLore, errand: modErrand, lines: modLines, technique: modTechnique, creature: modCreature, site: modSite } as const;
+const SCHEMA = { story: modStory, lore: modLore, errand: modErrand, lines: modLines, technique: modTechnique, creature: modCreature, site: modSite, institution: modInstitution, knowledge: modKnowledge } as const;
 /** 格式之外的问题。 */
 const issuesOf = (item: Tale, own: Things): { at: string; message: string }[] =>
-  (item.type === 'story' ? storyIssues(item as StoryDef, own) : item.type === 'lore' ? loreIssues(item, own) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lines' ? linesIssues(item, own) : addIssues(item));
+  (item.type === 'story' ? storyIssues(item as StoryDef, own) : item.type === 'lore' ? loreIssues(item, own) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lines' ? linesIssues(item, own) : addIssues(item, own));
 
 /** 读出一个或一组条目，并列出全部问题；有问题时一个也不收。definitions 是模组里已有的，风物志与短句可以指名其中的东西。 */
 export function readTales(kind: TaleKind, text: string, definitions: readonly Definition[] = []): { items: Tale[]; issues: string[] } {
   const raw = extract(text);
   const list = Array.isArray(raw) ? raw : [raw];
-  const own = ownThings(definitions);
   const items: Tale[] = [];
   const issues: string[] = [];
   if (list.length === 0) issues.push('里面是空的。');
@@ -34,10 +33,12 @@ export function readTales(kind: TaleKind, text: string, definitions: readonly De
     const parsed = SCHEMA[kind].safeParse(tagged);
     if (!parsed.success) return void issues.push(...parsed.error.issues.flatMap((issue) => describe(issue, tagged)).map((issue) => where + issue));
     const item = parsed.data;
-    issues.push(...issuesOf(item, own).map((issue) => `${where}${issue.at}：${issue.message}`));
     if (items.some((other) => other.id === item.id)) issues.push(`${where}编号 ${item.id} 重复了`);
     items.push(item);
   });
+  // 一次粘贴的一组可以彼此指名，所以读完全部再查。
+  const own = ownThings([...definitions.filter((old) => !items.some((item) => item.type === old.type && item.id === (old as Tale).id)), ...items]);
+  items.forEach((item, index) => issues.push(...issuesOf(item, own).map((issue) => `${list.length > 1 ? `第 ${index + 1} 个，` : ''}${issue.at}：${issue.message}`)));
   return { items, issues: [...new Set(issues)] };
 }
 

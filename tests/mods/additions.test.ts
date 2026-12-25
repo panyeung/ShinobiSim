@@ -34,7 +34,7 @@ describe('模组添加招式、异兽与秘境', () => {
     expect(addIssues({ ...technique, distances: [0], power: 60 }).map((item) => item.at)).toContain('power');
     expect(addIssues({ ...technique, distances: [0], energy: 10 }).map((item) => item.at)).toContain('energy');
     expect(() => buildContent([load(draft([technique, { ...technique, id: 'other' }]))])).toThrow('重名');
-    expect(nameClashes({ techniques: [{ ...technique, distances: [0], name: '直击' }], creatures: [], sites: [] })).toHaveLength(1);
+    expect(nameClashes({ techniques: [{ ...technique, distances: [0], name: '直击' }], creatures: [], sites: [], institutions: [], knowledge: [] })).toHaveLength(1);
     expect(nameClashes(ADDITIONS)).toEqual([]);
   });
   it('自带的招式也守同样的分寸', () => {

@@ -2,7 +2,7 @@
 import { BASE, type Collection } from '../src/engine/content';
 import { GROUPS, KINDS, WORDS, type Group, type Kind, type LoreDef, type Shape, type Word } from '../src/ui/lore';
 import { isThingKind, NATIVE } from '../src/mods/things';
-import { SKILL } from '../src/ui/text';
+import { givesText, SKILL } from '../src/ui/text';
 
 export interface LoreIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
 interface Item { id: string; name: string; desc?: string }
@@ -36,7 +36,7 @@ export function knownIssues(known: unknown, at: string, nested = false): { at: s
   if (plainShape(spec.shape)) {
     const issue = shapeIssue(spec.shape, value);
     if (issue !== null) return [{ at: here, message: issue }];
-    return word === 'knowledge' && BASE.knowledge.find((item) => item.id === value)!.initial ? [{ at: here, message: '这项知识一开始就流传，等于没有条件；换一项，或不写 known' }] : [];
+    return word === 'knowledge' && BASE.knowledge.find((item) => item.id === value)?.initial === true ? [{ at: here, message: '这项知识一开始就流传，等于没有条件；换一项，或不写 known' }] : [];
   }
   const fields = spec.shape as Record<string, Shape>;
   if (!isObject(value)) return [{ at: here, message: `要写成对象，例如 ${JSON.stringify({ [word]: spec.example })}` }];
@@ -140,13 +140,13 @@ export function facts(kind: Kind, id: string): string {
     }
     case 'bloodlines': out.push(`属于${BASE.clans.find((clan) => clan.bloodline === id)?.name ?? '无人'}`); break;
     case 'careers': out.push(`看重${pick('careers').skills.map((skill) => SKILL[skill]).join('、')}`, `由${name('blueprints', pick('careers').blueprint)}颁发资格，分三级，升级要经验也要年头`); break;
-    case 'blueprints': out.push(`职位：${pick('blueprints').slots.join('、')}`, `每月维护粮食 ${pick('blueprints').upkeep}`, ...(pick('blueprints').needs === null ? [] : [`先要有人懂得${name('knowledge', pick('blueprints').needs!)}`])); break;
+    case 'blueprints': out.push(`职位：${pick('blueprints').slots.join('、')}`, `每月维护粮食 ${pick('blueprints').upkeep}`, ...(pick('blueprints').needs === null ? [] : [`先要有人懂得${name('knowledge', pick('blueprints').needs!)}`]), ...(pick('blueprints').gives === undefined ? [] : [givesText(pick('blueprints').gives!), '不是每个世界都有'])); break;
     case 'techniques': {
       const def = pick('techniques');
       out.push(`${SKILL[def.skill]}，经验 ${def.minXp} 才能领会`, `打${{ head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' }[def.area]}`, `距离${def.distances.map((step) => ['贴身', '近', '远'][step]).join('、')}`, `命中${def.hit > 0 ? '较高' : def.hit < 0 ? '较低' : '寻常'}，威力${def.power > 0 ? '较大' : def.power < 0 ? '较小' : '寻常'}`);
       break;
     }
-    case 'knowledge': out.push(pick('knowledge').initial ? '一开始就流传' : '一开始没有人懂，要在学院研究出来', ...(pick('knowledge').needs.length === 0 ? [] : [`先要有${names('knowledge', pick('knowledge').needs)}`]), '懂的人都死了、档案馆也没有抄本，就会失传'); break;
+    case 'knowledge': out.push(pick('knowledge').initial ? '一开始就流传' : '一开始没有人懂，要在学院研究出来', ...(pick('knowledge').needs.length === 0 ? [] : [`先要有${names('knowledge', pick('knowledge').needs)}`]), ...(pick('knowledge').helps === undefined ? [] : [`${name('blueprints', pick('knowledge').helps!.at)}${givesText(pick('knowledge').helps!.gives)}`]), '懂的人都死了、档案馆也没有抄本，就会失传'); break;
     case 'ruins': out.push(`在${pick('ruins').provinces.map((key) => name('provinces', key)).join('或')}，每个世界不同`, `里面通往${name('realms', pick('ruins').realm)}`, `封存着${name('artifacts', pick('ruins').held)}`, '最多承受六次探索；打开后十年无人探索会坍塌'); break;
     case 'realms': out.push(`入口在${name('ruins', pick('realms').ruin)}，封印打开后才能进`, '一次只容一人，最久十二个月；可能被困，可能伤到经络；三次试炼不过会被驱逐'); break;
     case 'creatures': out.push(`出没于${names('provinces', pick('creatures').provinces)}`, '世上只有一只，死了就不会再有'); break;

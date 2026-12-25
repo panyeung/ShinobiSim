@@ -1,0 +1,9 @@
+{
+  "id": "burnt-soil",
+  "name": "焙土",
+  "desc": "冬天把田里的土堆起来烧过，开春再撒回去，虫子就少了。",
+  "needs": ["k01"],
+  "points": 40,
+  "materials": 1,
+  "helps": { "at": "granary", "gives": { "food": 1 } }
+}

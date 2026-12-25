@@ -10,11 +10,12 @@ import { byText, hashOf } from '../engine/util';
 import { OCCASION_OF, type LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import type { ErrandDef } from '../engine/errand';
-import { expand, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../engine/additions';
+import { expand, type Additions } from '../engine/additions';
+import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
-import { scopeCondition, scopeOf, scopeGifts } from './things';
+import { scopeAddition, scopeCondition, scopeOf, scopeGifts } from './things';
 
 /** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
 export class ModError extends Error {
@@ -107,7 +108,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
   const errands: ErrandDef[] = [];
-  const additions: { techniques: TechniqueAdd[]; creatures: CreatureAdd[]; sites: SiteAdd[] } = { techniques: [], creatures: [], sites: [] };
+  const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };
   for (const mod of ordered) {
     const { manifest, definitions } = mod;
     // 条件里写的是模组自己的短编号，在这里换成世界里的。
@@ -142,9 +143,9 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
           errands.push({ ...def, ...(def.when?.creature === undefined ? {} : { when: { ...def.when, creature: world('creatures', def.when.creature) } }), id: `${manifest.id}:${def.id}` });
           continue;
         }
-        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site') {
+        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site' || item.type === 'institution' || item.type === 'knowledge') {
           const { type, ...def } = item;
-          additions[`${type}s`].push({ ...def, id: `${manifest.id}:${def.id}` } as never);
+          additions[addKindOf(type)!].push({ ...scopeAddition(def, world), id: `${manifest.id}:${def.id}` } as never);
           continue;
         }
         const { type, ...rest } = item;
@@ -166,7 +167,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
   if (stories.length > MOD_LIMITS.stories) fail('MOD_SET_LIMIT', '', `连环故事总数超过 ${MOD_LIMITS.stories}`);
   if (errands.length > MOD_LIMITS.errands) fail('MOD_SET_LIMIT', '', `差事总数超过 ${MOD_LIMITS.errands}`);
-  for (const [kind, label] of [['techniques', '招式'], ['creatures', '异兽'], ['sites', '秘境']] as const) if (additions[kind].length > MOD_LIMITS[kind]) fail('MOD_SET_LIMIT', '', `${label}总数超过 ${MOD_LIMITS[kind]}`);
+  for (const [kind, { label }] of Object.entries(ADD_KINDS) as [AddKind, { label: string }][]) if (additions[kind].length > MOD_LIMITS[kind]) fail('MOD_SET_LIMIT', '', `${label}总数超过 ${MOD_LIMITS[kind]}`);
   const text = JSON.stringify([modRules, scenarios, life, stories]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');

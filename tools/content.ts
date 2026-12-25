@@ -1,5 +1,6 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { expand, knowledgeId } from '../src/engine/additions';
 import type { AddDef, AddKind } from '../src/mods/additions';
 import type * as adds from '../src/mods/additions';
 import type { ErrandDef } from '../src/engine/errand';
@@ -193,10 +194,11 @@ function errandContent(tools: Tools): string {
   return `${HEAD}import type { ErrandDef } from '../engine/errand';\n\nexport const ERRAND_DATA: readonly ErrandDef[] = ${JSON.stringify(errands, null, 2)};\n`;
 }
 
-/** 招式、异兽与秘境写进同一个生成文件。 */
+/** 招式、异兽、秘境、制度与学问写进同一个生成文件。 */
 function additionContent(tools: AddTools): string {
   const lock = readJson('content/additions.lock.json') as { kind: AddKind; id: string }[];
-  const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [] };
+  const all: Record<AddKind, AddDef[]> = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };
+  const found: { file: string; def: AddDef }[] = [];
   for (const kind of tools.ADD_IDS) {
     const { label } = tools.ADD_KINDS[kind];
     for (const file of jsonFiles(`content/${kind}`)) {
@@ -211,7 +213,7 @@ function additionContent(tools: AddTools): string {
       const def: AddDef = parsed.data;
       all[kind].push(def);
       if (file !== `content/${kind}/${def.id}.json`) error('id', `文件名要与编号一致，应为 ${def.id}.json`);
-      for (const issue of tools.addIssues(def)) error(issue.at, issue.message);
+      found.push({ file, def });
       for (const { at, text, ending } of tools.addTexts(def)) {
         for (const issue of style(text)) error(at, issue);
         if (ending ? !/[。？！…]$/u.test(text) : /[，。！？、]/u.test(text)) error(at, ending ? '要以句末标点结尾' : '名字里不要有标点');
@@ -223,11 +225,17 @@ function additionContent(tools: AddTools): string {
     const order = new Map(lock.filter((item) => item.kind === kind).map((item, index) => [item.id, index]));
     all[kind].sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
   }
+  // 制度与学问彼此指名，读完全部再查。
+  const own = expand(all as never);
+  for (const { file, def } of found) {
+    for (const { at, message } of tools.addIssues(def, own)) report('error', file, at, message);
+    if ('points' in def && def.helps === null && ![...own.blueprints.map((item) => item.needs), ...own.knowledge.flatMap((item) => item.needs)].includes(knowledgeId(def.id))) report('warn', file, 'helps', '什么也不帮，也没有哪种制度或学问用得着它');
+  }
   for (const { kind, id, at, message } of tools.nameClashes(all as never)) report('error', `content/${kind}/${id}.json`, at, message);
   if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
     const ids = tools.ADD_IDS.flatMap((kind) => all[kind].map(({ id }) => ({ kind, id })));
     writeFileSync('content/additions.lock.json', `[\n${ids.map((item) => `  ${JSON.stringify(item)}`).join(',\n')}\n]\n`);
-    console.log(`已把 ${ids.length} 个招式、异兽与秘境记为已发布。`);
+    console.log(`已把 ${ids.length} 个${tools.ADD_NAMES}记为已发布。`);
   }
   return `${HEAD}import type { Additions } from '../engine/additions';\n\nexport const ADDITION_DATA: Additions = ${JSON.stringify(all, null, 2)};\n`;
 }
@@ -341,8 +349,8 @@ type AddTools = typeof adds;
 
 async function main(): Promise<void> {
   for (const [file, { seed }] of Object.entries(SOURCES)) if (!existsSync(file)) writeFileSync(file, seed);
-  // 风物志、短句与剧本包可以指名新添的招式、异兽与秘境，所以这一份先写好，别的代码再载入。
-  if (!existsSync(ADDED)) writeFileSync(ADDED, 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [] };\n');
+  // 风物志、短句与剧本包可以指名新添的东西，所以这一份先写好，别的代码再载入。
+  if (!existsSync(ADDED)) writeFileSync(ADDED, 'export const ADDITION_DATA = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [] };\n');
   const before = readFileSync(ADDED, 'utf8');
   const added = additionContent(await import('../src/mods/additions'));
   const show = (): void => { for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`); };
@@ -350,7 +358,7 @@ async function main(): Promise<void> {
   if (broken > 0) {
     // 别的内容会指名它们，接着查只会连带报出一串「没有这样东西」。
     show();
-    console.error(`共 ${broken} 处错误，没有生成。先改好招式、异兽与秘境，再查其余的内容。`);
+    console.error(`共 ${broken} 处错误，没有生成。先改好这些，再查其余的内容。`);
     process.exitCode = 1;
     return;
   }

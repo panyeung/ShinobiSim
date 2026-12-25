@@ -1,0 +1,12 @@
+{
+  "id": "bath-house",
+  "name": "汤屋",
+  "desc": "竹管把山里的热水引到村口，门帘总是湿的。",
+  "posts": ["汤主"],
+  "career": "healer",
+  "food": 10,
+  "materials": 3,
+  "upkeep": 1,
+  "needs": "k-hot-pipe",
+  "gives": { "vigor": 40, "calm": 20 }
+}

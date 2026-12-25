@@ -1,8 +1,8 @@
-import { SKILLS, type CareerId, type GameEvent, type Person, type Skill, type World } from './types';
+import { SKILLS, type CareerId, type GameEvent, type KnowledgeState, type Person, type Skill, type World } from './types';
 import { ENGINE_VERSION } from './types';
 import { DEFAULT_ASSIST, type Content } from './registry';
 import { BASE, OTHER_SURNAMES, type CreatureDef, type RuinDef } from './content';
-import { creatureId, DRAWN, siteIds } from './additions';
+import { blueprintId, creatureId, DRAWN, expand, knowledgeId, siteIds, withNeeds } from './additions';
 import { Sim } from './sim';
 import { runMonth } from './month';
 import { hashOf } from './util';
@@ -14,6 +14,8 @@ export const START_MONTHS = [0, 60, 120, 180, 240] as const;
 
 export interface WorldOptions { seed: string; start: number; scenario: string | null }
 export interface Created { world: World; events: GameEvent[] }
+
+const unstudied = (id: string): KnowledgeState => ({ id, status: 'unknown', invented: null, inventor: null, carriers: [], archive: null });
 
 export function createWorld(content: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
   const { seed, start } = options;
@@ -28,8 +30,8 @@ export function createWorld(content: Content, options: WorldOptions, onProgress?
     })),
     offices: content.settlements.map((item) => ({ settlement: item.id, holder: null })),
     delegations: [], clans: content.clans.map((item) => ({ id: item.id, leader: null, vacant: 0 })), contracts: [], lastEncounter: -1, acted: {},
-    nations: [], institutions: [],
-    knowledge: content.knowledge.map((item) => ({ id: item.id, status: item.initial ? 'known' as const : 'unknown' as const, invented: null, inventor: null, carriers: [], archive: null })),
+    nations: [], blueprints: BASE.blueprints.map((item) => item.id), institutions: [],
+    knowledge: BASE.knowledge.map((item) => ({ ...unstudied(item.id), status: item.initial ? 'known' as const : 'unknown' as const })),
     research: [], wars: [], truces: [], casualties: 0, foundingCooldown: {},
     ruins: [], artifacts: [], creatures: [], pacts: [], realms: [],
     awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null, crossroads: [], story: null, told: [],
@@ -38,6 +40,7 @@ export function createWorld(content: Content, options: WorldOptions, onProgress?
   foundFamilies(sim);
   foundInstitutions(sim);
   placeWonders(sim);
+  placeCrafts(sim);
   const scenario = options.scenario === null ? undefined : content.scenarios.find((item) => item.id === options.scenario);
   if (options.scenario !== null && scenario === undefined) throw new Error(`剧本不存在：${options.scenario}`);
   sim.emit('world_created', [], { seed }, 3);
@@ -172,6 +175,22 @@ function foundInstitutions(sim: Sim): void {
   }
 }
 
+function drawFrom<T>(sim: Sim, stream: string, pool: readonly T[], count: number): T[] {
+  const left = [...pool];
+  return Array.from({ length: Math.min(count, left.length) }, () => left.splice(sim.int(stream, left.length), 1)[0]);
+}
+
+/** 这个世界有哪些由内容写成的制度与学问：先抽制度，再抽学问，各自连同所需的；模组的全都有。 */
+function placeCrafts(sim: Sim): void {
+  const { w, c } = sim;
+  const [native, added] = [expand(c.native), expand(c.additions)];
+  const first = withNeeds(native, drawFrom(sim, 'crafts', c.native.institutions, DRAWN.institutions).map(({ id }) => blueprintId(id)));
+  const rest = c.native.knowledge.map(({ id }) => knowledgeId(id)).filter((id) => !first.includes(id));
+  const chosen = withNeeds(native, [...first, ...drawFrom(sim, 'crafts', rest, DRAWN.knowledge)]);
+  w.blueprints.push(...native.blueprints.filter(({ id }) => chosen.includes(id)).map(({ id }) => id), ...added.blueprints.map(({ id }) => id));
+  w.knowledge.push(...[...native.knowledge.filter(({ id }) => chosen.includes(id)), ...added.knowledge].map(({ id }) => unstudied(id)));
+}
+
 function placeWonders(sim: Sim): void {
   const { w, c } = sim;
   const site = (def: RuinDef, stream: string): void => {
@@ -188,10 +207,7 @@ function placeWonders(sim: Sim): void {
   for (const def of BASE.ruins) site(c.get('ruins', def.id), 'setup');
   for (const def of BASE.creatures) beast(c.get('creatures', def.id), 'setup');
   // 新添的用自己的随机流；内置的抽几样，模组的全都有。
-  const draw = <T>(pool: readonly T[], count: number): T[] => {
-    const left = [...pool];
-    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(sim.int('additions', left.length), 1)[0]);
-  };
+  const draw = <T>(pool: readonly T[], count: number): T[] => drawFrom(sim, 'additions', pool, count);
   for (const { id } of [...draw(c.native.sites, DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
   for (const { id } of [...draw(c.native.creatures, DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
 }

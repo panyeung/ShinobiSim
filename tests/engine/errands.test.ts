@@ -163,7 +163,8 @@ describe('差事', () => {
     const world = newWorld('errand-old');
     world.player.former = [world.people[1].id];
     const next = upgrade({ ...structuredClone(world), engine: '1.5.0' }) as World;
-    expect(next).toEqual({ ...world, engine: ENGINE_VERSION });
+    // 从前没有列出能办哪些制度，一律是自带的六种。
+    expect(next).toEqual({ ...world, engine: ENGINE_VERSION, blueprints: world.blueprints.slice(0, 6) });
   });
 
   it('内置的每一件都说得出叫法、要求、缘由和结果', () => {

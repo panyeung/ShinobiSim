@@ -102,6 +102,6 @@ describe('指名新添的东西', () => {
 
   it('内置新添的都能指名', () => {
     for (const item of ADDITIONS.creatures) expect(NATIVE.creatures.some((other) => other.id === creatureId(item.id))).toBe(true);
-    expect(ownThings([])).toEqual({ techniques: [], creatures: [], ruins: [], realms: [], artifacts: [] });
+    expect(ownThings([])).toEqual({ techniques: [], creatures: [], ruins: [], realms: [], artifacts: [], blueprints: [], knowledge: [] });
   });
 });

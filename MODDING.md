@@ -11,6 +11,7 @@
 - **添加风物志**：给自己的世界写地方志，或换掉内置的条目。
 - **添加差事**：各地会发布的合约，要什么本领，办成和办砸各是什么结果。
 - **添加招式、异兽与秘境**：新的技法、传说生物，和一座遗迹连同它的灵界与文物。
+- **添加制度与学问**：各地能办的新机构，和要在学院研究出来的新学问。
 - **添加短句**：人物说的话、此时此地的情景，和合约的缘由。
 - **添加连环故事**：分几步走、有几个结局的故事，由玩家扮演的人物经历。
 - **添加剧本**：开场文字、开始年代、主角出身和目标。
@@ -133,6 +134,12 @@
 
 `"type"` 写 `technique`、`creature` 或 `site`，其余字段与 [招式、异兽与秘境](docs/WONDERS.md) 相同。要声明权限 `add-things`；`engine.min` 至少写 `1.7.0`。所有模组合计最多 16 招、4 只异兽、4 处秘境，新世界里一定都有。名字不能与自带的重复。
 
+## 制度与学问
+
+`"type"` 写 `institution` 或 `knowledge`，其余字段与 [制度与学问](docs/CIVICS.md) 相同，也要权限 `add-things`；`engine.min` 至少写 `1.10.0`，编辑器会自己填。所有模组合计最多 4 种制度、8 项学问。新世界里一定都有。
+
+指名自己的写 `b-编号`、`k-编号`，自带的写 `granary`、`k05` 这样的编号。条件 `near_institution`（同一省里有某种机构）也从 1.10.0 起才有；`knowledge_known` 写自带的学问时，旧版引擎一样能用。
+
 ### 指名自己添加的东西
 
 风物志、短句、`when` 条件、人生事件的 `of` 和差事的 `when.creature` 里，写编号时不带模组名，在 `id` 前加上种类的首字母：
@@ -142,8 +149,10 @@
 | 招式 `sweep` | `t-sweep` |
 | 异兽 `beast` | `x-beast` |
 | 秘境 `cave` | 遗迹 `u-cave`，灵界 `e-cave`，文物 `a-cave-held`、`a-cave-relic`、`a-cave-gift`（灵界的馈赠） |
+| 制度 `dye` | `b-dye` |
+| 学问 `knot` | `k-knot` |
 
-例如风物志写 `"about": "creatures:x-beast"`，短句写 `"when": { "creature": "x-beast" }`。条件写 `"when": { "near_creature": { "creature": "x-beast" } }`，学会自己那一招时引出的事写 `"on": "technique_learned", "of": "t-sweep"`。全部写法见 [招式、异兽与秘境](docs/WONDERS.md#让别的内容提到它们)；用到这些条件或时机的，`engine.min` 至少是 1.8.0，编辑器会自动填好。
+例如风物志写 `"about": "creatures:x-beast"`，短句写 `"when": { "creature": "x-beast" }`。条件写 `"when": { "near_creature": { "creature": "x-beast" } }`，学会自己那一招时引出的事写 `"on": "technique_learned", "of": "t-sweep"`。全部写法见 [招式、异兽与秘境](docs/WONDERS.md#让别的内容提到它们)；用到这些条件或时机的，`engine.min` 至少是 1.8.0，指名制度或自己添加的学问的至少是 1.10.0，编辑器会自动填好。
 
 只能指名同一个模组里的，不能指名别的模组的。
 

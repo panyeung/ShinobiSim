@@ -9,7 +9,7 @@ import { LORE_GROUPS, LORE_KINDS } from './limits';
  * 格式与 content/lore/ 相同；界面的 LoreDef 与这里的类型对不上时，编译会报错。
  */
 const one = (kind: Collection) => z.enum(BASE[kind].map((item) => item.id) as [string, ...string[]]);
-/** 招式、异兽、遗迹、灵界与文物可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
+/** 招式、异兽、遗迹、灵界、文物、制度与学问可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
 const thing = z.string().min(1).max(64);
 const whole = (min: number, max: number) => z.int().min(min).max(max);
 const leaf = z.union([
@@ -18,7 +18,7 @@ const leaf = z.union([
   z.strictObject({ clan: z.strictObject({ id: one('clans'), met: whole(1, 20) }) }),
   z.strictObject({ rank: z.strictObject({ career: z.enum(CAREERS), at: whole(1, 3) }) }),
   z.strictObject({ technique: thing }),
-  z.strictObject({ knowledge: one('knowledge') }),
+  z.strictObject({ knowledge: thing }),
   z.strictObject({ ruin: z.strictObject({ id: thing, how: z.enum(['heard', 'explored', 'opened']) }) }),
   z.strictObject({ realm: thing }),
   z.strictObject({ creature: z.strictObject({ id: thing, how: z.enum(['met', 'slain']) }) }),

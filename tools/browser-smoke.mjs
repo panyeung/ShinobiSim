@@ -271,6 +271,16 @@ try {
   await button(page, '放进模组').click();
   await page.getByText('风俗，1 段').waitFor();
   ok(await overflow(page) <= 0, '编辑器可以粘贴风物志');
+  await button(page, '制度与知识').click();
+  await button(page, '粘贴学问').click();
+  await page.getByLabel('学问的 JSON').fill(JSON.stringify({ id: 'smoke-knot', name: '试绳', desc: '绳上打几个结，算得清借出去多少粮。', needs: ['k03'], points: 40, materials: 1, helps: { at: 'council', gives: { order: 40 } } }));
+  await button(page, '放进模组').click();
+  await button(page, '粘贴制度').click();
+  await page.getByLabel('制度的 JSON').fill(JSON.stringify({ id: 'smoke-yard', name: '试坊', desc: '晾布的竹架高过屋顶。', posts: ['染头'], career: 'artisan', food: 10, materials: 3, upkeep: 1, needs: 'k-smoke-knot', gives: { materials: 1 } }));
+  await button(page, '放进模组').click();
+  await page.getByText('每月多产材料 1；维护粮食 1').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴学问，再粘贴要用它的制度');
+  await shot(page, 'editor-civics');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();
@@ -297,6 +307,10 @@ try {
   await page.getByLabel(/冒烟模组/).check();
   await button(page, '创建世界').click();
   await page.locator('.shell').waitFor();
+  await page.locator('.rail').getByRole('button', { name: '天下', exact: true }).click();
+  await page.getByRole('row', { name: /试绳/ }).filter({ hasText: '议会：设在国都时每月合法性多 40' }).waitFor();
+  ok(await overflow(page) <= 0, '模组添加的学问列在天下一页');
+  await shot(page, 'nations-mod');
   await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
   ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
 

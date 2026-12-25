@@ -1,0 +1,12 @@
+{
+  "id": "night-watch",
+  "name": "更楼",
+  "desc": "一座木楼立在村口，每更敲一下，听见的人翻个身接着睡。",
+  "posts": ["更夫"],
+  "career": "warrior",
+  "food": 8,
+  "materials": 2,
+  "upkeep": 1,
+  "needs": null,
+  "gives": { "guard": 3, "calm": 20 }
+}

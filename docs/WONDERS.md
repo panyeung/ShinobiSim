@@ -13,7 +13,7 @@ npm run content:try -- techniques                   # 试跑，后面可以写�
 npm run content:lock                                # 发布，锁定编号
 ```
 
-审稿用 `content:prompt -- review techniques`。锁定的编号在 `content/additions.lock.json`，三类共用一份。
+审稿用 `content:prompt -- review techniques`。锁定的编号在 `content/additions.lock.json`，与 [制度、学问](CIVICS.md) 共用一份。
 
 ## 招式
 
@@ -143,4 +143,4 @@ npm run content:lock                                # 发布，锁定编号
 - **每个世界只抽几样。** 全部放进去，八个省很快就挤满怪物，自带的几处也没有人去。
 - **秘境写成一份。** 遗迹、灵界和文物互相引用，分成五个文件很容易写错编号，也写不出同一个地方的味道。
 - **放置用自己的随机流。** 加写内容不会挪动自带遗迹与异兽的位置。
-- **学问、机构、契约没有开放。** 它们的效果写死在引擎里，只写名字和说明不会有任何作用。
+- **契约没有开放。** 它的效果写死在引擎里，只写名字和说明不会有任何作用。制度与学问另有写法，见 [制度与学问](CIVICS.md)。

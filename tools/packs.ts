@@ -30,7 +30,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境', institution: '制度', knowledge: '学问' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -155,7 +155,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       if (issues.some((issue) => issue.level === 'error')) return;
     }
     if (item.type === 'story' || item.type === 'lore' || item.type === 'errand' || isAddition(item)) {
-      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef, own);
+      const issues = isAddition(item) ? addIssues(item, own) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef, own);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }

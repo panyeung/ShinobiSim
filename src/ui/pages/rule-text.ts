@@ -15,7 +15,7 @@ const local = (id: string): string => `「${id.split(':')[1] ?? id}」`;
 
 export const RUIN_STATUS = { sealed: '还封着', open: '已经打开', depleted: '已经搜空', collapsed: '已经坍塌' } as const;
 
-/** own 是模组自己添加的招式、异兽与秘境，好写出它们的名字。 */
+/** own 是模组自己添加的东西，好写出它们的名字。 */
 export function conditionText(condition: Condition, own: Things = NO_THINGS): string {
   const inner = (item: Condition): string => conditionText(item, own);
   const thing = (kind: ThingKind, id: string): string => existing(kind, own).find((item) => item.id === id)?.name ?? id;
@@ -44,12 +44,13 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('is_controlled' in condition) return '是受控角色';
   if ('counter' in condition) return `计数器${local(condition.counter.counter)}${OP[condition.counter.op]} ${condition.counter.value}`;
   if ('month_index' in condition) return `世界已过的月数${OP[condition.month_index.op]} ${condition.month_index.value}`;
-  if ('knowledge_known' in condition) return `世间有人知晓${nameOf('knowledge', condition.knowledge_known.knowledge)}`;
+  if ('knowledge_known' in condition) return `世间有人知晓${thing('knowledge', condition.knowledge_known.knowledge)}`;
   if ('knows_technique' in condition) return `会${thing('techniques', condition.knows_technique.technique)}`;
   if ('owns_artifact' in condition) return `持有${thing('artifacts', condition.owns_artifact.artifact)}`;
   if ('in_realm' in condition) return `身在${thing('realms', condition.in_realm.realm)}`;
   if ('near_creature' in condition) return `${thing('creatures', condition.near_creature.creature)}就在同一省`;
   if ('pact_with' in condition) return `与${thing('creatures', condition.pact_with.creature)}有约在身`;
+  if ('near_institution' in condition) return `同一省里有${thing('blueprints', condition.near_institution.institution)}`;
   if ('near_ruin' in condition) return `${thing('ruins', condition.near_ruin.ruin)}就在同一省`;
   if ('creature_alive' in condition) return `${thing('creatures', condition.creature_alive.creature)}还活着`;
   if ('ruin_status' in condition) return `${thing('ruins', condition.ruin_status.ruin)}${RUIN_STATUS[condition.ruin_status.status]}`;

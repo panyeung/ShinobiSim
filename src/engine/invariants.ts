@@ -76,7 +76,12 @@ export function problems(world: World, content: Content): string[] {
   check(members.length === world.settlements.length, '有定居点不属于任何国家');
   for (const nation of world.nations) check(nation.members.includes(nation.capital) && nation.legitimacy >= 0 && nation.legitimacy <= 10000 && alive(nation.ruler), `国家 ${nation.name} 无效`);
   for (const war of world.wars) check(world.nations.some((item) => item.id === war.aggressor) && world.nations.some((item) => item.id === war.defender) && Math.abs(war.score) < 3, `战争 ${war.id} 无效`);
-  for (const institution of world.institutions) check(settlements.has(institution.settlement) && institution.roles.every(alive), `制度 ${institution.id} 无效`);
+  for (const institution of world.institutions) check(settlements.has(institution.settlement) && institution.roles.every(alive) && world.blueprints.includes(institution.blueprint), `制度 ${institution.id} 无效`);
+  const studied = new Set(world.knowledge.map((item) => item.id));
+  check(new Set(world.blueprints).size === world.blueprints.length && studied.size === world.knowledge.length, '制度或学问重复');
+  // 世界里有的制度与学问，内容里都要有，所需的也都在这个世界里，否则永远办不成。
+  for (const id of world.blueprints) { const def = content.blueprints.find((item) => item.id === id); check(def !== undefined && (def.needs === null || studied.has(def.needs)), `制度 ${id} 不该在这个世界`); }
+  for (const id of studied) { const def = content.knowledge.find((item) => item.id === id); check(def !== undefined && def.needs.every((need) => studied.has(need)), `学问 ${id} 不该在这个世界`); }
   for (const project of world.research) check(world.institutions.some((item) => item.id === project.institution), `研究 ${project.id} 没有学院`);
   for (const item of world.knowledge) check(item.carriers.every(alive) && item.carriers.length <= 8 && (item.status === 'known' || item.archive === null), `知识 ${item.id} 无效`);
   check(new Set(world.artifacts.map((item) => item.id)).size === world.artifacts.length, '文物重复');

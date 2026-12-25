@@ -3,9 +3,12 @@ import { ADULT, combatXp, findPath, present, rankOf, type Sim } from '../sim';
 import { addInjury } from './health';
 import { byText, clamp, sum } from '../util';
 import { GIVEN_NAMES } from '../content';
+import { giveMonth, guardOf, orderOf, wants } from './gives';
 
 export const LIMITS = { institutions: 30, villages: 4, settlementsPerProvince: 2, nations: 8, wars: 4, carriers: 8 } as const;
 export const RESEARCH_MIN_XP = 60;
+/** 用得着、养得起的时候，主事每月有多大机会办起一种新制度。 */
+const CRAFT_BP = 300;
 
 // ---------- 制度 ----------
 
@@ -44,6 +47,7 @@ function staff(sim: Sim, institution: Institution): void {
 }
 
 export function institutionProblem(sim: Sim, settlement: Settlement, blueprintId: string, founder: Person): string | null {
+  if (!sim.w.blueprints.includes(blueprintId)) return 'BLUEPRINT_ABSENT';
   const blueprint = sim.c.get('blueprints', blueprintId);
   if (blueprint.needs !== null && !sim.knows(blueprint.needs)) return 'BLUEPRINT_LOCKED';
   if (sim.w.institutions.length >= LIMITS.institutions) return 'INSTITUTION_CAP';
@@ -120,6 +124,7 @@ function institutionsMonth(sim: Sim): void {
     if (institution.blueprint === 'granary') settlement.stock.food = Math.min(999, settlement.stock.food + 3 + amount(sim, 'k01') + amount(sim, 'k05'));
     if (institution.blueprint === 'workshop') settlement.stock.materials = Math.min(999, settlement.stock.materials + 2 + amount(sim, 'k02') + amount(sim, 'k06'));
     if (institution.blueprint === 'academy' && (w.month - institution.founded) % 6 === 5) teachKnowledge(sim, institution);
+    giveMonth(sim, institution, settlement);
   }
   let founded = 0;
   for (const settlement of [...w.settlements].sort((a, b) => byText(a.id, b.id))) {
@@ -135,6 +140,26 @@ function institutionsMonth(sim: Sim): void {
       foundInstitution(sim, settlement, blueprint.id, holder);
       founded += 1;
     }
+  }
+  craftsMonth(sim);
+}
+
+/**
+ * 旁人办起由内容写成的制度：每月全世界至多一处，每个地方至多一种，各地因此长得不一样。
+ * 给自带的机构留出名额。用自己的随机流，不搅动别的事。
+ */
+function craftsMonth(sim: Sim): void {
+  const { w, c } = sim;
+  const crafts = w.blueprints.map((id) => c.get('blueprints', id)).filter((item) => item.gives !== undefined);
+  if (crafts.length === 0 || w.institutions.length >= LIMITS.institutions - 6) return;
+  for (const settlement of [...w.settlements].sort((a, b) => byText(a.id, b.id))) {
+    const holder = w.offices.find((item) => item.settlement === settlement.id)?.holder;
+    if (holder === null || holder === undefined || holder === w.player.id || crafts.some((item) => institutionAt(sim, settlement.id, item.id) !== undefined)) continue;
+    const fit = crafts.filter((item) => institutionProblem(sim, settlement, item.id, sim.person(holder)) === null && settlement.stock.food >= item.food + 12 * item.upkeep
+      && wants(sim, settlement, item.gives!) && staffable(sim, settlement, item.id));
+    if (fit.length === 0 || !sim.chance('crafts', CRAFT_BP)) continue;
+    foundInstitution(sim, settlement, sim.pick('crafts', fit).id, sim.person(holder));
+    return;
   }
 }
 
@@ -160,7 +185,8 @@ function teachKnowledge(sim: Sim, institution: Institution): void {
 }
 
 export function researchProblem(sim: Sim, person: Person, institution: Institution, knowledge: string): string | null {
-  const item = sim.w.knowledge.find((entry) => entry.id === knowledge)!;
+  const item = sim.w.knowledge.find((entry) => entry.id === knowledge);
+  if (item === undefined) return 'KNOWLEDGE_NOT_RESEARCHABLE';
   if (institution.blueprint !== 'academy' || institution.status !== 'active' || !institution.roles.includes(person.id)) return 'SCHOLAR_REQUIRED';
   if (person.skills.scholarship < RESEARCH_MIN_XP) return 'SKILL_TOO_LOW';
   const def = sim.c.get('knowledge', knowledge);
@@ -326,7 +352,7 @@ export function adjacent(sim: Sim, a: Nation, b: Nation): boolean {
 
 export function strength(sim: Sim, nation: Nation, short: boolean, defending: boolean): number {
   const posts = nation.members.filter((id) => active(sim, id, 'garrison')).length;
-  const base = Math.floor(sum(nation.members.map((id) => sim.settlement(id).population)) / 100) + posts * (5 + amount(sim, 'k04') + amount(sim, 'k08'));
+  const base = Math.floor(sum(nation.members.map((id) => sim.settlement(id).population)) / 100) + posts * (5 + amount(sim, 'k04') + amount(sim, 'k08')) + guardOf(sim, nation);
   const supplied = short ? Math.floor(base / 2) : base;
   return Math.max(1, defending ? Math.floor((supplied * (12000 + (sim.knows('k08') ? 500 : 0))) / 10000) : supplied);
 }
@@ -480,6 +506,7 @@ function nationsMonth(sim: Sim): void {
       const speaker = council.roles[0];
       change += rules.legitimacyCouncil + amount(sim, 'k09') + (speaker === null ? 0 : 10 * rankOf(sim.person(speaker), 'administrator'));
     }
+    change += orderOf(sim, nation);
     change += Math.trunc((rules.legitimacyShortage * nation.members.filter((id) => sim.settlement(id).short).length) / nation.members.length);
     // 疆域越大越难治理；合法性偏离 6000 越远，回落或回升越快。
     change -= 20 * Math.max(0, nation.members.length - 3) + Math.trunc((nation.legitimacy - 6000) / 60);

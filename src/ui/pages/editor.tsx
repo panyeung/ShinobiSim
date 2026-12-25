@@ -32,6 +32,7 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'rule') return 'rules';
   if (item.type === 'life' || item.type === 'story' || item.type === 'errand') return 'life';
   if (item.type === 'technique') return 'techniques';
+  if (item.type === 'institution' || item.type === 'knowledge') return 'civics';
   if (item.type === 'scenario' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
@@ -234,6 +235,12 @@ export function EditorPage(): JSX.Element {
               {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
               <TaleList kind="story" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="errand" definitions={definitions} broken={broken} onChange={define} />
+            </>
+          )}
+          {tab === 'civics' && (
+            <>
+              <TaleList kind="knowledge" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="institution" definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
           {tab === 'world' && (

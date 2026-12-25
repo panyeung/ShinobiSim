@@ -11,6 +11,7 @@ const MINE: Additions = {
   techniques: [{ id: 'mod-t:sweep', name: '试招', desc: '先退一步再上前。', skill: 'taijutsu', minXp: 0, energy: 30, hit: 0, power: 10, distances: [0], area: 'arm', clan: null }],
   creatures: [{ id: 'mod-t:beast', name: '试兽', desc: '背上长着一丛芦苇。', provinces: ['p2'], might: 5000 }],
   sites: [{ id: 'mod-t:site', name: '试窟', desc: '洞口挂着一层水。', provinces: ['p2'], ward: 3000, held: { name: '试碗', desc: '碗里总有半碗水。', capability: 'warding' }, relic: { name: '试灯', desc: '吹不灭也点不着。', capability: 'insight' }, realm: { name: '试界', desc: '里面只有回声。', relic: null } }],
+  institutions: [], knowledge: [],
 };
 const world = (content: ReturnType<typeof createContent>, seed: string) => createWorld(content, { seed, start: 0, scenario: null })!.world;
 

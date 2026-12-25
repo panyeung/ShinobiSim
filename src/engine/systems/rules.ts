@@ -23,7 +23,7 @@ export type Condition =
   | { knowledge_known: { knowledge: string } }
   | { province_stock: { province: string; resource: 'food' | 'materials'; op: Op; value: number } }
   | { knows_technique: { technique: string } } | { owns_artifact: { artifact: string } } | { in_realm: { realm: string } }
-  | { near_creature: { creature: string } } | { pact_with: { creature: string } } | { near_ruin: { ruin: string } }
+  | { near_creature: { creature: string } } | { pact_with: { creature: string } } | { near_ruin: { ruin: string } } | { near_institution: { institution: string } }
   | { creature_alive: { creature: string } } | { ruin_status: { ruin: string; status: Ruin['status'] } };
 
 export type Effect =
@@ -100,6 +100,7 @@ export function holds(sim: Sim, condition: Condition, person: Person | null): bo
   if ('in_realm' in condition) return person.loc === condition.in_realm.realm;
   if ('near_creature' in condition) return w.creatures.some((item) => item.id === condition.near_creature.creature && item.alive && item.province === person.loc);
   if ('pact_with' in condition) return w.pacts.some((item) => item.partner === person.id && item.patron === condition.pact_with.creature);
+  if ('near_institution' in condition) return w.institutions.some((item) => item.blueprint === condition.near_institution.institution && item.status === 'active' && sim.settlement(item.settlement).province === person.loc);
   if ('near_ruin' in condition) return w.ruins.some((item) => item.id === condition.near_ruin.ruin && item.province === person.loc);
   if ('is_awakened' in condition) return w.awakenings.some((item) => item.person === person.id && item.active);
   return sim.isPlayer(person);

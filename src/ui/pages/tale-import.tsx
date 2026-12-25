@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { MOD_LIMITS, type Definition } from '../../mods/schema';
 import { placeTales, readTales, taleName, type Tale, type TaleKind } from './tale-draft';
-import { percent, SKILL } from '../text';
+import { givesText, percent, SKILL } from '../text';
 import { say } from '../store';
 import { Button, Dialog } from '../parts';
 
@@ -26,6 +26,14 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
   site: {
     name: '秘境', note: '添加一座遗迹、它通往的灵界，和藏在里外的文物。', max: MOD_LIMITS.sites,
     size: (item) => { const def = item as Extract<Tale, { type: 'site' }>; return `通往${def.realm.name}，藏着${[def.held, def.relic, def.realm.relic].flatMap((entry) => (entry === null ? [] : [entry.name])).join('、')}`; },
+  },
+  institution: {
+    name: '制度', note: '添加各地能办的新机构。要用新学问的，先放进学问。', max: MOD_LIMITS.institutions,
+    size: (item) => { const def = item as Extract<Tale, { type: 'institution' }>; return `${givesText(def.gives)}；维护粮食 ${def.upkeep}`; },
+  },
+  knowledge: {
+    name: '学问', note: '添加要在学院研究出来的学问。它可以开出新制度，也可以让某种机构多给一份好处。', max: MOD_LIMITS.knowledge,
+    size: (item) => { const def = item as Extract<Tale, { type: 'knowledge' }>; return `研究 ${def.points} 点${def.helps === null ? '' : `，${givesText(def.helps.gives)}`}`; },
   },
   lore: {
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,

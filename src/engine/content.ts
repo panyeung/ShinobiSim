@@ -15,8 +15,22 @@ export interface TechniqueDef {
   id: string; name: string; desc: string; skill: Skill; minXp: number; energy: number; hit: number; power: number;
   distances: number[]; area: Area; clan: string | null;
 }
-export interface BlueprintDef { id: string; name: string; desc: string; slots: string[]; career: CareerId; food: number; materials: number; upkeep: number; needs: string | null }
-export interface KnowledgeDef { id: string; name: string; desc: string; needs: string[]; points: number; materials: number; amount: number; initial: boolean }
+/** 机构每月给当地的好处，由内容写成的制度与学问用。写一样或两样。 */
+export interface Gives {
+  /** 多产的粮食、材料。 */
+  food?: number; materials?: number;
+  /** 打仗时多出的兵力。 */
+  guard?: number;
+  /** 设在国都时，每月多出的合法性。 */
+  order?: number;
+  /** 当地每个人多恢复的生命、减轻的压力。 */
+  vigor?: number; calm?: number;
+  /** 当地人每月多长的经验，只教到入门。 */
+  teach?: { skill: Skill; xp: number };
+}
+/** gives 与 helps 只有由内容写成的才有；自带的作用写在 systems/civics.ts。 */
+export interface BlueprintDef { id: string; name: string; desc: string; slots: string[]; career: CareerId; food: number; materials: number; upkeep: number; needs: string | null; gives?: Gives }
+export interface KnowledgeDef { id: string; name: string; desc: string; needs: string[]; points: number; materials: number; amount: number; initial: boolean; helps?: { at: string; gives: Gives } }
 export interface RuinDef { id: string; name: string; desc: string; provinces: string[]; ward: number; realm: string; held: string; relic: string | null }
 export interface ArtifactDef { id: string; name: string; desc: string; capability: Capability; band: number }
 export interface CreatureDef { id: string; name: string; desc: string; provinces: string[]; might: number }

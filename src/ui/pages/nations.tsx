@@ -4,7 +4,7 @@ import { governorEligible, institutionAt, materialCost, neighbours, researchPoin
 import { careerXp } from '../../engine/systems/careers';
 import { ruledNation } from '../../engine/commands';
 import { beliefOf } from '../../engine/systems/beliefs';
-import { confidenceText, monthText } from '../text';
+import { confidenceText, givesText, monthText } from '../text';
 import { Do, Facts, PersonLink, Section, Select, useWorld } from '../parts';
 import { Picture } from '../picture';
 
@@ -15,6 +15,8 @@ export function NationsPage(): JSX.Element {
   const spend = me === null ? [] : world.settlements.filter((item) => sim.can(me, 'spend', item.id));
   const [site, setSite] = useState('');
   const [blueprint, setBlueprint] = useState(content.blueprints[0].id);
+  const plan = content.get('blueprints', blueprint);
+  const studies = content.knowledge.filter((item) => world.knowledge.some((entry) => entry.id === item.id));
   const [parent, setParent] = useState('');
   const [province, setProvince] = useState('');
   const [governor, setGovernor] = useState(-1);
@@ -59,7 +61,7 @@ export function NationsPage(): JSX.Element {
             const def = content.get('blueprints', item.blueprint);
             const project = world.research.find((entry) => entry.institution === item.id);
             return (
-              <li key={item.id}><Picture kind="blueprints" id={item.blueprint} /><span><strong>{names.settlement(item.settlement)}的{def.name}</strong><small>{def.desc}每月维护粮食 {def.upkeep}{item.status === 'declining' && '。正在衰落'}</small>
+              <li key={item.id}><Picture kind="blueprints" id={item.blueprint} /><span><strong>{names.settlement(item.settlement)}的{def.name}</strong><small>{def.desc}{def.gives !== undefined && `${givesText(def.gives)}。`}每月维护粮食 {def.upkeep}{item.status === 'declining' && '。正在衰落'}</small>
                 {project !== undefined && <small>正在研究{names.knowledge(project.knowledge)}，{project.points} / {content.get('knowledge', project.knowledge).points} 点，每月约 {researchPoints(sim, item)} 点</small>}
                 <span class="people">{item.roles.map((holder, slot) => <span key={slot}>{def.slots[slot]}：{holder === null ? '空缺' : <PersonLink id={holder} />}</span>)}</span></span>
                 {me !== null && <span class="actions">{item.roles.map((holder, slot) => holder !== me.id && <Do key={slot} command={{ type: 'takeRole', institution: item.id, slot }}>{holder === null ? '出任' : '竞任'}{def.slots[slot]}</Do>)}</span>}
@@ -68,13 +70,13 @@ export function NationsPage(): JSX.Element {
           })}</ul>
         )}
         {me !== null && (seat !== undefined || world.offices.some((item) => item.holder === me.id)) && <Do command={{ type: 'resign' }} confirm="辞去所有职务？">辞去职务</Do>}
-        {seat?.blueprint === 'academy' && <><h3>开始研究</h3><div class="actions">{content.knowledge.filter((item) => world.knowledge.find((entry) => entry.id === item.id)!.status !== 'known').map((item) => <Do key={item.id} command={{ type: 'research', institution: seat.id, knowledge: item.id }}>{item.name}，{item.points} 点</Do>)}</div></>}
+        {seat?.blueprint === 'academy' && <><h3>开始研究</h3><div class="actions">{studies.filter((item) => world.knowledge.find((entry) => entry.id === item.id)!.status !== 'known').map((item) => <Do key={item.id} command={{ type: 'research', institution: seat.id, knowledge: item.id }}>{item.name}，{item.points} 点</Do>)}</div></>}
         {me !== null && spend.length > 0 && (
           <>
             <h3>建立机构</h3>
             <div class="row">
               <Select label="地点" value={at} options={spend.map((item) => [item.id, item.name] as const)} onChange={setSite} />
-              <Select label="种类" value={blueprint} options={content.blueprints.map((item) => [item.id, `${item.name}${institutionAt(sim, at, item.id) === undefined ? '' : '（已有）'}`] as const)} onChange={setBlueprint} hint={`${content.get('blueprints', blueprint).desc}需要粮食 ${content.get('blueprints', blueprint).food}、材料 ${materialCost(sim, blueprint, me)}`} />
+              <Select label="种类" value={blueprint} options={content.blueprints.filter((item) => world.blueprints.includes(item.id)).map((item) => [item.id, `${item.name}${institutionAt(sim, at, item.id) === undefined ? '' : '（已有）'}`] as const)} onChange={setBlueprint} hint={`${plan.desc}${plan.gives === undefined ? '' : `${givesText(plan.gives)}。`}需要粮食 ${plan.food}、材料 ${materialCost(sim, blueprint, me)}${plan.needs === null ? '' : `，要有人懂得${names.knowledge(plan.needs)}`}`} />
               <Do command={{ type: 'foundInstitution', settlement: at, blueprint }}>建立</Do>
             </div>
             <h3>开辟新村</h3>
@@ -90,10 +92,10 @@ export function NationsPage(): JSX.Element {
       </Section>
       <Section title="知识">
         <div class="scroll"><table class="table wide"><thead><tr><th>知识</th><th>现状</th><th>作用</th><th>掌握者</th><th>档案</th></tr></thead>
-          <tbody>{content.knowledge.map((def) => {
+          <tbody>{studies.map((def) => {
             const item = world.knowledge.find((entry) => entry.id === def.id)!;
             const knows = all || (me !== null && (item.carriers.includes(me.id) || def.initial || item.status !== 'unknown'));
-            return <tr key={def.id}><td>{def.name}</td><td>{knows ? { known: '流传', unknown: '无人知晓', lost: '失传' }[item.status] : '没有听说过'}</td><td>{def.desc}{def.needs.length > 0 && `需先有${def.needs.map(names.knowledge).join('、')}。`}</td>
+            return <tr key={def.id}><td>{def.name}</td><td>{knows ? { known: '流传', unknown: '无人知晓', lost: '失传' }[item.status] : '没有听说过'}</td><td>{def.desc}{def.helps !== undefined && `${names.blueprint(def.helps.at)}：${givesText(def.helps.gives)}。`}{def.needs.length > 0 && `需先有${def.needs.map(names.knowledge).join('、')}。`}</td>
               <td>{all ? <span class="people">{item.carriers.map((id) => <PersonLink key={id} id={id} />)}</span> : me !== null && item.carriers.includes(me.id) ? '包括你' : `${item.carriers.length} 人`}</td><td>{item.archive === null ? '无' : names.settlement(world.institutions.find((entry) => entry.id === item.archive)?.settlement)}</td></tr>;
           })}</tbody></table></div>
       </Section>
