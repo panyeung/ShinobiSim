@@ -233,7 +233,7 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
 .notice .button { color: var(--thread); flex: none; }
 .notice .button:hover { background: #2a406b; }
 .notice.bad { background: var(--suou); }
-.busy { position: fixed; z-index: 21; inset: auto 0 0; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.2rem; padding: 0.8rem 1rem; background: var(--yama); color: var(--ai-deep); font-weight: 600; }
+.busy { position: fixed; z-index: 22; inset: auto 0 0; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.2rem; padding: 0.8rem 1rem; background: var(--yama); color: var(--ai-deep); font-weight: 600; }
 .busy progress { width: min(20rem, 50vw); accent-color: var(--ai); }
 
 /* 封面 */
@@ -292,7 +292,7 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
   .rail button { flex: 1; min-height: 60px; padding: 0; text-align: center; }
   .rail .more { display: block; }
   .rail button[aria-current] { background: repeating-linear-gradient(90deg, var(--yama) 0 9px, transparent 9px 14px) center 6px / 60% 3px no-repeat var(--ai-deep); }
-  .rail.open { height: auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 0.5rem; }
+  .rail.open { z-index: 21; height: auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 0.5rem; }
   .rail.open button:not(.primary, .more), .rail.open button { display: block; min-height: 52px; }
   /* 窄屏：木偶像旁边只放几行，其余的占满一行 */
   .with-doll { gap: 0.8rem; flex-wrap: wrap; }
