@@ -7,6 +7,7 @@ import type { Province } from '../../engine/content';
 import { confidenceText, CREATURE_GOAL, monthText, RESOURCE, RUIN_STATUS } from '../text';
 import { Picture } from '../picture';
 import { Do, Facts, PersonLink, Section, useWorld } from '../parts';
+import { LoreLink, useFocus } from './lore';
 
 /** 两点之间按月数落针：一针一个月。 */
 function stitches(a: Province, b: Province, months: number): { x1: number; y1: number; x2: number; y2: number }[] {
@@ -55,7 +56,8 @@ const GLYPH: Record<string, string> = {
 
 export function MapPage(): JSX.Element {
   const { world, content, sim, me, names, all } = useWorld();
-  const [chosen, choose] = useState<string>(me !== null && me.loc.startsWith('p') ? me.loc : 'p1');
+  const focus = useFocus('provinces');
+  const [chosen, choose] = useState<string>(focus ?? (me !== null && me.loc.startsWith('p') ? me.loc : 'p1'));
   const here = me !== null && me.loc.startsWith('p') ? me.loc : null;
   const seen = all || here === chosen;
   const province = content.get('provinces', chosen);
@@ -70,7 +72,7 @@ export function MapPage(): JSX.Element {
     <>
       <StitchMap provinces={content.provinces} routes={content.routes} marks={marks} chosen={chosen} here={here} path={route?.path} onChoose={choose} />
       <p class="caption">一针是一个月的路程。{here === null ? '' : `你在${names.place(here)}。`}</p>
-      <Section title={province.name} aside={<span class="muted">{province.terrain}</span>}>
+      <Section title={province.name} aside={<span class="muted">{province.terrain}<LoreLink about={`provinces:${chosen}`} name={province.name} /></span>}>
         <Picture kind="places" id={chosen} />
         <p class="prose">{province.desc}</p>
         {route !== null && <div class="actions"><Do command={{ type: 'travel', to: chosen }} tone="main">动身前往，{route.months} 个月</Do><span class="muted">途经{route.path.slice(1).map(names.place).join('、')}</span></div>}

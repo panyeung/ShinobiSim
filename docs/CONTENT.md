@@ -67,6 +67,7 @@
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |
 | `content/portraits/` | 没有画像时用的木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
+| `content/lore/` | 风物志的条目，一篇一个文件 | [风物志](LORE.md) |
 | `content/packs/` | 随游戏附带的剧本包，一个包一个文件 | [剧本包](PACKS.md) |
 
 `src/content/` 由命令生成，不要手改。

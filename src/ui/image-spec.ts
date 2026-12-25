@@ -15,6 +15,7 @@ export const IMAGE_KINDS = {
   creatures: { label: '传说生物', width: 480, height: 480, note: '秘境页' },
   realms: { label: '灵界', width: 480, height: 480, note: '秘境页' },
   artifacts: { label: '文物', width: 480, height: 480, note: '秘境页' },
+  lore: { label: '风物志', width: 1200, height: 500, note: '风物志页，条目正文上方' },
 } as const satisfies Record<string, ImageKind>;
 export type ImageKindId = keyof typeof IMAGE_KINDS;
 export const MAX_BYTES = 300 * 1024;

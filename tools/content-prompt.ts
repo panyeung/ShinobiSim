@@ -1,4 +1,4 @@
-// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
+// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -9,6 +9,9 @@ import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, readSample, samplesOf, type PhraseKey, type PhraseSpec } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { AXIS } from '../src/ui/text';
+import { LORE_DATA } from '../src/content/lore';
+import { GROUPS, KINDS, WORDS, type Kind } from '../src/ui/lore';
+import { facts, itemsOf, LIMITS, plainShape } from './lore';
 import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
 
 const [kind, ...rest] = process.argv.slice(2);
@@ -104,6 +107,53 @@ ${keys.map((key) => {
   }).join('\n')}`;
 }
 
+function lore(): string {
+  const count = Number(rest[0]) || 5;
+  const wanted = rest.slice(1).join(' ');
+  const kinds = (Object.keys(KINDS) as Kind[]).filter((item) => wanted === '' || KINDS[item] === wanted || item === wanted);
+  const free = wanted === '' || wanted === '风俗';
+  if (kinds.length === 0 && !free) throw new Error(`没有「${wanted}」这一类，可用的是 ${GROUPS.join('、')}，或 ${Object.keys(KINDS).join('、')}`);
+  const missing = kinds.flatMap((of) => itemsOf(of).filter((item) => !LORE_DATA.some((entry) => entry.about === `${of}:${item.id}`)).map((item) => `- about "${of}:${item.id}"，id "${of}-${item.id}"，group "${KINDS[of]}"：${facts(of, item.id)}`));
+  const shape = (value: unknown): string => {
+    if (!plainShape(value)) return `对象，${Object.entries(value as object).map(([key, item]) => `${key}：${shape(item)}`).join('；')}`;
+    return 'ref' in value ? `${value.ref} 的编号` : 'words' in value ? value.words.join('、') : `${value.from} 到 ${value.to} 的整数`;
+  };
+  const names = [...Object.keys(KINDS) as Kind[]].map((of) => `  - ${of}：${itemsOf(of).map((item) => `${item.id} ${item.name}`).join('、')}`).join('\n');
+  const examples = LORE_DATA.filter((entry) => ['provinces-p4', 'topic-sashiko'].includes(entry.id));
+  return `你在为一个忍者人生模拟游戏写「风物志」：玩家随时可以翻看的百科，每篇分几段，玩家去过、做过、见过，才会解开后面的段落。
+请写 ${count} 篇${wanted === '' ? '' : `，都属于：${wanted}`}。只输出一个 JSON 数组，每篇是数组里的一个对象，不要任何解释。
+
+好条目的标准：
+- 第一段是人人都听说过的，不写 known。后面每段都要多走一步才知道，并且值得那一步：是住过的人、内行、亲历者才说得出的细节，不是把前一段换句话再说一遍。
+- 解锁的条件与那一段的内容相称：住满一年才知道冬天怎么过，做到二级医师才知道药怎么配。
+- 写具体的东西：一件器物、一句当地的话、一个规矩和它的来历。少写形容词，不写「神秘」「古老」「传说中」这类空话。
+- 段与段的说法可以不一致，后面的可以推翻前面的传闻，但要让人看得出是更可靠的说法。
+- 不能违背下面列出的事实。规则没有写到的效果不要编，例如「学会后威力加倍」「在此地修行更快」。不写具体的在世人物，不写会随世界变化的事，例如谁在位、哪里在打仗、遗迹开没开。
+
+${STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '写「当地人」「老匠人」「外乡人」，或省去主语')}
+- 不能用花括号。
+
+字段：
+- id、about、group：照下面待写的清单抄。${free ? '写清单以外的题目（历法、婚俗、饮食、行话之类）时，about 写 null，id 以 topic- 开头，后面是小写英文，group 一般是「风俗」。' : ''}
+- title：${LIMITS.title.join(' 到 ')} 个字，不要与已有的重复。写地方、招式、文物时就用它的名字，也可以加几个字。
+- parts：${LIMITS.parts.join(' 到 ')} 段，一般 3 到 4 段。每段 {"text":"…","known":…}。text ${LIMITS.text.join(' 到 ')} 个字，以句号等结尾，不换行。
+- known：怎样才读得到这一段。不写就是人人都知道，每篇至少有一段不写。只能用下面这些，每个条件是只有一项的对象：
+${Object.entries(WORDS).map(([word, spec]) => `  - ${JSON.stringify({ [word]: spec.example })}：${spec.note}（${shape(spec.shape)}）`).join('\n')}
+  两个以上条件满足一个就行，写 {"any":[…,…]}；都要满足，写 {"all":[…,…]}。里面不能再套。
+  不要给人出难题：灵界、文物、杀死异兽都很少见，每篇至多一段用它们。
+
+编号一览：
+${names}
+
+已有的标题：${LORE_DATA.map((entry) => entry.title).join('、') || '无'}。
+${missing.length === 0 ? '' : `
+待写的清单，从里面挑${free ? '，也可以自拟题目' : ''}。冒号后面是不能违背的事实：
+${missing.join('\n')}
+`}
+合格的例子：
+${JSON.stringify(examples)}`;
+}
+
 /** 把检查出的错误和原稿一起交还给模型。 */
 function fix(): string {
   const { stdout, stderr } = spawnSync(process.execPath, ['--import', 'tsx', 'tools/content.ts', '--check'], { encoding: 'utf8' });
@@ -172,6 +222,7 @@ function images(): string {
   for (const item of BASE.creatures) want('creatures', item.id, `正方形插图，传说生物${item.name}：${item.desc}全身，体型巨大。`);
   for (const item of BASE.realms) want('realms', item.id, `正方形插图，灵界${item.name}：${item.desc}`);
   for (const item of BASE.artifacts) want('artifacts', item.id, `正方形插图，一件器物${item.name}：${item.desc}单独放在素色布上，正面。`);
+  for (const item of LORE_DATA) want('lore', item.id, `横幅插图，${item.group}，题为${item.title}：${item.parts[0].text}画物件、地方或手上的活，不画清楚的脸。`);
   const count = Number(rest[1]) || 12;
   if (only === undefined || only === 'people') for (let index = 0; index < count; index += 1) {
     const set = `person-${String(index + 1).padStart(2, '0')}`;
@@ -192,13 +243,14 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
   else if (kind === 'life') console.log(life());
+  else if (kind === 'lore') console.log(lore());
   else if (kind === 'phrases') {
     const keys = pickPhrases(rest);
     show(keys.length === 0 ? '' : phrases(keys), '没有符合的用处。');
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
     process.exitCode = 1;
   }
 }

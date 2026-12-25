@@ -21,7 +21,7 @@ const ok = (condition, text) => {
   if (!condition) throw new Error(text);
   console.log(`  通过：${text}`);
 };
-const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '存档', '设置'];
+const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '风物志', '存档', '设置'];
 
 async function open(viewport, deviceScaleFactor = 2) {
   const context = await browser.newContext({ viewport, deviceScaleFactor, locale: 'zh-CN', acceptDownloads: true });
@@ -120,7 +120,7 @@ try {
   await shot(page, 'life-marks');
   ok(true, '做出选择并记入「走过的岔路」');
   await button(page, '小传').click();
-  await page.locator('.story').waitFor();
+  await page.locator('article.story').waitFor();
   await shot(page, 'story');
   const [drawn] = await Promise.all([page.waitForEvent('download'), button(page, '保存成图片').click()]);
   const picture = readFileSync(await drawn.path());
@@ -282,7 +282,7 @@ try {
     if (wide > 0) throw new Error(`手机上${name}横向溢出 ${wide} 像素`);
     if (['近况', '地图', '修行', '秘境', '编年史', '设置'].includes(name)) await shot(phone.page, `phone-${PAGES.indexOf(name)}`);
   }
-  ok(true, '390 像素宽下十三个页面都不横向溢出');
+  ok(true, '390 像素宽下十四个页面都不横向溢出');
 
   if (errors.length > 0) throw new Error(`页面报错：\n${errors.join('\n')}`);
   console.log('浏览器冒烟全部通过');

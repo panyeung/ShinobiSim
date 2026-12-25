@@ -4,12 +4,13 @@ import { dirname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
 import { BASE } from '../src/engine/content';
 import { LIFE } from '../src/engine/life';
+import { LORE_DATA } from '../src/content/lore';
 import { IMAGE_KINDS, imageIssues, type ImageKindId, MAX_BYTES } from '../src/ui/image-spec';
 
 const HOME = 'content/images';
 export const imageIds = {
   places: BASE.provinces.map((item) => item.id), events: LIFE.map((item) => item.id), clans: BASE.clans.map((item) => item.id), ruins: BASE.ruins.map((item) => item.id),
-  creatures: BASE.creatures.map((item) => item.id), realms: BASE.realms.map((item) => item.id), artifacts: BASE.artifacts.map((item) => item.id),
+  creatures: BASE.creatures.map((item) => item.id), realms: BASE.realms.map((item) => item.id), artifacts: BASE.artifacts.map((item) => item.id), lore: LORE_DATA.map((item) => item.id),
 };
 const walk = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((item) => (item.isDirectory() ? walk(join(dir, item.name)) : [join(dir, item.name)])).sort() : []);
 const inside = (dir: string, file: string): string => relative(dir, file).split(sep).join('/');

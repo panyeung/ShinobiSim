@@ -28,8 +28,8 @@ export function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs };
+  const [life, phrases, engine, cues, portraits, packs, lore] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, checkLore: lore.checkLore };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -181,12 +181,20 @@ function portraitContent(tools: Tools): string {
   return `${HEAD}import type { PortraitPart } from '../ui/portrait-parts';\n\nexport const PORTRAIT_PARTS: readonly PortraitPart[] = [\n${parts.map((part) => `  ${JSON.stringify(part)},\n`).join('')}];\n`;
 }
 
+function loreContent(tools: Tools): string {
+  const files = jsonFiles('content/lore').map((file) => ({ file, raw: readJson(file) })).filter((item) => item.raw !== undefined);
+  const { issues, entries } = tools.checkLore(files, style);
+  findings.push(...issues);
+  return `${HEAD}import type { LoreDef } from '../ui/lore';\n\nexport const LORE_DATA: readonly LoreDef[] = ${JSON.stringify(entries, null, 2)};\n`;
+}
+
 /** 每种内容：生成到哪里，还没有时先放什么，怎样检查并生成。 */
 const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> = {
   'src/content/life.ts': { seed: 'export const LIFE_DATA = [];\n', make: lifeContent },
   'src/content/phrases.ts': { seed: 'export const PHRASE_DATA = {};\n', make: phraseContent },
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
+  'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 

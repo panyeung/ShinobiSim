@@ -1,4 +1,4 @@
-// 收下模型写的内容：npm run content:add -- life 文件.json，或 phrases 文件.json。
+// 收下模型写的内容：npm run content:add -- life 文件.json，或 lore、phrases。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { phraseIssues } from '../src/ui/phrases';
 import { style } from './style';
@@ -36,14 +36,14 @@ export function mergePhrases(files: Record<string, Record<string, string[]>>, ad
 
 function run(kind: string, file: string, replace: boolean): void {
   const data = extract(readFileSync(file, 'utf8'));
-  if (kind === 'life') {
+  if (kind === 'life' || kind === 'lore') {
     for (const item of (Array.isArray(data) ? data : [data]) as { id?: unknown }[]) {
       if (typeof item?.id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(item.id)) {
-        console.error(`略过一件：编号 ${JSON.stringify(item?.id)} 只能用小写英文、数字和连字符`);
+        console.error(`略过一篇：编号 ${JSON.stringify(item?.id)} 只能用小写英文、数字和连字符`);
         process.exitCode = 1;
         continue;
       }
-      const path = `content/life/${item.id}.json`;
+      const path = `content/${kind}/${item.id}.json`;
       if (existsSync(path) && !replace) {
         console.error(`略过 ${item.id}：${path} 已经存在。确定要换掉时，在命令末尾加 --replace`);
         process.exitCode = 1;
@@ -65,8 +65,8 @@ function run(kind: string, file: string, replace: boolean): void {
 
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file] = process.argv.slice(2).filter((item) => item !== '--replace');
-  if ((kind !== 'life' && kind !== 'phrases') || file === undefined) {
-    console.error('用法：npm run content:add -- life 文件.json，或 npm run content:add -- phrases 文件.json');
+  if ((kind !== 'life' && kind !== 'lore' && kind !== 'phrases') || file === undefined) {
+    console.error('用法：npm run content:add -- life、lore 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'));
 }

@@ -17,6 +17,7 @@ import { NationsPage } from './pages/nations';
 import { MysteryPage } from './pages/mystery';
 import { IntelPage } from './pages/intel';
 import { ChroniclePage } from './pages/chronicle';
+import { LorePage } from './pages/lore';
 import { SavesPage } from './pages/saves';
 import { SettingsPage } from './pages/settings';
 import { MenuPage, NewPage } from './pages/menu';
@@ -24,7 +25,7 @@ import { ModsPage } from './pages/mods';
 import { EditorPage } from './pages/editor';
 
 const PAGE: Record<Page, () => JSX.Element | null> = {
-  home: HomePage, map: MapPage, people: PeoplePage, skills: SkillsPage, contracts: ContractsPage, combat: CombatPage, family: FamilyPage, nations: NationsPage, mystery: MysteryPage, intel: IntelPage, chronicle: ChroniclePage, saves: SavesPage, settings: SettingsPage,
+  home: HomePage, map: MapPage, people: PeoplePage, skills: SkillsPage, contracts: ContractsPage, combat: CombatPage, family: FamilyPage, nations: NationsPage, mystery: MysteryPage, intel: IntelPage, chronicle: ChroniclePage, lore: LorePage, saves: SavesPage, settings: SettingsPage,
 };
 
 /** 某一页出错时仍能去别的页，世界本身不受影响。 */
@@ -68,7 +69,7 @@ function Intro({ page }: { page: Page }): JSX.Element | null {
   return fresh && prefs.guide && INTRO[page] !== undefined ? <p class="banner intro">{INTRO[page]}</p> : null;
 }
 
-const GROUPS: Page[][] = [['home', 'skills', 'contracts', 'combat', 'family'], ['map', 'people', 'nations', 'mystery', 'intel', 'chronicle'], ['saves', 'settings']];
+const GROUPS: Page[][] = [['home', 'skills', 'contracts', 'combat', 'family'], ['map', 'people', 'nations', 'mystery', 'intel', 'chronicle', 'lore'], ['saves', 'settings']];
 const PRIMARY: Page[] = ['home', 'map', 'skills', 'people'];
 
 function GameShell(): JSX.Element {
