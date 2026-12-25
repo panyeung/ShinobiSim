@@ -42,6 +42,7 @@ describe('内容文件', () => {
 
   it('能从模型的回答里取出 JSON，并把新句子并进去', () => {
     expect(extract('好的，如下：\n```json\n[{"id":"a"}]\n```\n希望有帮助。')).toEqual([{ id: 'a' }]);
+    expect(extract('<think>先想想 [1, 2] {不是}</think>\n{"id":"b"}')).toEqual({ id: 'b' });
     expect(() => extract('没有')).toThrow();
     const files = { 'a.json': { 'event.retired': ['{me}退隐了。'] } };
     const { count, unknown, bad } = mergePhrases(files, { 'event.retired': ['{me}退隐了。', '{me}不再过问外事。', '{me}走了', 3], 'event.x': ['三'] });

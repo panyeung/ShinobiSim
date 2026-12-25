@@ -58,6 +58,29 @@
    npm run content:lock
    ```
 
+## 让程序自己跑完一批
+
+有模型的接口时，第 1 至 3 步可以自动做：出说明、写稿、收稿、检查、把错误交还给模型改，最多改三轮。改不好的移到 `.tmp/auto/`，不影响其余的。模型每次的原文也留在那里。
+
+```bash
+export LLM_URL=http://localhost:11434/v1 LLM_MODEL=模型名
+```
+
+```bash
+npm run content:auto -- life 20 冬天
+```
+
+- 任何提供 `/chat/completions` 接口的服务都行，本机的也行。需要密钥时设 `LLM_KEY`，只从环境变量读，不会写进文件。
+- 设了 `LLM_REVIEW_MODEL`，写完人生事件会再请这个模型审稿。用一个更好的模型。
+- 可以写 `life`、`lore`、`phrases`。发出去的只有写作说明和稿子。
+- 费用由你的服务收取，先用小的件数试。
+
+不知道写什么时，看哪里还薄：
+
+```bash
+npm run content:status
+```
+
 ## 有哪些内容
 
 | 目录 | 内容 | 说明 |

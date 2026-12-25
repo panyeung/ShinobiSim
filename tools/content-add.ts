@@ -4,7 +4,9 @@ import { phraseIssues } from '../src/ui/phrases';
 import { style } from './style';
 
 /** 模型常在 JSON 前后加说明或代码围栏，取最外层的数组或对象。 */
-export function extract(text: string): unknown {
+export function extract(raw: string): unknown {
+  // 有的模型会先写一段思考。
+  const text = raw.replace(/<think>[\s\S]*?<\/think>/g, '');
   const start = text.search(/[[{]/);
   const end = Math.max(text.lastIndexOf(']'), text.lastIndexOf('}'));
   if (start < 0 || end < start) throw new Error('里面没有 JSON');
