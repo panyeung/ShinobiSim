@@ -72,6 +72,7 @@ export const REASONS: Record<string, string> = {
   PEACE_REFUSED: '对方占优，拒绝议和',
   PROVINCE_SETTLEMENT_CAP: '该省定居点已满',
   QUALIFICATION_MAX: '已是最高等级',
+  TOO_YOUNG_TO_QUALIFY: '满 12 岁才能领资格',
   QUALIFICATION_REQUIREMENTS: '经验、年限或授课次数未达标',
   RENOWN_TOO_LOW: '你的名声不够，没有人敢把这件事托付给你',
   REALM_CLOSED: '入口尚未开启',

@@ -134,7 +134,8 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       const other = sim.person(couple.a === person.id ? couple.b : couple.a);
       if (other.died !== null || couple.due === null) w.couples.splice(w.couples.indexOf(couple), 1);
     }
-    for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
+    // 玩家扮演的人，生前认得谁要留着：风物志靠它数往来过的人，不能一换代就忘了。
+    if (!sim.isPlayer(person)) for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
     w.ruleStates = w.ruleStates.filter((item) => item.subject !== String(person.id));
     w.pending = w.pending.filter((item) => item.person !== person.id);
     w.crossroads = w.crossroads.filter((item) => item.person !== person.id);
