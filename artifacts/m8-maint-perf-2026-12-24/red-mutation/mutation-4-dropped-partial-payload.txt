@@ -1,0 +1,67 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/versionedEventUnion.test.ts --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58
+
+ ❯ tests/unit/versionedEventUnion.test.ts (16 tests | 1 failed) 3842ms
+   × property: new m5 archive stays equivalent to the old oracle across mutated and generated inputs 212ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/versionedEventUnion.test.ts > property: new m5 archive stays equivalent to the old oracle across mutated and generated inputs
+Error: Property failed after 58 tests
+{ seed: -1340511719, path: "57:0:1:0", endOnFailure: true }
+Counterexample: [{"id":"evt_000001","monthIndex":0,"sequence":1,"type":"month_advanced","payload":{"year":1,"month":1,"pulse":0},"eventFormatVersion":99}]
+Shrunk 3 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError ../../node_modules/fast-check/lib/fast-check.js:2497:16
+ ❯ throwIfFailed ../../node_modules/fast-check/lib/fast-check.js:2504:8
+ ❯ reportRunDetails ../../node_modules/fast-check/lib/fast-check.js:2520:14
+ ❯ Proxy.assert ../../node_modules/fast-check/lib/fast-check.js:2711:53
+ ❯ tests/unit/versionedEventUnion.test.ts:1623:8
+    1621|   it(`property: new ${layer.id} archive stays equivalent to the old or…
+    1622|     const coverage: DispatchCoverage = { safeHitSuccess: 0, safeHitFal…
+    1623|     fc.assert(fc.property(
+       |        ^
+    1624|       candidateEventArbitrary,
+    1625|       (event) => {
+
+Caused by: AssertionError: m5 nested property: issues: expected [ { …(4) }, { code: 'custom', …(2) } ] to deeply equal [ { …(4) }, { code: 'custom', …(2) } ]
+
+- Expected
++ Received
+
+@@ -10,11 +10,11 @@
+        0,
+      ],
+    },
+    {
+      "code": "custom",
+-     "message": "v=undefined seq=1 id=evt_000001 type=month_advanced month=0",
++     "message": "v=99 seq=1 id=evt_000001 type=month_advanced month=0",
+      "path": [
+        "events",
+        0,
+        "probe",
+      ],
+
+ ❯ expectSameParse tests/unit/versionedEventUnion.test.ts:1199:59
+ ❯ tests/unit/versionedEventUnion.test.ts:1644:9
+ ❯ Property.predicate ../../node_modules/fast-check/lib/fast-check.js:1379:99
+ ❯ Property.run ../../node_modules/fast-check/lib/fast-check.js:1348:24
+ ❯ propertyExecution ../../node_modules/fast-check/lib/fast-check.js:2589:23
+ ❯ run ../../node_modules/fast-check/lib/fast-check.js:2685:91
+ ❯ runIt ../../node_modules/fast-check/lib/fast-check.js:2582:15
+ ❯ check ../../node_modules/fast-check/lib/fast-check.js:2701:14
+ ❯ Proxy.assert ../../node_modules/fast-check/lib/fast-check.js:2706:14
+ ❯ tests/unit/versionedEventUnion.test.ts:1623:8
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  18:09:33
+   Duration  3.98s (tests 98%, import 1%, transform 1%)
+

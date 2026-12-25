@@ -1,0 +1,34 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'tsx' artifacts/m8-maint-perf-2026-12-24/scratch/measure-m8-maint.mts 60
+driver: measure-m8-maint.mts (scratch, not committed)
+command: npx tsx artifacts/m8-maint-perf-2026-12-24/scratch/measure-m8-maint.mts 60
+argv: /Applications/Hermes Agent.app/Contents/Resources/agent-payload/tools/node-26.15.1-darwin-arm64/bin/node /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58/artifacts/m8-maint-perf-2026-12-24/scratch/measure-m8-maint.mts 60
+date: 2026-12-25T04:10:42.688Z (Thu Dec 24 18:10:42 HST 2026)
+commit: abb76dfdc32c3c09d4cecb4487e6d3fd8c79d495
+branch: wt/t_4b04cc58
+seed: m8-maint-perf-2026-12-24
+historicalStartMonths: 60
+node: v26.15.1
+uname: Darwin Mac.lan 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:07 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8132 arm64
+platform: darwin arm64 Apple M4
+cpu_brand: Apple M4
+hw_ncpu_sysctl: 10
+os_cpus_length: 10
+TZ_env: (unset)
+TZ_resolved: Pacific/Honolulu
+parallelism: maxWorkers=1 / single process (no vitest)
+events: 2119
+eventSequence: 10031
+archiveFloorSequence: 1
+revision: 60
+origin: historical:60
+hashM8WorldState: sha256:2eedd795d3f7e0ffeba44615ff7a1486d26d35dd36c747623ee68719b923c231
+createMs: 35761.318
+hashMs: 15.352
+totalMs: 35776.671
+rssBeforeBytes: 143933440
+rssAfterBytes: 282132480
+real 36.28
+user 37.85
+sys 0.43
+exit=0

@@ -40,6 +40,31 @@
 | M7 步骤 8 受控突破/wear | 受控角色突破与 wear 60/120 | **UNVERIFIED-BLOCKED** | 沿用 M7 缺口 `t_26e26675` Q1=A，未关闭 |
 | 人工 / 总监试玩、非 Chromium / 触屏 / 读屏 / 离线 | 覆盖 | **UNVERIFIED** | 未发生 |
 
+## gzip 差异归因勘误（实施日期 2026-12-24，F3 / `t_9f38fc8d` 评论 #607）
+
+> **本节为当前有效解释**：覆盖本文件「月 868 规模往返（M8-T-32）专节」的「分区 3 UI 导出」旧句与「已知缺陷（按严重度）」的 `INFO | 导出展示` 旧句，并覆盖历史 [artifacts/m8-playtest-2026-12-23/qa-report.md](../artifacts/m8-playtest-2026-12-23/qa-report.md) 的步骤 11 与 D6 旧归因。上述旧句、全部原始数字与历史工件按原样保留为 2026-12-23 当时报送记录，未改写。
+
+此前“1字节差为gzip元数据（时间戳/文件名）”的归因不准确。UI与C10文件压缩大小分别3561684/3561685 B；解压JSON分别45950299/45950311 B，exportedAtEpochMs分别0/1700000000000。删除此字段后其余解析JSON内容一致；两者实测gzip头相同。不能声称差异仅由gzip头/文件名导致，也不据此断言压缩大小差的唯一成因。状态、history checksum及完整事件内容一致，D45合同结论不变。原始工件、数字与旧解释保留为历史。
+
+注意：上述「内容一致」指删除 `exportedAtEpochMs` 后其余**解析 JSON 内容**一致，**并非**原始解压字节完全相同（解压后大小分别 45,950,299 B 与 45,950,311 B，差 12 B，与 13 位时间值 `1700000000000` 对 1 位 `0` 的长度差相符）。
+
+- UI 导出（QA 原件）：`artifacts/m8-playtest-2026-12-23/scale-868/主线-m868-r868.shinobi.gz`，3,561,684 B，`sha256:542740244cdd7469a563205fc6ba6cf4b16e9a9ec6032c3cb9f9c90428d67a8b`
+- C10 导出（F1 归档）：`artifacts/m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz`，3,561,685 B，`sha256:3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251`；归档说明见 [artifacts/m8/c10-archive/README.md](../artifacts/m8/c10-archive/README.md)
+- 两者 `gzip -t` exit 0；实测 gzip 头均 `1f 8b 08 00 00 00 00 00 00 13`（FLG=0、MTIME=0、无文件名字段）；state checksum 均 `sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17`，history checksum 均 `sha256:5f732777fe1894f115f0f5da44cd8dac364690b5d501a943bba166b5bf7f0881`。
+
+可复核命令（在仓库根目录执行）：
+
+```bash
+U="artifacts/m8-playtest-2026-12-23/scale-868/主线-m868-r868.shinobi.gz"
+C="artifacts/m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz"
+wc -c "$U" "$C"
+shasum -a 256 "$U" "$C"
+gzip -t "$U" && gzip -t "$C"
+gzip -dc "$U" | wc -c; gzip -dc "$C" | wc -c
+gzip -dc "$U" | jq '.exportedAtEpochMs'; gzip -dc "$C" | jq '.exportedAtEpochMs'
+diff -q <(gzip -dc "$U" | jq -c 'del(.exportedAtEpochMs)') <(gzip -dc "$C" | jq -c 'del(.exportedAtEpochMs)')
+```
+
 ## 月 868 规模往返（M8-T-32）专节
 
 | 指标 | 值 |
