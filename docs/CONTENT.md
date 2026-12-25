@@ -74,7 +74,7 @@ npm run content:auto -- life 20 冬天
 
 - 任何提供 `/chat/completions` 接口的服务都行，本机的也行。需要密钥时设 `LLM_KEY`，只从环境变量读，不会写进文件。
 - 设了 `LLM_REVIEW_MODEL`，写完人生事件或风物志会再请这个模型审稿。用一个更好的模型。
-- 可以写 `life`、`lore`、`phrases`。发出去的只有写作说明和稿子。
+- 可以写 `life`、`lore`、`packs`、`phrases`。发出去的只有写作说明和稿子。
 - 费用由你的服务收取，先用小的件数试。
 
 不知道写什么时，看哪里还薄：

@@ -38,8 +38,10 @@ export function mergePhrases(files: Record<string, Record<string, string[]>>, ad
 
 function run(kind: string, file: string, replace: boolean): void {
   const data = extract(readFileSync(file, 'utf8'));
-  if (kind === 'life' || kind === 'lore') {
-    for (const item of (Array.isArray(data) ? data : [data]) as { id?: unknown }[]) {
+  if (kind === 'life' || kind === 'lore' || kind === 'packs') {
+    for (const raw of (Array.isArray(data) ? data : [data]) as { id?: unknown; manifest?: { id?: unknown } }[]) {
+      // 剧本包的编号写在 manifest 里。
+      const item = { id: kind === 'packs' ? raw?.manifest?.id : raw?.id };
       if (typeof item?.id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(item.id)) {
         console.error(`略过一篇：编号 ${JSON.stringify(item?.id)} 只能用小写英文、数字和连字符`);
         process.exitCode = 1;
@@ -51,7 +53,7 @@ function run(kind: string, file: string, replace: boolean): void {
         process.exitCode = 1;
         continue;
       }
-      writeFileSync(path, `${JSON.stringify(item, null, 2)}\n`);
+      writeFileSync(path, `${JSON.stringify(raw, null, 2)}\n`);
       console.log(`写入 ${path}`);
     }
   } else {
@@ -67,8 +69,8 @@ function run(kind: string, file: string, replace: boolean): void {
 
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file] = process.argv.slice(2).filter((item) => item !== '--replace');
-  if ((kind !== 'life' && kind !== 'lore' && kind !== 'phrases') || file === undefined) {
-    console.error('用法：npm run content:add -- life、lore 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
+  if ((kind !== 'life' && kind !== 'lore' && kind !== 'packs' && kind !== 'phrases') || file === undefined) {
+    console.error('用法：npm run content:add -- life、lore、packs 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'));
 }

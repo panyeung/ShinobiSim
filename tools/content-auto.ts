@@ -7,7 +7,7 @@ import { basename } from 'node:path';
 const OUT = '.tmp/auto';
 const FIXES = 3;
 /** 一次请模型写几件：写得越多越容易偷懒。 */
-const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, talk: 10, scenes: 10 };
+const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, packs: 1, talk: 10, scenes: 10 };
 
 const [kind, ...rest] = process.argv.slice(2);
 const { LLM_URL, LLM_MODEL, LLM_KEY, LLM_REVIEW_MODEL } = process.env;
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
     const total = Number(rest[0]) || BATCH[kind];
     for (let index = 1, left = total; left > 0; index += 1, left -= BATCH[kind]) {
       console.log(`第 ${index} 批，共 ${Math.ceil(total / BATCH[kind])} 批`);
-      written.push(...await batch(index, [String(Math.min(left, BATCH[kind])), ...rest.slice(1)]));
+      written.push(...await batch(index, [...(kind === 'packs' ? [] : [String(Math.min(left, BATCH[kind]))]), ...rest.slice(1)]));
     }
     console.log(`新增 ${written.length} 个文件。`);
   }

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { builtinLife } from '../src/mods/life';
+import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, readSample, samplesOf, type PhraseKey, type PhraseSpec } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
@@ -254,6 +255,15 @@ ${[...BASE.provinces, ...BASE.clans, ...BASE.ruins, ...BASE.creatures, ...BASE.r
 ${JSON.stringify(entries, null, 1)}`;
 }
 
+/** 剧本包的说明写在文档里，这里取出来，接上已有的包和自己的点子。 */
+function packs(): string {
+  const text = /```text\n([\s\S]*?)\n```/.exec(readFileSync('docs/PACKS.md', 'utf8'))?.[1];
+  if (text === undefined) throw new Error('docs/PACKS.md 里找不到提示词');
+  const idea = rest.join(' ');
+  return `${text}${idea === '' ? '由你来想，要与已有的不同。' : idea}
+已有的剧本包，不要雷同，编号也不能相同：${PACKS.map(({ manifest }) => `${manifest.id}《${manifest.title}》${manifest.summary}`).join('；')}`;
+}
+
 /** 没有要处理的内容时说明一声，不输出空的说明。 */
 function show(text: string, none: string): void {
   if (text === '') console.error(none);
@@ -265,6 +275,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
+  else if (kind === 'packs') console.log(packs());
   else if (kind === 'life') console.log(life());
   else if (kind === 'lore') console.log(lore());
   else if (kind === 'phrases') {
@@ -273,7 +284,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
     process.exitCode = 1;
   }
 }
