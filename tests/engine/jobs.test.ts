@@ -3,6 +3,8 @@ import { acceptProblem, contractOf, createContract, peopleIn } from '../../src/e
 import { accept, contractsMonth, destination, finishWork, jobOdds, nextStep, openings, pursuitMonth, settle, startWork } from '../../src/engine/systems/jobs';
 import { resolveDeaths } from '../../src/engine/systems/death';
 import { problems, totalCoins } from '../../src/engine/invariants';
+import { BASE } from '../../src/engine/content';
+import { createContent } from '../../src/engine/registry';
 import { Sim } from '../../src/engine/sim';
 import type { ContractGoal, Person, World } from '../../src/engine/types';
 import { worldSchema } from '../../src/store/schema';
@@ -316,4 +318,17 @@ it('差事取自实况，牵涉的人都在世且不是受控角色；每种都�
     if (seen.size === 5) break;
   }
   expect([...seen].sort()).toEqual(['capture', 'escort', 'infiltrate', 'mediate', 'search']);
+});
+
+it('出不起酬金的定居点不发布，不会中断这个月', () => {
+  const costly = createContent({ ...BASE, rules: [{ ...BASE.rules[0], contractBP: 10000, courierReward: 10 }] });
+  for (let i = 0; i < 30; i += 1) {
+    const { world } = scene();
+    world.seed = `poor-${i}`;
+    for (const settlement of world.settlements) settlement.stock.coins = 12;
+    const before = totalCoins(world);
+    contractsMonth(new Sim(world, costly));
+    expect(world.contracts.every((item) => item.escrow <= 12)).toBe(true);
+    expect(totalCoins(world)).toBe(before);
+  }
 });

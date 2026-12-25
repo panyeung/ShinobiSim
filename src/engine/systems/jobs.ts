@@ -316,12 +316,13 @@ export function contractsMonth(sim: Sim): void {
     const special = openings(sim, settlement);
     if (special.length > 0 && sim.chance('contracts', 6000)) {
       const { goal, reward, months } = sim.pick('contracts', special);
-      createContract(sim, settlement.id, goal, reward, months);
+      if (settlement.stock.coins >= reward) createContract(sim, settlement.id, goal, reward, months);
     } else if (sim.int('contracts', 2) === 0) {
       const targets = c.provinces.filter((province) => province.id !== settlement.province);
       const target = sim.pick('contracts', targets);
       const months = distance(sim, settlement.province, target.id);
-      createContract(sim, settlement.id, { kind: 'courier', province: target.id }, c.rules.courierReward + Math.floor(months / 2), months + 6);
+      const reward = c.rules.courierReward + Math.floor(months / 2);
+      if (settlement.stock.coins >= reward) createContract(sim, settlement.id, { kind: 'courier', province: target.id }, reward, months + 6);
     } else createContract(sim, settlement.id, { kind: 'patrol', province: settlement.province }, c.rules.patrolReward, 6);
   }
   // NPC 接单：缺钱且有野心的人优先。特别的差事先留两个月，让玩家有机会接。
