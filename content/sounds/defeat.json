@@ -1,0 +1,9 @@
+{
+  "id": "defeat",
+  "note": "落败：琴弦三声往下，最后一声松下去",
+  "layers": [
+    { "wave": "triangle", "at": 0, "length": 600, "pitch": 220, "gain": 0.24, "attack": 5, "filter": { "kind": "lowpass", "at": 1100 } },
+    { "wave": "triangle", "at": 220, "length": 700, "pitch": 174.6, "gain": 0.24, "attack": 5, "filter": { "kind": "lowpass", "at": 1000 } },
+    { "wave": "triangle", "at": 480, "length": 1400, "pitch": [146.8, 138], "gain": 0.28, "attack": 6, "filter": { "kind": "lowpass", "at": 900 } }
+  ]
+}

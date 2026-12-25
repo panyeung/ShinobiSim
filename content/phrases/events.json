@@ -261,8 +261,8 @@
     "{me}在{place}同{other}比试，{lead}一方没能取胜"
   ],
   "event.combat_spar_draw": [
-    "{me}在{place}与{other}切磋，{lead}一方未分胜负",
-    "{me}在{place}同{other}比试，{lead}一方没有输，也没有赢"
+    "{me}在{place}与{other}切磋，未分胜负",
+    "{me}在{place}同{other}比试，谁也没有占到便宜"
   ],
   "event.combat_spar_escaped": [
     "{me}在{place}与{other}切磋，{lead}一方脱身而去",
@@ -279,8 +279,8 @@
     "{me}在{place}对上{other}，{lead}一方没能打赢"
   ],
   "event.combat_fight_draw": [
-    "{me}在{place}与{other}交手，{lead}一方未分胜负",
-    "{me}在{place}对上{other}，{lead}一方没有输，也没有赢"
+    "{me}在{place}与{other}交手，未分胜负",
+    "{me}在{place}对上{other}，谁也没能胜过谁"
   ],
   "event.combat_fight_escaped": [
     "{me}在{place}与{other}交手，{lead}一方脱身而去",

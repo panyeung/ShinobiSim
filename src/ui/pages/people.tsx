@@ -4,13 +4,14 @@ import { ageOf } from '../../engine/sim';
 import { beliefOf, concerns } from '../../engine/systems/beliefs';
 import { childrenOf } from '../../engine/systems/family';
 import { activityText, ageText, healthText, RANK } from '../text';
+import { Portrait } from '../doll';
 import { Field, PersonLink, Section, Tabs } from '../parts';
 import { useSight } from './person';
 
 type Group = 'here' | 'close' | 'heard' | 'living' | 'dead';
 
 export function PeoplePage(): JSX.Element {
-  const { world, sim, me, names, all, sees, place } = useSight();
+  const { world, sim, me, names, all, sees, knows, place } = useSight();
   const [group, setGroup] = useState<Group>(me === null ? 'living' : 'here');
   const [query, setQuery] = useState('');
   const close = me === null ? new Set<number>() : new Set(concerns(sim, me, new Map([[me.id, childrenOf(sim, me.id).map((item) => item.id)]]), new Map([[me.id, world.mentors.map((link) => link.split('>').map(Number)).filter((link) => link.includes(me.id)).map(([a, b]) => (a === me.id ? b : a))]])));
@@ -35,7 +36,7 @@ export function PeoplePage(): JSX.Element {
               const seen = sees(person);
               return (
                 <tr key={person.id}>
-                  <td><PersonLink id={person.id} /></td><td>{ageText(ageOf(world, person))}</td><td>{names.clan(person.clan)}</td>
+                  <td><span class="who"><Portrait person={person} size={34} crop="head" seen={seen} exact={knows(person)} /><PersonLink id={person.id} /></span></td><td>{ageText(ageOf(world, person))}</td><td>{names.clan(person.clan)}</td>
                   <td>{person.careers.map((item) => `${RANK[item.rank]}${names.career(item.career)}`).join('、') || '无'}</td>
                   <td>{place(person)}</td><td>{seen && person.died === null ? (person.captive !== null ? '被囚' : activityText(names, person.activity)) : '不清楚'}</td><td>{seen ? healthText(person) : '不清楚'}</td>
                 </tr>

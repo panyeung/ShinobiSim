@@ -8,13 +8,14 @@ import { buildContent, checkMod, finishMod, ModError, usedPermissions } from '..
 import { COLLECTION_NAMES, FIELDS, type Field as FieldDef } from '../../mods/fields';
 import { PERMISSION_NAMES } from '../../mods/schema';
 import { attempt, download, errorText, say, service, set, useStore } from '../store';
-import { ageText, AREA, CAPABILITY, monthText, SKILL, START_NAMES } from '../text';
+import { AREA, CAPABILITY, monthText, SKILL, START_NAMES } from '../text';
 import type { Area, Skill } from '../model';
 import { Button, Check, Facts, NumberField, Section, Select, Tabs, TextField } from '../parts';
 import { LineChart } from './chart';
 import { KIND } from './mods';
 import { ConditionEditor, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
-import { LifeEditor, newLife } from './life-editor';
+import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
+import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
 
 type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'life' | 'civics' | 'world';
@@ -120,6 +121,7 @@ export function EditorPage(): JSX.Element {
   const [trial, setTrial] = useState<TrialReport | null>(null);
   const [months, setMonths] = useState(12);
   const [installed, setInstalled] = useState<Mod[]>([]);
+  const [pasting, setPasting] = useState(false);
   const first = useRef(true);
   const { manifest, definitions } = draft;
 
@@ -218,8 +220,14 @@ export function EditorPage(): JSX.Element {
           {tab === 'life' && (
             <>
               <p class="muted">人生中要自己拿主意的事。旁人也会遇到，按性情决定；多年后的回响让一次选择有始有终。</p>
-              {definitions.map((item, index) => item.type === 'life' && <details key={index} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{item.kind === 'chain' ? '由回响引出' : `${ageText(item.from)}起`}，{item.options.length} 个选项</small></summary><LifeEditor item={item} events={lives} onChange={(next) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这件事</Button></details>)}
-              <Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button>
+              {definitions.map((item, index) => item.type === 'life' && (
+                <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item)}</small></summary>
+                  <LifeEditor item={item} events={lives} words={words} onChange={(next) => replace(index, next)} />
+                  <LifeActions item={item} events={lives} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
+                </details>
+              ))}
+              <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>
+              {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
             </>
           )}
           {tab === 'world' && (
