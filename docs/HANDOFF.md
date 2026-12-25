@@ -1,10 +1,64 @@
 # 交接说明
 
-写给接手的代理（Hermes）和人。写于 2026-12-25。规则在 [AGENTS.md](../AGENTS.md)，这里说明来龙去脉和接着做什么。
+写给接手的人和代理（Hermes、Claude Code 或别的）。写于 2026-12-25。规则在 [AGENTS.md](../AGENTS.md)，这里说明来龙去脉和接着做什么。
+
+## 在自己的电脑上开始
+
+需要 Git 与 Node 22.12 以上。
+
+```bash
+git clone https://github.com/panyeung/ShinobiSim.git
+```
+
+```bash
+cd ShinobiSim && npm ci
+```
+
+```bash
+npm run dev
+```
+
+打开终端里显示的网址，通常是 `http://localhost:5173`。游戏不用账号，也不连服务器，不需要任何密钥；只有用模型接口自动写内容或画图时才要，见 [写内容](CONTENT.md) 与 [图像](IMAGES.md)。
+
+以前克隆过的，先确认没有未提交的改动，再切到最新的主分支：
+
+```bash
+git switch main && git pull --ff-only
+```
+
+开自己的分支，名字随意，只要不和 `wt/`、`claude/` 开头的重名：
+
+```bash
+git switch -c feature/early-years
+```
+
+提交之前跑完整检查：
+
+```bash
+npm run check
+```
+
+改了界面、存档或后台线程，再跑浏览器检查。第一次要先装浏览器：
+
+```bash
+npx playwright-core install chromium
+```
+
+```bash
+npm run smoke:browser
+```
+
+想用已经装好的 Chrome，就把它的位置写进环境变量 `CHROMIUM_PATH`。
+
+### 要知道的几件事
+
+- **存档在浏览器里，不在仓库里**。换浏览器、换网址或换端口，看到的都是另一套存档。要带走就在游戏的「存档」页导出，再到新的地方导入。清除网站数据会把存档一起删掉。
+- **云端的会话不会跟到本地**。云端做过的都已推送到 GitHub，克隆下来就齐了。本地的代理从 `AGENTS.md` 和这一篇读起。
+- **推送后 GitHub 会自己检查**。`feature/` 开头的分支一推送就检查，别的分支开了 PR 才检查。
 
 ## 两边同时开发
 
-Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8ra0nb` 上做框架。两边都从最新的 `main` 开分支，互不推送到对方的分支，都经 PR 合并，由项目所有者点头。
+Hermes 在自己的分支上开发，Claude Code 的云端会话在 `claude/charming-meitner-8ra0nb` 上做框架，在本地开发的另开一支。各边都从最新的 `main` 开分支，互不推送到对方的分支，都经 PR 合并，由项目所有者点头。
 
 开工前先 `git fetch origin main`，确认自己的分支含有 `src/engine/`。没有的话，那是旧实现的分支，要从新的 `main` 重开。
 
@@ -96,6 +150,17 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 5. 写测试和一页说明。
 
 ## 接着做什么
+
+`main` 是引擎 1.12.0，[PR 16](https://github.com/panyeung/ShinobiSim/pull/16) 已合并。世界里的主要种类都能由内容写成，框架接下来要让每一局更好玩。
+
+### 框架，按建议的先后
+
+1. **一局前十年的节奏**。约一成的种子里，主角守在原地，二十年都等不到一件接得下的差事。先统计玩家每年有多少事可做、最长空等多久，再让没有事做的地方引出事来。差事的发布在 `src/engine/systems/errands.ts`，合约在 `src/engine/systems/contracts.ts`。
+2. **自动试玩工具**。让几种性格的模拟玩家各玩几十局，报告哪些功能从没用到、哪些内容从没出现。`tools/packs.ts` 里的 `busyMonth` 是现成的起点。
+3. **制度与学问的作用再多几种**。现在只有七种好处，写多了会雷同。改 `src/engine/systems/gives.ts` 与 `src/mods/additions.ts`。
+4. **后半局的分量**。例如结盟与借道、家族分家、晚年交代后事，让第三四代仍有新事。
+
+### 内容、试玩与核对
 
 按次序，前面的更要紧。
 
