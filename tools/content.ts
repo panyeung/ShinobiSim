@@ -2,6 +2,9 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
 import type { Sound } from '../src/ui/cues';
+import { z } from 'zod';
+
+z.config(z.locales.zhCN());
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
 export interface Lock { id: string; options: Record<string, boolean> }
@@ -90,8 +93,10 @@ function lifeContent(tools: Tools): string {
   // 已发布的编号记在存档里，不能消失。
   for (const { id, options } of lock) {
     const event = events.find((item) => item.id === id);
-    if (event === undefined) report('error', `content/life/${id}.json`, '', '这件事已经发布，存档里记着它，不能删除或改编号');
-    else for (const [option, echo] of Object.entries(options)) {
+    // 文件还在、只是格式不对时，上面已经报过。
+    if (event === undefined) {
+      if (!existsSync(`content/life/${id}.json`)) report('error', `content/life/${id}.json`, '', '这件事已经发布，存档里记着它，不能删除或改编号');
+    } else for (const [option, echo] of Object.entries(options)) {
       const now = event.options.find((item) => item.id === option);
       if (now === undefined) report('error', files.get(id)!, 'options', `选项 ${option} 已经发布，不能删除或改编号`);
       else if (echo && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
