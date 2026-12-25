@@ -60,7 +60,7 @@ const isObject = (value: unknown): value is Raw => typeof value === 'object' && 
 const TYPES: Record<string, string> = { string: '文字', number: '数字', int: '整数', array: '列表', object: '一组字段', record: '一组字段', boolean: 'true 或 false', null: 'null' };
 
 /** 从粘贴的文字里取出 JSON。模型常在前后加说明或代码框，一并去掉。 */
-function extract(text: string): unknown {
+export function extract(text: string): unknown {
   const source = text.normalize('NFC').replace(/^\uFEFF/, '').trim();
   const fenced = /```[a-z]*\s*\n([\s\S]*?)```/i.exec(source)?.[1];
   const start = source.search(/[[{]/);

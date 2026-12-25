@@ -15,6 +15,7 @@ import { LineChart } from './chart';
 import { KIND } from './mods';
 import { ConditionEditor, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
 import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
+import { StoryList } from './story-import';
 import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
 
@@ -28,7 +29,7 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item === undefined) return 'about';
   if (item.type === 'trait') return 'blood';
   if (item.type === 'rule') return 'rules';
-  if (item.type === 'life') return 'life';
+  if (item.type === 'life' || item.type === 'story') return 'life';
   if (item.type === 'scenario') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
@@ -228,6 +229,7 @@ export function EditorPage(): JSX.Element {
               ))}
               <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>
               {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
+              <StoryList definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
           {tab === 'world' && (
@@ -241,7 +243,7 @@ export function EditorPage(): JSX.Element {
         <div>
           <Section title="检查">
             {problem === null ? <p class="good">没有发现问题，可以导出。</p> : <><p class="error" role="alert">{problem.text}</p>{broken !== undefined && <Button onClick={() => setTab(tabOf(broken))}>去修改</Button>}</>}
-            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['人生事件', String(lives.length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
+            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['人生事件', String(lives.length)], ['连环故事', String(definitions.filter((item) => item.type === 'story').length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
             <div class="actions"><Button tone="main" disabled={problem !== null} onClick={exportMod}>导出模组</Button><Button disabled={problem !== null} onClick={installMod}>安装到本机</Button></div>
           </Section>
           <Section title="试运行">

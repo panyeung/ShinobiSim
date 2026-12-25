@@ -57,9 +57,13 @@ export const STEP_MONTHS = { choice: 4, travel: 12, test: 6, fight: 8 } as const
 /** 同一个人两个故事之间至少相隔的月数。 */
 export const STORY_GAP = 12;
 
+/** 内置的故事。 */
 export const STORIES: readonly StoryDef[] = STORY_DATA;
-export const storyDef = (id: string): StoryDef | undefined => STORIES.find((item) => item.id === id);
-export const storyStep = (state: StoryState): StoryStep | undefined => storyDef(state.story)?.steps[state.step];
+/** 模组可以添加的故事。编号带模组前缀，不会与内置的重复。 */
+export interface StorySource { readonly stories: readonly StoryDef[] }
+export const allStories = (content: StorySource): readonly StoryDef[] => (content.stories.length === 0 ? STORIES : [...STORIES, ...content.stories]);
+export const storyDef = (content: StorySource, id: string): StoryDef | undefined => STORIES.find((item) => item.id === id) ?? content.stories.find((item) => item.id === id);
+export const storyStep = (content: StorySource, state: StoryState): StoryStep | undefined => storyDef(content, state.story)?.steps[state.step];
 
 /** 一步的全部去向。编号记在编年史里：选项编号、arrive、then、pass、fail、win、lose、draw、late。 */
 export function turnsOf(step: StoryStep): [branch: string, turn: Turn][] {

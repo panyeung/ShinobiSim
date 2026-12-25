@@ -1,5 +1,5 @@
 import { ATTRS, SKILLS, type Attr, type GameEvent, type Person, type Skill, type StoryState } from '../types';
-import { roleIn, STEP_MONTHS, STORIES, storyDef, STORY_GAP, storyStep, turnOf, type Hardness, type StoryDef, type StoryEffects } from '../story';
+import { allStories, roleIn, STEP_MONTHS, storyDef, STORY_GAP, storyStep, turnOf, type Hardness, type StoryDef, type StoryEffects } from '../story';
 import { effective, findPath, inRealm, masteryBP, present, traveling, type Sim } from '../sim';
 import { clamp, type Json } from '../util';
 import { applyEffects, castFrom, lifeProblem } from './life';
@@ -23,7 +23,7 @@ export const isAttr = (use: Skill | Attr): use is Attr => (ATTRS as readonly str
 
 /** 这一步要去的省份；不是要去哪里的一步则为 null。 */
 export function goal(sim: Sim, state: StoryState): string | null {
-  const step = storyStep(state);
+  const step = storyStep(sim.c, state);
   if (step?.kind !== 'travel') return null;
   const role = roleIn(step.to);
   return role === null ? state.place : sim.person(state.roles[role]).loc;
@@ -43,11 +43,11 @@ const roleOf = (sim: Sim, state: StoryState, name: string | undefined): Person |
 // ---------- 走一步 ----------
 
 /** who 依次是主角和故事里的人物，次序与定义相同，界面据此填名字。 */
-const cast = (state: StoryState): number[] => [state.person, ...Object.keys(storyDef(state.story)!.roles).map((name) => state.roles[name])];
+const cast = (sim: Sim, state: StoryState): number[] => [state.person, ...Object.keys(storyDef(sim.c, state.story)!.roles).map((name) => state.roles[name])];
 const tell = (sim: Sim, state: StoryState, type: 'story_step' | 'story_ended', data: Record<string, Json>): void => {
   const event = type === 'story_step'
-    ? sim.emit('story_step', cast(state), { story: state.story, step: state.step, place: state.place, ...data }, 2)
-    : sim.emit('story_ended', cast(state), { story: state.story, step: state.step, place: state.place, ...data }, 2);
+    ? sim.emit('story_step', cast(sim, state), { story: state.story, step: state.step, place: state.place, ...data }, 2)
+    : sim.emit('story_ended', cast(sim, state), { story: state.story, step: state.step, place: state.place, ...data }, 2);
   sim.remember(sim.person(state.person), event, 5000);
 };
 const record = (sim: Sim, state: StoryState) => sim.w.told.find((item) => item.story === state.story && item.person === state.person)!;
@@ -57,11 +57,11 @@ export function lapse(sim: Sim, reason: 'late' | 'gone' | 'dropped' | 'passed'):
   const state = sim.w.story!;
   record(sim, state).month = sim.w.month;
   sim.w.story = null;
-  sim.emit('story_lapsed', cast(state), { story: state.story, reason }, reason === 'passed' ? 1 : 2);
+  sim.emit('story_lapsed', cast(sim, state), { story: state.story, reason }, reason === 'passed' ? 1 : 2);
 }
 
 function enter(sim: Sim, state: StoryState, id: string): void {
-  const step = storyDef(state.story)!.steps[id];
+  const step = storyDef(sim.c, state.story)!.steps[id];
   state.step = id;
   state.since = sim.w.month;
   if (step.kind === 'end') {
@@ -92,7 +92,7 @@ function enter(sim: Sim, state: StoryState, id: string): void {
 /** 按某个去向走到下一步。 */
 export function follow(sim: Sim, branch: string): void {
   const state = sim.w.story!;
-  const turn = turnOf(storyStep(state)!, branch)!;
+  const turn = turnOf(storyStep(sim.c, state)!, branch)!;
   applyEffects(sim, turn.effects ?? {}, sim.person(state.person), roleOf(sim, state, turn.with));
   tell(sim, state, 'story_step', { branch });
   enter(sim, state, turn.next);
@@ -100,7 +100,7 @@ export function follow(sim: Sim, branch: string): void {
 
 export function attemptTest(sim: Sim): void {
   const state = sim.w.story!;
-  const step = storyStep(state)!;
+  const step = storyStep(sim.c, state)!;
   if (step.kind !== 'test') throw new Error('这一步不是考验');
   follow(sim, sim.chance('story', testOdds(sim.person(state.person), step.use, step.hard)) ? 'pass' : 'fail');
 }
@@ -123,7 +123,7 @@ export function begin(sim: Sim, def: StoryDef, person: Person, roles: Record<str
   const state: StoryState = { story: def.id, person: person.id, roles, step: def.first, begun: sim.w.month, since: sim.w.month, expires: sim.w.month, place: null, lost: [] };
   sim.w.story = state;
   sim.w.told.push({ story: def.id, person: person.id, month: sim.w.month, end: null });
-  sim.emit('story_begun', cast(state), { story: def.id }, 2);
+  sim.emit('story_begun', cast(sim, state), { story: def.id }, 2);
   enter(sim, state, def.first);
 }
 
@@ -133,7 +133,7 @@ function open(sim: Sim, person: Person): void {
   const own = w.told.filter((item) => item.person === person.id);
   if (own.some((item) => w.month - item.month < STORY_GAP)) return;
   const age = sim.age(person);
-  const ready = STORIES.filter((def) => age >= def.opening.from && age <= def.opening.to && !own.some((item) => item.story === def.id)
+  const ready = allStories(sim.c).filter((def) => age >= def.opening.from && age <= def.opening.to && !own.some((item) => item.story === def.id)
     && (def.opening.when === undefined || holds(sim, def.opening.when, person)) && sim.chance('story', def.opening.chance));
   if (ready.length === 0) return;
   const def = ready.length === 1 ? ready[0] : sim.pick('story', ready);
@@ -146,7 +146,7 @@ function open(sim: Sim, person: Person): void {
 /** 故事里的那场交锋是否已经打过。命令执行后与每月各看一次。 */
 export function storyFight(sim: Sim, events: readonly GameEvent[]): boolean {
   const state = sim.w.story;
-  const step = state === null ? undefined : storyStep(state);
+  const step = state === null ? undefined : storyStep(sim.c, state);
   if (state === null || step?.kind !== 'fight') return false;
   for (const event of events) {
     if (event.type !== 'combat' || event.month < state.since || event.data.mode !== step.mode) continue;
@@ -165,7 +165,7 @@ export function storyFight(sim: Sim, events: readonly GameEvent[]): boolean {
 
 /** 有人物去世：转去为此写下的一步，没有写就不了了之。 */
 function bereft(sim: Sim, state: StoryState): boolean {
-  const { roles } = storyDef(state.story)!;
+  const { roles } = storyDef(sim.c, state.story)!;
   const name = Object.keys(roles).find((role) => !state.lost.includes(role) && sim.person(state.roles[role]).died !== null);
   if (name !== undefined) {
     state.lost.push(name);
@@ -174,7 +174,7 @@ function bereft(sim: Sim, state: StoryState): boolean {
     else enter(sim, state, gone);
     return true;
   }
-  const step = storyStep(state)!;
+  const step = storyStep(sim.c, state)!;
   const needed = step.kind === 'fight' ? step.role : step.kind === 'travel' ? roleIn(step.to) : null;
   if (needed === null || !state.lost.includes(needed)) return false;
   lapse(sim, 'gone');
@@ -183,7 +183,7 @@ function bereft(sim: Sim, state: StoryState): boolean {
 
 function arrived(sim: Sim, state: StoryState): boolean {
   const to = goal(sim, state);
-  const step = storyStep(state)!;
+  const step = storyStep(sim.c, state)!;
   const me = sim.person(state.person);
   if (to === null || step.kind !== 'travel' || !present(me) || me.loc !== to) return false;
   const role = roleIn(step.to);
@@ -198,7 +198,7 @@ export function storyMonth(sim: Sim): void {
   if (storyFight(sim, sim.events) || bereft(sim, state)) return;
   if (arrived(sim, state)) return follow(sim, 'arrive');
   if (state.expires > w.month) return;
-  const step = storyStep(state)!;
+  const step = storyStep(sim.c, state)!;
   if (step.kind === 'wait') follow(sim, 'then');
   else if ('late' in step && step.late !== undefined) follow(sim, 'late');
   else lapse(sim, 'late');
@@ -208,9 +208,9 @@ export function storyMonth(sim: Sim): void {
 export function passStory(sim: Sim, heir: Person | null): void {
   const state = sim.w.story;
   if (state === null) return;
-  if (storyDef(state.story)!.heir !== true || heir === null || Object.values(state.roles).includes(heir.id) || sim.w.told.some((item) => item.story === state.story && item.person === heir.id)) return lapse(sim, 'passed');
+  if (storyDef(sim.c, state.story)!.heir !== true || heir === null || Object.values(state.roles).includes(heir.id) || sim.w.told.some((item) => item.story === state.story && item.person === heir.id)) return lapse(sim, 'passed');
   record(sim, state).month = sim.w.month;
   state.person = heir.id;
   sim.w.told.push({ story: state.story, person: heir.id, month: sim.w.month, end: null });
-  sim.emit('story_passed', cast(state), { story: state.story }, 2);
+  sim.emit('story_passed', cast(sim, state), { story: state.story }, 2);
 }

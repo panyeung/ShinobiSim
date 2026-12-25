@@ -188,20 +188,20 @@ export function beliefText(names: Names, topic: unknown, subject: unknown, value
   }
 }
 
-/** 把一条事件写成一句话。 */
 /** 故事里各人的名字：who 依次是主角和故事定义里的人物。 */
 export const storyCast = (story: string, who: readonly number[], place: Json, names: Names): Record<string, Part | undefined> => ({
   me: { person: who[0] }, ...(place === null || place === undefined ? {} : { place: names.place(place) }),
-  ...Object.fromEntries(Object.keys(storyDef(story)?.roles ?? {}).map((name, index) => [name, who[index + 1] === undefined ? undefined : { person: who[index + 1] }])),
+  ...Object.fromEntries(Object.keys(storyDef(names.content, story)?.roles ?? {}).map((name, index) => [name, who[index + 1] === undefined ? undefined : { person: who[index + 1] }])),
 });
 const storyParts = (event: GameEvent, template: string, names: Names): Part[] => fill(template, storyCast(String(event.data.story), event.who, event.data.place, names));
-export const storyEnd = (event: GameEvent): Extract<StoryStep, { kind: 'end' }> | undefined => {
-  const step = storyDef(String(event.data.story))?.steps[String(event.data.step)];
+export const storyEnd = (event: GameEvent, names: Names): Extract<StoryStep, { kind: 'end' }> | undefined => {
+  const step = storyDef(names.content, String(event.data.story))?.steps[String(event.data.step)];
   return step?.kind === 'end' ? step : undefined;
 };
 /** 结局之后的一段，小传和近况页用。 */
-export const epilogueText = (event: GameEvent, names: Names): Part[] => storyParts(event, storyEnd(event)?.epilogue ?? '', names);
+export const epilogueText = (event: GameEvent, names: Names): Part[] => storyParts(event, storyEnd(event, names)?.epilogue ?? '', names);
 
+/** 把一条事件写成一句话。 */
 export function eventText(names: Names, event: GameEvent): Part[] {
   const { data } = event;
   const [a, b] = event.who;
@@ -309,11 +309,11 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'spent_time': return say(data.good === true ? 'event.good_time' : 'event.bad_time', event.id, { me, other });
     case 'transfer': return say('event.transfer', event.id, { me, goods: goods(), from: names.settlement(data.from), to: names.settlement(data.to) });
     case 'retired': return say('event.retired', event.id, { me });
-    case 'story_begun': return say('event.story_begun', event.id, { me, title: storyDef(String(data.story))?.title ?? '' });
-    case 'story_step': return storyParts(event, turnOf(storyDef(String(data.story))!.steps[String(data.step)], String(data.branch))?.past ?? '', names);
-    case 'story_ended': return storyParts(event, storyEnd(event)?.text ?? '', names);
-    case 'story_passed': return say('event.story_passed', event.id, { me, title: storyDef(String(data.story))?.title ?? '' });
-    case 'story_lapsed': return say(variant('event.story_lapsed', data.reason), event.id, { me, title: storyDef(String(data.story))?.title ?? '' });
+    case 'story_begun': return say('event.story_begun', event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
+    case 'story_step': return storyParts(event, turnOf(storyDef(names.content, String(data.story))!.steps[String(data.step)], String(data.branch))?.past ?? '', names);
+    case 'story_ended': return storyParts(event, storyEnd(event, names)?.text ?? '', names);
+    case 'story_passed': return say('event.story_passed', event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
+    case 'story_lapsed': return say(variant('event.story_lapsed', data.reason), event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'life_lapsed': return say('event.life_lapsed', event.id, { title: lifeDef(names.content, String(data.event))?.title ?? '', other });
     case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
     case 'life_echo': {

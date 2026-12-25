@@ -462,14 +462,14 @@ const specs: { [T in CommandType]: Spec<T> } = {
     always: true,
     check: (sim, { step, option }) => {
       const { story } = sim.w;
-      const now = story === null || story.step !== step ? undefined : storyStep(story);
+      const now = story === null || story.step !== step ? undefined : storyStep(sim.c, story);
       const found = now?.kind === 'choice' ? now.options.find((item) => item.id === option) : undefined;
       return found === undefined ? 'STORY_GONE' : storyProblem(sim, story!, found.effects);
     },
     apply: (sim, { option }) => follow(sim, option),
   },
   storyAttempt: {
-    check: (sim, { step }) => (sim.w.story === null || sim.w.story.step !== step || storyStep(sim.w.story)?.kind !== 'test' ? 'STORY_GONE' : null),
+    check: (sim, { step }) => (sim.w.story === null || sim.w.story.step !== step || storyStep(sim.c, sim.w.story)?.kind !== 'test' ? 'STORY_GONE' : null),
     apply: (sim) => attemptTest(sim),
   },
   storyDrop: { always: true, check: (sim) => (sim.w.story === null ? 'STORY_GONE' : null), apply: (sim) => lapse(sim, 'dropped') },

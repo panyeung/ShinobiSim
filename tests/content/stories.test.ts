@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createContent } from '../../src/engine/registry';
 import { STORIES, storyDef, type StoryDef, type StoryStep } from '../../src/engine/story';
 import { lockIssues, storyIssues, storyLock, storySchema, storyTexts, type StoryLock } from '../../src/mods/story';
 
-const letter = storyDef('late-letter')!;
-const blade = storyDef('borrowed-blade')!;
+const content = createContent();
+const letter = storyDef(content, 'late-letter')!;
+const blade = storyDef(content, 'borrowed-blade')!;
 /** 改动几步后，检查指出的位置与原因。 */
 const found = (def: StoryDef, steps: Record<string, Partial<StoryStep>>, more: Partial<StoryDef> = {}): string[] =>
   storyIssues({ ...def, ...more, steps: { ...def.steps, ...Object.fromEntries(Object.entries(steps).map(([id, step]) => [id, { ...def.steps[id], ...step } as StoryStep])) } }).map(({ at, message }) => `${at}：${message}`);
@@ -14,7 +16,7 @@ describe('连环故事的检查', () => {
     const files = readdirSync('content/stories').map((name) => JSON.parse(readFileSync(`content/stories/${name}`, 'utf8')) as StoryDef);
     expect(files.map((item) => item.id).sort()).toEqual(STORIES.map((item) => item.id).sort());
     for (const item of files) {
-      expect(storyDef(item.id)).toEqual(item);
+      expect(storyDef(content, item.id)).toEqual(item);
       expect(storySchema.safeParse(item).success).toBe(true);
       expect(storyIssues(item)).toEqual([]);
     }
@@ -61,7 +63,7 @@ describe('连环故事的检查', () => {
   it('已发布的步骤、去向和人物不能改动', () => {
     const lock = JSON.parse(readFileSync('content/stories.lock.json', 'utf8')) as StoryLock[];
     expect(lock.length).toBeGreaterThan(0);
-    for (const item of lock) expect(lockIssues(item, storyDef(item.id))).toEqual([]);
+    for (const item of lock) expect(lockIssues(item, storyDef(content, item.id))).toEqual([]);
     const { hang: _hang, ...rest } = letter.steps;
     expect(lockIssues(storyLock(letter), { ...letter, steps: rest }).map((item) => item.at)).toEqual(['steps.hang']);
     expect(lockIssues(storyLock(letter), undefined)).toHaveLength(1);

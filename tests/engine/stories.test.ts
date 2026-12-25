@@ -18,7 +18,7 @@ function start(id: string): { world: World; sim: Sim; me: Person; def: StoryDef;
   const world = newWorld('story');
   idleAll(world);
   world.crossroads = [];
-  const def = storyDef(id)!;
+  const def = storyDef(content, id)!;
   const me = player(world);
   const others = locals(world).filter((person) => !me.parents.includes(person.id));
   const sim = new Sim(world, content);
@@ -55,7 +55,7 @@ describe('连环故事', () => {
         let now = world;
         now.story!.step = from;
         for (const branch of path) {
-          const step = storyStep(now.story!)!;
+          const step = storyStep(content, now.story!)!;
           used.add(now.story!.step);
           if (step.kind === 'choice' && branch !== 'late') now = must(now, { type: 'storyChoice', step: now.story!.step, option: branch });
           else {
@@ -124,7 +124,7 @@ describe('连环故事', () => {
 
   it('考验的把握写得出、随本领上升，成败都接得上', () => {
     const { world, me } = start('late-letter');
-    const step = storyDef('late-letter')!.steps.ask;
+    const step = storyDef(content, 'late-letter')!.steps.ask;
     if (step.kind !== 'test') throw new Error('不是考验');
     const before = testOdds(me, step.use, step.hard);
     me.attr.foc = Math.min(10000, me.attr.foc + 2000);
@@ -244,7 +244,7 @@ describe('连环故事', () => {
 
   it('人物从身边符合身份的人里选，各不相同，不会选到自己', () => {
     const { world, sim, me } = start('buried-jar');
-    const twice: StoryDef = { ...storyDef('buried-jar')!, roles: { guest: { cast: 'neighbour' }, second: { cast: 'neighbour' } } };
+    const twice: StoryDef = { ...storyDef(content, 'buried-jar')!, roles: { guest: { cast: 'neighbour' }, second: { cast: 'neighbour' } } };
     for (let i = 0; i < 50; i += 1) {
       const roles = castStory(sim, twice, me)!;
       expect(new Set([me.id, ...Object.values(roles)]).size).toBe(3);

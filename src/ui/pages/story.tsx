@@ -94,15 +94,15 @@ function Current({ state, def, step }: { state: StoryState; def: StoryDef; step:
 
 /** 近况页的连环故事：正在经历的一段，或刚刚走到的结局。 */
 export function StoryPanel(): JSX.Element | null {
-  const { world, me, events, names } = useWorld();
+  const { world, content, me, events, names } = useWorld();
   const { story } = world;
   if (me === null) return null;
-  if (story !== null) return <Current state={story} def={storyDef(story.story)!} step={storyStep(story)!} />;
+  if (story !== null) return <Current state={story} def={storyDef(content, story.story)!} step={storyStep(content, story)!} />;
   const ended = events.findLast((event) => event.type === 'story_ended' && event.who[0] === me.id);
   if (ended === undefined || world.month - ended.month > 1) return null;
   const epilogue = epilogueText(ended, names);
   return (
-    <Section title={`${storyDef(String(ended.data.story))!.title}：${storyEnd(ended)!.title}`}>
+    <Section title={`${storyDef(content, String(ended.data.story))!.title}：${storyEnd(ended, names)!.title}`}>
       <p class="prose"><Sentence parts={eventText(names, ended)} /></p>
       {epilogue.length > 0 && <p class="prose"><Sentence parts={epilogue} /></p>}
     </Section>

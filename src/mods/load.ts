@@ -5,6 +5,8 @@ import type { Condition, Effect, RuleDef, ScenarioDef, TraitDef } from '../engin
 import { byText, hashOf } from '../engine/util';
 import { FIELDS, type Field } from './fields';
 import type { LifeDef } from '../engine/life';
+import type { StoryDef } from '../engine/story';
+import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, modSchema, type LifeDraft, type Mod, type ModDraft, type ModPermission, type OverrideDef } from './schema';
 
@@ -113,10 +115,13 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
   return counters;
 }
 
+/** 世界里有连环故事的第一个引擎版本。 */
+export const STORY_ENGINE = '1.4.0';
+
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
   const add = (effects: readonly Effect[] | null): void => effects?.forEach((effect) => used.add(PERMISSION_OF[Object.keys(effect)[0]]));
-  if (definitions.some((item) => item.type === 'life')) used.add('change-life');
+  if (definitions.some((item) => item.type === 'life' || item.type === 'story')) used.add('change-life');
   for (const item of definitions) if (item.type === 'rule') {
     add(item.effects);
     item.choices?.forEach((choice) => add(choice.effects));
@@ -162,6 +167,9 @@ export function checkMod(mod: ModDraft): void {
   const reachable = (reference: string): boolean => own(reference) || manifest.dependencies.some((item) => reference.startsWith(`${item.id}:`));
   const events = definitions.filter((item): item is LifeDraft => item.type === 'life');
   if (events.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了人生事件，但没有声明权限 change-life');
+  const stories = definitions.filter((item) => item.type === 'story');
+  if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
+  if (stories.length > 0 && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
   definitions.forEach((item, index) => {
     const at = `definitions[${index}]`;
     const key = item.type === 'override' ? `${item.type}:${item.target}.${item.path}` : item.type === 'trait' ? `trait:${item.id}` : `${item.type}:${item.id}`;
@@ -177,6 +185,12 @@ export function checkMod(mod: ModDraft): void {
       const [issue] = lifeIssues(item, events);
       if (issue !== undefined) fail('MOD_LIFE_INVALID', at, `「${item.title}」${issue}`);
       if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true), reachable, at);
+      return;
+    }
+    if (item.type === 'story') {
+      const [issue] = storyIssues(item as StoryDef);
+      if (issue !== undefined) fail('MOD_STORY_INVALID', at, `「${item.title}」${issue.at}：${issue.message}`);
+      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true), reachable, at);
       return;
     }
     if (item.type !== 'rule') return;
@@ -311,6 +325,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const traits: TraitDef[] = [];
   const scenarios: ScenarioDef[] = [];
   const life: LifeDef[] = [];
+  const stories: StoryDef[] = [];
   for (const { manifest, definitions } of ordered) {
     for (const item of definitions) {
       if (item.type === 'override') {
@@ -328,6 +343,12 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
           life.push({ ...def, id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
           continue;
         }
+        if (item.type === 'story') {
+          const { type: _type, ...def } = item;
+          // 人物的次序决定编年史里谁是谁。模组文件里键的次序不保证不变，这里统一按名字排。
+          stories.push({ ...def, id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
+          continue;
+        }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
         if (type === 'rule') modRules.push(named as RuleDef);
@@ -342,7 +363,8 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   }
   if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
-  const text = JSON.stringify([modRules, scenarios, life]);
+  if (stories.length > MOD_LIMITS.stories) fail('MOD_SET_LIMIT', '', `连环故事总数超过 ${MOD_LIMITS.stories}`);
+  const text = JSON.stringify([modRules, scenarios, life, stories]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
   for (const [, trait] of text.matchAll(/"trait":"([^"]+)"/g)) if (!traits.some((item) => item.id === trait)) fail('MOD_INVALID_REFERENCE', trait, `特征没有定义：${trait}`);
@@ -351,7 +373,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
     const names = items.map((item) => item.name);
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}) });
+  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}) });
   return { content, changes: [...changes.values()] };
 }
 

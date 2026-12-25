@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { SKILLS } from '../engine/types';
 import { conditionSchema } from './condition';
 import { modLife } from './life';
+import { modStory } from './story';
 import { RULE_EVENTS, type Effect } from '../engine/systems/rules';
 
-export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32 } as const;
+export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32, stories: 8 } as const;
 export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
 export type ModPermission = (typeof PERMISSIONS)[number];
 export const PERMISSION_NAMES: Record<ModPermission, string> = {
-  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
+  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-life': '添加人生事件与连环故事（改变性情、关系与名声）', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
 };
 
 const text = (max: number) => z.string().min(1).max(max);
@@ -55,10 +56,11 @@ const scenario = z.strictObject({
   start: z.union([z.literal(0), z.literal(60), z.literal(120), z.literal(180), z.literal(240)]), clan: id.nullable(),
   objectives: z.array(z.strictObject({ id: localName, label: text(120), when: conditionSchema })).min(1).max(8),
 });
-export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife]);
+export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife, modStory]);
 export type Definition = z.infer<typeof definitionSchema>;
 export type LifeDraft = Extract<Definition, { type: 'life' }>;
 export type LifeDraftEffects = LifeDraft['options'][number]['effects'];
+export type StoryDraft = Extract<Definition, { type: 'story' }>;
 export type OverrideDef = Extract<Definition, { type: 'override' }>;
 
 const span = z.strictObject({ min: version, below: version });

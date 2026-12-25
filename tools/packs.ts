@@ -9,7 +9,10 @@ import { MARRIAGE_AGE, present, Sim } from '../src/engine/sim';
 import { closeKin, partnerOf } from '../src/engine/systems/family';
 import { createWorld } from '../src/engine/worldgen';
 import { lifeIssues } from '../src/mods/life';
-import { buildContent, checkMod, finishMod, ModError, usedPermissions } from '../src/mods/load';
+import { storyIssues, storyTexts } from '../src/mods/story';
+import type { StoryDef } from '../src/engine/story';
+import { tryStory } from './story-try';
+import { buildContent, checkMod, finishMod, ModError, STORY_ENGINE, usedPermissions } from '../src/mods/load';
 import { modSchema, type Definition, type Mod, type ModDraft } from '../src/mods/schema';
 import { trialBuild, trialRun } from '../src/mods/trial';
 import { style } from './style';
@@ -22,7 +25,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -61,6 +64,8 @@ function texts({ manifest, definitions }: ModDraft): [at: string, text: string, 
       add('title', item.title, false);
       add('intro', item.intro, true);
       item.objectives.forEach((goal, i) => add(`objectives.${i}.label`, goal.label, false));
+    } else if (item.type === 'story') {
+      for (const { at, text, form } of storyTexts(item as StoryDef)) add(at, text, form !== 'label');
     } else {
       add('title', item.title, false);
       add('body', item.body, true);
@@ -93,7 +98,8 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
   for (const key of FILLED) if (key in raw) bad(key, '不用写，由工具填好');
   if ('permissions' in raw.manifest) bad('manifest.permissions', '不用写，由工具按用到的效果填好');
   const { definitions } = raw;
-  const parsed = shape.safeParse({ ...raw, format: 'shinobi-mod', formatVersion: 1, manifest: { ...DEFAULTS, ...raw.manifest, permissions: [] } });
+  const hasStory = Array.isArray(definitions) && definitions.some((item) => isObject(item) && item.type === 'story');
+  const parsed = shape.safeParse({ ...raw, format: 'shinobi-mod', formatVersion: 1, manifest: { ...DEFAULTS, ...(hasStory ? { engine: { ...DEFAULTS.engine, min: STORY_ENGINE } } : {}), ...raw.manifest, permissions: [] } });
   if (!parsed.success) {
     for (const issue of (parsed.error.issues as Issue[]).flatMap((item) => flatten(item, raw))) {
       const [head, index, ...rest] = issue.path;
@@ -124,6 +130,11 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       for (const issue of lifeIssues(item as unknown as LifeDef, events)) bad(place(definitions, index), `「${item.title}」${issue}`);
       item.options.forEach((option, i) => { if (!option.past.includes('{me}')) bad(place(definitions, index, `options.${i}.past`), '要用 {me} 写明是谁做的'); });
       return;
+    }
+    if (item.type === 'story') {
+      const issues = storyIssues(item as StoryDef);
+      for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
+      if (issues.length > 0) return;
     }
     // 逐条单独检查，一次报出所有定义的问题，而不是停在第一处。
     attempt(() => checkMod({ ...draft, definitions: [item] }), (at) => (at.startsWith('definitions') ? place(definitions, index) : at));
@@ -234,6 +245,7 @@ export function deepReport(mod: Mod, content: Content, months = 120): string {
   const { firings } = trialRun(content, months, 'pack-deep');
   const names = [...content.modRules, ...content.life].filter((item) => item.id.startsWith(`${mod.manifest.id}:`));
   for (const item of names) lines.push(`  ${item.title}：发生 ${firings[item.id] ?? 0} 次`);
+  for (const story of content.stories.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) lines.push(...tryStory(content, story).map((line) => `  ${line}`));
   for (const scenario of content.scenarios.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) {
     // 剧本固定了种子时，每局都一样，玩一局就够。
     const seeds = Array.from({ length: scenario.seed === null ? GAMES : 1 }, (_, i) => `pack-${i + 1}`);

@@ -35,6 +35,9 @@ export const storySchema = z.strictObject({
   steps: z.record(localName, storyStepSchema),
 });
 
+/** 模组里的故事与内置的同一格式，只多一个 type。 */
+export const modStory = storySchema.extend({ type: z.literal('story') });
+
 export interface StoryIssue { at: string; message: string }
 const MAX_STEPS = 24;
 /** 编年史里用来记去向的词，选项不能占用。 */
