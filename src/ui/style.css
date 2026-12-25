@@ -44,6 +44,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button.bad { border-color: var(--suou); color: var(--suou); }
 .button.plain { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; padding-inline: 0.5rem; }
 .button:disabled, .button[aria-disabled='true'] { background: transparent; border: 1px dashed #8a95a3; color: var(--ink-soft); cursor: not-allowed; text-decoration: none; }
+.button.plain:disabled, .button.plain[aria-disabled='true'] { border-color: transparent; opacity: 0.75; }
 .button.file { position: relative; }
 .button.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .button.file:focus-within { outline: 3px solid var(--yama); outline-offset: 2px; }
@@ -78,8 +79,10 @@ body > #app > .page { margin: 0 auto; }
 .section > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1rem; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 2.5rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.9rem 1.2rem; }
-.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem 1rem; }
-.row > .button, .row > .do { margin-bottom: 1px; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.8rem 1rem; }
+/* 与带标签的输入框对齐：让出一行标签的高度 */
+.row > .button, .row > .do, .row > .check, .row > .tools { margin-top: 1.72rem; }
+.section > .button, .rule-editor > .button { justify-self: start; }
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem; }
 .actions > .muted { align-self: center; }
 .block { padding-top: 0.9rem; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
@@ -121,7 +124,8 @@ body > #app > .page { margin: 0 auto; }
 .events .weight-3 > span { font-weight: 600; }
 .events .weight-1 { color: #3b4658; }
 .year { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; }
-.year h3 { writing-mode: vertical-rl; margin: 0; padding: 0.8rem 0; font-size: 1.25rem; color: var(--ai); border-inline-start: 0; background: repeating-linear-gradient(var(--ai) 0 9px, transparent 9px 15px) right 0 top 0 / 2px 100% no-repeat; letter-spacing: 0.12em; }
+.year h3 { margin: 0; padding: 0.8rem 0.6rem 0.8rem 0; font-size: 1.25rem; line-height: 1.25; text-align: center; color: var(--ai); background: repeating-linear-gradient(var(--ai) 0 9px, transparent 9px 15px) right 0 top 0 / 2px 100% no-repeat; }
+.year h3 span { display: block; font-variant-numeric: tabular-nums; }
 .year > div { padding: 0.6rem 0 1.4rem; min-width: 0; }
 details > summary { cursor: pointer; padding: 0.35rem 0; }
 .log { padding: 0.2rem 0; }
@@ -133,7 +137,7 @@ details > summary { cursor: pointer; padding: 0.35rem 0; }
 .map .route.on line { stroke: var(--yama); opacity: 1; }
 .map .province circle { fill: var(--ai-deep); stroke: var(--thread); stroke-width: 2; }
 .map .province .glyph { fill: none; stroke: var(--thread); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.map .province text { fill: var(--thread); font: 600 17px var(--display); text-anchor: middle; }
+.map .province text { fill: var(--thread); font: 600 17px var(--display); text-anchor: middle; paint-order: stroke; stroke: var(--ai); stroke-width: 7px; stroke-linejoin: round; }
 .map .province .mark { font: 12px var(--text); fill: #c2cee2; }
 .map .province[role] { cursor: pointer; }
 .map .province.chosen circle { stroke-width: 5; }
@@ -192,10 +196,11 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
 
 /* 封面 */
 .menu { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 100vh; }
-.cover { position: sticky; top: 0; height: 100vh; display: grid; grid-template: 'title map' 1fr 'line line' auto / auto minmax(0, 1fr); align-items: center; gap: 1rem 1.5rem; padding: 3rem; background: var(--ai); color: var(--thread); }
-.cover h1 { grid-area: title; writing-mode: vertical-rl; font-size: clamp(2.8rem, 9vh, 5.2rem); letter-spacing: 0.14em; align-self: start; }
-.cover .map { grid-area: map; }
-.cover p { grid-area: line; font: 1.15rem/1.6 var(--display); color: #c9d4e6; }
+.cover { position: sticky; top: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 3rem; background: var(--ai); color: var(--thread); }
+.cover h1 { font-size: clamp(2.4rem, 7.4vh, 5rem); line-height: 1.12; justify-self: start; }
+.cover h1 span { display: block; }
+.cover .map { max-height: 100%; }
+.cover p { font: 1.15rem/1.6 var(--display); color: #c9d4e6; }
 .menu-main { padding: 3rem 2.5rem; min-width: 0; }
 .actions.big { margin-bottom: 1.6rem; }
 .actions.big .button { min-height: 48px; padding-inline: 1.3rem; }
@@ -211,6 +216,7 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
 .rule-editor { display: grid; gap: 0.8rem; padding: 0.6rem 0 1rem; }
 .rule-editor + .button { margin-bottom: 1rem; }
 .editor summary small { display: block; }
+.editor details[open] > summary small { display: none; }
 .conditions, .conditions ul { display: grid; gap: 0.7rem; }
 .condition ul { margin: 0.6rem 0 0.3rem 0.4rem; padding-inline-start: 1.1rem; border-inline-start: 2px solid var(--line); }
 .chart { margin-top: 0.8rem; }
@@ -233,8 +239,10 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
   .page { padding: 0.8rem 0.6rem 2rem; }
   .section { padding: 1rem; margin-bottom: 0.8rem; }
   .split, .editor, .menu { grid-template-columns: minmax(0, 1fr); }
-  .cover { position: static; height: auto; padding: 1.5rem 1.2rem; }
-  .cover h1 { font-size: 2.3rem; }
+  .cover { position: static; height: auto; grid-template: 'title map' auto 'line line' auto / auto minmax(0, 1fr); padding: 1.5rem 1.2rem; }
+  .cover h1 { grid-area: title; font-size: 2.3rem; }
+  .cover .map { grid-area: map; }
+  .cover p { grid-area: line; }
   .menu-main { padding: 1.2rem 0.6rem; }
   .rail { position: fixed; z-index: 10; inset: auto 0 0; height: 60px; padding: 0; flex-direction: row; overflow: visible; }
   .rail .brand, .rail button:not(.primary, .more) { display: none; }

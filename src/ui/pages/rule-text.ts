@@ -48,7 +48,7 @@ export function effectText(effect: Effect): string {
   return '暂停推进';
 }
 
-const triggerText = (trigger: Trigger): string => (trigger.kind === 'event' ? `每当${EVENT_NAMES[trigger.event]}` : trigger.every === 1 ? '每个月' : `每 ${trigger.every} 个月（余 ${trigger.offset}）`);
+const triggerText = (trigger: Trigger): string => (trigger.kind === 'event' ? `每当${EVENT_NAMES[trigger.event]}` : trigger.every === 1 ? '每个月' : trigger.every === 12 ? `每年 ${trigger.offset + 1} 月` : `自第 ${trigger.offset + 1} 个月起每 ${trigger.every} 个月`);
 
 /** 用一句中文复述整条规则，让作者核对自己写的是不是想要的。 */
 export function ruleText(rule: Extract<Definition, { type: 'rule' }>): string {

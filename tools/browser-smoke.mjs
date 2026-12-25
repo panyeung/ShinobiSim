@@ -1,0 +1,190 @@
+// 真实浏览器冒烟：node tools/browser-smoke.mjs [截图目录]。需先 npm run build。
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const shots = process.argv[2] ?? null;
+if (shots !== null) mkdirSync(shots, { recursive: true });
+const PORT = 4179;
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+await new Promise((resolve, reject) => {
+  server.stdout.on('data', (data) => String(data).includes(String(PORT)) && resolve());
+  server.on('exit', () => reject(new Error('预览服务没有启动')));
+});
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const errors = [];
+let step = '';
+const ok = (condition, text) => {
+  if (!condition) throw new Error(text);
+  console.log(`  通过：${text}`);
+};
+const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '存档', '设置'];
+
+async function open(viewport, deviceScaleFactor = 2) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor, locale: 'zh-CN', acceptDownloads: true });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(`${step}：${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && errors.push(`${step}：${message.text()}`));
+  page.setDefaultTimeout(15000);
+  await page.goto(`http://localhost:${PORT}/`);
+  return { context, page };
+}
+const shot = async (page, name) => shots !== null && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
+const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const button = (page, name, exact = true) => page.getByRole('button', { name, exact });
+const when = (page) => page.locator('.when strong').innerText();
+const settled = async (page) => { await page.locator('.busy').waitFor({ state: 'detached' }); };
+
+async function newWorld(page, name) {
+  await button(page, '开始新的世界').click();
+  await page.getByLabel('世界的名字（可不填）').fill(name);
+  await page.getByRole('textbox', { name: '种子' }).fill('smoke-1');
+}
+
+try {
+  step = '主菜单';
+  console.log(step);
+  const { page } = await open({ width: 1360, height: 900 });
+  await page.getByText('还没有世界').waitFor();
+  await page.waitForTimeout(1500);
+  await shot(page, 'menu');
+
+  step = '新世界';
+  console.log(step);
+  await newWorld(page, '冒烟世界');
+  await shot(page, 'new');
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  ok((await when(page)) === '1 年 1 月', '创建世界并进入游戏');
+  await shot(page, 'start');
+  const choose = page.getByRole('button', { name: '成为此人' });
+  if (await choose.count() > 0) await choose.click();
+
+  step = '推进';
+  console.log(step);
+  const before = await when(page);
+  await button(page, '过一个月').click();
+  await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, before);
+  ok((await when(page)) !== before, '推进一个月');
+
+  step = '各页面';
+  console.log(step);
+  for (const name of PAGES) {
+    step = `页面${name}`;
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
+    ok(await page.getByText('这一页显示不出来').count() === 0 && await overflow(page) <= 0, `${name}能显示且不横向溢出`);
+    await shot(page, `page-${PAGES.indexOf(name)}`);
+  }
+
+  step = '切换视角';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '全知').click();
+  for (const name of ['近况', '地图', '人物', '家族', '天下', '秘境', '情报', '编年史']) {
+    step = `全知${name}`;
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
+    if (await page.getByText('这一页显示不出来').count() > 0) throw new Error(`${name}在全知视角下出错`);
+  }
+  await page.locator('main .person').first().click();
+  await page.locator('dialog[open]').waitFor();
+  await shot(page, 'person');
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  ok(true, '人物详情可用 Esc 关闭');
+
+  step = '存档';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '保存快照').click();
+  await page.getByText('快照已保存').waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, '导出世界文件').click()]);
+  const file = join(tmpdir(), `smoke-${process.pid}.shinobi`);
+  await download.saveAs(file);
+  ok(readFileSync(file).length > 1000, '导出世界文件');
+  await button(page, '从现在另开分支').click();
+  await page.getByText('已建立并打开分支').waitFor();
+  ok(true, '另开分支');
+  const saved = await when(page);
+  await button(page, '过一年').click();
+  await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, saved);
+  await settled(page);
+  await page.reload();
+  await button(page, '打开').nth(1).waitFor();
+  ok(await button(page, '打开').count() === 2, '刷新后两条分支都在');
+  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByText('世界已导入').waitFor();
+  ok((await when(page)) === saved, '导入的世界停在导出那一刻');
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '回到主菜单').click();
+
+  step = '模组编辑器';
+  console.log(step);
+  await button(page, '模组').click();
+  await button(page, '新建模组').click();
+  await page.getByLabel('标题', { exact: true }).fill('冒烟模组');
+  await button(page, '规则事件').click();
+  await button(page, '添加规则').click();
+  await shot(page, 'editor-rules');
+  await button(page, '家族与职业').click();
+  await page.locator('.override input').first().fill('试作之家');
+  await page.getByText('没有发现问题').waitFor();
+  ok(await overflow(page) <= 0, '编辑器不横向溢出');
+  await button(page, '试运行').click();
+  await page.getByText('规则触发次数').waitFor();
+  await shot(page, 'editor-trial');
+  const [pack] = await Promise.all([page.waitForEvent('download'), button(page, '导出模组').click()]);
+  const modFile = join(tmpdir(), `smoke-${process.pid}.shinobimod.json`);
+  await pack.saveAs(modFile);
+  await page.getByText('已保存到本机').waitFor();
+  await button(page, '返回').click();
+  await page.locator('input[type=file]').setInputFiles(modFile);
+  await page.getByText('已安装「冒烟模组」').waitFor();
+  ok(true, '导出的模组能重新安装');
+  await shot(page, 'mods');
+  const bad = join(tmpdir(), `smoke-${process.pid}-bad.json`);
+  writeFileSync(bad, '{"format":"shinobi-mod","script":"alert(1)"}');
+  await page.locator('input[type=file]').setInputFiles(bad);
+  await page.locator('.notice.bad').waitFor();
+  ok(true, '坏模组被拒绝并说明原因');
+  await button(page, '返回').click();
+  await newWorld(page, '模组世界');
+  await page.getByLabel(/冒烟模组/).check();
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
+  ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
+
+  step = '手机';
+  console.log(step);
+  const phone = await open({ width: 390, height: 844 });
+  await phone.page.waitForTimeout(1500);
+  await shot(phone.page, 'phone-menu');
+  await newWorld(phone.page, '手机世界');
+  await button(phone.page, '创建世界').click();
+  await phone.page.locator('.shell').waitFor();
+  const pick = phone.page.getByRole('button', { name: '成为此人' });
+  if (await pick.count() > 0) await pick.click();
+  for (const name of PAGES) {
+    step = `手机${name}`;
+    if (!['近况', '地图', '修行', '人物'].includes(name)) await phone.page.locator('.rail .more').click();
+    await phone.page.locator('.rail').getByRole('button', { name, exact: true }).last().click();
+    const wide = await overflow(phone.page);
+    if (wide > 0) throw new Error(`手机上${name}横向溢出 ${wide} 像素`);
+    if (['近况', '地图', '修行', '秘境', '编年史', '设置'].includes(name)) await shot(phone.page, `phone-${PAGES.indexOf(name)}`);
+  }
+  ok(true, '390 像素宽下十三个页面都不横向溢出');
+
+  if (errors.length > 0) throw new Error(`页面报错：\n${errors.join('\n')}`);
+  console.log('浏览器冒烟全部通过');
+} catch (error) {
+  console.error(`「${step}」失败：${error.message}`);
+  if (errors.length > 0) console.error(errors.join('\n'));
+  if (shots !== null) for (const context of browser.contexts()) for (const page of context.pages()) await page.screenshot({ path: join(shots, 'failure.png') });
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.kill();
+}

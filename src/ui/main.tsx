@@ -29,7 +29,7 @@ const PAGE: Record<Page, () => JSX.Element | null> = {
 /** 某一页出错时仍能去别的页，世界本身不受影响。 */
 class Guard extends Component<{ children: ComponentChildren }, { message: string | null }> {
   override state = { message: null as string | null };
-  static getDerivedStateFromError(error: unknown): { message: string } {
+  static override getDerivedStateFromError(error: unknown): { message: string } {
     return { message: error instanceof Error ? error.message : String(error) };
   }
   override render(): ComponentChildren {

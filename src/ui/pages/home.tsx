@@ -119,7 +119,7 @@ export function HomePage(): JSX.Element {
             ]} />
           </div>
           <div class="now">
-            <div><strong>{me.captive !== null ? `被${names.person(me.captive.by)}囚禁` : activityText(names, me.activity)}</strong>{me.activity !== null && <Stitches left={me.activity.left} total={me.activity.total} />}</div>
+            <div><strong>{me.captive !== null ? `被${names.person(me.captive.by)}囚禁` : activityText(names, me.activity)}</strong>{me.activity !== null ? <Stitches left={me.activity.left} total={me.activity.total} /> : me.captive === null && <span>{world.player.assist.enabled ? '没有安排时，会按你定的方针行动。' : '先给自己安排点事，再推进时间。也可以在设置里开启代为打理。'}</span>}</div>
             <div class="actions">
               {me.captive !== null && <Do command={{ type: 'escape' }} tone="main">尝试逃脱</Do>}
               {me.activity !== null && <Do command={{ type: 'cancelActivity' }} confirm="放下手头的事？">停下</Do>}

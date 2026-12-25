@@ -111,7 +111,7 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'world_created': return ['世界由此开始。'];
     case 'protagonist': return ['故事从', who(a), '开始讲起。'];
     case 'control_changed': return data.observer === true ? [who(a), data.reason === 'retire' ? '退隐' : '去世', '，再无人继承这个故事。'] : [who(b), `接过了`, who(a), '的人生。'];
-    case 'death': return [who(a), `去世，享年${ageText(Number(data.age))}${data.cause === 'combat' ? '，死于战斗' : data.cause === 'illness' ? '，因病' : ''}。`];
+    case 'death': return [who(a), `去世，享年 ${ageText(Number(data.age))}${data.cause === 'combat' ? '，死于战斗' : data.cause === 'illness' ? '，因病' : ''}。`];
     case 'awakening': return [who(a), `经历了${names.path(data.path)}。`];
     case 'awakening_weakened': return [who(a), `的${names.path(data.path)}开始衰退。`];
     case 'awakening_ended': return [who(a), data.reason === 'deceased' ? `带走了${names.path(data.path)}的力量。` : `失去了${names.path(data.path)}的力量。`];

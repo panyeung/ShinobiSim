@@ -1,11 +1,23 @@
 import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
+import type { GameEvent } from '../model';
 import { useStore } from '../store';
 import { eventText, plain, TOPIC, TOPICS } from '../text';
 import { Button, Check, EventList, Field, Section, Select, useWorld } from '../parts';
 import { CombatLog } from './combat';
 
 const PAGE = 150;
+
+/** 按时间顺序切段：战斗单独成段（可展开战报），其余相邻事件合成一段。 */
+function runs(events: readonly GameEvent[]): GameEvent[][] {
+  const out: GameEvent[][] = [];
+  for (const event of events) {
+    const last = out.at(-1);
+    if (last === undefined || event.type === 'combat' || last[0].type === 'combat') out.push([event]);
+    else last.push(event);
+  }
+  return out;
+}
 
 export function ChroniclePage(): JSX.Element {
   const { world, me, names, events, all } = useWorld();
@@ -42,9 +54,8 @@ export function ChroniclePage(): JSX.Element {
       {years.map((year) => {
         const inside = shown.filter((event) => Math.floor(event.month / 12) === year);
         return (
-          <div key={year} class="year"><h3>第 {year + 1} 年</h3><div>
-            {inside.filter((event) => event.type === 'combat').map((event) => <CombatLog key={event.id} event={event} />)}
-            {inside.some((event) => event.type !== 'combat') && <EventList events={inside.filter((event) => event.type !== 'combat')} />}
+          <div key={year} class="year"><h3 aria-label={`第 ${year + 1} 年`}><span aria-hidden="true">第</span><span aria-hidden="true">{year + 1}</span><span aria-hidden="true">年</span></h3><div>
+            {runs(inside).map((run) => (run[0].type === 'combat' ? <CombatLog key={run[0].id} event={run[0]} /> : <EventList key={run[0].id} events={run} />))}
           </div></div>
         );
       })}

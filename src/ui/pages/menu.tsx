@@ -28,7 +28,7 @@ export function MenuPage(): JSX.Element {
   return (
     <div class="menu">
       <div class="cover">
-        <h1>忍者编年史</h1>
+        <h1 aria-label="忍者编年史">{[...'忍者编年史'].map((char) => <span key={char} aria-hidden="true">{char}</span>)}</h1>
         <StitchMap provinces={BASE.provinces} routes={BASE.routes} />
         <p>一个人的一生，和它之后的许多代。</p>
       </div>
