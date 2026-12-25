@@ -1,0 +1,131 @@
+{
+  "id": "calling",
+  "title": "长大想做什么",
+  "body": "大人们闲谈时问起你：长大想做什么？问的人未必当真，你却想了一夜。",
+  "kind": "stage",
+  "from": 96,
+  "to": 167,
+  "every": null,
+  "cast": null,
+  "options": [
+    {
+      "id": "strength",
+      "label": "做练武场上最强的人",
+      "past": "{me}说长大要做练武场上最强的人。",
+      "lean": {
+        "ambition": 1200,
+        "caution": -600
+      },
+      "effects": {
+        "xp": {
+          "skill": "taijutsu",
+          "amount": 80
+        },
+        "temper": {
+          "ambition": 300
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{me}想起小时候说过要做最强的人，重新拾起当年的早课。",
+        "effects": {
+          "xp": {
+            "skill": "taijutsu",
+            "amount": 150
+          },
+          "stress": 40
+        }
+      }
+    },
+    {
+      "id": "books",
+      "label": "把天下的书读完",
+      "past": "{me}说长大要把天下的书读完。",
+      "lean": {
+        "curiosity": 1300
+      },
+      "effects": {
+        "xp": {
+          "skill": "scholarship",
+          "amount": 80
+        },
+        "temper": {
+          "curiosity": 300
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{me}翻出小时候抄过的书页，又读了下去。",
+        "effects": {
+          "xp": {
+            "skill": "scholarship",
+            "amount": 150
+          },
+          "stress": -40
+        }
+      }
+    },
+    {
+      "id": "healing",
+      "label": "让生病的人好起来",
+      "past": "{me}说长大要让生病的人好起来。",
+      "lean": {
+        "empathy": 1300
+      },
+      "effects": {
+        "xp": {
+          "skill": "medicine",
+          "amount": 80
+        },
+        "temper": {
+          "empathy": 300
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{me}又开始辨认草药，和小时候说过的一样。",
+        "effects": {
+          "xp": {
+            "skill": "medicine",
+            "amount": 150
+          },
+          "stress": -40
+        }
+      }
+    },
+    {
+      "id": "trade",
+      "label": "学一门养家的手艺",
+      "past": "{me}说长大要学一门养家的手艺。",
+      "lean": {
+        "caution": 1000,
+        "loyalty": 600
+      },
+      "effects": {
+        "xp": {
+          "skill": "craft",
+          "amount": 80
+        },
+        "temper": {
+          "loyalty": 200,
+          "caution": 200
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{me}修好了家里的旧物件，手艺比小时候想的还要好。",
+        "effects": {
+          "xp": {
+            "skill": "craft",
+            "amount": 150
+          },
+          "stress": -40
+        }
+      }
+    }
+  ]
+}

@@ -1,13 +1,23 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { ATTRS, SKILLS, type Skill } from '../../engine/types';
-import { ageOf, ADULT, energyCap, present, vitalityCap } from '../../engine/sim';
-import { contractOf, destination, nextStep } from '../../engine/systems/contracts';
+import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
+import { biography } from '../biography';
+import { Portrait } from '../doll';
+import { SceneLine } from '../lines-view';
+import { Picture } from '../picture';
+import { contractOf } from '../../engine/systems/contracts';
+import { livingCost, wage } from '../../engine/systems/economy';
+import { nextStep } from '../../engine/systems/jobs';
 import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
-import { set, useStore } from '../store';
-import { activityText, ageText, ATTR, healthText, monthText, PAUSE, SKILL, spanText } from '../text';
-import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Stitches, Tabs, TextField, useWorld } from '../parts';
+import { lifeDef } from '../../engine/life';
+import { moot, topSkill } from '../../engine/systems/life';
+import { ahead, LESSONS } from '../guide';
+import { savePrefs, set, useStore } from '../store';
+import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { StoryPanel } from './story';
+import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 
 function Report(): JSX.Element | null {
   const { report } = useStore();
@@ -27,7 +37,7 @@ function Report(): JSX.Element | null {
 }
 
 function Start(): JSX.Element | null {
-  const { world, sim, content, names } = useWorld();
+  const { world, sim, content, names, all } = useWorld();
   const [mode, setMode] = useState<'pick' | 'random' | 'balanced' | 'unrestricted'>('pick');
   const couples = eligibleCouples(sim);
   const candidates = sim.living.filter((person) => present(person) && ageOf(world, person) >= ADULT && ageOf(world, person) <= 420).slice(0, 60);
@@ -42,10 +52,13 @@ function Start(): JSX.Element | null {
       <p>只能在开局的这个月决定一次。{world.player.id === null ? '直接推进则一直旁观。' : `直接推进则由${names.person(world.player.id)}继续。`}</p>
       <Tabs label="开始方式" value={mode} options={[['pick', '选一个人'], ['random', '从出生开始'], ['balanced', '平衡自定'], ['unrestricted', '自由自定']]} onChange={setMode} />
       {mode === 'pick' && (
-        <div class="row">
+        <div class="with-doll">
+          {world.people[person] !== undefined && <Portrait person={world.people[person]} size={96} seen={all} exact={all} />}
+          <div class="row">
           <Select label="人物" value={person} options={candidates.map((item) => [item.id, `${item.name}，${ageText(ageOf(world, item))}，${names.clan(item.clan)}，${names.place(item.loc)}`] as const)} onChange={setPerson} />
           <Button tone="plain" onClick={() => set({ person })}>查看此人</Button>
           <Do command={{ type: 'selectStart', person }} tone="main">成为此人</Do>
+          </div>
         </div>
       )}
       {mode === 'random' && (
@@ -75,16 +88,41 @@ function Start(): JSX.Element | null {
   );
 }
 
+function Guide(): JSX.Element | null {
+  const { prefs } = useStore();
+  const next = ahead(prefs.learned);
+  if (!prefs.guide || next.length === 0) return null;
+  return (
+    <Section title="头几步" aside={<Button tone="plain" onClick={() => savePrefs({ guide: false })}>不再显示</Button>}>
+      <p class="muted">不必按顺序，做过就算。已经会了 {prefs.learned.length} 件，共 {LESSONS.length} 件。</p>
+      <ul class="rows">{next.map((item) => (
+        <li key={item.id}><span><strong>{item.title}</strong><small>{item.why}</small></span>{item.page === 'home' ? <small>{item.go}</small> : <Button onClick={() => set({ page: item.page })}>{item.go}</Button>}</li>
+      ))}</ul>
+    </Section>
+  );
+}
+
 export function HomePage(): JSX.Element {
   const { world, content, sim, me, names, events } = useWorld();
   const scenario = content.scenarios.find((item) => item.id === world.scenario?.id);
   const pending = world.pending.filter((item) => item.person === me?.id);
+  const roads = world.crossroads.filter((item) => item.person === me?.id && !moot(sim, item));
   const contract = me === null ? undefined : contractOf(sim, me.id);
   const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
+  // 要捉拿的人就在眼前。
+  const quarry = me !== null && contract?.goal.kind === 'capture' && world.people[contract.goal.person].loc === me.loc && !traveling(world.people[contract.goal.person]) && !traveling(me) ? contract.goal.person : null;
   const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
+  // 上一位主角去世后的一年里，提醒玩家可以读到其一生。
+  const handed = events.findLast((event) => event.type === 'control_changed');
+  const gone = handed === undefined || world.month - handed.month > 12 ? undefined : world.people[handed.who[0]];
   return (
     <>
       <Start />
+      {gone !== undefined && gone.died !== null && (
+        <Section title={`${gone.name}的一生`} aside={<Button onClick={() => set({ person: gone.id })}>读小传</Button>}>
+          <p class="prose"><Sentence parts={biography(names, events, gone).paragraphs.at(-1)!} /></p>
+        </Section>
+      )}
       {pending.map((item) => {
         const rule = content.modRules.find((entry) => entry.id === item.rule)!;
         return (
@@ -95,6 +133,25 @@ export function HomePage(): JSX.Element {
           </Section>
         );
       })}
+      {roads.map((road) => {
+        const def = lifeDef(content, road.event)!;
+        const other = road.other === null ? null : world.people[road.other];
+        const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id } };
+        return (
+          <Section key={road.id} title={def.title}>
+            <Picture kind="events" id={road.event} />
+            <p class="prose"><Sentence parts={fill(def.body, cast)} /></p>
+            <ul class="roads">{def.options.map((option) => (
+              <li key={option.id}>
+                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{option.label.replace('{other}', other?.name ?? '')}</Do>
+                <span>{lifeHint(option.effects, topSkill(me!), other === null ? null : topSkill(other))}</span>
+              </li>
+            ))}</ul>
+            <p class="muted">到 {monthText(road.expires)}还没有决定，{me!.name}会按自己的性情去做。有些后果要过很多年才看得到。</p>
+          </Section>
+        );
+      })}
+      <StoryPanel />
       <Report />
       {scenario !== undefined && (
         <Section title={scenario.title}>
@@ -107,17 +164,20 @@ export function HomePage(): JSX.Element {
       )}
       {me === null ? <Section title="旁观"><Observer /></Section> : (
         <Section title={me.name} aside={<Button tone="plain" onClick={() => set({ person: me.id })}>详细资料</Button>}>
+          <SceneLine />
+          <div class="with-doll"><Portrait person={me} size={132} seen exact />
           <div class="split">
             <div>
               <Meter label="生命" value={me.vitality} max={vitalityCap(me)} warn={me.vitality < 400} />
               <Meter label="能量" value={me.energy} max={energyCap(me)} />
               <Meter label="压力" value={me.stress} max={1000} warn={me.stress >= 700} />
+              {me.stress >= 300 && <p class="muted">休养、与合得来的人相处能减轻压力，苦修、战乱和手头拮据会加重。满 700 修习变慢，连着三个月满 900 会落下心病。</p>}
             </div>
             <Facts items={[
-              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['伤病', healthText(me)],
+              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['每季', ageOf(world, me) < ADULT ? '还不用自己养活自己' : `开销 ${livingCost(sim, me)}，工钱至多 ${wage(sim, me)}`], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
               ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
             ]} />
-          </div>
+          </div></div>
           <div class="now">
             <div><strong>{me.captive !== null ? `被${names.person(me.captive.by)}囚禁` : activityText(names, me.activity)}</strong>{me.activity !== null ? <Stitches left={me.activity.left} total={me.activity.total} /> : me.captive === null && <span>{world.player.assist.enabled ? '没有安排时，会按你定的方针行动。' : '先给自己安排点事，再推进时间。也可以在设置里开启代为打理。'}</span>}</div>
             <div class="actions">
@@ -128,12 +188,13 @@ export function HomePage(): JSX.Element {
           </div>
           {contract !== undefined && (
             <div class="now">
-              <div><strong>{names.settlement(contract.issuer)}的合约</strong><span>目的地{names.place(destination(sim, contract))}，酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
-              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step === 'patrol' ? '开始巡逻' : `动身去${names.place(step)}`}</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
+              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
+              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
             </div>
           )}
         </Section>
       )}
+      <Guide />
       <Section title="最近" aside={<Button tone="plain" onClick={() => set({ page: 'chronicle' })}>翻开编年史</Button>}>
         <EventList events={events.filter((event) => (me === null ? event.weight >= 2 : event.who.includes(me.id) || event.weight === 3)).slice(-14).reverse()} />
       </Section>

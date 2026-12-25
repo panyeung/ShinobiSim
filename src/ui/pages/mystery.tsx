@@ -5,6 +5,7 @@ import { ENTRY_COST, gateProvince } from '../../engine/systems/realms';
 import { patronProvince } from '../../engine/systems/pacts';
 import type { HolderRef } from '../model';
 import { CAPABILITY, CREATURE_GOAL, monthText, percent, RESOURCE, RUIN_STATUS } from '../text';
+import { Picture } from '../picture';
 import { Do, Facts, PersonLink, Section, Select, useWorld } from '../parts';
 
 const PROVENANCE: Record<string, string> = { recorded: '自遗迹出土', recovered: '自封存处取回', granted: '灵界所赐', inherited: '继承', gifted: '受赠', lost: '下落不明', destroyed: '毁坏' };
@@ -43,7 +44,7 @@ export function MysteryPage(): JSX.Element {
           const seen = all || here(ruin.province);
           const [calm, bold] = [explorationOdds(sim, ruin, false), explorationOdds(sim, ruin, true)];
           return (
-            <li key={ruin.id}><span><strong>{def.name}</strong>，{names.place(ruin.province)}<small>{def.desc}</small>
+            <li key={ruin.id}><Picture kind="ruins" id={ruin.id} /><span><strong>{def.name}</strong>，{names.place(ruin.province)}<small>{def.desc}</small>
               {seen ? <small>{RUIN_STATUS[ruin.status]}，已探索 {ruin.explorations}/6 次。谨慎：得手 {percent(calm.success)}，负伤 {percent(calm.wound)}。大胆：得手 {percent(bold.success)}，负伤 {percent(bold.wound)}，且伤势更重</small> : <small>要到当地才看得清。</small>}</span>
               {here(ruin.province) && <span class="actions"><Do command={{ type: 'explore', ruin: ruin.id, bold: false }} tone="main">谨慎探索</Do><Do command={{ type: 'explore', ruin: ruin.id, bold: true }}>大胆探索</Do></span>}</li>
           );
@@ -55,7 +56,7 @@ export function MysteryPage(): JSX.Element {
           const seen = all || here(creature.province);
           const grudge = me !== null && creature.memory.some((item) => item.person === me.id && (item.kind === 'attacked' || item.kind === 'broken' || item.kind === 'driven_off'));
           return (
-            <li key={creature.id}><span><strong>{def.name}</strong><small>{def.desc}</small>
+            <li key={creature.id}><Picture kind="creatures" id={creature.id} /><span><strong>{def.name}</strong><small>{def.desc}</small>
               <small>{!creature.alive ? '已死' : seen ? `在${names.place(creature.province)}，${CREATURE_GOAL[creature.goal]}${creature.target === null ? '' : `：${names.person(creature.target)}`}${grudge ? '。它记得你' : ''}` : '不知去向'}</small></span>
               {creature.alive && me !== null && here(creature.province) && <span class="actions"><Do command={{ type: 'confront', creature: creature.id, slay: false }}>驱赶（成算 {percent(confrontChance(sim, me, creature))}）</Do><Do command={{ type: 'confront', creature: creature.id, slay: true }} tone="bad" confirm="它一旦死去，就永远不会回来。">猎杀</Do></span>}</li>
           );
@@ -66,7 +67,7 @@ export function MysteryPage(): JSX.Element {
           const def = content.get('realms', realm.id);
           const gate = gateProvince(sim, realm);
           return (
-            <li key={realm.id}><span><strong>{def.name}</strong><small>{def.desc}</small><small>入口在{names.ruin(def.ruin)}（{names.place(gate)}），{all || here(gate) ? realm.open ? '已开启' : '未开启' : '情况不明'}{all && realm.visitor !== null && <>，<PersonLink id={realm.visitor} />在其中</>}</small></span>
+            <li key={realm.id}><Picture kind="realms" id={realm.id} /><span><strong>{def.name}</strong><small>{def.desc}</small><small>入口在{names.ruin(def.ruin)}（{names.place(gate)}），{all || here(gate) ? realm.open ? '已开启' : '未开启' : '情况不明'}{all && realm.visitor !== null && <>，<PersonLink id={realm.visitor} />在其中</>}</small></span>
               {here(gate) && <Do command={{ type: 'enterRealm', realm: realm.id }} confirm="里面可能困住你几个月，也可能伤到经络。" tone="main">进入，材料 {ENTRY_COST}</Do>}</li>
           );
         })}</ul>
@@ -87,7 +88,7 @@ export function MysteryPage(): JSX.Element {
           const def = content.get('artifacts', item.id);
           return (
             <details key={item.id}><summary><strong>{def.name}</strong>，{CAPABILITY[def.capability]}，加成 {percent(def.band)}，{item.status === 'intact' ? <>在{holder(item.holder)}</> : item.status === 'lost' ? '下落不明' : '已毁'}</summary>
-              <p>{def.desc}</p><ol class="plain">{item.provenance.map((entry, index) => <li key={index}>{monthText(entry.month)}：{PROVENANCE[entry.kind]}，{holder(entry.to)}</li>)}</ol></details>
+              <Picture kind="artifacts" id={item.id} /><p>{def.desc}</p><ol class="plain">{item.provenance.map((entry, index) => <li key={index}>{monthText(entry.month)}：{PROVENANCE[entry.kind]}，{holder(entry.to)}</li>)}</ol></details>
           );
         })}
       </Section>

@@ -1,0 +1,79 @@
+{
+  "id": "proposal",
+  "title": "登门求亲",
+  "body": "{other}换了一身干净衣裳登门，说想和你共度余生，问你愿不愿意。",
+  "kind": "visit",
+  "from": 216,
+  "to": 9999,
+  "every": 36,
+  "cast": null,
+  "options": [
+    {
+      "id": "yes",
+      "label": "答应",
+      "past": "{other}登门求亲，{me}答应了。",
+      "lean": {
+        "loyalty": 900,
+        "empathy": 700
+      },
+      "effects": {
+        "wed": true,
+        "stress": -150,
+        "mine": {
+          "affection": 1500,
+          "trust": 1000
+        },
+        "theirs": {
+          "affection": 1000
+        }
+      }
+    },
+    {
+      "id": "wait",
+      "label": "请对方再等等",
+      "past": "{other}登门求亲，{me}请对方再等等。",
+      "lean": {
+        "caution": 1300
+      },
+      "effects": {
+        "temper": {
+          "caution": 200
+        },
+        "mine": {
+          "affection": 400
+        },
+        "theirs": {
+          "affection": -300
+        }
+      }
+    },
+    {
+      "id": "no",
+      "label": "婉言谢绝",
+      "past": "{other}登门求亲，{me}婉言谢绝了。",
+      "lean": {
+        "ambition": 1100,
+        "loyalty": -500
+      },
+      "effects": {
+        "stress": 60,
+        "theirs": {
+          "affection": -2000,
+          "trust": -300
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 60,
+        "text": "{me}听说{other}已经放下了当年求亲的事，心里松了一口气。",
+        "effects": {
+          "stress": -120,
+          "theirs": {
+            "affection": 600,
+            "trust": 800
+          }
+        }
+      }
+    }
+  ]
+}

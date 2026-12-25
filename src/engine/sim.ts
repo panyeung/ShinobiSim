@@ -91,14 +91,15 @@ export class Sim {
   constructor(readonly w: World, readonly c: Content) {}
 
   private alive: Person[] = [];
-  private aliveKey = '';
+  private born = -1;
+  private gone = -1;
 
   /** 在世者，按编号升序。结果有缓存，调用方不得原地修改。 */
   get living(): readonly Person[] {
-    const key = `${this.w.people.length}:${this.deaths.length}`;
-    if (key !== this.aliveKey) {
+    if (this.w.people.length !== this.born || this.deaths.length !== this.gone) {
       this.alive = this.w.people.filter((person) => person.died === null);
-      this.aliveKey = key;
+      this.born = this.w.people.length;
+      this.gone = this.deaths.length;
     }
     return this.alive;
   }
@@ -191,6 +192,23 @@ export class Sim {
       person.techniques.push(technique.id);
       if (technique.minXp > 0) this.emit('technique_learned', [person.id], { technique: technique.id, from: null }, this.isPlayer(person) ? 2 : 1);
     }
+  }
+
+  /** 此人所在之处的国家是否正在打仗。 */
+  atWar(person: Person): boolean {
+    const settlement = this.mainSettlement(person.loc);
+    const nation = settlement === undefined ? undefined : this.nationOf(settlement.id);
+    return nation !== undefined && this.w.wars.some((war) => war.aggressor === nation.id || war.defender === nation.id);
+  }
+
+  /** 名声：众人对一个人的看法，与任何两人之间的关系无关。 */
+  fame(person: Person, amount: number): void {
+    person.renown = clamp(person.renown + amount, -1000, 1000);
+  }
+
+  /** 名声可以抵一部分信任：好名声让陌生人更愿意相信，坏名声则相反。 */
+  trusted(by: number, person: Person): boolean {
+    return this.relation(by, person.id).trust + person.renown >= 1000;
   }
 
   /** 经历对性格的影响；每轴每年累计不超过 ±600。 */

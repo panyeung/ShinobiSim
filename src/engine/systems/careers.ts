@@ -17,8 +17,12 @@ export function issuerFor(sim: Sim, person: Person, career: CareerId): Instituti
     && sim.settlement(item.settlement).province === person.loc)[0];
 }
 
+/** 满 12 岁才能领资格，与接合约的年纪一致。 */
+const CAREER_AGE = 144;
+
 export function qualifyProblem(sim: Sim, person: Person, career: CareerId): string | null {
   if (!present(person)) return 'CHARACTER_UNAVAILABLE';
+  if (sim.age(person) < CAREER_AGE) return 'TOO_YOUNG_TO_QUALIFY';
   const rank = rankOf(person, career);
   if (rank >= 3) return 'QUALIFICATION_MAX';
   if (rank === 0 && person.careers.length >= 3) return 'CAREER_LIMIT';

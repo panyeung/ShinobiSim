@@ -1,0 +1,82 @@
+{
+  "id": "twilight",
+  "title": "留下什么",
+  "body": "年纪大了，夜里醒得早。{other}在院子里练功，你开始想，自己能留下什么。",
+  "kind": "stage",
+  "from": 660,
+  "to": 9999,
+  "every": null,
+  "cast": "successor",
+  "options": [
+    {
+      "reply": "heirloom",
+      "id": "teach",
+      "label": "把看家本领传下去",
+      "past": "{me}把看家本领传给了{other}。",
+      "lean": {
+        "empathy": 700,
+        "loyalty": 1000
+      },
+      "effects": {
+        "energy": 350,
+        "teach": 240,
+        "theirs": {
+          "trust": 1500,
+          "affection": 1000,
+          "obligation": 1500
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "write",
+      "label": "把一生写下来",
+      "past": "{me}开始把自己的一生写下来。",
+      "lean": {
+        "curiosity": 1300
+      },
+      "effects": {
+        "energy": 200,
+        "renown": 25,
+        "xp": {
+          "skill": "scholarship",
+          "amount": 60
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 120,
+        "aside": true,
+        "text": "有人慕名而来，想抄一份{me}写下的手记。",
+        "legacy": "{me}翻开{from}留下的手记，有些话像是写给自己的。",
+        "effects": {
+          "renown": 25,
+          "stress": -100,
+          "xp": {
+            "skill": "best",
+            "amount": 100
+          }
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "forgive",
+      "label": "找旧日的冤家和解",
+      "past": "{me}逐一去见旧日的冤家，把话说开。",
+      "lean": {
+        "empathy": 800,
+        "ambition": -900
+      },
+      "effects": {
+        "reconcile": true,
+        "stress": -250,
+        "renown": -15,
+        "temper": {
+          "empathy": 200,
+          "ambition": -300
+        }
+      }
+    }
+  ]
+}

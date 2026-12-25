@@ -3,11 +3,12 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ModInfo } from '../../store/service';
 import type { SetRecord } from '../../store/db';
 import type { ModDraft } from '../../mods/schema';
-import { PERMISSION_NAMES } from '../../mods/schema';
-import type { Change } from '../../mods/load';
+import { PERMISSION_NAMES } from '../../mods/limits';
+import { modKey, type Change } from '../../mods/build';
 import { ENGINE_VERSION } from '../../engine/types';
 import { attempt, download, say, service, set } from '../store';
 import { Button, Check, Facts, Section, TextField } from '../parts';
+import { modText, packBytes, usePacks } from '../packs';
 import { readFile } from './menu';
 import { Ask, dateText } from './saves';
 
@@ -26,20 +27,20 @@ export function ModsPage(): JSX.Element {
   const [chosen, setChosen] = useState<string[]>([]);
   const [report, setReport] = useState<{ order: string[]; changes: Change[] } | null>(null);
   const [name, setName] = useState('');
+  const packs = usePacks();
   const load = async (): Promise<void> => {
     setMods(await service.listMods());
     setSets(await service.listSets());
     setDrafts(await service.listDrafts());
   };
   useEffect(() => void load(), []);
-  const install = (file: File | undefined): void => {
-    if (file === undefined) return;
-    void attempt('检查模组', async () => {
-      if (file.size > 1024 * 1024) throw new Error('模组文件超过 1 MiB');
-      const { mod, already } = await service.installMod(await readFile(file));
-      await load();
-      say(already ? `「${mod.manifest.title}」已经安装过。` : `已安装「${mod.manifest.title}」。`);
-    });
+  const install = (read: () => Uint8Array | Promise<Uint8Array>): void => void attempt('检查模组', async () => {
+    const { mod, already } = await service.installMod(await read());
+    await load();
+    say(already ? `「${mod.manifest.title}」已经安装过。` : `已安装「${mod.manifest.title}」。`);
+  });
+  const installFile = (file: File | undefined): void => {
+    if (file !== undefined) install(() => { if (file.size > 1024 * 1024) throw new Error('模组文件超过 1 MiB'); return readFile(file); });
   };
   const edit = (key: string, draft: ModDraft): void => set({ screen: 'editor', draft: { key, draft } });
   const freshId = (): string => { const used = new Set([...drafts.map((item) => item.draft.manifest.id), ...mods.map((item) => item.mod.manifest.id)]); let n = 1; while (used.has(`mod-draft-${n}`)) n += 1; return `mod-draft-${n}`; };
@@ -47,7 +48,7 @@ export function ModsPage(): JSX.Element {
     <main class="page">
       <Section title="模组" aside={<Button tone="plain" onClick={() => set({ screen: 'menu' })}>返回</Button>}>
         <p>模组只含数据，不含程序：可以改数值、名称，添加特征、规则事件与剧本，但不能运行代码，也不能联网。</p>
-        <div class="actions"><label class="button main file">安装模组文件<input type="file" accept=".json,.shinobimod" onChange={(event) => { install(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} /></label></div>
+        <div class="actions"><label class="button main file">安装模组文件<input type="file" accept=".json,.shinobimod" onChange={(event) => { installFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} /></label></div>
         {mods.length === 0 ? <p class="muted">还没有安装模组。</p> : mods.map((item) => {
           const { manifest } = item.mod;
           return (
@@ -56,12 +57,21 @@ export function ModsPage(): JSX.Element {
               <Facts items={[['作者', manifest.author], ['许可', manifest.license], ['类型', KIND[manifest.kind]], ['编号', manifest.id], ['权限', manifest.permissions.map((entry) => PERMISSION_NAMES[entry]).join('、') || '不需要'], ['依赖', manifest.dependencies.map((entry) => `${entry.id} ${entry.min} 起`).join('、') || '无'], ['使用中', item.usedBy.join('、') || '没有世界在用']]} />
               <div class="actions">
                 <Button onClick={() => { const id = freshId(); edit(crypto.randomUUID(), JSON.parse(JSON.stringify({ format: item.mod.format, formatVersion: 1, manifest: { ...manifest, id, title: `${manifest.title}（副本）`.slice(0, 80) }, definitions: item.mod.definitions }).replaceAll(`"${manifest.id}:`, `"${id}:`)) as ModDraft); }}>复制为草稿</Button>
-                <Button onClick={() => download(`${manifest.id}-${manifest.version}.shinobimod.json`, `${JSON.stringify(item.mod, null, 2)}\n`, 'application/json')}>导出</Button>
+                <Button onClick={() => download(`${manifest.id}-${manifest.version}.shinobimod.json`, modText(item.mod), 'application/json')}>导出</Button>
                 <Ask question="卸载这个模组？" tone="bad" onYes={() => void attempt('卸载', async () => { await service.removeMod(item.key); setChosen(chosen.filter((key) => key !== item.key)); await load(); })}>卸载</Ask>
               </div></details>
           );
         })}
       </Section>
+      {packs.length > 0 && (
+        <Section title="自带的剧本包">
+          <p class="muted">随游戏附带，不必下载。安装后与别的模组一样使用；新建世界时也可以直接选。</p>
+          <ul class="rows">{packs.map((mod) => (
+            <li key={mod.manifest.id}><span><strong>{mod.manifest.title}</strong><small>{mod.manifest.summary}</small></span>
+              {mods.some((item) => item.key === modKey(mod)) ? <Button disabled>已安装</Button> : <Button label={`安装「${mod.manifest.title}」`} onClick={() => install(() => packBytes(mod))}>安装</Button>}</li>
+          ))}</ul>
+        </Section>
+      )}
       {mods.length > 0 && (
         <Section title="组合">
           <p class="muted">勾选上面的模组，检查它们能否一起使用。检查会真的建一个世界并推进一年。</p>

@@ -14,6 +14,9 @@ export type Condition =
   | { vitality: { op: Op; value: number } } | { energy: { op: Op; value: number } } | { stress: { op: Op; value: number } }
   | { in_province: { province: string } } | { in_clan: { clan: string } } | { holds_office: Record<string, never> }
   | { has_bloodline: { bloodline: string } } | { has_trait: { trait: string } } | { holds_artifact: { capability: Capability } }
+  | { renown: { op: Op; value: number } } | { coins: { op: Op; value: number } }
+  | { has_partner: Record<string, never> } | { has_child: Record<string, never> } | { at_war: Record<string, never> }
+  | { season: { from: number; to: number } }
   | { is_awakened: Record<string, never> } | { is_controlled: Record<string, never> }
   | { counter: { counter: string; op: Op; value: number } }
   | { month_index: { op: Op; value: number } }
@@ -62,6 +65,11 @@ export function holds(sim: Sim, condition: Condition, person: Person | null): bo
     const { province, resource, op, value } = condition.province_stock;
     return compare(sim.local(province).reduce((total, item) => total + item.stock[resource], 0), op, value);
   }
+  if ('season' in condition) {
+    const { from, to } = condition.season;
+    const now = (w.month % 12) + 1;
+    return from <= to ? now >= from && now <= to : now >= from || now <= to;
+  }
   // 其余条件都需要在世角色；没有对象（观察者）时为假。
   if (person === null || person.died !== null) return false;
   if ('age_months' in condition) return compare(sim.age(person), condition.age_months.op, condition.age_months.value);
@@ -76,6 +84,11 @@ export function holds(sim: Sim, condition: Condition, person: Person | null): bo
   if ('has_bloodline' in condition) return person.bloodline === condition.has_bloodline.bloodline;
   if ('has_trait' in condition) return person.traits.includes(condition.has_trait.trait);
   if ('holds_artifact' in condition) return heldBy(sim, person.id).some((item) => sim.c.get('artifacts', item.id).capability === condition.holds_artifact.capability);
+  if ('renown' in condition) return compare(person.renown, condition.renown.op, condition.renown.value);
+  if ('coins' in condition) return compare(person.coins, condition.coins.op, condition.coins.value);
+  if ('has_partner' in condition) return w.couples.some((item) => item.a === person.id || item.b === person.id);
+  if ('has_child' in condition) return w.people.some((item) => item.died === null && item.parents.includes(person.id));
+  if ('at_war' in condition) return sim.atWar(person);
   if ('is_awakened' in condition) return w.awakenings.some((item) => item.person === person.id && item.active);
   return sim.isPlayer(person);
 }

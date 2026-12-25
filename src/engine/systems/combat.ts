@@ -226,6 +226,8 @@ export function resolveCombat(sim: Sim, plan: CombatPlan, power: (person: Person
       else sim.relate(item.person.id, other.person.id, { rivalry: 500, trust: -500, affection: -300, fear: item.taken >= 500 ? 500 : 0 });
     }
     if (plan.mode !== 'hostile') continue;
+    // 出了人命，动手的一方名声受损。
+    if (killed.some((victim) => fighters.find((other) => other.person === victim)!.side !== item.side)) sim.fame(item.person, -60);
     const won = (result === 'win' && item.side === 0) || (result === 'lose' && item.side === 1);
     if (won) sim.shape(item.person, { ambition: 100, caution: -100 });
     if (injured.includes(item.person.id) || item.state === 'captured') sim.shape(item.person, { caution: 200 });

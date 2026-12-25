@@ -1,0 +1,105 @@
+{
+  "id": "overheard",
+  "title": "窗下听见的话",
+  "body": "你路过窗下，听见{other}正说着一件见不得人的事。屋里的人不知道你在外面。",
+  "kind": "stage",
+  "from": 192,
+  "to": 9999,
+  "every": 300,
+  "cast": "neighbour",
+  "options": [
+    {
+      "id": "keep",
+      "label": "当没听见",
+      "past": "{me}无意中听见{other}的私事，没有对任何人说。",
+      "lean": {
+        "caution": 900,
+        "loyalty": 700
+      },
+      "effects": {
+        "stress": 60,
+        "temper": {
+          "caution": 200
+        }
+      },
+      "echo": {
+        "after": 48,
+        "spread": 72,
+        "text": "{other}后来得知{me}早就知情，却从没有说出去。",
+        "effects": {
+          "renown": 10,
+          "theirs": {
+            "trust": 2000,
+            "affection": 800
+          }
+        }
+      }
+    },
+    {
+      "reply": "exposed",
+      "id": "tell",
+      "label": "说出去",
+      "past": "{me}把{other}的私事说了出去。",
+      "lean": {
+        "ambition": 300,
+        "loyalty": -1400
+      },
+      "effects": {
+        "renown": 25,
+        "stress": -40,
+        "temper": {
+          "loyalty": -200
+        },
+        "theirs": {
+          "trust": -2500,
+          "rivalry": 2000
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 60,
+        "aside": true,
+        "text": "人们还记得{me}怎样把别人的私事说出去，说话时都留了心。",
+        "effects": {
+          "renown": -60
+        }
+      }
+    },
+    {
+      "reply": "pressed",
+      "id": "press",
+      "label": "拿来要好处",
+      "past": "{me}拿听来的私事向{other}要好处。",
+      "lean": {
+        "ambition": 1000,
+        "empathy": -1200
+      },
+      "effects": {
+        "coins": {
+          "with": "other",
+          "pay": -3
+        },
+        "temper": {
+          "ambition": 200,
+          "empathy": -200
+        },
+        "theirs": {
+          "trust": -2000,
+          "fear": 1500,
+          "rivalry": 1000
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 60,
+        "text": "{other}不再忍让，把{me}要挟过自己的事抖了出来。",
+        "effects": {
+          "renown": -80,
+          "theirs": {
+            "fear": -1000
+          }
+        }
+      }
+    }
+  ]
+}

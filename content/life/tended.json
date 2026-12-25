@@ -1,0 +1,103 @@
+{
+  "id": "tended",
+  "title": "陌生人的手",
+  "body": "你撑不住倒在路边。醒来时{other}正在替你包扎，你们素无来往。",
+  "kind": "visit",
+  "from": 84,
+  "to": 9999,
+  "every": 96,
+  "cast": null,
+  "options": [
+    {
+      "id": "thank",
+      "label": "记下这份恩情",
+      "past": "{other}在路边救了{me}，{me}把这份恩情记在心里。",
+      "lean": {
+        "loyalty": 1200,
+        "empathy": 500
+      },
+      "effects": {
+        "heal": 250,
+        "temper": {
+          "loyalty": 200
+        },
+        "mine": {
+          "trust": 2000,
+          "affection": 800,
+          "obligation": 2500
+        },
+        "theirs": {
+          "trust": 800,
+          "affection": 800
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 120,
+        "text": "{me}备了礼去看{other}，说当年若不是遇上，早就没命了。",
+        "effects": {
+          "renown": 25,
+          "stress": -100,
+          "theirs": {
+            "trust": 1500,
+            "affection": 1000
+          },
+          "mine": {
+            "obligation": -2500
+          }
+        },
+        "alone": {
+          "text": "{me}去道谢时才知道{other}已经不在了，把礼物留给了家里人。",
+          "effects": {
+            "stress": 120,
+            "temper": {
+              "empathy": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "pay",
+      "label": "付三枚钱，两不相欠",
+      "past": "{other}在路边救了{me}，{me}付了三枚钱，两不相欠。",
+      "lean": {
+        "caution": 700,
+        "ambition": 700
+      },
+      "effects": {
+        "heal": 250,
+        "coins": {
+          "with": "other",
+          "pay": 3
+        },
+        "mine": {
+          "trust": 300
+        },
+        "theirs": {
+          "trust": 200
+        }
+      }
+    },
+    {
+      "id": "push",
+      "label": "推开对方，自己走",
+      "past": "{other}想在路边救{me}，{me}推开对方自己走了。",
+      "lean": {
+        "ambition": 600,
+        "empathy": -1100
+      },
+      "effects": {
+        "heal": 50,
+        "stress": 60,
+        "temper": {
+          "caution": -200
+        },
+        "theirs": {
+          "trust": -500,
+          "affection": -300
+        }
+      }
+    }
+  ]
+}

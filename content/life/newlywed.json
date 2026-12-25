@@ -1,0 +1,126 @@
+{
+  "id": "newlywed",
+  "title": "新婚",
+  "body": "婚事办完，客人散尽。{other}问：往后的日子，你想怎么过？",
+  "kind": "moment",
+  "on": "newlywed",
+  "from": 216,
+  "to": 9999,
+  "every": 12,
+  "cast": null,
+  "options": [
+    {
+      "id": "home",
+      "label": "守在一处",
+      "past": "{me}答应{other}，往后守在一处。",
+      "lean": {
+        "loyalty": 1200,
+        "ambition": -500
+      },
+      "effects": {
+        "stress": -150,
+        "temper": {
+          "loyalty": 300,
+          "ambition": -300
+        },
+        "mine": {
+          "affection": 800
+        },
+        "theirs": {
+          "affection": 1200,
+          "trust": 800
+        }
+      },
+      "echo": {
+        "after": 96,
+        "spread": 48,
+        "partner": true,
+        "text": "{me}和{other}相伴多年，不必开口也知道对方要说什么。",
+        "effects": {
+          "stress": -150,
+          "mine": {
+            "affection": 800,
+            "trust": 800
+          },
+          "theirs": {
+            "affection": 800,
+            "trust": 800
+          }
+        }
+      }
+    },
+    {
+      "id": "road",
+      "label": "一起出去闯",
+      "past": "{me}和{other}说好，要一起出去闯。",
+      "lean": {
+        "curiosity": 1300,
+        "caution": -700
+      },
+      "effects": {
+        "energy": 300,
+        "temper": {
+          "curiosity": 300,
+          "caution": -200
+        },
+        "mine": {
+          "trust": 800
+        },
+        "theirs": {
+          "trust": 1200,
+          "affection": 400
+        }
+      },
+      "echo": {
+        "after": 72,
+        "spread": 60,
+        "partner": true,
+        "text": "{me}和{other}说起早年一同闯荡的日子，笑得停不下来。",
+        "effects": {
+          "renown": 20,
+          "stress": -120,
+          "mine": {
+            "affection": 600
+          },
+          "theirs": {
+            "affection": 800
+          }
+        }
+      }
+    },
+    {
+      "id": "apart",
+      "label": "各忙各的，互不拖累",
+      "past": "{me}和{other}约定各忙各的。",
+      "lean": {
+        "ambition": 1300,
+        "loyalty": -600
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 80
+        },
+        "temper": {
+          "ambition": 300
+        },
+        "theirs": {
+          "affection": -800
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 60,
+        "partner": true,
+        "text": "{other}对{me}说，这些年像是一个人过来的。",
+        "effects": {
+          "stress": 80,
+          "theirs": {
+            "affection": -1200,
+            "trust": -500
+          }
+        }
+      }
+    }
+  ]
+}

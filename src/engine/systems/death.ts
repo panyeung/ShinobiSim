@@ -4,7 +4,9 @@ import { childrenOf, partnerOf } from './family';
 import { releaseCaptive } from './health';
 import { endPact } from './pacts';
 import { closeRealm } from './realms';
-import { failContract } from './contracts';
+import { cancelContract, failContract, peopleIn } from './contracts';
+import { bequeath, occasion } from './life';
+import { passStory } from './story';
 
 /** 继承顺序：后代 → 其他血亲 → 监护子女 → 弟子；同层先比亲缘距离，再比年长，再比编号。 */
 export function heirsOf(sim: Sim, id: number): Person[] {
@@ -50,6 +52,7 @@ export function takeControl(sim: Sim, person: Person | null, reason: 'death' | '
   sim.w.pending = [];
   if (person !== null) person.willing = false;
   sim.emit('control_changed', [previous, person?.id].filter((id): id is number => id !== undefined && id !== null), { reason, observer: person === null }, 3);
+  passStory(sim, person);
 }
 
 /** 一批死亡的全部后果。批内先全部标记，再清理，因此继承人不会是同批死者。 */
@@ -73,6 +76,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       sim.strain(relative, 300);
       sim.shape(relative, { caution: 200, empathy: 100 });
       sim.remember(relative, event, 10000);
+      occasion(sim, 'bereaved', relative, person);
     }
     // 活动中断：师徒任一方去世，另一方停课。
     const activity = person.activity;
@@ -82,6 +86,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       sim.relate(other.id, person.id, { trust: -100 });
     }
     for (const contract of [...w.contracts]) if (contract.taker === person.id) failContract(sim, contract, 'taker_died');
+    for (const contract of [...w.contracts]) if (peopleIn(contract.goal).includes(person.id)) cancelContract(sim, contract, 'target_died');
     for (const captive of sim.living) if (captive.captive?.by === person.id) releaseCaptive(sim, captive, 'captor_died');
     w.delegations = w.delegations.filter((item) => item.from !== person.id && item.to !== person.id);
     for (const office of w.offices) if (office.holder === person.id) office.holder = null;
@@ -129,9 +134,12 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       const other = sim.person(couple.a === person.id ? couple.b : couple.a);
       if (other.died !== null || couple.due === null) w.couples.splice(w.couples.indexOf(couple), 1);
     }
-    for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
+    // 玩家扮演的人，生前认得谁要留着：风物志靠它数往来过的人，不能一换代就忘了。
+    if (!sim.isPlayer(person)) for (const key of Object.keys(w.relations)) if (key.startsWith(`${person.id}>`)) delete w.relations[key];
     w.ruleStates = w.ruleStates.filter((item) => item.subject !== String(person.id));
     w.pending = w.pending.filter((item) => item.person !== person.id);
+    w.crossroads = w.crossroads.filter((item) => item.person !== person.id);
+    bequeath(sim, person, heir);
     Object.assign(person, {
       vitality: 0, energy: 0, injuries: [], captive: null, conditions: [], beliefs: [], memories: [], traits: [], activity: null, goal: null, stress: 0, stressHigh: 0,
     });

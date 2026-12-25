@@ -3,36 +3,44 @@ import { connect, RemoteError } from '../worker/protocol';
 import { check } from '../engine/commands';
 import { INTERRUPTS, type Interrupt } from '../engine/advance';
 import { reasonText } from '../engine/reasons';
-import { buildContent } from '../mods/load';
+import { buildContent } from '../mods/build';
 import type { AdvanceResult, BranchInfo, Opened } from '../store/service';
 import type { Mod, ModDraft } from '../mods/schema';
 import type { Command, Content, GameEvent, World } from './model';
+import { type Cue, cuesFor } from './cues';
+import { play, playAll, tune } from './sound';
+import { INTRO, LESSONS, lessonsBy } from './guide';
 import { eventText, Names, plain } from './text';
 
 export const service = connect(new Worker(new URL('../worker/worker.ts', import.meta.url), { type: 'module' }));
 
 export type Screen = 'menu' | 'new' | 'game' | 'mods' | 'editor';
 export const PAGES = {
-  home: '近况', map: '地图', people: '人物', skills: '修行', contracts: '合约', combat: '交锋', family: '家族', nations: '天下', mystery: '秘境', intel: '情报', chronicle: '编年史', saves: '存档', settings: '设置',
+  home: '近况', map: '地图', people: '人物', skills: '修行', contracts: '合约', combat: '交锋', family: '家族', nations: '天下', mystery: '秘境', intel: '情报', chronicle: '编年史', lore: '风物志', saves: '存档', settings: '设置',
 } as const;
 export type Page = keyof typeof PAGES;
 
 export interface Game { branch: BranchInfo; world: World; content: Content; events: GameEvent[]; mods: Mod[] }
 export interface Notice { kind: 'ok' | 'bad'; text: string; id: number }
 export interface Busy { label: string; done: number; total: number; cancel: boolean }
-export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean }
+export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean; guide: boolean; learned: string[]; seen: Page[]; sound: boolean; volume: number }
 export interface State {
   screen: Screen; page: Page; game: Game | null; busy: Busy | null; notice: Notice | null; person: number | null; report: AdvanceResult | null;
+  /** 打开下一页时要翻到的东西，例如 provinces:p4；那一页取走后清空。 */
+  focus: string | null;
   prefs: Preferences; draft: { key: string; draft: ModDraft } | null;
 }
 
 const PREFS = 'shinobi-preferences';
 function loadPrefs(): Preferences {
-  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true };
+  const base: Preferences = { view: 'known', interrupts: [...INTERRUPTS], motion: true, guide: true, learned: [], seen: [], sound: false, volume: 60 };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<Preferences>;
     return {
-      view: saved.view === 'all' ? 'all' : 'known', motion: saved.motion !== false,
+      view: saved.view === 'all' ? 'all' : 'known', motion: saved.motion !== false, guide: saved.guide !== false,
+      sound: saved.sound === true, volume: typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 100 ? saved.volume : base.volume,
+      learned: LESSONS.map((item) => item.id).filter((id) => Array.isArray(saved.learned) && saved.learned.includes(id)),
+      seen: (Object.keys(INTRO) as Page[]).filter((page) => Array.isArray(saved.seen) && saved.seen.includes(page)),
       interrupts: Array.isArray(saved.interrupts) ? INTERRUPTS.filter((item) => saved.interrupts!.includes(item)) : base.interrupts,
     };
   } catch {
@@ -40,11 +48,15 @@ function loadPrefs(): Preferences {
   }
 }
 
-let state: State = { screen: 'menu', page: 'home', game: null, busy: null, notice: null, person: null, report: null, prefs: loadPrefs(), draft: null };
+let state: State = { screen: 'menu', page: 'home', game: null, busy: null, notice: null, person: null, report: null, focus: null, prefs: loadPrefs(), draft: null };
+tune(state.prefs);
 const listeners = new Set<() => void>();
 export const getState = (): State => state;
 export function set(patch: Partial<State>): void {
-  state = { ...state, ...patch };
+  // 只有玩家自己换页才出声；开始、离开和推进时的换页都带着 game。
+  if (state.screen === 'game' && patch.page !== undefined && patch.page !== state.page && !('game' in patch)) play('page');
+  // 换页时没带目标，就清掉上一页没有取走的，免得以后翻到不相干的地方。
+  state = { ...state, ...(patch.page === undefined ? {} : { focus: null }), ...patch };
   for (const listener of [...listeners]) listener();
 }
 export function useStore(): State {
@@ -93,7 +105,15 @@ export const progress = (done: number, total: number): void => {
 export function savePrefs(patch: Partial<Preferences>): void {
   const prefs = { ...state.prefs, ...patch };
   localStorage.setItem(PREFS, JSON.stringify(prefs));
+  tune(prefs);
   set({ prefs });
+}
+
+/** 学会一步就记下；关掉指引后不再记。 */
+export function learn(...ids: string[]): void {
+  const { guide, learned } = state.prefs;
+  const fresh = ids.filter((id) => !learned.includes(id));
+  if (guide && fresh.length > 0) savePrefs({ learned: [...learned, ...fresh] });
 }
 
 export function enter(opened: Opened, page: Page = 'home'): void {
@@ -119,15 +139,27 @@ export const problem = (game: Game, command: Command): string | null => {
   return code === null ? null : reasonText(code);
 };
 
+/** 命令执行或推进之后，为发生的事出声。quiet 是没有要紧事时的声音。 */
+function sound(before: World, after: World, events: readonly GameEvent[], quiet: readonly Cue[] = []): void {
+  const me = before.player.id;
+  const roads = new Set(before.crossroads.map((item) => item.id));
+  const met = after.crossroads.some((item) => item.person === me && !roads.has(item.id));
+  const cues = cuesFor(events, me, met ? ['choice'] : []);
+  playAll(cues.length > 0 ? cues : quiet);
+}
+
 export async function act(command: Command, done?: string): Promise<boolean> {
   const result = await attempt('执行', () => service.command(command));
   if (result === undefined || state.game === null) return false;
   if ('code' in result) {
+    play('refuse');
     say(reasonText(result.code), 'bad');
     return false;
   }
+  sound(state.game.world, result.world, result.events);
   const game = { ...state.game, world: result.world, events: [...state.game.events, ...result.events] };
   set({ game });
+  learn(...lessonsBy(command.type));
   const names = new Names(game.world, game.content);
   const text = result.events.slice(0, 3).map((event) => plain(game.world, eventText(names, event))).join(' ');
   say(text !== '' ? text : done ?? '已完成。');
@@ -143,7 +175,10 @@ export async function advance(months: number): Promise<void> {
     if (reopened !== null) set({ game: { ...state.game, world: reopened.world, events: reopened.events } });
     return;
   }
+  sound(state.game.world, result.world, result.events, result.months > 0 ? ['month'] : []);
   set({ game: { ...state.game, world: result.world, events: [...state.game.events, ...result.events] }, report: result, page: months > 1 || result.reasons.length > 0 ? 'home' : state.page });
+  // 直接推进等于默认了开局的人选。
+  if (result.months > 0) learn('who', 'month');
 }
 
 export function leave(): void {

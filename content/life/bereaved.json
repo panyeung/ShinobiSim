@@ -1,0 +1,88 @@
+{
+  "id": "bereaved",
+  "title": "丧亲",
+  "body": "{other}走了。用过的东西还摆在原处，来吊唁的人渐渐散了。",
+  "kind": "moment",
+  "on": "bereaved",
+  "from": 72,
+  "to": 9999,
+  "every": 24,
+  "cast": null,
+  "dead": true,
+  "options": [
+    {
+      "id": "mourn",
+      "label": "守丧三个月",
+      "past": "{me}为{other}守丧三个月。",
+      "lean": {
+        "loyalty": 700,
+        "empathy": 900
+      },
+      "effects": {
+        "mourn": 3,
+        "stress": -250,
+        "renown": 10,
+        "temper": {
+          "empathy": 200
+        }
+      }
+    },
+    {
+      "id": "work",
+      "label": "照常做事",
+      "past": "{me}没有停下手里的事，像是什么也没有发生。",
+      "lean": {
+        "ambition": 1200,
+        "empathy": -600
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 80
+        },
+        "stress": 120,
+        "temper": {
+          "ambition": 200,
+          "empathy": -200
+        }
+      },
+      "echo": {
+        "after": 12,
+        "spread": 36,
+        "text": "{me}在路上看见一个像{other}的背影，在原地站了很久。",
+        "effects": {
+          "stress": 200,
+          "temper": {
+            "empathy": 200
+          }
+        }
+      }
+    },
+    {
+      "id": "carry",
+      "label": "接过没做完的事",
+      "past": "{me}接过了{other}没做完的事。",
+      "lean": {
+        "loyalty": 1400,
+        "caution": -300
+      },
+      "effects": {
+        "energy": 250,
+        "stress": 40,
+        "renown": 15,
+        "temper": {
+          "loyalty": 300
+        }
+      },
+      "echo": {
+        "after": 48,
+        "spread": 72,
+        "text": "人们说，{me}做事的样子越来越像{other}。",
+        "effects": {
+          "renown": 40,
+          "stress": -150
+        }
+      }
+    }
+  ]
+}

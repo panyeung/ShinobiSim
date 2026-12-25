@@ -4,7 +4,7 @@ import { diseaseMonth, escapeMonth, healersMonth, mortalityRisk, recoverMonth } 
 import { resolveDeaths } from './systems/death';
 import { economyMonth } from './systems/economy';
 import { activitiesMonth } from './systems/activity';
-import { contractsMonth } from './systems/contracts';
+import { contractsMonth, pursuitMonth } from './systems/jobs';
 import { politicsMonth } from './systems/politics';
 import { careersMonth } from './systems/careers';
 import { civicsMonth } from './systems/civics';
@@ -12,6 +12,8 @@ import { npcExplore, power, supernaturalMonth } from './systems/supernatural';
 import { duelsMonth } from './systems/combat';
 import { decisionsMonth } from './systems/decide';
 import { familyMonth } from './systems/family';
+import { lifeMonth } from './systems/life';
+import { storyMonth } from './systems/story';
 import { beliefsMonth } from './systems/beliefs';
 import { rulesMonth, scenarioMonth } from './systems/rules';
 
@@ -36,6 +38,7 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   politicsMonth(sim);
   healersMonth(sim);
   contractsMonth(sim);
+  pursuitMonth(sim, (person) => power(sim, person));
   duelsMonth(sim, (person) => power(sim, person));
   npcExplore(sim);
   decisionsMonth(sim);
@@ -43,6 +46,8 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   civicsMonth(sim);
   supernaturalMonth(sim);
   familyMonth(sim);
+  lifeMonth(sim, prehistory);
+  if (!prehistory) storyMonth(sim);
   beliefsMonth(sim);
   const rulePause = rulesMonth(sim, prehistory);
   const scenarioDone = prehistory ? false : scenarioMonth(sim);

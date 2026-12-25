@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const shots = process.argv[2] ?? null;
 if (shots !== null) mkdirSync(shots, { recursive: true });
-const PORT = 4179;
+const PORT = Number(process.env.SMOKE_PORT ?? 4179);
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
 await new Promise((resolve, reject) => {
   server.stdout.on('data', (data) => String(data).includes(String(PORT)) && resolve());
@@ -21,7 +21,7 @@ const ok = (condition, text) => {
   if (!condition) throw new Error(text);
   console.log(`  通过：${text}`);
 };
-const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '存档', '设置'];
+const PAGES = ['近况', '地图', '人物', '修行', '合约', '交锋', '家族', '天下', '秘境', '情报', '编年史', '风物志', '存档', '设置'];
 
 async function open(viewport, deviceScaleFactor = 2) {
   const context = await browser.newContext({ viewport, deviceScaleFactor, locale: 'zh-CN', acceptDownloads: true });
@@ -61,18 +61,24 @@ try {
   ok((await when(page)) === '1 年 1 月', '创建世界并进入游戏');
   await shot(page, 'start');
   const choose = page.getByRole('button', { name: '成为此人' });
+  ok(await page.getByRole('heading', { name: '头几步' }).count() === 1 && await page.getByText('决定你是谁').count() === 1, '新玩家看到头几步');
   if (await choose.count() > 0) await choose.click();
+  await page.getByText('已经会了 1 件').waitFor();
+  ok(true, '做过的一步不再列出');
 
   step = '玩一个月';
   console.log(step);
   const go = (name) => page.locator('.rail').getByRole('button', { name, exact: true }).click();
   await go('交锋');
+  ok(await page.locator('.intro').count() === 1, '初次来到一页有一句说明');
   await page.getByLabel('对手').first().check();
   await page.getByRole('button', { name: /切磋|开始/ }).last().click();
   await page.locator('details.log').first().waitFor();
   ok(true, '切磋一场并看到战报');
   await go('修行');
   await page.getByRole('button', { name: /^修习/ }).click();
+  await go('交锋');
+  ok(await page.locator('.intro').count() === 0, '第二次来就不再说明');
   await go('近况');
   await page.locator('.now .stitches').waitFor();
   ok(await page.locator('.now .stitches i').count() === 6, '修习进度画成六针');
@@ -95,6 +101,51 @@ try {
   await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, before);
   ok((await when(page)) !== before, '推进一个月');
 
+  step = '人生事件';
+  console.log(step);
+  for (let i = 0; i < 40 && await page.locator('.roads').count() === 0; i += 1) {
+    const now = await when(page);
+    await button(page, '过一年').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  await page.locator('.roads').first().waitFor();
+  ok(await page.locator('.roads').first().locator('li').count() >= 3, '遇到一件有取舍的事');
+  await shot(page, 'life');
+  const waiting = await page.locator('.roads').count();
+  await page.locator('.roads').first().locator('button[aria-disabled=false]').first().click();
+  await page.waitForFunction((count) => document.querySelectorAll('.roads').length < count, waiting);
+  await button(page, '详细资料').click();
+  await page.locator('.marks li').first().waitFor();
+  await shot(page, 'life-marks');
+  ok(true, '做出选择并记入「走过的岔路」');
+  await button(page, '小传').click();
+  await page.locator('article.story').waitFor();
+  await shot(page, 'story');
+  const [drawn] = await Promise.all([page.waitForEvent('download'), button(page, '保存成图片').click()]);
+  const picture = readFileSync(await drawn.path());
+  if (shots !== null) writeFileSync(join(shots, 'poster.png'), picture);
+  ok(picture.subarray(1, 4).toString() === 'PNG' && picture.length > 20_000, '小传保存成图片');
+  await page.keyboard.press('Escape');
+
+  step = '特别的合约';
+  console.log(step);
+  const special = page.locator('.rows li').filter({ hasText: /护送|失去音信|调解|活捉|潜入/ });
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '全知').click();
+  for (let i = 0; i < 60; i += 1) {
+    await page.locator('.rail').getByRole('button', { name: '合约', exact: true }).click();
+    if (await special.count() > 0) break;
+    const now = await when(page);
+    await button(page, '过一个月').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  ok(await special.count() > 0, '由实况引出的合约出现在合约页');
+  await shot(page, 'contracts');
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '角色所知').click();
+
   step = '各页面';
   console.log(step);
   for (const name of PAGES) {
@@ -103,6 +154,17 @@ try {
     ok(await page.getByText('这一页显示不出来').count() === 0 && await overflow(page) <= 0, `${name}能显示且不横向溢出`);
     await shot(page, `page-${PAGES.indexOf(name)}`);
   }
+
+  step = '声音';
+  console.log(step);
+  await page.evaluate(() => {
+    const start = AudioScheduledSourceNode.prototype.start;
+    window.heard = 0;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.heard += 1; return start.apply(this, args); };
+  });
+  await page.getByRole('button', { name: '试听「开战」' }).click();
+  await page.waitForFunction(() => window.heard > 0);
+  ok(await page.getByLabel('打开声音').isChecked() === false, '声音默认关闭，仍可试听');
 
   step = '切换视角';
   console.log(step);
@@ -115,6 +177,7 @@ try {
   }
   await page.locator('main .person').first().click();
   await page.locator('dialog[open]').waitFor();
+  ok(await page.locator('dialog[open]').getByRole('img', { name: /的(木偶像|画像)/ }).count() > 0, '人物有自己的样子');
   await shot(page, 'person');
   await page.keyboard.press('Escape');
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
@@ -153,6 +216,29 @@ try {
   await button(page, '规则事件').click();
   await button(page, '添加规则').click();
   await shot(page, 'editor-rules');
+  await button(page, '人生事件').click();
+  await button(page, '添加人生事件').click();
+  await page.getByLabel('正文').fill('河上漂来一盏灯。');
+  await page.getByLabel('多年后有回响').first().check();
+  await page.getByLabel('加一个后果').first().selectOption({ label: '耗费能量' });
+  await page.getByText('玩家会看到：耗 200 能量').waitFor();
+  ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
+  await shot(page, 'editor-life');
+  await button(page, '粘贴连环故事').click();
+  await page.getByLabel('故事的 JSON').fill('{"id":"x"}');
+  await page.getByRole('dialog').getByRole('alert').waitFor();
+  await page.getByLabel('故事的 JSON').fill(readFileSync('content/stories/late-letter.json', 'utf8'));
+  await page.getByText('「迟到的信」没有发现问题').waitFor();
+  await button(page, '放进模组').click();
+  await page.getByText('16 步，6 个结局').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴连环故事');
+  await shot(page, 'editor-story');
+  await button(page, '世界与剧本').click();
+  await button(page, '粘贴风物志').click();
+  await page.getByLabel('风物志的 JSON').fill(JSON.stringify({ id: 'smoke-song', about: null, title: '冒烟的歌', group: '风俗', parts: [{ text: '有人在雾里唱歌。' }] }));
+  await button(page, '放进模组').click();
+  await page.getByText('风俗，1 段').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴风物志');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();
@@ -182,6 +268,17 @@ try {
   await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
   ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
 
+  step = '自带的剧本包';
+  console.log(step);
+  await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
+  await button(page, '回到主菜单').click();
+  await newWorld(page, '赤沙世界');
+  await page.getByLabel(/赤沙的最后一口井/).check();
+  await button(page, '创建世界').click();
+  await page.locator('.shell').waitFor();
+  ok(await page.locator('.goals li').count() >= 3, '用自带的剧本包创建世界并看到目标');
+  await shot(page, 'pack');
+
   step = '手机';
   console.log(step);
   const phone = await open({ width: 390, height: 844 });
@@ -200,7 +297,7 @@ try {
     if (wide > 0) throw new Error(`手机上${name}横向溢出 ${wide} 像素`);
     if (['近况', '地图', '修行', '秘境', '编年史', '设置'].includes(name)) await shot(phone.page, `phone-${PAGES.indexOf(name)}`);
   }
-  ok(true, '390 像素宽下十三个页面都不横向溢出');
+  ok(true, '390 像素宽下十四个页面都不横向溢出');
 
   if (errors.length > 0) throw new Error(`页面报错：\n${errors.join('\n')}`);
   console.log('浏览器冒烟全部通过');

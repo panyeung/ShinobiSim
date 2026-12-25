@@ -1,0 +1,100 @@
+{
+  "id": "outing",
+  "title": "难得的一天",
+  "body": "{other}推掉了别的事，说今天一整天都归你，想去哪里都行。",
+  "kind": "visit",
+  "from": 60,
+  "to": 155,
+  "every": 48,
+  "cast": null,
+  "options": [
+    {
+      "id": "match",
+      "label": "去看人比武",
+      "past": "{other}带{me}去看了一天比武。",
+      "lean": {
+        "ambition": 1000
+      },
+      "effects": {
+        "xp": {
+          "skill": "taijutsu",
+          "amount": 80
+        },
+        "temper": {
+          "ambition": 200
+        },
+        "mine": {
+          "affection": 800
+        },
+        "theirs": {
+          "affection": 500
+        }
+      }
+    },
+    {
+      "id": "market",
+      "label": "去集市，什么都看看",
+      "past": "{other}带{me}逛了一天集市。",
+      "lean": {
+        "curiosity": 1200
+      },
+      "effects": {
+        "stress": -200,
+        "temper": {
+          "curiosity": 300
+        },
+        "mine": {
+          "affection": 1000
+        },
+        "theirs": {
+          "affection": 500
+        }
+      }
+    },
+    {
+      "id": "stories",
+      "label": "哪儿也不去，听{other}讲从前",
+      "past": "{me}缠着{other}讲了一天从前的事。",
+      "lean": {
+        "empathy": 900,
+        "loyalty": 600
+      },
+      "effects": {
+        "xp": {
+          "skill": "scholarship",
+          "amount": 60
+        },
+        "temper": {
+          "loyalty": 200
+        },
+        "mine": {
+          "affection": 1500,
+          "trust": 500
+        },
+        "theirs": {
+          "affection": 800
+        }
+      },
+      "echo": {
+        "after": 180,
+        "spread": 120,
+        "text": "{me}把小时候听{other}讲过的事，又讲给了别人听。",
+        "effects": {
+          "stress": -120,
+          "temper": {
+            "loyalty": 200
+          }
+        },
+        "alone": {
+          "text": "{me}把小时候听{other}讲过的事，又讲给了别人听，讲到一半停了很久。",
+          "effects": {
+            "stress": 60,
+            "temper": {
+              "empathy": 200
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "apprentice",
+  "title": "拜师",
+  "body": "{other}看你练了几天，开口说愿意教你。条件是行拜师礼：日后师门有难处，你不能推辞。",
+  "kind": "stage",
+  "from": 132,
+  "to": 239,
+  "every": null,
+  "cast": "master",
+  "options": [
+    {
+      "reply": "pupil",
+      "id": "bow",
+      "label": "行拜师礼",
+      "past": "{me}向{other}行了拜师礼。",
+      "lean": {
+        "loyalty": 1500
+      },
+      "effects": {
+        "bond": "master",
+        "xp": {
+          "skill": "theirs",
+          "amount": 160
+        },
+        "temper": {
+          "loyalty": 300
+        },
+        "mine": {
+          "trust": 1500,
+          "affection": 500,
+          "obligation": 3000
+        },
+        "theirs": {
+          "trust": 1500,
+          "affection": 1000
+        }
+      },
+      "echo": {
+        "after": 96,
+        "spread": 96,
+        "text": "",
+        "effects": {},
+        "next": "summons",
+        "alone": {
+          "text": "{me}发觉自己说话的口气越来越像师父{other}，愣了很久。",
+          "effects": {
+            "stress": -60,
+            "temper": {
+              "loyalty": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "fee",
+      "label": "帮工抵学费，只学不拜",
+      "past": "{me}在{other}那里帮工学艺，没有行拜师礼。",
+      "lean": {
+        "caution": 1200
+      },
+      "effects": {
+        "energy": 300,
+        "xp": {
+          "skill": "theirs",
+          "amount": 100
+        },
+        "temper": {
+          "caution": 200
+        },
+        "theirs": {
+          "trust": 200
+        }
+      }
+    },
+    {
+      "id": "alone",
+      "label": "谢绝，自己摸索",
+      "past": "{me}谢绝了{other}，打算自己摸索。",
+      "lean": {
+        "ambition": 700,
+        "curiosity": 900,
+        "loyalty": -900
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 60
+        },
+        "temper": {
+          "curiosity": 300,
+          "loyalty": -200
+        },
+        "theirs": {
+          "trust": -500
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "aside": true,
+        "text": "{me}独自琢磨出的路数渐渐成形，有人开始打听师承。",
+        "effects": {
+          "xp": {
+            "skill": "best",
+            "amount": 120
+          },
+          "renown": 30
+        }
+      }
+    }
+  ]
+}

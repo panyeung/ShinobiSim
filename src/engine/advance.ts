@@ -2,6 +2,7 @@ import { CAREERS, type GameEvent, type World } from './types';
 import type { Content } from './registry';
 import { Sim } from './sim';
 import { runMonth } from './month';
+import { storyStep } from './story';
 import { qualifyProblem } from './systems/careers';
 
 /** 可选的中断原因，按优先级排列。 */
@@ -23,6 +24,7 @@ function qualifiable(world: World, content: Content): number {
 export function advanceMonth(world: World, content: Content): { events: GameEvent[]; reasons: PauseReason[] } {
   const player = world.player.id;
   const before = qualifiable(world, content);
+  const roads = new Set(world.crossroads.map((item) => item.id));
   const sim = new Sim(world, content);
   const outcome = runMonth(sim);
   world.revision += 1;
@@ -31,13 +33,15 @@ export function advanceMonth(world: World, content: Content): { events: GameEven
   if (mine('control_changed')) reasons.push('succession');
   if (outcome.scenarioDone) reasons.push('scenario');
   if (outcome.rulePause) reasons.push('rule');
-  if (mine('patrol_injury') || sim.events.some((event) => (event.type === 'combat' && (event.data.injured as number[]).includes(player ?? -1)) || (event.type === 'creature_encounter' && event.data.outcome === 'mauled' && event.who[0] === player))) reasons.push('injury');
+  if (mine('patrol_injury') || sim.events.some((event) => event.who[0] === player && ((event.type === 'road_ambush' && event.data.repelled === false) || (event.type === 'infiltrated' && event.data.outcome === 'hurt'))) || sim.events.some((event) => (event.type === 'combat' && (event.data.injured as number[]).includes(player ?? -1)) || (event.type === 'creature_encounter' && event.data.outcome === 'mauled' && event.who[0] === player))) reasons.push('injury');
   if (sim.events.some((event) => event.type === 'illness' && event.who[0] === player && ((event.data.severity as number) >= 2 || event.data.kind !== 'fever'))) reasons.push('illness');
   if (sim.events.some((event) => event.type === 'captured' && event.who[0] === player)) reasons.push('captured');
   if (world.contracts.some((item) => item.taker !== null && item.taker === player && item.deadline - world.month === 2)) reasons.push('contract');
   if (mine('birth', 'expecting')) reasons.push('family');
   if (world.player.id === player && qualifiable(world, content) > before) reasons.push('qualification');
-  if (mine('rule_offered')) reasons.push('choice');
-  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped')) reasons.push('done');
+  // 故事走了一步，或这一步只剩一个月。
+  if (mine('story_begun', 'story_step', 'story_ended', 'story_lapsed') || (world.story !== null && world.story.expires - world.month === 1 && storyStep(content, world.story)?.kind !== 'wait')) reasons.push('choice');
+  else if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
+  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped', 'mediated', 'person_found', 'lead_found') || sim.events.some((event) => event.type === 'infiltrated' && event.data.outcome === 'done' && event.who[0] === player)) reasons.push('done');
   return { events: sim.events, reasons };
 }

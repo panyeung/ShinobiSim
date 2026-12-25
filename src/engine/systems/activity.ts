@@ -2,7 +2,8 @@ import type { Activity, Person, Skill } from '../types';
 import { COMBAT_SKILLS } from '../types';
 import { edgeMonths, energyCap, findPath, idle, present, rankOf, trainingXp, vitalityCap, type Sim } from '../sim';
 import { conditionOf } from './health';
-import { contractOf, finishPatrol, settle } from './contracts';
+import { contractOf } from './contracts';
+import { finishWork, settle } from './jobs';
 
 export const TRAIN_ENERGY = 110;
 export const INTENSE_ENERGY = 200;
@@ -129,7 +130,7 @@ export function activitiesMonth(sim: Sim): void {
     } else if (done) {
       const contract = contractOf(sim, person.id);
       person.activity = null;
-      if (contract !== undefined && contract.id === activity.contract) finishPatrol(sim, person, contract);
+      if (contract !== undefined && contract.id === activity.contract) finishWork(sim, person, contract);
     }
     if (done) {
       if (sim.isPlayer(person) && (activity.kind === 'train' || activity.kind === 'rest')) sim.emit('activity_done', [person.id], { kind: activity.kind, ...(activity.kind === 'train' ? { skill: activity.skill } : {}) });

@@ -2,9 +2,12 @@ import { SKILLS, type Axis, type Person, type Skill } from '../types';
 import { findPath, idle, rankOf, relationOf, type Sim } from '../sim';
 import { clamp } from '../util';
 import { conditionOf, treatmentOptions } from './health';
-import { contractOf, nextStep } from './contracts';
+import { contractOf } from './contracts';
+import { nextStep, startWork } from './jobs';
 import { startTeaching, startTraining, startTravel, teachProblem, TRAIN_ENERGY } from './activity';
 import { beliefOf } from './beliefs';
+
+const THRIFT = 6;
 
 type Choice =
   | { kind: 'train'; skill: Skill; score: number }
@@ -84,7 +87,8 @@ function apply(sim: Sim, person: Person, choice: Choice): void {
   switch (choice.kind) {
     case 'train':
       person.goal = choice.skill;
-      return startTraining(person, choice.skill, 3, false);
+      // 手头宽裕又有志气的人肯花钱苦修。
+      return startTraining(person, choice.skill, 3, person.coins >= THRIFT && person.energy >= 700 && person.temper.ambition >= 6000 && person.stress < 500);
     case 'travel':
     case 'seek':
       return startTravel(sim, person, choice.to);
@@ -110,8 +114,8 @@ export function decisionsMonth(sim: Sim): void {
     const contract = player ? undefined : contractOf(sim, person.id);
     if (contract !== undefined) {
       const step = nextStep(sim, person, contract);
-      if (step === 'patrol') {
-        person.activity = { kind: 'patrol', contract: contract.id, left: 1, total: 1 };
+      if (step === 'work') {
+        startWork(person, contract);
         continue;
       }
       if (step !== null) {

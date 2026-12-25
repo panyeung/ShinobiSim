@@ -38,15 +38,17 @@ export function tryEscape(sim: Sim, captive: Person): boolean {
   return success;
 }
 
-/** 阶段一：压力衰减、恢复与伤势愈合。 */
+/** 手头的事每月带来的压力；休养另外减压。 */
+const TOIL = { train: 25, teach: 15, learn: 15, travel: 20, patrol: 40, task: 50, rest: 0 } as const;
+const toil = (person: Person): number => (person.activity === null ? 0 : TOIL[person.activity.kind] + (person.activity.kind === 'train' && person.activity.intense ? 50 : 0));
+
+/** 阶段一：压力消长、恢复与伤势愈合。压力每月自行消去十分之一，因此长久的处境决定它停在哪里。 */
 export function recoverMonth(sim: Sim): void {
   for (const person of sim.living) {
     if (sim.w.month % 12 === 0) for (const axis of Object.keys(person.temperDrift) as (keyof Person['temperDrift'])[]) person.temperDrift[axis] = 0;
-    sim.strain(person, -50);
+    sim.strain(person, toil(person) - Math.ceil(person.stress / 10));
     if (person.captive !== null) sim.strain(person, 150);
-    const settlement = sim.mainSettlement(person.loc);
-    const nation = settlement === undefined ? undefined : sim.nationOf(settlement.id);
-    if (nation !== undefined && sim.w.wars.some((war) => war.aggressor === nation.id || war.defender === nation.id)) sim.strain(person, 50);
+    if (sim.atWar(person)) sim.strain(person, 50);
     person.vitality = Math.min(vitalityCap(person), person.vitality + 50);
     person.energy = Math.min(energyCap(person), person.energy + 100);
     if (person.injuries.length > 0) {

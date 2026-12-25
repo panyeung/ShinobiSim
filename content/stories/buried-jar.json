@@ -1,0 +1,240 @@
+{
+  "id": "buried-jar",
+  "title": "埋下的酒",
+  "heir": true,
+  "opening": {
+    "from": 216,
+    "to": 540,
+    "when": {
+      "season": {
+        "from": 9,
+        "to": 11
+      }
+    },
+    "chance": 300
+  },
+  "roles": {
+    "guest": {
+      "cast": "neighbour",
+      "gone": "alone"
+    }
+  },
+  "first": "bury",
+  "steps": {
+    "bury": {
+      "kind": "choice",
+      "text": "新酿的酒剩下最后一坛。{guest}路过，帮你在院角挖了坑，两人在封泥上各按了一个手印。约在哪一年开？",
+      "options": [
+        {
+          "id": "three",
+          "label": "三年",
+          "past": "{me}与{guest}在院角埋下一坛酒，约好三年后开封。",
+          "effects": {
+            "theirs": {
+              "affection": 300,
+              "trust": 200
+            }
+          },
+          "next": "short"
+        },
+        {
+          "id": "ten",
+          "label": "十年",
+          "past": "{me}与{guest}在院角埋下一坛酒，约好十年后开封。",
+          "effects": {
+            "theirs": {
+              "affection": 500,
+              "trust": 300
+            }
+          },
+          "next": "long"
+        },
+        {
+          "id": "now",
+          "label": "不等了，今晚就喝掉",
+          "past": "{me}与{guest}没有等，当晚就把酒喝完了。",
+          "effects": {
+            "stress": -120,
+            "theirs": {
+              "affection": 600
+            },
+            "mine": {
+              "affection": 400
+            }
+          },
+          "next": "tonight"
+        }
+      ]
+    },
+    "short": {
+      "kind": "wait",
+      "months": 36,
+      "text": "院角的土慢慢平了，长出一小片草。",
+      "then": {
+        "past": "三年到了，{me}挖开院角，封泥上的两个手印还在。",
+        "next": "seal"
+      }
+    },
+    "long": {
+      "kind": "wait",
+      "months": 120,
+      "text": "院角长起一棵小树，根大概已经抱住了坛子。",
+      "then": {
+        "past": "十年到了，{me}挖开院角，树根把酒坛抱得很紧，两个手印还在。",
+        "effects": {
+          "stress": -40
+        },
+        "next": "seal"
+      }
+    },
+    "seal": {
+      "kind": "choice",
+      "text": "酒坛擦干净了，摆在桌上。封泥上一大一小两个手印，另一个是{guest}的。",
+      "options": [
+        {
+          "id": "seek",
+          "label": "带上酒去找{guest}",
+          "past": "{me}抱着酒坛，出门去找{guest}。",
+          "next": "visit"
+        },
+        {
+          "id": "sell",
+          "label": "卖给镇上的酒肆",
+          "past": "{me}把埋了多年的酒卖给了镇上的酒肆。",
+          "effects": {
+            "coins": {
+              "with": "town",
+              "pay": -3
+            }
+          },
+          "next": "sold"
+        },
+        {
+          "id": "rebury",
+          "label": "再埋回去",
+          "past": "{me}看了看两个手印，把酒坛又埋了回去。",
+          "effects": {
+            "temper": {
+              "caution": 150
+            }
+          },
+          "next": "under"
+        }
+      ]
+    },
+    "visit": {
+      "kind": "travel",
+      "to": "{guest}",
+      "months": 12,
+      "text": "要当面开这坛酒，得先找到{guest}。",
+      "arrive": {
+        "past": "{me}把酒坛放在{guest}面前。对方看着封泥，过了一会儿才认出自己的手印。",
+        "effects": {
+          "theirs": {
+            "affection": 800,
+            "trust": 500
+          }
+        },
+        "next": "cup"
+      },
+      "late": {
+        "past": "{me}抱着酒坛走了几趟，总没有遇上{guest}。",
+        "next": "under"
+      }
+    },
+    "cup": {
+      "kind": "choice",
+      "text": "酒倒出来只剩半坛，颜色很深。{guest}端起碗，问你这些年过得怎么样。",
+      "options": [
+        {
+          "id": "well",
+          "label": "说都好",
+          "past": "{guest}问起这些年，{me}说都好。",
+          "effects": {
+            "stress": -60
+          },
+          "next": "drunk"
+        },
+        {
+          "id": "all",
+          "label": "从头说起",
+          "past": "{guest}问起这些年，{me}从头说起，说到了天亮。",
+          "effects": {
+            "stress": -200,
+            "mine": {
+              "trust": 800,
+              "affection": 800
+            },
+            "theirs": {
+              "trust": 800,
+              "affection": 800
+            }
+          },
+          "next": "drunk"
+        }
+      ]
+    },
+    "alone": {
+      "kind": "choice",
+      "text": "{guest}过世的消息传来，那坛酒的封泥上，还留着两个人的手印。",
+      "options": [
+        {
+          "id": "pour",
+          "label": "开坛，在坟前倒一半",
+          "past": "{me}抱着那坛酒，在{guest}坟前倒了一半，自己喝了一半。",
+          "effects": {
+            "stress": -80,
+            "temper": {
+              "empathy": 200
+            }
+          },
+          "next": "half"
+        },
+        {
+          "id": "leave",
+          "label": "让它一直埋着",
+          "past": "{me}没有动那坛酒。",
+          "effects": {
+            "stress": 60
+          },
+          "next": "under"
+        }
+      ]
+    },
+    "tonight": {
+      "kind": "end",
+      "title": "当晚",
+      "text": "{me}与{guest}在院里喝光了最后一坛酒，第二天谁也想不起说过什么。"
+    },
+    "sold": {
+      "kind": "end",
+      "title": "三枚钱",
+      "text": "{me}卖掉了与{guest}一起埋下的酒，封泥上的手印也跟着去了酒肆。",
+      "effects": {
+        "stress": 40
+      }
+    },
+    "under": {
+      "kind": "end",
+      "title": "还在土里",
+      "text": "{me}与{guest}埋下的那坛酒，至今还在院角的土里。",
+      "epilogue": "后来住进这院子的人，都听说过它，谁也没有去挖。"
+    },
+    "drunk": {
+      "kind": "end",
+      "title": "半坛酒",
+      "text": "{me}与{guest}喝完了埋下多年的酒，空坛子留着养了一枝花。",
+      "effects": {
+        "renown": 5
+      }
+    },
+    "half": {
+      "kind": "end",
+      "title": "一人一半",
+      "text": "{me}把与{guest}一起埋下的酒，分了一半给坟前的土。",
+      "effects": {
+        "stress": -40
+      }
+    }
+  }
+}

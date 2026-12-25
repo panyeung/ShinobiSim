@@ -1,31 +1,16 @@
-import { ENGINE_VERSION, type ModRef } from '../engine/types';
-import { BASE, type Collection, type ContentData } from '../engine/content';
-import { createContent, type Content } from '../engine/registry';
-import type { Condition, Effect, RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
-import { byText, hashOf } from '../engine/util';
-import { FIELDS, type Field } from './fields';
-import { MOD_LIMITS, modSchema, type Mod, type ModDraft, type ModPermission, type OverrideDef } from './schema';
+import { ENGINE_VERSION } from '../engine/types';
+import { BASE, type Collection } from '../engine/content';
+import type { Condition, Effect } from '../engine/systems/rules';
+import type { StoryDef } from '../engine/story';
+import { byText } from '../engine/util';
+import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
+import { loreIssues } from './lore';
+import { storyIssues } from './story';
+import { lifeIssues } from './life';
+import { MOD_LIMITS, type ModPermission } from './limits';
+import { modSchema, type LifeDraft, type Mod, type ModDraft, type OverrideDef } from './schema';
 
-/** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
-export class ModError extends Error {
-  constructor(readonly code: string, readonly at: string, message: string) {
-    super(message);
-  }
-}
-const fail = (code: string, at: string, message: string): never => {
-  throw new ModError(code, at, message);
-};
-
-export const compareVersions = (a: string, b: string): number => {
-  const [left, right] = [a, b].map((text) => text.split('.').map(Number));
-  for (let i = 0; i < 3; i += 1) if (left[i] !== right[i]) return left[i] - right[i];
-  return 0;
-};
-const within = (version: string, range: { min: string; below: string }): boolean => compareVersions(version, range.min) >= 0 && compareVersions(version, range.below) < 0;
-
-export const modHash = (draft: ModDraft): string => `sha256:${hashOf(draft)}`;
-export const modKey = (mod: Mod): string => `${mod.manifest.id}@${mod.manifest.version}#${mod.contentHash.slice(7)}`;
-export const refOf = (mod: Mod): ModRef => ({ id: mod.manifest.id, version: mod.manifest.version, hash: mod.contentHash });
+export * from './build';
 
 const unquote = (text: string): string | null => {
   try {
@@ -77,7 +62,7 @@ function checkText(value: unknown, at: string): void {
   else if (value !== null && typeof value === 'object') for (const [key, item] of Object.entries(value)) checkText(item, at === '' ? key : `${at}.${key}`);
 }
 
-const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'is_awakened', 'is_controlled']);
+const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled']);
 const PERMISSION_OF: Record<string, ModPermission> = {
   adjust_vitality: 'change-health', adjust_energy: 'change-health', grant_skill_xp: 'change-skill', adjust_stock: 'change-stock',
   add_trait: 'change-trait', remove_trait: 'change-trait', add_counter: 'change-counter', request_pause: 'request-pause',
@@ -111,26 +96,20 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
   return counters;
 }
 
+/** 认得连环故事与风物志条目的第一个引擎版本。 */
+export const STORY_ENGINE = '1.4.0';
+const recent = (item: ModDraft['definitions'][number]): boolean => item.type === 'story' || item.type === 'lore';
+
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
   const add = (effects: readonly Effect[] | null): void => effects?.forEach((effect) => used.add(PERMISSION_OF[Object.keys(effect)[0]]));
+  if (definitions.some((item) => item.type === 'life' || item.type === 'story')) used.add('change-life');
   for (const item of definitions) if (item.type === 'rule') {
     add(item.effects);
     item.choices?.forEach((choice) => add(choice.effects));
   }
   return [...used].sort(byText);
 }
-
-export function fieldOf(target: string, path: string): Field | undefined {
-  const [kind, id] = target.split(':');
-  const items = (BASE as Record<string, readonly { id: string }[] | undefined>)[kind];
-  if (!Object.hasOwn(BASE, kind) || items === undefined || !items.some((item) => item.id === id)) return undefined;
-  return FIELDS[kind as Collection].find((field) => field.path === path);
-}
-export const baseValue = (target: string, path: string): unknown => {
-  const [kind, id] = target.split(':');
-  return (BASE[kind as Collection] as readonly { id: string }[]).map((item) => item as Record<string, unknown> & { id: string }).find((item) => item.id === id)?.[path];
-};
 
 function checkOverride(item: OverrideDef, at: string): void {
   const field = fieldOf(item.target, item.path);
@@ -157,6 +136,12 @@ export function checkMod(mod: ModDraft): void {
   const seen = new Set<string>();
   const own = (reference: string): boolean => reference.startsWith(`${manifest.id}:`);
   const reachable = (reference: string): boolean => own(reference) || manifest.dependencies.some((item) => reference.startsWith(`${item.id}:`));
+  const events = definitions.filter((item): item is LifeDraft => item.type === 'life');
+  if (events.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了人生事件，但没有声明权限 change-life');
+  const stories = definitions.filter((item) => item.type === 'story');
+  if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
+  if (definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `连环故事与风物志需要引擎 ${STORY_ENGINE}，最低版本不能写得更早`);
+  if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
   definitions.forEach((item, index) => {
     const at = `definitions[${index}]`;
     const key = item.type === 'override' ? `${item.type}:${item.target}.${item.path}` : item.type === 'trait' ? `trait:${item.id}` : `${item.type}:${item.id}`;
@@ -167,6 +152,23 @@ export function checkMod(mod: ModDraft): void {
       if (item.clan !== null) known('clans', item.clan, at);
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
       return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true), reachable, at));
+    }
+    if (item.type === 'life') {
+      const [issue] = lifeIssues(item, events);
+      if (issue !== undefined) fail('MOD_LIFE_INVALID', at, `「${item.title}」${issue}`);
+      if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true), reachable, at);
+      return;
+    }
+    if (item.type === 'story') {
+      const [issue] = storyIssues(item as StoryDef);
+      if (issue !== undefined) fail('MOD_STORY_INVALID', at, `「${item.title}」${issue.at}：${issue.message}`);
+      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true), reachable, at);
+      return;
+    }
+    if (item.type === 'lore') {
+      const [issue] = loreIssues(item);
+      if (issue !== undefined) fail('MOD_LORE_INVALID', at, `「${item.title}」的 ${issue.at}：${issue.message}`);
+      return;
     }
     if (item.type !== 'rule') return;
     if ((item.effects === null) === (item.choices === null)) fail('MOD_RULE_INVALID', at, '必须恰好提供直接效果或选项之一');
@@ -235,109 +237,16 @@ export function parseMod(input: Uint8Array | string): Mod {
   return mod;
 }
 
+/** 可以由内容推出来的部分：用到的权限，以及最低引擎版本。作者不必自己写对。 */
+export function fitManifest({ manifest, definitions }: Pick<ModDraft, 'manifest' | 'definitions'>): ModDraft['manifest'] {
+  const early = definitions.some(recent) && compareVersions(manifest.engine.min, STORY_ENGINE) < 0;
+  return { ...manifest, permissions: usedPermissions(definitions), engine: early ? { ...manifest.engine, min: STORY_ENGINE } : manifest.engine };
+}
+
 /** 由草稿生成可导出的模组：排序、补权限、算哈希并完整校验。 */
 export function finishMod(draft: ModDraft): Mod {
   const normal = JSON.parse(JSON.stringify(draft).normalize('NFC')) as ModDraft;
-  normal.manifest.permissions = usedPermissions(normal.definitions);
+  normal.manifest = fitManifest(normal);
   const mod = { ...normal, contentHash: modHash(normal) };
   return parseMod(JSON.stringify(mod));
-}
-
-/** 依赖、互斥与加载顺序。结果与勾选顺序无关。 */
-export function orderMods(mods: readonly Mod[]): Mod[] {
-  const byId = new Map<string, Mod>();
-  for (const mod of mods) {
-    if (byId.has(mod.manifest.id)) fail('MOD_DUPLICATE_ID', mod.manifest.id, `同一模组选了两个版本：${mod.manifest.title}`);
-    byId.set(mod.manifest.id, mod);
-  }
-  if (mods.length > MOD_LIMITS.mods) fail('MOD_SET_LIMIT', '', `最多同时启用 ${MOD_LIMITS.mods} 个模组`);
-  if (mods.filter((mod) => mod.manifest.kind === 'total_conversion').length > 1) fail('MOD_CONFLICT', '', '最多启用一个总转换');
-  for (const { manifest } of mods) {
-    for (const need of manifest.dependencies) {
-      const found = byId.get(need.id);
-      if (found === undefined || !within(found.manifest.version, need)) fail('MOD_DEPENDENCY_MISSING', manifest.id, `「${manifest.title}」需要 ${need.id} ${need.min} 至 ${need.below}`);
-    }
-    for (const other of manifest.conflicts) if (byId.has(other)) fail('MOD_CONFLICT', manifest.id, `「${manifest.title}」与 ${other} 互斥`);
-  }
-  const before = new Map<string, Set<string>>(mods.map((mod) => [mod.manifest.id, new Set([...mod.manifest.dependencies.map((item) => item.id), ...mod.manifest.loadAfter.filter((id) => byId.has(id))])]));
-  const conversion = mods.find((mod) => mod.manifest.kind === 'total_conversion');
-  if (conversion !== undefined) {
-    const needs = new Set<string>();
-    const collect = (id: string): void => before.get(id)!.forEach((other) => {
-      if (needs.has(other)) return;
-      needs.add(other);
-      collect(other);
-    });
-    collect(conversion.manifest.id);
-    for (const [id, set] of before) if (id !== conversion.manifest.id && !needs.has(id)) set.add(conversion.manifest.id);
-  }
-  const result: Mod[] = [];
-  const left = new Set(byId.keys());
-  while (left.size > 0) {
-    const next = [...left].filter((id) => [...before.get(id)!].every((other) => !left.has(other))).sort(byText)[0];
-    if (next === undefined) return fail('MOD_DEPENDENCY_CYCLE', [...left].sort(byText).join(' → '), `加载顺序成环：${[...left].sort(byText).join('、')}`);
-    left.delete(next);
-    result.push(byId.get(next)!);
-  }
-  return result;
-}
-
-export interface Change { target: string; path: string; label: string; from: unknown; to: unknown; mod: string }
-
-/** 组合一批模组，得到世界内容与改动清单。 */
-export function buildContent(mods: readonly Mod[]): { content: Content; changes: Change[] } {
-  if (mods.length === 0) return { content: createContent(), changes: [] };
-  const ordered = orderMods(mods);
-  const data = structuredClone(BASE) as unknown as Record<Collection, (Record<string, unknown> & { id: string })[]>;
-  const written = new Map<string, string>();
-  const changes = new Map<string, Change>();
-  const loads = (later: string, earlier: string): boolean => {
-    const mod = ordered.find((item) => item.manifest.id === later)!;
-    const links = [...mod.manifest.dependencies.map((item) => item.id), ...mod.manifest.loadAfter].filter((id) => ordered.some((item) => item.manifest.id === id));
-    return links.includes(earlier) || ordered.find((item) => item.manifest.id === earlier)!.manifest.kind === 'total_conversion' || links.some((id) => loads(id, earlier));
-  };
-  const modRules: RuleDef[] = [];
-  const traits: TraitDef[] = [];
-  const scenarios: ScenarioDef[] = [];
-  for (const { manifest, definitions } of ordered) {
-    for (const item of definitions) {
-      if (item.type === 'override') {
-        const key = `${item.target}.${item.path}`;
-        const earlier = written.get(key);
-        if (earlier !== undefined && !loads(manifest.id, earlier)) fail('MOD_OVERRIDE_CONFLICT', key, `${earlier} 与 ${manifest.id} 修改了同一处，且没有声明先后`);
-        const [kind, id] = item.target.split(':') as [Collection, string];
-        data[kind].find((entry) => entry.id === id)![item.path] = item.value;
-        written.set(key, manifest.id);
-        changes.set(key, { target: item.target, path: item.path, label: fieldOf(item.target, item.path)!.label, from: baseValue(item.target, item.path), to: item.value, mod: manifest.id });
-      } else {
-        const { type, ...rest } = item;
-        const named = { ...rest, id: `${manifest.id}:${item.id}` };
-        if (type === 'rule') modRules.push(named as RuleDef);
-        else if (type === 'trait') traits.push(named as TraitDef);
-        else scenarios.push(named as ScenarioDef);
-      }
-    }
-    if (manifest.kind === 'total_conversion') {
-      const missing = conversionGaps(definitions);
-      if (missing.length > 0) fail('MOD_CONVERSION_INCOMPLETE', missing[0], `总转换须替换全部名称，还缺 ${missing.length} 项，例如 ${missing.slice(0, 3).join('、')}`);
-    }
-  }
-  if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
-  const text = JSON.stringify([modRules, scenarios]);
-  const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
-  if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
-  for (const [, trait] of text.matchAll(/"trait":"([^"]+)"/g)) if (!traits.some((item) => item.id === trait)) fail('MOD_INVALID_REFERENCE', trait, `特征没有定义：${trait}`);
-  for (const [kind, items] of Object.entries(data)) {
-    if (kind === 'rules' || kind === 'routes') continue;
-    const names = items.map((item) => item.name);
-    if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
-  }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios });
-  return { content, changes: [...changes.values()] };
-}
-
-export const NAMED: readonly Collection[] = ['provinces', 'settlements', 'clans', 'bloodlines', 'careers', 'techniques', 'blueprints', 'knowledge', 'ruins', 'artifacts', 'creatures', 'pacts', 'realms', 'paths'];
-export function conversionGaps(definitions: ModDraft['definitions']): string[] {
-  const named = new Set(definitions.flatMap((item) => (item.type === 'override' && item.path === 'name' ? [item.target] : [])));
-  return NAMED.flatMap((kind) => BASE[kind].map((item) => `${kind}:${item.id}`)).filter((target) => !named.has(target));
 }

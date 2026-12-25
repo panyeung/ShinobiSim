@@ -1,0 +1,75 @@
+{
+  "id": "gossip",
+  "title": "街谈巷议",
+  "body": "街上的人在说你的事，有几分真，更多是添油加醋。",
+  "kind": "stage",
+  "from": 192,
+  "to": 9999,
+  "every": 216,
+  "cast": null,
+  "known": 60,
+  "options": [
+    {
+      "id": "plain",
+      "label": "一五一十说明白",
+      "past": "{me}把街上传的事一五一十说明白了。",
+      "lean": {
+        "loyalty": 1200
+      },
+      "effects": {
+        "energy": 120,
+        "renown": 5,
+        "temper": {
+          "loyalty": 200
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 48,
+        "text": "人们说，{me}从不夸口，说出的话信得过。",
+        "effects": {
+          "renown": 45
+        }
+      }
+    },
+    {
+      "id": "boast",
+      "label": "顺着说得更玄",
+      "past": "{me}把街上传的事说得更玄了。",
+      "lean": {
+        "ambition": 1400,
+        "loyalty": -700
+      },
+      "effects": {
+        "renown": 70,
+        "temper": {
+          "ambition": 200,
+          "loyalty": -200
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 48,
+        "text": "{me}当年夸下的口，被人当面拆穿。",
+        "effects": {
+          "renown": -130,
+          "stress": 120
+        }
+      }
+    },
+    {
+      "id": "silent",
+      "label": "由着别人说",
+      "past": "{me}听见街上的议论，没有作声。",
+      "lean": {
+        "caution": 1100
+      },
+      "effects": {
+        "stress": 40,
+        "temper": {
+          "caution": 200
+        }
+      }
+    }
+  ]
+}

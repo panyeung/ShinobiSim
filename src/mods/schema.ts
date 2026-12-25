@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { ATTRS, CAPABILITIES, SKILLS } from '../engine/types';
-import { RULE_EVENTS, type Condition, type Effect } from '../engine/systems/rules';
+import { SKILLS } from '../engine/types';
+import { conditionSchema } from './condition';
+import { MOD_LIMITS, PERMISSIONS } from './limits';
+import { modLife } from './life';
+import { modLore } from './lore';
+import { modStory } from './story';
+import { RULE_EVENTS, type Effect } from '../engine/systems/rules';
 
-export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4 } as const;
-export const PERMISSIONS = ['change-counter', 'change-health', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
-export type ModPermission = (typeof PERMISSIONS)[number];
-export const PERMISSION_NAMES: Record<ModPermission, string> = {
-  'change-counter': '修改计数器', 'change-health': '修改生命与能量', 'change-skill': '增加技能经验', 'change-stock': '修改粮食与材料', 'change-trait': '添加或移除特征', 'request-pause': '暂停推进',
-};
+export { MOD_LIMITS, PERMISSIONS, PERMISSION_NAMES, type ModPermission } from './limits';
 
 const text = (max: number) => z.string().min(1).max(max);
 const modId = z.string().regex(/^mod-[a-z0-9]+(-[a-z0-9]+)*$/).min(5).max(48);
@@ -15,36 +15,10 @@ const localName = z.string().regex(/^[a-z0-9-]{1,48}$/);
 const reference = z.string().regex(/^mod-[a-z0-9-]+:[a-z0-9-]{1,48}$/);
 const id = z.string().regex(/^[a-z][0-9]{1,3}$/);
 export const version = z.string().regex(/^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/);
-const op = z.enum(['lt', 'lte', 'eq', 'gte', 'gt']);
 const amount = (max: number) => z.int().min(-max).max(max);
-const value = amount(1_000_000);
 const none = z.strictObject({});
 const skill = z.enum(SKILLS);
 const stock = z.enum(['food', 'materials']);
-
-export const conditionSchema: z.ZodType<Condition> = z.lazy(() => z.union([
-  z.strictObject({ all: z.array(conditionSchema).min(1).max(8) }),
-  z.strictObject({ any: z.array(conditionSchema).min(1).max(8) }),
-  z.strictObject({ not: conditionSchema }),
-  z.strictObject({ age_months: z.strictObject({ op, value }) }),
-  z.strictObject({ attribute: z.strictObject({ attribute: z.enum(ATTRS), op, value }) }),
-  z.strictObject({ skill_xp: z.strictObject({ skill, op, value }) }),
-  z.strictObject({ vitality: z.strictObject({ op, value }) }),
-  z.strictObject({ energy: z.strictObject({ op, value }) }),
-  z.strictObject({ stress: z.strictObject({ op, value }) }),
-  z.strictObject({ in_province: z.strictObject({ province: id }) }),
-  z.strictObject({ in_clan: z.strictObject({ clan: id }) }),
-  z.strictObject({ holds_office: none }),
-  z.strictObject({ has_bloodline: z.strictObject({ bloodline: id }) }),
-  z.strictObject({ has_trait: z.strictObject({ trait: reference }) }),
-  z.strictObject({ holds_artifact: z.strictObject({ capability: z.enum(CAPABILITIES) }) }),
-  z.strictObject({ is_awakened: none }),
-  z.strictObject({ is_controlled: none }),
-  z.strictObject({ counter: z.strictObject({ counter: reference, op, value }) }),
-  z.strictObject({ month_index: z.strictObject({ op, value }) }),
-  z.strictObject({ knowledge_known: z.strictObject({ knowledge: id }) }),
-  z.strictObject({ province_stock: z.strictObject({ province: id, resource: stock, op, value }) }),
-]));
 
 export const effectSchema: z.ZodType<Effect> = z.union([
   z.strictObject({ adjust_vitality: z.strictObject({ amount: amount(200) }) }),
@@ -79,8 +53,11 @@ const scenario = z.strictObject({
   start: z.union([z.literal(0), z.literal(60), z.literal(120), z.literal(180), z.literal(240)]), clan: id.nullable(),
   objectives: z.array(z.strictObject({ id: localName, label: text(120), when: conditionSchema })).min(1).max(8),
 });
-export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario]);
+export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife, modStory, modLore]);
 export type Definition = z.infer<typeof definitionSchema>;
+export type LifeDraft = Extract<Definition, { type: 'life' }>;
+export type LifeDraftEffects = LifeDraft['options'][number]['effects'];
+export type StoryDraft = Extract<Definition, { type: 'story' }>;
 export type OverrideDef = Extract<Definition, { type: 'override' }>;
 
 const span = z.strictObject({ min: version, below: version });

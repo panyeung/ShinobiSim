@@ -1,6 +1,9 @@
 import type { Content } from './registry';
 import type { World } from './types';
 import { MAX_LIVING } from './sim';
+import { lifeDef, lifeOption, MAX_MARKS } from './life';
+import { storyDef, storyStep } from './story';
+import { peopleIn } from './systems/contracts';
 import { sum } from './util';
 
 export const totalCoins = (world: World): number =>
@@ -31,6 +34,11 @@ export function problems(world: World, content: Content): string[] {
     check(provinces.has(person.loc) || realms.has(person.loc), `${at} 位置无效`);
     check(person.coins >= 0, `${at} 欠款`);
     check(person.beliefs.length <= 16 && person.memories.length <= 32 && person.careers.length <= 3 && person.traits.length <= 4, `${at} 记录超限`);
+    check(Math.abs(person.renown) <= 1000, `${at} 名声越界`);
+    check(person.life.length <= MAX_MARKS && person.life.every((mark) => {
+      const option = lifeOption(content, mark.event, mark.option);
+      return option !== undefined && (mark.echo === null || (person.died === null && option.echo !== undefined)) && (mark.from === null || option.echo?.legacy !== undefined);
+    }), `${at} 往事无效`);
     if (person.died !== null) {
       check(person.vitality === 0 && person.activity === null && person.captive === null && person.coins === 0, `${at} 死后仍有动态状态`);
       return;
@@ -56,7 +64,7 @@ export function problems(world: World, content: Content): string[] {
   for (const office of world.offices) check(settlements.has(office.settlement) && alive(office.holder), `办公室 ${office.settlement} 无效`);
   check(new Set(world.offices.map((item) => item.holder).filter((id) => id !== null)).size === world.offices.filter((item) => item.holder !== null).length, '一人兼任多个办公室');
   for (const clan of world.clans) check(alive(clan.leader), `家族 ${clan.id} 首领已故`);
-  for (const contract of world.contracts) check(alive(contract.taker) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
+  for (const contract of world.contracts) check(alive(contract.taker) && peopleIn(contract.goal).every(alive) && !peopleIn(contract.goal).includes(contract.taker ?? -1) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
   check(world.contracts.length <= 48, '合约超限');
   const members = world.nations.flatMap((nation) => nation.members);
   check(new Set(members).size === members.length && members.every((id) => settlements.has(id)), '国家成员重复或不存在');
@@ -85,5 +93,21 @@ export function problems(world: World, content: Content): string[] {
   const paired = world.couples.flatMap((couple) => [couple.a, couple.b]);
   check(new Set(paired).size === paired.length, '一人有多个伴侣');
   for (const choice of world.pending) check(choice.person === world.player.id, '待决选择不属于受控角色');
+  for (const road of world.crossroads) check(alive(road.person) && lifeDef(content, road.event) !== undefined && (road.other === null || world.people[road.other] !== undefined), `人生选择 ${road.id} 无效`);
+  const { story } = world;
+  if (story !== null) {
+    const def = storyDef(content, story.story);
+    const step = storyStep(content, story);
+    check(def !== undefined && step !== undefined && step.kind !== 'end', `故事 ${story.story} 停在不存在的一步`);
+    check(story.person === world.player.id && world.told.some((item) => item.story === story.story && item.person === story.person && item.end === null), '故事不属于受控角色');
+    const cast = Object.values(story.roles);
+    check(def === undefined || (Object.keys(def.roles).length === cast.length && Object.keys(def.roles).every((name) => name in story.roles)), '故事人物不全');
+    check(new Set([story.person, ...cast]).size === cast.length + 1 && cast.every((id) => world.people[id] !== undefined) && story.lost.every((name) => name in story.roles), '故事人物无效');
+    check((story.place === null || provinces.has(story.place)) && story.since >= story.begun, '故事的地点或时间无效');
+  }
+  check(new Set(world.told.map((item) => `${item.story}>${item.person}`)).size === world.told.length && world.told.every((item) => {
+    const def = storyDef(content, item.story);
+    return def !== undefined && world.people[item.person] !== undefined && (item.end === null || def.steps[item.end]?.kind === 'end');
+  }), '经历过的故事无效');
   return out;
 }

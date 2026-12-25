@@ -4,6 +4,7 @@ import { hashOf } from '../engine/util';
 import { problems } from '../engine/invariants';
 import { buildContent, modKey, parseMod, refOf } from '../mods/load';
 import type { Mod } from '../mods/schema';
+import { upgrade } from './upgrade';
 import { danglingPeople, eventSchema, worldSchema } from './schema';
 
 export const MAX_FILE = 16 * 1024 * 1024;
@@ -62,12 +63,12 @@ export async function decodeWorld(bytes: Uint8Array, installed: ReadonlyMap<stri
     throw new StoreError('FILE_INVALID', '不是有效的世界文件');
   }
   if (raw === null || typeof raw !== 'object' || raw.format !== 'shinobi-world' || raw.formatVersion !== 1) throw new StoreError('FILE_INVALID', '不是本游戏的世界文件，或来自旧版本');
-  const parsed = worldSchema.safeParse(raw.world);
+  const parsed = worldSchema.safeParse(upgrade(raw.world as World));
   const events = eventSchema.array().max(500_000).safeParse(raw.events);
   if (!parsed.success || !events.success || !Array.isArray(raw.mods) || raw.mods.length > 16) throw new StoreError('FILE_INVALID', '文件内容不符合格式');
   const world = parsed.data;
   if (world.engine !== ENGINE_VERSION) throw new StoreError('ENGINE_MISMATCH', `文件来自引擎 ${world.engine}，当前为 ${ENGINE_VERSION}`);
-  if (raw.hash !== hashOf(world)) throw new StoreError('HASH_MISMATCH', '校验和不符，文件已损坏');
+  if (raw.hash !== hashOf(raw.world)) throw new StoreError('HASH_MISMATCH', '校验和不符，文件已损坏');
   const mods: Mod[] = [];
   const missing: string[] = [];
   for (const [index, ref] of world.mods.entries()) {

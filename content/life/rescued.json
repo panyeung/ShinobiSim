@@ -1,0 +1,93 @@
+{
+  "id": "rescued",
+  "title": "替你出头的人",
+  "body": "几个大孩子把你堵在墙角。{other}冲进来挡在你前面，挨了几下，回头问你有没有事。",
+  "kind": "visit",
+  "from": 60,
+  "to": 167,
+  "every": null,
+  "cast": null,
+  "options": [
+    {
+      "id": "join",
+      "label": "站到{other}身边一起打",
+      "past": "{other}替{me}出头，{me}也站上前去，两人都挂了彩。",
+      "lean": {
+        "ambition": 600,
+        "caution": -1100
+      },
+      "effects": {
+        "hurt": 120,
+        "renown": 10,
+        "temper": {
+          "caution": -300
+        },
+        "mine": {
+          "trust": 1500,
+          "affection": 1500
+        },
+        "theirs": {
+          "trust": 2000,
+          "affection": 1500
+        }
+      }
+    },
+    {
+      "id": "thank",
+      "label": "道谢，说以后会还",
+      "past": "{other}替{me}出头，{me}说以后一定会还。",
+      "lean": {
+        "loyalty": 1300
+      },
+      "effects": {
+        "temper": {
+          "loyalty": 300
+        },
+        "mine": {
+          "trust": 1500,
+          "affection": 1200,
+          "obligation": 2000
+        },
+        "theirs": {
+          "trust": 800,
+          "affection": 800
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 120,
+        "text": "{me}找到{other}，把小时候欠下的那份情还上了。",
+        "effects": {
+          "renown": 25,
+          "stress": -100,
+          "mine": {
+            "obligation": -2000
+          },
+          "theirs": {
+            "trust": 1500,
+            "affection": 1200
+          }
+        }
+      }
+    },
+    {
+      "id": "deny",
+      "label": "嘴硬，说不用帮",
+      "past": "{other}替{me}出头，{me}却说自己不用帮。",
+      "lean": {
+        "ambition": 1000,
+        "empathy": -700
+      },
+      "effects": {
+        "stress": 60,
+        "temper": {
+          "ambition": 200
+        },
+        "theirs": {
+          "trust": -500,
+          "rivalry": 300
+        }
+      }
+    }
+  ]
+}

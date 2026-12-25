@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.4.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -38,12 +38,23 @@ export interface Belief {
   learned: number;
 }
 
+/** 人生中做过的一次选择。from 是把这段往事留下来的先人，echo 是回响到来的月份。 */
+export interface LifeMark { event: string; option: string; month: number; other: number | null; from: number | null; echo: number | null }
+/** 有人正站在岔路口，还没有决定。 */
+export interface Crossroad { id: string; event: string; person: number; other: number | null; expires: number }
+
+/** 正在经历的连环故事。expires 是这一步的期限，place 是最近一次要去的省份，lost 是已经去世并交代过的人物。 */
+export interface StoryState { story: string; person: number; roles: Record<string, number>; step: string; begun: number; since: number; expires: number; place: string | null; lost: string[] }
+/** 谁经历过哪个故事：month 是最近一次变化的月份，end 是走到的结局，没有走完则为 null。 */
+export interface StoryRecord { story: string; person: number; month: number; end: string | null }
+
 export type Activity =
   | { kind: 'train'; skill: Skill; left: number; total: number; intense: boolean }
   | { kind: 'travel'; path: string[]; leg: number; legLeft: number; left: number; total: number; contract: string | null }
   | { kind: 'teach'; student: number; skill: Skill; left: number; total: number }
   | { kind: 'learn'; teacher: number; skill: Skill; left: number; total: number }
   | { kind: 'patrol'; contract: string; left: number; total: number }
+  | { kind: 'task'; contract: string; left: number; total: number }
   | { kind: 'rest'; left: number; total: number };
 
 export type DeathCause = 'age' | 'combat' | 'illness';
@@ -89,6 +100,9 @@ export interface Person {
   mingled: number | null;
   traits: string[];
   willing: boolean;
+  /** 名声，-1000 至 1000，去世后保留。 */
+  renown: number;
+  life: LifeMark[];
 }
 
 export interface Settlement {
@@ -110,7 +124,14 @@ export interface ClanState { id: string; leader: number | null; vacant: number }
 export type ContractGoal =
   | { kind: 'courier'; province: string }
   | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string; price: number; loaded: boolean }
-  | { kind: 'patrol'; province: string };
+  | { kind: 'patrol'; province: string }
+  /** 把本地的货送到另一处。货物在发布时就从存量中取出。 */
+  | { kind: 'escort'; to: string; resource: 'food' | 'materials'; quantity: number }
+  /** by 是托人寻找的亲人，seen 是最近一次听说此人的地方。 */
+  | { kind: 'search'; person: number; by: number; seen: string; found: boolean }
+  | { kind: 'mediate'; a: number; b: number }
+  | { kind: 'capture'; person: number; seen: string }
+  | { kind: 'infiltrate'; settlement: string; done: boolean };
 export interface Contract {
   id: string;
   issuer: string;
@@ -271,6 +292,9 @@ export interface World {
   ruleStates: RuleState[];
   pending: PendingChoice[];
   scenario: ScenarioState | null;
+  crossroads: Crossroad[];
+  story: StoryState | null;
+  told: StoryRecord[];
 }
 
 /** 重要度：1 日常，2 值得一看，3 世界大事。 */

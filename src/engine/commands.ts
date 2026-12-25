@@ -2,7 +2,8 @@ import { ATTRS, SKILLS, type AssistPolicy, type Attr, type CareerId, type Contra
 import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
 import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
-import { accept, acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS, nextStep } from './systems/contracts';
+import { acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS } from './systems/contracts';
+import { accept, nextStep, settle as settleContract, startWork } from './systems/jobs';
 import { abandonActivity, fighterProblem, resolveCombat, type CombatMode, type Objective } from './systems/combat';
 import { releaseCaptive, treat, treatmentProblem, tryEscape, type TreatTarget } from './systems/health';
 import { createPerson, endCouple, formCouple, giveBirth, partnerOf, partnershipProblem, spendTime } from './systems/family';
@@ -13,6 +14,10 @@ import { confront, confrontProblem, explore, exploreProblem, heldBy, power } fro
 import { endPact, makePact, pactProblem } from './systems/pacts';
 import { closeRealm, enterProblem, enterRealm } from './systems/realms';
 import { effectsProblem, resolveChoice } from './systems/rules';
+import { lifeOption } from './life';
+import { lifeProblem, moot, occasions, settle } from './systems/life';
+import { storyStep } from './story';
+import { attemptTest, follow, lapse, storyFight, storyProblem } from './systems/story';
 import { heirsOf, takeControl } from './systems/death';
 
 export type Command =
@@ -54,6 +59,10 @@ export type Command =
   | { type: 'enterRealm'; realm: string }
   | { type: 'leaveRealm' }
   | { type: 'ruleChoice'; choice: string; option: string }
+  | { type: 'lifeChoice'; choice: string; option: string }
+  | { type: 'storyChoice'; step: string; option: string }
+  | { type: 'storyAttempt'; step: string }
+  | { type: 'storyDrop' }
   | { type: 'retire'; successor: number | null }
   | { type: 'assist'; policy: AssistPolicy }
   | { type: 'sandbox'; lifespanBP: number; manualBirth: boolean }
@@ -140,11 +149,11 @@ const specs: { [T in CommandType]: Spec<T> } = {
       if (other === null) return 'PARTNER_UNAVAILABLE';
       const problem = teachProblem(sim, other, actor, skill, true);
       if (problem !== null) return problem;
-      return sim.relation(other.id, actor.id).trust >= 1000 || actor.coins >= 3 ? null : 'TEACHER_UNWILLING';
+      return sim.trusted(other.id, actor) || actor.coins >= 3 ? null : 'TEACHER_UNWILLING';
     },
     apply: (sim, { teacher, skill }, actor) => {
       const other = sim.person(teacher);
-      if (sim.relation(other.id, actor.id).trust < 1000) {
+      if (!sim.trusted(other.id, actor)) {
         actor.coins -= 3;
         other.coins += 3;
       }
@@ -198,7 +207,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (sim, _command, actor) => {
       const contract = contractOf(sim, actor.id)!;
       const step = nextStep(sim, actor, contract)!;
-      if (step === 'patrol') actor.activity = { kind: 'patrol', contract: contract.id, left: 1, total: 1 };
+      if (step === 'work') startWork(actor, contract);
       else startTravel(sim, actor, step, contract.id);
     },
   },
@@ -300,6 +309,12 @@ const specs: { [T in CommandType]: Spec<T> } = {
     },
     apply: (sim, { mode, objective, allies, enemies }, actor) => {
       resolveCombat(sim, { mode, objective, sides: [[actor.id, ...allies], enemies], orders: { [actor.id]: sim.w.player.orders } }, (person) => power(sim, person));
+      const contract = contractOf(sim, actor.id);
+      if (actor.died !== null || contract?.goal.kind !== 'capture') return;
+      // 同伴替你制住的人，也算你捉到的。
+      const target = sim.person(contract.goal.person);
+      if (target.captive !== null && allies.includes(target.captive.by)) target.captive.by = actor.id;
+      settleContract(sim, actor);
     },
   },
   setOrders: {
@@ -326,6 +341,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
       releaseCaptive(sim, other, 'released');
       sim.relate(other.id, actor.id, { trust: 1000, obligation: 1000, rivalry: -1000 });
       sim.shape(actor, { empathy: 100 });
+      sim.fame(actor, 30);
     },
   },
   treat: {
@@ -430,6 +446,33 @@ const specs: { [T in CommandType]: Spec<T> } = {
     },
     apply: (sim, { choice, option }) => resolveChoice(sim, choice, option),
   },
+  lifeChoice: {
+    always: true,
+    check: (sim, { choice, option }, actor) => {
+      const road = sim.w.crossroads.find((item) => item.id === choice && item.person === actor.id);
+      const found = road === undefined || moot(sim, road) ? undefined : lifeOption(sim.c, road.event, option);
+      return found === undefined ? 'CHOICE_GONE' : lifeProblem(sim, found, actor, road!.other === null ? null : sim.person(road!.other));
+    },
+    apply: (sim, { choice, option }) => {
+      const road = sim.w.crossroads.find((item) => item.id === choice)!;
+      settle(sim, road, lifeOption(sim.c, road.event, option)!);
+    },
+  },
+  storyChoice: {
+    always: true,
+    check: (sim, { step, option }) => {
+      const { story } = sim.w;
+      const now = story === null || story.step !== step ? undefined : storyStep(sim.c, story);
+      const found = now?.kind === 'choice' ? now.options.find((item) => item.id === option) : undefined;
+      return found === undefined ? 'STORY_GONE' : storyProblem(sim, story!, found.effects);
+    },
+    apply: (sim, { option }) => follow(sim, option),
+  },
+  storyAttempt: {
+    check: (sim, { step }) => (sim.w.story === null || sim.w.story.step !== step || storyStep(sim.c, sim.w.story)?.kind !== 'test' ? 'STORY_GONE' : null),
+    apply: (sim) => attemptTest(sim),
+  },
+  storyDrop: { always: true, check: (sim) => (sim.w.story === null ? 'STORY_GONE' : null), apply: (sim) => lapse(sim, 'dropped') },
   retire: {
     check: (sim, { successor }, actor) => {
       if (sim.age(actor) < 480 && !actor.conditions.some((item) => item.severity >= 3)) return 'RETIREMENT_NOT_ELIGIBLE';
@@ -539,7 +582,7 @@ export const validName = (name: string): boolean => {
 };
 
 export function allyProblem(sim: Sim, ally: Person, actor: Person): string | null {
-  return sim.relation(ally.id, actor.id).trust >= 1000 || (ally.clan !== null && ally.clan === actor.clan) ? null : 'ALLY_UNWILLING';
+  return sim.trusted(ally.id, actor) || (ally.clan !== null && ally.clan === actor.clan) ? null : 'ALLY_UNWILLING';
 }
 
 function checkWith(sim: Sim, command: Command): string | null {
@@ -569,6 +612,8 @@ export function execute(world: World, content: Content, command: Command): Outco
   if (code !== null) return { ok: false, code };
   const spec = specs[command.type] as Spec<CommandType>;
   spec.apply(sim, command, sim.w.people[draft.player.id ?? 0]);
+  occasions(sim, sim.events);
+  storyFight(sim, sim.events);
   draft.revision += 1;
   return { ok: true, world: draft, events: sim.events };
 }

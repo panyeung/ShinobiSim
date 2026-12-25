@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { PointInfo, TimelineInfo } from '../../store/service';
-import { MAX_BRANCHES, MAX_SNAPSHOTS } from '../../store/service';
+import { MAX_BRANCHES, MAX_SNAPSHOTS } from '../../store/limits';
 import { attempt, download, enter, leave, openBranch, say, service, useGame } from '../store';
 import { monthText } from '../text';
 import { Button, Check, Section, TextField } from '../parts';

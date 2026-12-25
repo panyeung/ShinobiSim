@@ -1,0 +1,115 @@
+{
+  "combat.guard": [
+    "{me}收势防守。",
+    "{me}稳住身形，守住门户。",
+    "{me}不急着出手，先护住自己。"
+  ],
+  "combat.advance": [
+    "{me}向{other}逼近一步。",
+    "{me}朝{other}踏前一步。",
+    "{me}又近了{other}一步。"
+  ],
+  "combat.feint": [
+    "{me}虚晃一招，{other}露出破绽。",
+    "{me}佯装进攻，{other}上了当，门户大开。",
+    "{me}肩头一动，引得{other}露出空当。"
+  ],
+  "combat.assist": [
+    "{me}扶起{other}。",
+    "{me}把倒地的{other}拉了起来。"
+  ],
+  "combat.restrain": [
+    "{me}制服了{other}。",
+    "{me}按住了倒地的{other}。"
+  ],
+  "combat.finish": [
+    "{me}了结了{other}。",
+    "{me}没有给倒地的{other}留活路。"
+  ],
+  "combat.retreat": [
+    "{me}抽身离去。",
+    "{me}寻到空隙，退出了战斗。"
+  ],
+  "combat.retreat_failed": [
+    "{me}想要抽身，被拦下。",
+    "{me}往后退去，又被截住。"
+  ],
+  "combat.taijutsu_light": [
+    "{me}以「{technique}」擦中{other}，造成{damage}。",
+    "{me}的「{technique}」没有吃实，只让{other}受了{damage}。",
+    "{other}卸去大半力道，仍被{me}的「{technique}」带到，受了{damage}。"
+  ],
+  "combat.taijutsu_medium": [
+    "{me}以「{technique}」击中{other}，造成{damage}。",
+    "{other}没能避开{me}的「{technique}」，受了{damage}。",
+    "{me}一记「{technique}」打在{other}身上，造成{damage}。"
+  ],
+  "combat.taijutsu_heavy": [
+    "{me}以「{technique}」重重击中{other}，造成{damage}。",
+    "{me}的「{technique}」结结实实落在{other}身上，造成{damage}。",
+    "{other}被{me}的「{technique}」打得站立不稳，受了{damage}。"
+  ],
+  "combat.taijutsu_miss": [
+    "{me}以「{technique}」攻向{other}，落空。",
+    "{other}闪开了{me}的「{technique}」。",
+    "{me}的「{technique}」慢了半拍，没有碰到{other}。"
+  ],
+  "combat.ninjutsu_light": [
+    "{me}以「{technique}」擦中{other}，造成{damage}。",
+    "{me}的「{technique}」大半落空，余势仍伤到{other}，造成{damage}。",
+    "{other}避开了{me}的「{technique}」的锋头，还是受了{damage}。"
+  ],
+  "combat.ninjutsu_medium": [
+    "{me}以「{technique}」击中{other}，造成{damage}。",
+    "{me}抬手便是「{technique}」，{other}躲闪不及，受了{damage}。",
+    "{me}的「{technique}」追上{other}，造成{damage}。"
+  ],
+  "combat.ninjutsu_heavy": [
+    "{me}以「{technique}」重重击中{other}，造成{damage}。",
+    "{me}的「{technique}」正中{other}，造成{damage}。",
+    "{other}没能躲开，被{me}的「{technique}」打个正着，受了{damage}。"
+  ],
+  "combat.ninjutsu_miss": [
+    "{me}以「{technique}」攻向{other}，落空。",
+    "{me}使出「{technique}」，{other}已经不在原处。",
+    "{other}看破了{me}的「{technique}」，没有受伤。"
+  ],
+  "combat.genjutsu_light": [
+    "{me}以「{technique}」扰动{other}，造成{damage}。",
+    "{other}在{me}的「{technique}」里恍惚了一瞬，受了{damage}。",
+    "{other}很快挣脱{me}的「{technique}」，只受了{damage}。"
+  ],
+  "combat.genjutsu_medium": [
+    "{me}以「{technique}」击中{other}，造成{damage}。",
+    "{other}陷进{me}的「{technique}」，受了{damage}。",
+    "{me}的「{technique}」乱了{other}的心神，造成{damage}。"
+  ],
+  "combat.genjutsu_heavy": [
+    "{me}以「{technique}」重创{other}，造成{damage}。",
+    "{other}在{me}的「{technique}」里分不清真假，受了{damage}。",
+    "{me}的「{technique}」牢牢困住{other}的心神，造成{damage}。"
+  ],
+  "combat.genjutsu_miss": [
+    "{me}以「{technique}」攻向{other}，落空。",
+    "{other}没有被{me}的「{technique}」迷住。",
+    "{me}施展「{technique}」，{other}不为所动。"
+  ],
+  "combat.other_light": [
+    "{me}以「{technique}」擦中{other}，造成{damage}。",
+    "{me}的「{technique}」偏了几分，{other}受了{damage}。"
+  ],
+  "combat.other_medium": [
+    "{me}以「{technique}」击中{other}，造成{damage}。",
+    "{other}着了{me}的「{technique}」，受了{damage}。",
+    "{me}看准时机使出「{technique}」，{other}受了{damage}。"
+  ],
+  "combat.other_heavy": [
+    "{me}以「{technique}」重重击中{other}，造成{damage}。",
+    "{me}的「{technique}」正中要害，{other}受了{damage}。"
+  ],
+  "combat.other_miss": [
+    "{me}以「{technique}」攻向{other}，落空。",
+    "{other}识破了{me}的「{technique}」，避了过去。",
+    "{me}使出「{technique}」，差了一点，{other}没有受伤。"
+  ]
+}

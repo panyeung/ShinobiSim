@@ -1,0 +1,31 @@
+import type { StoryDef } from '../../engine/story';
+import type { LoreDraft } from '../../mods/lore';
+import { loreIssues, modLore } from '../../mods/lore';
+import type { StoryDraft } from '../../mods/schema';
+import { modStory, storyIssues } from '../../mods/story';
+import { describe, extract } from './life-draft';
+
+/** 编辑器里只收 JSON、不做表单的两类内容。 */
+export type Tale = StoryDraft | LoreDraft;
+export type TaleKind = Tale['type'];
+
+/** 读出一个或一组条目，并列出全部问题；有问题时一个也不收。 */
+export function readTales(kind: TaleKind, text: string): { items: Tale[]; issues: string[] } {
+  const raw = extract(text);
+  const list = Array.isArray(raw) ? raw : [raw];
+  const items: Tale[] = [];
+  const issues: string[] = [];
+  if (list.length === 0) issues.push('里面是空的。');
+  list.forEach((one: unknown, index) => {
+    const where = list.length > 1 ? `第 ${index + 1} 个，` : '';
+    if (typeof one !== 'object' || one === null || Array.isArray(one)) return void issues.push(`${where}读不出内容。请粘贴完整的 JSON，写在一对花括号里。`);
+    const tagged = { ...one, type: kind };
+    const parsed = kind === 'story' ? modStory.safeParse(tagged) : modLore.safeParse(tagged);
+    if (!parsed.success) return void issues.push(...parsed.error.issues.flatMap((issue) => describe(issue, tagged)).map((issue) => where + issue));
+    const item = parsed.data;
+    issues.push(...(item.type === 'story' ? storyIssues(item as StoryDef) : loreIssues(item)).map((issue) => `${where}${issue.at}：${issue.message}`));
+    if (items.some((other) => other.id === item.id)) issues.push(`${where}编号 ${item.id} 重复了`);
+    items.push(item);
+  });
+  return { items, issues: [...new Set(issues)] };
+}
