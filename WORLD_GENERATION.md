@@ -1,6 +1,6 @@
 # World generation
 
-> 分支 `claude/rebuild-game` 重写了实现。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
+> 实现已经重写，并合并进 `main`。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
 
 Fixed original geography and supernatural laws; procedural founding families, clans, resources, relationships and knowledge. Seed and settings determine initial state within a compatible engine version. Proposed full scale: 5 regions, 40–60 provinces, 12–16 founding clans plus minor clans, 300–500 active NPCs initially. The shipped baseline since M5 is 1 region, 8 provinces, 4 clans, 6 settlements and 72 named characters. The full-scale numbers are test targets, not shipped capacity.
 

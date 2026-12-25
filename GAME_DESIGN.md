@@ -1,6 +1,6 @@
 # Game design v1.0
 
-> 分支 `claude/rebuild-game` 重写了实现。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
+> 实现已经重写，并合并进 `main`。这份文档描述的是设计或旧实现，与新代码不同之处见 [重做说明](docs/REBUILD.md)。
 
 ## Vision
 Live one life within a civilization that does not revolve around you. Continue through a legacy character when the current life ends. There is no mandatory final boss or scripted historical destination. Original setting, names, art and lore; inspiration is not permission to copy protected content.

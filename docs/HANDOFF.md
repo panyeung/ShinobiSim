@@ -2,26 +2,15 @@
 
 写给接手的代理（Hermes）和人。写于 2026-12-25。规则在 [AGENTS.md](../AGENTS.md)，这里说明来龙去脉和接着做什么。
 
-## 先处理：现在有两条线
+## 先处理：旧线已经停用
 
-仓库里有两个互不相容的实现，继续开发之前要先选定一条。
+项目所有者已选定重写版。[PR 11](https://github.com/panyeung/ShinobiSim/pull/11) 已于 2026-12-25 合并，`main` 现在就是重写版，代码在 `src/engine/` 等处。旧实现（`src/simulation/`）的最后一个提交是 `f254e5b`，要参考时从那里看。两者的存档不通用。
 
-| | 旧实现 | 重写版 |
-|---|---|---|
-| 位置 | `main`，代码在 `src/simulation/` 等处 | `claude/rebuild-game` 与 `claude/charming-meitner-8ra0nb`，代码在 `src/engine/` 等处 |
-| 进度 | M0 至 M8；M9 正在 `wt/m9-integration` 上开发 | M0 至 M10 都已实现，另加人生事件、合约、内容工具等 |
-| 打开着的 PR | [PR 13](https://github.com/panyeung/ShinobiSim/pull/13)，M8 的性能维护 | [PR 11](https://github.com/panyeung/ShinobiSim/pull/11) 重写，[PR 12](https://github.com/panyeung/ShinobiSim/pull/12) 后续开发 |
-| 存档 | 各里程碑各有格式 | 单一格式，打不开旧存档 |
+接手后依次做：
 
-**建议选重写版**，并停下旧线上的 M9 与 M8 维护卡：重写版已经包含模组、规则和编辑器，再在旧引擎上做一遍 M9 会白费；PR 13 改的文件在重写版里都不存在。这件事要由项目所有者拍板，代理不要自行关闭 PR 或删除分支。
-
-### 选定重写版之后的步骤
-
-1. 暂停旧线的看板卡与定时任务，不再向 `main` 合并旧代码。否则 PR 11 会产生冲突。
-2. 合并 PR 11 到 `main`。
-3. 把 PR 12 的基础分支改为 `main`，等 CI 通过后合并。
-4. 关闭 PR 13。`wt/` 开头的分支留作参考，确认不需要后再删。
-5. 从新的 `main` 开始工作。
+1. 停掉旧线的看板卡与定时任务，包括 M9 与 M8 维护。不要再把旧代码合并进 `main`。
+2. [PR 12](https://github.com/panyeung/ShinobiSim/pull/12) 是重写版的后续开发，基础分支已改为 `main`。它若还没有合并，就从它的分支 `claude/charming-meitner-8ra0nb` 接着做；合并之后从 `main` 开始。
+3. [PR 13](https://github.com/panyeung/ShinobiSim/pull/13) 改的是旧实现，那些文件已经不在 `main` 里。是否关闭由项目所有者决定，`wt/` 开头的分支同样如此，代理不要自行关闭或删除。
 
 ### 旧流程里哪些不能用了
 
