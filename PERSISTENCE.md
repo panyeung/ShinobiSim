@@ -29,3 +29,27 @@ frozen M0-to-M2 and M1-to-M2 migration paths, and raw legacy export. Portable
 export refuses above 8,388,608 UTF-8 bytes without partial output or
 compression. Branching and historical selection remain M8 work. Later
 migrations are versioned and require their own tests.
+
+## 当前存储与步骤（M8）
+
+数据库 `shinobi-chronicles-m8`。每条世界记录的键是 `<worldId>#<branchId>`。每个世界最多 4 个分支，每个分支最多 4 个命名快照和 3 个自动恢复点。旧版数据库只读保留。
+
+以上文字中「分支属于未来工作」和 8 MiB 上限描述的是 M0–M2；M8 已提供分支、快照和压缩分享。
+
+**保存**
+
+1. 用该世界的内容校验完整状态，核对世界 ID 与时间戳。
+2. 打开一个覆盖所有相关 store 的事务。
+3. 读取当前头和分支。没有主线分支时创建它；指定的父分支必须存在。
+4. 当前头已损坏时拒绝写入。
+5. 当前 revision 与预期不同时，拒绝并返回冲突。
+6. 把旧头存为恢复点，写分支和新头，只保留最近 3 个恢复点。
+7. 事务完成后才向界面报告成功。
+
+**打开**：读记录 → 校验格式、校验和、历史连续性和状态 → 取得该分支的写锁 → 显示。损坏的数据移入隔离区，仍可导出原始内容，不自动修改。
+
+**导出**：读取并校验 → 生成信封 → 支持时用 gzip 压缩 → 检查文件 ≤16 MiB、解压后 ≤64 MiB → 下载。
+
+**导入**：检查文件大小 → 流式解压并限制总量 → 解析 → 核对校验和与版本 → 需要时迁移 → 确认世界不存在 → 以 `main` 分支写入。任何一步失败都不写入。
+
+M9 增加模组包存储、缺模组状态和内嵌模组的分享，见 [M9 设计](docs/M9_DESIGN.md) §8。

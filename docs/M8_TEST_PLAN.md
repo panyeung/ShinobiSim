@@ -1,5 +1,7 @@
 # M8 验收测试计划
 
+> 2026-12-25 说明：M8 已实现，并于 2026-12-24 由 PR #9 合并。下文的 `planned` 是撰写时的状态，没有逐行回填；实际结果见 [M8 QA 报告](M8_QA_REPORT.md) 与 [M8 试玩记录](M8_PLAYTEST.md)。未在这两份文件中出现结果的行，视为未验证。
+
 Status：**M8 设计与本计划由 architect 于 2026-12-22 记录（卡 `t_c7372780`，基线 main `1ab1563923f1d0327aa224814e94898c314754d4`，M7 已合并 PR #8）；2026-12-16 总监委托下 architect 记录即批准，不等总监。本文件是验收计划，不是实现，也不是验收证据。** 设计依据见 [M8_DESIGN.md](M8_DESIGN.md)；阶段范围见 [ROADMAP.md](../ROADMAP.md)；项目状态见 [STATUS.md](../STATUS.md)；机械层见 [M5_5_V2_DESIGN.md](M5_5_V2_DESIGN.md) 与 [TESTING.md](../TESTING.md) 的「Mechanical merge gate (v2)」「Nightly full-gate」「Post-merge main CI」。结构沿用 [M7_TEST_PLAN.md](M7_TEST_PLAN.md)。
 
 M8 验收门（`ROADMAP.md` M8 行原文）：

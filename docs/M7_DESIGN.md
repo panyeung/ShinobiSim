@@ -408,14 +408,14 @@
 
 **计数修正（本表内闭环）**：`artifact_moved`/`artifact_destroyed` 的月度来源（继承/`lost`/坍塌销毁）需要一个月度预算类。**冻结**：新增第 6 个 M7 预算类 `artifact_monthly`，上限 `M7_ARTIFACT_MONTHLY_CAP = 8`（≤8 件文物各 1 条/月：继承/丢失或销毁）；`artifact_moved` 财政归属 `public_command`（gift）或 `artifact_monthly`（继承/lost）；`artifact_destroyed` 归 `artifact_monthly`（折叠进 ruin 坍塌同月）。据此：M7 新预算类 = **6 类**（`ruin_monthly` 12、`artifact_monthly` 8、`creature_monthly` 8、`pact_monthly` 24、`realm_monthly` 4、`breakthrough_monthly` 13），`currentMonthBudgetCounts` = 18 + 6 = 24 类；独立类上界总和 = 2,018 + (12+8+8+24+4+13) = 2,018 + 69 = **2,087**；遭遇月包络 = 2,087 − 5 = **2,082**；无遭遇月包络 = 2,087 − 22 = **2,065**；月硬上限 `M7_MAX_EVENTS = M7_MONTH_EVENT_CAP = 2,087 + 32 = 2,119`；`advance` 结果上限 = 2,119 × 600 = **1,271,400**；月 0 初始化 = 512 + 6 + 12 = **530**，月 0 包络 = 530 + 320 = **850**；迁移 `M7_MAX_MIGRATION_EVENTS = 42 + 1 + 12 = 55`；账本月上限 `M7_LEDGER_MONTHLY_CAP = 540 + 8 = 548`、月 0 = 256、尾巴 = 1,096、`M7_MAX_LEDGER_ENTRIES = 1,096`；`M7_MAX_ACCOUNTS = M6_MAX_ACCOUNTS`（M7 不新增账户）。
 
-（`ruin_collapsed` 的 `destroyedArtifactIds` 在被销毁文物另发 `artifact_destroyed` 时可为空数组以去重，C1 冻结二选一并写进契约测试；`realm_gate_opened` 与 `ruin_opened` 同时发生在破盾命令内，故 `explore_ruin` 上限 3。）
+（`ruin_collapsed` 的 `destroyedArtifactIds` 固定为空数组，被销毁文物由 `artifact_destroyed` 单独记录（2026-12-25 按现有代码更正）；`realm_gate_opened` 与 `ruin_opened` 同时发生在破盾命令内，故 `explore_ruin` 上限 3。）
 
 ### 6.2 预算重算表
 
 | 预算类/上界 | M7 值 | 推导 |
 |---|---:|---|
 | M6 的 18 类（inherited_pipeline 642、economy 10、contract 240、politics 85、public_command 315/310/320、combat 22、captivity 256、health 128、clan_leadership 4、sandbox 64、player_action 64、institution 90、village 1、knowledge 54、nation 23、war 20） | 同 M6 | 世界规模（角色/定居点/制度/战争/知识上限）未变 |
-| `ruin_monthly` | 12 | `4 坍 + ≤8 销毁`（每坍 ≤1 遗物持有 + 1 待掉落；上界按 4×(1+2) 保守计） |
+| `ruin_monthly` | 12 | 4 条坍塌加 8 条保守余量；销毁事件实际计入 `artifact_monthly`（2026-12-25 更正） |
 | `artifact_monthly` | 8 | ≤8 件文物各 ≤1 条继承/丢失/销毁（与坍塌同月仍守恒计数） |
 | `creature_monthly` | 8 | 4 只 ×（≤1 goal_changed + ≤1 encounter_resolved） |
 | `pact_monthly` | 24 | 8 活跃 ×（≤1 formed/结束 + ≤1 短缺/毁约）→ 保守 8×3 |

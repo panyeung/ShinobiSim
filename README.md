@@ -1,6 +1,6 @@
 # Shinobi Chronicles
 
-Single-player browser ninja-life simulator. M0–M3 are accepted; M4 development is authorized and underway. Current integration and acceptance status is in [STATUS.md](STATUS.md).
+Single-player browser ninja-life simulator. M0–M8 are merged; M9 and M10 are designed but not implemented. Current integration and acceptance status is in [STATUS.md](STATUS.md).
 
 ## Run
 

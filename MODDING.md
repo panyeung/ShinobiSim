@@ -9,3 +9,13 @@ Bloodlines, techniques, characters, geography, institutions, equipment, events, 
 
 ## Editors
 Reuse developer inspectors for character, bloodline, technique, event, institution and world editors. Preview, validate, test in isolated sandbox, export package. Total conversion replaces content and supported rules, not necessarily all engine mechanics. Community sharing optional later. Test dependency conflicts, malicious inputs, deterministic loading, missing mods and save compatibility.
+
+## 已定设计
+
+具体格式、上限、可改字段、规则语言、管理器和编辑器步骤见 [M9 设计](docs/M9_DESIGN.md) §5–§9，验收见 [M9 测试计划](docs/M9_TEST_PLAN.md)。尚未实现。
+
+对上文的收窄，以 M9 为准：
+
+- 包是单个 JSON 文件，不含图片或其他素材，因此没有「content paths」和压缩包。
+- 可以改已有内容的数值和文字，可以增加规则、特征和剧本；不能增删省份、家族、技法等基础条目。
+- 世界创建后模组集合不变；不支持在存档中移除或升级模组。
