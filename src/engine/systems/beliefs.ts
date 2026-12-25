@@ -55,13 +55,19 @@ export function concerns(sim: Sim, person: Person, children: Map<number, number[
 export function beliefsMonth(sim: Sim): void {
   const { w } = sim;
   const living = sim.living;
-  const children = new Map<number, number[]>();
-  for (const person of w.people) for (const parent of [...person.parents, ...person.guardians]) children.set(parent, [...(children.get(parent) ?? []), person.id]);
-  const bonds = new Map<number, number[]>();
+  // 只为在世者整理：世界越久，逝者和旧日的师徒越多，不必每月都重排一遍。
+  const children = new Map<number, number[]>(living.map((person) => [person.id, []]));
+  const bonds = new Map<number, number[]>(living.map((person) => [person.id, []]));
+  for (const person of w.people) {
+    for (const parent of person.parents) children.get(parent)?.push(person.id);
+    for (const parent of person.guardians) children.get(parent)?.push(person.id);
+  }
   for (const link of w.mentors) {
-    const [teacher, student] = link.split('>').map(Number);
-    bonds.set(teacher, [...(bonds.get(teacher) ?? []), student]);
-    bonds.set(student, [...(bonds.get(student) ?? []), teacher]);
+    const split = link.indexOf('>');
+    const teacher = Number(link.slice(0, split));
+    const student = Number(link.slice(split + 1));
+    bonds.get(teacher)?.push(student);
+    bonds.get(student)?.push(teacher);
   }
   const died = new Set(sim.deaths);
   for (const person of living) {
