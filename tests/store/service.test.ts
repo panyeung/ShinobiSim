@@ -5,6 +5,8 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { Database } from '../../src/store/db';
 import { GameService, type Hooks, type NewWorld } from '../../src/store/service';
 import { worldSchema } from '../../src/store/schema';
+import { LIFE, MAX_MARKS } from '../../src/engine/life';
+import { encodeWorld } from '../../src/store/portable';
 import { canonical, hashOf } from '../../src/engine/util';
 import { ENGINE_VERSION } from '../../src/engine/types';
 import { draft, pack, rule, text } from '../mods/helpers';
@@ -147,6 +149,16 @@ describe('存档', () => {
 });
 
 describe('分享文件', () => {
+  it('往事记满的人也能导出再导入', async () => {
+    const { world, events } = (await service.create(base))!;
+    const full = structuredClone(world);
+    const def = LIFE.find((item) => item.cast === null && item.options.some((option) => option.echo === undefined))!;
+    const option = def.options.find((item) => item.echo === undefined)!.id;
+    full.people[full.player.id!].life = Array.from({ length: MAX_MARKS }, () => ({ event: def.id, option, month: full.month, other: null, from: null, echo: null }));
+    const opened = await service.importWorld(await encodeWorld('记满', full, events, [], false));
+    expect(hashOf(opened.world)).toBe(hashOf(full));
+  });
+
   it('长程世界符合结构定义，导出再导入得到相同世界', async () => {
     await service.create({ ...base, start: 240 });
     let world = (await service.advance({ months: 60, interrupts: [] })).world;
