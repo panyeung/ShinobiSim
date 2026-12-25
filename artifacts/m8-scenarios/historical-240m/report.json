@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "m8-scenario-report@1",
+  "scenario": "historical-240m",
+  "evidenceKind": "deterministic-seed",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "m8-historical-1"
+    ],
+    "expectedSeeds": [
+      "m8-historical-1"
+    ],
+    "seedsFrozen": true,
+    "months": 252,
+    "expectedMonths": 252,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "environment": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytes": 889192448,
+    "timestamp": "2026-12-24T00:30:25.467Z",
+    "head": "ba41e0789f8c35d7bd7d67814e3922775fe6fe17",
+    "worktreeClean": true,
+    "command": "npm run report:m8:scenarios -- --scenario historical-240m --output-dir /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m8c10-rerun/scenarios"
+  },
+  "checks": [
+    {
+      "id": "prehistory-invariants",
+      "ok": true,
+      "detail": "0 invariant problems across 651302.8 ms prehistory"
+    },
+    {
+      "id": "selection-event-exactly-one-in-start-month",
+      "ok": true,
+      "detail": "historical_start_selected in month 240: 1"
+    },
+    {
+      "id": "selection-budget-public-command",
+      "ok": true,
+      "detail": "selection budgetClass=public_command, commandExecutionId=m8-historical-1:1"
+    },
+    {
+      "id": "selection-prehistory-months-240",
+      "ok": true,
+      "detail": "prehistoryMonths=240"
+    },
+    {
+      "id": "selection-controlled-character",
+      "ok": true,
+      "detail": "controlled=character_02de68dbbca9 selected=character_02de68dbbca9"
+    },
+    {
+      "id": "advance-12m-to-month-252",
+      "ok": true,
+      "detail": "final month=252, revision=253"
+    },
+    {
+      "id": "selection-event-unique-world",
+      "ok": true,
+      "detail": "1 historical_start_selected events in full archive"
+    },
+    {
+      "id": "n0-control-hashes-equal",
+      "ok": true,
+      "detail": "default=sha256:65e6bbb4fd14c1c98325d4185bab8a1f76d19df686f416df1ee9ccf6b6a01e2b explicit=sha256:65e6bbb4fd14c1c98325d4185bab8a1f76d19df686f416df1ee9ccf6b6a01e2b history=sha256:65e6bbb4fd14c1c98325d4185bab8a1f76d19df686f416df1ee9ccf6b6a01e2b"
+    },
+    {
+      "id": "final-hash-pinned",
+      "ok": true,
+      "detail": "computed=sha256:b458c0df460e1affd02a8c36b08c0cd0ec81b7a0714f4e0081449fd1c25e2ae9 pinned=sha256:b458c0df460e1affd02a8c36b08c0cd0ec81b7a0714f4e0081449fd1c25e2ae9"
+    },
+    {
+      "id": "protocol-fixed",
+      "ok": true,
+      "detail": "fixed seed/months"
+    }
+  ],
+  "invariantFailures": [],
+  "result": {
+    "scenario": "historical-240m",
+    "evidenceKind": "deterministic-seed",
+    "seed": "m8-historical-1",
+    "prehistoryMonths": 240,
+    "advanceMonths": 12,
+    "monthIndexAtSelection": 240,
+    "selectedCharacterId": "character_02de68dbbca9",
+    "previousCharacterId": "character_0cc30c98383f",
+    "controlledCharacterIdAtSelection": "character_02de68dbbca9",
+    "selectionEventCountAtStartMonth": 1,
+    "selectionBudgetClass": "public_command",
+    "selectionCommandExecutionId": "m8-historical-1:1",
+    "selectionEventPrehistoryMonths": 240,
+    "finalMonthIndex": 252,
+    "finalRevision": 253,
+    "finalHash": "sha256:b458c0df460e1affd02a8c36b08c0cd0ec81b7a0714f4e0081449fd1c25e2ae9",
+    "expectedFinalHash": "sha256:b458c0df460e1affd02a8c36b08c0cd0ec81b7a0714f4e0081449fd1c25e2ae9",
+    "hashMatchesPinned": true,
+    "controlN0Seed": "m8-historical-0",
+    "controlN0DefaultHash": "sha256:65e6bbb4fd14c1c98325d4185bab8a1f76d19df686f416df1ee9ccf6b6a01e2b",
+    "controlN0ExplicitHash": "sha256:65e6bbb4fd14c1c98325d4185bab8a1f76d19df686f416df1ee9ccf6b6a01e2b",
+    "controlHashesEqual": true,
+    "controlHistoryStateEqual": true,
+    "monthlyInvariantFailures": 0,
+    "prehistoryTransientOriginExceptions": 239,
+    "archiveFloorSequence": 1,
+    "legacyEventsUnavailable": 0,
+    "eventSequence": 41451,
+    "retainedStateEvents": 2119,
+    "fullHistoryEvents": 41451,
+    "storage": {
+      "stateJsonBytes": 2148192,
+      "eventsJsonBytes": 954053,
+      "historyEventsBytes": 18504888
+    },
+    "timings": {
+      "prehistoryWallMs": 651302.7865,
+      "prehistoryEngineMs": 337310.03682900034,
+      "prehistoryInvariantCheckMs": 313992.7496709997,
+      "selectionMs": 1399.8176249999087,
+      "advanceMs": 34044.15779100021,
+      "advanceTickLatencyMs": {
+        "count": 12,
+        "min": 2824.441292000003,
+        "p50": 2833.9159579999978,
+        "p95": 2856.782416999922,
+        "p99": 2856.782416999922,
+        "max": 2856.782416999922
+      }
+    },
+    "worldCachePath": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m8c10-rerun/scenarios/historical-240m/world-cache.json.gz"
+  },
+  "wallRuntimeMs": 703568.9
+}
