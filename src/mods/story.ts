@@ -87,6 +87,8 @@ export function storyIssues(def: StoryDef): StoryIssue[] {
   bad(def.opening.from > def.opening.to, 'opening', '最小年龄大于最大年龄');
   bad(!has(def.first), 'first', `没有 ${def.first} 这一步`);
   bad(ids.length > MAX_STEPS, 'steps', `最多 ${MAX_STEPS} 步，现在有 ${ids.length} 步`);
+  // 下面的检查逐步递归，步骤上万时会卡住甚至撑破调用栈，所以到此为止。
+  if (ids.length > MAX_STEPS) return out;
   bad(roles.length > 3, 'roles', '最多三个人物');
   for (const role of roles) {
     bad(['me', 'place', 'other', 'from'].includes(role), `roles.${role}`, '这个名字另有用处，换一个');

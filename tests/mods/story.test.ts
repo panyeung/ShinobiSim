@@ -54,6 +54,16 @@ describe('模组的连环故事', () => {
     for (const id of ['late-letter', 'borrowed-blade']) expect(codeOf({ type: 'story', ...(JSON.parse(readFileSync(`content/stories/${id}.json`, 'utf8')) as StoryDef) } as StoryDraft)).toBeNull();
   });
 
+  it('步骤多得离谱的文件很快就拒绝，不会卡住或撑破调用栈', () => {
+    const last = 11_000;
+    const steps = Object.fromEntries(Array.from({ length: last + 1 }, (_, index) => [`s${index}`, index === last
+      ? { kind: 'end', title: '完', text: '完' }
+      : { kind: 'wait', text: '等', months: 1, then: { past: '等', next: `s${index + 1}` } }])) as StoryDraft['steps'];
+    const began = performance.now();
+    expect(codeOf(story({ roles: {}, first: 's0', steps }))).toBe('MOD_STORY_INVALID');
+    expect(performance.now() - began).toBeLessThan(2000);
+  });
+
   it('文件里键的次序不影响世界与编年史', () => {
     const { zhu, an } = story().roles;
     const [one, two] = [story(), story({ roles: { an, zhu } })].map((item) => buildContent([parseMod(text(made(item)))]).content);
