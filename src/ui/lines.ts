@@ -98,7 +98,7 @@ const SOME = 1500;
 const HIGH = 4000;
 const STRESSED = 700;
 const levels = (value: number): string[] => [...(value >= SOME ? ['some'] : []), ...(value >= HIGH ? ['high'] : []), ...(value <= -SOME ? ['low'] : [])];
-const seasonOf = (month: number): string => (month <= 2 || month === 12 ? 'winter' : month <= 5 ? 'spring' : month <= 8 ? 'summer' : 'autumn');
+export const seasonOf = (month: number): string => (month <= 2 || month === 12 ? 'winter' : month <= 5 ? 'spring' : month <= 8 ? 'summer' : 'autumn');
 const flag = (value: boolean): string[] => (value ? ['true'] : []);
 const healthOf = (person: Person): string[] => [...(person.injuries.length > 0 ? ['injured'] : []), ...(person.conditions.length > 0 ? ['ill'] : [])];
 const postOf = (world: World, id: number): string[] => [...(world.offices.some((item) => item.holder === id) ? ['chief'] : []), ...(world.clans.some((item) => item.leader === id) ? ['clan_head'] : [])];

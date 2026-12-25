@@ -1,3 +1,4 @@
+import type { Layer } from './cue-schema';
 import type { GameEvent } from './model';
 
 /**
@@ -21,6 +22,12 @@ export const CUES = {
 } as const satisfies Record<string, CueSpec>;
 export type Cue = keyof typeof CUES;
 export const CUE_IDS = Object.keys(CUES) as Cue[];
+
+/** 同时在响的声部，音量加起来最多是多少，发生在第几毫秒。 */
+export function loudest(layers: readonly Layer[]): { at: number; gain: number } {
+  return layers.map(({ at }) => ({ at, gain: layers.reduce((sum, item) => (item.at <= at && at < item.at + item.length ? sum + item.gain : sum), 0) }))
+    .reduce((top, item) => (item.gain > top.gain ? item : top), { at: 0, gain: 0 });
+}
 
 // ---------- 由发生的事选声音 ----------
 

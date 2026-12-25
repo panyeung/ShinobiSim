@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { CUE_IDS } from './cues';
+import { CUE_IDS, loudest } from './cues';
+
+export { loudest };
 
 /** 声音的格式。只有内容检查用得到，不进游戏的脚本。 */
 export const LIMITS = { total: 3000, layers: 8, gain: 0.8 } as const;
@@ -25,12 +27,6 @@ export const soundSchema = z.strictObject({
 }, { error: only });
 export type Sound = z.infer<typeof soundSchema>;
 export type Layer = Sound['layers'][number];
-
-/** 同时在响的声部，音量加起来最多是多少，发生在第几毫秒。 */
-export function loudest(layers: readonly Layer[]): { at: number; gain: number } {
-  return layers.map(({ at }) => ({ at, gain: layers.reduce((sum, item) => (item.at <= at && at < item.at + item.length ? sum + item.gain : sum), 0) }))
-    .reduce((top, item) => (item.gain > top.gain ? item : top), { at: 0, gain: 0 });
-}
 
 /** 一份声音文件的全部问题；name 是不带扩展名的文件名。 */
 export function soundIssues(name: string, raw: unknown): { at: string; message: string }[] {
