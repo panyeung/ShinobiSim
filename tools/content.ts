@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
 import type { Mod } from '../src/mods/schema';
 import type { Sound } from '../src/ui/cues';
+import type { LineKind } from '../src/ui/lines';
 import type { PortraitPart } from '../src/ui/portrait-parts';
 import { z } from 'zod';
 import { style } from './style';
@@ -28,8 +29,8 @@ export function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, checkLore: lore.checkLore };
+  const [life, phrases, engine, cues, portraits, packs, lore, lines] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('./lines')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, checkLore: lore.checkLore, checkLines: lines.checkLines };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -188,6 +189,12 @@ function loreContent(tools: Tools): string {
   return `${HEAD}import type { LoreDef } from '../ui/lore';\n\nexport const LORE_DATA: readonly LoreDef[] = ${JSON.stringify(entries, null, 2)};\n`;
 }
 
+const lineContent = (kind: LineKind, name: string) => (tools: Tools): string => {
+  const { issues, entries } = tools.checkLines(kind, jsonFiles(`content/${kind}`).map((file) => ({ file, raw: readJson(file) })).filter((item) => item.raw !== undefined));
+  findings.push(...issues);
+  return `${HEAD}import type { LineEntry } from '../ui/lines';\n\nexport const ${name}: readonly LineEntry[] = [\n${entries.map((entry) => `  ${JSON.stringify(entry)},\n`).join('')}];\n`;
+};
+
 /** 每种内容：生成到哪里，还没有时先放什么，怎样检查并生成。 */
 const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> = {
   'src/content/life.ts': { seed: 'export const LIFE_DATA = [];\n', make: lifeContent },
@@ -195,6 +202,8 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
+  'src/content/talk.ts': { seed: 'export const TALK_DATA = [];\n', make: lineContent('talk', 'TALK_DATA') },
+  'src/content/scenes.ts': { seed: 'export const SCENE_DATA = [];\n', make: lineContent('scenes', 'SCENE_DATA') },
   'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 

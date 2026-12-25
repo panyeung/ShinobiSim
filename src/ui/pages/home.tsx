@@ -4,6 +4,7 @@ import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
 import { Portrait } from '../doll';
+import { SceneLine } from '../lines-view';
 import { Picture } from '../picture';
 import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
@@ -161,6 +162,7 @@ export function HomePage(): JSX.Element {
       )}
       {me === null ? <Section title="旁观"><Observer /></Section> : (
         <Section title={me.name} aside={<Button tone="plain" onClick={() => set({ person: me.id })}>详细资料</Button>}>
+          <SceneLine />
           <div class="with-doll"><Portrait person={me} size={132} seen exact />
           <div class="split">
             <div>

@@ -93,6 +93,7 @@ npm run content:status
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |
 | `content/portraits/` | 没有画像时用的木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
 | `content/lore/` | 风物志的条目，一篇一个文件 | [风物志](LORE.md) |
+| `content/talk/`、`content/scenes/` | 人物说的话、此时此地的情景，一个话题一个文件 | [短句](LINES.md) |
 | `content/packs/` | 随游戏附带的剧本包，一个包一个文件 | [剧本包](PACKS.md) |
 
 `src/content/` 由命令生成，不要手改。

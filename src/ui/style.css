@@ -35,6 +35,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .error { color: var(--suou); }
 .good { color: var(--matsu); }
 .prose { max-width: 38em; white-space: pre-wrap; }
+/* 短句：此人说的话，此时此地 */
+.talk, .scene { margin: 0; max-width: 34em; min-height: 1.6em; font: 400 1.15rem/1.6 var(--display); overflow-wrap: anywhere; }
+.talk { margin-block: 0.9rem; }
+.scene { color: var(--ink-soft); }
 
 /* 按钮 */
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0.3rem 0.95rem; border: 1px solid var(--ai); border-radius: 4px; background: transparent; color: var(--ai); cursor: pointer; text-align: start; line-height: 1.35; }
