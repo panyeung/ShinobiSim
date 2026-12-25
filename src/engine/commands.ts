@@ -3,8 +3,7 @@ import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
 import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
 import { acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS } from './systems/contracts';
-import { errandOffers } from './systems/errands';
-import { accept, nextStep, settle as settleContract, startWork } from './systems/jobs';
+import { accept, nextStep, postingKey, postings, settle as settleContract, startWork } from './systems/jobs';
 import { abandonActivity, fighterProblem, resolveCombat, type CombatMode, type Objective } from './systems/combat';
 import { releaseCaptive, treat, treatmentProblem, tryEscape, type TreatTarget } from './systems/health';
 import { createPerson, endCouple, formCouple, giveBirth, partnerOf, partnershipProblem, spendTime } from './systems/family';
@@ -35,7 +34,7 @@ export type Command =
   | { type: 'acceptContract'; contract: string }
   | { type: 'pursueContract' }
   | { type: 'abandonContract' }
-  | { type: 'createContract'; settlement: string; goal: { kind: 'courier' | 'patrol'; province: string } | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string } | { kind: 'errand'; errand: string; province: string }; reward: number; months: number }
+  | { type: 'createContract'; settlement: string; goal: { kind: 'courier' | 'patrol'; province: string } | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string } | Exclude<ContractGoal, { kind: 'courier' | 'patrol' | 'deliver' }>; reward: number; months: number }
   | { type: 'transfer'; from: string; to: string; resource: Resource; amount: number }
   | { type: 'delegate'; to: number; settlement: string; permissions: Permission[]; months: number }
   | { type: 'revoke'; delegation: string }
@@ -226,9 +225,9 @@ const specs: { [T in CommandType]: Spec<T> } = {
         if (goal.from === settlement || !range(goal.quantity, 1, 50)) return 'INVALID_VALUE';
         return own.stock.coins < reward + deliveryPrice(goal.quantity) ? 'INSUFFICIENT_STOCK' : null;
       }
-      if (goal.kind === 'errand') {
-        const offer = errandOffers(sim, own).find((item) => item.goal.errand === goal.errand && item.goal.province === goal.province);
-        if (offer === undefined) return 'ERRAND_UNAVAILABLE';
+      if (goal.kind !== 'courier' && goal.kind !== 'patrol') {
+        const offer = postings(sim, own).find((item) => postingKey(item.goal) === postingKey(goal));
+        if (offer === undefined) return 'POSTING_UNAVAILABLE';
         if (reward < offer.reward) return 'REWARD_TOO_LOW';
         if (months < offer.least) return 'DEADLINE_TOO_SHORT';
       }
@@ -237,7 +236,9 @@ const specs: { [T in CommandType]: Spec<T> } = {
       return own.stock.coins < reward ? 'INSUFFICIENT_STOCK' : null;
     },
     apply: (sim, { settlement, goal, reward, months }, actor) => {
-      const full: ContractGoal = goal.kind === 'deliver' ? { ...goal, price: deliveryPrice(goal.quantity), loaded: false } : { ...goal };
+      // 特别的合约以此刻的实情为准，不照搬命令里写的下落与数量。
+      const full: ContractGoal = goal.kind === 'deliver' ? { ...goal, price: deliveryPrice(goal.quantity), loaded: false }
+        : goal.kind === 'courier' || goal.kind === 'patrol' ? { ...goal } : postings(sim, sim.settlement(settlement)).find((item) => postingKey(item.goal) === postingKey(goal))!.goal;
       createContract(sim, settlement, full, reward, months, actor.id);
     },
   },

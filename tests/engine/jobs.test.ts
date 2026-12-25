@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { acceptProblem, contractOf, createContract, peopleIn } from '../../src/engine/systems/contracts';
-import { accept, contractsMonth, destination, finishWork, jobOdds, nextStep, openings, pursuitMonth, settle, startWork } from '../../src/engine/systems/jobs';
+import { accept, contractsMonth, destination, finishWork, jobOdds, nextStep, openings, postingKey, postings, pursuitMonth, settle, startWork } from '../../src/engine/systems/jobs';
 import { resolveDeaths } from '../../src/engine/systems/death';
 import { problems, totalCoins } from '../../src/engine/invariants';
 import { BASE } from '../../src/engine/content';
 import { createContent } from '../../src/engine/registry';
 import { findPath, Sim } from '../../src/engine/sim';
-import type { ContractGoal, Person, World } from '../../src/engine/types';
+import { check, execute, type Command } from '../../src/engine/commands';
+import type { Contract, ContractGoal, Person, World } from '../../src/engine/types';
 import { worldSchema } from '../../src/store/schema';
 import { contractText, demandText, Names, plain } from '../../src/ui/text';
 import { codeOf, content, idleAll, locals, must, newWorld, player } from './helpers';
@@ -359,4 +360,61 @@ it('出不起酬金的定居点不发布，不会中断这个月', () => {
     expect(world.contracts.every((item) => item.escrow <= 12)).toBe(true);
     expect(totalCoins(world)).toBe(before);
   }
+});
+
+describe('主事发布特别的合约', () => {
+  const stage = () => {
+    const world = newWorld('post2');
+    const at = world.settlements.find((item) => item.province === player(world).loc)!;
+    const other = world.settlements.find((item) => item.province !== at.province)!;
+    world.offices.find((item) => item.settlement === at.id)!.holder = world.player.id;
+    world.contracts = [];
+    at.stock.food = 200;
+    other.stock.food = 0;
+    const [a, b, c] = locals(world);
+    const sim = new Sim(world, content);
+    sim.relate(a.id, b.id, { rivalry: 6000 });
+    c.renown = -300;
+    return { world, sim, at, other, a, b, c };
+  };
+  const order = (at: string, goal: Contract['goal'], reward: number, months: number): Command => ({ type: 'createContract', settlement: at, goal, reward, months }) as Command;
+
+  it('五种都由实情引出，能选的不止一桩；价钱与期限不能低过实情', () => {
+    const { world, sim, at } = stage();
+    const all = postings(sim, at);
+    expect(new Set(all.map((item) => postingKey(item.goal))).size).toBe(all.length);
+    const kinds = all.map((item) => item.goal.kind);
+    for (const kind of ['escort', 'mediate', 'capture', 'infiltrate'] as const) expect(kinds).toContain(kind);
+    expect(kinds.filter((kind) => kind === 'escort').length + kinds.filter((kind) => kind === 'infiltrate').length).toBeGreaterThan(1);
+    for (const { goal, reward, months, least } of all) {
+      expect(least).toBeLessThanOrEqual(months);
+      expect(check(world, content, order(at.id, goal, reward, least)), postingKey(goal)).toBeNull();
+      expect(check(world, content, order(at.id, goal, reward - 1, least))).toBe('REWARD_TOO_LOW');
+      if (least > 1) expect(check(world, content, order(at.id, goal, reward, least - 1))).toBe('DEADLINE_TOO_SHORT');
+      const done = execute(world, content, order(at.id, goal, reward, months));
+      if (!done.ok) throw new Error(done.code);
+      expect(problems(done.world, content)).toEqual([]);
+      expect(totalCoins(done.world)).toBe(totalCoins(world));
+      // 已经发出去的不能再发一份。
+      expect(check(done.world, content, order(at.id, goal, reward, months)), postingKey(goal)).toBe('POSTING_UNAVAILABLE');
+    }
+  });
+  it('没有的事不能编造；下落与数量以实情为准', () => {
+    const { world, at, a, c } = stage();
+    expect(check(world, content, order(at.id, { kind: 'capture', person: a.id, seen: a.loc }, 9, 20))).toBe('POSTING_UNAVAILABLE');
+    expect(check(world, content, order(at.id, { kind: 'mediate', a: a.id, b: c.id }, 9, 20))).toBe('POSTING_UNAVAILABLE');
+    const wrong = execute(world, content, order(at.id, { kind: 'capture', person: c.id, seen: 'p8' }, 9, 20));
+    expect(wrong.ok && wrong.world.contracts[0].goal).toEqual({ kind: 'capture', person: c.id, seen: c.loc });
+    const escort = postings(new Sim(world, content), at).find((item) => item.goal.kind === 'escort')!;
+    const heavy = execute(world, content, order(at.id, { ...escort.goal, quantity: 999 } as Contract['goal'], 9, 20));
+    expect(heavy.ok && heavy.world.settlements.find((item) => item.id === at.id)!.stock.food).toBe(188);
+  });
+  it('寻人能挑是哪一个亲人', () => {
+    const { world, sim, at, a, b } = stage();
+    const away = sim.living.filter((person) => person.loc === 'p2' && person.id !== world.player.id).slice(0, 2);
+    [a, b].forEach((person, index) => { person.parents = [away[index].id]; person.beliefs = []; });
+    world.relations = {};
+    const lost = postings(sim, at).filter((item) => item.goal.kind === 'search').map((item) => postingKey(item.goal));
+    expect(lost).toEqual(expect.arrayContaining([`search/${away[0].id}/${a.id}`, `search/${away[1].id}/${b.id}`]));
+  });
 });

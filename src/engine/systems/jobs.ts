@@ -7,7 +7,7 @@ import { abandonActivity, fighterProblem, resolveCombat } from './combat';
 import { beliefOf } from './beliefs';
 import { childrenOf, partnerOf } from './family';
 import { warOf } from './civics';
-import { errandOdds, errandOf, finishErrand, pickErrand } from './errands';
+import { errandOdds, errandOf, errandOffers, finishErrand, pickErrand } from './errands';
 import { acceptProblem, cancelContract, completeContract, contractOf, createContract, failContract, labelOf, MAX_CONTRACTS, peopleIn } from './contracts';
 
 const byId = (a: { id: string }, b: { id: string }): number => Number(a.id.slice(1)) - Number(b.id.slice(1));
@@ -240,13 +240,14 @@ function voided(sim: Sim, contract: Contract): string | null {
   return null;
 }
 
-type Offer = { goal: ContractGoal; reward: number; months: number };
+/** 一份可以发布的合约。reward 是市价；months 是平常给的期限，least 是最快要几个月。 */
+export interface Posting { goal: ContractGoal; reward: number; months: number; least: number }
 
-/** 由当地实况引出的差事。每种至多一件，由调用方抽取。 */
-export function openings(sim: Sim, settlement: Settlement): Offer[] {
+/** 当地实况引出的合约，此刻每一桩都列出来，合适的排在前面。 */
+function specials(sim: Sim, settlement: Settlement): Posting[] {
   const { w } = sim;
   const home = settlement.province;
-  const offers: Offer[] = [];
+  const out: Posting[] = [];
   const busy = new Set(w.contracts.flatMap((item) => peopleIn(item.goal)));
   const free = (person: Person): boolean => person.died === null && !sim.isPlayer(person) && !busy.has(person.id);
   const roaming = (person: Person): boolean => person.loc.startsWith('p') && person.captive === null;
@@ -255,46 +256,77 @@ export function openings(sim: Sim, settlement: Settlement): Offer[] {
   // 护送：这里富余，别处短缺。
   for (const [resource, low, high, quantity] of [['food', 20, 100, 12], ['materials', 8, 60, 6]] as const) {
     if (settlement.stock[resource] < high) continue;
-    const to = w.settlements.filter((item) => item.province !== home && item.stock[resource] < low && !w.contracts.some((contract) => contract.goal.kind === 'escort' && contract.goal.to === item.id))
-      .sort((a, b) => far(a.province) - far(b.province) || a.stock[resource] - b.stock[resource] || (a.id < b.id ? -1 : 1))[0];
-    if (to === undefined) continue;
-    offers.push({ goal: { kind: 'escort', to: to.id, resource, quantity }, reward: 3 + Math.floor(far(to.province) / 2), months: far(to.province) + 5 });
-    break;
+    for (const to of w.settlements.filter((item) => item.province !== home && item.stock[resource] < low && !w.contracts.some((contract) => contract.goal.kind === 'escort' && contract.goal.to === item.id))
+      .sort((a, b) => far(a.province) - far(b.province) || a.stock[resource] - b.stock[resource] || (a.id < b.id ? -1 : 1))) {
+      const months = far(to.province);
+      out.push({ goal: { kind: 'escort', to: to.id, resource, quantity }, reward: 3 + Math.floor(months / 2), months: months + 5, least: months });
+    }
   }
   const locals = sim.living.filter((person) => person.loc === home && present(person) && sim.age(person) >= ADULT && free(person));
   // 寻人：亲人不在身边，而且不知道在哪里。
-  const lost = locals.flatMap((seeker) => {
+  for (const seeker of locals) {
     const partner = partnerOf(sim, seeker.id);
-    return [...seeker.parents, ...childrenOf(sim, seeker.id).map((child) => child.id), ...(partner === null ? [] : [partner])]
-      .map((id) => sim.person(id)).filter((other) => free(other) && roaming(other) && other.loc !== home && far(other.loc) <= 4 && beliefOf(seeker, 'location', String(other.id)) === undefined)
-      .map((other) => ({ seeker, other }));
-  });
-  if (lost.length > 0) {
-    const { seeker, other } = sim.pick('contracts', lost);
-    offers.push({ goal: { kind: 'search', person: other.id, by: seeker.id, seen: other.loc, found: false }, reward: 3 + Math.floor(far(other.loc) / 2), months: 2 * far(other.loc) + 12 });
-  }
-  // 调解：同在本地的两个人积怨很深。
-  const feud = locals.flatMap((a) => locals.filter((b) => a.id < b.id && Math.max(sim.relation(a.id, b.id).rivalry, sim.relation(b.id, a.id).rivalry) >= FEUD).map((b) => ({ a, b })))[0];
-  if (feud !== undefined) offers.push({ goal: { kind: 'mediate', a: feud.a.id, b: feud.b.id }, reward: 3, months: 8 });
-  // 追捕：声名狼藉而又没有权势护身的人。
-  const wanted = sim.living.filter((person) => free(person) && roaming(person) && sim.age(person) >= ADULT && person.renown <= WANTED && far(person.loc) <= 3 && !w.offices.some((office) => office.holder === person.id))
-    .sort((a, b) => a.renown - b.renown || a.id - b.id)[0];
-  if (wanted !== undefined) offers.push({ goal: { kind: 'capture', person: wanted.id, seen: wanted.loc }, reward: 6, months: 2 * far(wanted.loc) + 12 });
-  // 潜入：交战时打探敌国，太平时偶尔打探邻国。
-  const nation = sim.nationOf(settlement.id);
-  if (nation !== undefined) {
-    const war = warOf(sim, nation.id);
-    const foe = war === undefined ? null : war.aggressor === nation.id ? war.defender : war.aggressor;
-    const targets = w.settlements.filter((item) => {
-      const other = sim.nationOf(item.id);
-      return item.province !== home && other !== undefined && other.id !== nation.id && (foe === null || other.id === foe) && far(item.province) <= 4;
-    });
-    if (targets.length > 0 && (foe !== null || sim.int('contracts', 4) === 0)) {
-      const to = sim.pick('contracts', targets);
-      offers.push({ goal: { kind: 'infiltrate', settlement: to.id, done: false }, reward: 5, months: 2 * far(to.province) + 6 });
+    for (const other of [...seeker.parents, ...childrenOf(sim, seeker.id).map((child) => child.id), ...(partner === null ? [] : [partner])].map((id) => sim.person(id))) {
+      if (!free(other) || !roaming(other) || other.loc === home || far(other.loc) > 4 || beliefOf(seeker, 'location', String(other.id)) !== undefined) continue;
+      const months = far(other.loc);
+      out.push({ goal: { kind: 'search', person: other.id, by: seeker.id, seen: other.loc, found: false }, reward: 3 + Math.floor(months / 2), months: 2 * months + 12, least: 2 * months });
     }
   }
-  return offers;
+  // 调解：同在本地的两个人积怨很深。
+  for (const a of locals) for (const b of locals) {
+    if (a.id < b.id && Math.max(sim.relation(a.id, b.id).rivalry, sim.relation(b.id, a.id).rivalry) >= FEUD) out.push({ goal: { kind: 'mediate', a: a.id, b: b.id }, reward: 3, months: 8, least: 1 });
+  }
+  // 追捕：声名狼藉而又没有权势护身的人。
+  for (const person of sim.living.filter((other) => free(other) && roaming(other) && sim.age(other) >= ADULT && other.renown <= WANTED && far(other.loc) <= 3 && !w.offices.some((office) => office.holder === other.id))
+    .sort((a, b) => a.renown - b.renown || a.id - b.id)) out.push({ goal: { kind: 'capture', person: person.id, seen: person.loc }, reward: 6, months: 2 * far(person.loc) + 12, least: Math.max(1, far(person.loc)) });
+  // 潜入：交战时打探敌国，太平时偶尔打探邻国。
+  const nation = sim.nationOf(settlement.id);
+  const foe = nation === undefined ? null : foeOf(sim, nation.id);
+  for (const item of nation === undefined ? [] : w.settlements) {
+    const other = sim.nationOf(item.id);
+    if (item.province === home || other === undefined || other.id === nation!.id || (foe !== null && other.id !== foe) || far(item.province) > 4) continue;
+    const months = far(item.province);
+    out.push({ goal: { kind: 'infiltrate', settlement: item.id, done: false }, reward: 5, months: 2 * months + 6, least: 2 * months + 1 });
+  }
+  return out;
+}
+
+const foeOf = (sim: Sim, nation: string): string | null => {
+  const war = warOf(sim, nation);
+  return war === undefined ? null : war.aggressor === nation ? war.defender : war.aggressor;
+};
+
+/** 定居点自己会发的特别合约，每种至多一件，由调用方抽取。 */
+export function openings(sim: Sim, settlement: Settlement): Posting[] {
+  const all = specials(sim, settlement);
+  const of = (kind: ContractGoal['kind']): Posting[] => all.filter((item) => item.goal.kind === kind);
+  const out = of('escort').slice(0, 1);
+  const lost = of('search');
+  if (lost.length > 0) out.push(sim.pick('contracts', lost));
+  out.push(...of('mediate').slice(0, 1), ...of('capture').slice(0, 1));
+  const spying = of('infiltrate');
+  const nation = sim.nationOf(settlement.id);
+  if (spying.length > 0 && (foeOf(sim, nation!.id) !== null || sim.int('contracts', 4) === 0)) out.push(sim.pick('contracts', spying));
+  return out;
+}
+
+/** 主事此刻能发布的，差事在前。同一处地方同时只派一份潜入。 */
+export function postings(sim: Sim, settlement: Settlement): Posting[] {
+  const spied = new Set(sim.w.contracts.flatMap((item) => (item.goal.kind === 'infiltrate' ? [item.goal.settlement] : [])));
+  return [...errandOffers(sim, settlement), ...specials(sim, settlement).filter(({ goal }) => goal.kind !== 'infiltrate' || !spied.has(goal.settlement))];
+}
+
+/** 认出是同一桩的编号；听说此人在哪里这类会变的不算在内。 */
+export function postingKey(goal: ContractGoal): string {
+  switch (goal.kind) {
+    case 'errand': return `errand/${goal.errand}/${goal.province}`;
+    case 'escort': return `escort/${goal.to}/${goal.resource}`;
+    case 'search': return `search/${goal.person}/${goal.by}`;
+    case 'mediate': return `mediate/${goal.a}/${goal.b}`;
+    case 'capture': return `capture/${goal.person}`;
+    case 'infiltrate': return `infiltrate/${goal.settlement}`;
+    default: return goal.kind;
+  }
 }
 
 export function contractsMonth(sim: Sim): void {

@@ -1,4 +1,5 @@
 import { errandOffers } from '../../src/engine/systems/errands';
+import { postings } from '../../src/engine/systems/jobs';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { check, creationCost, execute, type Command } from '../../src/engine/commands';
@@ -193,6 +194,7 @@ function randomCommand(world: World, pick: (bound: number) => number): Command {
     () => ({ type: 'pursueContract' }), () => ({ type: 'abandonContract' }),
     () => ({ type: 'createContract', settlement: place(), goal: { kind: 'deliver', resource: 'food', quantity: 6, from: place() }, reward: 2, months: 6 }),
     () => { const offers = errandOffers(new Sim(world, content), any(world.settlements)); const goal = offers.length === 0 ? { kind: 'errand' as const, errand: 'none', province: province() } : any(offers).goal; return { type: 'createContract', settlement: place(), goal, reward: 1 + pick(8), months: 4 + pick(16) }; },
+    () => { const at = place(); const offers = postings(new Sim(world, content), world.settlements.find((item) => item.id === at)!); return { type: 'createContract', settlement: at, goal: offers.length === 0 ? { kind: 'capture', person: person(), seen: 'p1' } : any(offers).goal, reward: 3 + pick(6), months: 4 + pick(16) } as Command; },
     () => ({ type: 'transfer', from: place(), to: place(), resource: any(['food', 'materials', 'coins'] as const), amount: 1 + pick(10) }),
     () => ({ type: 'delegate', to: person(), settlement: place(), permissions: ['spend', 'contract', 'command'], months: 12 }), () => ({ type: 'resign' }),
     () => ({ type: 'takeRole', institution: world.institutions.length === 0 ? 'i0' : any(world.institutions).id, slot: pick(2) }),

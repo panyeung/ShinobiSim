@@ -18,7 +18,7 @@ export const REASONS: Record<string, string> = {
   CHARACTER_CAPACITY: '世界上的人物已满',
   CHARACTER_UNAVAILABLE: '对方不在身边或无法行动',
   CHOICE_GONE: '这个选择已经过期',
-  ERRAND_UNAVAILABLE: '眼下没有这样的差事可发',
+  POSTING_UNAVAILABLE: '眼下没有这样的事可以托人去办',
   REWARD_TOO_LOW: '酬金低于市价，没有人肯接',
   DEADLINE_TOO_SHORT: '期限太短，来不及办完',
   CONTRACT_CAP: '合约数量已达上限',
