@@ -94,6 +94,7 @@ npm run content:status
 | `content/techniques/`、`content/creatures/`、`content/sites/` | 招式、异兽与秘境，一个一个文件 | [招式、异兽与秘境](WONDERS.md) |
 | `content/institutions/`、`content/knowledge/` | 各地能办的机构，和学院里研究的学问，一个一个文件 | [制度与学问](CIVICS.md) |
 | `content/places/`、`content/clans/` | 新的省与镇子，和带着血脉、秘传的家族，一个一个文件 | [地方与家族](PLACES.md) |
+| `content/pacts/`、`content/paths/` | 能与异兽、遗迹之灵和灵界立的约，和一个人怎样才会觉醒，一个一个文件 | [契约与觉醒之路](PACTS.md) |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
 | `content/audio/` | 提示声与背景音乐的 MP3，由声音模型提供 | [声音](SOUNDS.md#放进声音文件) |
 | `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |

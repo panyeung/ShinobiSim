@@ -1,0 +1,8 @@
+{
+  "id": "unmelted-snow",
+  "name": "不化雪",
+  "desc": "雪落在肩上不化，赤脚走过冰河，脚趾也不红。",
+  "asks": [{ "holds": "warding" }, { "skill": { "skill": "taijutsu", "xp": 600 } }],
+  "grants": { "power": 300, "vigor": 40 },
+  "prime": 84
+}

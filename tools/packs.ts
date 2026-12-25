@@ -30,7 +30,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境', institution: '制度', knowledge: '学问', place: '地方', clan: '家族' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事', technique: '招式', creature: '异兽', site: '秘境', institution: '制度', knowledge: '学问', place: '地方', clan: '家族', pact: '契约', path: '觉醒之路' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {

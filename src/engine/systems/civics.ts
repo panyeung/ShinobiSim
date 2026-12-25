@@ -3,7 +3,7 @@ import { ADULT, combatXp, findPath, present, rankOf, type Sim } from '../sim';
 import { addInjury } from './health';
 import { byText, clamp, sum } from '../util';
 import { GIVEN_NAMES } from '../content';
-import { giveMonth, guardOf, orderOf, wants } from './gives';
+import { giveMonth, givesOf, guardOf, orderOf, wants } from './gives';
 
 export const LIMITS = { institutions: 30, villages: 4, settlementsPerProvince: 2, nations: 8, wars: 4, carriers: 8 } as const;
 export const RESEARCH_MIN_XP = 60;
@@ -124,7 +124,7 @@ function institutionsMonth(sim: Sim): void {
     if (institution.blueprint === 'granary') settlement.stock.food = Math.min(999, settlement.stock.food + 3 + amount(sim, 'k01') + amount(sim, 'k05'));
     if (institution.blueprint === 'workshop') settlement.stock.materials = Math.min(999, settlement.stock.materials + 2 + amount(sim, 'k02') + amount(sim, 'k06'));
     if (institution.blueprint === 'academy' && (w.month - institution.founded) % 6 === 5) teachKnowledge(sim, institution);
-    giveMonth(sim, institution, settlement);
+    giveMonth(sim, settlement, givesOf(sim, institution));
   }
   let founded = 0;
   for (const settlement of [...w.settlements].sort((a, b) => byText(a.id, b.id))) {

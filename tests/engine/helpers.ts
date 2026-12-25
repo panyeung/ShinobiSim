@@ -7,8 +7,8 @@ import { ageOf, Sim } from '../../src/engine/sim';
 import { execute, type Command } from '../../src/engine/commands';
 import type { Person, World } from '../../src/engine/types';
 
-/** 不带内置新添的地方与家族：它们一多，抽到的就变，靠种子找局面的测试会跟着变。专门的测试在 places.test.ts。 */
-export const content = createContent(BASE, NO_MODS, { ...ADDITIONS, places: [], clans: [] });
+/** 不带内置新添的地方、家族、契约与觉醒之路：它们一多，抽到的就变，靠种子找局面的测试会跟着变。专门的测试在 places.test.ts 与 vows.test.ts。 */
+export const content = createContent(BASE, NO_MODS, { ...ADDITIONS, places: [], clans: [], pacts: [], paths: [] });
 export const newWorld = (seed = 'test', start = 0): World => createWorld(content, { seed, start, scenario: null })!.world;
 export const run = (world: World, months: number): World => {
   for (let i = 0; i < months; i += 1) runMonth(new Sim(world, content));

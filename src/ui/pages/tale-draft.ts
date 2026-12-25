@@ -1,5 +1,5 @@
 import type { StoryDef } from '../../engine/story';
-import { addIssues, isAddition, modClan, modCreature, modInstitution, modKnowledge, modPlace, modSite, modTechnique, type AddDraft } from '../../mods/additions';
+import { addIssues, isAddition, modClan, modCreature, modInstitution, modKnowledge, modPact, modPath, modPlace, modSite, modTechnique, type AddDraft } from '../../mods/additions';
 import { errandIssues, modErrand, type ErrandDraft } from '../../mods/errand';
 import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
@@ -14,7 +14,7 @@ export type Tale = StoryDraft | LoreDraft | LinesDraft | ErrandDraft | AddDraft;
 export const taleName = (item: Tale): string => (item.type === 'lines' ? item.id : isAddition(item) ? item.name : item.title);
 export type TaleKind = Tale['type'];
 
-const SCHEMA = { story: modStory, lore: modLore, errand: modErrand, lines: modLines, technique: modTechnique, creature: modCreature, site: modSite, institution: modInstitution, knowledge: modKnowledge, place: modPlace, clan: modClan } as const;
+const SCHEMA = { story: modStory, lore: modLore, errand: modErrand, lines: modLines, technique: modTechnique, creature: modCreature, site: modSite, institution: modInstitution, knowledge: modKnowledge, place: modPlace, clan: modClan, pact: modPact, path: modPath } as const;
 /** 格式之外的问题。 */
 const issuesOf = (item: Tale, own: Things): { at: string; message: string }[] =>
   (item.type === 'story' ? storyIssues(item as StoryDef, own) : item.type === 'lore' ? loreIssues(item, own) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lines' ? linesIssues(item, own) : addIssues(item, own));

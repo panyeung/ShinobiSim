@@ -45,6 +45,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() => z.union([
   z.strictObject({ in_realm: z.strictObject({ realm: thing }) }),
   z.strictObject({ near_creature: z.strictObject({ creature: thing }) }),
   z.strictObject({ pact_with: z.strictObject({ creature: thing }) }),
+  z.strictObject({ has_pact: z.strictObject({ pact: thing }) }),
+  z.strictObject({ has_path: z.strictObject({ path: thing }) }),
   z.strictObject({ near_institution: z.strictObject({ institution: thing }) }),
   z.strictObject({ near_ruin: z.strictObject({ ruin: thing }) }),
   z.strictObject({ creature_alive: z.strictObject({ creature: thing }) }),

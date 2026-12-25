@@ -1,10 +1,10 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { confrontChance, explorationOdds, heldBy, power } from '../../engine/systems/supernatural';
+import { confrontChance, explorationOdds, heldBy, lacking, power, primeOf } from '../../engine/systems/supernatural';
 import { ENTRY_COST, gateProvince } from '../../engine/systems/realms';
 import { patronProvince } from '../../engine/systems/pacts';
 import type { HolderRef } from '../model';
-import { CAPABILITY, CREATURE_GOAL, monthText, percent, RESOURCE, RUIN_STATUS } from '../text';
+import { askText, CAPABILITY, CREATURE_GOAL, grantsText, monthText, pactText, percent, RESOURCE, RUIN_STATUS } from '../text';
 import { Picture } from '../picture';
 import { Do, Facts, PersonLink, Section, Select, useWorld } from '../parts';
 
@@ -32,9 +32,17 @@ export function MysteryPage(): JSX.Element {
           <Facts items={[
             ['加成', percent(power(sim, me))], ['文物', own.length === 0 ? '无' : own.map((item) => names.artifact(item.id)).join('、')],
             ['契约', pact === undefined ? '无' : `与${names.patron(pact.patron)}的${names.pact(pact.kind)}，到${monthText(pact.until)}${pact.breaches > 0 ? `，已失约 ${pact.breaches} 次` : ''}`],
-            ['觉醒', awake === undefined ? '尚未觉醒' : `${names.path(awake.path)}${awake.active ? awake.wear >= 60 ? '，正在衰退' : '' : '，力量已逝'}`],
+            ['觉醒', awake === undefined ? '尚未觉醒' : `${names.path(awake.path)}${awake.active ? awake.wear >= primeOf(content.get('paths', awake.path)) ? '，正在衰退' : '' : '，力量已逝'}`],
           ]} />
-          {awake === undefined && <ul class="plain">{content.paths.map((item) => <li key={item.id}>{item.name}：{item.desc}</li>)}</ul>}
+          {awake === undefined && <ul class="plain ways">{content.paths.map((item) => {
+            const missing = lacking(sim, me, item);
+            const full = world.awakenings.filter((entry) => entry.path === item.id).length >= 2;
+            return (
+              <li key={item.id}>{item.name}：{item.desc}
+                {item.asks !== undefined && <small>要{item.asks.map((ask) => `${askText(ask, names.thing)}（${missing.includes(ask) ? '还没有' : '已有'}）`).join('，')}。觉醒后{grantsText(item.grants!)}，{primeOf(item)} 个月后衰退。{missing.length === 0 && !full ? '你都有了，只等时机。' : ''}</small>}
+                {full && <small>已经有两个人走过这条路，不会再有第三个。</small>}</li>
+            );
+          })}</ul>}
           {pact !== undefined && <Do command={{ type: 'breakPact' }} tone="bad" confirm="毁约会被对方记住。">毁约</Do>}
           {inside !== undefined && <div class="now"><div><strong>你在{names.realm(inside.id)}中</strong><span>已 {inside.inside} 个月，通过试炼 {inside.passes} 次，失败 {inside.fails} 次。失败三次会被驱逐；第三次通过时可能得到馈赠。</span></div><Do command={{ type: 'leaveRealm' }} tone="main">离开灵界</Do></div>}
         </Section>
@@ -79,7 +87,7 @@ export function MysteryPage(): JSX.Element {
           {patrons.length === 0 ? <p class="muted">此地没有可以立约的对象。生物要在「寻找立约之人」时才肯谈，遗迹与灵界要先开启。</p> : (
             <>
               {spend.length > 0 && <Select label="由哪里供奉" value={from} options={spend.map((item) => [item.id, item.name] as const)} onChange={setPayer} />}
-              <ul class="rows">{patrons.map(({ kind, patron }) => <li key={kind.id + patron}><span><strong>{names.patron(patron)}的{kind.name}</strong><small>{kind.desc}每月供奉{RESOURCE[kind.resource]} {kind.tithe}，为期 {kind.term} 个月</small></span><Do command={{ type: 'offerPact', kind: kind.id, patron, settlement: from }}>立约</Do></li>)}</ul>
+              <ul class="rows">{patrons.map(({ kind, patron }) => <li key={kind.id + patron}><span><strong>{names.patron(patron)}的{kind.name}</strong><small>{kind.desc}每月供奉{RESOURCE[kind.resource]} {kind.tithe}，为期 {kind.term} 个月。守约时{pactText(kind)}</small></span><Do command={{ type: 'offerPact', kind: kind.id, patron, settlement: from }}>立约</Do></li>)}</ul>
             </>
           )}
         </Section>

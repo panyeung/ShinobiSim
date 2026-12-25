@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { MOD_LIMITS, type Definition } from '../../mods/schema';
 import { placeTales, readTales, taleName, type Tale, type TaleKind } from './tale-draft';
-import { givesText, percent, SKILL } from '../text';
+import { givesText, grantsText, pactText, percent, RESOURCE, SKILL } from '../text';
 import { say } from '../store';
 import { Button, Dialog } from '../parts';
 
@@ -42,6 +42,14 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
   clan: {
     name: '家族', note: '添加一个新的家族，连同它的血脉与秘传。在新镇子当家的，与那处地方写在同一组里粘贴，各写上 type。', max: MOD_LIMITS.clans,
     size: (item) => { const { bloodline, art } = item as Extract<Tale, { type: 'clan' }>; return `血脉${bloodline.name}，秘传「${art.name}」`; },
+  },
+  pact: {
+    name: '契约', note: '添加能与异兽、遗迹之灵或灵界立的约：供奉什么，守约时回报什么。', max: MOD_LIMITS.pacts,
+    size: (item) => { const def = item as Extract<Tale, { type: 'pact' }>; return `每月供奉${RESOURCE[def.resource]} ${def.tithe}，${pactText({ power: def.power, ...(def.gives === null ? {} : { gives: def.gives }) })}`; },
+  },
+  path: {
+    name: '觉醒之路', note: '添加一条觉醒的路：要什么，给什么，鼎盛几个月。需要新契约或新文物的，先放进那一样，或写在同一组里。', max: MOD_LIMITS.paths,
+    size: (item) => { const def = item as Extract<Tale, { type: 'path' }>; return `${def.asks.length} 样要求，${grantsText(def.grants)}，鼎盛 ${def.prime} 个月`; },
   },
   lore: {
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,

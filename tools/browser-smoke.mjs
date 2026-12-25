@@ -41,7 +41,7 @@ const settled = async (page) => { await page.locator('.busy').waitFor({ state: '
 async function newWorld(page, name) {
   await button(page, '开始新的世界').click();
   await page.getByLabel('世界的名字（可不填）').fill(name);
-  await page.getByRole('textbox', { name: '种子' }).fill('smoke-1');
+  await page.getByRole('textbox', { name: '种子' }).fill('smoke-4');
 }
 
 try {

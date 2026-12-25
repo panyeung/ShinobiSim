@@ -31,10 +31,11 @@ const CONDITIONS: Record<string, [label: string, make: (words: Vocabulary) => Co
   province_stock: ['某省存量', () => ({ province_stock: { province: 'p1', resource: 'food', op: 'lt', value: 20 } })],
   knows_technique: ['会某一招', () => ({ knows_technique: { technique: 't01' } })], owns_artifact: ['持有某件文物', () => ({ owns_artifact: { artifact: 'a1' } })], in_realm: ['身在某处灵界', () => ({ in_realm: { realm: 'e1' } })],
   near_creature: ['与某只异兽同在一省', () => ({ near_creature: { creature: 'x1' } })], pact_with: ['与某只异兽有约', () => ({ pact_with: { creature: 'x1' } })], near_ruin: ['与某处遗迹同在一省', () => ({ near_ruin: { ruin: 'u1' } })], near_institution: ['同一省里有某种机构', () => ({ near_institution: { institution: 'academy' } })],
+  has_pact: ['立有某种契约', () => ({ has_pact: { pact: 'beast_bond' } })], has_path: ['因某条路觉醒', () => ({ has_path: { path: 'spirit' } })],
   creature_alive: ['某只异兽还活着', () => ({ creature_alive: { creature: 'x1' } })], ruin_status: ['某处遗迹的状况', () => ({ ruin_status: { ruin: 'u1', status: 'open' } })],
 };
 const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'season', 'knowledge_known', 'province_stock', 'creature_alive', 'ruin_status'];
-const THING_LABELS: Record<ThingKind, string> = { techniques: '招式', creatures: '异兽', ruins: '遗迹', realms: '灵界', artifacts: '文物', blueprints: '制度', knowledge: '知识', provinces: '省份', settlements: '定居点', clans: '家族', bloodlines: '血脉' };
+const THING_LABELS: Record<ThingKind, string> = { techniques: '招式', creatures: '异兽', ruins: '遗迹', realms: '灵界', artifacts: '文物', blueprints: '制度', knowledge: '知识', provinces: '省份', settlements: '定居点', clans: '家族', bloodlines: '血脉', pacts: '契约', paths: '觉醒之路' };
 const STATUS = Object.entries(RUIN_STATUS) as [keyof typeof RUIN_STATUS, string][];
 
 /** 从游戏自带的和模组自己添加的里面选一个。 */

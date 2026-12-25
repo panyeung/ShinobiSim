@@ -2,8 +2,8 @@
 import { BASE, type Collection } from '../src/engine/content';
 import { GROUPS, KINDS, WORDS, type Group, type Kind, type LoreDef, type Shape, type Word } from '../src/ui/lore';
 import { ADDITIONS, expand } from '../src/engine/additions';
-import { isThingKind, NATIVE } from '../src/mods/things';
-import { givesText, SKILL } from '../src/ui/text';
+import { isThingKind, NATIVE, NO_THINGS, thingName } from '../src/mods/things';
+import { askText, givesText, grantsText, pactText, SKILL } from '../src/ui/text';
 
 export interface LoreIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
 interface Item { id: string; name: string; desc?: string }
@@ -157,8 +157,13 @@ export function facts(kind: Kind, id: string): string {
       out.push(`世上只有一件，出自${ruin?.name ?? realm?.name ?? '未知之处'}`);
       break;
     }
-    case 'pacts': out.push(`与${{ creature: '异兽', ruin: '遗迹之灵', realm: '灵界' }[pick('pacts').patron]}所立，为期 ${pick('pacts').term} 个月，每月供奉${pick('pacts').resource === 'food' ? '粮食' : '材料'} ${pick('pacts').tithe}`); break;
-    case 'paths': out.push('全世界至多六人觉醒，力量五年后衰退，十年后消失'); break;
+    case 'pacts': out.push(`与${{ creature: '异兽', ruin: '遗迹之灵', realm: '灵界' }[pick('pacts').patron]}所立，为期 ${pick('pacts').term} 个月，每月供奉${pick('pacts').resource === 'food' ? '粮食' : '材料'} ${pick('pacts').tithe}`, `守约时${pactText(pick('pacts'))}`); break;
+    case 'paths': {
+      const { asks, grants, prime = 60 } = pick('paths');
+      if (asks !== undefined) out.push(`要${asks.map((ask) => askText(ask, (key) => thingName(key, NO_THINGS))).join('，')}`, `觉醒后${grantsText(grants!)}`);
+      out.push(`一世至多两人走上这条路，力量${prime} 个月后衰退，${prime * 2} 个月后消失`);
+      break;
+    }
   }
   return `${item.name}。${item.desc ?? ''}${out.join('；')}。`;
 }

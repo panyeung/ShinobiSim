@@ -1,10 +1,10 @@
 import type { Area, Capability, CareerId, Skill } from './types';
-import type { ArtifactDef, BloodlineDef, BlueprintDef, ClanDef, CreatureDef, Gives, KnowledgeDef, Province, RealmDef, Route, RuinDef, SettlementDef, TechniqueDef } from './content';
+import type { ArtifactDef, BloodlineDef, BlueprintDef, ClanDef, CreatureDef, Gives, KnowledgeDef, PactDef, PathAsk, PathDef, PathGrants, Province, RealmDef, Route, RuinDef, SettlementDef, TechniqueDef } from './content';
 import { ADDITION_DATA } from '../content/additions';
 
 /**
- * 新添的东西：由内容写成的招式、异兽、秘境、制度、学问、地方与家族，在 content/ 下各有一个目录，模组也可以添加。
- * 引擎自带的十六招、四只异兽、四处秘境、六种制度、十二项学问、八省六镇四族在 content.ts，那些计入内容哈希，不能增减；这里的不计入，所以随时可以加写。
+ * 新添的东西：由内容写成的招式、异兽、秘境、制度、学问、地方、家族、契约与觉醒之路，在 content/ 下各有一个目录，模组也可以添加。
+ * 引擎自带的十六招、四只异兽、四处秘境、六种制度、十二项学问、八省六镇四族、四种契约、三条觉醒之路在 content.ts，那些计入内容哈希，不能增减；这里的不计入，所以随时可以加写。
  */
 export interface TechniqueAdd { id: string; name: string; desc: string; skill: Skill; minXp: number; energy: number; hit: number; power: number; distances: number[]; area: Area; clan: string | null }
 export interface CreatureAdd { id: string; name: string; desc: string; provinces: string[]; might: number }
@@ -31,17 +31,22 @@ export interface TownAdd {
 }
 /** 一个家族，连同它的血脉与秘传。名字以「氏」结尾，前面的就是姓。home 是哪个镇子：自带的 s1 到 s6，或新添的 s-编号。 */
 export interface ClanAdd { id: string; name: string; desc: string; home: string; bloodline: { name: string; desc: string; skill: Skill }; art: Omit<TechniqueAdd, 'id' | 'clan'> }
+/** 一种契约：与哪一类立，或只与其中哪一个立（with）；供奉什么；守约时给立约者多少异力，每月给供奉之地什么。 */
+export interface PactAdd { id: string; name: string; desc: string; patron: PactDef['patron']; with: string | null; resource: PactDef['resource']; tithe: number; term: number; power: number; gives: Gives | null }
+/** 一条觉醒之路：几样都有了才可能觉醒，给什么，鼎盛几个月。 */
+export interface PathAdd { id: string; name: string; desc: string; asks: PathAsk[]; grants: PathGrants; prime: number }
 export interface Additions {
   techniques: readonly TechniqueAdd[]; creatures: readonly CreatureAdd[]; sites: readonly SiteAdd[];
   institutions: readonly InstitutionAdd[]; knowledge: readonly KnowledgeAdd[];
   places: readonly PlaceAdd[]; clans: readonly ClanAdd[];
+  pacts: readonly PactAdd[]; paths: readonly PathAdd[];
 }
 
-export const NO_ADDITIONS: Additions = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [] };
+export const NO_ADDITIONS: Additions = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [], pacts: [], paths: [] };
 /** 内置的。改完要运行 npm run content；以后再多一类时，旧的生成文件里没有它，先当作空的。 */
 export const ADDITIONS: Additions = { ...NO_ADDITIONS, ...ADDITION_DATA };
 /** 每个新世界从内置的里面抽几样，免得写得越多世界越挤；模组添加的总会出现。招式不占地方，全部都有。 */
-export const DRAWN = { creatures: 2, sites: 2, institutions: 2, knowledge: 2, places: 1, clans: 1 } as const;
+export const DRAWN = { creatures: 2, sites: 2, institutions: 2, knowledge: 2, places: 1, clans: 1, pacts: 1, paths: 1 } as const;
 
 /** 世界里的编号。首字母与自带的一致：引擎靠它分辨人在省里还是灵界里。 */
 export const techniqueId = (id: string): string => `t-${id}`;
@@ -56,12 +61,15 @@ export const placeIds = (id: string): { province: string; town: string; nation: 
 /** 秘传的编号里有个点：别处写的编号都不会有，所以不会与新添的招式相同。 */
 export const clanIds = (id: string): { clan: string; bloodline: string; art: string } => ({ clan: `c-${id}`, bloodline: `l-${id}`, art: `t-${id}.art` });
 
+export const pactId = (id: string): string => `o-${id}`;
+export const pathId = (id: string): string => `w-${id}`;
+
 export interface Expanded {
   techniques: TechniqueDef[]; creatures: CreatureDef[]; ruins: RuinDef[]; realms: RealmDef[]; artifacts: ArtifactDef[]; blueprints: BlueprintDef[]; knowledge: KnowledgeDef[];
-  provinces: Province[]; routes: Route[]; settlements: SettlementDef[]; clans: ClanDef[]; bloodlines: BloodlineDef[];
+  provinces: Province[]; routes: Route[]; settlements: SettlementDef[]; clans: ClanDef[]; bloodlines: BloodlineDef[]; pacts: PactDef[]; paths: PathDef[];
 }
 /** 化成引擎通用的条目。 */
-export function expand({ techniques, creatures, sites, institutions, knowledge, places, clans }: Additions): Expanded {
+export function expand({ techniques, creatures, sites, institutions, knowledge, places, clans, pacts, paths }: Additions): Expanded {
   const out: Expanded = {
     techniques: techniques.map((item) => ({ ...item, distances: [...item.distances], id: techniqueId(item.id) })),
     creatures: creatures.map((item) => ({ ...item, provinces: [...item.provinces], id: creatureId(item.id) })),
@@ -74,6 +82,8 @@ export function expand({ techniques, creatures, sites, institutions, knowledge, 
     settlements: places.flatMap(({ id, town }) => (town === null ? [] : [{ ...town, id: placeIds(id).town, province: placeIds(id).province, nation: town.nation === 'own' ? placeIds(id).nation : town.nation, coins: 40 }])),
     clans: clans.map(({ id, name, desc, home }) => ({ id: clanIds(id).clan, name, desc, home, surname: name.slice(0, -1), bloodline: clanIds(id).bloodline, technique: clanIds(id).art })),
     bloodlines: clans.map(({ id, bloodline }) => ({ ...bloodline, id: clanIds(id).bloodline })),
+    pacts: pacts.map(({ with: only, gives, ...item }) => ({ ...item, id: pactId(item.id), ...(only === null ? {} : { with: only }), ...(gives === null ? {} : { gives }) })),
+    paths: paths.map((item) => ({ ...item, id: pathId(item.id), asks: [...item.asks] })),
   };
   out.techniques.push(...clans.map(({ id, art }) => ({ ...art, distances: [...art.distances], id: clanIds(id).art, clan: clanIds(id).clan })));
   for (const site of sites) {

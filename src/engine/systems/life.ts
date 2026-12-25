@@ -208,11 +208,14 @@ export function occasions(sim: Sim, events: readonly GameEvent[]): void {
     else if (type === 'office_filled') come('office', who[0]);
     else if (type === 'clan_leader') come('clan_head', who[0]);
     else if (type === 'village_founded') come('founded', who[0]);
-    else if (type === 'awakening') come('awakened', who[0]);
+    else if (type === 'awakening') come('awakened', who[0], undefined, String(data.path));
     else if (type === 'technique_learned') come('technique_learned', who[0], undefined, String(data.technique));
     else if (type === 'creature_encounter') come(data.outcome === 'mauled' ? 'creature_mauled' : 'creature_driven', who[0], undefined, String(data.creature));
     else if (type === 'creature_slain') come('creature_slain', who[0], undefined, String(data.creature));
-    else if (type === 'pact_made' && sim.w.creatures.some((item) => item.id === data.patron)) come('creature_pact', who[0], undefined, String(data.patron));
+    else if (type === 'pact_made') {
+      if (sim.w.creatures.some((item) => item.id === data.patron)) come('creature_pact', who[0], undefined, String(data.patron));
+      come('pact_made', who[0], undefined, String(data.kind));
+    }
     else if (type === 'ruin_opened') come('ruin_opened', who[0], undefined, String(data.ruin));
     else if (type === 'realm_left') come('realm_left', who[0], undefined, String(data.realm));
     else if (type === 'artifact_found') come('artifact_found', who[0], undefined, String(data.artifact));

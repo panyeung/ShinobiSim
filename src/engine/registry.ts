@@ -21,7 +21,7 @@ export interface Content extends Omit<ContentData, 'rules'> {
   stories: StoryDef[];
   /** 模组添加的差事；内置的在 errand.ts。 */
   errands: ErrandDef[];
-  /** 模组添加的招式、异兽、秘境、制度、学问、地方与家族。它们和内置的一起，已经并进各自的列表。 */
+  /** 模组添加的招式、异兽、秘境、制度、学问、地方、家族、契约与觉醒之路。它们和内置的一起，已经并进各自的列表。 */
   additions: Additions;
   /** 带着的内置的那些，新世界从里面抽；总转换没有。 */
   native: Additions;
@@ -31,11 +31,11 @@ export interface Content extends Omit<ContentData, 'rules'> {
 export interface ModContent { mods: ModRef[]; modRules: RuleDef[]; traits: TraitDef[]; scenarios: ScenarioDef[]; life?: LifeDef[]; stories?: StoryDef[]; errands?: ErrandDef[]; additions?: Additions }
 export const NO_MODS: ModContent = { mods: [], modRules: [], traits: [], scenarios: [] };
 
-/** 制度与学问从 1.10.0 起才有，地方与家族从 1.11.0 起；没有添加时不计入，早先的模组组合因此保持原来的哈希。 */
+/** 制度与学问从 1.10.0 起才有，地方与家族从 1.11.0 起，契约与觉醒之路从 1.12.0 起；没有添加时不计入，早先的模组组合因此保持原来的哈希。 */
 function lean(extra: ModContent): unknown {
   if (extra.additions === undefined) return extra;
-  const { institutions, knowledge, places, clans, ...old } = extra.additions;
-  return { ...extra, additions: { ...old, ...Object.fromEntries(Object.entries({ institutions, knowledge, places, clans }).filter(([, items]) => items.length > 0)) } };
+  const { institutions, knowledge, places, clans, pacts, paths, ...old } = extra.additions;
+  return { ...extra, additions: { ...old, ...Object.fromEntries(Object.entries({ institutions, knowledge, places, clans, pacts, paths }).filter(([, items]) => items.length > 0)) } };
 }
 
 /** native 是新世界可以从中抽取的内置的那些。总转换换掉了全部名称，不能混进原来世界的东西，所以给 NO_ADDITIONS。 */
@@ -55,6 +55,8 @@ export function createContent(data: ContentData = BASE, extra: ModContent = NO_M
     rest.settlements = [...rest.settlements, ...more.settlements];
     rest.clans = [...rest.clans, ...more.clans];
     rest.bloodlines = [...rest.bloodlines, ...more.bloodlines];
+    rest.pacts = [...rest.pacts, ...more.pacts];
+    rest.paths = [...rest.paths, ...more.paths];
   }
   deepFreeze(rest);
   const index = new Map<string, unknown>();
@@ -85,15 +87,15 @@ export function createContent(data: ContentData = BASE, extra: ModContent = NO_M
   return content;
 }
 
-/** 一个世界有哪些省、哪些家族。 */
-export interface Here { provinces: readonly string[]; clans: readonly string[] }
-export const hereOf = (world: Pick<World, 'provinces' | 'clans'>): Here => ({ provinces: world.provinces, clans: world.clans.map((item) => item.id) });
-const keyOf = ({ provinces, clans }: Here): string => `${provinces.join()}|${clans.join()}`;
+/** 一个世界有哪些省、家族、契约与觉醒之路。 */
+export interface Here { provinces: readonly string[]; clans: readonly string[]; vows: readonly string[]; paths: readonly string[] }
+export const hereOf = (world: Pick<World, 'provinces' | 'clans' | 'vows' | 'paths'>): Here => ({ provinces: world.provinces, clans: world.clans.map((item) => item.id), vows: world.vows, paths: world.paths });
+const keyOf = ({ provinces, clans, vows, paths }: Here): string => [provinces, clans, vows, paths].map((ids) => ids.join()).join('|');
 const views = new WeakMap<Content, Map<string, Content>>();
 const viewed = new WeakMap<Content, string>();
 
 /**
- * 由内容写成的地方与家族不是每个世界都有。这里把内容收窄到一个世界有的那些：省、路、镇子、家族、血脉、秘传，
+ * 由内容写成的地方、家族、契约与觉醒之路不是每个世界都有。这里把内容收窄到一个世界有的那些：省、路、镇子、家族、血脉、秘传、契约、觉醒之路，
  * 以及异兽与遗迹可能在的省。Sim 总是用收窄过的，别处要用到这几类时也要先经过它。同一个世界每次得到的是同一份。
  */
 export function viewOf(content: Content, here: Here): Content {
@@ -117,6 +119,8 @@ export function viewOf(content: Content, here: Here): Content {
     clans: content.clans.filter((item) => clans.has(item.id)),
     bloodlines: content.bloodlines.filter((item) => !gone.has(item.id)),
     techniques: content.techniques.filter((item) => item.clan === null || clans.has(item.clan)),
+    pacts: content.pacts.filter((item) => here.vows.includes(item.id)),
+    paths: content.paths.filter((item) => here.paths.includes(item.id)),
     get: ((kind: Parameters<Content['get']>[0], id: string) => changed.get(`${kind}:${id}`) ?? content.get(kind, id)) as Content['get'],
   };
   made.set(key, view);

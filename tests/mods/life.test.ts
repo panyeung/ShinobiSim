@@ -62,9 +62,9 @@ describe('模组的人生事件', () => {
 
   it('没有人生事件的组合，内容哈希与以前的算法一致', () => {
     const plain = buildContent([pack(draft('mod-a', { definitions: [rule()], manifest: { permissions: ['change-health'] } }))]).content;
-    const { rules, careers, pacts, paths, mods, modRules, traits, scenarios } = plain;
+    const { rules, careers, mods, modRules, traits, scenarios } = plain;
     // 内置新添的东西也并在这些列表里，但不计入哈希，算之前要先去掉。
-    const [techniques, ruins, artifacts, creatures, realms, blueprints, knowledge, clans, bloodlines, provinces, routes, settlements] = (['techniques', 'ruins', 'artifacts', 'creatures', 'realms', 'blueprints', 'knowledge', 'clans', 'bloodlines', 'provinces', 'routes', 'settlements'] as const).map((kind) => plain[kind].slice(0, BASE[kind].length));
+    const [techniques, ruins, artifacts, creatures, realms, blueprints, knowledge, clans, bloodlines, provinces, routes, settlements, pacts, paths] = (['techniques', 'ruins', 'artifacts', 'creatures', 'realms', 'blueprints', 'knowledge', 'clans', 'bloodlines', 'provinces', 'routes', 'settlements', 'pacts', 'paths'] as const).map((kind) => plain[kind].slice(0, BASE[kind].length));
     const same = createContent({ rules: [rules], clans, careers, bloodlines, techniques, blueprints, knowledge, provinces, routes, settlements, ruins, artifacts, creatures, pacts, realms, paths } as unknown as Parameters<typeof createContent>[0], { mods, modRules, traits, scenarios });
     expect(plain.life).toEqual([]);
     expect(same.hash).toBe(plain.hash);

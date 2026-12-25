@@ -50,6 +50,8 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('in_realm' in condition) return `身在${thing('realms', condition.in_realm.realm)}`;
   if ('near_creature' in condition) return `${thing('creatures', condition.near_creature.creature)}就在同一省`;
   if ('pact_with' in condition) return `与${thing('creatures', condition.pact_with.creature)}有约在身`;
+  if ('has_pact' in condition) return `立有${thing('pacts', condition.has_pact.pact)}`;
+  if ('has_path' in condition) return `因${thing('paths', condition.has_path.path)}觉醒`;
   if ('near_institution' in condition) return `同一省里有${thing('blueprints', condition.near_institution.institution)}`;
   if ('near_ruin' in condition) return `${thing('ruins', condition.near_ruin.ruin)}就在同一省`;
   if ('creature_alive' in condition) return `${thing('creatures', condition.creature_alive.creature)}还活着`;

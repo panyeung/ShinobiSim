@@ -36,7 +36,7 @@ export const lore = [...LORE_DATA, ...packed('lore')];
 /** 新添的异兽、秘境、制度、地方与家族，游戏自带的在前，剧本包里的在后。 */
 const added = [ADDITIONS, ...PACKS.map((mod): Additions => {
   const of = (type: 'creature' | 'site' | 'institution' | 'place' | 'clan') => mod.definitions.flatMap((item) => (item.type === type ? [{ ...item, id: `${mod.manifest.id}:${item.id}` }] : []));
-  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'], institutions: of('institution') as unknown as Additions['institutions'], knowledge: [], places: of('place') as unknown as Additions['places'], clans: of('clan') as unknown as Additions['clans'] };
+  return { techniques: [], creatures: of('creature') as unknown as Additions['creatures'], sites: of('site') as unknown as Additions['sites'], institutions: of('institution') as unknown as Additions['institutions'], knowledge: [], places: of('place') as unknown as Additions['places'], clans: of('clan') as unknown as Additions['clans'], pacts: [], paths: [] };
 })].map(expand);
 /** 自带的与新添的合在一起，这几种都有图。 */
 export const wonders = {

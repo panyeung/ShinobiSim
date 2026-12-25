@@ -211,5 +211,44 @@ export const ADDITION_DATA: Additions = {
         "area": "leg"
       }
     }
+  ],
+  "pacts": [
+    {
+      "id": "night-bowl",
+      "name": "守夜约",
+      "desc": "入夜前把一碗热饭放在村口的石头上，天亮时碗空了，那一夜就没有东西进过村。",
+      "patron": "creature",
+      "with": null,
+      "resource": "food",
+      "tithe": 2,
+      "term": 18,
+      "power": 200,
+      "gives": {
+        "guard": 4
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "unmelted-snow",
+      "name": "不化雪",
+      "desc": "雪落在肩上不化，赤脚走过冰河，脚趾也不红。",
+      "asks": [
+        {
+          "holds": "warding"
+        },
+        {
+          "skill": {
+            "skill": "taijutsu",
+            "xp": 600
+          }
+        }
+      ],
+      "grants": {
+        "power": 300,
+        "vigor": 40
+      },
+      "prime": 84
+    }
   ]
 };

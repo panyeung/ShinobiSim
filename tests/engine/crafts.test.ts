@@ -69,7 +69,7 @@ describe('制度与学问的作用', () => {
     const world = start(content);
     const at = world.settlements[0];
     at.stock = { food: 998, materials: 5, coins: at.stock.coins };
-    giveMonth(new Sim(world, content), build(world, 'b-full'), at);
+    giveMonth(new Sim(world, content), at, givesOf(new Sim(world, content), build(world, 'b-full')));
     expect(at.stock).toMatchObject({ food: 999, materials: 6 });
   });
   it('只惠及同省在场的人；教到入门为止', () => {
@@ -78,9 +78,9 @@ describe('制度与学问的作用', () => {
     const sim = new Sim(world, content);
     const [near, far] = [sim.living.find((person) => person.loc === at.province && sim.age(person) >= 192 && person.activity?.kind !== 'travel')!, sim.living.find((person) => person.loc !== at.province && person.activity?.kind !== 'travel')!];
     for (const person of [near, far]) { Object.assign(person, { vitality: 500, stress: 300, injuries: [] }); person.skills.craft = TEACH_CAP - 3; }
-    giveMonth(sim, build(world, 'b-care'), at);
-    giveMonth(sim, build(world, 'b-school'), at);
-    giveMonth(sim, world.institutions.at(-1)!, at);
+    giveMonth(sim, at, givesOf(sim, build(world, 'b-care')));
+    giveMonth(sim, at, givesOf(sim, build(world, 'b-school')));
+    giveMonth(sim, at, givesOf(sim, world.institutions.at(-1)!));
     expect(near).toMatchObject({ vitality: 540, stress: 280 });
     expect(near.skills.craft).toBe(TEACH_CAP);
     expect(far).toMatchObject({ vitality: 500, stress: 300 });

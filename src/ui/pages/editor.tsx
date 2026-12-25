@@ -34,7 +34,7 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'technique') return 'techniques';
   if (item.type === 'institution' || item.type === 'knowledge') return 'civics';
   if (item.type === 'clan') return 'people';
-  if (item.type === 'scenario' || item.type === 'place' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
+  if (item.type === 'scenario' || item.type === 'place' || item.type === 'creature' || item.type === 'site' || item.type === 'pact' || item.type === 'path' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -253,6 +253,8 @@ export function EditorPage(): JSX.Element {
               <TaleList kind="place" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="creature" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="site" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="pact" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="path" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />
               <TaleList kind="lines" definitions={definitions} broken={broken} onChange={define} />
             </>

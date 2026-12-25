@@ -8,7 +8,7 @@ import { LORE_GROUPS, LORE_KINDS } from './limits';
  * 模组里的风物志条目。只给人读，不影响世界，所以不进引擎，由界面直接从模组里取。
  * 格式与 content/lore/ 相同；界面的 LoreDef 与这里的类型对不上时，编译会报错。
  */
-/** 招式、异兽、遗迹、灵界、文物、制度、学问、省份与家族可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
+/** 招式、异兽、遗迹、灵界、文物、制度、学问、省份、家族、契约与觉醒之路可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
 const thing = z.string().min(1).max(64);
 const whole = (min: number, max: number) => z.int().min(min).max(max);
 const leaf = z.union([
@@ -22,6 +22,8 @@ const leaf = z.union([
   z.strictObject({ realm: thing }),
   z.strictObject({ creature: z.strictObject({ id: thing, how: z.enum(['met', 'slain']) }) }),
   z.strictObject({ artifact: thing }),
+  z.strictObject({ pact: thing }),
+  z.strictObject({ path: thing }),
   z.strictObject({ age: whole(7, 90) }),
   z.strictObject({ generation: whole(2, 9) }),
 ]);

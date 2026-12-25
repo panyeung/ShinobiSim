@@ -27,7 +27,7 @@ const run = (world: World, content: Content, months: number): void => { for (let
 describe('由内容写成的地方与家族', () => {
   it('内置的不改内容指纹；没有添加时模组的指纹也不变', () => {
     expect(createContent().hash).toBe(createContent(BASE, NO_MODS, NO_ADDITIONS).hash);
-    const { places: _places, clans: _clans, institutions: _institutions, knowledge: _knowledge, ...old } = NO_ADDITIONS;
+    const { places: _places, clans: _clans, institutions: _institutions, knowledge: _knowledge, pacts: _pacts, paths: _paths, ...old } = NO_ADDITIONS;
     expect(made({}).hash).toBe(hashOf({ data: BASE, extra: { ...NO_MODS, additions: old } }));
     expect(made(PAIR).hash).not.toBe(made({}).hash);
   });

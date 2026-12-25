@@ -1,6 +1,6 @@
 // 试跑人生事件：npm run content:try -- [编号…]。不写编号则试跑还没有发布的。
 // 试跑连环故事：npm run content:try -- stories [编号…]。
-// 试跑新添的东西：npm run content:try -- techniques、creatures、sites、institutions、knowledge、places 或 clans [编号…]。
+// 试跑新添的东西：npm run content:try -- techniques、creatures、sites、institutions、knowledge、places、clans、pacts 或 paths [编号…]。
 // 试跑差事：npm run content:try -- errands [编号…]。
 import { readFileSync } from 'node:fs';
 import { LIFE, type LifeDef, type LifeOption } from '../src/engine/life';

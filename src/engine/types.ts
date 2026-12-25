@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.11.0';
+export const ENGINE_VERSION = '1.12.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -292,6 +292,9 @@ export interface World {
   ruins: Ruin[];
   artifacts: Artifact[];
   creatures: Creature[];
+  /** 这个世界能立哪些契约、有哪些觉醒之路。由内容写成的每个世界只抽一种。 */
+  vows: string[];
+  paths: string[];
   pacts: Pact[];
   realms: Realm[];
   awakenings: Awakening[];

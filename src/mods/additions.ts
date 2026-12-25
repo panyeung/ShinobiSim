@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { BASE, OTHER_SURNAMES } from '../engine/content';
 import { AREAS, CAPABILITIES, CAREERS, SKILLS } from '../engine/types';
-import type { Gives } from '../engine/content';
-import type { Additions, ClanAdd, CreatureAdd, InstitutionAdd, KnowledgeAdd, PlaceAdd, SiteAdd, TechniqueAdd, Thing, TownAdd } from '../engine/additions';
+import type { Gives, PathGrants } from '../engine/content';
+import type { Additions, ClanAdd, CreatureAdd, InstitutionAdd, KnowledgeAdd, PactAdd, PathAdd, PlaceAdd, SiteAdd, TechniqueAdd, Thing, TownAdd } from '../engine/additions';
 import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
 import { clanIds, knowledgeId, placeIds } from '../engine/additions';
-import { NO_THINGS, type Things } from './things';
+import { existsHere, PATRONS, NO_THINGS, type ThingKind, type Things } from './things';
 
-/** 招式、异兽、秘境、制度、学问、地方与家族的格式。内置的（content/ 下各有一个目录）与模组用同一套。 */
+/** 招式、异兽、秘境、制度、学问、地方、家族、契约与觉醒之路的格式。内置的（content/ 下各有一个目录）与模组用同一套。 */
 const id = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const name = z.string().min(1).max(8);
 const desc = z.string().min(4).max(60);
@@ -56,6 +56,24 @@ export const clanSchema = z.strictObject({
   id, name: z.string().min(2).max(4), desc, home: z.union([z.enum(BASE.settlements.map((item) => item.id)), added('s')]),
   bloodline: z.strictObject({ name, desc, skill: z.enum(SKILLS) }), art: techniqueSchema.omit({ id: true, clan: true }),
 });
+/** 契约与觉醒之路的范围，也写进写作说明与文档。 */
+export const PACT = { tithe: [1, 4], term: [6, 36], power: [0, 600] } as const;
+export const PATH = { prime: [24, 120], power: [200, 900], vigor: [10, 60], calm: [10, 60], xp: [300, 3000] } as const;
+const between = ([min, max]: readonly [number, number]) => z.int().min(min).max(max);
+export const pactSchema = z.strictObject({
+  id, name, desc, patron: z.enum(['creature', 'ruin', 'realm']), with: ref.nullable(), resource: z.enum(['food', 'materials']),
+  tithe: between(PACT.tithe), term: between(PACT.term), power: between(PACT.power), gives: givesSchema.nullable(),
+});
+const ask = z.union([
+  z.strictObject({ holds: z.enum(CAPABILITIES) }), z.strictObject({ artifact: ref }), z.strictObject({ pact: ref }), z.strictObject({ knowledge: ref }), z.strictObject({ technique: ref }), z.strictObject({ bloodline: ref }), z.strictObject({ realm: ref }),
+  z.strictObject({ skill: z.strictObject({ skill: z.enum(SKILLS), xp: between(PATH.xp) }) }),
+]);
+export const pathSchema = z.strictObject({
+  id, name, desc, asks: z.array(ask).min(1).max(3),
+  grants: z.strictObject({ power: between(PATH.power).optional(), vigor: between(PATH.vigor).optional(), calm: between(PATH.calm).optional(), learn: z.strictObject({ skill: z.enum(SKILLS), xp: between(TEACH_XP) }).optional() }), prime: between(PATH.prime),
+});
+export const modPact = pactSchema.extend({ type: z.literal('pact') });
+export const modPath = pathSchema.extend({ type: z.literal('path') });
 export const modPlace = placeSchema.extend({ type: z.literal('place') });
 export const modClan = clanSchema.extend({ type: z.literal('clan') });
 export const modInstitution = institutionSchema.extend({ type: z.literal('institution') });
@@ -65,10 +83,10 @@ export const modCreature = creatureSchema.extend({ type: z.literal('creature') }
 export const modSite = siteSchema.extend({ type: z.literal('site') });
 
 export * from './add-kinds';
-export type AddDef<K extends AddKind = AddKind> = { techniques: TechniqueAdd; creatures: CreatureAdd; sites: SiteAdd; institutions: InstitutionAdd; knowledge: KnowledgeAdd; places: PlaceAdd; clans: ClanAdd }[K];
-export type AddDraft = z.infer<typeof modTechnique> | z.infer<typeof modCreature> | z.infer<typeof modSite> | z.infer<typeof modInstitution> | z.infer<typeof modKnowledge> | z.infer<typeof modPlace> | z.infer<typeof modClan>;
+export type AddDef<K extends AddKind = AddKind> = { techniques: TechniqueAdd; creatures: CreatureAdd; sites: SiteAdd; institutions: InstitutionAdd; knowledge: KnowledgeAdd; places: PlaceAdd; clans: ClanAdd; pacts: PactAdd; paths: PathAdd }[K];
+export type AddDraft = z.infer<typeof modTechnique> | z.infer<typeof modCreature> | z.infer<typeof modSite> | z.infer<typeof modInstitution> | z.infer<typeof modKnowledge> | z.infer<typeof modPlace> | z.infer<typeof modClan> | z.infer<typeof modPact> | z.infer<typeof modPath>;
 export const isAddition = (item: { type: string }): item is AddDraft => addKindOf(item.type) !== undefined;
-export const addSchema = (kind: AddKind) => ({ techniques: techniqueSchema, creatures: creatureSchema, sites: siteSchema, institutions: institutionSchema, knowledge: knowledgeSchema, places: placeSchema, clans: clanSchema })[kind];
+export const addSchema = (kind: AddKind) => ({ techniques: techniqueSchema, creatures: creatureSchema, sites: siteSchema, institutions: institutionSchema, knowledge: knowledgeSchema, places: placeSchema, clans: clanSchema, pacts: pactSchema, paths: pathSchema })[kind];
 
 /** 一招有多厉害：威力加命中。门槛越高才可以越厉害，家族秘传可以再高一些。 */
 export const strength = ({ power, hit }: Pick<TechniqueAdd, 'power' | 'hit'>): number => power + hit / 10;
@@ -88,6 +106,15 @@ export const upkeepFloor = (gives: Gives): number => Math.max(1, Math.ceil(worth
 export const foodFloor = (gives: Gives): number => Math.ceil(2 * worthOf(gives)) + 2;
 export const pointsFloor = (gives: Gives | null): number => Math.ceil(24 + 8 * (gives === null ? 0 : worthOf(gives)));
 
+/** 契约的回报最多几份：供奉得越多，回报可以越多。异力每 200 点一份，好处另照 worthOf 算。 */
+export const pactWorth = ({ power, gives }: Pick<PactAdd, 'power' | 'gives'>): number => power / 200 + (gives === null ? 0 : worthOf(gives));
+export const pactCap = ({ resource, tithe }: Pick<PactAdd, 'resource' | 'tithe'>): number => Math.min(7, 2 + 1.5 * tithe * (resource === 'food' ? 1 : 1.5));
+/** 觉醒给的折成份数，再按鼎盛多久折算；自带的三条都是 6 份、五年。要得越多，可以给得越多。 */
+export const pathWorth = ({ grants: { power = 0, vigor = 0, calm = 0, learn }, prime }: { grants: PathGrants; prime: number }): number => (power / 100 + vigor / 20 + calm / 20 + (learn?.xp ?? 0) / 4) * (prime / 60);
+export const pathCap = ({ asks }: Pick<PathAdd, 'asks'>): number => 4 + 2 * asks.length;
+/** 觉醒至少要有一样难得的：文物、契约或身在灵界。只看本领，人人练久了都会觉醒。 */
+export const RARE = ['holds', 'artifact', 'pact', 'realm'] as const;
+
 export interface AddText { at: string; text: string; ending: boolean }
 const things = (site: SiteAdd): [at: string, item: Thing][] => [['held', site.held], ...(site.relic === null ? [] : [['relic', site.relic] as [string, Thing]]), ...(site.realm.relic === null ? [] : [['realm.relic', site.realm.relic] as [string, Thing]])];
 /** 玩家会读到的每一段文字。 */
@@ -98,7 +125,7 @@ export function addTexts(item: AddDef): AddText[] {
   if ('bloodline' in item) return [...pair('', item), ...pair('bloodline.', item.bloodline), ...pair('art.', item.art)];
   return 'ward' in item ? [...pair('', item), ...pair('realm.', item.realm), ...things(item).flatMap(([at, entry]) => pair(`${at}.`, entry))] : pair('', item);
 }
-const NAMED = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge', 'provinces', 'settlements', 'clans', 'bloodlines'] as const;
+const NAMED = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge', 'provinces', 'settlements', 'clans', 'bloodlines', 'pacts', 'paths'] as const;
 /** 同一类里不能重名的名称，按引擎里的集合归类。 */
 export function addNames(kind: AddKind, item: AddDef): { of: (typeof NAMED)[number]; at: string; name: string }[] {
   if (kind === 'places') { const { name: own, town } = item as PlaceAdd; return [{ of: 'provinces', at: 'name', name: own }, ...(town === null ? [] : [{ of: 'settlements' as const, at: 'town.name', name: town.name }])]; }
@@ -121,6 +148,7 @@ export function nameClashes(all: Additions): { kind: AddKind; id: string; at: st
   return out;
 }
 
+const round = (value: number): number => Math.round(value * 10) / 10;
 /** 顺着所需的学问往回找，会不会又找到自己。 */
 function circular(item: KnowledgeAdd, own: Things): boolean {
   const seen = new Set<string>();
@@ -152,6 +180,25 @@ export function addIssues(item: AddDef, own: Things = NO_THINGS): { at: string; 
     bad(count < 1 || count > 2, at, '要写一样或两样好处');
     bad(worthOf(gives) > cap, at, `好处太多了：折合 ${worthOf(gives)} 份，最多 ${cap} 份`);
   };
+  const real = (kind: ThingKind, ref: string, at: string): void => bad(!existsHere(kind, ref, own), at, `没有「${ref}」这样东西`);
+  if ('patron' in item) {
+    if (item.with !== null) real(PATRONS[item.patron], item.with, 'with');
+    if (item.gives !== null) {
+      generous(item.gives, 'gives', Infinity);
+      bad(item.gives[item.resource] !== undefined, 'gives', '供奉什么，就不能再给什么');
+    }
+    bad(item.power === 0 && item.gives === null, 'power', '异力是 0，又没有好处，没有人会立这样的约');
+    bad(pactWorth(item) > pactCap(item), item.gives === null ? 'power' : 'gives', `回报太多了：折合 ${round(pactWorth(item))} 份，这样的供奉最多 ${round(pactCap(item))} 份`);
+  }
+  if ('asks' in item) {
+    const words = item.asks.map((ask) => Object.entries(ask)[0] as [string, unknown]);
+    words.forEach(([word, value], index) => { if (typeof value === 'string' && word !== 'holds') real((word === 'knowledge' ? word : `${word}s`) as ThingKind, value, `asks.${index}`); });
+    bad(new Set(words.map(([word]) => word)).size !== words.length, 'asks', '同一类要求只能写一样');
+    bad(!words.some(([word]) => (RARE as readonly string[]).includes(word)), 'asks', '至少要有一样难得的：holds、artifact、pact 或 realm，不然人人练久了都会觉醒');
+    const count = Object.values(item.grants).filter((value) => value !== undefined).length;
+    bad(count < 1 || count > 2, 'grants', '要给一样或两样');
+    bad(pathWorth(item) > pathCap(item), 'grants', `给得太多了：折合 ${round(pathWorth(item))} 份，这样的要求最多 ${pathCap(item)} 份`);
+  }
   if ('posts' in item) {
     bad(new Set(item.posts).size !== item.posts.length, 'posts', '两个职位不能同名');
     if (item.needs !== null) known('knowledge', item.needs, 'needs');

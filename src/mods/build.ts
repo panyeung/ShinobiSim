@@ -108,7 +108,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
   const errands: ErrandDef[] = [];
-  const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [] };
+  const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [], pacts: [], paths: [] };
   for (const mod of ordered) {
     const { manifest, definitions } = mod;
     // 条件里写的是模组自己的短编号，在这里换成世界里的。
@@ -147,7 +147,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
           });
           continue;
         }
-        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site' || item.type === 'institution' || item.type === 'knowledge' || item.type === 'place' || item.type === 'clan') {
+        if (item.type === 'technique' || item.type === 'creature' || item.type === 'site' || item.type === 'institution' || item.type === 'knowledge' || item.type === 'place' || item.type === 'clan' || item.type === 'pact' || item.type === 'path') {
           const { type, ...def } = item;
           additions[addKindOf(type)!].push({ ...scopeAddition(def, world), id: `${manifest.id}:${def.id}` } as never);
           continue;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ADDITIONS } from '../../src/engine/additions';
-import { ENGINE_VERSION } from '../../src/engine/types';
 import { problems } from '../../src/engine/invariants';
 import { createWorld } from '../../src/engine/worldgen';
 import { addIssues } from '../../src/mods/additions';
@@ -31,7 +30,6 @@ describe('模组添加地方与家族', () => {
   it('彼此指名的编号换成世界里的，权限与最低版本自动补上', () => {
     const mod = made(place, clan);
     expect(mod.manifest).toMatchObject({ permissions: ['add-things'], engine: { min: '1.11.0' } });
-    expect(ENGINE_VERSION).toBe('1.11.0');
     const { content } = buildContent([mod]);
     expect(content.settlements.at(-1)).toMatchObject({ id: 's-mod-fog:isle', clan: 'c-mod-fog:fog', nation: 'n-mod-fog:isle' });
     expect(content.clans.at(-1)).toMatchObject({ id: 'c-mod-fog:fog', home: 's-mod-fog:isle', surname: '雾岛', technique: 't-mod-fog:fog.art' });

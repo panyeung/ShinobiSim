@@ -34,9 +34,14 @@ export interface KnowledgeDef { id: string; name: string; desc: string; needs: s
 export interface RuinDef { id: string; name: string; desc: string; provinces: string[]; ward: number; realm: string; held: string; relic: string | null }
 export interface ArtifactDef { id: string; name: string; desc: string; capability: Capability; band: number }
 export interface CreatureDef { id: string; name: string; desc: string; provinces: string[]; might: number }
-export interface PactDef { id: string; name: string; desc: string; patron: 'creature' | 'ruin' | 'realm'; resource: 'food' | 'materials'; tithe: number; term: number }
+export interface PactDef { id: string; name: string; desc: string; patron: 'creature' | 'ruin' | 'realm'; resource: 'food' | 'materials'; tithe: number; term: number; /** 以下几样只有新添的契约才有：只能与哪一个立，守约时给立约者的异力，每月给供奉之地的好处。 */ with?: string; power?: number; gives?: Gives }
 export interface RealmDef { id: string; name: string; desc: string; ruin: string; relic: string | null }
-export interface PathDef { id: string; name: string; desc: string; needs: 'insight' | 'beast_bond' | 'forbidden' }
+/** 新添的觉醒之路要什么，几样都要有：某种能力的文物、某件文物、某种契约、懂得某项学问、会某一招、某种血脉、身在某处灵界、练到多少经验。 */
+export type PathAsk = { holds: Capability } | { artifact: string } | { pact: string } | { knowledge: string } | { technique: string } | { bloodline: string } | { realm: string } | { skill: { skill: Skill; xp: number } };
+/** 觉醒之后给什么：异力（万分比），每月多恢复的生命，每月减轻的压力，每月多长的经验。 */
+export interface PathGrants { power?: number; vigor?: number; calm?: number; learn?: { skill: Skill; xp: number } }
+/** 自带的看 needs；新添的看 asks，另写给什么、力量鼎盛几个月。 */
+export interface PathDef { id: string; name: string; desc: string; needs?: 'insight' | 'beast_bond' | 'forbidden'; asks?: PathAsk[]; grants?: PathGrants; prime?: number }
 
 export const RULES = {
   id: 'rules',

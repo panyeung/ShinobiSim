@@ -119,7 +119,7 @@ body > #app > .page { margin: 0 auto; }
 .rows > li > span:first-child, .rows > li > .thumb + span { flex: 1 1 18rem; min-width: 0; }
 .rows > li > .thumb + span { flex-basis: 10rem; }
 .intro { margin-bottom: 1.2rem; }
-.rows small { display: block; max-width: 48em; }
+.rows small, .ways small { display: block; max-width: 48em; }
 .plain li { padding: 0.15rem 0; }
 .goals li { padding: 0.4rem 0; display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid var(--line); }
 .roads { list-style: none; margin: 0 0 0.8rem; padding: 0; }
