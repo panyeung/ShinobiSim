@@ -1,11 +1,13 @@
-// 检查图像：npm run images。收进图像：npm run images -- add 文件夹。
+// 检查图像：npm run images。其余用法见 docs/IMAGES.md：list、auto、view、add。
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
 import { IMAGE_KINDS, imageIssues, type ImageKindId, MAX_BYTES } from '../src/ui/image-spec';
+import { draw } from './image-auto';
 import { imageIds } from './image-ids';
+import { imagePage } from './image-view';
+import { HOME, wants } from './image-wants';
 
-const HOME = 'content/images';
 const walk = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((item) => (item.isDirectory() ? walk(join(dir, item.name)) : [join(dir, item.name)])).sort() : []);
 const inside = (dir: string, file: string): string => relative(dir, file).split(sep).join('/');
 
@@ -15,7 +17,7 @@ async function check(): Promise<void> {
   const people = new Map<string, string[]>();
   for (const file of walk(HOME)) {
     const path = inside(HOME, file);
-    if (path === '.gitkeep') continue;
+    if (path === '.gitkeep' || path === 'look.txt') continue;
     count += 1;
     let issues: string[];
     try {
@@ -67,10 +69,18 @@ async function add(from: string): Promise<void> {
   await check();
 }
 
-const [mode, from] = process.argv.slice(2);
-if (mode === 'add' && from !== undefined) await add(from);
-else if (mode === undefined) await check();
-else {
-  console.error('用法：npm run images，或 npm run images -- add 文件夹');
+const [mode, first, ...rest] = process.argv.slice(2);
+const count = rest[0] === undefined ? undefined : Number(rest[0]);
+try {
+  if (rest.length > 1 || (count !== undefined && !(Number.isInteger(count) && count > 0))) throw new Error('件数要写成大于零的整数');
+  if (mode === undefined) await check();
+  else if (mode === 'add' && first !== undefined) await add(first);
+  // 一行一张，供脚本读取。
+  else if (mode === 'list') for (const item of wants(first, count)) console.log(JSON.stringify(item));
+  else if (mode === 'auto' && first !== undefined) await draw(first, count);
+  else if (mode === 'view') console.log(`写入 ${imagePage()}，用浏览器打开`);
+  else throw new Error(['用法：', 'npm run images                      检查', 'npm run -s images -- list [种类]    待画清单，一行一张', 'npm run images -- auto 种类 [张数]  请图像模型画', 'npm run images -- add 文件夹        收进来', 'npm run images -- view              验收页'].join('\n'));
+} catch (error) {
+  console.error((error as Error).message);
   process.exitCode = 1;
 }

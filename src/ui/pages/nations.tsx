@@ -6,6 +6,7 @@ import { ruledNation } from '../../engine/commands';
 import { beliefOf } from '../../engine/systems/beliefs';
 import { confidenceText, monthText } from '../text';
 import { Do, Facts, PersonLink, Section, Select, useWorld } from '../parts';
+import { Picture } from '../picture';
 
 export function NationsPage(): JSX.Element {
   const { world, content, sim, me, names, all } = useWorld();
@@ -58,7 +59,7 @@ export function NationsPage(): JSX.Element {
             const def = content.get('blueprints', item.blueprint);
             const project = world.research.find((entry) => entry.institution === item.id);
             return (
-              <li key={item.id}><span><strong>{names.settlement(item.settlement)}的{def.name}</strong><small>{def.desc}每月维护粮食 {def.upkeep}{item.status === 'declining' && '。正在衰落'}</small>
+              <li key={item.id}><Picture kind="blueprints" id={item.blueprint} /><span><strong>{names.settlement(item.settlement)}的{def.name}</strong><small>{def.desc}每月维护粮食 {def.upkeep}{item.status === 'declining' && '。正在衰落'}</small>
                 {project !== undefined && <small>正在研究{names.knowledge(project.knowledge)}，{project.points} / {content.get('knowledge', project.knowledge).points} 点，每月约 {researchPoints(sim, item)} 点</small>}
                 <span class="people">{item.roles.map((holder, slot) => <span key={slot}>{def.slots[slot]}：{holder === null ? '空缺' : <PersonLink id={holder} />}</span>)}</span></span>
                 {me !== null && <span class="actions">{item.roles.map((holder, slot) => holder !== me.id && <Do key={slot} command={{ type: 'takeRole', institution: item.id, slot }}>{holder === null ? '出任' : '竞任'}{def.slots[slot]}</Do>)}</span>}

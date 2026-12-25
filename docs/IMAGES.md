@@ -22,6 +22,36 @@
 
 单独检查用 `npm run images`，它也包含在 `npm run check` 里。
 
+`npm run images -- view` 写出 `.tmp/images.html`，用浏览器打开，每个位置一格：有图看图，画稿会标出来，缺的写着提示词。
+
+## 改画风
+
+画风写在 `content/images/look.txt`，每段提示词都以它结尾。改这一份，全部提示词就跟着变。
+
+## 自动画
+
+有图像模型的接口时，可以让命令直接画。接口要兼容 `/images/generations`，画人物的其余年纪还要 `/images/edits`。
+
+```bash
+export IMAGE_URL=https://接口地址/v1 IMAGE_MODEL=模型名 IMAGE_KEY=密钥
+```
+
+```bash
+npm run images -- auto places 4
+```
+
+- 一次默认画四张，后面的数字改张数。画过的会跳过，断了可以接着来。
+- 画稿放在 `.tmp/images/`，不会直接进游戏。用 `view` 看过，不满意的删掉重画，再 `npm run images -- add .tmp/images`。
+- 连着三张没画成就停，免得白花钱。
+- 默认向模型要 1024×1024、1536×1024、1024×1536 三种尺寸。模型不支持时设 `IMAGE_SIZES`，依次写方、横、竖，用逗号隔开。
+- 密钥只放在环境变量里，不要写进仓库。
+
+用自己的脚本画，就读清单。一行一张，是 JSON：`file` 是文件名，`prompt` 是提示词，`refer` 是要附上的参考图。
+
+```bash
+npm run -s images -- list places
+```
+
 ## 种类
 
 | 文件夹 | 尺寸 | 文件名 | 出现在 |
@@ -36,6 +66,15 @@
 | `realms/` | 480×480 | `e1` 至 `e4` | 秘境 |
 | `artifacts/` | 480×480 | `a1` 至 `a8` | 秘境 |
 | `lore/` | 1200×500 | 风物志条目的编号 | 风物志 |
+| `cover/` | 1200×1600 | `menu` | 主菜单，换下拼布地图 |
+| `moments/` | 1200×500 | 下面十二个 | 推进时间之后，记录的上方 |
+| `careers/` | 480×480 | `warrior`、`healer`、`teacher`、`researcher`、`artisan`、`administrator` | 修行 |
+| `blueprints/` | 480×480 | `granary`、`workshop`、`academy`、`archive`、`garrison`、`council` | 天下 |
+| `packs/` | 1200×500 | 剧本包的编号，如 `mod-last-well` | 选剧本时、剧本进行时 |
+
+`moments` 先看这段日子发生了什么：`death`、`birth`、`defeat`、`victory`、`echo`、`war`、`learn`、`coin`，挑最要紧又有图的一张。没有大事就画时节：`spring`、`summer`、`autumn`、`winter`。先画四季，每次推进就都有图。
+
+剧本包里的事件、故事和风物志也能配图。编号里的冒号换成点，如 `events/mod-far-seasons.事件编号.webp`。清单里已经写好了文件名。
 
 ## 人物画像怎样分配
 
@@ -62,3 +101,5 @@
 | 收图时自动裁切和压缩 | 图像模型给的尺寸不一，原图常有几兆 |
 | 画像按人成套，不按零件拼 | 图像模型画不出能对齐的零件，但能画同一个人的不同年纪 |
 | 用到时才下载 | 图多了也不拖慢打开的速度 |
+| 自动画的先放进画稿 | 图像模型常画出字、现代物品或清楚的脸，要人看过 |
+| 封面图盖一层靛青 | 图的深浅不定，上面的白字必须始终看得清 |

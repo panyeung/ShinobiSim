@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { assignFaces, faceOf, IMAGE_KINDS, imageIssues, nearestStage, stageOf } from '../../src/ui/image-spec';
+import { imageIds } from '../../tools/image-ids';
+import { wants } from '../../tools/image-wants';
+import { assignFaces, faceOf, fileId, IMAGE_KINDS, imageIssues, momentOf, nearestStage, stageOf } from '../../src/ui/image-spec';
 import { createContent } from '../../src/engine/registry';
 import { createWorld } from '../../src/engine/worldgen';
 
@@ -35,8 +37,31 @@ describe('图像', () => {
     expect(again.people.filter((item) => faceOf(again, item, { one: ['adult'], two: ['adult', 'elder'] }) !== null)).toHaveLength(2);
   });
 
+  it('横幅先画要紧的事，没有图或没有大事就画时节', () => {
+    expect(momentOf(['choice', 'war', 'coin'], 0, () => true)).toBe('war');
+    expect(momentOf(['war', 'coin'], 0, (id) => id !== 'war')).toBe('coin');
+    expect([0, 1, 2, 5, 8, 11, 14].map((month) => momentOf([], month, () => true))).toEqual(['winter', 'winter', 'spring', 'summer', 'autumn', 'winter', 'spring']);
+    expect(momentOf(['war'], 3, () => false)).toBeNull();
+  });
+
+  it('剧本包里的条目也有位置，文件名不带冒号', () => {
+    expect(imageIds.packs).toContain('mod-last-well');
+    expect(imageIds.events.some((id) => id.startsWith('mod-far-seasons.'))).toBe(true);
+    expect(Object.values(imageIds).flat().every((id) => /^[a-z0-9.-]+$/i.test(id))).toBe(true);
+    expect(fileId('mod-a:b')).toBe('mod-a.b');
+  });
+
+  it('待画清单不重样，人物先画成年再画其余', () => {
+    const list = wants('people', 2, true);
+    expect(list.map((item) => item.file.split('/')[2])).toEqual(['adult.png', 'child.png', 'youth.png', 'elder.png', 'adult.png', 'child.png', 'youth.png', 'elder.png']);
+    expect(list[1].refer).toBe('people/person-01/adult');
+    const all = wants(undefined, 2, true);
+    expect(new Set(all.map((item) => item.file)).size).toBe(all.length);
+    expect(() => wants('cats')).toThrow('没有「cats」');
+  });
+
   it('指出放错地方、尺寸不对和过大的图', () => {
-    const ids = { places: ['p1'], events: [], stories: [], clans: [], ruins: [], creatures: [], realms: [], artifacts: [], lore: [] };
+    const ids = { ...Object.fromEntries(Object.keys(IMAGE_KINDS).map((kind) => [kind, [] as string[]])), places: ['p1'] } as unknown as Parameters<typeof imageIssues>[1];
     const good = { ...IMAGE_KINDS.places, path: 'places/p1.webp', bytes: 1000 };
     expect(imageIssues(good, ids)).toEqual([]);
     expect(imageIssues({ ...good, path: 'places/p9.png', width: 5, bytes: 999_999 }, ids)).toHaveLength(4);
