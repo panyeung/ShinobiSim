@@ -1,0 +1,8 @@
+{
+  "id": "bald-ridge",
+  "name": "秃岭",
+  "desc": "山上的树砍光了，只剩一地树桩，下雨时整面坡往下淌泥。",
+  "terrain": "荒山",
+  "roads": [{ "to": "p1", "months": 2 }, { "to": "p4", "months": 2 }],
+  "town": null
+}

@@ -1,0 +1,8 @@
+{
+  "id": "reed",
+  "name": "苇原氏",
+  "desc": "撑船为生，小孩先会游水，后会走路。",
+  "home": "s-reed-isle",
+  "bloodline": { "name": "潮息", "desc": "能在水下闭气一炷香。训练幻术时经验多一成。", "skill": "genjutsu" },
+  "art": { "name": "没篙", "desc": "竹篙没进水里，再从对手脚边冒出来。", "skill": "taijutsu", "minXp": 400, "energy": 50, "hit": 200, "power": 35, "distances": [1], "area": "leg" }
+}

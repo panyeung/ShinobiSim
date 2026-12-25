@@ -1,0 +1,9 @@
+{
+  "id": "hot-pipe",
+  "name": "引汤",
+  "desc": "竹节打通，外面裹三层稻草，热水走三里地还烫手。",
+  "needs": ["k05"],
+  "points": 36,
+  "materials": 2,
+  "helps": null
+}

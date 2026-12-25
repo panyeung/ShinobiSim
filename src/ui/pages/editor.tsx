@@ -4,7 +4,7 @@ import { BASE, type Collection } from '../../engine/content';
 import { START_MONTHS } from '../../engine/worldgen';
 import type { TrialReport } from '../../mods/trial';
 import type { Definition, LifeDraft, Mod, ModDraft, OverrideDef } from '../../mods/schema';
-import { buildContent, checkMod, finishMod, fitManifest, ModError, usedPermissions } from '../../mods/load';
+import { buildContent, checkMod, finishMod, fitManifest, ModError, usedPermissions, withNeeds } from '../../mods/load';
 import { COLLECTION_NAMES, FIELDS, type Field as FieldDef } from '../../mods/fields';
 import { PERMISSION_NAMES } from '../../mods/schema';
 import { attempt, download, errorText, say, service, set, useStore } from '../store';
@@ -18,7 +18,8 @@ import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
 import { TaleList } from './tale-import';
 import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
-import { ownThings } from '../../mods/things';
+import { borrowable, thingsOf } from '../../mods/borrow';
+import { join, ownThings } from '../../mods/things';
 
 type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'life' | 'civics' | 'world';
 const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['life', '人生事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];
@@ -32,7 +33,9 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'rule') return 'rules';
   if (item.type === 'life' || item.type === 'story' || item.type === 'errand') return 'life';
   if (item.type === 'technique') return 'techniques';
-  if (item.type === 'scenario' || item.type === 'creature' || item.type === 'site' || item.type === 'lore' || item.type === 'lines') return 'world';
+  if (item.type === 'institution' || item.type === 'knowledge') return 'civics';
+  if (item.type === 'clan') return 'people';
+  if (item.type === 'scenario' || item.type === 'place' || item.type === 'creature' || item.type === 'site' || item.type === 'pact' || item.type === 'path' || item.type === 'lore' || item.type === 'lines') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -151,16 +154,18 @@ export function EditorPage(): JSX.Element {
   const undo = (): void => { const last = past.at(-1); if (last !== undefined) { setPast(past.slice(0, -1)); setFuture([draft, ...future]); setDraft(last); } };
   const redo = (): void => { const [next, ...rest] = future; if (next !== undefined) { setFuture(rest); setPast([...past, draft]); setDraft(next); } };
 
+  // 依赖的模组里的东西也可以选。
+  const lent = useMemo(() => borrowable(manifest, installed), [manifest.dependencies, installed]);
   const words: Vocabulary = {
-    modId: manifest.id, things: ownThings(definitions), traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
+    modId: manifest.id, things: join(ownThings(definitions), lent), traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
     counters: [...new Set([...JSON.stringify(definitions).matchAll(new RegExp(`"${manifest.id.replace(/[^a-z0-9-]/g, '')}:([a-z0-9-]+)","amount"`, 'g'))].map((match) => match[1]))],
   };
   const problem = useMemo(() => {
     if (definitions.length === 0) return { text: '还没有任何改动。', at: '' };
     try {
-      checkMod({ ...draft, manifest: fitManifest(draft) });
+      checkMod({ ...draft, manifest: fitManifest(draft) }, join(lent, thingsOf(draft)));
       const mod = finishMod(draft);
-      buildContent([...installed.filter((item) => manifest.dependencies.some((need) => need.id === item.manifest.id)), mod]);
+      buildContent(withNeeds(mod, installed));
       return null;
     } catch (error) {
       return { text: errorText(error), at: error instanceof ModError ? error.at : '' };
@@ -206,7 +211,7 @@ export function EditorPage(): JSX.Element {
             </>
           )}
           {COLLECTIONS[tab].length > 0 && <ContentFields key={tab} draft={draft} tab={tab} onChange={define} />}
-          {tab === 'techniques' && <TaleList kind="technique" definitions={definitions} broken={broken} onChange={define} />}
+          {tab === 'techniques' && <TaleList kind="technique" definitions={definitions} lent={lent} broken={broken} onChange={define} />}
           {tab === 'blood' && (
             <>
               <h3>特征</h3>
@@ -231,9 +236,16 @@ export function EditorPage(): JSX.Element {
                 </details>
               ))}
               <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>
-              {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
-              <TaleList kind="story" definitions={definitions} broken={broken} onChange={define} />
-              <TaleList kind="errand" definitions={definitions} broken={broken} onChange={define} />
+              {pasting && <LifeImport definitions={definitions} lent={lent} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
+              <TaleList kind="story" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="errand" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+            </>
+          )}
+          {tab === 'people' && <TaleList kind="clan" definitions={definitions} lent={lent} broken={broken} onChange={define} />}
+          {tab === 'civics' && (
+            <>
+              <TaleList kind="knowledge" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="institution" definitions={definitions} lent={lent} broken={broken} onChange={define} />
             </>
           )}
           {tab === 'world' && (
@@ -241,10 +253,13 @@ export function EditorPage(): JSX.Element {
               <h3>剧本</h3>
               {definitions.map((item, index) => item.type === 'scenario' && <Scenario key={index} item={item} words={words} onChange={(next) => replace(index, next)} onRemove={() => remove(index)} />)}
               <Button onClick={() => define([...definitions, { type: 'scenario', id: freeId(definitions, 'scenario'), title: '新的剧本', intro: '', seed: null, start: 0, clan: null, objectives: [{ id: 'goal-1', label: '撑过五年', when: { month_index: { op: 'gte', value: 60 } } }] }])}>添加剧本</Button>
-              <TaleList kind="creature" definitions={definitions} broken={broken} onChange={define} />
-              <TaleList kind="site" definitions={definitions} broken={broken} onChange={define} />
-              <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />
-              <TaleList kind="lines" definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="place" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="creature" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="site" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="pact" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="path" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="lore" definitions={definitions} lent={lent} broken={broken} onChange={define} />
+              <TaleList kind="lines" definitions={definitions} lent={lent} broken={broken} onChange={define} />
             </>
           )}
         </Section>

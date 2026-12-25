@@ -9,6 +9,10 @@ import { LIFE, MAX_MARKS } from '../../src/engine/life';
 import { encodeWorld } from '../../src/store/portable';
 import { canonical, hashOf } from '../../src/engine/util';
 import { ENGINE_VERSION } from '../../src/engine/types';
+import { ADDITIONS } from '../../src/engine/additions';
+import { BASE } from '../../src/engine/content';
+import { createContent, NO_MODS } from '../../src/engine/registry';
+import { createWorld } from '../../src/engine/worldgen';
 import { draft, pack, rule, text } from '../mods/helpers';
 
 let factory: IDBFactory;
@@ -193,12 +197,21 @@ describe('分享文件', () => {
   });
 
   it('旧版引擎的世界升级后继续，历史不变', async () => {
-    const opened = (await service.create({ ...base, start: 60 }))!;
+    // 旧世界里没有由内容写成的地方与家族，所以另造一个没有它们的，换进导出的文件里。
+    await service.create({ ...base, start: 60 });
+    const swapped = JSON.parse(gunzipSync(await service.exportWorld(true)).toString()) as { world: unknown; events: unknown; hash: string };
+    const older = createWorld(createContent(BASE, NO_MODS, { ...ADDITIONS, places: [], clans: [] }), { seed: base.seed, start: 60, scenario: null })!;
+    const opened = await service.importWorld(new Uint8Array(gzipSync(JSON.stringify({ ...swapped, world: older.world, events: older.events, hash: hashOf(older.world) }))));
     const { key } = opened.branch;
     const file = await service.exportWorld(true);
     // 去掉新增的字段，还原成旧版写下的样子。
+    // 旧世界里没有由内容写成的制度与学问。
+    const plain = (world: Record<string, unknown>): Record<string, unknown> => {
+      const { blueprints: _blueprints, provinces: _provinces, ...rest } = world as Record<string, unknown> & { institutions: { blueprint: string }[]; knowledge: { id: string }[]; research: { knowledge: string }[] };
+      return { ...rest, institutions: rest.institutions.filter((item) => !item.blueprint.startsWith('b-')), knowledge: rest.knowledge.filter((item) => !item.id.startsWith('k-')), research: rest.research.filter((item) => !item.knowledge.startsWith('k-')) };
+    };
     const age = (world: Record<string, unknown>): Record<string, unknown> => {
-      const { crossroads: _roads, ...rest } = world;
+      const { crossroads: _roads, ...rest } = plain(world);
       return { ...rest, engine: '1.0.0', people: (world.people as Record<string, unknown>[]).map(({ renown: _renown, life: _life, ...person }) => person) };
     };
     const old = age(opened.world as unknown as Record<string, unknown>);
@@ -225,19 +238,25 @@ describe('分享文件', () => {
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
     // 之后的版本只缺连环故事，或只缺退隐过的人；已有的故事进度不能清掉。
-    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0']) {
+    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.10.0']) {
+      const from = (version: string): boolean => Number(engine.split('.')[1]) >= Number(version.split('.')[1]);
       const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
-      newer.world.engine = engine;
-      for (const mark of (newer.world.people as { life: { about?: unknown }[] }[]).flatMap((person) => person.life)) delete mark.about;
-      for (const road of newer.world.crossroads as { about?: unknown }[]) delete road.about;
-      if (engine < '1.5.0') delete (newer.world.player as { former?: unknown }).former;
-      if (engine >= '1.4.0') newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
+      // 1.10.0 起列出能办哪些制度，升级时要留着。
+      newer.world = { ...plain(newer.world), engine, ...(from('1.10.0') ? { blueprints: BASE.blueprints.map((item) => item.id) } : {}) };
+      const marks = (newer.world.people as { life: { about?: unknown }[] }[]).flatMap((person) => person.life);
+      // 1.9.0 起记得往事说的是哪一样，升级时要留着。
+      if (from('1.9.0')) for (const mark of marks) mark.about = mark === marks[0] ? 't01' : null;
+      else for (const mark of [...marks, ...newer.world.crossroads as { about?: unknown }[]]) delete mark.about;
+      if (!from('1.5.0')) delete (newer.world.player as { former?: unknown }).former;
+      if (from('1.4.0')) newer.world.told = [{ story: 'late-letter', person: 0, month: 2, end: null }];
       newer.hash = hashOf(newer.world);
       const { world } = await service.importWorld(new Uint8Array(gzipSync(JSON.stringify(newer))));
       expect(world.engine).toBe(ENGINE_VERSION);
       expect(world.player.former).toEqual([]);
-      expect(world.people.flatMap((person) => person.life).every((mark) => mark.about === null)).toBe(true);
-      expect(world.told).toHaveLength(engine >= '1.4.0' ? 1 : 0);
+      expect(world.people.flatMap((person) => person.life).filter((mark) => mark.about !== null)).toHaveLength(from('1.9.0') ? 1 : 0);
+      expect(world.blueprints).toEqual(['granary', 'workshop', 'academy', 'archive', 'garrison', 'council']);
+      expect(world.provinces).toEqual(BASE.provinces.map((item) => item.id));
+      expect(world.told).toHaveLength(from('1.4.0') ? 1 : 0);
     }
   });
 

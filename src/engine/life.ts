@@ -101,6 +101,7 @@ export const OCCASIONS = {
   creature_mauled: { label: '被异兽所伤', other: null },
   creature_slain: { label: '杀死一只异兽', other: null },
   creature_pact: { label: '与异兽立约', other: null },
+  pact_made: { label: '立下契约', other: null },
   ruin_explored: { label: '探过一处遗迹', other: null },
   ruin_opened: { label: '打开一处遗迹的封印', other: null },
   realm_left: { label: '从灵界出来', other: null },
@@ -108,9 +109,9 @@ export const OCCASIONS = {
 } as const satisfies Record<string, { label: string; other: string | null }>;
 export type Occasion = keyof typeof OCCASIONS;
 /** 这些时机说的是哪一类东西；事件可以用 of 指名是哪一个。 */
-export const OCCASION_OF: { readonly [K in Occasion]?: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts' } = {
+export const OCCASION_OF: { readonly [K in Occasion]?: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts' | 'pacts' | 'paths' } = {
   technique_learned: 'techniques', creature_driven: 'creatures', creature_mauled: 'creatures', creature_slain: 'creatures', creature_pact: 'creatures',
-  ruin_explored: 'ruins', ruin_opened: 'ruins', realm_left: 'realms', artifact_found: 'artifacts',
+  ruin_explored: 'ruins', ruin_opened: 'ruins', realm_left: 'realms', artifact_found: 'artifacts', pact_made: 'pacts', awakened: 'paths',
 };
 
 export interface LifeDef {

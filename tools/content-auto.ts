@@ -7,7 +7,7 @@ import { basename } from 'node:path';
 const OUT = '.tmp/auto';
 const FIXES = 3;
 /** 一次请模型写几件：写得越多越容易偷懒。 */
-const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, errands: 4, techniques: 6, creatures: 4, sites: 2, packs: 1, talk: 10, scenes: 10, jobs: 10 };
+const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, errands: 4, techniques: 6, creatures: 4, sites: 2, institutions: 3, knowledge: 4, places: 2, clans: 2, pacts: 3, paths: 2, packs: 1, talk: 10, scenes: 10, jobs: 10 };
 
 const [kind, ...rest] = process.argv.slice(2);
 const { LLM_URL, LLM_MODEL, LLM_KEY, LLM_REVIEW_MODEL } = process.env;

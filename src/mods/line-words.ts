@@ -27,7 +27,7 @@ const HEALTH = { injured: '身上有伤', ill: '有病在身' };
 const RENOWN = { known: '小有名气或更响', famous: '颇有声望或更响', infamous: '风评不佳或更差' };
 const SEASON: WordSpec = { note: '季节', values: { spring: '三月到五月', summer: '六月到八月', autumn: '九月到十一月', winter: '十二月到二月' } };
 const MONTH: WordSpec = { note: '月份，比季节更细；与 season 只写一个', values: Object.fromEntries(Array.from({ length: 12 }, (_, index) => [String(index + 1), `${index + 1} 月`])) };
-const PROVINCE: WordSpec = { note: '所在的省', values: named(BASE.provinces) };
+const PROVINCE: WordSpec = { note: '所在的省', values: named(NATIVE.provinces) };
 const WAR: WordSpec = { note: '所在之地的国家正在打仗', values: yes('正在打仗') };
 const UPWARD = { some: '有一些，或更多', high: '高' };
 const SIGNED = { low: '低，心里是反着的', ...UPWARD };
@@ -142,7 +142,7 @@ const CLASHES: Readonly<Record<LineKind, readonly (readonly [Side, Side, string]
 };
 const touches = (when: When, side: Side): string | undefined => Object.keys(side).find((word) => word in when && (side[word] === ANY || side[word]!.includes(String(when[word]))));
 
-/** own 是模组自己添加的异兽与遗迹，也可以指名。 */
+/** own 是模组自己添加的异兽、遗迹与省，也可以指名。 */
 export function whenIssues(kind: LineKind, when: unknown, own: Things = NO_THINGS): { at: string; message: string }[] {
   const words = LINE_WORDS[kind];
   if (!isObject(when)) return [{ at: 'when', message: '要写成对象，例如 {"season":"winter"}；没有条件就写 {}' }];
@@ -152,7 +152,7 @@ export function whenIssues(kind: LineKind, when: unknown, own: Things = NO_THING
       out.push({ at: `when.${word}`, message: `没有「${word}」这种条件，可用的是 ${Object.keys(words).join('、')}` });
       continue;
     }
-    const more = kind === 'scenes' && word === 'creature' ? own.creatures : kind === 'scenes' && word === 'ruin' ? own.ruins : [];
+    const more = kind === 'scenes' && word === 'creature' ? own.creatures : kind === 'scenes' && word === 'ruin' ? own.ruins : word === 'province' || word === 'to' ? own.provinces : [];
     const values = { ...words[word].values, ...named(more) };
     const right = !Array.isArray(value) && Object.hasOwn(values, String(value)) && (value === valueOf(word, String(value)));
     if (!right) out.push({ at: `when.${word}`, message: `不能是 ${show(value)}，只能写 ${Object.entries(values).map(([id, label]) => `${show(valueOf(word, id))}（${label}）`).join('、')} 之一${Array.isArray(value) ? '；几种情形都合适就分成几条写，或不写这个条件' : ''}` });

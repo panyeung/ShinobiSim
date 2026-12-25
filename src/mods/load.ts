@@ -1,15 +1,17 @@
 import { ENGINE_VERSION } from '../engine/types';
-import { BASE, type Collection } from '../engine/content';
+import { BASE } from '../engine/content';
 import type { Condition, Effect } from '../engine/systems/rules';
 import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
-import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
+import { borrows, checkBorrowed, thingsOf } from './borrow';
+import { describe } from './describe';
+import { ADD_KINDS, ADD_NAMES, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { giftsIn, missingThings, ownThings, thingsIn, type Things } from './things';
+import { giftsIn, isGeo, missingThings, namedThings, thingsIn, type ThingKind, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -67,15 +69,11 @@ function checkText(value: unknown, at: string): void {
   else if (value !== null && typeof value === 'object') for (const [key, item] of Object.entries(value)) checkText(item, at === '' ? key : `${at}.${key}`);
 }
 
-const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled', 'knows_technique', 'owns_artifact', 'in_realm', 'near_creature', 'pact_with', 'near_ruin']);
+const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled', 'knows_technique', 'owns_artifact', 'in_realm', 'near_creature', 'pact_with', 'near_ruin', 'has_pact', 'has_path']);
 const PERMISSION_OF: Record<string, ModPermission> = {
   adjust_vitality: 'change-health', adjust_energy: 'change-health', grant_skill_xp: 'change-skill', adjust_stock: 'change-stock',
   add_trait: 'change-trait', remove_trait: 'change-trait', add_counter: 'change-counter', request_pause: 'request-pause',
 };
-
-function known(kind: Collection, id: string, at: string): void {
-  if (!BASE[kind].some((item) => item.id === id)) fail('MOD_INVALID_REFERENCE', at, `引用了不存在的内容 ${id}`);
-}
 
 /** 遍历条件树，返回所引用的计数器。 */
 function checkCondition(condition: Condition, at: string, person: boolean, things: Things): string[] {
@@ -92,11 +90,6 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
     if ('not' in item) return walk(item.not, depth + 1);
     const kind = Object.keys(item)[0];
     if (!person && NEEDS_PERSON.has(kind)) fail('MOD_RULE_INVALID', at, `对象是世界时不能使用条件 ${kind}`);
-    if ('in_province' in item) known('provinces', item.in_province.province, at);
-    if ('province_stock' in item) known('provinces', item.province_stock.province, at);
-    if ('in_clan' in item) known('clans', item.in_clan.clan, at);
-    if ('has_bloodline' in item) known('bloodlines', item.has_bloodline.bloodline, at);
-    if ('knowledge_known' in item) known('knowledge', item.knowledge_known.knowledge, at);
     if ('counter' in item) counters.push(item.counter.counter);
   };
   walk(condition, 1);
@@ -104,16 +97,42 @@ function checkCondition(condition: Condition, at: string, person: boolean, thing
 }
 
 /** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
-const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0' };
+const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0', institution: '1.10.0', knowledge: '1.10.0', place: '1.11.0', clan: '1.11.0', pact: '1.12.0', path: '1.12.0' };
+type Named = { kind: ThingKind; id: string };
+/** 制度与新添的学问，1.10.0 起才能指名；自带的学问一直可以。 */
+const crafted = ({ kind, id }: Named): boolean => kind === 'blueprints' || (kind === 'knowledge' && id.startsWith('k-'));
 /** 用到 1.8.0 才有的写法：条件指名招式、异兽等，或由它们引出人生事件。 */
-function namesThings(item: Definition): boolean {
-  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).length > 0;
+const namesThings = (item: Definition): boolean => names(item, ({ kind }) => kind !== 'knowledge' && !isGeo(kind)) || (item.type === 'life' && item.on !== undefined && item.on !== 'awakened' && OCCASION_OF[item.on] !== undefined) || (item.type === 'errand' && item.when?.creature !== undefined);
+/** 用到 1.10.0 才有的写法：条件或风物志指名制度与新添的学问。 */
+const namesCrafts = (item: Definition): boolean =>
+  names(item, crafted) || (item.type === 'lore' && (/^(?:blueprints:b|knowledge:k)-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(crafted))));
+/** 新添的省、镇子、家族与血脉，1.11.0 起才能指名；自带的一直可以。 */
+const isNew = (id: string | null | undefined): boolean => /^[a-z]-/u.test(id ?? '');
+const settled = ({ kind, id }: Named): boolean => isGeo(kind) && isNew(id);
+/** 用到 1.11.0 才有的写法：条件、风物志、短句、差事、剧本、异兽或秘境指名新添的省与家族。 */
+function namesPlaces(item: Definition): boolean {
+  if (names(item, settled)) return true;
   switch (item.type) {
-    case 'life': return named(item.when) || (item.on !== undefined && OCCASION_OF[item.on] !== undefined);
+    case 'lore': return /^(?:provinces|settlements|clans|bloodlines):[a-z]-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(settled));
+    case 'lines': return item.entries.some(({ when }) => isNew(String(when.province ?? '')) || isNew(String(when.to ?? '')));
+    case 'errand': return isNew(item.where) || isNew(item.when?.province);
+    case 'scenario': return isNew(item.clan);
+    case 'creature': case 'site': return item.provinces.some(isNew);
+    default: return false;
+  }
+}
+/** 用到 1.12.0 才有的写法：条件指名契约与觉醒之路，由立约引出人生事件，或在觉醒时说出是哪一条路。 */
+const sworn = ({ kind }: Named): boolean => kind === 'pacts' || kind === 'paths';
+const namesVows = (item: Definition): boolean => names(item, sworn) || (item.type === 'life' && (item.on === 'pact_made' || (item.on === 'awakened' && (item.of !== undefined || JSON.stringify(item).includes('{thing}')))))
+  || (item.type === 'lore' && (/^(?:pacts|paths):[a-z]-/u.test(item.about ?? '') || item.parts.some((part) => namedThings(part.known).some(sworn))));
+/** 条件里有没有指名某一类东西。 */
+function names(item: Definition, which: (thing: Named) => boolean): boolean {
+  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).some(which);
+  switch (item.type) {
+    case 'life': return named(item.when);
     case 'story': return named(item.opening.when);
     case 'rule': return named(item.when);
     case 'scenario': return item.objectives.some((goal) => named(goal.when));
-    case 'errand': return item.when?.creature !== undefined;
     default: return false;
   }
 }
@@ -122,9 +141,9 @@ function givesThings(item: Definition): boolean {
   if (item.type === 'life') return JSON.stringify(item).includes('{thing}') || item.options.some((option) => giftsIn(option.effects).length > 0);
   return item.type === 'story' && Object.values(item.steps).some((step) => step.kind === 'choice' && step.options.some((option) => giftsIn(option.effects).length > 0));
 }
-/** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
+/** 这些内容至少需要哪个引擎；指名别的模组里的东西也是 1.12.0 起。没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, item) => { const since = givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = borrows([item]) || namesVows(item) ? '1.12.0' : namesPlaces(item) ? '1.11.0' : namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -154,9 +173,10 @@ function checkOverride(item: OverrideDef, at: string): void {
   if (target[0] === 'knowledge' && item.path !== 'name' && item.path !== 'desc' && item.path !== 'amount' && BASE.knowledge.find((entry) => entry.id === target[1])!.initial) fail('MOD_OVERRIDE_FORBIDDEN', at, '初始已知的知识没有研究成本');
 }
 
-/** 校验单个包内部是否自洽。草稿编辑时也用它。逐条检查时要另给 things，否则认不出同一个包里别的东西。 */
-export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitions)): void {
+/** 校验单个包内部是否自洽。草稿编辑时也用它。things 是能指名的东西：逐条检查时要给整个包的；依赖在手边时，连同依赖里的一起给，查得更细。 */
+export function checkMod(mod: ModDraft, things: Things = thingsOf(mod)): void {
   const { manifest, definitions } = mod;
+  checkBorrowed(mod);
   if (!within(ENGINE_VERSION, manifest.engine)) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine', `需要引擎 ${manifest.engine.min} 至 ${manifest.engine.below}，当前为 ${ENGINE_VERSION}`);
   for (const dependency of manifest.dependencies) if (compareVersions(dependency.min, dependency.below) >= 0) fail('MOD_INVALID_REFERENCE', 'manifest.dependencies', '依赖版本范围为空');
   if ([...manifest.conflicts, ...manifest.loadAfter, ...manifest.dependencies.map((item) => item.id)].includes(manifest.id)) fail('MOD_INVALID_REFERENCE', 'manifest', '模组不能引用自己');
@@ -169,7 +189,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
   const stories = definitions.filter((item) => item.type === 'story');
   if (stories.length > 0 && !manifest.permissions.includes('change-life')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了连环故事，但没有声明权限 change-life');
   if (definitions.some((item) => item.type === 'errand')) for (const need of usedPermissions(definitions.filter((item) => item.type === 'errand'))) if (!manifest.permissions.includes(need)) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了差事，但没有声明权限 ${need}`);
-  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', '添加了招式、异兽或秘境，但没有声明权限 add-things');
+  if (definitions.some(isAddition) && !manifest.permissions.includes('add-things')) fail('MOD_PERMISSION_MISSING', 'manifest.permissions', `添加了${ADD_NAMES}之一，但没有声明权限 add-things`);
   const since = engineFor(definitions);
   if (since !== null && compareVersions(manifest.engine.min, since) < 0) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine.min', `这个模组里的内容需要引擎 ${since}，最低版本不能写得更早`);
   if (definitions.filter((item) => item.type === 'lore').length > MOD_LIMITS.lore) fail('MOD_SET_LIMIT', '', `风物志最多 ${MOD_LIMITS.lore} 篇`);
@@ -181,7 +201,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
     seen.add(key);
     if (item.type === 'override') return checkOverride(item, at);
     if (item.type === 'scenario') {
-      if (item.clan !== null) known('clans', item.clan, at);
+      if (item.clan !== null && ![...BASE.clans, ...things.clans].some((entry) => entry.id === item.clan)) fail('MOD_INVALID_REFERENCE', at, `引用了不存在的内容 ${item.clan}`);
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
       return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true, things), reachable, at));
     }
@@ -213,7 +233,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
       return;
     }
     if (isAddition(item)) {
-      const [issue] = addIssues(item);
+      const [issue] = addIssues(item, things);
       if (issue !== undefined) fail('MOD_ADDITION_INVALID', at, `${ADD_KINDS[addKindOf(item.type)!].label}「${item.name}」的 ${issue.at}：${issue.message}`);
       return;
     }
@@ -254,6 +274,12 @@ function checkReferences(references: readonly string[], reachable: (id: string) 
   for (const reference of references) if (!reachable(reference)) fail('MOD_INVALID_REFERENCE', at, `只能引用自己或依赖模组的内容：${reference}`);
 }
 
+/** 浏览器报错时说的位置是第几行；没有说位置时为 null。 */
+function lineOf(source: string, message: string): number | null {
+  const at = /position (\d+)/.exec(message)?.[1];
+  return at === undefined || Number(at) >= source.length ? null : source.slice(0, Number(at)).split('\n').length;
+}
+
 /** 读取一个模组文件。任何一步失败都抛出 ModError。 */
 export function parseMod(input: Uint8Array | string): Mod {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
@@ -269,12 +295,13 @@ export function parseMod(input: Uint8Array | string): Mod {
   try {
     raw = JSON.parse(source);
   } catch (error) {
-    fail('MOD_INVALID_JSON', '', `不是有效的 JSON：${(error as Error).message}`);
+    const line = /line (\d+)/.exec((error as Error).message)?.[1] ?? lineOf(source, (error as Error).message);
+    fail('MOD_INVALID_JSON', '', line === null ? '不是有效的 JSON，多半是没有写完' : `不是有效的 JSON，第 ${line} 行附近写错了`);
   }
   const parsed = modSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return fail('MOD_INVALID_SCHEMA', issue.path.join('.'), `字段格式不符：${issue.path.join('.') || '（根）'} ${issue.message}`);
+    return fail('MOD_INVALID_SCHEMA', issue.path.join('.'), `格式不对。${describe(issue, raw)[0] ?? '写法不对'}`);
   }
   const mod = parsed.data;
   checkText(mod, '');

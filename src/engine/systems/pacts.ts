@@ -1,5 +1,6 @@
 import type { Creature, Pact, Person } from '../types';
 import { present, type Sim } from '../sim';
+import { giveMonth, wants } from './gives';
 
 const DEPTH = 8;
 export function rememberCreature(sim: Sim, creature: Creature, kind: Creature['memory'][number]['kind'], person: number | null): void {
@@ -9,7 +10,9 @@ export function rememberCreature(sim: Sim, creature: Creature, kind: Creature['m
 
 export function patronProvince(sim: Sim, kind: string, patron: string): string | null {
   const { w, c } = sim;
-  switch (c.get('pacts', kind).patron) {
+  const def = c.get('pacts', kind);
+  if (def.with !== undefined && def.with !== patron) return null;
+  switch (def.patron) {
     case 'creature': return w.creatures.find((item) => item.id === patron && item.alive)?.province ?? null;
     case 'ruin': return w.ruins.find((item) => item.id === patron && item.broken && item.status !== 'collapsed')?.province ?? null;
     case 'realm': {
@@ -21,6 +24,7 @@ export function patronProvince(sim: Sim, kind: string, patron: string): string |
 
 export function pactProblem(sim: Sim, person: Person, kind: string, patron: string, settlement: string): string | null {
   const { w, c } = sim;
+  if (!w.vows.includes(kind)) return 'PACT_PATRON_UNAVAILABLE';
   const def = c.get('pacts', kind);
   if (!present(person)) return 'CHARACTER_UNAVAILABLE';
   if (w.pacts.some((item) => item.partner === person.id)) return 'PACT_LIMIT';
@@ -52,6 +56,26 @@ export function endPact(sim: Sim, pact: Pact, reason: string): void {
   sim.emit('pact_ended', [pact.partner], { kind: pact.kind, patron: pact.patron, reason }, 2);
 }
 
+/** 主事立一份新添的契约：当地用得着它的回报，又供得起半年。用自己的随机流，不改变自带那几种的次序。 */
+function pledge(sim: Sim): boolean {
+  const { w, c } = sim;
+  for (const def of c.pacts) {
+    if (def.power === undefined) continue;
+    const patrons = def.patron === 'creature' ? w.creatures : def.patron === 'ruin' ? w.ruins : w.realms;
+    for (const { holder, settlement } of w.offices) {
+      if (holder === null) continue;
+      const person = sim.person(holder);
+      const place = sim.settlement(settlement);
+      if (sim.isPlayer(person) || place.stock[def.resource] < def.tithe * 6 || (def.patron === 'realm' && person.temper.caution > 6000)) continue;
+      const patron = patrons.find((item) => pactProblem(sim, person, def.id, item.id, settlement) === null);
+      if (patron === undefined || (def.gives !== undefined && !wants(sim, place, def.gives)) || !sim.chance('pledges', c.rules.npcPactBP * 2)) continue;
+      makePact(sim, person, def.id, patron.id, settlement);
+      return true;
+    }
+  }
+  return false;
+}
+
 export function pactsMonth(sim: Sim): void {
   const { w, c } = sim;
   for (const pact of [...w.pacts]) {
@@ -65,7 +89,10 @@ export function pactsMonth(sim: Sim): void {
       continue;
     }
     const { stock } = sim.settlement(pact.settlement);
-    if (stock[def.resource] >= def.tithe) stock[def.resource] -= def.tithe;
+    if (stock[def.resource] >= def.tithe) {
+      stock[def.resource] -= def.tithe;
+      if (def.gives !== undefined && pact.breaches === 0) giveMonth(sim, sim.settlement(pact.settlement), [def.gives]);
+    }
     else {
       pact.breaches += 1;
       sim.emit('pact_breached', [pact.partner], { kind: pact.kind, patron: pact.patron, breaches: pact.breaches }, 2);
@@ -73,11 +100,13 @@ export function pactsMonth(sim: Sim): void {
     }
   }
   // NPC 每月全世界至多缔结一份。
+  if (pledge(sim)) return;
   for (const person of sim.living) {
     if (sim.isPlayer(person)) continue;
     const office = w.offices.find((item) => item.holder === person.id);
     if (office === undefined) continue;
     for (const def of c.pacts) {
+      if (def.power !== undefined) continue;
       const patrons = def.patron === 'creature' ? w.creatures : def.patron === 'ruin' ? w.ruins : w.realms;
       const patron = patrons.find((item) => pactProblem(sim, person, def.id, item.id, office.settlement) === null);
       if (patron === undefined) continue;

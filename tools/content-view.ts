@@ -2,9 +2,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LIFE, OCCASION_OF, OCCASIONS, type Echo, type LifeDef, type LifeEffects } from '../src/engine/life';
 import { sampleThing } from '../src/mods/life';
-import { NO_THINGS, thingName } from '../src/mods/things';
+import { NATIVE, NO_THINGS, thingName } from '../src/mods/things';
 import { ADDITIONS } from '../src/engine/additions';
-import { ADD_IDS, ADD_KINDS, addTexts, type AddDef, type AddKind } from '../src/mods/additions';
+import { ADD_IDS, ADD_KINDS, ADD_NAMES, addTexts, type AddDef, type AddKind } from '../src/mods/additions';
 import { facts } from './additions';
 import { ERRANDS } from '../src/engine/errand';
 import { STORIES, turnsOf, type StoryDef } from '../src/engine/story';
@@ -21,7 +21,6 @@ import { PHRASES, type PhraseKey } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { itemsOf } from './lore';
 import { conditionText } from '../src/ui/pages/rule-text';
-import { BASE } from '../src/engine/content';
 import { ageText, AXIS, fill, lifeHint, Names, SKILL, spanText } from '../src/ui/text';
 
 const all = process.argv.includes('--all');
@@ -79,7 +78,7 @@ const linesEntry = (kind: LineKind, title: string, entries: readonly LineEntry[]
 
 const SPOT: Record<string, string> = { home: '本地', near: '邻近的省' };
 const errandEntry = (def: (typeof ERRANDS)[number]): string => {
-  const where = SPOT[def.where] ?? BASE.provinces.find((item) => item.id === def.where)?.name ?? def.where;
+  const where = SPOT[def.where] ?? NATIVE.provinces.find((item) => item.id === def.where)?.name ?? def.where;
   const tell = (text: string): string => escape(fill(text, { me: '遥', town: '渡津町', place: where }).join(''));
   const facts = [`办事的地方：${where}`, def.skill === null ? '谁都能办' : `${def.skill === 'combat' ? '体术、忍术、幻术合计' : SKILL[def.skill]}满 ${def.need}`, `刚够格时有 ${def.odds / 100}% 的把握`, `忙 ${def.months} 个月`, `酬金 ${def.reward} 起`, ...(def.when === undefined ? [] : [`条件 ${JSON.stringify(def.when)}`])];
   return `<article><h2>${escape(def.title)}</h2><p class="facts">${escape(facts.join('；'))}</p><p class="body">渡津町：${tell(def.task)}</p><ul>${def.why.map((line) => `<li>${tell(line)}</li>`).join('')}</ul><p><b>办成</b> ${tell(def.done.text)} <small>${escape(JSON.stringify(def.done.effects))}</small></p><p><b>办砸</b> ${tell(def.failed.text)} <small>${escape(JSON.stringify(def.failed.effects))}</small></p></article>`;
@@ -97,7 +96,7 @@ h1,h2{font-family:'LXGW WenKai','Kaiti SC',KaiTi,serif;line-height:1.3}article{p
 .facts{margin:.2rem 0 1rem}.body{font-size:1.1rem}ol{padding-left:1.4rem}li{margin:.9rem 0}li p{margin:.2rem 0}.echo{padding-left:.9rem;border-left:3px solid #1d2f52}dt{margin-top:1rem;font-weight:600}dd{margin:0}
 </style><h1>审稿</h1><p>${events.length} 件人生事件，${phrases.length} 类句子。逐件看：正文和选项合不合得上，每个选项有没有人会选，回响是不是由那次选择带来的。</p>${events.map(entry).join('')}
 ${stories.length === 0 ? '' : `<h1>连环故事</h1>${stories.map(storyEntry).join('')}`}
-<h1>招式、异兽与秘境</h1>${ADD_IDS.map(addEntry).join('')}
+<h1>${ADD_NAMES}</h1>${ADD_IDS.map(addEntry).join('')}
 <h1>差事</h1>${ERRANDS.map(errandEntry).join('')}
 ${linesEntry('talk', '人物说的话', TALK_DATA)}${linesEntry('scenes', '此时此地', SCENE_DATA)}${linesEntry('jobs', '委托缘由', JOB_DATA)}
 <h1>风物志</h1>${LORE_DATA.map(loreEntry).join('')}

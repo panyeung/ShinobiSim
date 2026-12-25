@@ -15,7 +15,7 @@ const local = (id: string): string => `「${id.split(':')[1] ?? id}」`;
 
 export const RUIN_STATUS = { sealed: '还封着', open: '已经打开', depleted: '已经搜空', collapsed: '已经坍塌' } as const;
 
-/** own 是模组自己添加的招式、异兽与秘境，好写出它们的名字。 */
+/** own 是模组自己添加的东西，好写出它们的名字。 */
 export function conditionText(condition: Condition, own: Things = NO_THINGS): string {
   const inner = (item: Condition): string => conditionText(item, own);
   const thing = (kind: ThingKind, id: string): string => existing(kind, own).find((item) => item.id === id)?.name ?? id;
@@ -28,10 +28,10 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('vitality' in condition) return `生命${OP[condition.vitality.op]} ${condition.vitality.value}`;
   if ('energy' in condition) return `能量${OP[condition.energy.op]} ${condition.energy.value}`;
   if ('stress' in condition) return `压力${OP[condition.stress.op]} ${condition.stress.value}`;
-  if ('in_province' in condition) return `身在${nameOf('provinces', condition.in_province.province)}`;
-  if ('in_clan' in condition) return `属于${nameOf('clans', condition.in_clan.clan)}`;
+  if ('in_province' in condition) return `身在${thing('provinces', condition.in_province.province)}`;
+  if ('in_clan' in condition) return `属于${thing('clans', condition.in_clan.clan)}`;
   if ('holds_office' in condition) return '担任主事';
-  if ('has_bloodline' in condition) return `身负${nameOf('bloodlines', condition.has_bloodline.bloodline)}血脉`;
+  if ('has_bloodline' in condition) return `身负${thing('bloodlines', condition.has_bloodline.bloodline)}血脉`;
   if ('has_trait' in condition) return `有特征${local(condition.has_trait.trait)}`;
   if ('holds_artifact' in condition) return `持有${CAPABILITY[condition.holds_artifact.capability]}之力的文物`;
   if ('renown' in condition) return `名声${OP[condition.renown.op]} ${condition.renown.value}`;
@@ -44,16 +44,19 @@ export function conditionText(condition: Condition, own: Things = NO_THINGS): st
   if ('is_controlled' in condition) return '是受控角色';
   if ('counter' in condition) return `计数器${local(condition.counter.counter)}${OP[condition.counter.op]} ${condition.counter.value}`;
   if ('month_index' in condition) return `世界已过的月数${OP[condition.month_index.op]} ${condition.month_index.value}`;
-  if ('knowledge_known' in condition) return `世间有人知晓${nameOf('knowledge', condition.knowledge_known.knowledge)}`;
+  if ('knowledge_known' in condition) return `世间有人知晓${thing('knowledge', condition.knowledge_known.knowledge)}`;
   if ('knows_technique' in condition) return `会${thing('techniques', condition.knows_technique.technique)}`;
   if ('owns_artifact' in condition) return `持有${thing('artifacts', condition.owns_artifact.artifact)}`;
   if ('in_realm' in condition) return `身在${thing('realms', condition.in_realm.realm)}`;
   if ('near_creature' in condition) return `${thing('creatures', condition.near_creature.creature)}就在同一省`;
   if ('pact_with' in condition) return `与${thing('creatures', condition.pact_with.creature)}有约在身`;
+  if ('has_pact' in condition) return `立有${thing('pacts', condition.has_pact.pact)}`;
+  if ('has_path' in condition) return `因${thing('paths', condition.has_path.path)}觉醒`;
+  if ('near_institution' in condition) return `同一省里有${thing('blueprints', condition.near_institution.institution)}`;
   if ('near_ruin' in condition) return `${thing('ruins', condition.near_ruin.ruin)}就在同一省`;
   if ('creature_alive' in condition) return `${thing('creatures', condition.creature_alive.creature)}还活着`;
   if ('ruin_status' in condition) return `${thing('ruins', condition.ruin_status.ruin)}${RUIN_STATUS[condition.ruin_status.status]}`;
-  return `${nameOf('provinces', condition.province_stock.province)}的${RESOURCE[condition.province_stock.resource]}${OP[condition.province_stock.op]} ${condition.province_stock.value}`;
+  return `${thing('provinces', condition.province_stock.province)}的${RESOURCE[condition.province_stock.resource]}${OP[condition.province_stock.op]} ${condition.province_stock.value}`;
 }
 
 const signed = (value: number): string => (value >= 0 ? `增加 ${value}` : `减少 ${-value}`);

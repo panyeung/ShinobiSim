@@ -41,7 +41,7 @@ const settled = async (page) => { await page.locator('.busy').waitFor({ state: '
 async function newWorld(page, name) {
   await button(page, '开始新的世界').click();
   await page.getByLabel('世界的名字（可不填）').fill(name);
-  await page.getByRole('textbox', { name: '种子' }).fill('smoke-1');
+  await page.getByRole('textbox', { name: '种子' }).fill('smoke-4');
 }
 
 try {
@@ -271,6 +271,26 @@ try {
   await button(page, '放进模组').click();
   await page.getByText('风俗，1 段').waitFor();
   ok(await overflow(page) <= 0, '编辑器可以粘贴风物志');
+  await button(page, '制度与知识').click();
+  await button(page, '粘贴学问').click();
+  await page.getByLabel('学问的 JSON').fill(JSON.stringify({ id: 'smoke-knot', name: '试绳', desc: '绳上打几个结，算得清借出去多少粮。', needs: ['k03'], points: 40, materials: 1, helps: { at: 'council', gives: { order: 40 } } }));
+  await button(page, '放进模组').click();
+  await button(page, '粘贴制度').click();
+  await page.getByLabel('制度的 JSON').fill(JSON.stringify({ id: 'smoke-yard', name: '试坊', desc: '晾布的竹架高过屋顶。', posts: ['染头'], career: 'artisan', food: 10, materials: 3, upkeep: 1, needs: 'k-smoke-knot', gives: { materials: 1 } }));
+  await button(page, '放进模组').click();
+  await page.getByText('每月多产材料 1；维护粮食 1').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴学问，再粘贴要用它的制度');
+  await shot(page, 'editor-civics');
+  await button(page, '世界与剧本').click();
+  await button(page, '粘贴地方').click();
+  await page.getByLabel('地方的 JSON').fill(JSON.stringify([
+    { type: 'place', id: 'smoke-isle', name: '雾洲', desc: '江心一片沙地，早晚都看不见岸。', terrain: '沙洲', roads: [{ to: 'p2', months: 1 }], town: { name: '雾洲渡', nation: 'own', clan: 'c-smoke-fog', food: 30, materials: 10, foodMade: 9, foodUsed: 7, materialsMade: 3, materialsUsed: 3 } },
+    { type: 'clan', id: 'smoke-fog', name: '雾岛氏', desc: '撑船为生的一家，说话声音很轻。', home: 's-smoke-isle', bloodline: { name: '雾息', desc: '能在水下闭气半刻钟。训练幻术时经验多一成。', skill: 'genjutsu' }, art: { name: '沉篙', desc: '竹篙没进水里，再从脚边出来。', skill: 'taijutsu', minXp: 300, energy: 50, hit: 100, power: 30, distances: [1], area: 'leg' } },
+  ]));
+  await button(page, '放进模组').click();
+  await page.getByText('雾洲渡').first().waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以一次粘贴彼此指名的地方与家族');
+  await shot(page, 'editor-place');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();
@@ -291,12 +311,29 @@ try {
   writeFileSync(bad, '{"format":"shinobi-mod","script":"alert(1)"}');
   await page.locator('input[type=file]').setInputFiles(bad);
   await page.locator('.notice.bad').waitFor();
-  ok(true, '坏模组被拒绝并说明原因');
+  const why = await page.locator('.notice.bad').innerText();
+  ok(why.includes('没有写') && !/invalid|expected|required/iu.test(why), '坏模组被拒绝并用中文说明原因');
+  await button(page, '新建模组').click();
+  await page.getByRole('group', { name: '依赖' }).getByLabel(/冒烟模组/).check();
+  await button(page, '规则事件').click();
+  await button(page, '添加规则').click();
+  await button(page, '添加条件').click();
+  await page.getByRole('combobox', { name: '条件', exact: true }).selectOption({ label: '身在某省' });
+  await page.getByRole('combobox', { name: '省份', exact: true }).selectOption({ label: '雾洲' });
+  await page.getByText('没有发现问题').waitFor();
+  ok(await overflow(page) <= 0, '依赖别的模组，就能指名它添加的地方');
+  await shot(page, 'editor-lent');
+  await page.getByText('已保存到本机').waitFor();
+  await button(page, '返回').click();
   await button(page, '返回').click();
   await newWorld(page, '模组世界');
   await page.getByLabel(/冒烟模组/).check();
   await button(page, '创建世界').click();
   await page.locator('.shell').waitFor();
+  await page.locator('.rail').getByRole('button', { name: '天下', exact: true }).click();
+  await page.getByRole('row', { name: /试绳/ }).filter({ hasText: '议会：设在国都时每月合法性多 40' }).waitFor();
+  ok(await overflow(page) <= 0, '模组添加的学问列在天下一页');
+  await shot(page, 'nations-mod');
   await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
   ok((await page.locator('main').innerText()).includes('冒烟模组 1.0.0'), '用模组创建世界');
 

@@ -1,5 +1,6 @@
 import { COMBAT_SKILLS, type Artifact, type Creature, type HolderRef, type Person, type Ruin } from '../types';
-import { idle, masteryBP, present, type Sim } from '../sim';
+import { idle, masteryBP, present, vitalityCap, type Sim } from '../sim';
+import type { PathAsk, PathDef } from '../content';
 import { clamp, sum } from '../util';
 import { pactProblem, pactsMonth, rememberCreature } from './pacts';
 import { enterProblem, enterRealm, realmsMonth } from './realms';
@@ -15,11 +16,16 @@ export function grantArtifact(sim: Sim, id: string, person: Person, kind: 'recor
   sim.remember(person, sim.emit('artifact_found', [person.id], { artifact: id, origin }, 3), 10000);
 }
 
+/** 觉醒之力鼎盛几个月，再过同样久就消失。 */
+export const primeOf = (path: PathDef): number => path.prime ?? 60;
+
 /** 超自然加成（万分比）：觉醒、文物与守约的契约之和，硬上限 2800。 */
 export function power(sim: Sim, person: Person): number {
-  const awake = sim.w.awakenings.some((item) => item.person === person.id && item.active && item.wear < 60);
-  const total = (awake ? 600 : 0) + sum(heldBy(sim, person.id).map((item) => sim.c.get('artifacts', item.id).band))
-    + sim.w.pacts.filter((item) => item.partner === person.id && item.breaches === 0).length * 400;
+  const awakening = sim.w.awakenings.find((item) => item.person === person.id && item.active);
+  const path = awakening === undefined ? undefined : sim.c.get('paths', awakening.path);
+  const awake = path !== undefined && awakening!.wear < primeOf(path);
+  const total = (awake ? path.grants === undefined ? 600 : path.grants.power ?? 0 : 0) + sum(heldBy(sim, person.id).map((item) => sim.c.get('artifacts', item.id).band))
+    + sum(sim.w.pacts.filter((item) => item.partner === person.id && item.breaches === 0).map((item) => sim.c.get('pacts', item.kind).power ?? 400));
   return Math.min(awake ? 2800 : 2200, total);
 }
 
@@ -252,32 +258,63 @@ function creaturesMonth(sim: Sim): void {
 
 // ---------- 觉醒 ----------
 
-function meets(sim: Sim, person: Person, needs: string): boolean {
+/** 新添的路要的一样东西，这个人有没有。 */
+function has(sim: Sim, person: Person, ask: PathAsk): boolean {
+  if ('holds' in ask) return heldBy(sim, person.id).some((item) => sim.c.get('artifacts', item.id).capability === ask.holds);
+  if ('artifact' in ask) return heldBy(sim, person.id).some((item) => item.id === ask.artifact);
+  if ('pact' in ask) return sim.w.pacts.some((item) => item.partner === person.id && item.kind === ask.pact);
+  if ('knowledge' in ask) return sim.w.knowledge.some((item) => item.id === ask.knowledge && item.status === 'known' && item.carriers.includes(person.id));
+  if ('technique' in ask) return person.techniques.includes(ask.technique);
+  if ('bloodline' in ask) return person.bloodline === ask.bloodline;
+  if ('realm' in ask) return person.loc === ask.realm;
+  return person.skills[ask.skill.skill] >= ask.skill.xp;
+}
+/** 这个人能不能走上这条路。界面也用它提示还缺什么。 */
+export const lacking = (sim: Sim, person: Person, path: PathDef): PathAsk[] => (path.asks ?? []).filter((ask) => !has(sim, person, ask));
+
+function meets(sim: Sim, person: Person, { needs, asks }: PathDef): boolean {
+  if (asks !== undefined) return asks.every((ask) => has(sim, person, ask));
   if (needs === 'insight') return heldBy(sim, person.id).some((item) => sim.c.get('artifacts', item.id).capability === 'insight');
   if (needs === 'beast_bond') return sim.w.pacts.some((item) => item.partner === person.id && item.kind === 'beast_bond');
   return sim.w.knowledge.some((item) => item.id === 'k12' && item.status === 'known' && item.carriers.includes(person.id));
 }
 
-function awakeningsMonth(sim: Sim): void {
+export function awakeningsMonth(sim: Sim): void {
   const { w, c } = sim;
   for (const item of w.awakenings) {
     if (!item.active) continue;
     item.wear += 1;
-    if (item.wear === 60) sim.emit('awakening_weakened', [item.person], { path: item.path }, 2);
-    if (item.wear >= 120) {
+    const path = c.paths.find((entry) => entry.id === item.path)!;
+    const prime = primeOf(path);
+    if (path.grants !== undefined && item.wear < prime) {
+      const { vigor = 0, calm = 0, learn } = path.grants;
+      const person = sim.person(item.person);
+      if (vigor > 0) person.vitality = Math.max(person.vitality, Math.min(vitalityCap(person), person.vitality + vigor));
+      if (calm > 0) sim.strain(person, -calm);
+      if (learn !== undefined) sim.addXp(person, learn.skill, learn.xp);
+    }
+    if (item.wear === prime) sim.emit('awakening_weakened', [item.person], { path: item.path }, 2);
+    if (item.wear >= prime * 2) {
       item.active = false;
       sim.emit('awakening_ended', [item.person], { path: item.path, reason: 'aged' }, 2);
     }
   }
-  if (w.awakenings.length >= 6) return;
+  // 每条路一世只容两人，每月至多一人觉醒。新添的路用自己的随机流，排在自带的后面。
+  const free = c.paths.filter((item) => w.awakenings.filter((entry) => entry.path === item.id).length < 2);
+  for (const stream of ['awakening', 'ways']) if (awaken(sim, free.filter((item) => (item.asks === undefined) === (stream === 'awakening')), stream)) return;
+}
+function awaken(sim: Sim, paths: readonly PathDef[], stream: string): boolean {
+  const { w, c } = sim;
+  if (paths.length === 0) return false;
   for (const person of sim.living) {
     if (w.awakenings.some((item) => item.person === person.id)) continue;
-    const path = c.paths.find((item) => w.awakenings.filter((entry) => entry.path === item.id).length < 2 && meets(sim, person, item.needs));
-    if (path === undefined || !sim.chance('awakening', c.rules.awakenBP)) continue;
+    const path = paths.find((item) => meets(sim, person, item));
+    if (path === undefined || !sim.chance(stream, c.rules.awakenBP)) continue;
     w.awakenings.push({ person: person.id, path: path.id, achieved: w.month, wear: 0, active: true });
     sim.remember(person, sim.emit('awakening', [person.id], { path: path.id }, 3), 10000);
-    return;
+    return true;
   }
+  return false;
 }
 
 /** NPC 探索：好奇且身体健康的成年人偶尔会去看看，每月全世界至多一次。 */

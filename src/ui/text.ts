@@ -1,4 +1,5 @@
 import type { Content } from '../engine/registry';
+import type { Gives, PathAsk, PathGrants } from '../engine/content';
 import type {
   Activity, Area, Axis, Belief, CombatMode, ConditionKind, CreatureGoal, GameEvent, OrderAction, OrderCondition, Permission, Person, RelationDimension, Resource, Skill, World,
 } from './model';
@@ -111,6 +112,41 @@ export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | n
   return out.join('，');
 }
 
+/** 由内容写成的制度与学问每月给当地什么，一样一句。 */
+export function givesText({ food, materials, guard, order, vigor, calm, teach }: Gives): string {
+  const out: string[] = [];
+  if (food !== undefined) out.push(`每月多产粮食 ${food}`);
+  if (materials !== undefined) out.push(`每月多产材料 ${materials}`);
+  if (guard !== undefined) out.push(`打仗时兵力多 ${guard}`);
+  if (order !== undefined) out.push(`设在国都时每月合法性多 ${order}`);
+  if (vigor !== undefined) out.push(`同省的人每月多恢复生命 ${vigor}`);
+  if (calm !== undefined) out.push(`同省的人每月减轻压力 ${calm}`);
+  if (teach !== undefined) out.push(`同省的人每月多长${SKILL[teach.skill]}经验 ${teach.xp}，只教到入门`);
+  return out.join('，');
+}
+
+/** 觉醒要的一样东西。nameOf 按编号找名字。 */
+export function askText(ask: PathAsk, nameOf: (id: string) => string): string {
+  if ('holds' in ask) return `持有${CAPABILITY[ask.holds]}之力的文物`;
+  if ('artifact' in ask) return `持有${nameOf(ask.artifact)}`;
+  if ('pact' in ask) return `立有${nameOf(ask.pact)}`;
+  if ('knowledge' in ask) return `自己懂得${nameOf(ask.knowledge)}`;
+  if ('technique' in ask) return `会「${nameOf(ask.technique)}」`;
+  if ('bloodline' in ask) return `身负${nameOf(ask.bloodline)}血脉`;
+  return 'realm' in ask ? `身在${nameOf(ask.realm)}` : `${SKILL[ask.skill.skill]}经验满 ${ask.skill.xp}`;
+}
+/** 觉醒之后给什么。 */
+export function grantsText({ power, vigor, calm, learn }: PathGrants): string {
+  const out: string[] = [];
+  if (power !== undefined) out.push(`加成 ${percent(power)}`);
+  if (vigor !== undefined) out.push(`每月多恢复生命 ${vigor}`);
+  if (calm !== undefined) out.push(`每月减轻压力 ${calm}`);
+  if (learn !== undefined) out.push(`每月多长${SKILL[learn.skill]}经验 ${learn.xp}`);
+  return out.join('，');
+}
+/** 新添的契约守约时回报什么；自带的都是给立约者一样多的加成。 */
+export const pactText = ({ power, gives }: { power?: number; gives?: Gives }): string => [...(power === 0 ? [] : [`立约的人加成 ${percent(power ?? 400)}`]), ...(gives === undefined ? [] : [`供奉之地${givesText(gives)}`])].join('，');
+
 /** 所有名称查找都允许目标不存在，历史事件可能提到已经消失的事物。 */
 export class Names {
   constructor(readonly world: World, readonly content: Content) {}
@@ -134,10 +170,10 @@ export class Names {
   knowledge = (id: unknown): string => this.of('knowledge', id);
   clan = (id: unknown): string => (id === null ? '无家族' : this.of('clans', id));
   bloodline = (id: unknown): string => this.of('bloodlines', id);
-  /** 招式、异兽、遗迹、灵界或文物，不论是哪一类。 */
+  /** 招式、异兽、遗迹、灵界、文物、制度、学问、血脉、契约或觉醒之路，不论是哪一类。 */
   thing = (id: unknown): string => {
-    const { techniques, creatures, ruins, realms, artifacts } = this.content;
-    return [techniques, creatures, ruins, realms, artifacts].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
+    const { techniques, creatures, ruins, realms, artifacts, blueprints, knowledge, bloodlines, pacts, paths } = this.content;
+    return [techniques, creatures, ruins, realms, artifacts, blueprints, knowledge, bloodlines, pacts, paths].flatMap((list) => (list as readonly { id: string; name: string }[]).find((item) => item.id === id)?.name ?? []).at(0) ?? '某样东西';
   };
   patron = (id: unknown): string => { const text = String(id); return text.startsWith('x') ? this.creature(id) : text.startsWith('u') ? this.ruin(id) : this.realm(id); };
   rule = (id: unknown): string => this.content.modRules.find((item) => item.id === id)?.title ?? '一条规则';

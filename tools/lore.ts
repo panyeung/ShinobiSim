@@ -1,8 +1,9 @@
 // 风物志的检查与写作资料，供 content.ts 与 content-prompt.ts 使用。
 import { BASE, type Collection } from '../src/engine/content';
 import { GROUPS, KINDS, WORDS, type Group, type Kind, type LoreDef, type Shape, type Word } from '../src/ui/lore';
-import { isThingKind, NATIVE } from '../src/mods/things';
-import { SKILL } from '../src/ui/text';
+import { ADDITIONS, expand } from '../src/engine/additions';
+import { isThingKind, NATIVE, NO_THINGS, thingName } from '../src/mods/things';
+import { askText, givesText, grantsText, pactText, SKILL } from '../src/ui/text';
 
 export interface LoreIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
 interface Item { id: string; name: string; desc?: string }
@@ -36,7 +37,7 @@ export function knownIssues(known: unknown, at: string, nested = false): { at: s
   if (plainShape(spec.shape)) {
     const issue = shapeIssue(spec.shape, value);
     if (issue !== null) return [{ at: here, message: issue }];
-    return word === 'knowledge' && BASE.knowledge.find((item) => item.id === value)!.initial ? [{ at: here, message: '这项知识一开始就流传，等于没有条件；换一项，或不写 known' }] : [];
+    return word === 'knowledge' && BASE.knowledge.find((item) => item.id === value)?.initial === true ? [{ at: here, message: '这项知识一开始就流传，等于没有条件；换一项，或不写 known' }] : [];
   }
   const fields = spec.shape as Record<string, Shape>;
   if (!isObject(value)) return [{ at: here, message: `要写成对象，例如 ${JSON.stringify({ [word]: spec.example })}` }];
@@ -99,7 +100,7 @@ export function checkLore(files: readonly { file: string; raw: unknown }[], styl
       if (!/[。？！」…]$/u.test(part.text)) error(`${at}.text`, '要以句末标点结尾');
       const other = once(texts, part.text, `${file} 的 ${at}`);
       if (other !== undefined) error(`${at}.text`, `与 ${other} 完全相同`);
-      for (const [name] of part.text.matchAll(/(?:风见|川濑|霜月|赤穗|[\u4e00-\u9fff]{2})氏/gu)) if (!BASE.clans.some((clan) => clan.name === name)) issues.push({ level: 'warn', file, at: `${at}.text`, message: `提到「${name}」，世上只有${BASE.clans.map((clan) => clan.name).join('、')}四家，请确认` });
+      for (const [name] of part.text.matchAll(/(?:风见|川濑|霜月|赤穗|[\u4e00-\u9fff]{2})氏/gu)) if (!NATIVE.clans.some((clan) => clan.name === name)) issues.push({ level: 'warn', file, at: `${at}.text`, message: `提到「${name}」，世上只有${NATIVE.clans.map((clan) => clan.name).join('、')}四家，请确认` });
       return undefined;
     });
     if (parts.length > 0 && parts.every((part) => isObject(part) && 'known' in part)) error('parts', '至少要有一段不写 known，让人一开始就能读到');
@@ -114,6 +115,7 @@ export function checkLore(files: readonly { file: string; raw: unknown }[], styl
   return issues.some((item) => item.level === 'error') ? { issues, entries: [] } : { issues, entries: entries.sort((a, b) => order(a) - order(b) || (a.id < b.id ? -1 : 1)) };
 }
 
+const ROUTES = [...BASE.routes, ...expand(ADDITIONS).routes];
 /** 写作时不能违背的事实，由基础内容生成。 */
 export function facts(kind: Kind, id: string): string {
   const name = (of: Collection, key: string): string => itemsOf(of).find((item) => item.id === key)!.name;
@@ -123,8 +125,8 @@ export function facts(kind: Kind, id: string): string {
   const pick = <K extends Kind>(of: K): (typeof BASE)[K][number] => itemsOf(of).find((entry) => entry.id === id) as unknown as (typeof BASE)[K][number];
   switch (kind) {
     case 'provinces': {
-      out.push(`地形${pick('provinces').terrain}`, `定居点：${BASE.settlements.filter((entry) => entry.province === id).map((entry) => entry.name).join('、') || '没有'}`);
-      out.push(`道路：${BASE.routes.filter((route) => route.a === id || route.b === id).map((route) => `到${name('provinces', route.a === id ? route.b : route.a)}${route.months}个月`).join('、')}`);
+      out.push(`地形${pick('provinces').terrain}`, `定居点：${NATIVE.settlements.filter((entry) => entry.province === id).map((entry) => entry.name).join('、') || '没有'}`);
+      out.push(`道路：${ROUTES.filter((route) => route.a === id || route.b === id).map((route) => `到${name('provinces', route.a === id ? route.b : route.a)}${route.months}个月`).join('、')}`);
       out.push(`可能有的遗迹：${NATIVE.ruins.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`, `可能出没的异兽：${NATIVE.creatures.filter((entry) => entry.provinces.includes(id)).map((entry) => entry.name).join('、') || '没有'}`);
       break;
     }
@@ -138,15 +140,15 @@ export function facts(kind: Kind, id: string): string {
       out.push(`本家在${name('settlements', def.home)}`, `血脉${name('bloodlines', def.bloodline)}`, `秘传${name('techniques', def.technique)}，只有族人能自己领会，外人要由会的人亲自教`);
       break;
     }
-    case 'bloodlines': out.push(`属于${BASE.clans.find((clan) => clan.bloodline === id)?.name ?? '无人'}`); break;
+    case 'bloodlines': out.push(`属于${NATIVE.clans.find((clan) => clan.bloodline === id)?.name ?? '无人'}`); break;
     case 'careers': out.push(`看重${pick('careers').skills.map((skill) => SKILL[skill]).join('、')}`, `由${name('blueprints', pick('careers').blueprint)}颁发资格，分三级，升级要经验也要年头`); break;
-    case 'blueprints': out.push(`职位：${pick('blueprints').slots.join('、')}`, `每月维护粮食 ${pick('blueprints').upkeep}`, ...(pick('blueprints').needs === null ? [] : [`先要有人懂得${name('knowledge', pick('blueprints').needs!)}`])); break;
+    case 'blueprints': out.push(`职位：${pick('blueprints').slots.join('、')}`, `每月维护粮食 ${pick('blueprints').upkeep}`, ...(pick('blueprints').needs === null ? [] : [`先要有人懂得${name('knowledge', pick('blueprints').needs!)}`]), ...(pick('blueprints').gives === undefined ? [] : [givesText(pick('blueprints').gives!), '不是每个世界都有'])); break;
     case 'techniques': {
       const def = pick('techniques');
       out.push(`${SKILL[def.skill]}，经验 ${def.minXp} 才能领会`, `打${{ head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' }[def.area]}`, `距离${def.distances.map((step) => ['贴身', '近', '远'][step]).join('、')}`, `命中${def.hit > 0 ? '较高' : def.hit < 0 ? '较低' : '寻常'}，威力${def.power > 0 ? '较大' : def.power < 0 ? '较小' : '寻常'}`);
       break;
     }
-    case 'knowledge': out.push(pick('knowledge').initial ? '一开始就流传' : '一开始没有人懂，要在学院研究出来', ...(pick('knowledge').needs.length === 0 ? [] : [`先要有${names('knowledge', pick('knowledge').needs)}`]), '懂的人都死了、档案馆也没有抄本，就会失传'); break;
+    case 'knowledge': out.push(pick('knowledge').initial ? '一开始就流传' : '一开始没有人懂，要在学院研究出来', ...(pick('knowledge').needs.length === 0 ? [] : [`先要有${names('knowledge', pick('knowledge').needs)}`]), ...(pick('knowledge').helps === undefined ? [] : [`${name('blueprints', pick('knowledge').helps!.at)}${givesText(pick('knowledge').helps!.gives)}`]), '懂的人都死了、档案馆也没有抄本，就会失传'); break;
     case 'ruins': out.push(`在${pick('ruins').provinces.map((key) => name('provinces', key)).join('或')}，每个世界不同`, `里面通往${name('realms', pick('ruins').realm)}`, `封存着${name('artifacts', pick('ruins').held)}`, '最多承受六次探索；打开后十年无人探索会坍塌'); break;
     case 'realms': out.push(`入口在${name('ruins', pick('realms').ruin)}，封印打开后才能进`, '一次只容一人，最久十二个月；可能被困，可能伤到经络；三次试炼不过会被驱逐'); break;
     case 'creatures': out.push(`出没于${names('provinces', pick('creatures').provinces)}`, '世上只有一只，死了就不会再有'); break;
@@ -155,8 +157,13 @@ export function facts(kind: Kind, id: string): string {
       out.push(`世上只有一件，出自${ruin?.name ?? realm?.name ?? '未知之处'}`);
       break;
     }
-    case 'pacts': out.push(`与${{ creature: '异兽', ruin: '遗迹之灵', realm: '灵界' }[pick('pacts').patron]}所立，为期 ${pick('pacts').term} 个月，每月供奉${pick('pacts').resource === 'food' ? '粮食' : '材料'} ${pick('pacts').tithe}`); break;
-    case 'paths': out.push('全世界至多六人觉醒，力量五年后衰退，十年后消失'); break;
+    case 'pacts': out.push(`与${{ creature: '异兽', ruin: '遗迹之灵', realm: '灵界' }[pick('pacts').patron]}所立，为期 ${pick('pacts').term} 个月，每月供奉${pick('pacts').resource === 'food' ? '粮食' : '材料'} ${pick('pacts').tithe}`, `守约时${pactText(pick('pacts'))}`); break;
+    case 'paths': {
+      const { asks, grants, prime = 60 } = pick('paths');
+      if (asks !== undefined) out.push(`要${asks.map((ask) => askText(ask, (key) => thingName(key, NO_THINGS))).join('，')}`, `觉醒后${grantsText(grants!)}`);
+      out.push(`一世至多两人走上这条路，力量${prime} 个月后衰退，${prime * 2} 个月后消失`);
+      break;
+    }
   }
   return `${item.name}。${item.desc ?? ''}${out.join('；')}。`;
 }

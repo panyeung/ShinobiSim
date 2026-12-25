@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NO_THINGS, type Things } from './things';
+import { ID_MAX, NO_THINGS, type Things } from './things';
 import { LINE_IDS, LINE_SLOTS, whenIssues, type When } from './line-words';
 
 /**
@@ -13,7 +13,7 @@ export const modLines = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   for: z.enum(LINE_IDS),
   entries: z.array(z.strictObject({
-    when: z.record(z.string().max(40), z.union([z.string().max(64), z.int(), z.boolean()])),
+    when: z.record(z.string().max(40), z.union([z.string().max(ID_MAX), z.int(), z.boolean()])),
     lines: z.array(z.string().min(1).max(160)).min(1).max(SET_SIZE.lines),
   })).min(1).max(SET_SIZE.entries),
 });

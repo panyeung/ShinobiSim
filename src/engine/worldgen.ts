@@ -1,8 +1,9 @@
-import { SKILLS, type CareerId, type GameEvent, type Person, type Skill, type World } from './types';
+import { SKILLS, type CareerId, type GameEvent, type KnowledgeState, type Person, type Skill, type World } from './types';
 import { ENGINE_VERSION } from './types';
-import { DEFAULT_ASSIST, type Content } from './registry';
-import { BASE, OTHER_SURNAMES, type CreatureDef, type RuinDef } from './content';
-import { creatureId, DRAWN, siteIds } from './additions';
+import { DEFAULT_ASSIST, hereOf, viewOf, type Content } from './registry';
+import { draw } from './rng';
+import { BASE, OTHER_SURNAMES, type CreatureDef, type PactDef, type PathDef, type RuinDef } from './content';
+import { blueprintId, clanIds, creatureId, DRAWN, expand, knowledgeId, placeIds, siteIds, withHomes, withNeeds } from './additions';
 import { Sim } from './sim';
 import { runMonth } from './month';
 import { hashOf } from './util';
@@ -15,21 +16,43 @@ export const START_MONTHS = [0, 60, 120, 180, 240] as const;
 export interface WorldOptions { seed: string; start: number; scenario: string | null }
 export interface Created { world: World; events: GameEvent[] }
 
-export function createWorld(content: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
+const unstudied = (id: string): KnowledgeState => ({ id, status: 'unknown', invented: null, inventor: null, carriers: [], archive: null });
+
+/** 这个世界有哪些省与家族：自带的都在；内置新添的抽一处地方，它不带来新家族时再抽一族，各自连同所需的；模组的全都有。 */
+function settle({ native, additions, provinces, clans }: Content, seed: string, rng: World['rng']): Pick<World, 'provinces'> & { clans: string[] } {
+  const pick = (pool: readonly string[], count: number): string[] => {
+    const left = [...pool];
+    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(draw(seed, rng, 'places', left.length), 1)[0]);
+  };
+  const first = withHomes(native, pick(native.places.map(({ id }) => placeIds(id).province), DRAWN.places));
+  const families = native.clans.map(({ id }) => clanIds(id).clan);
+  const here = new Set([...BASE.provinces.map((item) => item.id), ...BASE.clans.map((item) => item.id),
+    ...(first.some((id) => families.includes(id)) ? first : withHomes(native, [...first, ...pick(families, DRAWN.clans)])),
+    ...additions.places.map(({ id }) => placeIds(id).province), ...additions.clans.map(({ id }) => clanIds(id).clan)]);
+  const listed = (items: readonly { id: string }[]): string[] => items.map((item) => item.id).filter((id) => here.has(id));
+  return { provinces: listed(provinces), clans: listed(clans) };
+}
+
+export function createWorld(whole: Content, options: WorldOptions, onProgress?: (done: number, total: number) => boolean): Created | null {
   const { seed, start } = options;
+  const rng: World['rng'] = {};
+  const here = settle(whole, seed, rng);
+  // 契约与觉醒之路要等异兽、秘境与学问都摆好了才抽，在那之前先全都看得见。
+  let content = viewOf(whole, { ...here, vows: whole.pacts.map(({ id }) => id), paths: whole.paths.map(({ id }) => id) });
   const world: World = {
     format: 1, engine: ENGINE_VERSION, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
-    seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng: {},
+    seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng,
     people: [], relations: {}, mentors: [],
     player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, former: [], assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
     settings: { lifespanBP: 10000, manualBirth: false },
+    provinces: here.provinces,
     settlements: content.settlements.map((item) => ({
       id: item.id, name: item.name, province: item.province, population: 1000, stock: { food: item.food, materials: item.materials, coins: item.coins }, parent: null, founded: 0, short: false,
     })),
     offices: content.settlements.map((item) => ({ settlement: item.id, holder: null })),
     delegations: [], clans: content.clans.map((item) => ({ id: item.id, leader: null, vacant: 0 })), contracts: [], lastEncounter: -1, acted: {},
-    nations: [], institutions: [],
-    knowledge: content.knowledge.map((item) => ({ id: item.id, status: item.initial ? 'known' as const : 'unknown' as const, invented: null, inventor: null, carriers: [], archive: null })),
+    nations: [], blueprints: BASE.blueprints.map((item) => item.id), institutions: [], vows: BASE.pacts.map((item) => item.id), paths: BASE.paths.map((item) => item.id),
+    knowledge: BASE.knowledge.map((item) => ({ ...unstudied(item.id), status: item.initial ? 'known' as const : 'unknown' as const })),
     research: [], wars: [], truces: [], casualties: 0, foundingCooldown: {},
     ruins: [], artifacts: [], creatures: [], pacts: [], realms: [],
     awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null, crossroads: [], story: null, told: [],
@@ -38,6 +61,9 @@ export function createWorld(content: Content, options: WorldOptions, onProgress?
   foundFamilies(sim);
   foundInstitutions(sim);
   placeWonders(sim);
+  placeCrafts(sim);
+  placeVows(sim);
+  content = viewOf(whole, hereOf(world));
   const scenario = options.scenario === null ? undefined : content.scenarios.find((item) => item.id === options.scenario);
   if (options.scenario !== null && scenario === undefined) throw new Error(`剧本不存在：${options.scenario}`);
   sim.emit('world_created', [], { seed }, 3);
@@ -82,8 +108,10 @@ function foundFamilies(sim: Sim): void {
   };
   let outsider = 0;
   for (const clan of c.clans) {
-    const homes = c.settlements.filter((item) => item.clan === clan.id).map((item) => item.province);
     const main = c.get('settlements', clan.home).province;
+    const held = c.settlements.filter((item) => item.clan === clan.id).map((item) => item.province);
+    // 寄居在别族镇子上的家族，全都住在那里。
+    const homes = held.length > 0 ? held : [main];
     const elderA = createPerson(sim, { surname: clan.surname, born: age(700, 90), loc: main, clan: clan.id, parents: [] });
     elderA.bloodline = clan.bloodline;
     const elderB = createPerson(sim, { surname: OTHER_SURNAMES[outsider++ % OTHER_SURNAMES.length], born: age(690, 90), loc: main, clan: clan.id, parents: [] });
@@ -172,6 +200,40 @@ function foundInstitutions(sim: Sim): void {
   }
 }
 
+function drawFrom<T>(sim: Sim, stream: string, pool: readonly T[], count: number): T[] {
+  const left = [...pool];
+  return Array.from({ length: Math.min(count, left.length) }, () => left.splice(sim.int(stream, left.length), 1)[0]);
+}
+
+/** 这个世界有哪些由内容写成的制度与学问：先抽制度，再抽学问，各自连同所需的；模组的全都有。 */
+function placeCrafts(sim: Sim): void {
+  const { w, c } = sim;
+  const [native, added] = [expand(c.native), expand(c.additions)];
+  const first = withNeeds(native, drawFrom(sim, 'crafts', c.native.institutions, DRAWN.institutions).map(({ id }) => blueprintId(id)));
+  const rest = c.native.knowledge.map(({ id }) => knowledgeId(id)).filter((id) => !first.includes(id));
+  const chosen = withNeeds(native, [...first, ...drawFrom(sim, 'crafts', rest, DRAWN.knowledge)]);
+  w.blueprints.push(...native.blueprints.filter(({ id }) => chosen.includes(id)).map(({ id }) => id), ...added.blueprints.map(({ id }) => id));
+  w.knowledge.push(...[...native.knowledge.filter(({ id }) => chosen.includes(id)), ...added.knowledge].map(({ id }) => unstudied(id)));
+}
+
+/** 这个世界能立哪些契约、有哪些觉醒之路：自带的都在；内置新添的各抽一种，只抽在这里立得成、走得通的；模组的全都有。 */
+function placeVows(sim: Sim): void {
+  const { w, c } = sim;
+  const [native, added] = [expand(c.native), expand(c.additions)];
+  const has = (items: readonly { id: string }[], id: string): boolean => items.some((item) => item.id === id);
+  const willing = ({ patron, with: only }: PactDef): boolean => only === undefined || has(patron === 'creature' ? w.creatures : patron === 'ruin' ? w.ruins : w.realms, only);
+  // 有的文物要探过遗迹、受过灵界馈赠才出现，所以看遗迹与灵界里藏着什么，不看眼下有什么。
+  const treasures = new Set(w.ruins.flatMap((ruin) => [c.get('ruins', ruin.id).held, c.get('ruins', ruin.id).relic, c.get('realms', c.get('ruins', ruin.id).realm).relic]));
+  const open = ({ asks = [] }: PathDef): boolean => asks.every((ask) => ('artifact' in ask ? treasures.has(ask.artifact) : 'pact' in ask ? native.pacts.every((item) => item.id !== ask.pact || willing(item))
+    : 'knowledge' in ask ? has(w.knowledge, ask.knowledge) : 'technique' in ask ? has(c.techniques, ask.technique) : 'bloodline' in ask ? has(c.clans.map(({ bloodline }) => ({ id: bloodline })), ask.bloodline) : 'realm' in ask ? has(w.realms, ask.realm) : true));
+  const paths = drawFrom(sim, 'vows', native.paths.filter(open), DRAWN.paths);
+  // 抽到的路需要一种新添的契约时，那种契约就在这里；否则另抽一种。
+  const asked = native.pacts.filter(({ id }) => paths.some(({ asks }) => asks!.some((ask) => 'pact' in ask && ask.pact === id)));
+  const pacts = asked.length > 0 ? asked : drawFrom(sim, 'vows', native.pacts.filter(willing), DRAWN.pacts);
+  w.vows.push(...pacts.map(({ id }) => id), ...added.pacts.map(({ id }) => id));
+  w.paths.push(...paths.map(({ id }) => id), ...added.paths.map(({ id }) => id));
+}
+
 function placeWonders(sim: Sim): void {
   const { w, c } = sim;
   const site = (def: RuinDef, stream: string): void => {
@@ -187,11 +249,9 @@ function placeWonders(sim: Sim): void {
   };
   for (const def of BASE.ruins) site(c.get('ruins', def.id), 'setup');
   for (const def of BASE.creatures) beast(c.get('creatures', def.id), 'setup');
-  // 新添的用自己的随机流；内置的抽几样，模组的全都有。
-  const draw = <T>(pool: readonly T[], count: number): T[] => {
-    const left = [...pool];
-    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(sim.int('additions', left.length), 1)[0]);
-  };
-  for (const { id } of [...draw(c.native.sites, DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
-  for (const { id } of [...draw(c.native.creatures, DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
+  // 新添的用自己的随机流；内置的抽几样，模组的全都有。只在别的世界才有的地方出没的，不放进来。
+  const able = (kind: 'ruins' | 'creatures', id: string): boolean => c.get(kind, id).provinces.length > 0;
+  const pickSome = <T>(pool: readonly T[], count: number): T[] => drawFrom(sim, 'additions', pool, count);
+  for (const { id } of [...pickSome(c.native.sites.filter(({ id }) => able('ruins', siteIds(id).ruin)), DRAWN.sites), ...c.additions.sites]) site(c.get('ruins', siteIds(id).ruin), 'additions');
+  for (const { id } of [...pickSome(c.native.creatures.filter(({ id }) => able('creatures', creatureId(id))), DRAWN.creatures), ...c.additions.creatures]) beast(c.get('creatures', creatureId(id)), 'additions');
 }

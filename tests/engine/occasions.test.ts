@@ -60,7 +60,8 @@ const HAPPEN: Record<Occasion, (sim: Sim, me: Person, other: Person) => void> = 
   office: (sim, me) => void sim.emit('office_filled', [me.id], {}),
   clan_head: (sim, me) => void sim.emit('clan_leader', [me.id], {}),
   founded: (sim, me) => void sim.emit('village_founded', [me.id], {}),
-  awakened: (sim, me) => void sim.emit('awakening', [me.id], {}),
+  awakened: (sim, me) => void sim.emit('awakening', [me.id], { path: 'spirit' }),
+  pact_made: (sim, me) => makePact(sim, me, 'guardian_ward', 'u1', sim.w.settlements[0].id),
   technique_learned: (sim, me) => void sim.emit('technique_learned', [me.id], { technique: 't05', from: null }),
   creature_driven: (sim, me) => void sim.emit('creature_encounter', [me.id], { creature: 'x1', outcome: 'driven_off' }),
   creature_mauled: (sim, me) => void sim.emit('creature_encounter', [me.id], { creature: 'x1', outcome: 'mauled' }),
@@ -176,7 +177,7 @@ describe('指名是哪一个的时机', () => {
     expect(met(contentOf(moment('technique_learned', { of: 't05' })), learn('t06'))).toEqual([]);
   });
   it('与遗迹之灵立约不算与异兽立约', () => {
-    expect(met(base, (sim, me) => makePact(sim, me, 'spirit_covenant', 'u1', sim.w.settlements[0].id))).toEqual([]);
+    expect(met(base, (sim, me) => makePact(sim, me, 'spirit_covenant', 'u1', sim.w.settlements[0].id))).toEqual(['mod-now:pact-made']);
   });
   it('真的探遗迹也会引出', () => {
     const { world, sim, me } = setting(contentOf(moment('ruin_explored', { of: 'u1' }), moment('ruin_opened', { of: 'u1' }), moment('artifact_found')));

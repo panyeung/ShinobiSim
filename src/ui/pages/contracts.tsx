@@ -1,11 +1,11 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { contractOf } from '../../engine/systems/contracts';
-import { destination, jobOdds, patrolRisk } from '../../engine/systems/jobs';
-import { errandOf, errandOffers } from '../../engine/systems/errands';
+import { destination, jobOdds, patrolRisk, postingKey, postings } from '../../engine/systems/jobs';
+import { errandOf } from '../../engine/systems/errands';
 import { findPath } from '../../engine/sim';
 import type { Command, Contract, Permission } from '../model';
-import { contractText, demandText, monthText, percent, PERMISSION } from '../text';
+import { contractText, demandText, goalText, monthText, percent, PERMISSION, plain } from '../text';
 import { JobLine } from '../lines-view';
 import { Check, Do, NumberField, Observer, PersonLink, Section, Select, Sentence, useWorld } from '../parts';
 
@@ -48,8 +48,8 @@ export function Governance(): JSX.Element | null {
   const { world, sim, me, names } = useWorld();
   const own = world.settlements.filter((item) => (['spend', 'contract'] as const).some((permission) => sim.can(me!, permission, item.id)));
   const [settlement, setSettlement] = useState(own[0]?.id ?? '');
-  const [kind, setKind] = useState<'courier' | 'patrol' | 'deliver' | 'errand'>('patrol');
-  const [errand, setErrand] = useState('');
+  const [kind, setKind] = useState<Contract['goal']['kind']>('patrol');
+  const [chosen, setChosen] = useState('');
   const [province, setProvince] = useState('p1');
   const [from, setFrom] = useState(world.settlements[0].id);
   const [resource, setResource] = useState<'food' | 'materials' | 'coins'>('food');
@@ -66,14 +66,18 @@ export function Governance(): JSX.Element | null {
   const target = others.some((item) => item.id === to) ? to : others[0].id;
   const provinces = sim.c.provinces.filter((item) => item.id !== sim.settlement(at).province).map((item) => [item.id, item.name] as const);
   const away = provinces.some(([id]) => id === province) ? province : provinces[0][0];
-  const offers = errandOffers(sim, sim.settlement(at));
-  const offerId = ({ goal }: (typeof offers)[number]): string => `${goal.errand}/${goal.province}`;
-  const offer = kind !== 'errand' ? undefined : offers.find((item) => offerId(item) === errand) ?? offers[0];
-  // 差事有市价和最短的期限，填得再低也按那个数。
+  const every = postings(sim, sim.settlement(at));
+  const kinds = [...new Set(every.map((item) => item.goal.kind))];
+  const offers = every.filter((item) => item.goal.kind === kind);
+  const offer = offers.find((item) => postingKey(item.goal) === chosen) ?? offers[0];
+  const task = ({ goal, reward, months }: (typeof every)[number]): string => goal.kind === 'errand'
+    ? `${names.errand(goal.errand)}${goal.province === sim.settlement(at).province ? '' : `，去${names.place(goal.province)}`}`
+    : plain(world, contractText(names, { id: '', issuer: at, goal, reward, escrow: reward, created: world.month, deadline: world.month + months, taker: null }));
+  // 由实情引出的有市价和最短的期限，填得再低也按那个数。
   const [pay, term] = offer === undefined ? [reward, months] : [Math.max(reward, offer.reward), Math.max(months, offer.least)];
   const create: Command = {
     type: 'createContract', settlement: at, reward: pay, months: term,
-    goal: offer !== undefined ? offer.goal : kind === 'deliver' ? { kind, resource: resource === 'materials' ? 'materials' : 'food', quantity, from: source } : { kind: kind === 'courier' ? 'courier' : 'patrol', province: kind !== 'courier' ? sim.settlement(at).province : away },
+    goal: offer !== undefined ? offer.goal as Extract<Command, { type: 'createContract' }>['goal'] : kind === 'deliver' ? { kind, resource: resource === 'materials' ? 'materials' : 'food', quantity, from: source } : { kind: kind === 'courier' ? 'courier' : 'patrol', province: kind !== 'courier' ? sim.settlement(at).province : away },
   };
   const adults = sim.living.filter((person) => person.id !== me!.id && sim.age(person) >= 192 && (person.loc === me!.loc || person.clan === me!.clan));
   const stock = sim.settlement(at).stock;
@@ -83,8 +87,8 @@ export function Governance(): JSX.Element | null {
       <Select label="定居点" value={at} options={own.map((item) => [item.id, item.name] as const)} onChange={setSettlement} hint={`粮食 ${stock.food}，材料 ${stock.materials}，钱币 ${stock.coins}`} />
       <h3>发布合约</h3>
       <div class="row">
-        <Select label="种类" value={kind === 'errand' && offer === undefined ? 'patrol' : kind} options={[['patrol', '巡逻本地'], ['courier', '送信'], ['deliver', '买进物资'], ...(offers.length > 0 ? [['errand', '本地的差事'] as const] : [])]} onChange={setKind} />
-        {offer !== undefined && <Select label="要办的事" value={offerId(offer)} options={offers.map((item) => [offerId(item), `${names.errand(item.goal.errand)}${item.goal.province === sim.settlement(at).province ? '' : `，去${names.place(item.goal.province)}`}`] as const)} onChange={setErrand} hint={`市价 ${offer.reward}`} />}
+        <Select label="种类" value={['patrol', 'courier', 'deliver'].includes(kind) || offer !== undefined ? kind : 'patrol'} options={[['patrol', '巡逻本地'], ['courier', '送信'], ['deliver', '买进物资'], ...kinds.map((item) => [item, item === 'errand' ? '本地的差事' : goalText(names, { kind: item })] as const)]} onChange={setKind} />
+        {offer !== undefined && <Select label="要办的事" value={postingKey(offer.goal)} options={offers.map((item) => [postingKey(item.goal), task(item)] as const)} onChange={setChosen} hint={`市价 ${offer.reward}${offer.goal.kind === 'escort' ? '，货物从本地存量里出' : ''}`} />}
         {kind === 'courier' && <Select label="送往" value={away} options={provinces} onChange={setProvince} />}
         {kind === 'deliver' && <><Select label="向谁买" value={source} options={others.map((item) => [item.id, item.name] as const)} onChange={setFrom} /><Select label="物资" value={resource === 'materials' ? 'materials' : 'food'} options={[['food', '粮食'], ['materials', '材料']]} onChange={setResource} /><NumberField label="数量" value={quantity} min={1} max={50} onChange={setQuantity} /></>}
         <NumberField label="酬金" value={pay} min={offer?.reward ?? 1} max={20} onChange={setReward} />

@@ -4,7 +4,7 @@ import { createContent } from '../../src/engine/registry';
 import { createWorld } from '../../src/engine/worldgen';
 import { buildContent, finishMod, ModError } from '../../src/mods/load';
 import type { Definition } from '../../src/mods/schema';
-import { NATIVE, ownThings, scopeOf } from '../../src/mods/things';
+import { NATIVE, NO_THINGS, ownThings, scopeOf } from '../../src/mods/things';
 import { errandOffers } from '../../src/engine/systems/errands';
 import { Sim } from '../../src/engine/sim';
 import { ruleText } from '../../src/ui/pages/rule-text';
@@ -102,6 +102,6 @@ describe('指名新添的东西', () => {
 
   it('内置新添的都能指名', () => {
     for (const item of ADDITIONS.creatures) expect(NATIVE.creatures.some((other) => other.id === creatureId(item.id))).toBe(true);
-    expect(ownThings([])).toEqual({ techniques: [], creatures: [], ruins: [], realms: [], artifacts: [] });
+    expect(ownThings([])).toMatchObject(NO_THINGS);
   });
 });

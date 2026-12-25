@@ -1,0 +1,11 @@
+{
+  "id": "reed-isle",
+  "name": "苇洲",
+  "desc": "江心一片沙洲，芦苇高过人头，涨水时只剩屋顶。",
+  "terrain": "沙洲",
+  "roads": [{ "to": "p2", "months": 1 }, { "to": "p8", "months": 3 }],
+  "town": {
+    "name": "苇洲渡", "nation": "own", "clan": "c-reed", "food": 36, "materials": 10,
+    "foodMade": 9, "foodUsed": 7, "materialsMade": 3, "materialsUsed": 3
+  }
+}

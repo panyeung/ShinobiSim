@@ -119,7 +119,7 @@ body > #app > .page { margin: 0 auto; }
 .rows > li > span:first-child, .rows > li > .thumb + span { flex: 1 1 18rem; min-width: 0; }
 .rows > li > .thumb + span { flex-basis: 10rem; }
 .intro { margin-bottom: 1.2rem; }
-.rows small { display: block; max-width: 48em; }
+.rows small, .ways small { display: block; max-width: 48em; }
 .plain li { padding: 0.15rem 0; }
 .goals li { padding: 0.4rem 0; display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid var(--line); }
 .roads { list-style: none; margin: 0 0 0.8rem; padding: 0; }
@@ -309,8 +309,9 @@ dialog::backdrop { background: rgb(20 34 61 / 0.6); }
   .with-doll > .split > .facts { flex: 1 0 100%; }
   .notices { inset: auto 0.6rem 70px; }
   .busy { bottom: 60px; }
-  .map .province text { font-size: 24px; }
-  .map .province .mark { font-size: 17px; }
+  /* 字大了，往下挪一点，免得省名压着圆圈、国名压着省名。 */
+  .map .province text { font-size: 24px; stroke-width: 4px; transform: translateY(5px); }
+  .map .province .mark { font-size: 17px; transform: translateY(11px); }
   .events li, .roads li { grid-template-columns: 1fr; gap: 0; }
   .roads li { gap: 0.4rem; }
   .year { grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0.7rem; }

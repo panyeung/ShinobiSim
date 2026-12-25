@@ -1,0 +1,12 @@
+{
+  "id": "night-bowl",
+  "name": "守夜约",
+  "desc": "入夜前把一碗热饭放在村口的石头上，天亮时碗空了，那一夜就没有东西进过村。",
+  "patron": "creature",
+  "with": null,
+  "resource": "food",
+  "tithe": 2,
+  "term": 18,
+  "power": 200,
+  "gives": {"guard": 4}
+}

@@ -1,10 +1,10 @@
 import { findPath } from '../engine/sim';
 import type { Collection } from '../engine/content';
 import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/types';
-import type { Content } from '../engine/registry';
+import { hereOf, viewOf, type Content } from '../engine/registry';
 import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
 import type { Mod } from '../mods/schema';
-import { isThingKind, namedThings, scopeOf, type ThingKind } from '../mods/things';
+import { aboutOf, isThingKind, namedThings, scopeKnown, scopeOf, type ThingKind } from '../mods/things';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
@@ -27,6 +27,8 @@ export interface Vocabulary {
   realm: string;
   creature: { id: string; how: 'met' | 'slain' };
   artifact: string;
+  pact: string;
+  path: string;
   age: number;
   generation: number;
 }
@@ -54,6 +56,9 @@ export interface Experience {
   /** 异兽：1 打过照面，2 亲手杀死。 */
   creatures: Map<string, number>;
   artifacts: Set<string>;
+  /** 立过的契约与走过的觉醒之路。 */
+  pacts: Set<string>;
+  paths: Set<string>;
 }
 
 const raise = (map: Map<string, number>, key: string, value: number): void => void map.set(key, Math.max(map.get(key) ?? 0, value));
@@ -105,7 +110,7 @@ function gather(world: World, content: Content, events: readonly GameEvent[]): E
   const souls = lived(events);
   if (world.player.id !== null) souls.add(world.player.id);
   const x: Experience = {
-    generation: souls.size, age: 0, lived: new Map(), clans: new Map(), ranks: new Map(), techniques: new Set(), ruins: new Map(), realms: new Set(), creatures: new Map(), artifacts: new Set(),
+    generation: souls.size, age: 0, lived: new Map(), clans: new Map(), ranks: new Map(), techniques: new Set(), ruins: new Map(), realms: new Set(), creatures: new Map(), artifacts: new Set(), pacts: new Set(), paths: new Set(),
     knowledge: new Set(content.knowledge.filter((item) => item.initial).map((item) => item.id)),
   };
   /** 打过交道的人。人死后关系会从世界里消失，所以也看编年史里同在一件事中的人和血亲。 */
@@ -131,7 +136,9 @@ function gather(world: World, content: Content, events: readonly GameEvent[]): E
     else if (type === 'realm_entered') x.realms.add(String(data.realm));
     else if (type === 'creature_encounter') raise(x.creatures, String(data.creature), 1);
     else if (type === 'creature_slain') raise(x.creatures, String(data.creature), 2);
+    else if (type === 'awakening') x.paths.add(String(data.path));
     else if (type === 'pact_made') {
+      x.pacts.add(String(data.kind));
       if (String(data.patron).startsWith('x')) raise(x.creatures, String(data.patron), 1);
     } else if (type === 'artifact_found' || type === 'artifact_moved') x.artifacts.add(String(data.artifact));
   }
@@ -148,6 +155,8 @@ function gather(world: World, content: Content, events: readonly GameEvent[]): E
     for (const item of person.techniques) x.techniques.add(item);
     for (const item of person.beliefs) if (item.topic === 'ruin') raise(x.ruins, item.subject, 1);
   }
+  for (const item of world.pacts) if (souls.has(item.partner)) x.pacts.add(item.kind);
+  for (const item of world.awakenings) if (souls.has(item.person)) x.paths.add(item.path);
   for (const item of world.artifacts) if (item.holder.kind === 'person' && souls.has(item.holder.id)) x.artifacts.add(item.id);
   for (const item of world.knowledge) if (item.carriers.some((id) => souls.has(id))) x.knowledge.add(item.id);
   // 到了当地就看得见遗迹；别处的靠传闻，传闻久了会忘。
@@ -176,7 +185,7 @@ let last: { world: World; events: readonly GameEvent[]; month: number; revision:
 /** 见闻只在世界变动后重算一次。 */
 export function experience(world: World, content: Content, events: readonly GameEvent[]): Experience {
   if (last === null || last.world !== world || last.events !== events || last.month !== world.month || last.revision !== world.revision || last.count !== events.length) {
-    last = { world, events, month: world.month, revision: world.revision, count: events.length, value: gather(world, content, events) };
+    last = { world, events, month: world.month, revision: world.revision, count: events.length, value: gather(world, viewOf(content, hereOf(world)), events) };
   }
   return last.value;
 }
@@ -221,6 +230,8 @@ export const WORDS: { [K in Word]: WordSpec<Vocabulary[K]> } = {
     met: (x, { id, how }) => (x.creatures.get(id) ?? 0) >= (how === 'met' ? 1 : 2), hint: (names, { id, how }) => (how === 'met' ? `与${names.creature(id)}打过照面` : `亲手杀死${names.creature(id)}`),
   },
   artifact: { note: '拿到过某件文物，后来失去也算', shape: { ref: 'artifacts' }, example: 'a5', met: (x, id) => x.artifacts.has(id), hint: (names, id) => `亲手拿到${names.artifact(id)}` },
+  pact: { note: '立过某种契约，后来断了也算', shape: { ref: 'pacts' }, example: 'beast_bond', met: (x, id) => x.pacts.has(id), hint: (names, id) => `立一回${names.pact(id)}` },
+  path: { note: '走过某条觉醒之路', shape: { ref: 'paths' }, example: 'spirit', met: (x, id) => x.paths.has(id), hint: (names, id) => `走上${names.path(id)}` },
   age: { note: '自己活到多少岁，单位是年', shape: { from: 7, to: 90 }, example: 40, met: (x, years) => x.age >= years * 12, hint: (_names, years) => `活到${han(years)}岁` },
   generation: { note: '故事传到第几代，自己算在内', shape: { from: 2, to: 9 }, example: 2, met: (x, count) => x.generation >= count, hint: (_names, count) => `把故事传到第${han(count)}代` },
 };
@@ -239,13 +250,6 @@ export function hint(names: Names, known: Known): string {
   return `${'any' in known ? known.any.map(one).join('，或者') : 'all' in known ? known.all.map(one).join('，并且') : one(known)}，会知道得更多。`;
 }
 
-/** 条件里指名的东西换成世界里的编号。 */
-function scopeLeaf(item: Leaf, scope: ReturnType<typeof scopeOf>): Leaf {
-  const [word, value] = Object.entries(item)[0] as [string, unknown];
-  const kind = `${word}s`;
-  if (!isThingKind(kind)) return item;
-  return { [word]: typeof value === 'string' ? scope(kind, value) : { ...(value as { id: string }), id: scope(kind, (value as { id: string }).id) } } as Leaf;
-}
 const mapKnown = (known: Known, change: (item: Leaf) => Leaf): Known => ('any' in known ? { any: known.any.map(change) } : 'all' in known ? { all: known.all.map(change) } : change(known));
 
 /** 内置的条目加上模组的；写同一样东西的，用模组的那篇，后装的优先。 */
@@ -254,10 +258,10 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
     const scope = scopeOf(mod);
     return mod.definitions.flatMap((item): LoreDef[] => {
       if (item.type !== 'lore') return [];
-      const [kind, id] = (item.about ?? '').split(':');
+      const { kind, id } = aboutOf(item.about);
       return [{
         id: `${mod.manifest.id}:${item.id}`, about: item.about !== null && isThingKind(kind) ? `${kind}:${scope(kind, id)}` : item.about, title: item.title, group: item.group,
-        parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeLeaf(leaf, scope)) })) as LorePart[],
+        parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeKnown(leaf, scope)) })) as LorePart[],
       }];
     });
   });
@@ -266,14 +270,18 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
   return [...last.values()];
 }
 
-/** 新添的异兽与秘境不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
-export function fitting(world: World, content: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
+/** 新添的异兽、秘境、制度、学问、地方、家族、契约与觉醒之路不是每个世界都有。写这个世界没有的东西的篇目不列，等不到的段落也略去。 */
+export function fitting(world: World, whole: Content, entries: readonly LoreDef[]): readonly LoreDef[] {
+  const content = viewOf(whole, hereOf(world));
+  const ids = (items: readonly { id: string }[]): ReadonlySet<string> => new Set(items.map((item) => item.id));
   const ruins = content.ruins.filter((item) => world.ruins.some((other) => other.id === item.id));
   const realms = content.realms.filter((item) => world.realms.some((other) => other.id === item.id));
   const here: Record<ThingKind, ReadonlySet<string>> = {
     techniques: new Set(content.techniques.map((item) => item.id)), creatures: new Set(world.creatures.map((item) => item.id)),
     ruins: new Set(ruins.map((item) => item.id)), realms: new Set(realms.map((item) => item.id)),
     artifacts: new Set([...ruins.flatMap((item) => [item.held, item.relic]), ...realms.map((item) => item.relic)].filter((id) => id !== null)),
+    blueprints: new Set(world.blueprints), knowledge: new Set(world.knowledge.map((item) => item.id)),
+    provinces: ids(content.provinces), settlements: ids(content.settlements), clans: ids(content.clans), bloodlines: ids(content.bloodlines), pacts: ids(content.pacts), paths: ids(content.paths),
   };
   const possible = (known: Known | undefined): Known | null | undefined => {
     if (known === undefined) return known;
@@ -283,9 +291,8 @@ export function fitting(world: World, content: Content, entries: readonly LoreDe
     return left.length === known.any.length ? known : left.length === 0 ? null : left.length === 1 ? left[0] : { any: left };
   };
   return entries.flatMap((entry) => {
-    // 模组的编号里自己也有冒号，只在头一个冒号处分开。
-    const [kind, ...rest] = (entry.about ?? '').split(':');
-    if (isThingKind(kind) && !here[kind].has(rest.join(':'))) return [];
+    const { kind, id } = aboutOf(entry.about);
+    if (isThingKind(kind) && !here[kind].has(id)) return [];
     const parts = entry.parts.flatMap((part) => { const known = possible(part.known); return known === null ? [] : known === part.known ? [part] : [{ text: part.text, known }]; });
     return [parts.length === entry.parts.length && parts.every((part, index) => part === entry.parts[index]) ? entry : { ...entry, parts }];
   });

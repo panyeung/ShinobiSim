@@ -15,14 +15,33 @@ export interface TechniqueDef {
   id: string; name: string; desc: string; skill: Skill; minXp: number; energy: number; hit: number; power: number;
   distances: number[]; area: Area; clan: string | null;
 }
-export interface BlueprintDef { id: string; name: string; desc: string; slots: string[]; career: CareerId; food: number; materials: number; upkeep: number; needs: string | null }
-export interface KnowledgeDef { id: string; name: string; desc: string; needs: string[]; points: number; materials: number; amount: number; initial: boolean }
+/** 机构每月给当地的好处，由内容写成的制度与学问用。写一样或两样。 */
+export interface Gives {
+  /** 多产的粮食、材料。 */
+  food?: number; materials?: number;
+  /** 打仗时多出的兵力。 */
+  guard?: number;
+  /** 设在国都时，每月多出的合法性。 */
+  order?: number;
+  /** 当地每个人多恢复的生命、减轻的压力。 */
+  vigor?: number; calm?: number;
+  /** 当地人每月多长的经验，只教到入门。 */
+  teach?: { skill: Skill; xp: number };
+}
+/** gives 与 helps 只有由内容写成的才有；自带的作用写在 systems/civics.ts。 */
+export interface BlueprintDef { id: string; name: string; desc: string; slots: string[]; career: CareerId; food: number; materials: number; upkeep: number; needs: string | null; gives?: Gives }
+export interface KnowledgeDef { id: string; name: string; desc: string; needs: string[]; points: number; materials: number; amount: number; initial: boolean; helps?: { at: string; gives: Gives } }
 export interface RuinDef { id: string; name: string; desc: string; provinces: string[]; ward: number; realm: string; held: string; relic: string | null }
 export interface ArtifactDef { id: string; name: string; desc: string; capability: Capability; band: number }
 export interface CreatureDef { id: string; name: string; desc: string; provinces: string[]; might: number }
-export interface PactDef { id: string; name: string; desc: string; patron: 'creature' | 'ruin' | 'realm'; resource: 'food' | 'materials'; tithe: number; term: number }
+export interface PactDef { id: string; name: string; desc: string; patron: 'creature' | 'ruin' | 'realm'; resource: 'food' | 'materials'; tithe: number; term: number; /** 以下几样只有新添的契约才有：只能与哪一个立，守约时给立约者的异力，每月给供奉之地的好处。 */ with?: string; power?: number; gives?: Gives }
 export interface RealmDef { id: string; name: string; desc: string; ruin: string; relic: string | null }
-export interface PathDef { id: string; name: string; desc: string; needs: 'insight' | 'beast_bond' | 'forbidden' }
+/** 新添的觉醒之路要什么，几样都要有：某种能力的文物、某件文物、某种契约、懂得某项学问、会某一招、某种血脉、身在某处灵界、练到多少经验。 */
+export type PathAsk = { holds: Capability } | { artifact: string } | { pact: string } | { knowledge: string } | { technique: string } | { bloodline: string } | { realm: string } | { skill: { skill: Skill; xp: number } };
+/** 觉醒之后给什么：异力（万分比），每月多恢复的生命，每月减轻的压力，每月多长的经验。 */
+export interface PathGrants { power?: number; vigor?: number; calm?: number; learn?: { skill: Skill; xp: number } }
+/** 自带的看 needs；新添的看 asks，另写给什么、力量鼎盛几个月。 */
+export interface PathDef { id: string; name: string; desc: string; needs?: 'insight' | 'beast_bond' | 'forbidden'; asks?: PathAsk[]; grants?: PathGrants; prime?: number }
 
 export const RULES = {
   id: 'rules',

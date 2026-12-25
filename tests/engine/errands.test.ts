@@ -163,7 +163,8 @@ describe('差事', () => {
     const world = newWorld('errand-old');
     world.player.former = [world.people[1].id];
     const next = upgrade({ ...structuredClone(world), engine: '1.5.0' }) as World;
-    expect(next).toEqual({ ...world, engine: ENGINE_VERSION });
+    // 从前没有列出能办哪些制度，一律是自带的六种。
+    expect(next).toEqual({ ...world, engine: ENGINE_VERSION, blueprints: world.blueprints.slice(0, 6) });
   });
 
   it('内置的每一件都说得出叫法、要求、缘由和结果', () => {
@@ -198,7 +199,7 @@ describe('差事', () => {
     at.world.offices.find((item) => item.settlement === at.issuer)!.holder = at.me.id;
     expect(check(at.world, at.content, order({ reward: offer.reward - 1 }))).toBe('REWARD_TOO_LOW');
     expect(check(at.world, at.content, order({ months: offer.least - 1 }))).toBe('DEADLINE_TOO_SHORT');
-    expect(check(at.world, at.content, order({ goal: { ...offer.goal, errand: 'none' } }))).toBe('ERRAND_UNAVAILABLE');
+    expect(check(at.world, at.content, order({ goal: { ...offer.goal, errand: 'none' } }))).toBe('POSTING_UNAVAILABLE');
     const coins = totalCoins(at.world);
     const result = execute(at.world, at.content, order());
     if (!result.ok) throw new Error(result.code);
@@ -206,6 +207,6 @@ describe('差事', () => {
     expect(totalCoins(result.world)).toBe(coins);
     expect(problems(result.world, at.content)).toEqual([]);
     // 同一件事同时只有一份。
-    expect(check(result.world, at.content, order())).toBe('ERRAND_UNAVAILABLE');
+    expect(check(result.world, at.content, order())).toBe('POSTING_UNAVAILABLE');
   });
 });
