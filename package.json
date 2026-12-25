@@ -22,6 +22,7 @@
     "content:prompt": "tsx tools/content-prompt.ts",
     "content:add": "tsx tools/content-add.ts",
     "content:try": "tsx tools/content-try.ts",
+    "content:view": "tsx tools/content-view.ts",
     "content:lock": "tsx tools/content.ts --lock",
     "sim:report": "tsx tools/sim-report.ts",
     "smoke:browser": "npm run build && node tools/browser-smoke.mjs",
