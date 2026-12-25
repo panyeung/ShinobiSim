@@ -4,7 +4,9 @@ import { phraseIssues } from '../src/ui/phrases';
 import { style } from './style';
 
 /** 模型常在 JSON 前后加说明或代码围栏，取最外层的数组或对象。 */
-export function extract(text: string): unknown {
+export function extract(raw: string): unknown {
+  // 有的模型会先写一段思考。
+  const text = raw.replace(/<think>[\s\S]*?<\/think>/g, '');
   const start = text.search(/[[{]/);
   const end = Math.max(text.lastIndexOf(']'), text.lastIndexOf('}'));
   if (start < 0 || end < start) throw new Error('里面没有 JSON');
@@ -36,8 +38,10 @@ export function mergePhrases(files: Record<string, Record<string, string[]>>, ad
 
 function run(kind: string, file: string, replace: boolean): void {
   const data = extract(readFileSync(file, 'utf8'));
-  if (kind === 'life' || kind === 'lore' || kind === 'stories') {
-    for (const item of (Array.isArray(data) ? data : [data]) as { id?: unknown }[]) {
+  if (kind === 'life' || kind === 'lore' || kind === 'stories' || kind === 'packs') {
+    for (const raw of (Array.isArray(data) ? data : [data]) as { id?: unknown; manifest?: { id?: unknown } }[]) {
+      // 剧本包的编号写在 manifest 里。
+      const item = { id: kind === 'packs' ? raw?.manifest?.id : raw?.id };
       if (typeof item?.id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(item.id)) {
         console.error(`略过一篇：编号 ${JSON.stringify(item?.id)} 只能用小写英文、数字和连字符`);
         process.exitCode = 1;
@@ -49,7 +53,7 @@ function run(kind: string, file: string, replace: boolean): void {
         process.exitCode = 1;
         continue;
       }
-      writeFileSync(path, `${JSON.stringify(item, null, 2)}\n`);
+      writeFileSync(path, `${JSON.stringify(raw, null, 2)}\n`);
       console.log(`写入 ${path}`);
     }
   } else {
@@ -65,8 +69,8 @@ function run(kind: string, file: string, replace: boolean): void {
 
 if (process.argv[1]?.endsWith('content-add.ts')) {
   const [kind, file] = process.argv.slice(2).filter((item) => item !== '--replace');
-  if (!['life', 'lore', 'stories', 'phrases'].includes(kind) || file === undefined) {
-    console.error('用法：npm run content:add -- life、lore、stories 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
+  if (!['life', 'lore', 'stories', 'packs', 'phrases'].includes(kind) || file === undefined) {
+    console.error('用法：npm run content:add -- life、lore、stories、packs 或 phrases，再写文件名，例如 npm run content:add -- lore 回答.json');
     process.exitCode = 1;
   } else run(kind, file, process.argv.includes('--replace'));
 }
