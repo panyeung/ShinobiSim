@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const check = (): { code: number | null; text: string } => {
-  const { status, stdout, stderr } = spawnSync(resolve('node_modules/.bin/tsx'), [resolve('tools/content.ts'), '--check'], { cwd: dir, encoding: 'utf8' });
+  const { status, stdout, stderr } = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve('tools/content.ts'), '--check'], { cwd: dir, encoding: 'utf8' });
   return { code: status, text: stdout + stderr };
 };
 
