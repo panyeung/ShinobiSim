@@ -204,7 +204,8 @@ function echo(sim: Sim, person: Person, mark: LifeMark): void {
   const other = mark.other === null || wave.aside === true ? null : sim.person(mark.other);
   const gone = other !== null && other.died !== null && lifeDef(sim.c, mark.event)!.dead !== true;
   if (wave.partner === true && (other === null || partnerOf(sim, person.id) !== other.id)) return;
-  if (gone && wave.alone === undefined) return;
+  // 留给后人的那一段写的是对方找上门来；对方也不在了，就没有人记得这件事了。
+  if (gone && (wave.alone === undefined || mark.from !== null)) return;
   if (!gone && wave.next !== undefined) return meet(sim, wave.next, person, other);
   const { effects } = gone ? wave.alone! : wave;
   applyEffects(sim, effects, person, other);

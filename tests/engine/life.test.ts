@@ -360,6 +360,18 @@ describe('回响与继承', () => {
     expect(player(next).life).toHaveLength(MAX_MARKS);
     expect(problems(next, content)).toEqual([]);
   });
+
+  it('留给后人的往事，牵涉的人也去世之后就此了结', () => {
+    const { world, sim, me, other } = start();
+    const heir = locals(world).find((person) => person.id !== other.id)!;
+    heir.life = [{ event: 'oath', option: 'swear', month: 0, other: other.id, from: me.id, echo: 50 }];
+    resolveDeaths(sim, [{ person: other, cause: 'age' }]);
+    sim.events.length = 0;
+    world.month = 50;
+    lifeMonth(sim, false);
+    expect(heir.life[0].echo).toBeNull();
+    expect(sim.events.filter((event) => event.type === 'life_echo' && event.who[0] === heir.id)).toEqual([]);
+  });
 });
 
 describe('名声', () => {
