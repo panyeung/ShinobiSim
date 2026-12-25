@@ -336,17 +336,38 @@ describe('回响与继承', () => {
     expect(other.life.filter((mark) => mark.from !== null)).toEqual([]);
   });
 
-  it('往事有上限', () => {
+  it('往事有上限：都还用得着时，不再遇到新的事', () => {
     const { world, sim, me } = start();
     me.born = world.month - 450;
-    me.life = Array.from({ length: MAX_MARKS }, () => ({ event: 'bereaved', option: 'mourn', month: 0, other: 0, from: null, echo: null }));
+    me.life = Array.from({ length: MAX_MARKS }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: 9999 }));
     meet(sim, 'midlife', me, null);
     expect(world.crossroads).toEqual([]);
   });
 
+  it('记满之后，最早的旧事让出位置；一生一次的、没有隔够的、还没有回响的都留着', () => {
+    const { world, sim, me, other } = start();
+    me.born = world.month - 450;
+    me.parents = [];
+    const mark = (event: string, option: string, rest: Partial<Person['life'][number]> = {}): Person['life'][number] => ({ event, option, month: world.month, other: null, from: null, echo: null, ...rest });
+    const once = LIFE.find((def) => def.every === null && def.to >= 450 && def.id !== 'midlife')!;
+    const waiting = mark('roadside', 'tend', { other: other.id, echo: 9999 });
+    const lived = mark(once.id, once.options[0].id);
+    const old = Array.from({ length: MAX_MARKS - 2 }, (_, index) => mark('calling', 'books', { month: index - MAX_MARKS }));
+    me.life = [waiting, lived, ...old];
+    meet(sim, once.id, me, null);
+    expect(world.crossroads).toEqual([]);
+    meet(sim, 'midlife', me, null);
+    const next = must(world, { type: 'lifeChoice', choice: world.crossroads[0].id, option: 'steady' });
+    const { life } = player(next);
+    expect(life).toHaveLength(MAX_MARKS);
+    expect(life.slice(0, 3)).toEqual([waiting, lived, old[1]]);
+    expect(life.at(-1)!.event).toBe('midlife');
+    expect(problems(next, content)).toEqual([]);
+  });
+
   it('未决之事也占往事的位置，做完决定、继承往事都不会超出上限', () => {
     const { world, sim, me, other } = start();
-    const full = (count: number): Person['life'] => Array.from({ length: count }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: null }));
+    const full = (count: number): Person['life'] => Array.from({ length: count }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: 9999 }));
     me.born = world.month - 450;
     me.parents = [];
     me.life = full(MAX_MARKS - 1);

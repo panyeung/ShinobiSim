@@ -91,14 +91,15 @@ export class Sim {
   constructor(readonly w: World, readonly c: Content) {}
 
   private alive: Person[] = [];
-  private aliveKey = '';
+  private born = -1;
+  private gone = -1;
 
   /** 在世者，按编号升序。结果有缓存，调用方不得原地修改。 */
   get living(): readonly Person[] {
-    const key = `${this.w.people.length}:${this.deaths.length}`;
-    if (key !== this.aliveKey) {
+    if (this.w.people.length !== this.born || this.deaths.length !== this.gone) {
       this.alive = this.w.people.filter((person) => person.died === null);
-      this.aliveKey = key;
+      this.born = this.w.people.length;
+      this.gone = this.deaths.length;
     }
     return this.alive;
   }
