@@ -1,6 +1,8 @@
-// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
+// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
+import type { Mod } from '../src/mods/schema';
+import { style } from './style';
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
 export interface Lock { id: string; options: Record<string, boolean> }
@@ -18,21 +20,10 @@ export function readJson(file: string): unknown {
   }
 }
 
-/** 文风：不用性别代词、箭头、英文和半角标点。 */
-export function style(value: string): string[] {
-  const text = value.replace(/\{\w+\}/g, '人');
-  const out: string[] = [];
-  if (/她|(?<![其吉])他(?![人乡日处年国])/u.test(text)) out.push('不要用「他」「她」，改用 {me}、{other}、「对方」或省去主语');
-  if (/[→←·•—]{1}/u.test(text)) out.push('不要用箭头、圆点或破折号');
-  if (/[A-Za-z]/.test(text)) out.push('不要夹英文');
-  if (/[,.;:!?"']/.test(text)) out.push('标点要用全角');
-  return out;
-}
-
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life')]);
-  return { ...life, ...phrases, ...engine };
+  const [life, phrases, engine, packs] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('./packs')]);
+  return { ...life, ...phrases, ...engine, ...packs };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -124,11 +115,26 @@ function phraseContent(tools: Tools): string {
   return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function packContent(tools: Tools): string {
+  const packs: [file: string, mod: Mod][] = [];
+  for (const file of jsonFiles('content/packs')) {
+    const raw = readJson(file);
+    const mod = raw === undefined ? null : tools.readPack(file, raw, report);
+    if (mod !== null) packs.push([file, mod]);
+  }
+  const all = packs.map(([, mod]) => mod);
+  for (const [file, mod] of packs) {
+    const content = tools.tryPack(file, mod, all, report);
+    if (content !== null && process.argv.includes('--deep')) console.log(tools.deepReport(mod, content));
+  }
+  return `${HEAD}import type { Mod } from '../mods/schema';\n\nexport const PACKS: readonly Mod[] = ${JSON.stringify(all, null, 2)};\n`;
+}
+
 async function main(): Promise<void> {
-  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n' };
+  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n', 'src/content/packs.ts': 'export const PACKS = [];\n' };
   for (const [file, text] of Object.entries(seed)) if (!existsSync(file)) writeFileSync(file, text);
   const tools = await modules();
-  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools) };
+  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools), 'src/content/packs.ts': packContent(tools) };
   const errors = findings.filter((item) => item.level === 'error');
   for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
   if (errors.length > 0) {

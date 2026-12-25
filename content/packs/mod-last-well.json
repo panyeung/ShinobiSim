@@ -1,0 +1,58 @@
+{
+  "manifest": {
+    "id": "mod-last-well",
+    "version": "1.0.0",
+    "title": "赤沙的最后一口井",
+    "summary": "赤沙镇只剩一口井还有水。把它挖深，养活镇上的人，再看看你能不能在荒漠里站住脚。",
+    "kind": "scenario"
+  },
+  "definitions": [
+    {
+      "type": "scenario",
+      "id": "last-well",
+      "title": "赤沙的最后一口井",
+      "intro": "赤沙镇从前有七口井，如今六口都填了沙。剩下的那口每年都要往下再挖几尺，才够得着水。\n\n老一辈说，挖到第六回就能碰到石头底下的活水。也有人说，那只是哄人下井的话。\n\n你在这里长大。粮食一天比一天紧，过路的商人已经不肯在镇上过夜了。",
+      "seed": null,
+      "start": 60,
+      "clan": "c4",
+      "objectives": [
+        { "id": "dig", "label": "把老井往下挖六回", "when": { "counter": { "counter": "mod-last-well:depth", "op": "gte", "value": 6 } } },
+        { "id": "food", "label": "活水灌田之后，赤沙的存粮满六十", "when": { "all": [{ "counter": { "counter": "mod-last-well:depth", "op": "gte", "value": 6 } }, { "province_stock": { "province": "p6", "resource": "food", "op": "gte", "value": 60 } }] } },
+        { "id": "name", "label": "名声满八十，让过路的人记得赤沙", "when": { "renown": { "op": "gte", "value": 80 } } },
+        { "id": "root", "label": "成了家，把日子过在赤沙", "when": { "all": [{ "has_partner": {} }, { "in_province": { "province": "p6" } }] } }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "dig",
+      "title": "下井",
+      "body": "井底又见了沙。镇上的人聚在井口，等着看谁肯下去。",
+      "trigger": { "kind": "monthly", "every": 4, "offset": 1 },
+      "subject": "controlled",
+      "when": { "all": [{ "in_province": { "province": "p6" } }, { "energy": { "op": "gte", "value": 300 } }, { "counter": { "counter": "mod-last-well:depth", "op": "lt", "value": 6 } }] },
+      "chanceBP": 10000,
+      "cooldown": 4,
+      "maxFirings": 60,
+      "effects": null,
+      "choices": [
+        { "id": "down", "label": "系上绳子，自己下去", "weight": 60, "effects": [{ "adjust_energy": { "amount": -250 } }, { "adjust_vitality": { "amount": -60 } }, { "grant_skill_xp": { "skill": "craft", "amount": 20 } }, { "add_counter": { "counter": "mod-last-well:depth", "amount": 1 } }] },
+        { "id": "rope", "label": "留在井口，安排人手和绳索", "weight": 40, "effects": [{ "adjust_energy": { "amount": -80 } }, { "grant_skill_xp": { "skill": "administration", "amount": 25 } }] },
+        { "id": "leave", "label": "今天不去", "weight": 10, "effects": [] }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "harvest",
+      "title": "活水灌田",
+      "body": "井底的石头裂开，活水涌了上来。镇外的田一季一季地绿了。",
+      "trigger": { "kind": "monthly", "every": 3, "offset": 2 },
+      "subject": "world",
+      "when": { "counter": { "counter": "mod-last-well:depth", "op": "gte", "value": 6 } },
+      "chanceBP": 10000,
+      "cooldown": 0,
+      "maxFirings": 200,
+      "effects": [{ "adjust_stock": { "resource": "food", "amount": 20, "settlement": "s6" } }],
+      "choices": null
+    }
+  ]
+}
