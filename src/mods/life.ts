@@ -89,6 +89,8 @@ export function lifeIssues(item: LifeDef, events: Known): string[] {
     const { echo } = option;
     if (echo === undefined) continue;
     const involved = other && echo.aside !== true;
+    // 旁人对玩家这样做时，没有点名的一方不会被记下，回响也就找不到人。
+    bad(option.quiet === true && involved && !option.past.includes('{other}') && (echo.next !== undefined || echo.text.includes('{other}') || reaching(echo.effects)), `的${where}写了 quiet，past 又没有提到 {other}，回响就不能牵涉 {other}`);
     if (echo.next !== undefined) {
       bad(echo.aside === true, `的${where}的回响引出另一件事时，不能标为与对方无关`);
       bad(!events.some((entry) => entry.kind === 'chain' && entry.id === echo.next), `的${where}的回响引到了不存在的后续事件 ${echo.next}`);

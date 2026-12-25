@@ -23,7 +23,7 @@ export function wrap(text: string, width: number, measure: (text: string) => num
   return line === '' ? lines : [...lines, line];
 }
 
-export interface Poster { name: string; years: string; paragraphs: string[]; thread: readonly Stitch[]; footer: string; doll: Look }
+export interface Poster { name: string; years: string; paragraphs: string[]; thread: readonly Stitch[]; footer: string; doll: Look; face: string | null }
 
 /** 右上角的木偶像：一块浅色布片，画法与页面上的 SVG 相同。 */
 const PATCH = { left: WIDE - EDGE - 176, top: 70, width: 176, height: 214 } as const;
@@ -46,8 +46,17 @@ function drawDoll(pen: CanvasRenderingContext2D, { shapes, body }: Look): void {
   }
 }
 
+async function drawFace(pen: CanvasRenderingContext2D, url: string): Promise<void> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  // 按布片的比例取图的上半部分。
+  const width = Math.min(image.naturalWidth, (image.naturalHeight * PATCH.width) / PATCH.height);
+  pen.drawImage(image, (image.naturalWidth - width) / 2, 0, width, (width * PATCH.height) / PATCH.width, PATCH.left, PATCH.top, PATCH.width, PATCH.height);
+}
+
 /** 把小传画成一张蓝染布面的图。全部在本机完成，不经过网络。 */
-export async function poster({ name, years, paragraphs, thread, footer, doll }: Poster): Promise<Blob> {
+export async function poster({ name, years, paragraphs, thread, footer, doll, face }: Poster): Promise<Blob> {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d')!;
@@ -74,7 +83,8 @@ export async function poster({ name, years, paragraphs, thread, footer, doll }: 
   pen.fillStyle = SOFT;
   pen.font = `32px ${TEXT}`;
   pen.fillText(years, EDGE, 250, inner - PATCH.width - 40);
-  drawDoll(pen, doll);
+  if (face === null) drawDoll(pen, doll);
+  else await drawFace(pen, face).catch(() => drawDoll(pen, doll));
   thread.forEach((kind, index) => {
     const x = EDGE + (index % perRow) * 26;
     const y = 312 + Math.floor(index / perRow) * 44;

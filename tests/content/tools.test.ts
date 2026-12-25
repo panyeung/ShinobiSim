@@ -18,6 +18,9 @@ describe('内容文件', () => {
       expect(builtinLife.safeParse(event).success, event.id).toBe(true);
       expect(lifeIssues(event, LIFE), event.id).toEqual([]);
     }
+    const base = LIFE.find((item) => item.cast !== null && item.options.some((option) => option.echo?.text.includes('{other}')))!;
+    const hidden = { ...base, options: base.options.map((option) => (option.echo?.text.includes('{other}') === true ? { ...option, quiet: true as const, past: '{me}走开了。' } : option)) };
+    expect(lifeIssues(hidden, LIFE).join()).toContain('quiet');
     const wrong = { ...LIFE[0], from: 500, to: 100, body: '{other}{from}{', cast: null, kind: 'moment' as const };
     expect(lifeIssues(wrong, LIFE).length).toBeGreaterThanOrEqual(4);
   });
@@ -40,8 +43,10 @@ describe('内容文件', () => {
   it('能从模型的回答里取出 JSON，并把新句子并进去', () => {
     expect(extract('好的，如下：\n```json\n[{"id":"a"}]\n```\n希望有帮助。')).toEqual([{ id: 'a' }]);
     expect(() => extract('没有')).toThrow();
-    const files = { 'a.json': { 'event.birth': ['一'] } };
-    expect(mergePhrases(files, { 'event.birth': ['一', '二'], 'event.x': ['三'] })).toEqual({ count: 1, unknown: ['event.x'] });
-    expect(files['a.json']['event.birth']).toEqual(['一', '二']);
+    const files = { 'a.json': { 'event.retired': ['{me}退隐了。'] } };
+    const { count, unknown, bad } = mergePhrases(files, { 'event.retired': ['{me}退隐了。', '{me}不再过问外事。', '{me}走了', 3], 'event.x': ['三'] });
+    expect([count, unknown]).toEqual([1, ['event.x']]);
+    expect(bad).toEqual(['event.retired「{me}走了」：要以句号结尾', 'event.retired「3」：不是文字']);
+    expect(files['a.json']['event.retired']).toEqual(['{me}退隐了。', '{me}不再过问外事。']);
   });
 });

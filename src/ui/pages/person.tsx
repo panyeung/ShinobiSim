@@ -11,6 +11,7 @@ import { biography, biographyText, lived } from '../biography';
 import { poster } from '../poster';
 import { look } from '../portrait';
 import { Portrait } from '../doll';
+import { faceUrl } from '../images';
 import { attempt, download, say, set } from '../store';
 import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
 import type { Area, ConditionKind } from '../model';
@@ -160,11 +161,11 @@ function Story({ person }: { person: Person }): JSX.Element {
   };
   const save = (): void => void attempt('画成图片', async () => {
     const paragraphs = bio.paragraphs.map((parts) => plain(names.world, parts));
-    download(`${bio.name}的小传.png`, await poster({ ...bio, paragraphs, footer: '忍者编年史', doll: look(world, content, person, { seen: true, exact: true }) }), 'image/png');
+    download(`${bio.name}的小传.png`, await poster({ ...bio, paragraphs, footer: '忍者编年史', doll: look(world, content, person, { seen: true, exact: true }), face: faceUrl(world, person) }), 'image/png');
   });
   return (
     <article class="story">
-      <div class="with-doll"><Portrait person={person} size={96} seen exact /><div class="story">
+      <div class="with-doll"><Portrait person={person} size={96} seen exact /><div class="story-head">
       <p class="muted">{bio.years}</p>
       <div class="thread" role="img" aria-label={`一生 ${bio.thread.length} 年，其中 ${choices} 年做过重要的选择`}>{bio.thread.map((kind, index) => <i key={index} class={kind} />)}</div>
       <p class="legend">一针是一年。竖起的山吹色针是做过选择的年份，竖起的深色针是往事重来的年份。</p>

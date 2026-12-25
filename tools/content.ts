@@ -1,16 +1,19 @@
-// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
+// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
 import type { StoryDef } from '../src/engine/story';
 import type { StoryLock } from '../src/mods/story';
+import type { Mod } from '../src/mods/schema';
 import type { Sound } from '../src/ui/cues';
 import type { PortraitPart } from '../src/ui/portrait-parts';
 import { z } from 'zod';
+import { style } from './style';
 
 z.config(z.locales.zhCN());
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
-export interface Lock { id: string; options: Record<string, boolean> }
+/** 每个选项发布时有没有回响；legacy 表示这段回响还会留给后人。 */
+export interface Lock { id: string; options: Record<string, boolean | 'legacy'> }
 const findings: Finding[] = [];
 const report = (level: Finding['level'], file: string, at: string, message: string): void => void findings.push({ level, file, at, message });
 const HEAD = '// 由 npm run content 从 content/ 生成，不要手改。\n';
@@ -25,21 +28,10 @@ export function readJson(file: string): unknown {
   }
 }
 
-/** 文风：不用性别代词、箭头、英文和半角标点。 */
-export function style(value: string): string[] {
-  const text = value.replace(/\{\w+\}/g, '人');
-  const out: string[] = [];
-  if (/她|(?<![其吉])他(?![人乡日处年国])/u.test(text)) out.push('不要用「他」「她」，改用 {me}、{other}、「对方」或省去主语');
-  if (/[→←·•—]{1}/u.test(text)) out.push('不要用箭头、圆点或破折号');
-  if (/[A-Za-z]/.test(text)) out.push('不要夹英文');
-  if (/[,.;:!?"']/.test(text)) out.push('标点要用全角');
-  return out;
-}
-
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, stories] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('../src/mods/story')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...stories };
+  const [life, phrases, engine, cues, portraits, packs, lore, stories] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, checkLore: lore.checkLore };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -102,13 +94,14 @@ function lifeContent(tools: Tools): string {
     } else for (const [option, echo] of Object.entries(options)) {
       const now = event.options.find((item) => item.id === option);
       if (now === undefined) report('error', files.get(id)!, 'options', `选项 ${option} 已经发布，不能删除或改编号`);
-      else if (echo && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
+      else if (echo !== false && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
+      else if (echo === 'legacy' && now.echo?.legacy === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的、留给后人的回响（legacy）不能删除，存档里可能有人继承了它');
     }
   }
   const order = new Map(lock.map((item, index) => [item.id, index]));
   events.sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
   if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
-    writeFileSync('content/life.lock.json', `[\n${events.map((item) => `  ${JSON.stringify({ id: item.id, options: Object.fromEntries(item.options.map((option) => [option.id, option.echo !== undefined])) })}`).join(',\n')}\n]\n`);
+    writeFileSync('content/life.lock.json', `[\n${events.map((item) => `  ${JSON.stringify({ id: item.id, options: Object.fromEntries(item.options.map((option) => [option.id, option.echo?.legacy !== undefined ? 'legacy' : option.echo !== undefined])) })}`).join(',\n')}\n]\n`);
     console.log(`已把 ${events.length} 件人生事件记为已发布。`);
   }
   return `${HEAD}import type { LifeDef } from '../engine/life';\n\nexport const LIFE_DATA: readonly LifeDef[] = ${JSON.stringify(events, null, 2)};\n`;
@@ -177,6 +170,21 @@ function phraseContent(tools: Tools): string {
   return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function packContent(tools: Tools): string {
+  const packs: [file: string, mod: Mod][] = [];
+  for (const file of jsonFiles('content/packs')) {
+    const raw = readJson(file);
+    const mod = raw === undefined ? null : tools.readPack(file, raw, report);
+    if (mod !== null) packs.push([file, mod]);
+  }
+  const all = packs.map(([, mod]) => mod);
+  for (const [file, mod] of packs) {
+    const content = tools.tryPack(file, mod, all, report);
+    if (content !== null && process.argv.includes('--deep')) console.log(tools.deepReport(mod, content));
+  }
+  return `${HEAD}import type { Mod } from '../mods/schema';\n\nexport const PACKS: readonly Mod[] = ${JSON.stringify(all, null, 2)};\n`;
+}
+
 function soundContent(tools: Tools): string {
   const all: Record<string, Sound> = {};
   const files = jsonFiles('content/sounds');
@@ -218,6 +226,13 @@ function portraitContent(tools: Tools): string {
   return `${HEAD}import type { PortraitPart } from '../ui/portrait-parts';\n\nexport const PORTRAIT_PARTS: readonly PortraitPart[] = [\n${parts.map((part) => `  ${JSON.stringify(part)},\n`).join('')}];\n`;
 }
 
+function loreContent(tools: Tools): string {
+  const files = jsonFiles('content/lore').map((file) => ({ file, raw: readJson(file) })).filter((item) => item.raw !== undefined);
+  const { issues, entries } = tools.checkLore(files, style);
+  findings.push(...issues);
+  return `${HEAD}import type { LoreDef } from '../ui/lore';\n\nexport const LORE_DATA: readonly LoreDef[] = ${JSON.stringify(entries, null, 2)};\n`;
+}
+
 /** 每种内容：生成到哪里，还没有时先放什么，怎样检查并生成。 */
 const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> = {
   'src/content/life.ts': { seed: 'export const LIFE_DATA = [];\n', make: lifeContent },
@@ -225,6 +240,8 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
   'src/content/stories.ts': { seed: 'export const STORY_DATA = [];\n', make: storyContent },
+  'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
+  'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 
 async function main(): Promise<void> {

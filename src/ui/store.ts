@@ -16,7 +16,7 @@ export const service = connect(new Worker(new URL('../worker/worker.ts', import.
 
 export type Screen = 'menu' | 'new' | 'game' | 'mods' | 'editor';
 export const PAGES = {
-  home: '近况', map: '地图', people: '人物', skills: '修行', contracts: '合约', combat: '交锋', family: '家族', nations: '天下', mystery: '秘境', intel: '情报', chronicle: '编年史', saves: '存档', settings: '设置',
+  home: '近况', map: '地图', people: '人物', skills: '修行', contracts: '合约', combat: '交锋', family: '家族', nations: '天下', mystery: '秘境', intel: '情报', chronicle: '编年史', lore: '风物志', saves: '存档', settings: '设置',
 } as const;
 export type Page = keyof typeof PAGES;
 
@@ -26,6 +26,8 @@ export interface Busy { label: string; done: number; total: number; cancel: bool
 export interface Preferences { view: 'known' | 'all'; interrupts: Interrupt[]; motion: boolean; guide: boolean; learned: string[]; seen: Page[]; sound: boolean; volume: number }
 export interface State {
   screen: Screen; page: Page; game: Game | null; busy: Busy | null; notice: Notice | null; person: number | null; report: AdvanceResult | null;
+  /** 打开下一页时要翻到的东西，例如 provinces:p4；那一页取走后清空。 */
+  focus: string | null;
   prefs: Preferences; draft: { key: string; draft: ModDraft } | null;
 }
 
@@ -46,7 +48,7 @@ function loadPrefs(): Preferences {
   }
 }
 
-let state: State = { screen: 'menu', page: 'home', game: null, busy: null, notice: null, person: null, report: null, prefs: loadPrefs(), draft: null };
+let state: State = { screen: 'menu', page: 'home', game: null, busy: null, notice: null, person: null, report: null, focus: null, prefs: loadPrefs(), draft: null };
 tune(state.prefs);
 const listeners = new Set<() => void>();
 export const getState = (): State => state;

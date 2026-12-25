@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ModInfo, TimelineInfo } from '../../store/service';
 import { BASE } from '../../engine/content';
 import { START_MONTHS } from '../../engine/worldgen';
-import { buildContent } from '../../mods/load';
+import { buildContent, modKey } from '../../mods/load';
 import { attempt, enter, errorText, openBranch, progress, say, service, set } from '../store';
 import { monthText, spanText, START_NAMES } from '../text';
 import { Button, Check, Field, Section, Select, TextField } from '../parts';
+import { packBytes, usePacks } from '../packs';
 import { StitchMap } from './map';
 import { Ask, dateText } from './saves';
 
@@ -64,16 +65,28 @@ export function NewPage(): JSX.Element {
   const [chosen, setChosen] = useState<string[]>([]);
   const [scenario, setScenario] = useState('');
   useEffect(() => void service.listMods().then(setMods).catch(() => undefined), []);
+  const packs = usePacks();
+  // 自带的包不必先安装，创建时再装；已经装过的不重复列出。
+  const extra = useMemo(() => packs.map((mod) => ({ key: modKey(mod), mod })).filter((item) => !mods.some((other) => other.key === item.key)), [packs, mods]);
+  const listed = [...mods, ...extra];
+  const choose = (key: string, on: boolean): void => {
+    setChosen(on ? [...chosen, key] : chosen.filter((item) => item !== key));
+    const mod = listed.find((item) => item.key === key)!.mod;
+    const first = mod.definitions.find((item) => item.type === 'scenario');
+    if (on && scenario === '' && first !== undefined) setScenario(`${mod.manifest.id}:${first.id}`);
+    if (!on && scenario.startsWith(`${mod.manifest.id}:`)) setScenario('');
+  };
   const built = useMemo(() => {
     try {
-      const { content, changes } = buildContent(mods.filter((item) => chosen.includes(item.key)).map((item) => item.mod));
+      const { content, changes } = buildContent([...mods, ...extra].filter((item) => chosen.includes(item.key)).map((item) => item.mod));
       return { content, changes, error: null };
     } catch (error) {
       return { content: null, changes: [], error: errorText(error) };
     }
-  }, [mods, chosen]);
+  }, [mods, extra, chosen]);
   const story = built.content?.scenarios.find((item) => item.id === scenario);
   const create = (): void => void attempt('世界正在成形', async () => {
+    for (const item of extra) if (chosen.includes(item.key)) await service.installMod(packBytes(item.mod));
     if (chosen.length > 0) await service.checkSet(chosen);
     const opened = await service.create({ name, seed, start, scenario: story?.id ?? null, mods: chosen }, progress);
     if (opened === null) say('已取消创建。');
@@ -88,8 +101,8 @@ export function NewPage(): JSX.Element {
           <Button onClick={() => setSeed(randomSeed())}>换一颗</Button>
         </div>
         {story === undefined && <Select label="从何时开始" value={start} options={START_MONTHS.map((month, index) => [month, START_NAMES[index]] as const)} onChange={setStart} hint={start === 0 ? '两个国家，四个家族，六十八个人。' : `先由世界自行演变 ${spanText(start)}，再由你接手。`} />}
-        {mods.length > 0 && (
-          <fieldset><legend>模组</legend>{mods.map((item) => <Check key={item.key} label={`${item.mod.manifest.title} ${item.mod.manifest.version}`} hint={item.mod.manifest.summary} value={chosen.includes(item.key)} onChange={(on) => setChosen(on ? [...chosen, item.key] : chosen.filter((key) => key !== item.key))} />)}
+        {listed.length > 0 && (
+          <fieldset><legend>模组与剧本包</legend>{listed.map((item) => <Check key={item.key} label={`${item.mod.manifest.title} ${item.mod.manifest.version}`} hint={item.mod.manifest.summary} value={chosen.includes(item.key)} onChange={(on) => choose(item.key, on)} />)}
             {built.error !== null ? <p class="error" role="alert">{built.error}</p> : chosen.length > 0 && <p class="muted">共改动 {built.changes.length} 处内容，新增 {built.content!.modRules.length} 条规则、{built.content!.life.length} 件人生事件。</p>}</fieldset>
         )}
         {built.content !== null && built.content.scenarios.length > 0 && <Select label="剧本" value={scenario} options={[['', '不使用剧本'] as const, ...built.content.scenarios.map((item) => [item.id, item.title] as const)]} onChange={setScenario} hint={story?.intro} />}

@@ -4,7 +4,7 @@ import { createWorld } from '../../src/engine/worldgen';
 import type { GameEvent, World } from '../../src/engine/types';
 import { biography, biographyText, han, lived } from '../../src/ui/biography';
 import { wrap } from '../../src/ui/poster';
-import { Names } from '../../src/ui/text';
+import { monthText, Names, plain, say } from '../../src/ui/text';
 import { content } from '../engine/helpers';
 
 function history(seed: string, months: number): { world: World; events: GameEvent[]; names: Names } {
@@ -59,10 +59,14 @@ describe('人物小传', () => {
 
   it('在世者的小传说明故事还没讲完；婴儿与刚去世的人也能写', () => {
     const living = world.people.filter((person) => person.died === null);
-    for (const person of living) expect(biographyText(names, biography(names, events, person))).toContain('故事还没有讲完');
+    for (const person of living) {
+      const ending = plain(world, say('story.unfinished', person.id, { me: { person: person.id }, age: han(Math.floor((world.month - person.born) / 12)) }));
+      expect(biographyText(names, biography(names, events, person)).endsWith(ending)).toBe(true);
+    }
     const baby = { ...living[0], born: world.month, parents: [], life: [] };
     expect(biography(names, [], baby).thread).toHaveLength(1);
-    expect(biographyText(names, biography(names, [], { ...baby, died: world.month, cause: 'illness' }))).toContain('还不满一岁');
+    const infant = plain(world, say('story.end_infant', baby.id, { when: monthText(world.month), me: { person: baby.id }, cause: '因病去世' }));
+    expect(biographyText(names, biography(names, [], { ...baby, died: world.month, cause: 'illness' }))).toContain(infant);
   });
 
   it('受控过的人都记作走过的一生', () => {
@@ -73,7 +77,7 @@ describe('人物小传', () => {
 });
 
 it('中文数字', () => {
-  expect([0, 7, 10, 12, 20, 35, 100, 105, 112, 120].map(han)).toEqual(['零', '七', '十', '十二', '二十', '三十五', '一百', '一百零五', '一百一十二', '一百二十']);
+  expect([0, 7, 10, 12, 20, 35, 100, 105, 112, 120, 200, 208, 215].map(han)).toEqual(['零', '七', '十', '十二', '二十', '三十五', '一百', '一百零五', '一百一十二', '一百二十', '二百', '二百零八', '二百一十五']);
 });
 
 it('折行不丢字，标点不放在行首，数字不拆开', () => {

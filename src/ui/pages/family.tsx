@@ -5,8 +5,10 @@ import { heirsOf } from '../../engine/systems/death';
 import { ageOf, present } from '../../engine/sim';
 import type { Person } from '../model';
 import { ageText, monthText } from '../text';
+import { Picture } from '../picture';
 import { Check, Do, Observer, PersonLink, Section, Select, useWorld } from '../parts';
 import { act } from '../store';
+import { LoreLink } from './lore';
 
 export function FamilyPage(): JSX.Element {
   const { world, content, sim, me, names, all } = useWorld();
@@ -16,7 +18,7 @@ export function FamilyPage(): JSX.Element {
       <ul class="rows">{content.clans.map((clan) => {
         const leader = world.clans.find((item) => item.id === clan.id)?.leader ?? null;
         const members = sim.living.filter((person) => person.clan === clan.id).length;
-        return <li key={clan.id}><span><strong>{clan.name}</strong><small>{clan.desc}</small><small>血脉：{names.bloodline(clan.bloodline)}，秘传：{names.technique(clan.technique)}</small></span><span>{all || clan.id === me?.clan ? <>族长 {leader === null ? '空缺' : <PersonLink id={leader} />}，在世 {members} 人</> : <span class="muted">外人不知内情</span>}</span></li>;
+        return <li key={clan.id}><Picture kind="clans" id={clan.id} /><span><strong>{clan.name}</strong><small>{clan.desc}</small><small>血脉：{names.bloodline(clan.bloodline)}，秘传：{names.technique(clan.technique)}</small></span><span>{all || clan.id === me?.clan ? <>族长 {leader === null ? '空缺' : <PersonLink id={leader} />}，在世 {members} 人</> : <span class="muted">外人不知内情</span>}<LoreLink about={`clans:${clan.id}`} name={clan.name} /></span></li>;
       })}</ul>
     </Section>
   );

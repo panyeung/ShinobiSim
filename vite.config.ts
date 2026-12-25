@@ -5,6 +5,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    // 图像用到时才下载，不嵌进脚本。
+    assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
   },
   worker: {
     format: 'es',
