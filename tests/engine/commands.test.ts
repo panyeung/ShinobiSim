@@ -195,7 +195,7 @@ function randomCommand(world: World, pick: (bound: number) => number): Command {
     () => ({ type: 'offerPact', kind: any(content.pacts).id, patron: any([...world.creatures, ...world.ruins, ...world.realms]).id, settlement: place() }), () => ({ type: 'breakPact' }),
     () => ({ type: 'giveArtifact', artifact: any(world.artifacts).id, to: nearby() }), () => ({ type: 'enterRealm', realm: any(world.realms).id }), () => ({ type: 'leaveRealm' }),
     () => ({ type: 'retire', successor: pick(4) === 0 ? null : person() }), () => ({ type: 'assist', policy: { ...DEFAULT_ASSIST, enabled: pick(2) === 0, allowTravel: true } }),
-    () => ({ type: 'sandbox', lifespanBP: 5000 + pick(15001), manualBirth: pick(2) === 0 }), () => ({ type: 'sandboxBirth', parents: [person(), person()], skill: null }),
+    () => ({ type: 'sandbox', lifespanBP: 5000 + pick(15001), manualBirth: pick(2) === 0 }), () => ({ type: 'sandboxBirth', parents: [person(), person()] }),
     () => ({ type: 'selectStart', person: person() }), () => ({ type: 'observe' }),
   ];
   return any(list)();

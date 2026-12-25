@@ -57,7 +57,7 @@ export type Command =
   | { type: 'retire'; successor: number | null }
   | { type: 'assist'; policy: AssistPolicy }
   | { type: 'sandbox'; lifespanBP: number; manualBirth: boolean }
-  | { type: 'sandboxBirth'; parents: number[]; skill: Skill | null }
+  | { type: 'sandboxBirth'; parents: number[] }
   | { type: 'selectStart'; person: number }
   | { type: 'observe' }
   | { type: 'createProtagonist'; protagonist: Protagonist };
