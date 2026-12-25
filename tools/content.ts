@@ -4,7 +4,8 @@ import type { LifeDef } from '../src/engine/life';
 import type { StoryDef } from '../src/engine/story';
 import type { StoryLock } from '../src/mods/story';
 import type { Mod } from '../src/mods/schema';
-import type { Sound } from '../src/ui/cues';
+import type { Sound } from '../src/ui/cue-schema';
+import { CUE_IDS, CUES } from '../src/ui/cues';
 import type { LineKind } from '../src/ui/lines';
 import type { PortraitPart } from '../src/ui/portrait-parts';
 import { z } from 'zod';
@@ -19,7 +20,11 @@ const report = (level: Finding['level'], file: string, at: string, message: stri
 const HEAD = '// 由 npm run content 从 content/ 生成，不要手改。\n';
 
 export const jsonFiles = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.json')).sort().map((name) => `${dir}/${name}`) : []);
-export function readJson(file: string): unknown {
+export /** 便宜模型常犯的两种毛病；只提醒，由人判断。 */
+const NICKNAME = /[老小阿][陈张李王刘赵孙周吴郑杨黄林何马罗福贵财]/u;
+const PAST = /你当年|当年你|你小时候|你欠下的|你曾经/u;
+
+function readJson(file: string): unknown {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
@@ -30,7 +35,7 @@ export function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines')]);
+  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines')]);
   return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, checkLore: lore.checkLore, checkLines: lines.checkLines };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
@@ -124,6 +129,8 @@ function storyContent(tools: Tools): string {
     for (const { at, text, form } of tools.storyTexts(story)) {
       for (const issue of style(text)) error(at, issue);
       if (form === 'label' ? /[。！]$/u.test(text) : !/[。？！」…]$/u.test(text)) error(at, form === 'label' ? '标题和按钮文字不要以句号结尾' : '要以句末标点结尾');
+      if (NICKNAME.test(text)) report('warn', file, at, '像是给配角起了名字。人物的名字由世界决定，请放进 roles，或只写身份');
+      if (at.startsWith(`steps.${story.first}.`) && PAST.test(text)) report('warn', file, at, '像是替玩家编了一段过去。玩家没有做过的事不要写成做过');
       if (form === 'past' && !text.includes('{me}') && Object.keys(story.roles).every((role) => !text.includes(`{${role}}`)) && !text.includes('{place}')) report('warn', file, at, '没有写到任何人物，单独出现在编年史里时可能看不懂');
       if (form === 'end' && !text.includes('{me}')) error(at, '结局会单独写进小传，要用 {me} 写明是谁的故事');
     }
@@ -192,8 +199,8 @@ function soundContent(tools: Tools): string {
     for (const issue of style(sound.note)) report('error', file, 'note', issue);
     all[sound.id] = sound;
   }
-  for (const cue of tools.CUE_IDS) if (!files.includes(`content/sounds/${cue}.json`)) report('error', `content/sounds/${cue}.json`, '', `缺少这个声音：${tools.CUES[cue].note}`);
-  return `${HEAD}import type { Cue, Sound } from '../ui/cues';\n\nexport const SOUND_DATA: Record<Cue, Sound> = ${JSON.stringify(all, null, 2)};\n`;
+  for (const cue of CUE_IDS) if (!files.includes(`content/sounds/${cue}.json`)) report('error', `content/sounds/${cue}.json`, '', `缺少这个声音：${CUES[cue].note}`);
+  return `${HEAD}import type { Sound } from '../ui/cue-schema';\nimport type { Cue } from '../ui/cues';\n\nexport const SOUND_DATA: Record<Cue, Sound> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
 function portraitContent(tools: Tools): string {

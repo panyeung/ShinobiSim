@@ -1,5 +1,6 @@
 // 由 npm run content 从 content/ 生成，不要手改。
-import type { Cue, Sound } from '../ui/cues';
+import type { Sound } from '../ui/cue-schema';
+import type { Cue } from '../ui/cues';
 
 export const SOUND_DATA: Record<Cue, Sound> = {
   "birth": {

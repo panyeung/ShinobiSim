@@ -116,7 +116,10 @@ ${STYLE.replace('{other}', '{friend} 之类的人物名')}
 - text 对着玩家说话，用「你」，80 字以内，写眼前看见的和听见的。只有 end 的 text 用第三人称。
 - label 是按钮上的字，12 字以内，不以句号结尾。
 - past 用第三人称写进编年史，一句话，用 {me} 写明是谁，以句号结尾。
-- 故事里没有固定身份的配角（老人、孩子、债主）可以直接写，不必放进 roles。
+- 故事里没有固定身份的配角（老人、孩子、债主）可以直接写，不必放进 roles，但只写身份，不要起名字（不写「老陈」「阿福」）。要紧的人放进 roles，并在选项、past 和结局里用 {人物名} 提到，不要放了却不写。
+- 不要替玩家编过去：玩家没有做过的事，不能写成「你当年打的结」「你欠下的米」。旧事只能是别人的，或故事里前面真的发生过的。
+- 只有 to 写明省份的 travel 之后，或 opening 限定了省份时，才能写出地名；其余地方用 {place} 或「镇上」「渡口」。
+- 选项的 id 不能用 arrive、then、pass、fail、win、lose、draw、late，这些另有用处。不同步骤的选项 id 可以相同。
 
 effects（可不写）：renown 名声 ±10 到 ±60；stress 压力 ±40 到 ±200（负为减轻）；energy 耗费 100 到 300；hurt 受伤 40 到 200；heal 恢复；temper 性情，如 {"empathy":200}，可用 ${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}；theirs 对方对我、mine 我对对方，各项（trust 信任、affection 好感、obligation 亏欠、rivalry 怨怼、fear 畏惧）±300 到 ±2000；coins {"with":"other" 或 "town","pay":1 到 5，负为得到}；xp {"skill":"best","amount":30 到 120}。
 有两个以上人物时，凡是影响对方的后果，都要在同一层用 "with":"人物名" 写明是谁。

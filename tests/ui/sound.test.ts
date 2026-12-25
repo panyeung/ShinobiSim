@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SOUND_DATA } from '../../src/content/sounds';
-import { CUE_IDS, cuesFor, LIMITS, loudest, type Sound, soundIssues } from '../../src/ui/cues';
+import { LIMITS, loudest, type Sound, soundIssues } from '../../src/ui/cue-schema';
+import { CUE_IDS, cuesFor } from '../../src/ui/cues';
 
 const event = (type: string, who: number[], weight: 1 | 2 | 3 = 1, data: Record<string, never> | object = {}) => ({ type, who, weight, data: data as Record<string, never> });
 const fight = (result: string, sides: number[][]) => event('combat', sides.flat(), 3, { sides, result });

@@ -1,5 +1,6 @@
 import { SOUND_DATA } from '../content/sounds';
-import type { Cue, Layer, Sound } from './cues';
+import type { Layer, Sound } from './cue-schema';
+import type { Cue } from './cues';
 
 /** 声音全部当场合成，没有音频文件，也不联网。默认关闭；用户点过页面之后才建立 AudioContext。 */
 
