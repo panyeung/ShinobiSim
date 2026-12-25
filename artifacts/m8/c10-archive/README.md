@@ -58,7 +58,7 @@ Legends 报告内的 `historyGap` 样本明确为 `constructed-sample`（从 24m
 
 仓库里同时归档两份 `export-scale-868` 报告，**它们不是同一次运行，不能互相替代**：
 
-1. **最终 rerun（clean，canonical）**：`export-scale-868/report.json` / `report.md` / `主线-m868-r868.shinobi.gz`
+1. **最终 rerun（clean，canonical）**：[`export-scale-868/report.json`](../../m8-scenarios/export-scale-868/report.json) / [`report.md`](../../m8-scenarios/export-scale-868/report.md) / [`主线-m868-r868.shinobi.gz`](../../m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz)
    - 源：`S/export-scale-868/`
    - `environment.head = ba41e0789f8c35d7bd7d67814e3922775fe6fe17`，`worktreeClean = true`，`environment.node = v26.15.1`，`timestamp = 2026-12-24T01:01:19.099Z`
    - 命令：`npm run m8:export-scale -- --output-dir <S>/export-scale-868`（原跑 `export-scale` exit 127，随后 `export-scale-v2` exit 0，见 `logs/exits.txt`）
@@ -70,13 +70,25 @@ Legends 报告内的 `historyGap` 样本明确为 `constructed-sample`（从 24m
    - gzip 解压内容顶层键为 `objectiveHistory`（**不是** `history`），共 45,950,311 B；本仓库只存 gzip，**不存**解压后的 45 MB 文档
    - Node 版本：**v26.15.1**（与其余 C10 原件不同，见「Node 版本差异」）
 
-2. **M8 baseline 实际引用的先前 dirty 报告（baseline-source）**：`export-scale-868/baseline-source/report.json` / `report.md`
+2. **M8 baseline 实际引用的先前 dirty 报告（baseline-source）**：[`export-scale-868/baseline-source/report.json`](../../m8-scenarios/export-scale-868/baseline-source/report.json) / [`report.md`](../../m8-scenarios/export-scale-868/baseline-source/report.md)
    - 源：`.worktrees/t_6efc7da2/artifacts/m8-scenarios/export-scale-868/`（不是 `S`，也不是 rerun）
    - 该报告是 `artifacts/m8/baseline/m8-performance-baseline.json` 的 `featureTimings.exportScale.sourcePath` 实际指向的那一份（原件 `sourcePath = /Users/panyeung/Projects/ShinobiSim/.worktrees/t_6efc7da2/artifacts/m8-scenarios/export-scale-868/report.json`）
    - `environment.head = a61ebb2dca98f19f307025ce2ab72dd947623aeb`、`worktreeClean = false`、`environment.node = v26.12.1`、`timestamp = 2026-12-23T22:39:32.115Z`、命令 `npm run m8:export-scale --`
    - 数值与耗时和最终 rerun 不同（`wallRuntimeMs=1407931.97`、`encodeMs=277.54…`、`decodeMs=194.13…`、`parseMs=24557.998…`），但 `fileBytes / sha256 / documentBytes / 事件数 / 末事件` 与最终 rerun 相同
    - **其 gzip sha256 与最终 rerun 恰相同**（`3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251`，3,561,685 B），因此**不复制第二份 gzip**；sidecar 指向 canonical gzip：[`../../m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz`](../../m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz)（sha256 `3029d68b…`）
    - 该 dirty 工作树的精确状态无法事后恢复，**不声称**它对应任何 clean commit；也不把它的耗时挂到 `ba41e078…` 上
+
+### scale 归档原件逐文件表（`export-scale-868` 恰 5 个文件）
+
+| 源（`S` 下相对路径，例外注明） | 归档相对路径 | 字节 | sha256 | head 字段 | clean | 时间戳（原件字段） | Node | 命令（原件记录） | 备注 |
+|---|---|---|---|---|---|---|---|---|---|
+| `export-scale-868/report.json` | [`../../m8-scenarios/export-scale-868/report.json`](../../m8-scenarios/export-scale-868/report.json) | 5052 | `60b568026d62341855505ede46f60116b7e7e79fc67631571894ba6fc384fc36` | `ba41e0789f8c35d7bd7d67814e3922775fe6fe17` | `true` | 2026-12-24T01:01:19.099Z | v26.15.1 | `npm run m8:export-scale -- --output-dir <S>/export-scale-868` | 最终 rerun（clean, canonical） |
+| `export-scale-868/report.md` | [`../../m8-scenarios/export-scale-868/report.md`](../../m8-scenarios/export-scale-868/report.md) | 2944 | `735a5558d720274231737c6be065fe3a9c65b366ed89954c63e8d810ed938c73` | （同报告） | — | — | — | — | 最终 rerun 的 Markdown 报告 |
+| `export-scale-868/主线-m868-r868.shinobi.gz` | [`../../m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz`](../../m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz) | 3561685 | `3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251` | （无 head 字段） | — | — | — | — | 仅此一份 gzip；baseline-source sidecar 共用（sha256 相同），**不复制第二份** |
+| `.worktrees/t_6efc7da2/artifacts/m8-scenarios/export-scale-868/report.json`（非 `S`） | [`../../m8-scenarios/export-scale-868/baseline-source/report.json`](../../m8-scenarios/export-scale-868/baseline-source/report.json) | 4840 | `20d2d11a5ebcfa33dfeaa3cdfe32b62a7d6d5bbc6005244d860b2f19996ef1e7` | `a61ebb2dca98f19f307025ce2ab72dd947623aeb` | `false` | 2026-12-23T22:39:32.115Z | v26.12.1 | `npm run m8:export-scale --` | 先前 dirty 报告（M8 baseline 的 `sourcePath` 实际引用） |
+| `.worktrees/t_6efc7da2/artifacts/m8-scenarios/export-scale-868/report.md`（非 `S`） | [`../../m8-scenarios/export-scale-868/baseline-source/report.md`](../../m8-scenarios/export-scale-868/baseline-source/report.md) | 2804 | `79870bf45a47ad8bfd164f7a389780428d68d7c75351ea6a3806f380b858359b` | （同报告） | — | — | — | — | 先前 dirty 报告的 Markdown 版 |
+
+表中 5 行由 `stat -f %z` 与 `shasum -a 256` 对实际归档文件复核，且与 [`SHA256SUMS`](SHA256SUMS) 一致；`baseline-source/report.json` 仍为 `worktreeClean = false`，不把它挂到任何 clean commit 上。
 
 ## `exits.txt` 记录的失败与重跑
 
@@ -89,8 +101,8 @@ Legends 报告内的 `historyGap` 样本明确为 `constructed-sample`（从 24m
 | 4 个场景 `report.json` | v26.12.1 |
 | `baseline/m7-performance-baseline.json`（`runtime.node`） | v26.12.1 |
 | `baseline/m8-performance-baseline.json`（`runtime.node`） | v26.12.1 |
-| `export-scale-868/baseline-source/report.json` | v26.12.1 |
-| `export-scale-868/report.json`（最终 rerun 原件） | **v26.15.1** |
+| [`export-scale-868/baseline-source/report.json`](../../m8-scenarios/export-scale-868/baseline-source/report.json) | v26.12.1 |
+| [`export-scale-868/report.json`](../../m8-scenarios/export-scale-868/report.json)（最终 rerun 原件） | **v26.15.1** |
 
 因此不能把全部 C10 写成同一 Node；D33 的 baseline 对比双方均 v26.12.1（同机同日比较有效），而最终 scale 原件是 v26.15.1。原件 `environment` / `runtime` 字段未修改。
 
