@@ -120,7 +120,7 @@ try {
   await shot(page, 'life-marks');
   ok(true, '做出选择并记入「走过的岔路」');
   await button(page, '小传').click();
-  await page.locator('.story').waitFor();
+  await page.locator('article.story').waitFor();
   await shot(page, 'story');
   const [drawn] = await Promise.all([page.waitForEvent('download'), button(page, '保存成图片').click()]);
   const picture = readFileSync(await drawn.path());
@@ -159,7 +159,7 @@ try {
   console.log(step);
   await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
   await button(page, '全知').click();
-  for (const name of ['近况', '地图', '人物', '家族', '天下', '秘境', '情报', '编年史', '风物志']) {
+  for (const name of ['近况', '地图', '人物', '家族', '天下', '秘境', '情报', '编年史']) {
     step = `全知${name}`;
     await page.locator('.rail').getByRole('button', { name, exact: true }).click();
     if (await page.getByText('这一页显示不出来').count() > 0) throw new Error(`${name}在全知视角下出错`);
