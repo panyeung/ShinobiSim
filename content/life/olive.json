@@ -1,0 +1,103 @@
+{
+  "id": "olive",
+  "title": "冤家登门",
+  "body": "{other}一个人来见你，没有带兵器，说想把从前的事说开。",
+  "kind": "visit",
+  "from": 144,
+  "to": 9999,
+  "every": 96,
+  "cast": null,
+  "options": [
+    {
+      "id": "accept",
+      "label": "请进来，把话说开",
+      "past": "{other}登门求和，{me}请进屋里，把话说开了。",
+      "lean": {
+        "empathy": 1300
+      },
+      "effects": {
+        "stress": -100,
+        "renown": 10,
+        "temper": {
+          "empathy": 200
+        },
+        "mine": {
+          "rivalry": -3000,
+          "trust": 800
+        },
+        "theirs": {
+          "rivalry": -3000,
+          "trust": 1200
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 60,
+        "text": "{me}家里有事，头一个来帮忙的竟是{other}。",
+        "effects": {
+          "stress": -120,
+          "mine": {
+            "trust": 1500,
+            "affection": 1000
+          }
+        }
+      }
+    },
+    {
+      "id": "terms",
+      "label": "要对方先赔礼",
+      "past": "{other}登门求和，{me}要对方先赔礼。",
+      "lean": {
+        "ambition": 1100,
+        "caution": 500
+      },
+      "effects": {
+        "coins": {
+          "with": "other",
+          "pay": -3
+        },
+        "renown": 10,
+        "temper": {
+          "ambition": 200
+        },
+        "mine": {
+          "rivalry": -2000
+        },
+        "theirs": {
+          "rivalry": -500,
+          "trust": -300
+        }
+      }
+    },
+    {
+      "id": "shut",
+      "label": "关上门",
+      "past": "{other}登门求和，{me}关上了门。",
+      "lean": {
+        "empathy": -1300,
+        "loyalty": -300
+      },
+      "effects": {
+        "stress": 40,
+        "temper": {
+          "empathy": -300
+        },
+        "theirs": {
+          "rivalry": 1500,
+          "trust": -1000
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 60,
+        "text": "{other}再没有来过。{me}偶尔会想，那天要是开了门会怎样。",
+        "effects": {
+          "stress": 150,
+          "temper": {
+            "empathy": 200
+          }
+        }
+      }
+    }
+  ]
+}

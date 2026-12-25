@@ -15,7 +15,7 @@ import { endPact, makePact, pactProblem } from './systems/pacts';
 import { closeRealm, enterProblem, enterRealm } from './systems/realms';
 import { effectsProblem, resolveChoice } from './systems/rules';
 import { lifeOption } from './life';
-import { lifeProblem, moot, settle } from './systems/life';
+import { lifeProblem, moot, occasions, settle } from './systems/life';
 import { heirsOf, takeControl } from './systems/death';
 
 export type Command =
@@ -592,6 +592,7 @@ export function execute(world: World, content: Content, command: Command): Outco
   if (code !== null) return { ok: false, code };
   const spec = specs[command.type] as Spec<CommandType>;
   spec.apply(sim, command, sim.w.people[draft.player.id ?? 0]);
+  occasions(sim, sim.events);
   draft.revision += 1;
   return { ok: true, world: draft, events: sim.events };
 }

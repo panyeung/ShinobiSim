@@ -1,0 +1,96 @@
+{
+  "id": "oath",
+  "title": "一碗酒",
+  "body": "{other}斟满两碗酒，说这些年最信得过的人就是你，想和你结拜。",
+  "kind": "visit",
+  "from": 180,
+  "to": 9999,
+  "every": 240,
+  "cast": null,
+  "options": [
+    {
+      "id": "swear",
+      "label": "喝下去，结为异姓手足",
+      "past": "{me}与{other}喝下一碗酒，结为异姓手足。",
+      "lean": {
+        "loyalty": 1400,
+        "caution": -300
+      },
+      "effects": {
+        "temper": {
+          "loyalty": 300
+        },
+        "mine": {
+          "trust": 2000,
+          "affection": 1500,
+          "obligation": 2500
+        },
+        "theirs": {
+          "trust": 2000,
+          "affection": 1500,
+          "obligation": 2500
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 120,
+        "text": "{other}听说{me}日子难过，连夜赶来，说当年那碗酒不是白喝的。",
+        "legacy": "{other}来看望{me}，说{from}是自己的手足，手足的后人就是自己的家人。",
+        "effects": {
+          "stress": -250,
+          "renown": 20,
+          "coins": {
+            "with": "other",
+            "pay": -4
+          },
+          "mine": {
+            "trust": 1000,
+            "affection": 800
+          }
+        },
+        "alone": {
+          "text": "{me}在{other}的墓前放了两碗酒。",
+          "effects": {
+            "stress": 100,
+            "renown": 15,
+            "temper": {
+              "loyalty": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "drink",
+      "label": "喝酒，不提结拜",
+      "past": "{me}陪{other}喝了那碗酒，没有接结拜的话。",
+      "lean": {
+        "caution": 1100
+      },
+      "effects": {
+        "stress": -80,
+        "theirs": {
+          "affection": -300
+        }
+      }
+    },
+    {
+      "id": "decline",
+      "label": "说自己担不起",
+      "past": "{me}对{other}说，自己担不起这份情义。",
+      "lean": {
+        "ambition": 700,
+        "loyalty": -900
+      },
+      "effects": {
+        "temper": {
+          "loyalty": -200
+        },
+        "theirs": {
+          "trust": -1000,
+          "affection": -1000
+        }
+      }
+    }
+  ]
+}

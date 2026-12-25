@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { ATTRS, AXES, CAPABILITIES, SKILLS } from '../engine/types';
-import { CASTS } from '../engine/life';
-import { RULE_EVENTS, type Condition, type Effect } from '../engine/systems/rules';
+import { SKILLS } from '../engine/types';
+import { conditionSchema } from './condition';
+import { modLife } from './life';
+import { RULE_EVENTS, type Effect } from '../engine/systems/rules';
 
 export const MOD_LIMITS = { bytes: 1_048_576, depth: 16, text: 2000, mods: 16, definitions: 512, rules: 32, traits: 32, counters: 32, scenarios: 4, life: 32 } as const;
 export const PERMISSIONS = ['change-counter', 'change-health', 'change-life', 'change-skill', 'change-stock', 'change-trait', 'request-pause'] as const;
@@ -16,36 +17,10 @@ const localName = z.string().regex(/^[a-z0-9-]{1,48}$/);
 const reference = z.string().regex(/^mod-[a-z0-9-]+:[a-z0-9-]{1,48}$/);
 const id = z.string().regex(/^[a-z][0-9]{1,3}$/);
 export const version = z.string().regex(/^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/);
-const op = z.enum(['lt', 'lte', 'eq', 'gte', 'gt']);
 const amount = (max: number) => z.int().min(-max).max(max);
-const value = amount(1_000_000);
 const none = z.strictObject({});
 const skill = z.enum(SKILLS);
 const stock = z.enum(['food', 'materials']);
-
-export const conditionSchema: z.ZodType<Condition> = z.lazy(() => z.union([
-  z.strictObject({ all: z.array(conditionSchema).min(1).max(8) }),
-  z.strictObject({ any: z.array(conditionSchema).min(1).max(8) }),
-  z.strictObject({ not: conditionSchema }),
-  z.strictObject({ age_months: z.strictObject({ op, value }) }),
-  z.strictObject({ attribute: z.strictObject({ attribute: z.enum(ATTRS), op, value }) }),
-  z.strictObject({ skill_xp: z.strictObject({ skill, op, value }) }),
-  z.strictObject({ vitality: z.strictObject({ op, value }) }),
-  z.strictObject({ energy: z.strictObject({ op, value }) }),
-  z.strictObject({ stress: z.strictObject({ op, value }) }),
-  z.strictObject({ in_province: z.strictObject({ province: id }) }),
-  z.strictObject({ in_clan: z.strictObject({ clan: id }) }),
-  z.strictObject({ holds_office: none }),
-  z.strictObject({ has_bloodline: z.strictObject({ bloodline: id }) }),
-  z.strictObject({ has_trait: z.strictObject({ trait: reference }) }),
-  z.strictObject({ holds_artifact: z.strictObject({ capability: z.enum(CAPABILITIES) }) }),
-  z.strictObject({ is_awakened: none }),
-  z.strictObject({ is_controlled: none }),
-  z.strictObject({ counter: z.strictObject({ counter: reference, op, value }) }),
-  z.strictObject({ month_index: z.strictObject({ op, value }) }),
-  z.strictObject({ knowledge_known: z.strictObject({ knowledge: id }) }),
-  z.strictObject({ province_stock: z.strictObject({ province: id, resource: stock, op, value }) }),
-]));
 
 export const effectSchema: z.ZodType<Effect> = z.union([
   z.strictObject({ adjust_vitality: z.strictObject({ amount: amount(200) }) }),
@@ -80,25 +55,7 @@ const scenario = z.strictObject({
   start: z.union([z.literal(0), z.literal(60), z.literal(120), z.literal(180), z.literal(240)]), clan: id.nullable(),
   objectives: z.array(z.strictObject({ id: localName, label: text(120), when: conditionSchema })).min(1).max(8),
 });
-const optional = <T extends z.ZodType>(shape: T) => shape.optional();
-const axes = (max: number) => z.partialRecord(z.enum(AXES), amount(max));
-const bond = z.partialRecord(z.enum(['trust', 'affection', 'fear', 'obligation', 'rivalry']), amount(3000));
-/** 人生事件可用的后果，是内置事件的一个子集，数值范围与内置的相当。 */
-const lifeEffects = z.strictObject({
-  temper: optional(axes(400)), renown: optional(amount(100)), mine: optional(bond), theirs: optional(bond),
-  coins: optional(z.strictObject({ with: z.enum(['other', 'town']), pay: amount(5) })), energy: optional(z.int().min(1).max(400)), hurt: optional(z.int().min(1).max(200)), stress: optional(amount(300)),
-  xp: optional(z.strictObject({ skill: z.enum([...SKILLS, 'best', 'theirs']), amount: z.int().min(1).max(200) })), teach: optional(z.int().min(1).max(240)), care: optional(z.int().min(1).max(300)),
-});
-const lifeEcho = z.strictObject({
-  after: z.int().min(1).max(240), spread: z.int().min(0).max(240), text: z.string().max(300), effects: lifeEffects, next: optional(localName),
-  alone: optional(z.strictObject({ text: text(300), effects: lifeEffects })), legacy: optional(text(300)), aside: optional(z.literal(true)),
-});
-const life = z.strictObject({
-  type: z.literal('life'), id: localName, title: text(40), body: text(500), kind: z.enum(['stage', 'chain']),
-  from: z.int().min(84).max(1200), to: z.int().min(84).max(9999), every: z.int().min(12).max(1200).nullable(), cast: z.enum(CASTS).nullable(),
-  options: z.array(z.strictObject({ id: localName, label: text(40), past: text(200), lean: axes(1600), effects: lifeEffects, echo: optional(lifeEcho) })).min(2).max(4),
-});
-export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, life]);
+export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife]);
 export type Definition = z.infer<typeof definitionSchema>;
 export type LifeDraft = Extract<Definition, { type: 'life' }>;
 export type LifeDraftEffects = LifeDraft['options'][number]['effects'];

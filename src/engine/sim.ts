@@ -193,6 +193,13 @@ export class Sim {
     }
   }
 
+  /** 此人所在之处的国家是否正在打仗。 */
+  atWar(person: Person): boolean {
+    const settlement = this.mainSettlement(person.loc);
+    const nation = settlement === undefined ? undefined : this.nationOf(settlement.id);
+    return nation !== undefined && this.w.wars.some((war) => war.aggressor === nation.id || war.defender === nation.id);
+  }
+
   /** 名声：众人对一个人的看法，与任何两人之间的关系无关。 */
   fame(person: Person, amount: number): void {
     person.renown = clamp(person.renown + amount, -1000, 1000);

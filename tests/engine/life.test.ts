@@ -4,6 +4,7 @@ import { bequeath, lifeMonth, lifeProblem, meet } from '../../src/engine/systems
 import { resolveDeaths } from '../../src/engine/systems/death';
 import { formCouple } from '../../src/engine/systems/family';
 import { createContract, completeContract } from '../../src/engine/systems/contracts';
+import { involving } from '../../src/mods/life';
 import { problems, totalCoins } from '../../src/engine/invariants';
 import { execute } from '../../src/engine/commands';
 import { advanceMonth } from '../../src/engine/advance';
@@ -34,7 +35,7 @@ describe('人生事件的内容', () => {
   it('编号不重复，文字里的人物都有着落', () => {
     expect(new Set(LIFE.map((item) => item.id)).size).toBe(LIFE.length);
     for (const def of LIFE) {
-      const involved = def.cast !== null || def.kind === 'visit' || ['summons', 'bereaved', 'newlywed'].includes(def.id);
+      const involved = involving(LIFE, def);
       expect(def.options.length).toBeGreaterThanOrEqual(3);
       expect(new Set(def.options.map((item) => item.id)).size).toBe(def.options.length);
       const seen = (text: string, from: boolean): void => {
@@ -89,10 +90,10 @@ describe('遇到与决定', () => {
         formCouple(sim, me, other);
         world.crossroads = [];
       }
-      const involved = def.cast !== null || def.kind === 'visit' || ['summons', 'bereaved', 'newlywed'].includes(def.id);
+      const involved = involving(LIFE, def);
       if (def.dead === true) resolveDeaths(sim, [{ person: other, cause: 'age' }]);
-      world.crossroads = world.crossroads.filter((item) => item.person !== me.id);
-      meet(sim, def.id, me, involved ? other : null);
+      // 直接摆到面前，条件与概率另有测试。
+      world.crossroads = [{ id: 'h9999', event: def.id, person: me.id, other: involved ? other.id : null, expires: world.month + 3 }];
       const next = must(world, { type: 'lifeChoice', choice: road(world).id, option: option.id });
       expect(problems(next, content), `${def.id}.${option.id}`).toEqual([]);
       expect(totalCoins(next)).toBe(total);

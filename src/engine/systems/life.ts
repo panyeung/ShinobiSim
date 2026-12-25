@@ -1,9 +1,10 @@
-import { SKILLS, type Axis, type Crossroad, type LifeMark, type Person, type Skill } from '../types';
-import { LIFE, lifeDef, lifeOption, MAX_MARKS, type Cast, type LifeDef, type LifeEffects, type LifeOption } from '../life';
+import { SKILLS, type Axis, type Crossroad, type GameEvent, type LifeMark, type Person, type Skill } from '../types';
+import { LIFE, lifeDef, lifeOption, MAX_MARKS, type Cast, type LifeDef, type LifeEffects, type LifeOption, type Occasion } from '../life';
 import { ADULT, inRealm, MARRIAGE_AGE, present, vitalityCap, type Sim } from '../sim';
 import { clamp } from '../util';
 import { abandonActivity } from './combat';
 import { childrenOf, closeKin, formCouple, partnerOf } from './family';
+import { holds } from './rules';
 
 /** 受控角色考虑的时间；过期后按性格自己决定。 */
 export const LIFE_MONTHS = 3;
@@ -94,7 +95,8 @@ function due(sim: Sim, def: LifeDef, person: Person): boolean {
   if (def.known !== undefined && Math.abs(person.renown) < def.known) return false;
   if (sim.w.crossroads.some((item) => item.person === person.id && item.event === def.id)) return false;
   const last = own(person, def.id).at(-1);
-  return last === undefined || (def.every !== null && sim.w.month - last.month >= def.every);
+  if (last !== undefined && (def.every === null || sim.w.month - last.month < def.every)) return false;
+  return def.when === undefined || holds(sim, def.when, person);
 }
 
 /** 让某人面对一件事。旁人在当月的人生阶段里自己决定，受控角色有三个月时间。 */
@@ -102,6 +104,43 @@ export function meet(sim: Sim, id: string, person: Person, other: Person | null)
   const def = lifeDef(sim.c, id)!;
   if (person.died !== null || !due(sim, def, person)) return;
   sim.w.crossroads.push({ id: sim.nextId('h'), event: id, person: person.id, other: other?.id ?? null, expires: sim.w.month + LIFE_MONTHS });
+}
+
+const lucky = (sim: Sim, def: LifeDef): boolean => def.chance === undefined || sim.chance('life', def.chance);
+const everything = (sim: Sim): readonly LifeDef[] => (sim.c.life.length === 0 ? LIFE : [...LIFE, ...sim.c.life]);
+
+/** 某个时机到来：从写给它的事件里挑一件。没有合适的就什么也不发生。 */
+export function occasion(sim: Sim, on: Occasion, person: Person, other: Person | null): void {
+  if (person.died !== null) return;
+  const open = everything(sim).filter((def) => def.on === on && due(sim, def, person) && lucky(sim, def));
+  if (open.length > 0) meet(sim, (open.length === 1 ? open[0] : sim.pick('life', open)).id, person, other);
+}
+
+/** 由编年史里刚发生的事引出的时机。已有未决之事的人不再添一件；对方已死也就无从再有牵涉。 */
+export function occasions(sim: Sim, events: readonly GameEvent[]): void {
+  const come = (on: Occasion, id: number | undefined, other?: number): void => {
+    if (id === undefined || sim.w.crossroads.some((road) => road.person === id) || (other !== undefined && sim.person(other).died !== null)) return;
+    occasion(sim, on, sim.person(id), other === undefined ? null : sim.person(other));
+  };
+  for (const { type, who, data } of events) {
+    if (type === 'couple_ended') who.forEach((id, index) => come('separated', id, who[1 - index]));
+    else if (type === 'birth') who.slice(1).forEach((id) => come('new_child', id, who[0]));
+    else if (type === 'teaching_finished') {
+      come('taught', who[0], who[1]);
+      come('graduated', who[1], who[0]);
+    } else if (type === 'combat' && data.mode === 'hostile' && (data.result === 'win' || data.result === 'lose')) {
+      const [ours, theirs] = data.sides as number[][];
+      const [won, lost] = data.result === 'win' ? [ours, theirs] : [theirs, ours];
+      come('victory', won[0], lost[0]);
+      come('defeat', lost[0], won[0]);
+    } else if (type === 'escape_succeeded' || type === 'captive_released') come('freed', who[0], who[1]);
+    else if (type === 'illness_ended') come('recovered', who[0]);
+    else if (type === 'qualified') come('qualified', who[0]);
+    else if (type === 'office_filled') come('office', who[0]);
+    else if (type === 'clan_leader') come('clan_head', who[0]);
+    else if (type === 'village_founded') come('founded', who[0]);
+    else if (type === 'awakening') come('awakened', who[0]);
+  }
 }
 
 function leaning(person: Person, option: LifeOption): number {
@@ -243,15 +282,16 @@ export function lifeMonth(sim: Sim, prehistory: boolean): void {
     if (!present(person) || sim.age(person) < 84 || w.month - (person.life.at(-1)?.month ?? -GAP) < GAP) continue;
     if (w.crossroads.some((item) => item.person === person.id) || !sim.chance('life', STAGE_BP)) continue;
     const open: { def: LifeDef; other: Person | null }[] = [];
-    for (const def of [...LIFE, ...sim.c.life]) {
+    for (const def of everything(sim)) {
       if (def.kind !== 'stage' || !due(sim, def, person)) continue;
       const other = def.cast === null ? null : castFor(sim, def, person, prehistory);
-      if (def.cast === null || other !== null) open.push({ def, other });
+      if ((def.cast === null || other !== null) && lucky(sim, def)) open.push({ def, other });
     }
     if (open.length === 0) continue;
     const { def, other } = sim.pick('life', open);
     meet(sim, def.id, person, other);
   }
+  occasions(sim, sim.events.filter((event) => event.month === w.month));
   if (!prehistory) visitsMonth(sim);
   for (const road of [...w.crossroads]) {
     const person = sim.person(road.person);

@@ -1,0 +1,59 @@
+{
+  "story.age": [
+    "{age}岁那年"
+  ],
+  "story.same_year": [
+    "同一年",
+    "也是那一年"
+  ],
+  "story.next_year": [
+    "第二年",
+    "转过年来"
+  ],
+  "story.later": [
+    "又过了{gap}"
+  ],
+  "story.born_here": [
+    "{me}于 {when}生在{place}{clan}。"
+  ],
+  "story.born_before": [
+    "{me}生在这部编年史动笔之前{clan}。"
+  ],
+  "story.bloodline": [
+    "身上带着{blood}的血脉。"
+  ],
+  "story.best_skill": [
+    "最拿手的是{skill}。",
+    "论本领，{skill}最见功夫。"
+  ],
+  "story.contracts": [
+    "前后完成过{count}合约。"
+  ],
+  "story.childless": [
+    "没有留下子女。"
+  ],
+  "story.nature": [
+    "相熟的人说起来，都说此人{traits}。"
+  ],
+  "story.unfinished": [
+    "{me}今年{age}岁，故事还没有讲完。"
+  ],
+  "story.fame_high": [
+    "四方都知道这个名字"
+  ],
+  "story.fame_good": [
+    "在乡里颇受敬重"
+  ],
+  "story.fame_none": [
+    "没有多少人提起这个名字"
+  ],
+  "story.fame_bad": [
+    "人们提起时多半摇头"
+  ],
+  "story.fame_worst": [
+    "人们提起时压低了声音"
+  ],
+  "story.handed": [
+    "往后的故事，由{other}接着讲。"
+  ]
+}

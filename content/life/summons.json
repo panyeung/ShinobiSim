@@ -1,0 +1,100 @@
+{
+  "id": "summons",
+  "title": "师门来信",
+  "body": "师父{other}托人带话来：身子大不如前，手头也紧，问你能不能帮一把。当年你行过拜师礼。",
+  "kind": "chain",
+  "from": 0,
+  "to": 9999,
+  "every": null,
+  "cast": null,
+  "options": [
+    {
+      "id": "go",
+      "label": "放下手头的事去照应",
+      "past": "{me}去照应师父{other}，了却当年的承诺。",
+      "lean": {
+        "loyalty": 1500,
+        "empathy": 800
+      },
+      "effects": {
+        "energy": 350,
+        "care": 200,
+        "renown": 40,
+        "temper": {
+          "empathy": 200
+        },
+        "mine": {
+          "obligation": -3000
+        },
+        "theirs": {
+          "trust": 1000,
+          "affection": 1500
+        }
+      }
+    },
+    {
+      "id": "send",
+      "label": "托人捎两枚钱过去",
+      "past": "{me}托人给师父{other}捎去了钱。",
+      "lean": {
+        "caution": 900
+      },
+      "effects": {
+        "coins": {
+          "with": "other",
+          "pay": 2
+        },
+        "renown": 10,
+        "mine": {
+          "obligation": -1500
+        },
+        "theirs": {
+          "trust": 300
+        }
+      }
+    },
+    {
+      "id": "refuse",
+      "label": "推说抽不开身",
+      "past": "{me}推说抽不开身，没有去看师父{other}。",
+      "lean": {
+        "ambition": 900,
+        "loyalty": -1500
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 60
+        },
+        "stress": 60,
+        "renown": -40,
+        "temper": {
+          "loyalty": -300,
+          "ambition": 200
+        },
+        "theirs": {
+          "trust": -3000,
+          "affection": -1500
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 48,
+        "text": "有人替{other}抱不平，说{me}学成之后就忘了师门。",
+        "effects": {
+          "renown": -40,
+          "stress": 60
+        },
+        "alone": {
+          "text": "{me}听说师父{other}临终前还提起过自己。",
+          "effects": {
+            "stress": 200,
+            "temper": {
+              "empathy": 200
+            }
+          }
+        }
+      }
+    }
+  ]
+}

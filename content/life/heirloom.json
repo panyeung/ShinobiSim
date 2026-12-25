@@ -1,0 +1,119 @@
+{
+  "id": "heirloom",
+  "title": "看家本领",
+  "body": "{other}年事已高，关上门对你说，想把一辈子的本领传给你，只是要你立誓，日后也要传下去。",
+  "kind": "visit",
+  "from": 120,
+  "to": 479,
+  "every": 120,
+  "cast": null,
+  "options": [
+    {
+      "id": "vow",
+      "label": "跪下立誓",
+      "past": "{me}在{other}面前立誓，接下了看家本领。",
+      "lean": {
+        "loyalty": 1500
+      },
+      "effects": {
+        "bond": "master",
+        "energy": 250,
+        "xp": {
+          "skill": "theirs",
+          "amount": 200
+        },
+        "temper": {
+          "loyalty": 300
+        },
+        "mine": {
+          "trust": 1500,
+          "affection": 1000,
+          "obligation": 2000
+        },
+        "theirs": {
+          "trust": 1500,
+          "affection": 1000
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 60,
+        "text": "{other}看{me}练完一遍，点了点头，说可以放心了。",
+        "effects": {
+          "renown": 30,
+          "stress": -120
+        },
+        "alone": {
+          "text": "{me}练到一半忽然停下。这一招，{other}当年也总在这里停一停。",
+          "effects": {
+            "xp": {
+              "skill": "best",
+              "amount": 100
+            },
+            "stress": -60
+          }
+        }
+      }
+    },
+    {
+      "id": "learn",
+      "label": "愿意学，不肯立誓",
+      "past": "{me}随{other}学了几手，没有立誓。",
+      "lean": {
+        "curiosity": 1100
+      },
+      "effects": {
+        "energy": 200,
+        "xp": {
+          "skill": "theirs",
+          "amount": 100
+        },
+        "temper": {
+          "curiosity": 200
+        },
+        "theirs": {
+          "trust": -300
+        }
+      }
+    },
+    {
+      "id": "refuse",
+      "label": "说自己另有打算",
+      "past": "{me}对{other}说自己另有打算，没有接下看家本领。",
+      "lean": {
+        "ambition": 1000,
+        "loyalty": -800
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 60
+        },
+        "temper": {
+          "ambition": 200
+        },
+        "theirs": {
+          "trust": -800,
+          "affection": -500
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 60,
+        "text": "{other}把本领传给了别人，见到{me}时笑了笑，没有再提。",
+        "effects": {
+          "stress": 80
+        },
+        "alone": {
+          "text": "{other}的看家本领没有人接着练。{me}后来才明白那天推掉的是什么。",
+          "effects": {
+            "stress": 200,
+            "temper": {
+              "loyalty": 200
+            }
+          }
+        }
+      }
+    }
+  ]
+}

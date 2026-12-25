@@ -1,0 +1,110 @@
+{
+  "id": "cornered",
+  "title": "被围住的孩子",
+  "body": "{other}被几个大孩子堵在墙角。旁边的人都看见了，没有人出声。",
+  "kind": "stage",
+  "from": 84,
+  "to": 143,
+  "every": null,
+  "cast": "child_nearby",
+  "options": [
+    {
+      "reply": "rescued",
+      "id": "stand",
+      "label": "站出去",
+      "past": "{me}站了出去，替{other}挨了几下。",
+      "lean": {
+        "empathy": 1500,
+        "caution": -1500
+      },
+      "effects": {
+        "hurt": 200,
+        "renown": 15,
+        "temper": {
+          "empathy": 300,
+          "caution": -300
+        },
+        "mine": {
+          "affection": 500
+        },
+        "theirs": {
+          "trust": 1500,
+          "affection": 1200,
+          "obligation": 1500
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 120,
+        "text": "{other}还记得小时候墙角那件事，带着谢礼来看{me}。",
+        "legacy": "{other}带着谢礼来看{me}，说小时候欠{from}一份情。",
+        "effects": {
+          "coins": {
+            "with": "other",
+            "pay": -4
+          },
+          "renown": 25,
+          "mine": {
+            "trust": 1500,
+            "affection": 800
+          },
+          "theirs": {
+            "trust": 500,
+            "affection": 500
+          }
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "fetch",
+      "label": "去叫大人",
+      "past": "{me}跑去叫来大人，替{other}解了围。",
+      "lean": {
+        "caution": 1500,
+        "loyalty": 500
+      },
+      "effects": {
+        "temper": {
+          "caution": 300
+        },
+        "theirs": {
+          "trust": 500,
+          "affection": -200
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "leave",
+      "label": "装作没看见",
+      "past": "{me}低头走开，没有理会被围住的{other}。",
+      "lean": {
+        "empathy": -1500,
+        "caution": 500
+      },
+      "effects": {
+        "stress": 60,
+        "temper": {
+          "empathy": -300
+        },
+        "theirs": {
+          "trust": -800,
+          "rivalry": 800
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 120,
+        "text": "酒席上，{other}当众说起{me}小时候袖手旁观的事。",
+        "effects": {
+          "renown": -40,
+          "stress": 80,
+          "theirs": {
+            "rivalry": 800
+          }
+        }
+      }
+    }
+  ]
+}

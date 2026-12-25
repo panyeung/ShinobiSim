@@ -1,0 +1,93 @@
+{
+  "id": "pupil",
+  "title": "门外的人",
+  "body": "{other}在门外站了一整天，想跟你学艺。",
+  "kind": "stage",
+  "from": 300,
+  "to": 9999,
+  "every": 240,
+  "cast": "pupil",
+  "options": [
+    {
+      "id": "accept",
+      "label": "收作弟子",
+      "past": "{me}收了{other}作弟子。",
+      "lean": {
+        "empathy": 800,
+        "loyalty": 900
+      },
+      "effects": {
+        "energy": 300,
+        "teach": 160,
+        "bond": "pupil",
+        "theirs": {
+          "trust": 1500,
+          "affection": 800,
+          "obligation": 2000
+        }
+      },
+      "echo": {
+        "after": 96,
+        "spread": 96,
+        "text": "{other}出了师，逢人就说是{me}教出来的。",
+        "legacy": "{other}出了师，来看望{me}，说一身本事都是{from}教的。",
+        "effects": {
+          "renown": 45,
+          "stress": -80
+        }
+      }
+    },
+    {
+      "id": "chores",
+      "label": "先让对方干杂活看看",
+      "past": "{me}让{other}先干杂活，只偶尔指点几句。",
+      "lean": {
+        "caution": 1200
+      },
+      "effects": {
+        "teach": 40,
+        "stress": -60,
+        "temper": {
+          "caution": 200
+        },
+        "otherTemper": {
+          "caution": 200
+        },
+        "theirs": {
+          "trust": 200,
+          "affection": -500
+        }
+      }
+    },
+    {
+      "id": "refuse",
+      "label": "不收",
+      "past": "{me}没有收下{other}。",
+      "lean": {
+        "ambition": 1200,
+        "empathy": -700
+      },
+      "effects": {
+        "xp": {
+          "skill": "best",
+          "amount": 60
+        },
+        "theirs": {
+          "trust": -500,
+          "rivalry": 300
+        }
+      },
+      "echo": {
+        "after": 96,
+        "spread": 96,
+        "text": "{other}在别处学成，当众说起{me}当年没有看上自己。",
+        "effects": {
+          "renown": -30,
+          "theirs": {
+            "rivalry": 500
+          }
+        }
+      }
+    }
+  ]
+}

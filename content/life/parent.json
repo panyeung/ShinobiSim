@@ -1,0 +1,110 @@
+{
+  "id": "parent",
+  "title": "学你说话的孩子",
+  "body": "{other}到了学大人说话的年纪，一举一动都像你。该怎么教？",
+  "kind": "stage",
+  "from": 216,
+  "to": 9999,
+  "every": 72,
+  "cast": "own_child",
+  "options": [
+    {
+      "reply": "scolded",
+      "id": "strict",
+      "label": "从严管教",
+      "past": "{me}对{other}管教很严。",
+      "lean": {
+        "ambition": 1200,
+        "empathy": -600
+      },
+      "effects": {
+        "teach": 80,
+        "otherTemper": {
+          "ambition": 300
+        },
+        "theirs": {
+          "trust": 300,
+          "affection": -1200,
+          "fear": 800
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{other}说，当年的严格没有白费，只是那时很怕{me}。",
+        "effects": {
+          "stress": 40,
+          "theirs": {
+            "trust": 1500,
+            "fear": -400
+          }
+        }
+      }
+    },
+    {
+      "id": "free",
+      "label": "由着性子来",
+      "past": "{me}由着{other}的性子来。",
+      "lean": {
+        "curiosity": 1200,
+        "ambition": -300
+      },
+      "effects": {
+        "otherTemper": {
+          "curiosity": 400,
+          "loyalty": -200
+        },
+        "theirs": {
+          "affection": 1000
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{other}做了一件出格的事，回头对{me}说：是你教我不要怕的。",
+        "effects": {
+          "renown": -15,
+          "stress": -60,
+          "theirs": {
+            "affection": 800,
+            "trust": 800
+          }
+        }
+      }
+    },
+    {
+      "reply": "outing",
+      "id": "time",
+      "label": "推掉别的事多陪陪",
+      "past": "{me}推掉别的事，常陪着{other}。",
+      "lean": {
+        "empathy": 1400
+      },
+      "effects": {
+        "energy": 300,
+        "stress": -80,
+        "otherTemper": {
+          "empathy": 300
+        },
+        "mine": {
+          "affection": 500
+        },
+        "theirs": {
+          "affection": 1800,
+          "trust": 1500
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{other}长大后仍常来看{me}，一坐就是半天。",
+        "effects": {
+          "stress": -150,
+          "theirs": {
+            "affection": 500
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "roadside",
+  "title": "路边的人",
+  "body": "{other}倒在路边，情形不妙。你们素无来往，天色也不早了。",
+  "kind": "stage",
+  "from": 192,
+  "to": 9999,
+  "every": 144,
+  "cast": "fallen",
+  "options": [
+    {
+      "reply": "tended",
+      "id": "tend",
+      "label": "停下来照料",
+      "past": "{me}在路边照料了素不相识的{other}。",
+      "lean": {
+        "empathy": 1600
+      },
+      "effects": {
+        "energy": 250,
+        "care": 250,
+        "renown": 20,
+        "temper": {
+          "empathy": 200
+        },
+        "theirs": {
+          "trust": 1500,
+          "affection": 800,
+          "obligation": 2500
+        }
+      },
+      "echo": {
+        "after": 60,
+        "spread": 120,
+        "text": "{other}登门道谢，说这条命是{me}捡回来的。",
+        "legacy": "{other}登门向{me}道谢，说{from}当年在路边救过自己。",
+        "effects": {
+          "coins": {
+            "with": "other",
+            "pay": -5
+          },
+          "renown": 30,
+          "mine": {
+            "trust": 1500
+          },
+          "theirs": {
+            "trust": 1000,
+            "affection": 500
+          }
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "coins",
+      "label": "留下两枚钱",
+      "past": "{me}给倒在路边的{other}留下两枚钱，继续赶路。",
+      "lean": {
+        "caution": 800,
+        "empathy": 300
+      },
+      "effects": {
+        "coins": {
+          "with": "other",
+          "pay": 2
+        },
+        "theirs": {
+          "trust": 400,
+          "obligation": 800
+        }
+      }
+    },
+    {
+      "quiet": true,
+      "id": "pass",
+      "label": "当作没看见",
+      "past": "{me}从倒在路边的{other}身旁走了过去。",
+      "lean": {
+        "empathy": -1600
+      },
+      "effects": {
+        "stress": 40,
+        "temper": {
+          "empathy": -200
+        },
+        "theirs": {
+          "trust": -300
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 60,
+        "text": "{other}认出{me}就是那天从身旁走过去的人。",
+        "effects": {
+          "renown": -25,
+          "theirs": {
+            "trust": -1500,
+            "rivalry": 800
+          }
+        }
+      }
+    }
+  ]
+}

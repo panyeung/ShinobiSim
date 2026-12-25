@@ -1,0 +1,82 @@
+{
+  "id": "exposed",
+  "title": "传开的私事",
+  "body": "你最不愿人知道的那件事，一夜之间传遍了街巷。说出去的是{other}。",
+  "kind": "visit",
+  "from": 144,
+  "to": 9999,
+  "every": 144,
+  "cast": null,
+  "options": [
+    {
+      "id": "own",
+      "label": "坦然承认",
+      "past": "{other}说出{me}的私事，{me}坦然承认了。",
+      "lean": {
+        "loyalty": 900,
+        "caution": -700
+      },
+      "effects": {
+        "renown": -15,
+        "stress": 60,
+        "temper": {
+          "caution": -200
+        },
+        "mine": {
+          "trust": -2000,
+          "rivalry": 800
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 48,
+        "text": "那件事早已没人再提，人们只记得{me}当时没有躲。",
+        "effects": {
+          "renown": 45,
+          "stress": -100
+        }
+      }
+    },
+    {
+      "id": "confront",
+      "label": "找{other}当面理论",
+      "past": "{other}说出{me}的私事，{me}找上门去理论。",
+      "lean": {
+        "ambition": 1000,
+        "caution": -400
+      },
+      "effects": {
+        "renown": -20,
+        "stress": -40,
+        "mine": {
+          "trust": -2500,
+          "rivalry": 2000
+        },
+        "theirs": {
+          "fear": 1200,
+          "rivalry": 500
+        }
+      }
+    },
+    {
+      "id": "hide",
+      "label": "闭门不出，等风头过去",
+      "past": "{other}说出{me}的私事，{me}闭门不出，等风头过去。",
+      "lean": {
+        "caution": 1300
+      },
+      "effects": {
+        "mourn": 2,
+        "renown": -25,
+        "stress": 40,
+        "temper": {
+          "caution": 200
+        },
+        "mine": {
+          "trust": -2500,
+          "rivalry": 1000
+        }
+      }
+    }
+  ]
+}

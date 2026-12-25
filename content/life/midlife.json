@@ -1,0 +1,84 @@
+{
+  "id": "midlife",
+  "title": "半生",
+  "body": "鬓边有了白发。前半生想做的事，有的做到了，有的再不做就来不及。",
+  "kind": "stage",
+  "from": 432,
+  "to": 599,
+  "every": null,
+  "cast": null,
+  "options": [
+    {
+      "id": "strive",
+      "label": "再搏一次",
+      "past": "{me}人到中年，决定再搏一次。",
+      "lean": {
+        "ambition": 1500
+      },
+      "effects": {
+        "hurt": 120,
+        "stress": 120,
+        "xp": {
+          "skill": "best",
+          "amount": 160
+        },
+        "temper": {
+          "ambition": 300
+        }
+      },
+      "echo": {
+        "after": 48,
+        "spread": 48,
+        "text": "{me}中年时拼出来的本事，成了旁人口中的榜样。",
+        "effects": {
+          "renown": 45,
+          "xp": {
+            "skill": "best",
+            "amount": 80
+          }
+        }
+      }
+    },
+    {
+      "id": "steady",
+      "label": "把日子过稳",
+      "past": "{me}人到中年，只想把日子过稳。",
+      "lean": {
+        "caution": 1300
+      },
+      "effects": {
+        "stress": -300,
+        "temper": {
+          "caution": 300,
+          "ambition": -300
+        }
+      }
+    },
+    {
+      "id": "give",
+      "label": "替乡里修桥铺路",
+      "past": "{me}人到中年，替乡里修桥铺路。",
+      "lean": {
+        "empathy": 1200,
+        "loyalty": 500
+      },
+      "effects": {
+        "energy": 350,
+        "renown": 50,
+        "temper": {
+          "empathy": 300
+        }
+      },
+      "echo": {
+        "after": 96,
+        "spread": 120,
+        "text": "乡里人还记得{me}当年修过的桥。",
+        "legacy": "乡里人说起{from}当年修过的桥，对{me}格外客气。",
+        "effects": {
+          "renown": 40,
+          "stress": -80
+        }
+      }
+    }
+  ]
+}

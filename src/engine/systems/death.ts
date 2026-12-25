@@ -5,7 +5,7 @@ import { releaseCaptive } from './health';
 import { endPact } from './pacts';
 import { closeRealm } from './realms';
 import { cancelContract, failContract, peopleIn } from './contracts';
-import { bequeath, meet } from './life';
+import { bequeath, occasion } from './life';
 
 /** 继承顺序：后代 → 其他血亲 → 监护子女 → 弟子；同层先比亲缘距离，再比年长，再比编号。 */
 export function heirsOf(sim: Sim, id: number): Person[] {
@@ -74,7 +74,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       sim.strain(relative, 300);
       sim.shape(relative, { caution: 200, empathy: 100 });
       sim.remember(relative, event, 10000);
-      meet(sim, 'bereaved', relative, person);
+      occasion(sim, 'bereaved', relative, person);
     }
     // 活动中断：师徒任一方去世，另一方停课。
     const activity = person.activity;

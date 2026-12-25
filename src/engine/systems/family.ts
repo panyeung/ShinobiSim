@@ -2,7 +2,7 @@ import { ATTRS, AXES, SKILLS, type Attr, type Axis, type Person, type Skill } fr
 import { GIVEN_NAMES, OTHER_SURNAMES } from '../content';
 import { MARRIAGE_AGE, MAX_LIVING, present, type Sim } from '../sim';
 import { clamp } from '../util';
-import { meet } from './life';
+import { occasion } from './life';
 
 export const RELATION_START = {
   parent: { trust: 3000, affection: 4000, obligation: 1000 },
@@ -114,8 +114,8 @@ export function formCouple(sim: Sim, a: Person, b: Person): void {
   const event = sim.emit('couple_formed', [first.id, second.id], {}, 2);
   sim.remember(first, event, 10000);
   sim.remember(second, event, 10000);
-  meet(sim, 'newlywed', first, second);
-  meet(sim, 'newlywed', second, first);
+  occasion(sim, 'newlywed', first, second);
+  occasion(sim, 'newlywed', second, first);
 }
 
 export function endCouple(sim: Sim, id: number): void {

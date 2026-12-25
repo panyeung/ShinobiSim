@@ -1,0 +1,88 @@
+{
+  "id": "scolded",
+  "title": "挨训",
+  "body": "{other}板着脸，说你这阵子太不像话，罚你把功课从头做一遍。",
+  "kind": "visit",
+  "from": 60,
+  "to": 155,
+  "every": 48,
+  "cast": null,
+  "options": [
+    {
+      "id": "obey",
+      "label": "老老实实重做",
+      "past": "{me}挨了{other}的训，老老实实把功课重做一遍。",
+      "lean": {
+        "caution": 900,
+        "loyalty": 900
+      },
+      "effects": {
+        "energy": 150,
+        "xp": {
+          "skill": "theirs",
+          "amount": 80
+        },
+        "temper": {
+          "caution": 200
+        },
+        "mine": {
+          "fear": 400
+        },
+        "theirs": {
+          "trust": 500
+        }
+      }
+    },
+    {
+      "id": "argue",
+      "label": "顶嘴",
+      "past": "{me}挨了{other}的训，当场顶了嘴。",
+      "lean": {
+        "ambition": 1100,
+        "caution": -900
+      },
+      "effects": {
+        "stress": 60,
+        "temper": {
+          "ambition": 300,
+          "caution": -200
+        },
+        "theirs": {
+          "trust": -400
+        }
+      },
+      "echo": {
+        "after": 120,
+        "spread": 60,
+        "text": "{other}笑着对人说，{me}小时候就敢跟自己顶嘴。",
+        "effects": {
+          "stress": -80,
+          "mine": {
+            "affection": 800
+          },
+          "theirs": {
+            "affection": 500
+          }
+        }
+      }
+    },
+    {
+      "id": "sneak",
+      "label": "翻墙溜出去玩",
+      "past": "{me}挨了{other}的训，翻墙溜出去玩了一天。",
+      "lean": {
+        "curiosity": 1300
+      },
+      "effects": {
+        "hurt": 60,
+        "stress": -150,
+        "temper": {
+          "curiosity": 300
+        },
+        "theirs": {
+          "trust": -500
+        }
+      }
+    }
+  ]
+}

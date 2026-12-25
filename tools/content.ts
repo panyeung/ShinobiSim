@@ -1,0 +1,150 @@
+// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { LifeDef } from '../src/engine/life';
+
+export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
+export interface Lock { id: string; options: Record<string, boolean> }
+const findings: Finding[] = [];
+const report = (level: Finding['level'], file: string, at: string, message: string): void => void findings.push({ level, file, at, message });
+const HEAD = '// 由 npm run content 从 content/ 生成，不要手改。\n';
+
+export const jsonFiles = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.json')).sort().map((name) => `${dir}/${name}`) : []);
+export function readJson(file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    report('error', file, '', `不是有效的 JSON：${(error as Error).message}`);
+    return undefined;
+  }
+}
+
+/** 文风：不用性别代词、箭头、英文和半角标点。 */
+export function style(value: string): string[] {
+  const text = value.replace(/\{\w+\}/g, '人');
+  const out: string[] = [];
+  if (/她|(?<![其吉])他(?![人乡日处年国])/u.test(text)) out.push('不要用「他」「她」，改用 {me}、{other}、「对方」或省去主语');
+  if (/[→←·•—]{1}/u.test(text)) out.push('不要用箭头、圆点或破折号');
+  if (/[A-Za-z]/.test(text)) out.push('不要夹英文');
+  if (/[,.;:!?"']/.test(text)) out.push('标点要用全角');
+  return out;
+}
+
+/** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
+const modules = async () => {
+  const [life, phrases, engine] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life')]);
+  return { ...life, ...phrases, ...engine };
+};
+type Tools = Awaited<ReturnType<typeof modules>>;
+
+function lifeContent(tools: Tools): string {
+  const lock = readJson('content/life.lock.json') as Lock[];
+  const files = new Map<string, string>();
+  const events: LifeDef[] = [];
+  for (const file of jsonFiles('content/life')) {
+    const raw = readJson(file);
+    if (raw === undefined) continue;
+    const parsed = tools.builtinLife.safeParse(raw);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) report('error', file, issue.path.join('.'), issue.message);
+      continue;
+    }
+    const event = parsed.data as LifeDef;
+    if (file !== `content/life/${event.id}.json`) report('error', file, 'id', `文件名要与编号一致，应为 ${event.id}.json`);
+    files.set(event.id, file);
+    events.push(event);
+  }
+  const titles = new Map<string, string>();
+  for (const event of events) {
+    const file = files.get(event.id)!;
+    const warn = (at: string, message: string): void => report('warn', file, at, message);
+    for (const issue of tools.lifeIssues(event, events)) report('error', file, '', issue);
+    if (event.options.length < 3) report('error', file, 'options', '内置事件要有三个或四个选项');
+    if (titles.has(event.title)) report('error', file, 'title', `标题与 ${titles.get(event.title)} 重复`);
+    titles.set(event.title, event.id);
+    const read = (at: string, text: string, ending: boolean): void => {
+      for (const issue of style(text)) report('error', file, at, issue);
+      if (ending && !/[。？！」…]$/u.test(text)) report('error', file, at, '要以句末标点结尾');
+    };
+    read('title', event.title, false);
+    read('body', event.body, true);
+    event.options.forEach((option, index) => {
+      const at = `options.${index}`;
+      read(`${at}.label`, option.label, false);
+      if (/[。！]$/u.test(option.label)) report('error', file, `${at}.label`, '按钮文字不要以句号结尾');
+      read(`${at}.past`, option.past, true);
+      if (!option.past.includes('{me}')) report('error', file, `${at}.past`, '要用 {me} 写明是谁做的');
+      if (Object.keys(option.effects).length === 0) report('error', file, `${at}.effects`, '每个选项都要有至少一种看得见的后果');
+      if (Object.keys(option.lean).length === 0) warn(`${at}.lean`, '没有写性情倾向，旁人会随机选它');
+      if (option.echo === undefined || option.echo.next !== undefined) return;
+      read(`${at}.echo.text`, option.echo.text, true);
+      if (option.echo.legacy !== undefined) {
+        read(`${at}.echo.legacy`, option.echo.legacy, true);
+        if (!option.echo.legacy.includes('{from}')) report('error', file, `${at}.echo.legacy`, '要用 {from} 写明是哪位先人的往事');
+      }
+      if (option.echo.alone !== undefined) read(`${at}.echo.alone.text`, option.echo.alone.text, true);
+    });
+    if (event.options.every((option) => option.echo === undefined)) warn('options', '没有任何选项有多年后的回响');
+  }
+  // 已发布的编号记在存档里，不能消失。
+  for (const { id, options } of lock) {
+    const event = events.find((item) => item.id === id);
+    if (event === undefined) report('error', `content/life/${id}.json`, '', '这件事已经发布，存档里记着它，不能删除或改编号');
+    else for (const [option, echo] of Object.entries(options)) {
+      const now = event.options.find((item) => item.id === option);
+      if (now === undefined) report('error', files.get(id)!, 'options', `选项 ${option} 已经发布，不能删除或改编号`);
+      else if (echo && now.echo === undefined) report('error', files.get(id)!, `options.${option}`, '已经发布的回响不能删除');
+    }
+  }
+  const order = new Map(lock.map((item, index) => [item.id, index]));
+  events.sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
+  if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
+    writeFileSync('content/life.lock.json', `[\n${events.map((item) => `  ${JSON.stringify({ id: item.id, options: Object.fromEntries(item.options.map((option) => [option.id, option.echo !== undefined])) })}`).join(',\n')}\n]\n`);
+    console.log(`已把 ${events.length} 件人生事件记为已发布。`);
+  }
+  return `${HEAD}import type { LifeDef } from '../engine/life';\n\nexport const LIFE_DATA: readonly LifeDef[] = ${JSON.stringify(events, null, 2)};\n`;
+}
+
+function phraseContent(tools: Tools): string {
+  const all: Record<string, string[]> = {};
+  for (const file of jsonFiles('content/phrases')) {
+    const raw = readJson(file);
+    if (raw === undefined) continue;
+    for (const [key, lines] of Object.entries(raw as Record<string, unknown>)) {
+      if (!Array.isArray(lines) || lines.length === 0 || !lines.every((line) => typeof line === 'string')) {
+        report('error', file, key, '要写成一组句子，至少一句');
+        continue;
+      }
+      if (key in all) report('error', file, key, '在别的文件里已经写过');
+      if (new Set(lines).size !== lines.length) report('error', file, key, '有重复的句子');
+      lines.forEach((line: string, index) => { for (const issue of [...tools.phraseIssues(key, line), ...style(line)]) report('error', file, `${key}.${index}`, issue); });
+      all[key] = lines as string[];
+    }
+  }
+  for (const key of Object.keys(tools.PHRASES)) if (!(key in all)) report('error', 'content/phrases', key, '缺少这一项，至少要有一句');
+  return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
+}
+
+async function main(): Promise<void> {
+  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n' };
+  for (const [file, text] of Object.entries(seed)) if (!existsSync(file)) writeFileSync(file, text);
+  const tools = await modules();
+  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools) };
+  const errors = findings.filter((item) => item.level === 'error');
+  for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
+  if (errors.length > 0) {
+    console.error(`共 ${errors.length} 处错误，没有生成。`);
+    process.exitCode = 1;
+    return;
+  }
+  const stale = Object.entries(made).filter(([file, text]) => readFileSync(file, 'utf8') !== text).map(([file]) => file);
+  if (process.argv.includes('--check')) {
+    if (stale.length > 0) {
+      console.error(`${stale.join('、')} 与 content/ 不一致，请运行 npm run content。`);
+      process.exitCode = 1;
+    } else console.log('内容检查通过。');
+    return;
+  }
+  for (const file of stale) writeFileSync(file, made[file]);
+  console.log(`内容检查通过，${stale.length === 0 ? '没有变化' : `更新了 ${stale.join('、')}`}。`);
+}
+await main();

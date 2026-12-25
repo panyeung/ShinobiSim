@@ -1,0 +1,97 @@
+{
+  "id": "shamed",
+  "title": "当众受辱",
+  "body": "{other}在人最多的地方拦住你，把旧事一件件翻出来，说得很难听。众人都看着你。",
+  "kind": "visit",
+  "from": 144,
+  "to": 9999,
+  "every": 96,
+  "cast": null,
+  "options": [
+    {
+      "id": "bear",
+      "label": "忍下来，转身走开",
+      "past": "{other}当众羞辱{me}，{me}忍下来走开了。",
+      "lean": {
+        "caution": 1400
+      },
+      "effects": {
+        "stress": 160,
+        "renown": -20,
+        "temper": {
+          "caution": 300
+        },
+        "mine": {
+          "rivalry": 1000
+        },
+        "theirs": {
+          "rivalry": -800
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 60,
+        "text": "人们再说起那天的事，都说{me}有气量，{other}反倒落了不是。",
+        "effects": {
+          "renown": 50,
+          "stress": -120
+        }
+      }
+    },
+    {
+      "id": "answer",
+      "label": "一句一句顶回去",
+      "past": "{other}当众羞辱{me}，{me}一句一句顶了回去。",
+      "lean": {
+        "ambition": 1200,
+        "caution": -900
+      },
+      "effects": {
+        "renown": 20,
+        "stress": -40,
+        "temper": {
+          "ambition": 200,
+          "caution": -200
+        },
+        "mine": {
+          "rivalry": 1500
+        },
+        "theirs": {
+          "rivalry": 1500
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 60,
+        "text": "{me}与{other}在街上又吵了起来，旁人已经懒得劝。",
+        "effects": {
+          "stress": 100,
+          "renown": -25
+        }
+      }
+    },
+    {
+      "id": "admit",
+      "label": "错的地方当面认下",
+      "past": "{other}当众羞辱{me}，{me}把错的地方当面认下了。",
+      "lean": {
+        "empathy": 1100,
+        "loyalty": 700
+      },
+      "effects": {
+        "stress": 100,
+        "temper": {
+          "empathy": 300,
+          "ambition": -200
+        },
+        "mine": {
+          "rivalry": -1500
+        },
+        "theirs": {
+          "rivalry": -2500,
+          "trust": 800
+        }
+      }
+    }
+  ]
+}

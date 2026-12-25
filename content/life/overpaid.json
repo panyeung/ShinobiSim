@@ -1,0 +1,86 @@
+{
+  "id": "overpaid",
+  "title": "多付的酬金",
+  "body": "合约交了差。临走时你数了数，账房多付了三枚钱币，对方还没有发觉。",
+  "kind": "moment",
+  "on": "contract_done",
+  "from": 144,
+  "to": 9999,
+  "every": null,
+  "cast": null,
+  "options": [
+    {
+      "id": "return",
+      "label": "当场退回去",
+      "past": "{me}把账房多付的钱退了回去。",
+      "lean": {
+        "loyalty": 1300
+      },
+      "effects": {
+        "renown": 20,
+        "temper": {
+          "loyalty": 300
+        }
+      },
+      "echo": {
+        "after": 36,
+        "spread": 48,
+        "text": "那位账房还记得{me}退回过多付的钱，托人送来一份谢礼。",
+        "effects": {
+          "coins": {
+            "with": "town",
+            "pay": -4
+          },
+          "renown": 20
+        }
+      }
+    },
+    {
+      "id": "keep",
+      "label": "悄悄收下",
+      "past": "{me}收下了账房多付的钱，没有声张。",
+      "lean": {
+        "loyalty": -1500,
+        "ambition": 600
+      },
+      "effects": {
+        "coins": {
+          "with": "town",
+          "pay": -3
+        },
+        "temper": {
+          "loyalty": -200,
+          "ambition": 100
+        }
+      },
+      "echo": {
+        "after": 24,
+        "spread": 60,
+        "text": "旧账翻了出来，人们知道了{me}当年多拿过钱。",
+        "effects": {
+          "coins": {
+            "with": "town",
+            "pay": 3
+          },
+          "renown": -60
+        }
+      }
+    },
+    {
+      "id": "treat",
+      "label": "拿去请同行喝一顿",
+      "past": "{me}用多得的钱请同行喝了一顿。",
+      "lean": {
+        "empathy": 500,
+        "caution": -1100
+      },
+      "effects": {
+        "stress": -120,
+        "renown": 5,
+        "temper": {
+          "caution": -200
+        }
+      }
+    }
+  ]
+}

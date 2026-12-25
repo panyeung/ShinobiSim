@@ -1,7 +1,8 @@
 import { ageOf, ADULT } from '../engine/sim';
 import { AXES, SKILLS, type GameEvent, type Person } from '../engine/types';
 import { lifeOption } from '../engine/life';
-import { AXIS, eventText, fill, monthText, plain, SKILL, type Names, type Part } from './text';
+import type { PhraseKey } from './phrases';
+import { AXIS, eventText, fill, monthText, plain, say, SKILL, type Names, type Part } from './text';
 
 /** 一生的一年。做过选择、有过回响的年份在线上缝得长一些。 */
 export type Stitch = 'plain' | 'choice' | 'echo';
@@ -50,7 +51,7 @@ function moment(names: Names, person: Person, event: GameEvent): Moment | null {
   if (type === 'captured' && at === 1) return { event, score, parts: [me, '俘获了', { person: who[0] }, '。'] };
   if (type === 'sentenced' && at === 1) return { event, score, parts: [me, '捉住了', { person: who[0] }, `，押到${names.settlement(data.settlement)}受审。`] };
   if (type === 'mediated' && data.done !== true) return null;
-  if (type === 'couple_formed') return { event, score, parts: [me, '与', { person: who[1 - at] }, '结为伴侣。'] };
+  if (type === 'couple_formed') return { event, score, parts: say('event.couple_formed', event.id, { me, other: { person: who[1 - at] } }) };
   if (type === 'teaching_finished') return at === 0 ? null : { event, score, parts: [me, '跟随', { person: who[0] }, `学完了${SKILL[data.skill as keyof typeof SKILL]}。`] };
   if (type === 'life_choice') return { event, score, parts: fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] } }) };
   if (type === 'office_filled') return { event, score, parts: [me, `做了${names.settlement(data.settlement)}的主事。`] };
@@ -74,8 +75,8 @@ function select(moments: readonly Moment[], limit: number): Moment[] {
   return ranked.filter(({ score }) => score > 24).sort((a, b) => b.score - a.score || a.item.event.id - b.item.event.id).slice(0, limit).map(({ item }) => item).sort((a, b) => a.event.id - b.event.id);
 }
 
-const FAME = (value: number): string =>
-  (value >= 200 ? '四方都知道这个名字' : value >= 60 ? '在乡里颇受敬重' : value > -60 ? '没有多少人提起这个名字' : value > -200 ? '人们提起时多半摇头' : '人们提起时压低了声音');
+const FAME = (value: number): PhraseKey =>
+  (value >= 200 ? 'story.fame_high' : value >= 60 ? 'story.fame_good' : value > -60 ? 'story.fame_none' : value > -200 ? 'story.fame_bad' : 'story.fame_worst');
 const list = (ids: readonly number[], max = 5): Part[] => [...ids.slice(0, max).flatMap((id, index): Part[] => (index === 0 ? [{ person: id }] : ['、', { person: id }])), ...(ids.length > max ? ['等人'] : [])];
 
 /** 由编年史和人生选择写成的一篇小传。同样的历史总是写出同样的文字。 */
@@ -91,10 +92,10 @@ export function biography(names: Names, events: readonly GameEvent[], person: Pe
   const birth = own.find((event) => event.type === 'birth' && event.who[0] === id);
   const arrival = own.find((event) => event.type === 'newcomer');
   const clan = person.clan === null ? '' : `，是${names.clan(person.clan)}的人`;
-  const opening: Part[] = birth !== undefined ? [me, `于 ${monthText(person.born)}生在${names.place(birth.data.province)}${clan}。`] : [me, `生在这部编年史动笔之前${clan}。`];
+  const opening: Part[] = birth !== undefined ? say('story.born_here', id, { me, when: monthText(person.born), place: names.place(birth.data.province), clan }) : say('story.born_before', id, { me, clan });
   if (person.parents.length > 0) opening.push('父母是', ...person.parents.flatMap((item, index): Part[] => (index === 0 ? [{ person: item }] : ['与', { person: item }])), '。');
   if (arrival !== undefined) opening.push(`${monthText(arrival.month)}，来到${names.settlement(arrival.data.settlement)}定居。`);
-  if (person.bloodline !== null) opening.push(`身上带着${names.bloodline(person.bloodline)}的血脉。`);
+  if (person.bloodline !== null) opening.push(...say('story.bloodline', id, { blood: names.bloodline(person.bloodline) }));
   paragraphs.push(opening);
 
   // 少年、壮年、晚年各一段
@@ -115,11 +116,12 @@ export function biography(names: Names, events: readonly GameEvent[], person: Pe
     for (const { event, parts } of chosen) {
       const age = years(event.month);
       const gap = age - last;
-      const lead = last < 0 || gap > 12 ? `${han(age)}岁那年` : gap === 0 ? (step % 2 === 0 ? '同一年' : '也是那一年') : gap === 1 ? (step % 2 === 0 ? '第二年' : '转过年来') : step % 2 === 0 ? `${han(age)}岁那年` : `又过了${count(gap, '年')}`;
+      const lead = gap === 0 && last >= 0 ? say('story.same_year', event.id, {}) : gap === 1 && last >= 0 ? say('story.next_year', event.id, {})
+        : last < 0 || gap > 12 || step % 2 === 0 ? say('story.age', event.id, { age: han(age) }) : say('story.later', event.id, { gap: count(gap, '年') });
       step += 1;
       last = age;
       const about = same(parts[0], id);
-      text.push(`${lead}，`, ...(about && named ? parts.slice(1) : parts));
+      text.push(...lead, '，', ...(about && named ? parts.slice(1) : parts));
       // 上一句说的是旁人时，下一句重新点明主语。
       named = about;
     }
@@ -133,24 +135,24 @@ export function biography(names: Names, events: readonly GameEvent[], person: Pe
   const contracts = own.filter((event) => event.type === 'contract_completed').length;
   const best = SKILLS.reduce((a, b) => (person.skills[b] > person.skills[a] ? b : a));
   const sum: Part[] = [];
-  const say = (...parts: Part[]): void => void sum.push(...(sum.length === 0 ? [me as Part] : []), ...parts);
-  if (person.skills[best] >= 100) say(`最拿手的是${SKILL[best]}。`);
-  if (contracts > 0) say(`前后完成过${count(contracts, '份')}合约。`);
-  if (children.length > 0) say(`有${count(children.length, '个')}孩子：`, ...list(children), '。');
-  else if (partners.length > 0) say('没有留下子女。');
-  if (pupils.length > 0) say(`教过${count(pupils.length, '名')}弟子：`, ...list(pupils), '。');
+  const tell = (...parts: Part[]): void => void sum.push(...(sum.length === 0 ? [me as Part] : []), ...parts);
+  if (person.skills[best] >= 100) tell(...say('story.best_skill', id, { skill: SKILL[best] }));
+  if (contracts > 0) tell(...say('story.contracts', id, { count: count(contracts, '份') }));
+  if (children.length > 0) tell(`有${count(children.length, '个')}孩子：`, ...list(children), '。');
+  else if (partners.length > 0) tell(...say('story.childless', id, {}));
+  if (pupils.length > 0) tell(`教过${count(pupils.length, '名')}弟子：`, ...list(pupils), '。');
   const traits = AXES.map((axis) => ({ axis, lean: person.temper[axis] - 5000 })).filter((item) => Math.abs(item.lean) >= 1500).sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean)).slice(0, 2);
-  if (traits.length > 0) say(`相熟的人说起来，都说此人${traits.map((item) => AXIS[item.axis][item.lean > 0 ? 1 : 0]).join('，又')}。`);
+  if (traits.length > 0) tell(...say('story.nature', id, { traits: traits.map((item) => AXIS[item.axis][item.lean > 0 ? 1 : 0]).join('，又') }));
   if (sum.length > 0) paragraphs.push(sum);
 
   // 结尾
   const age = ageOf(world, person);
-  if (person.died === null) paragraphs.push([me, `今年${han(Math.floor(age / 12))}岁，故事还没有讲完。`]);
+  if (person.died === null) paragraphs.push(say('story.unfinished', id, { me, age: han(Math.floor(age / 12)) }));
   else {
     const cause = person.cause === 'combat' ? '死于战斗' : person.cause === 'illness' ? '因病去世' : '寿终';
-    const end: Part[] = [`${monthText(person.died)}，`, me, `${cause}，${age < 12 ? '还不满一岁' : `享年${han(Math.floor(age / 12))}岁`}。那时，${FAME(person.renown)}。`];
+    const end: Part[] = [`${monthText(person.died)}，`, me, `${cause}，${age < 12 ? '还不满一岁' : `享年${han(Math.floor(age / 12))}岁`}。那时，`, ...say(FAME(person.renown), id, {}), '。'];
     const next = own.find((event) => event.type === 'control_changed' && event.who[0] === id && event.who.length > 1);
-    if (next !== undefined) end.push('往后的故事，由', { person: next.who[1] }, '接着讲。');
+    if (next !== undefined) end.push(...say('story.handed', id, { other: { person: next.who[1] } }));
     paragraphs.push(end);
   }
 

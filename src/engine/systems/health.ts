@@ -48,9 +48,7 @@ export function recoverMonth(sim: Sim): void {
     if (sim.w.month % 12 === 0) for (const axis of Object.keys(person.temperDrift) as (keyof Person['temperDrift'])[]) person.temperDrift[axis] = 0;
     sim.strain(person, toil(person) - Math.ceil(person.stress / 10));
     if (person.captive !== null) sim.strain(person, 150);
-    const settlement = sim.mainSettlement(person.loc);
-    const nation = settlement === undefined ? undefined : sim.nationOf(settlement.id);
-    if (nation !== undefined && sim.w.wars.some((war) => war.aggressor === nation.id || war.defender === nation.id)) sim.strain(person, 50);
+    if (sim.atWar(person)) sim.strain(person, 50);
     person.vitality = Math.min(vitalityCap(person), person.vitality + 50);
     person.energy = Math.min(energyCap(person), person.energy + 100);
     if (person.injuries.length > 0) {

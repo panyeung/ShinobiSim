@@ -23,11 +23,13 @@ const CONDITIONS: Record<string, [label: string, make: (words: Vocabulary) => Co
   age_months: ['年龄（月）', () => ({ age_months: { op: 'gte', value: 216 } })], attribute: ['属性', () => ({ attribute: { attribute: 'str', op: 'gte', value: 5000 } })], skill_xp: ['技能经验', () => ({ skill_xp: { skill: 'taijutsu', op: 'gte', value: 100 } })],
   vitality: ['生命', () => ({ vitality: { op: 'lt', value: 500 } })], energy: ['能量', () => ({ energy: { op: 'lt', value: 500 } })], stress: ['压力', () => ({ stress: { op: 'gte', value: 500 } })],
   in_province: ['身在某省', () => ({ in_province: { province: 'p1' } })], in_clan: ['属于某家族', () => ({ in_clan: { clan: 'c1' } })], holds_office: ['担任主事', () => ({ holds_office: {} })], has_bloodline: ['身负血脉', () => ({ has_bloodline: { bloodline: 'b1' } })],
-  has_trait: ['有特征', ({ modId, traits }) => ({ has_trait: { trait: `${modId}:${traits[0] ?? 'trait-1'}` } })], holds_artifact: ['持有文物', () => ({ holds_artifact: { capability: 'insight' } })], is_awakened: ['已觉醒', () => ({ is_awakened: {} })], is_controlled: ['是受控角色', () => ({ is_controlled: {} })],
+  has_trait: ['有特征', ({ modId, traits }) => ({ has_trait: { trait: `${modId}:${traits[0] ?? 'trait-1'}` } })], holds_artifact: ['持有文物', () => ({ holds_artifact: { capability: 'insight' } })], renown: ['名声', () => ({ renown: { op: 'gte', value: 200 } })], coins: ['钱币', () => ({ coins: { op: 'gte', value: 5 } })],
+  has_partner: ['有伴侣', () => ({ has_partner: {} })], has_child: ['有在世的子女', () => ({ has_child: {} })], at_war: ['所在国家交战', () => ({ at_war: {} })], season: ['时节', () => ({ season: { from: 12, to: 2 } })],
+  is_awakened: ['已觉醒', () => ({ is_awakened: {} })], is_controlled: ['是受控角色', () => ({ is_controlled: {} })],
   counter: ['计数器', ({ modId, counters }) => ({ counter: { counter: `${modId}:${counters[0] ?? 'count'}`, op: 'gte', value: 1 } })], month_index: ['已过月数', () => ({ month_index: { op: 'gte', value: 12 } })], knowledge_known: ['知识流传', () => ({ knowledge_known: { knowledge: 'k01' } })],
   province_stock: ['某省存量', () => ({ province_stock: { province: 'p1', resource: 'food', op: 'lt', value: 20 } })],
 };
-const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'knowledge_known', 'province_stock'];
+const WORLD_CONDITIONS = ['all', 'any', 'not', 'counter', 'month_index', 'season', 'knowledge_known', 'province_stock'];
 
 const Compare = ({ value, onChange }: { value: { op: Op; value: number }; onChange: (patch: { op?: Op; value?: number }) => void }): JSX.Element => (
   <><Select label="比较" value={value.op} options={OPS} onChange={(op) => onChange({ op })} /><NumberField label="数值" value={value.value} min={-1_000_000} max={1_000_000} hint=" " onChange={(next) => onChange({ value: next })} /></>
@@ -63,9 +65,10 @@ function ConditionNode({ value, onChange, words, person, depth, tools }: { value
         {'has_trait' in value && <TraitSelect words={words} value={value.has_trait.trait} onChange={(trait) => patch({ trait })} />}
         {'holds_artifact' in value && <Select label="能力" value={value.holds_artifact.capability} options={CAPABILITIES.map((item) => [item, CAPABILITY[item]] as const)} onChange={(capability) => patch({ capability })} />}
         {'knowledge_known' in value && <Select label="知识" value={value.knowledge_known.knowledge} options={named(BASE.knowledge)} onChange={(knowledge) => patch({ knowledge })} />}
+        {'season' in value && <><NumberField label="从几月" value={value.season.from} min={1} max={12} onChange={(from) => patch({ from })} /><NumberField label="到几月" value={value.season.to} min={1} max={12} onChange={(to) => patch({ to })} /></>}
         {'counter' in value && <CounterField words={words} value={value.counter.counter} onChange={(counter) => patch({ counter })} />}
         {'province_stock' in value && <><Select label="省份" value={value.province_stock.province} options={PROVINCES} onChange={(province) => patch({ province })} /><Select label="物资" value={value.province_stock.resource} options={STOCK} onChange={(resource) => patch({ resource })} /></>}
-        {['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'counter', 'month_index', 'province_stock'].includes(kind) && <Compare value={(value as unknown as Record<string, { op: Op; value: number }>)[kind]} onChange={patch} />}
+        {['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'renown', 'coins', 'counter', 'month_index', 'province_stock'].includes(kind) && <Compare value={(value as unknown as Record<string, { op: Op; value: number }>)[kind]} onChange={patch} />}
         {tools}
       </div>
       {'not' in value && <ul><ConditionNode value={value.not} onChange={(not) => onChange({ not })} words={words} person={person} depth={depth + 1} /></ul>}

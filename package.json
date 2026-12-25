@@ -17,9 +17,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "docs:check": "tsx tools/check-docs.ts",
+    "content": "tsx tools/content.ts",
+    "content:check": "tsx tools/content.ts --check",
+    "content:lock": "tsx tools/content.ts --lock",
     "sim:report": "tsx tools/sim-report.ts",
     "smoke:browser": "npm run build && node tools/browser-smoke.mjs",
-    "check": "npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run docs:check && npm run content:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",

@@ -28,6 +28,12 @@ export function conditionText(condition: Condition): string {
   if ('has_bloodline' in condition) return `身负${nameOf('bloodlines', condition.has_bloodline.bloodline)}血脉`;
   if ('has_trait' in condition) return `有特征${local(condition.has_trait.trait)}`;
   if ('holds_artifact' in condition) return `持有${CAPABILITY[condition.holds_artifact.capability]}之力的文物`;
+  if ('renown' in condition) return `名声${OP[condition.renown.op]} ${condition.renown.value}`;
+  if ('coins' in condition) return `钱币${OP[condition.coins.op]} ${condition.coins.value}`;
+  if ('has_partner' in condition) return '有伴侣';
+  if ('has_child' in condition) return '有在世的子女';
+  if ('at_war' in condition) return '所在国家正在打仗';
+  if ('season' in condition) return `时值 ${condition.season.from} 月至 ${condition.season.to} 月`;
   if ('is_awakened' in condition) return '已经觉醒';
   if ('is_controlled' in condition) return '是受控角色';
   if ('counter' in condition) return `计数器${local(condition.counter.counter)}${OP[condition.counter.op]} ${condition.counter.value}`;

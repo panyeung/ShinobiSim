@@ -1,6 +1,6 @@
 import { COMBAT_SKILLS, type Contract, type ContractGoal, type Person, type Skill } from '../types';
 import { present, type Sim } from '../sim';
-import { meet } from './life';
+import { occasion } from './life';
 
 /** 合约的登记、托管与了结。怎样履行见 jobs.ts。 */
 export const MAX_CONTRACTS = 48;
@@ -83,7 +83,7 @@ export function completeContract(sim: Sim, contract: Contract): void {
   sim.shape(taker, { loyalty: 50 });
   sim.emit('contract_completed', [taker.id], { contract: contract.id, issuer: contract.issuer, kind: contract.goal.kind, reward: contract.reward }, sim.isPlayer(taker) ? 2 : 1);
   sim.fame(taker, CREDIT[contract.goal.kind]);
-  meet(sim, 'overpaid', taker, null);
+  occasion(sim, 'contract_done', taker, null);
 }
 
 export function acceptProblem(sim: Sim, person: Person, contract: Contract): string | null {
