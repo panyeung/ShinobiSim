@@ -117,7 +117,7 @@ export interface LifeDef {
   options: LifeOption[];
 }
 
-/** 每人最多记住这么多次选择。 */
+/** 每人最多记住这么多次选择；记满后，用不着的旧事让出位置。 */
 export const MAX_MARKS = 80;
 
 /** 内置的人生事件。每件一个文件，在 content/life/ 里；改完运行 npm run content。 */

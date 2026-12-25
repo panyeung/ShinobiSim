@@ -88,8 +88,46 @@ export function applyEffects(sim: Sim, effects: LifeEffects, person: Person, oth
 
 const own = (person: Person, event: string): LifeMark[] => person.life.filter((mark) => mark.event === event && mark.from === null);
 
-/** 往事已经记满。未决之事做完决定也要占一格，所以一并算上。 */
-const full = (sim: Sim, person: Person): boolean => person.life.length + sim.w.crossroads.filter((road) => road.person === person.id).length >= MAX_MARKS;
+/**
+ * 以后还用得着的往事，记满时不能让出位置：
+ * 一、还没有回响的；
+ * 二、自己经历的每件事最近的一次，只要它还挡着这件事再来：一生一次的，挡到过了年纪上限为止（年纪只增不减，
+ *     此后本来就不会再遇到，不必另外记下「经历过」）；可重复的，挡到隔够月数为止；
+ * 三、管教每个孩子的最近一次，挡到这个孩子长大为止（见 own_child）。
+ * 其余的都只是旧事：继承来而已了结的、后来又经历过的、不会再遇到的。编年史和小传另有记录，不靠它们。
+ * 用得着的只会变成用不着，不会反过来，所以遇事时留好的位置，做决定时一定还在。
+ */
+function needed(sim: Sim, person: Person): Set<LifeMark> {
+  const kept = new Set<LifeMark>();
+  const seen = new Set<string>();
+  const age = sim.age(person);
+  for (const mark of [...person.life].reverse()) {
+    if (mark.echo !== null) kept.add(mark);
+    if (mark.from !== null) continue;
+    const def = lifeDef(sim.c, mark.event)!;
+    const blocks = !seen.has(mark.event) && age <= def.to && (def.every === null || sim.w.month - mark.month < def.every);
+    const raising = mark.event === 'parent' && mark.other !== null && sim.person(mark.other).died === null && sim.age(sim.person(mark.other)) < 144;
+    if (blocks || raising) kept.add(mark);
+    seen.add(mark.event);
+  }
+  return kept;
+}
+
+/** 往事已经记满，也没有旧事可以让出位置。未决之事做完决定也要占一格，所以一并算上。 */
+function full(sim: Sim, person: Person): boolean {
+  const roads = sim.w.crossroads.filter((road) => road.person === person.id).length;
+  return person.life.length + roads >= MAX_MARKS && needed(sim, person).size + roads >= MAX_MARKS;
+}
+
+/** 记下一件往事；记满时先忘掉最早的一件旧事。 */
+function record(sim: Sim, person: Person, mark: LifeMark): void {
+  if (person.life.length >= MAX_MARKS) {
+    const kept = needed(sim, person);
+    // 内置事件的数值改过之后，旧存档可能一件也让不出；那就放弃最早的一件，不超过上限。
+    person.life.splice(Math.max(0, person.life.findIndex((item) => !kept.has(item))), 1);
+  }
+  person.life.push(mark);
+}
 
 /** 一生一次的事是否已经历过；可重复的事是否隔得够久。 */
 function due(sim: Sim, def: LifeDef, person: Person): boolean {
@@ -184,7 +222,7 @@ export function settle(sim: Sim, road: Crossroad, option: LifeOption, alone = fa
   const other = road.other === null ? null : sim.person(road.other);
   sim.w.crossroads.splice(sim.w.crossroads.indexOf(road), 1);
   applyEffects(sim, option.effects, person, other);
-  person.life.push({
+  record(sim, person, {
     event: road.event, option: option.id, month: sim.w.month, other: road.other, from: null,
     echo: option.echo === undefined ? null : sim.w.month + option.echo.after + sim.int('life-echo', option.echo.spread + 1),
   });
@@ -223,7 +261,7 @@ export function bequeath(sim: Sim, person: Person, heir: Person | null): void {
     if (mark.echo === null) continue;
     const wave = lifeOption(sim.c, mark.event, mark.option)!.echo!;
     if (heir !== null && wave.legacy !== undefined && mark.from === null && !full(sim, heir) && (wave.aside === true || mark.other !== heir.id)) {
-      heir.life.push({ ...mark, from: person.id });
+      record(sim, heir, { ...mark, from: person.id });
     }
     mark.echo = null;
   }
