@@ -112,7 +112,7 @@ function place(path: readonly PropertyKey[]): string {
 }
 
 /** 把格式检查的结果说成中文。条件有许多种写法，只报最接近的那一种。 */
-function describe(issue: Issue, raw: unknown, base: readonly PropertyKey[] = []): string[] {
+export function describe(issue: Issue, raw: unknown, base: readonly PropertyKey[] = []): string[] {
   const path = [...base, ...issue.path];
   const value = at(raw, path);
   const say = (text: string): string[] => [path.length === 0 ? text : `${place(path)}：${text}`];

@@ -11,7 +11,7 @@ import { worldSchema } from '../../src/store/schema';
 import { buildContent, finishMod, ModError, parseMod } from '../../src/mods/load';
 import type { StoryDraft } from '../../src/mods/schema';
 import { eventText, Names, plain } from '../../src/ui/text';
-import { readStory } from '../../src/ui/pages/story-draft';
+import { readTales } from '../../src/ui/pages/tale-draft';
 import { draft, pack, text } from './helpers';
 
 const story = (extra: Partial<StoryDraft> = {}): StoryDraft => ({
@@ -89,8 +89,10 @@ describe('模组的连环故事', () => {
 
   it('编辑器粘贴时一次列出全部问题', () => {
     const { type: _type, ...raw } = story();
-    expect(readStory(`这是故事：\n${JSON.stringify(raw)}`)).toEqual({ item: story(), issues: [] });
-    expect(readStory('不是').item).toBeNull();
-    expect(readStory(JSON.stringify({ ...raw, first: 'none', roles: {} })).issues.length).toBeGreaterThan(2);
+    expect(readTales('story', `这是故事：\n${JSON.stringify(raw)}`)).toEqual({ items: [story()], issues: [] });
+    expect(readTales('story', '不是').items).toEqual([]);
+    expect(readTales('story', JSON.stringify({ ...raw, first: 'none', roles: {} })).issues.length).toBeGreaterThan(2);
+    expect(readTales('story', '{"id":"x"}').issues.join('')).not.toMatch(/invalid|expected/iu);
+    expect(readTales('story', JSON.stringify([raw, raw])).issues).toEqual(['第 2 个，编号 lamp 重复了']);
   });
 });

@@ -105,6 +105,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const stories: StoryDef[] = [];
   for (const { manifest, definitions } of ordered) {
     for (const item of definitions) {
+      if (item.type === 'lore') continue;
       if (item.type === 'override') {
         const key = `${item.target}.${item.path}`;
         const earlier = written.get(key);

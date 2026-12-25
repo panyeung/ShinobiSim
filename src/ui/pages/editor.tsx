@@ -15,7 +15,7 @@ import { LineChart } from './chart';
 import { KIND } from './mods';
 import { ConditionEditor, RuleEditor, type RuleDraft, type Vocabulary } from './rules';
 import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
-import { StoryList } from './story-import';
+import { TaleList } from './tale-import';
 import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
 
@@ -30,7 +30,7 @@ const tabOf = (item: Definition | undefined): Tab => {
   if (item.type === 'trait') return 'blood';
   if (item.type === 'rule') return 'rules';
   if (item.type === 'life' || item.type === 'story') return 'life';
-  if (item.type === 'scenario') return 'world';
+  if (item.type === 'scenario' || item.type === 'lore') return 'world';
   return TABS.find(([tab]) => COLLECTIONS[tab].includes(item.target.split(':')[0] as Collection))?.[0] ?? 'world';
 };
 const labelOf = (kind: Collection, item: { id: string; name?: string; a?: string; b?: string }): string =>
@@ -229,7 +229,7 @@ export function EditorPage(): JSX.Element {
               ))}
               <div class="actions"><Button tone="main" onClick={() => define([...definitions, newLife(freeId(definitions, 'life'))])}>添加人生事件</Button><Button onClick={() => setPasting(true)}>粘贴 JSON</Button></div>
               {pasting && <LifeImport definitions={definitions} onClose={() => setPasting(false)} onAdd={(items) => { define([...definitions, ...items]); setPasting(false); say(`已加入 ${items.length} 件人生事件。`); }} />}
-              <StoryList definitions={definitions} broken={broken} onChange={define} />
+              <TaleList kind="story" definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
           {tab === 'world' && (
@@ -237,13 +237,14 @@ export function EditorPage(): JSX.Element {
               <h3>剧本</h3>
               {definitions.map((item, index) => item.type === 'scenario' && <Scenario key={index} item={item} words={words} onChange={(next) => replace(index, next)} onRemove={() => remove(index)} />)}
               <Button onClick={() => define([...definitions, { type: 'scenario', id: freeId(definitions, 'scenario'), title: '新的剧本', intro: '', seed: null, start: 0, clan: null, objectives: [{ id: 'goal-1', label: '撑过五年', when: { month_index: { op: 'gte', value: 60 } } }] }])}>添加剧本</Button>
+              <TaleList kind="lore" definitions={definitions} broken={broken} onChange={define} />
             </>
           )}
         </Section>
         <div>
           <Section title="检查">
             {problem === null ? <p class="good">没有发现问题，可以导出。</p> : <><p class="error" role="alert">{problem.text}</p>{broken !== undefined && <Button onClick={() => setTab(tabOf(broken))}>去修改</Button>}</>}
-            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['人生事件', String(lives.length)], ['连环故事', String(definitions.filter((item) => item.type === 'story').length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
+            <Facts items={[['改动', `${definitions.filter((item) => item.type === 'override').length} 处`], ['规则', String(definitions.filter((item) => item.type === 'rule').length)], ['人生事件', String(lives.length)], ['连环故事', String(definitions.filter((item) => item.type === 'story').length)], ['风物志', String(definitions.filter((item) => item.type === 'lore').length)], ['权限', permissions.map((item) => PERMISSION_NAMES[item]).join('、') || '不需要']]} />
             <div class="actions"><Button tone="main" disabled={problem !== null} onClick={exportMod}>导出模组</Button><Button disabled={problem !== null} onClick={installMod}>安装到本机</Button></div>
           </Section>
           <Section title="试运行">

@@ -233,6 +233,12 @@ try {
   await page.getByText('16 步，6 个结局').waitFor();
   ok(await overflow(page) <= 0, '编辑器可以粘贴连环故事');
   await shot(page, 'editor-story');
+  await button(page, '世界与剧本').click();
+  await button(page, '粘贴风物志').click();
+  await page.getByLabel('风物志的 JSON').fill(JSON.stringify({ id: 'smoke-song', about: null, title: '冒烟的歌', group: '风俗', parts: [{ text: '有人在雾里唱歌。' }] }));
+  await button(page, '放进模组').click();
+  await page.getByText('风俗，1 段').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴风物志');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();

@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { experience, GROUPS, hint, openParts, tally, type Group, type Kind, type LoreDef } from '../lore';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Mod } from '../../mods/schema';
+import { experience, GROUPS, hint, openParts, tally, withMods, type Group, type Kind, type LoreDef } from '../lore';
 import { getState, type Page, PAGES, set } from '../store';
 import { Picture } from '../picture';
 import { Button, Section, Tabs, useWorld } from '../parts';
@@ -15,7 +16,7 @@ function fetchLore(): Promise<readonly LoreDef[]> {
   });
   return loading;
 }
-function useLore(): { entries: readonly LoreDef[] | null; failed: boolean; retry: () => void } {
+function useLore(mods: readonly Mod[]): { entries: readonly LoreDef[] | null; failed: boolean; retry: () => void } {
   const [, bump] = useState(0);
   const [failed, setFailed] = useState(false);
   const load = (): void => {
@@ -24,7 +25,8 @@ function useLore(): { entries: readonly LoreDef[] | null; failed: boolean; retry
     fetchLore().then(() => bump((value) => value + 1), () => setFailed(true));
   };
   useEffect(load, []);
-  return { entries: loaded, failed, retry: load };
+  const entries = useMemo(() => (loaded === null ? null : withMods(loaded, mods)), [loaded, mods]);
+  return { entries, failed, retry: load };
 }
 
 /** 从别处带来的目标；取走后清空，下次打开这一页不受影响。 */
@@ -36,7 +38,8 @@ export function useFocus(kind?: Kind): string | undefined {
 
 /** 翻到风物志里对应的一篇；还没有写就不出现。 */
 export function LoreLink({ about, name }: { about: string; name: string }): JSX.Element | null {
-  const { entries } = useLore();
+  const { game } = useWorld();
+  const { entries } = useLore(game.mods);
   if (!entries?.some((item) => item.about === about)) return null;
   return <Button tone="plain" label={`翻看风物志里的${name}`} onClick={() => set({ page: 'lore', focus: about })}>翻看风物志</Button>;
 }
@@ -66,8 +69,8 @@ function Entry({ entry, open, start }: { entry: LoreDef; open: readonly boolean[
 }
 
 export function LorePage(): JSX.Element {
-  const { world, content, events, all } = useWorld();
-  const { entries, failed, retry } = useLore();
+  const { game, world, content, events, all } = useWorld();
+  const { entries, failed, retry } = useLore(game.mods);
   const focus = useFocus();
   const [chosen, choose] = useState<Group | null>(null);
   if (entries === null) return <Section title="风物志">{failed ? <><p class="error">没能载入。请检查网络后再试。</p><Button onClick={retry}>再试一次</Button></> : <p class="muted">正在翻找。</p>}</Section>;

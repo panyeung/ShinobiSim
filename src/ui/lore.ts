@@ -2,19 +2,17 @@ import { findPath } from '../engine/sim';
 import type { Collection } from '../engine/content';
 import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/types';
 import type { Content } from '../engine/registry';
+import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
+import type { Mod } from '../mods/schema';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
 /**
  * 风物志：条目是 content/lore/ 里的数据，知道多少由世界、自己与先人的经历当场算出，从不存盘。
  */
-export const GROUPS = ['地理', '家族', '行当', '招式', '学问', '秘境', '风俗'] as const;
+export const GROUPS = LORE_GROUPS;
 export type Group = (typeof GROUPS)[number];
-/** 可以写条目的内容，各归一类。没有对应内容的题目（about 为 null）可以放进任何一类。 */
-export const KINDS = {
-  provinces: '地理', settlements: '地理', clans: '家族', bloodlines: '家族', careers: '行当', blueprints: '行当', techniques: '招式', knowledge: '学问',
-  ruins: '秘境', realms: '秘境', creatures: '秘境', artifacts: '秘境', pacts: '秘境', paths: '秘境',
-} as const satisfies Partial<Record<Collection, Group>>;
+export const KINDS = LORE_KINDS;
 export type Kind = keyof typeof KINDS;
 
 export interface Vocabulary {
@@ -238,6 +236,14 @@ export const isKnown = (x: Experience, known: Known | undefined): boolean =>
 export function hint(names: Names, known: Known): string {
   const one = (item: Leaf): string => { const [spec, value] = leaf(item); return spec.hint(names, value); };
   return `${'any' in known ? known.any.map(one).join('，或者') : 'all' in known ? known.all.map(one).join('，并且') : one(known)}，会知道得更多。`;
+}
+
+/** 内置的条目加上模组的；写同一样东西的，用模组的那篇，后装的优先。 */
+export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): readonly LoreDef[] {
+  const added = mods.flatMap((mod) => mod.definitions.flatMap((item): LoreDef[] => (item.type === 'lore' ? [{ id: `${mod.manifest.id}:${item.id}`, about: item.about, title: item.title, group: item.group, parts: item.parts }] : [])));
+  if (added.length === 0) return entries;
+  const last = new Map([...entries, ...added].map((item) => [item.about ?? item.id, item]));
+  return [...last.values()];
 }
 
 /** x 为 null 时一切都看得见，用于全知视角。 */
