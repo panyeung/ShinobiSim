@@ -1,6 +1,6 @@
 // 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- stories [件数] [主题]，或 -- lore [件数] [类别]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
@@ -16,10 +16,12 @@ import { LORE_DATA } from '../src/content/lore';
 import { GROUPS, KINDS, WORDS, type Kind } from '../src/ui/lore';
 import { LINE_WORDS, type LineKind } from '../src/ui/lines';
 import { TALK_DATA } from '../src/content/talk';
+import { JOB_DATA } from '../src/content/jobs';
 import { SCENE_DATA } from '../src/content/scenes';
 import { coverage, LINE_KINDS, readLines, topGaps } from './lines';
+import { audioPrompts } from './audio-prompt';
 import { facts, itemsOf, LIMITS, plainShape } from './lore';
-import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
+import { wants } from './image-wants';
 
 const [kind, ...rest] = process.argv.slice(2);
 const STYLE = `文风：
@@ -260,41 +262,9 @@ function review(): string {
 ${JSON.stringify(events, null, 1)}`;
 }
 
-const LOOK = '蓝染与刺子绣的世界。平涂色块，线条干净，靛青与生成色为主，少量朱色点缀，纸和布的质地。安静，留白多。画面里不要文字、印章、边框、水印，不要现代物品。';
-/** 一套画像里的长相。逐项错开取用，前几十套不会重样。 */
-const FACES = {
-  hair: ['黑色短发', '长发束在脑后', '齐眉的直发', '灰褐色的乱发', '发髻，插一支木簪', '剃短的两鬓', '微卷的及肩发', '遮住一只眼的长刘海', '编成一股的长辫'],
-  face: ['圆脸，眼角下垂', '瘦长的脸，颧骨高', '方脸，眉毛浓', '尖下巴，眼神锐利', '脸上有雀斑', '左颊一道旧疤', '鼻梁高，嘴唇薄'],
-  wear: ['靛青短褂，麻叶纹', '生成色麻衣，外罩蓝背心', '深蓝长衣，青海波纹', '补丁叠补丁的褴褛衣', '药师的围裙', '工匠的束袖衣', '旅人的蓑衣和斗笠', '守卫的护额和护臂'],
-  mood: ['神情平静', '像是刚要开口说话', '略带笑意', '警觉', '疲倦而温和'],
-} as const;
-
 /** 每张还缺的图一段提示词，附保存的文件名。 */
 function images(): string {
-  const only = rest[0] as ImageKindId | undefined;
-  if (only !== undefined && !Object.hasOwn(IMAGE_KINDS, only)) throw new Error(`没有「${only}」，只能是 ${Object.keys(IMAGE_KINDS).join('、')}`);
-  const lines: string[] = [];
-  const want = (kind: ImageKindId, id: string, text: string): void => {
-    if ((only !== undefined && only !== kind) || existsSync(`content/images/${kind}/${id}.webp`)) return;
-    const { width, height } = IMAGE_KINDS[kind];
-    lines.push(`文件 ${kind}/${id}.png，比例 ${width}:${height}\n${text}${LOOK}`);
-  };
-  for (const item of BASE.provinces) want('places', item.id, `横幅风景，${item.terrain}。${item.name}：${item.desc}远景为主，人物极小或没有。主体放在画面中间一带，上下会被裁掉一些。`);
-  for (const item of LIFE) want('events', item.id, `横幅插图，表现这一刻：${item.body.replaceAll('{other}', '另一个人')}人物只画背影、侧影或手，看不清脸，也看不出性别。`);
-  for (const item of BASE.clans) want('clans', item.id, `正方形的家族纹章，${item.name}：${item.desc}单一图形，左右对称，靛青底上的白线，像刺子绣。`);
-  for (const item of BASE.ruins) want('ruins', item.id, `正方形插图，遗迹${item.name}：${item.desc}`);
-  for (const item of BASE.creatures) want('creatures', item.id, `正方形插图，传说生物${item.name}：${item.desc}全身，体型巨大。`);
-  for (const item of BASE.realms) want('realms', item.id, `正方形插图，灵界${item.name}：${item.desc}`);
-  for (const item of BASE.artifacts) want('artifacts', item.id, `正方形插图，一件器物${item.name}：${item.desc}单独放在素色布上，正面。`);
-  for (const item of STORIES) want('stories', item.id, `横幅插图，故事题为${item.title}，开头是：${item.steps[item.first].text.replace(/\{\w+\}/gu, '另一个人')}整个故事只用这一张，画故事里反复出现的物件或地方，不画结局。人物只画背影、侧影或手，看不清脸。`);
-  for (const item of LORE_DATA) want('lore', item.id, `横幅插图，${item.group}，题为${item.title}：${item.parts[0].text}画物件、地方或手上的活，不画清楚的脸。`);
-  const count = Number(rest[1]) || 12;
-  if (only === undefined || only === 'people') for (let index = 0; index < count; index += 1) {
-    const set = `person-${String(index + 1).padStart(2, '0')}`;
-    const face = `${FACES.hair[index % 9]}，${FACES.face[index % 7]}，${FACES.wear[index % 8]}，${FACES.mood[index % 5]}`;
-    for (const [stage, label] of Object.entries(STAGES)) want('people', `${set}/${stage}`, `竖幅半身像，${label}。${face}。${stage === 'adult' ? '' : `与 ${set}/adult 是同一个人，请附上那张作参考；${stage === 'elder' ? '头发花白，脸上有皱纹。' : '衣服可以朴素些。'}`}正面，头在画面上半部正中，头顶留一点空。长相中性，看不出性别。素色背景。`);
-  }
-  return lines.join('\n\n');
+  return wants(rest[0], Number(rest[1]) || undefined).map(({ file, width, height, prompt }) => `文件 ${file}，比例 ${width}:${height}\n${prompt}`).join('\n\n');
 }
 
 const EDITOR = '你是一位严格的编辑。请挑毛病，不要客气，也不要改写全文。';
@@ -324,13 +294,13 @@ function reviewLines(of: LineKind, topics: readonly string[]): string {
   const files = readLines(of).filter((item) => topics.length === 0 || topics.some((topic) => item.file.endsWith(`/${topic}.json`)));
   if (files.length === 0) return '';
   const words = Object.entries(LINE_WORDS[of]).map(([word, { note, values }]) => `- ${word}（${note}）：${Object.entries(values).map(([id, text]) => `${id} ${text}`).join('、')}`).join('\n');
-  return `${EDITOR}下面是一个忍者人生模拟游戏里随处境而变的短句：${of === 'talk' ? '身边的人对玩家说的一句话' : '写玩家这个月身边情景的一两句话'}。条件 when 全部成立时才会出现，除此之外什么都不能假定。
+  return `${EDITOR}下面是一个忍者人生模拟游戏里随处境而变的短句：${{ talk: '身边的人对玩家说的一句话', scenes: '写玩家这个月身边情景的一两句话', jobs: '写在合约下面，说明为什么要托人去办' }[of]}。条件 when 全部成立时才会出现，除此之外什么都不能假定。
 
 逐句检查：
 1. 有没有说到条件里没有保证的事？例如没有写季节却提到下雪，没有写关系却叫师父。
 2. 是否配得上条件？去掉条件也照样成立的句子，等于没有写条件。
 3. 同一处境每隔几个月就会再出现，读第三遍会不会厌烦？
-4. ${of === 'talk' ? '像不像此人会说的话？不同性情的人说话有没有分别？' : '有没有写出玩家没有做过的事？'}
+4. ${{ talk: '像不像此人会说的话？不同性情的人说话有没有分别？', scenes: '有没有写出玩家没有做过的事？', jobs: '与这一种合约合得上吗？有没有把任务、地点、结果又说了一遍？' }[of]}
 5. 是否空泛、说教？
 
 条件的含义：
@@ -376,37 +346,57 @@ function packs(): string {
 function lines(of: LineKind): string {
   const count = Number(rest[0]) || 10;
   const theme = rest.slice(1).join(' ');
-  const data = of === 'talk' ? TALK_DATA : SCENE_DATA;
+  const all = { talk: TALK_DATA, scenes: SCENE_DATA, jobs: JOB_DATA };
+  const data = all[of];
   const [min, max] = LINE_KINDS[of].size;
-  const gaps = topGaps(of, coverage({ talk: TALK_DATA, scenes: SCENE_DATA }, 30, `prompt-${data.length}`)[of].gaps, 15);
+  const gaps = topGaps(of, coverage(all, 30, `prompt-${data.length}`)[of].gaps, 15);
   const literal = (word: string, id: string): string => (id === 'true' || word === 'month' ? id : JSON.stringify(id));
   const talk = of === 'talk';
+  const what = {
+    talk: '「人物说的话」：玩家打开某个人的资料，而两人正在一处时，此人对玩家说的一句话', scenes: '「此时此地」：玩家打开近况时，用一两句话写出这个月身边的情景',
+    jobs: '「委托缘由」：合约列表里，写在每份合约下面的一两句话，说明这件事为什么要托人去办',
+  }[of];
+  const advice = {
+    talk: `- 像真有人在说话：短，具体，有这个人自己的口气。说一件手边的东西、一件小事，不说大道理，不自我介绍。
+- 不同性情的人说话不一样：谨慎的先看门闩，冷淡的只说半句，好奇的反问。性情由 when 里的 ambition、caution、loyalty、empathy、curiosity 限定，要与话里的口气相合。
+- 不替玩家说话，不写玩家答了什么、做过什么。提到两人的往事，只说小事，不编大事；不许诺会发生什么，不给任务。
+- 说话的人和玩家都看不出性别，也不写「大哥」「姑娘」这类称呼。没有写明 age、your_age 时，不要假定年纪。`,
+    scenes: `- 写看得见、听得见的东西：一件器物，一个动作，一种声音。一两句就停，不总结，不抒情。
+- 不写没有发生的事：不能说谁死了、谁来过、打赢了、收到了信、天降大雨成灾。只写寻常会有的情景。
+- 玩家用「你」，也可以完全不提。不替玩家作决定，不写玩家心里怎么想。旁人不写名字，写「守门的人」「几个孩子」。
+- 不写 stay，就是平常地待在某处；在路上、被囚、在灵界里都要写明 stay，那时不要写集市、邻居、灶台。`,
+    jobs: `- 说一个具体的来由：一件东西，一个旁人看见的细节。读完就明白为什么要花钱请人，又不必知道更多。
+- 只说来由，不说任务本身。去哪里、运多少、找谁、酬金和期限，页面上另外写着。
+- 货物不是粮食就是材料。没有写 resource，就只说「货」，不说米、粮、木料。
+- 不写「你」「我」，不写人名，也不说会有什么结果。这份合约可能没有人接，也可能办砸。
+- 不要说死规则里没有的事：不写战乱、饥荒、瘟疫、谁死了，除非那就是这种合约本来的意思。要找的人、要捉的人看不出性别，写「这个人」。`,
+  }[of];
+  const slotNote = { talk: '{you} 玩家的名字，{me} 说话的人自己的名字，{place} 所在的省', scenes: '{place} 所在的省', jobs: '{town} 发布合约的地方，{place} 它所在的省' }[of];
+  const gateNote = {
+    talk: '孩童（age 为 "child"）和对玩家有怨的人（relation 为 "enemy"）只说写明了的话，写这些人时一定带上这一项。', scenes: '在路上、被囚、在灵界里只用写明了 stay 的句子。',
+    jobs: '每一组都必须写明 kind。',
+  }[of];
   const good = (talk
     ? [{ relation: 'partner' }, { relation: 'enemy' }, { age: 'child' }, { mood: 'grieving' }, { caution: 'low' }]
+    : of === 'jobs' ? [{ kind: 'escort' }, { kind: 'mediate' }, { kind: 'capture' }]
     : [{ season: 'winter' }, { stay: 'captive' }, { province: 'p6' }, { at_war: true }, { land: 'own_clan' }]).flatMap((when) => data.filter((entry) => JSON.stringify(entry.when) === JSON.stringify(when)));
-  return `你在为一个忍者人生模拟游戏写${talk ? '「人物说的话」：玩家打开某个人的资料，而两人正在一处时，此人对玩家说的一句话' : '「此时此地」：玩家打开近况时，用一两句话写出这个月身边的情景'}。
+  return `你在为一个忍者人生模拟游戏写${what}。
 请写 ${count} 组${theme === '' ? '，处境各不相同' : `，围绕：${theme}`}。只输出一个 JSON 数组，不要任何解释。每组是 {"when":{条件},"lines":["句子","句子"]}，写两到四句，彼此换着说，不是同一句话的改写。
 
 最要紧的一条：when 里没有写的事，程序不保证。同一句话会在所有满足 when 的时候出现，所以句子里提到的季节、天气、地点、身份、伤病、战事，都要在 when 里写明，否则就不要提。
 
 好句子的标准：
-${talk ? `- 像真有人在说话：短，具体，有这个人自己的口气。说一件手边的东西、一件小事，不说大道理，不自我介绍。
-- 不同性情的人说话不一样：谨慎的先看门闩，冷淡的只说半句，好奇的反问。性情由 when 里的 ambition、caution、loyalty、empathy、curiosity 限定，要与话里的口气相合。
-- 不替玩家说话，不写玩家答了什么、做过什么。提到两人的往事，只说小事，不编大事；不许诺会发生什么，不给任务。
-- 说话的人和玩家都看不出性别，也不写「大哥」「姑娘」这类称呼。没有写明 age、your_age 时，不要假定年纪。` : `- 写看得见、听得见的东西：一件器物，一个动作，一种声音。一两句就停，不总结，不抒情。
-- 不写没有发生的事：不能说谁死了、谁来过、打赢了、收到了信、天降大雨成灾。只写寻常会有的情景。
-- 玩家用「你」，也可以完全不提。不替玩家作决定，不写玩家心里怎么想。旁人不写名字，写「守门的人」「几个孩子」。
-- 不写 stay，就是平常地待在某处；在路上、被囚、在灵界里都要写明 stay，那时不要写集市、邻居、灶台。`}
+${advice}
 - 数字用汉字写。
 ${STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '写「那个人」「对方」，或省去主语')}
 
 格式：
 - 每句 ${min} 到 ${max} 个字，以句号、问号或感叹号结尾，不换行。${talk ? '不写引号，显示时会加上；不写「某某说」。' : ''}
-- 可以用的槽位：${talk ? '{you} 玩家的名字，{me} 说话的人自己的名字，{place} 所在的省' : '{place} 所在的省'}。不用也行，不要句句都用。
+- 可以用的槽位：${slotNote}。不用也行，不要句句都用。
 - when 是一层的对象，写几个条件就要同时满足几个，一般写一到三个。取值照抄下面的，每个条件只写一个值，不能写数组。条件写得越多越优先说。
 - 可用的条件：
 ${Object.entries(LINE_WORDS[of]).map(([word, spec]) => `  - ${word}：${spec.note}。${Object.entries(spec.values).map(([id, text]) => `${literal(word, id)} ${text}`).join('；')}`).join('\n')}
-- ${talk ? '孩童（age 为 "child"）和对玩家有怨的人（relation 为 "enemy"）只说写明了的话，写这些人时一定带上这一项。' : '在路上、被囚、在灵界里只用写明了 stay 的句子。'}
+- ${gateNote}
 
 最缺的处境，请先从这里挑${theme === '' ? '' : '与主题合得上的'}，when 可以照抄，也可以再加一个条件：
 ${gaps.map((gap) => `- ${JSON.stringify(gap.when)}（${gap.label}）`).join('\n') || '- 暂时没有'}
@@ -428,11 +418,12 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
   if (kind === 'fix') show(fix(), '没有要改的地方。');
   else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
   else if (kind === 'review' && rest[0] === 'stories') show(reviewStories(rest.slice(1)), '没有还没发布的故事。写上编号可以审已经发布的。');
-  else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
+  else if (kind === 'review' && (rest[0] === 'talk' || rest[0] === 'scenes' || rest[0] === 'jobs')) show(reviewLines(rest[0], rest.slice(1)), '没有这个话题。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
+  else if (kind === 'audio') show(audioPrompts(), '不缺声音文件。');
   else if (kind === 'packs') console.log(packs());
-  else if (kind === 'talk' || kind === 'scenes') console.log(lines(kind));
+  else if (kind === 'talk' || kind === 'scenes' || kind === 'jobs') console.log(lines(kind));
   else if (kind === 'life') console.log(life());
   else if (kind === 'stories') console.log(stories());
   else if (kind === 'lore') console.log(lore());
@@ -442,7 +433,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 images [种类] [人物套数]，或 fix（改稿），或 review [stories、lore、talk、scenes] [编号或话题…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 stories [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 packs [点子]，或 talk [组数] [主题]，或 scenes [组数] [主题]，或 jobs [组数] [主题]，或 images [种类] [人物套数]，或 audio，或 fix（改稿），或 review [stories、lore、talk、scenes、jobs] [编号或话题…]（审稿）');
     process.exitCode = 1;
   }
 }

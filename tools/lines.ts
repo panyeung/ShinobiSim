@@ -1,82 +1,24 @@
 // 短句（人物说的话、此时此地）的检查、合并与缺口统计。单独运行：npx tsx tools/lines.ts --coverage [年数] [种子]，看下一批该写什么。
 import { readdirSync, readFileSync } from 'node:fs';
-import { BASE } from '../src/engine/content';
 import { runMonth } from '../src/engine/month';
 import { createContent } from '../src/engine/registry';
 import { ageOf, Sim } from '../src/engine/sim';
 import type { GameEvent } from '../src/engine/types';
 import { createWorld } from '../src/engine/worldgen';
-import { canTalk, GATES, gateOf, LINE_SLOTS, LINE_WORDS, matching, sceneFacts, talkFacts, type Facts, type LineEntry, type LineKind, type When } from '../src/ui/lines';
+import { canTalk, GATES, gateOf, LINE_SLOTS, LINE_WORDS, jobFacts, matching, sceneFacts, talkFacts, type Facts, type LineEntry, type LineKind, type When } from '../src/ui/lines';
+import { LINE_IDS, valueOf, whenIssues } from '../src/mods/line-words';
 import { style } from './style';
 
 export interface LineIssue { level: 'error' | 'warn'; file: string; at: string; message: string }
 export const LINE_KINDS: Readonly<Record<LineKind, { label: string; size: readonly [number, number] }>> = {
   talk: { label: '人物说的话', size: [6, 60] },
   scenes: { label: '此时此地', size: [15, 80] },
+  jobs: { label: '委托缘由', size: [12, 70] },
 };
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const show = (value: unknown): string => (value === undefined ? '空' : JSON.stringify(value));
 export const whenText = (when: When): string => JSON.stringify(when);
-const sameWhen = (when: When): string => JSON.stringify(Object.entries(when).map(([word, value]) => [word, String(value)]).sort());
-/** 取值写回 JSON 里该有的样子：true 与月份不是字符串。 */
-const valueOf = (word: string, text: string): string | number | boolean => (text === 'true' ? true : word === 'month' ? Number(text) : text);
-
-// ---------- 条件 ----------
-
-/** 取值写 null 表示写了这个词就算。 */
-type Side = Readonly<Record<string, readonly string[] | null>>;
-const ANY = null;
-/** 不会同时成立的条件：两边都写到就报错。 */
-const CLASHES: Readonly<Record<LineKind, readonly (readonly [Side, Side, string])[]>> = {
-  talk: [
-    [{ season: ANY }, { month: ANY }, 'season 与 month 只写一个'],
-    [{ relation: ['stranger'] }, { trust: ANY, affection: ANY, rivalry: ANY, fear: ANY, obligation: ANY }, '陌生人对玩家还谈不上信任、好感、怨怼、畏惧或亏欠'],
-    [{ relation: ['stranger'] }, { ambition: ANY, caution: ANY, loyalty: ANY, empathy: ANY, curiosity: ANY }, '性情要玩家信得过对方才看得出来，陌生人看不出'],
-    [{ relation: ['friend'] }, { trust: ['low'], affection: ['low'] }, '朋友的信任和好感都不低'],
-    [{ relation: ['enemy'] }, { affection: ['some', 'high'] }, '有怨的人对玩家没有好感'],
-    [{ relation: ['partner', 'parent', 'teacher'] }, { age: ['child'] }, '孩童不会是伴侣、父母或师父'],
-    [{ relation: ['partner', 'child'] }, { your_age: ['child'] }, '玩家还是孩童，不会有伴侣或子女'],
-    [{ age: ['child'] }, { career: ANY, post: ANY }, '孩童没有资格，也不会主事'],
-    [{ age: ['child'] }, { recent: ['new_child'] }, '孩童不会有子女'],
-  ],
-  scenes: [
-    [{ season: ANY }, { month: ANY }, 'season 与 month 只写一个'],
-    [{ stay: ['realm'] }, { province: ANY, land: ANY, food: ANY, at_war: ANY, creature: ANY, ruin: ANY }, '灵界不在任何省里'],
-    [{ age: ['child'] }, { post: ANY }, '孩童不会主事'],
-  ],
-};
-const touches = (when: When, side: Side): string | undefined => Object.keys(side).find((word) => word in when && (side[word] === ANY || side[word]!.includes(String(when[word]))));
-
-export function whenIssues(kind: LineKind, when: unknown): { at: string; message: string }[] {
-  const words = LINE_WORDS[kind];
-  if (!isObject(when)) return [{ at: 'when', message: '要写成对象，例如 {"season":"winter"}；没有条件就写 {}' }];
-  const out: { at: string; message: string }[] = [];
-  for (const [word, value] of Object.entries(when)) {
-    if (!Object.hasOwn(words, word)) {
-      out.push({ at: `when.${word}`, message: `没有「${word}」这种条件，可用的是 ${Object.keys(words).join('、')}` });
-      continue;
-    }
-    const { values } = words[word];
-    const right = !Array.isArray(value) && Object.hasOwn(values, String(value)) && (value === valueOf(word, String(value)));
-    if (!right) out.push({ at: `when.${word}`, message: `不能是 ${show(value)}，只能写 ${Object.entries(values).map(([id, label]) => `${show(valueOf(word, id))}（${label}）`).join('、')} 之一${Array.isArray(value) ? '；几种情形都合适就分成几条写，或不写这个条件' : ''}` });
-  }
-  if (out.length > 0) return out;
-  const clean = when as When;
-  for (const [a, b, why] of CLASHES[kind]) {
-    const [x, y] = [touches(clean, a), touches(clean, b)];
-    if (x !== undefined && y !== undefined) out.push({ at: 'when', message: `${x} 与 ${y} 不会同时成立：${why}` });
-  }
-  const far = (word: 'creature' | 'ruin', list: readonly { id: string; name: string; provinces: readonly string[] }[]): void => {
-    const item = list.find((entry) => entry.id === clean[word]);
-    if (item !== undefined && clean.province !== undefined && !item.provinces.includes(String(clean.province))) out.push({ at: 'when', message: `${item.name}不会在 ${String(clean.province)}，只会在 ${item.provinces.join('、')}` });
-  };
-  if (kind === 'scenes') {
-    far('creature', BASE.creatures);
-    far('ruin', BASE.ruins);
-  }
-  return out;
-}
-
+export const sameWhen = (when: When): string => JSON.stringify(Object.entries(when).map(([word, value]) => [word, String(value)]).sort());
 // ---------- 句子 ----------
 
 /** 写到了却没有限定的东西：句子会在不对的时候冒出来。 */
@@ -86,6 +28,9 @@ const HINTS: readonly (readonly [RegExp, readonly string[], string])[] = [
   [/打仗|战事|前线|开战/u, ['at_war'], '战事'],
   [/海[边风浪鸦面]|沙丘|风沙|沼泽|渡口|渡船|草原|雪山|悬崖|梯田/u, ['province'], '某处的地形'],
 ];
+
+/** 运送与护送的货物不是粮食就是材料，写到哪一样就要限定哪一样。 */
+const GOODS: readonly (readonly [RegExp, string, string])[] = [[/[粮米麦谷饭]/u, 'food', '粮食'], [/木料|木材|麻布|布匹|铁料|铁锭|石料|矿石/u, 'materials', '材料']];
 
 export function lineIssues(kind: LineKind, line: unknown, when: When): { level: LineIssue['level']; message: string }[] {
   if (typeof line !== 'string') return [{ level: 'error', message: '要写一句文字' }];
@@ -106,12 +51,14 @@ export function lineIssues(kind: LineKind, line: unknown, when: When): { level: 
   if (kind === 'talk' && /[「」“”]/u.test(line)) out.push('不要写引号，显示时会自动加上；句中要引用时用『』');
   if (kind === 'talk' && line.includes('{me}说')) out.push('只写说出口的话，不写「某某说」');
   if (kind === 'scenes' && /我/u.test(line)) out.push('用「你」称呼玩家，或省去主语，不用「我」');
+  if (kind === 'jobs' && /[你您我]/u.test(line)) out.push('只说这件事的来由，不写「你」「我」，看合约的人还没有接下');
+  if (kind === 'jobs' && (when.kind === 'deliver' || when.kind === 'escort')) for (const [pattern, resource, what] of GOODS) if (pattern.test(line) && when.resource !== resource) out.push(`写到了${what}，条件里却没有 "resource":"${resource}"，货物也可能是别的`);
   const hints = HINTS.filter(([pattern, words]) => pattern.test(line) && !words.some((word) => word in when)).map(([, words, what]) => ({ level: 'warn' as const, message: `写到了${what}，条件里却没有 ${words.join('、')}，别的时候也会出现` }));
   return [...out.map((message) => ({ level: 'error' as const, message })), ...hints];
 }
 
-/** 检查一种短句的全部文件，一次列出全部问题。有错误时不返回条目。 */
-export function checkLines(kind: LineKind, files: readonly { file: string; raw: unknown }[]): { issues: LineIssue[]; entries: LineEntry[] } {
+/** 检查一种短句的全部文件，一次列出全部问题。有错误时不返回条目。whole 为否时是模组带的一组，不必自己备齐兜底的句子。 */
+export function checkLines(kind: LineKind, files: readonly { file: string; raw: unknown }[], whole = true): { issues: LineIssue[]; entries: LineEntry[] } {
   const issues: LineIssue[] = [];
   const entries: LineEntry[] = [];
   const seen = new Map<string, string>();
@@ -146,7 +93,7 @@ export function checkLines(kind: LineKind, files: readonly { file: string; raw: 
     });
   }
   // 有文件没读懂时，先不说缺少兜底的句子。
-  if (issues.every((item) => item.level !== 'error')) {
+  if (whole && issues.every((item) => item.level !== 'error')) {
     for (const gate of GATES[kind]) {
       const count = entries.filter((entry) => sameWhen(entry.when) === sameWhen(gate)).reduce((total, entry) => total + entry.lines.length, 0);
       const whole = entries.some((entry) => sameWhen(entry.when) === sameWhen(gate) && entry.lines.length >= 2);
@@ -188,7 +135,7 @@ export const formatLines = (entries: readonly LineEntry[]): string =>
 // ---------- 缺口 ----------
 
 export interface Gap { when: When; label: string; times: number }
-const LEAD: Readonly<Record<LineKind, readonly string[]>> = { talk: ['relation'], scenes: ['stay', 'season'] };
+const LEAD: Readonly<Record<LineKind, readonly string[]>> = { talk: ['relation'], scenes: ['stay', 'season'], jobs: [] };
 const label = (kind: LineKind, when: When): string => Object.entries(when).map(([word, value]) => `${LINE_WORDS[kind][word].note.split('；')[0]}：${LINE_WORDS[kind][word].values[String(value)]}`).join('，');
 /** 天天都成立、单独写也没有多少意思的条件，不算缺口。 */
 const DULL = new Set(['your_age', 'age', 'month']);
@@ -198,7 +145,7 @@ export function coverage(entries: Readonly<Record<LineKind, readonly LineEntry[]
   const content = createContent();
   const { world, events } = createWorld(content, { seed, start: 0, scenario: null })!;
   const all: GameEvent[] = [...events];
-  const tally = { talk: { shown: 0, plain: 0, gaps: new Map<string, Gap>() }, scenes: { shown: 0, plain: 0, gaps: new Map<string, Gap>() } };
+  const tally = { talk: { shown: 0, plain: 0, gaps: new Map<string, Gap>() }, scenes: { shown: 0, plain: 0, gaps: new Map<string, Gap>() }, jobs: { shown: 0, plain: 0, gaps: new Map<string, Gap>() } };
   const note = (kind: LineKind, facts: Facts): void => {
     const count = tally[kind];
     const open = matching(kind, entries[kind], facts);
@@ -222,6 +169,7 @@ export function coverage(entries: Readonly<Record<LineKind, readonly LineEntry[]
       count.gaps.set(key, gap);
     }
   };
+  const posted = new Set<string>();
   for (let month = 0; month < years * 12; month += 1) {
     if (world.player.id === null) world.player.id = world.people.find((person) => person.died === null && ageOf(world, person) >= 192)?.id ?? null;
     world.player.assist.enabled = true;
@@ -229,13 +177,17 @@ export function coverage(entries: Readonly<Record<LineKind, readonly LineEntry[]
     runMonth(sim);
     all.push(...sim.events);
     const me = world.player.id === null ? null : world.people[world.player.id];
-    if (me === null) continue;
     const now = new Sim(world, content);
+    for (const contract of world.contracts) if (!posted.has(contract.id)) {
+      posted.add(contract.id);
+      note('jobs', jobFacts(now, contract));
+    }
+    if (me === null) continue;
     note('scenes', sceneFacts(now, all, me));
     for (const other of now.living) if (canTalk(world, me, other)) note('talk', talkFacts(now, all, me, other));
   }
   const done = (kind: LineKind) => ({ ...tally[kind], gaps: [...tally[kind].gaps.values()].sort((a, b) => b.times - a.times || (sameWhen(a.when) < sameWhen(b.when) ? -1 : 1)) });
-  return { talk: done('talk'), scenes: done('scenes') };
+  return { talk: done('talk'), scenes: done('scenes'), jobs: done('jobs') };
 }
 /** 单个条件的缺口最先写；两个条件的在后面，各取遇到最多的。 */
 export function topGaps(kind: LineKind, gaps: readonly Gap[], count: number): Gap[] {
@@ -248,14 +200,14 @@ export const readLines = (kind: LineKind): { file: string; raw: unknown }[] =>
 
 if (process.argv[1]?.endsWith('lines.ts')) {
   const [years, seed] = process.argv.slice(2).filter((item) => item !== '--coverage');
-  const checked = { talk: checkLines('talk', readLines('talk')), scenes: checkLines('scenes', readLines('scenes')) };
-  if (checked.talk.entries.length === 0 || checked.scenes.entries.length === 0) {
+  const checked = Object.fromEntries(LINE_IDS.map((kind) => [kind, checkLines(kind, readLines(kind)).entries])) as Record<LineKind, LineEntry[]>;
+  if (LINE_IDS.some((kind) => checked[kind].length === 0)) {
     console.error('句子还没有通过检查，先运行 npm run content。');
     process.exitCode = 1;
   } else {
     const span = Number(years) || 60;
-    const result = coverage({ talk: checked.talk.entries, scenes: checked.scenes.entries }, span, seed ?? 'lines-1');
-    for (const kind of ['talk', 'scenes'] as const) {
+    const result = coverage(checked, span, seed ?? 'lines-1');
+    for (const kind of LINE_IDS) {
       const { shown, plain, gaps } = result[kind];
       console.log(`${LINE_KINDS[kind].label}（${kind}）：推演 ${span} 年，用到 ${shown} 次，其中 ${plain} 次（${Math.round((plain / Math.max(1, shown)) * 100)}%）只有平常话可说。`);
       console.log('遇到过、却没有专门写的处境，从最常见的写起：');

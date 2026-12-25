@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { JOB_DATA } from '../../src/content/jobs';
 import { SCENE_DATA } from '../../src/content/scenes';
 import { TALK_DATA } from '../../src/content/talk';
 import { relationKey, Sim } from '../../src/engine/sim';
-import { choose, GATES, sceneFacts, sceneLine, talkFacts, talkLine, type Facts, type LineEntry } from '../../src/ui/lines';
+import { choose, GATES, jobFacts, jobLine, sceneFacts, sceneLine, talkFacts, talkLine, type Facts, type LineEntry } from '../../src/ui/lines';
 import { Names } from '../../src/ui/text';
 import { content, locals, newWorld } from '../engine/helpers';
 
@@ -46,6 +47,19 @@ describe('短句的挑选', () => {
       const facts = { ...(kind === 'talk' ? talkFacts(sim, [], me, other) : sceneFacts(sim, [], me)), ...Object.fromEntries(Object.entries(gate).map(([word, value]) => [word, [String(value)]])) };
       for (let month = 0; month < 40; month += 1) expect(choose(kind, data, facts, 's', month, 1)!.when).toMatchObject(gate);
     }
+  });
+
+  it('委托缘由从发布到结束是同一句，只看发布时就定下的事', () => {
+    const { world, me, sim, names } = setup();
+    const contract = { id: 'q7', issuer: world.settlements[0].id, reward: 3, escrow: 3, created: 11, deadline: 20, taker: null, goal: { kind: 'courier' as const, province: 'p4' } };
+    const line = jobLine(sim, names, JOB_DATA, contract);
+    expect(line).toMatch(/^[^{}]+$/u);
+    expect(jobFacts(sim, contract)).toMatchObject({ kind: ['courier'], to: ['p4'], resource: [], season: ['winter'], month: ['12'] });
+    world.month += 5;
+    expect(jobLine(sim, names, JOB_DATA, { ...contract, taker: me.id })).toBe(line);
+    // 没有写到这一种合约，就不显示，也不拿别种的来用。
+    expect(jobLine(sim, names, JOB_DATA.filter((entry) => entry.when.kind !== 'courier'), contract)).toBeNull();
+    expect(new Set(Array.from({ length: 30 }, (_, id) => jobLine(sim, names, JOB_DATA, { ...contract, id: `q${id}` }))).size).toBeGreaterThan(1);
   });
 
   it('不在一处或不在场就听不到；没有信任时看不出性情', () => {

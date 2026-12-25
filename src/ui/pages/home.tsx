@@ -4,7 +4,7 @@ import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
 import { Portrait } from '../doll';
-import { SceneLine } from '../lines-view';
+import { JobLine, SceneLine } from '../lines-view';
 import { Picture } from '../picture';
 import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
@@ -18,15 +18,20 @@ import { savePrefs, set, useStore } from '../store';
 import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
 import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
+import { cuesFor } from '../cues';
+import { momentOf, packOf } from '../image-spec';
+import { imageUrl } from '../images';
 
 function Report(): JSX.Element | null {
   const { report } = useStore();
-  const { me } = useWorld();
+  const { world, me } = useWorld();
   if (report === null) return null;
   const own = report.events.filter((event) => me !== null && event.who.includes(me.id));
+  const moment = momentOf(cuesFor(report.events, me?.id ?? null), world.month, (id) => imageUrl('moments', id) !== null);
   const big = report.events.filter((event) => event.weight === 3 && !own.includes(event));
   return (
     <Section title={`过去的 ${spanText(report.months)}`} aside={<Button tone="plain" onClick={() => set({ report: null })}>收起</Button>}>
+      {moment !== null && <Picture kind="moments" id={moment} />}
       {report.reasons.length > 0 && <p class="banner">停在这里，因为{report.reasons.map((reason) => PAUSE[reason]).join('；')}。</p>}
       {report.cancelled && <p class="banner">你中止了推进，已经过去的月份都保留了下来。</p>}
       {me !== null && <><h3>你经历的事</h3><EventList events={own.slice(-30).reverse()} empty="平静的日子，没有什么可说的。" /></>}
@@ -155,6 +160,7 @@ export function HomePage(): JSX.Element {
       <Report />
       {scenario !== undefined && (
         <Section title={scenario.title}>
+          <Picture kind="packs" id={packOf(scenario.id)} />
           <p class="prose">{scenario.intro}</p>
           <ul class="goals">{scenario.objectives.map((goal, index) => {
             const at = world.scenario!.done[index];
@@ -188,7 +194,7 @@ export function HomePage(): JSX.Element {
           </div>
           {contract !== undefined && (
             <div class="now">
-              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
+              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span><JobLine contract={contract} /></div>
               <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
             </div>
           )}

@@ -6,6 +6,7 @@ import { INTENSE_ENERGY, monthlyXp, TRAIN_ENERGY } from '../../engine/systems/ac
 import { careerXp, RANK_MONTHS, RANK_TAUGHT, RANK_XP } from '../../engine/systems/careers';
 import { AREA, percent, RANK, SKILL } from '../text';
 import { Do, NumberField, Observer, PersonLink, Section, Select, useWorld } from '../parts';
+import { Picture } from '../picture';
 
 const DISTANCE = ['贴身', '近处', '远处'];
 
@@ -51,7 +52,7 @@ export function SkillsPage(): JSX.Element {
           const next = rank + 1;
           const issuers = world.institutions.filter((item) => item.blueprint === def.blueprint && item.status === 'active');
           return (
-            <li key={id}>
+            <li key={id}><Picture kind="careers" id={id} />
               <span><strong>{def.name}</strong>{rank > 0 && `，${RANK[rank]}`}<small>{def.desc}</small>
                 {next <= 3 && <small>升{RANK[next]}：经验 {careerXp(sim, me, id)}/{RANK_XP[next]}{RANK_MONTHS[next] > 0 && `，任满 ${world.month - held!.since}/${RANK_MONTHS[next]} 个月`}{id === 'teacher' && RANK_TAUGHT[next] > 0 && `，教过 ${me.taught}/${RANK_TAUGHT[next]} 次`}。
                   {issuers.length === 0 ? `现在没有运作中的${names.blueprint(def.blueprint)}` : `可在${[...new Set(issuers.map((item) => names.settlement(item.settlement)))].join('、')}申请`}</small>}</span>

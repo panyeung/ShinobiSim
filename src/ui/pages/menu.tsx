@@ -10,6 +10,9 @@ import { Button, Check, Field, Section, Select, TextField } from '../parts';
 import { packBytes, usePacks } from '../packs';
 import { StitchMap } from './map';
 import { Ask, dateText } from './saves';
+import { Picture } from '../picture';
+import { packOf } from '../image-spec';
+import { imageUrl } from '../images';
 
 export const readFile = async (file: File): Promise<Uint8Array> => new Uint8Array(await file.arrayBuffer());
 
@@ -25,12 +28,14 @@ export function MenuPage(): JSX.Element {
       say('世界已导入。');
     });
   };
+  const cover = imageUrl('cover', 'menu');
   const latest = list?.[0]?.branches.reduce((a, b) => (b.updated > a.updated ? b : a));
   return (
     <div class="menu">
-      <div class="cover">
+      <div class={cover === null ? 'cover' : 'cover painted'}>
+        {cover !== null && <img src={cover} alt="" />}
         <h1 aria-label="忍者编年史">{[...'忍者编年史'].map((char) => <span key={char} aria-hidden="true">{char}</span>)}</h1>
-        <StitchMap provinces={BASE.provinces} routes={BASE.routes} />
+        {cover === null && <StitchMap provinces={BASE.provinces} routes={BASE.routes} />}
         <p>一个人的一生，和它之后的许多代。</p>
       </div>
       <main class="menu-main">
@@ -106,6 +111,7 @@ export function NewPage(): JSX.Element {
             {built.error !== null ? <p class="error" role="alert">{built.error}</p> : chosen.length > 0 && <p class="muted">共改动 {built.changes.length} 处内容，新增 {built.content!.modRules.length} 条规则、{built.content!.life.length} 件人生事件。</p>}</fieldset>
         )}
         {built.content !== null && built.content.scenarios.length > 0 && <Select label="剧本" value={scenario} options={[['', '不使用剧本'] as const, ...built.content.scenarios.map((item) => [item.id, item.title] as const)]} onChange={setScenario} hint={story?.intro} />}
+        {story !== undefined && <Picture kind="packs" id={packOf(story.id)} />}
         <div class="actions"><Button tone="main" disabled={built.error !== null || seed.trim() === ''} onClick={create}>创建世界</Button></div>
       </Section>
     </main>

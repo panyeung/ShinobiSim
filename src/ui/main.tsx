@@ -1,7 +1,9 @@
 import { Component, render, type ComponentChildren, type JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import './style.css';
+import { moodsFor } from './audio-spec';
 import { INTRO } from './guide';
+import { hear } from './music';
 import { advance, getState, learn, type Page, PAGES, savePrefs, service, set, useStore } from './store';
 import { monthText } from './text';
 import { Button, NumberField, Observer, useWorld } from './parts';
@@ -123,6 +125,7 @@ function App(): JSX.Element {
   useEffect(() => {
     document.documentElement.classList.toggle('still', !prefs.motion);
   }, [prefs.motion]);
+  useEffect(() => hear(moodsFor(screen, game)), [screen, game]);
   return (
     <>
       <Guard key={screen}>

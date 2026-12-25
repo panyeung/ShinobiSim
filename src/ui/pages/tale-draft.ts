@@ -1,12 +1,14 @@
 import type { StoryDef } from '../../engine/story';
+import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
 import { loreIssues, modLore } from '../../mods/lore';
-import type { StoryDraft } from '../../mods/schema';
+import type { Definition, StoryDraft } from '../../mods/schema';
 import { modStory, storyIssues } from '../../mods/story';
 import { describe, extract } from './life-draft';
 
-/** 编辑器里只收 JSON、不做表单的两类内容。 */
-export type Tale = StoryDraft | LoreDraft;
+/** 编辑器里只收 JSON、不做表单的几类内容。 */
+export type Tale = StoryDraft | LoreDraft | LinesDraft;
+export const taleName = (item: Tale): string => (item.type === 'lines' ? item.id : item.title);
 export type TaleKind = Tale['type'];
 
 /** 读出一个或一组条目，并列出全部问题；有问题时一个也不收。 */
@@ -20,12 +22,24 @@ export function readTales(kind: TaleKind, text: string): { items: Tale[]; issues
     const where = list.length > 1 ? `第 ${index + 1} 个，` : '';
     if (typeof one !== 'object' || one === null || Array.isArray(one)) return void issues.push(`${where}读不出内容。请粘贴完整的 JSON，写在一对花括号里。`);
     const tagged = { ...one, type: kind };
-    const parsed = kind === 'story' ? modStory.safeParse(tagged) : modLore.safeParse(tagged);
+    const parsed = kind === 'story' ? modStory.safeParse(tagged) : kind === 'lore' ? modLore.safeParse(tagged) : modLines.safeParse(tagged);
     if (!parsed.success) return void issues.push(...parsed.error.issues.flatMap((issue) => describe(issue, tagged)).map((issue) => where + issue));
     const item = parsed.data;
-    issues.push(...(item.type === 'story' ? storyIssues(item as StoryDef) : loreIssues(item)).map((issue) => `${where}${issue.at}：${issue.message}`));
+    issues.push(...(item.type === 'story' ? storyIssues(item as StoryDef) : item.type === 'lore' ? loreIssues(item) : linesIssues(item)).map((issue) => `${where}${issue.at}：${issue.message}`));
     if (items.some((other) => other.id === item.id)) issues.push(`${where}编号 ${item.id} 重复了`);
     items.push(item);
   });
   return { items, issues: [...new Set(issues)] };
+}
+
+/** 放进模组：编号相同的换掉。正在修改的那一个改了编号，新的就占它的位置，不把旧的留下来。 */
+export function placeTales(definitions: readonly Definition[], items: readonly Tale[], editing: Tale | null): Definition[] {
+  const renamed = editing !== null && !items.some((item) => item.id === editing.id);
+  const next = [...definitions];
+  for (const [index, item] of items.entries()) {
+    const at = next.findIndex((old) => (index === 0 && renamed ? old === editing : old.type === item.type && old.id === item.id));
+    if (at < 0) next.push(item);
+    else next[at] = item;
+  }
+  return next.filter((old) => items.includes(old as Tale) || !items.some((item) => item.type === old.type && item.id === (old as Tale).id));
 }

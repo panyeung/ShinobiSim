@@ -3,6 +3,7 @@ import { SKILLS } from '../engine/types';
 import { conditionSchema } from './condition';
 import { MOD_LIMITS, PERMISSIONS } from './limits';
 import { modLife } from './life';
+import { modLines } from './lines';
 import { modLore } from './lore';
 import { modStory } from './story';
 import { RULE_EVENTS, type Effect } from '../engine/systems/rules';
@@ -53,7 +54,7 @@ const scenario = z.strictObject({
   start: z.union([z.literal(0), z.literal(60), z.literal(120), z.literal(180), z.literal(240)]), clan: id.nullable(),
   objectives: z.array(z.strictObject({ id: localName, label: text(120), when: conditionSchema })).min(1).max(8),
 });
-export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife, modStory, modLore]);
+export const definitionSchema = z.discriminatedUnion('type', [override, trait, rule, scenario, modLife, modStory, modLore, modLines]);
 export type Definition = z.infer<typeof definitionSchema>;
 export type LifeDraft = Extract<Definition, { type: 'life' }>;
 export type LifeDraftEffects = LifeDraft['options'][number]['effects'];

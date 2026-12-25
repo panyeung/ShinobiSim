@@ -1,22 +1,25 @@
 # 短句
 
-两种短句共用一套机制：
+三种短句共用一套机制：
 
 | 目录 | 出现在哪里 | 长短 | 槽位 |
 |---|---|---|---|
 | `content/talk/` | 人物资料里，两人同在一处时，对方说的一句话 | 6 到 60 字 | `{you}` 玩家，`{me}` 说话的人，`{place}` 所在的省 |
 | `content/scenes/` | 「近况」里，此时此地的情景 | 15 到 80 字 | `{place}` |
+| `content/jobs/` | 合约列表与「近况」里，这份合约为什么发出来 | 12 到 70 字 | `{town}` 发布合约的地方，`{place}` 所在的省 |
 
 句子当场按世界选出，不存进存档，所以可以随时加、改、删。
 
 ## 写一批
 
 ```bash
-npm run -s content:prompt -- talk 10 冬天     # 或 scenes；组数与主题可省去
+npm run -s content:prompt -- talk 10 冬天     # 或 scenes、jobs；组数与主题可省去
 npm run content:add -- talk 回答.json winter  # 并进 content/talk/winter.json；不写话题就进 added.json
 npm run content
 npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇到却没有专门写的处境
 ```
+
+话题写成剧本包的编号，如 `mod-last-well`，就收进那个包，只在用这个包的世界里出现。
 
 说明里带有全部条件的解释、当前的缺口、已有的句子和例子。`content:add` 略过重复的和不合格的，并逐句写明原因，可以贴回给模型重写。
 
@@ -31,7 +34,7 @@ npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇�
 ```
 
 - `when` 里的条件要全部满足；没有条件写 `{}`。每个条件只写一个值。
-- 条件的名字、取值和解释登记在 `src/ui/lines.ts` 的 `LINE_WORDS`，写作说明与检查都由此而来。
+- 条件的名字、取值和解释登记在 `src/mods/line-words.ts` 的 `LINE_WORDS`，写作说明与检查都由此而来。
 - 每组写两句以上，这样隔月不会重样。
 
 ## 怎样挑选
@@ -39,6 +42,7 @@ npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇�
 1. 条件越多越优先，伤病、丧亲、交手这类一时的事一条算两条。每一层有六成机会，余下的让给下一层。没有条件的句子只在没有别的可说时才用。
 2. 同一个月、同一个人、同样的处境，总是同一句。每句只在隔月轮到，所以不会连着两个月重复。
 3. 有几种处境只用写明了的句子：孩童（`age: child`）、对玩家有怨的人（`relation: enemy`，或写了 `rivalry`）、在路上、被囚、在灵界（`stay`）。这几种各要有一组只写这一个条件、两句以上的句子，检查会把关。
+4. 委托缘由每组都要写明 `kind`，八种合约各要有一组只写 `kind`、两句以上的句子。条件只有发布时就定下的事，所以同一份合约从头到尾是同一句。
 
 ## 常见的错误
 
@@ -54,4 +58,4 @@ npx tsx tools/lines.ts --coverage             # 推演六十年，列出常遇�
 - 说话的人可以流露自己的心绪、伤病与对玩家的看法；性情要玩家对此人的信任满 1500 才会影响说的话，与人物资料里的规矩一致。
 - 句子单独打包，写得再多也不拖慢打开游戏。
 
-加一个条件：在 `LINE_WORDS` 登记，在 `talkFacts` 或 `sceneFacts` 里算出此刻成立的取值；会互相矛盾的，写进 `tools/lines.ts` 的 `CLASHES`。
+加一个条件：在 `LINE_WORDS` 登记，在 `src/ui/lines.ts` 的 `talkFacts`、`sceneFacts` 或 `jobFacts` 里算出此刻成立的取值；会互相矛盾的，写进 `src/mods/line-words.ts` 的 `CLASHES`。

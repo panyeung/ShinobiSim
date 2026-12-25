@@ -6,6 +6,7 @@ import { createWorld } from '../src/engine/worldgen';
 import { buildContent } from '../src/mods/load';
 import { LORE_DATA } from '../src/content/lore';
 import { hint as loreHint, type LoreDef } from '../src/ui/lore';
+import { JOB_DATA } from '../src/content/jobs';
 import { SCENE_DATA } from '../src/content/scenes';
 import { TALK_DATA } from '../src/content/talk';
 import { LINE_WORDS, type LineEntry, type LineKind } from '../src/ui/lines';
@@ -74,7 +75,7 @@ h1,h2{font-family:'LXGW WenKai','Kaiti SC',KaiTi,serif;line-height:1.3}article{p
 .facts{margin:.2rem 0 1rem}.body{font-size:1.1rem}ol{padding-left:1.4rem}li{margin:.9rem 0}li p{margin:.2rem 0}.echo{padding-left:.9rem;border-left:3px solid #1d2f52}dt{margin-top:1rem;font-weight:600}dd{margin:0}
 </style><h1>审稿</h1><p>${events.length} 件人生事件，${phrases.length} 类句子。逐件看：正文和选项合不合得上，每个选项有没有人会选，回响是不是由那次选择带来的。</p>${events.map(entry).join('')}
 ${stories.length === 0 ? '' : `<h1>连环故事</h1>${stories.map(storyEntry).join('')}`}
-${linesEntry('talk', '人物说的话', TALK_DATA)}${linesEntry('scenes', '此时此地', SCENE_DATA)}
+${linesEntry('talk', '人物说的话', TALK_DATA)}${linesEntry('scenes', '此时此地', SCENE_DATA)}${linesEntry('jobs', '委托缘由', JOB_DATA)}
 <h1>风物志</h1>${LORE_DATA.map(loreEntry).join('')}
 <article><h2>句子</h2><dl>${phrases.map(([key, lines]) => `<dt>${escape(PHRASES[key as PhraseKey].note)}</dt>${lines.map((line) => `<dd>${escape(line)}</dd>`).join('')}`).join('')}</dl></article></html>`;
 mkdirSync('.tmp', { recursive: true });

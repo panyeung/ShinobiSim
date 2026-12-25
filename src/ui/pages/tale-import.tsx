@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { MOD_LIMITS, type Definition } from '../../mods/schema';
-import { readTales, type Tale, type TaleKind } from './tale-draft';
+import { placeTales, readTales, taleName, type Tale, type TaleKind } from './tale-draft';
 import { say } from '../store';
 import { Button, Dialog } from '../parts';
 
@@ -14,6 +14,10 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,
     size: (item) => { const { group, parts } = item as Extract<Tale, { type: 'lore' }>; return `${group}，${parts.length} 段`; },
   },
+  lines: {
+    name: '短句', note: '人物说的话、近况里此时此地的一句，或合约的缘由。一组一组地写，与内置的句子混在一起用。', max: MOD_LIMITS.lines,
+    size: (item) => { const set = item as Extract<Tale, { type: 'lines' }>; return `${{ talk: '人物说的话', scenes: '此时此地', jobs: '委托缘由' }[set.for]}，${set.entries.flatMap((entry) => entry.lines).length} 句`; },
+  },
 };
 
 function TaleDialog({ kind, start, onAdd, onClose }: { kind: TaleKind; start: string; onAdd: (items: readonly Tale[]) => void; onClose: () => void }): JSX.Element {
@@ -24,28 +28,23 @@ function TaleDialog({ kind, start, onAdd, onClose }: { kind: TaleKind; start: st
     <Dialog title={`${start === '' ? '粘贴' : '修改'}${name}`} onClose={onClose}>
       <label class="field"><span>{name}的 JSON</span><textarea rows={14} spellcheck={false} value={text} onInput={(event) => setText(event.currentTarget.value)} /><small>可以一次粘贴一组。编号与已有的相同时，会换掉那一个。</small></label>
       {issues.length > 0 && <ul class="plain error" role="alert">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
-      {items.length > 0 && issues.length === 0 && <p class="good">{items.map((item) => `「${item.title}」`).join('')}没有发现问题。</p>}
+      {items.length > 0 && issues.length === 0 && <p class="good">{items.map((item) => `「${taleName(item)}」`).join('')}没有发现问题。</p>}
       <div class="actions"><Button tone="main" disabled={items.length === 0 || issues.length > 0} onClick={() => onAdd(items)}>放进模组</Button></div>
     </Dialog>
   );
 }
 
-/** 编辑器里的连环故事或风物志：不做成表单，只收 JSON 并检查。 */
+/** 编辑器里的连环故事、风物志或短句：不做成表单，只收 JSON 并检查。 */
 export function TaleList({ kind, definitions, broken, onChange }: { kind: TaleKind; definitions: readonly Definition[]; broken: Definition | undefined; onChange: (next: Definition[]) => void }): JSX.Element {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Tale | 'new' | null>(null);
   const { name, note, max, size } = KIND[kind];
   const mine = definitions.filter((item): item is Tale => item.type === kind);
   const add = (items: readonly Tale[]): void => {
-    const next = [...definitions];
-    for (const item of items) {
-      const at = next.findIndex((old) => old.type === kind && old.id === item.id);
-      if (at < 0) next.push(item);
-      else next[at] = item;
-    }
+    const next = placeTales(definitions, items, open === 'new' ? null : open);
     if (next.filter((item) => item.type === kind).length > max) return say(`${name}最多 ${max} 个。`, 'bad');
     onChange(next);
     setOpen(null);
-    say(`${items.map((item) => `「${item.title}」`).join('')}已放进模组。`);
+    say(`${items.map((item) => `「${taleName(item)}」`).join('')}已放进模组。`);
   };
   return (
     <>
@@ -53,12 +52,12 @@ export function TaleList({ kind, definitions, broken, onChange }: { kind: TaleKi
       <p class="muted">{note}用 JSON 写好再粘贴进来。</p>
       {mine.map((item) => (
         <div key={item.id} class="now">
-          <div><strong>{item.title}</strong><span class={broken === item ? 'error' : undefined}>{size(item)}</span></div>
-          <div class="actions"><Button onClick={() => setOpen(JSON.stringify(item, null, 2))}>修改</Button><Button tone="bad" onClick={() => onChange(definitions.filter((old) => old !== item))}>删除「{item.title}」</Button></div>
+          <div><strong>{taleName(item)}</strong><span class={broken === item ? 'error' : undefined}>{size(item)}</span></div>
+          <div class="actions"><Button onClick={() => setOpen(item)}>修改</Button><Button tone="bad" onClick={() => onChange(definitions.filter((old) => old !== item))}>删除「{taleName(item)}」</Button></div>
         </div>
       ))}
-      <Button disabled={mine.length >= max} onClick={() => setOpen('')}>粘贴{name}</Button>
-      {open !== null && <TaleDialog kind={kind} start={open} onAdd={add} onClose={() => setOpen(null)} />}
+      <Button disabled={mine.length >= max} onClick={() => setOpen('new')}>粘贴{name}</Button>
+      {open !== null && <TaleDialog kind={kind} start={open === 'new' ? '' : JSON.stringify(open, null, 2)} onAdd={add} onClose={() => setOpen(null)} />}
     </>
   );
 }

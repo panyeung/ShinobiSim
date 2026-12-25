@@ -7,7 +7,7 @@ import { basename } from 'node:path';
 const OUT = '.tmp/auto';
 const FIXES = 3;
 /** 一次请模型写几件：写得越多越容易偷懒。 */
-const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, packs: 1, talk: 10, scenes: 10 };
+const BATCH: Record<string, number> = { life: 4, lore: 4, stories: 1, packs: 1, talk: 10, scenes: 10, jobs: 10 };
 
 const [kind, ...rest] = process.argv.slice(2);
 const { LLM_URL, LLM_MODEL, LLM_KEY, LLM_REVIEW_MODEL } = process.env;
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
     }
     console.log(`新增 ${written.length} 个文件。`);
   }
-  const lines = kind === 'talk' || kind === 'scenes';
+  const lines = kind === 'talk' || kind === 'scenes' || kind === 'jobs';
   if (kind !== 'phrases' && kind !== 'packs' && (lines || written.length > 0) && LLM_REVIEW_MODEL !== undefined) {
     // 短句都收进 added 这个话题。
     const review = tool('content-prompt', 'review', ...(kind === 'life' ? [] : [kind]), ...(lines ? ['added'] : written.map((file) => basename(file, '.json'))));

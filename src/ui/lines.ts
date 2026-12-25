@@ -1,96 +1,32 @@
-import { BASE } from '../engine/content';
 import { ageOf, inRealm, present, relationOf, traveling, type Sim } from '../engine/sim';
-import { AXES, CAREERS, type Axis, type CareerId, type GameEvent, type Person, type World } from '../engine/types';
+import { AXES, CAREERS, type Axis, type CareerId, type Contract, type GameEvent, type Person, type World } from '../engine/types';
 import { childrenOf, partnerOf } from '../engine/systems/family';
+import { LINE_WORDS, type LineEntry, type LineKind, type When } from '../mods/line-words';
+import type { Mod } from '../mods/schema';
 import { stageOf } from './image-spec';
 import type { Names } from './text';
 
+export { LINE_SLOTS, LINE_WORDS, type LineEntry, type LineKind, type When, type WordSpec } from '../mods/line-words';
+
 /**
- * 随处境而变的短句：人物说的话（talk）与此时此地（scenes），两种共用一套机制。
- * 句子是 content/ 里的数据，当场按世界选出，从不存盘。写法与原因见 docs/LINES.md。
+ * 按处境挑短句：人物说的话（talk）、此时此地（scenes）与合约的缘由（jobs）。句子当场选出，从不存盘。写法与原因见 docs/LINES.md。
+ * 条件与槽位的登记在 src/mods/line-words.ts，模组也要用。
  */
-export type LineKind = 'talk' | 'scenes';
-export type When = Record<string, string | number | boolean>;
-export interface LineEntry { when: When; lines: string[] }
 /** 此刻成立的条件：每个条件词此刻满足哪些取值。 */
 export type Facts = Record<string, readonly string[]>;
 
-export interface WordSpec {
-  /** 给写作者看的解释。 */
-  note: string;
-  /** 可用的取值与解释。 */
-  values: Readonly<Record<string, string>>;
-  /** 一时一事比常态更该先说，挑选时算作两个条件。 */
-  event?: true;
+const joined = new WeakMap<readonly Mod[], Map<LineKind, readonly LineEntry[]>>();
+/** 内置的句子加上模组带来的。结果记下来，同一局里总是同一个数组。 */
+export function withMods(kind: LineKind, entries: readonly LineEntry[], mods: readonly Mod[]): readonly LineEntry[] {
+  let known = joined.get(mods);
+  if (known === undefined) joined.set(mods, (known = new Map()));
+  let all = known.get(kind);
+  if (all === undefined) {
+    const added = mods.flatMap((mod) => mod.definitions.flatMap((item) => (item.type === 'lines' && item.for === kind ? item.entries as LineEntry[] : [])));
+    known.set(kind, (all = added.length === 0 ? entries : [...entries, ...added]));
+  }
+  return all;
 }
-const named = (items: readonly { id: string; name: string }[]): Record<string, string> => Object.fromEntries(items.map((item) => [item.id, item.name]));
-const yes = (text: string): Record<string, string> => ({ true: text });
-const AGES = { child: '孩童，12 岁以下', youth: '少年，13 至 19 岁', adult: '成年，20 至 54 岁', elder: '老人，55 岁起' };
-const HEALTH = { injured: '身上有伤', ill: '有病在身' };
-const RENOWN = { known: '小有名气或更响', famous: '颇有声望或更响', infamous: '风评不佳或更差' };
-const SEASON: WordSpec = { note: '季节', values: { spring: '三月到五月', summer: '六月到八月', autumn: '九月到十一月', winter: '十二月到二月' } };
-const MONTH: WordSpec = { note: '月份，比季节更细；与 season 只写一个', values: Object.fromEntries(Array.from({ length: 12 }, (_, index) => [String(index + 1), `${index + 1} 月`])) };
-const PROVINCE: WordSpec = { note: '所在的省', values: named(BASE.provinces) };
-const WAR: WordSpec = { note: '所在之地的国家正在打仗', values: yes('正在打仗') };
-const UPWARD = { some: '有一些，或更多', high: '高' };
-const SIGNED = { low: '低，心里是反着的', ...UPWARD };
-const axis = (note: string, low: string, high: string): WordSpec => ({ note, values: { low, high } });
-
-export const LINE_WORDS: Readonly<Record<LineKind, Readonly<Record<string, WordSpec>>>> = {
-  talk: {
-    relation: {
-      note: '说话的人是玩家的什么人',
-      values: {
-        partner: '伴侣', parent: '父母，或养育玩家的人', child: '子女', sibling: '兄弟姐妹', teacher: '师父', pupil: '弟子', clanmate: '同族的人', friend: '不是亲人的朋友，信任和好感都有一些',
-        enemy: '对玩家有怨、又没有好感的人', stranger: '非亲非故，彼此还谈不上有什么看法',
-      },
-    },
-    trust: { note: '说话的人对玩家的信任', values: SIGNED },
-    affection: { note: '说话的人对玩家的好感', values: SIGNED },
-    rivalry: { note: '说话的人对玩家的怨怼', values: UPWARD },
-    fear: { note: '说话的人对玩家的畏惧', values: UPWARD },
-    obligation: { note: '说话的人觉得亏欠玩家', values: UPWARD },
-    ambition: axis('说话的人的野心', '安于现状', '志在四方'),
-    caution: axis('说话的人的谨慎', '敢于冒险', '步步为营'),
-    loyalty: axis('说话的人的忠诚', '独来独往', '重情守诺'),
-    empathy: axis('说话的人的共情', '冷淡疏离', '体恤他人'),
-    curiosity: axis('说话的人的好奇', '墨守成规', '凡事好奇'),
-    age: { note: '说话的人的年纪', values: AGES },
-    your_age: { note: '玩家的年纪', values: AGES },
-    career: { note: '说话的人有哪个行当的资格', values: named(BASE.careers) },
-    post: { note: '说话的人的地位', values: { chief: '某个定居点的主事', clan_head: '一族之长' } },
-    health: { note: '说话的人的身体', values: HEALTH, event: true },
-    your_health: { note: '玩家的身体', values: HEALTH, event: true },
-    mood: { note: '说话的人的心绪', values: { stressed: '压力很大', grieving: '一年内死了父母、伴侣或子女' }, event: true },
-    recent: { note: '半年内的事', values: { beat_you: '与玩家交手，赢了玩家', lost_to_you: '与玩家交手，输给玩家', fought_beside: '与玩家站在同一边打过一场', new_child: '刚添了孩子' }, event: true },
-    your_renown: { note: '玩家的名声', values: RENOWN },
-    at_war: WAR,
-    province: PROVINCE,
-    season: SEASON,
-    month: MONTH,
-  },
-  scenes: {
-    stay: { note: '玩家此刻的处境；不写就是平常地待在某处，下面三种必须写明', values: { road: '在路上', captive: '被人关着', realm: '在灵界里' } },
-    season: SEASON,
-    month: MONTH,
-    province: PROVINCE,
-    land: { note: '脚下是谁的地方', values: { own_clan: '本族的家乡', foreign: '别国的地方，不是家乡所在的国家' } },
-    at_war: WAR,
-    food: { note: '当地最大的定居点的粮食', values: { short: '不够吃', plenty: '够吃三个月以上' } },
-    stress: { note: '玩家的压力', values: { high: '很大', low: '几乎没有' } },
-    health: { note: '玩家的身体', values: HEALTH, event: true },
-    mourning: { note: '玩家一年内死了父母、伴侣或子女', values: yes('还在难过'), event: true },
-    post: { note: '玩家的地位', values: { chief: '某个定居点的主事', clan_head: '一族之长' } },
-    age: { note: '玩家的年纪', values: AGES },
-    creature: { note: '同一省里有传说生物', values: { any: '任何一只', ...named(BASE.creatures) }, event: true },
-    ruin: { note: '同一省里有没坍塌的遗迹', values: { any: '任何一处', ...named(BASE.ruins) } },
-  },
-};
-/** 花括号里可以写什么，以及检查时用的示例。 */
-export const LINE_SLOTS: Readonly<Record<LineKind, Readonly<Record<string, string>>>> = {
-  talk: { you: '川濑遥', me: '霜月岳', place: '渡津' },
-  scenes: { place: '渡津' },
-};
 
 // ---------- 此刻成立什么 ----------
 
@@ -98,7 +34,7 @@ const SOME = 1500;
 const HIGH = 4000;
 const STRESSED = 700;
 const levels = (value: number): string[] => [...(value >= SOME ? ['some'] : []), ...(value >= HIGH ? ['high'] : []), ...(value <= -SOME ? ['low'] : [])];
-const seasonOf = (month: number): string => (month <= 2 || month === 12 ? 'winter' : month <= 5 ? 'spring' : month <= 8 ? 'summer' : 'autumn');
+export const seasonOf = (month: number): string => (month <= 2 || month === 12 ? 'winter' : month <= 5 ? 'spring' : month <= 8 ? 'summer' : 'autumn');
 const flag = (value: boolean): string[] => (value ? ['true'] : []);
 const healthOf = (person: Person): string[] => [...(person.injuries.length > 0 ? ['injured'] : []), ...(person.conditions.length > 0 ? ['ill'] : [])];
 const postOf = (world: World, id: number): string[] => [...(world.offices.some((item) => item.holder === id) ? ['chief'] : []), ...(world.clans.some((item) => item.leader === id) ? ['clan_head'] : [])];
@@ -203,6 +139,16 @@ export function sceneFacts(sim: Sim, events: readonly GameEvent[], me: Person): 
   };
 }
 
+/** 合约发布时就定下的事；接下之后也不变，所以同一份合约的缘由始终是同一句。 */
+export function jobFacts(sim: Sim, { goal, issuer, created }: Contract): Facts {
+  const month = (created % 12) + 1;
+  return {
+    kind: [goal.kind], resource: goal.kind === 'deliver' || goal.kind === 'escort' ? [goal.resource] : [],
+    province: [sim.settlement(issuer).province], to: goal.kind === 'courier' ? [goal.province] : goal.kind === 'escort' ? [sim.settlement(goal.to).province] : [],
+    season: [seasonOf(month)], month: [String(month)],
+  };
+}
+
 // ---------- 挑选 ----------
 
 /** 有些处境太特别，平常的话说出来会不对，只用写明了的条目。返回 null 表示没有限制。 */
@@ -211,6 +157,7 @@ export function gateOf(kind: LineKind, facts: Facts): { at: When; allows: (when:
     const stay = facts.stay[0];
     return stay === undefined ? null : { at: { stay }, allows: (when) => when.stay === stay };
   }
+  if (kind === 'jobs') return { at: { kind: facts.kind[0] }, allows: (when) => when.kind === facts.kind[0] };
   if (facts.age.includes('child')) return { at: { age: 'child' }, allows: (when) => when.age === 'child' };
   if (facts.relation.includes('enemy')) return { at: { relation: 'enemy' }, allows: (when) => when.relation === 'enemy' || 'rivalry' in when };
   return null;
@@ -219,6 +166,7 @@ export function gateOf(kind: LineKind, facts: Facts): { at: When; allows: (when:
 export const GATES: Readonly<Record<LineKind, readonly When[]>> = {
   talk: [{}, { age: 'child' }, { relation: 'enemy' }],
   scenes: [{}, { stay: 'road' }, { stay: 'captive' }, { stay: 'realm' }],
+  jobs: Object.keys(LINE_WORDS.jobs.kind.values).map((kind) => ({ kind })),
 };
 
 export const holds = (when: When, facts: Facts): boolean => Object.entries(when).every(([word, value]) => facts[word]?.includes(String(value)) === true);
@@ -277,6 +225,13 @@ export function talkLine(sim: Sim, names: Names, events: readonly GameEvent[], e
 }
 
 /** 玩家这个月身边的情景。 */
+/** 编号像 q12，取其中的数字。 */
+export function jobLine(sim: Sim, names: Names, entries: readonly LineEntry[], contract: Contract): string | null {
+  const facts = jobFacts(sim, contract);
+  const choice = choose('jobs', entries, facts, sim.w.seed, contract.created, Number(contract.id.replace(/\D/gu, '')));
+  return choice === null ? null : fillLine(choice.line, { town: names.settlement(contract.issuer), place: names.place(facts.province[0]) });
+}
+
 export function sceneLine(sim: Sim, names: Names, events: readonly GameEvent[], entries: readonly LineEntry[], me: Person | null): string | null {
   if (me === null || me.died !== null) return null;
   const choice = remembered(sim.w, events, entries, 'scene', () => choose('scenes', entries, sceneFacts(sim, events, me), sim.w.seed, sim.w.month, me.id));

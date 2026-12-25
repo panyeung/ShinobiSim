@@ -2,6 +2,23 @@
 
 写给接手的代理（Hermes）和人。写于 2026-12-25。规则在 [AGENTS.md](../AGENTS.md)，这里说明来龙去脉和接着做什么。
 
+## 两边同时开发
+
+Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8ra0nb` 上做框架。两边都从最新的 `main` 开分支，互不推送到对方的分支，都经 PR 合并，由项目所有者点头。
+
+开工前先 `git fetch origin main`，确认自己的分支含有 `src/engine/`。没有的话，那是旧实现的分支，要从新的 `main` 重开。
+
+| 容易撞上的地方 | 怎么办 |
+|---|---|
+| `src/content/*.ts` | 是生成的。冲突时随便留一边，再运行 `npm run content` |
+| `content/*.lock.json` | 只有 `npm run content:lock` 会改它，由项目所有者决定何时运行。平时不要提交它的改动 |
+| `ENGINE_VERSION` 与 `store/upgrade.ts` | 后合并的一方改用再下一个版本号，并确认两边的升级步骤都在 |
+| `DECISIONS.md` 的编号 | 后合并的一方改自己的编号，检查会指出重复 |
+| `CHANGELOG.md` | 各写各的一节，冲突时两节都留 |
+| `content/` 下的 JSON 与图像 | 一条内容一个文件，不会冲突，只要编号不同 |
+
+最省事的分工：一边写内容、试玩、修错，一边改框架。要动引擎的存档格式时，先在 PR 里说一声。
+
 ## 先处理：旧线已经停用
 
 项目所有者已选定重写版。[PR 11](https://github.com/panyeung/ShinobiSim/pull/11) 已于 2026-12-25 合并，`main` 现在就是重写版，代码在 `src/engine/` 等处。旧实现（`src/simulation/`）的最后一个提交是 `f254e5b`，要参考时从那里看。两者的存档不通用。
@@ -9,8 +26,8 @@
 接手后依次做：
 
 1. 停掉旧线的看板卡与定时任务，包括 M9 与 M8 维护。不要再把旧代码合并进 `main`。
-2. [PR 12](https://github.com/panyeung/ShinobiSim/pull/12) 是重写版的后续开发，基础分支已改为 `main`。它若还没有合并，就从它的分支 `claude/charming-meitner-8ra0nb` 接着做；合并之后从 `main` 开始。
-3. [PR 13](https://github.com/panyeung/ShinobiSim/pull/13) 改的是旧实现，那些文件已经不在 `main` 里。是否关闭由项目所有者决定，`wt/` 开头的分支同样如此，代理不要自行关闭或删除。
+2. 从最新的 `main` 开自己的分支。[PR 12](https://github.com/panyeung/ShinobiSim/pull/12) 也已合并，人生事件、连环故事和内容工具都在里面。
+3. [PR 13](https://github.com/panyeung/ShinobiSim/pull/13) 改的是旧实现，已经关闭。`wt/` 开头的旧分支留作参考，何时删除由项目所有者决定，代理不要自行删除。
 
 ### 旧流程里哪些不能用了
 
@@ -45,10 +62,11 @@
 | 人生事件 | `content/life/` | [人生事件](LIFE_EVENTS.md) |
 | 连环故事 | `content/stories/` | [连环故事](STORIES.md) |
 | 句子 | `content/phrases/` | [写内容](CONTENT.md) |
-| 人物说的话、此时此地 | `content/talk/`、`content/scenes/` | [短句](LINES.md) |
+| 人物说的话、此时此地、委托缘由 | `content/talk/`、`content/scenes/`、`content/jobs/` | [短句](LINES.md) |
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
 | 剧本包 | `content/packs/` | [剧本包](PACKS.md) |
 | 声音 | `content/sounds/` | [声音](SOUNDS.md) |
+| 声音文件 | `content/audio/` | [声音](SOUNDS.md)，由外面提供，没有时用合成的 |
 | 图像 | `content/images/` | [图像](IMAGES.md) |
 | 木偶像零件 | `content/portraits/` | [木偶像](PORTRAITS.md)，没有图时的替代 |
 
@@ -78,12 +96,11 @@
 
 1. **请真人玩**。平衡和指引只靠模拟和自动测试看过，从来没有真人试玩。
 2. **补内容**。运行 `npm run content:status`，它列出缺口和对应的命令。最缺的是风物志、招式和不足三种说法的句子。
-3. **补图像**。`npm run -s content:prompt -- images` 输出给图像模型的说明，画好后 `npm run images -- add 文件夹`。
-4. **找错**。界面、引擎和模组各做过一轮独立审查，跑过几十年的浏览器试玩。没有细看的是木偶像、图像导入和声音。
-5. **听声音**。十二种提示声没有人听过，默认关闭。
+3. **补图像**。`npm run -s content:prompt -- images` 输出给图像模型的说明，画好后 `npm run images -- add 文件夹`。有图像接口时用 `npm run images -- auto places 4` 直接画，见 [图像](IMAGES.md)。
+4. **找错**。界面、引擎、模组、图像工具和声音各做过一轮独立审查，跑过几十年的浏览器试玩。没有试过的是真实的图像接口和真实录音。
+5. **听声音**。十二种提示声没有人听过，默认关闭。要换成录好的声音或加背景音乐，用 `npm run -s content:prompt -- audio` 和 `npm run audio -- add 文件夹`。
 6. **在 Firefox、Safari、真手机和屏幕阅读器上走一遍**。只在 Chromium 上测过。
 
 ## 已知的问题
 
-- 模组不能添加合约种类和短句。
-- 引退的人后来去世，风物志就不再计入此人结识的人；在任上去世的不受影响。要修得在世界里记下扮演过谁。
+- 模组不能添加合约种类。

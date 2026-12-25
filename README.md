@@ -33,7 +33,7 @@ npm run sim:report -- 3 1200
 - [短句](docs/LINES.md)：人物说的话与此时此地的情景
 - [图像](docs/IMAGES.md)：给图像模型的提示词，以及怎样收进画好的图
 - [木偶像](docs/PORTRAITS.md)：怎样添加发型、眉眼、衣纹
-- [声音](docs/SOUNDS.md)：怎样添加和修改提示声
+- [声音](docs/SOUNDS.md)：怎样修改提示声，怎样收进音乐和声音文件
 - [生计与压力](docs/LIVELIHOOD.md)：钱从哪里来、往哪里去，压力怎样升降
 - [合约](docs/CONTRACTS.md)：八种差事的起因、门槛与做法
 - [状态](STATUS.md)：已完成和未验证的部分

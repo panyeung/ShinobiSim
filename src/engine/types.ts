@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.4.0';
+export const ENGINE_VERSION = '1.5.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -262,6 +262,8 @@ export interface World {
     unrestricted: boolean;
     sandboxed: boolean;
     retired: number | null;
+    /** 玩家扮演过、后来退隐的人。去世后仍留着其人脉，风物志要用。 */
+    former: number[];
     assist: AssistPolicy;
     orders: Order[];
   };
