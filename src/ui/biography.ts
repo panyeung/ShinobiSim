@@ -1,0 +1,168 @@
+import { ageOf, ADULT } from '../engine/sim';
+import { AXES, SKILLS, type GameEvent, type Person } from '../engine/types';
+import { lifeOption } from '../engine/life';
+import { AXIS, eventText, fill, monthText, plain, SKILL, type Names, type Part } from './text';
+
+/** 一生的一年。做过选择、有过回响的年份在线上缝得长一些。 */
+export type Stitch = 'plain' | 'choice' | 'echo';
+export interface Biography { name: string; years: string; paragraphs: Part[][]; thread: Stitch[] }
+
+const DIGITS = '零一二三四五六七八九';
+/** 0 至 199 的中文数字。 */
+export function han(value: number): string {
+  if (value >= 100) {
+    const rest = value - 100;
+    return `一百${rest === 0 ? '' : rest < 10 ? `零${DIGITS[rest]}` : `${rest < 20 ? '一' : ''}${han(rest)}`}`;
+  }
+  const [tens, ones] = [Math.floor(value / 10), value % 10];
+  return tens === 0 ? DIGITS[ones] : `${tens === 1 ? '' : DIGITS[tens]}十${ones === 0 ? '' : DIGITS[ones]}`;
+}
+const count = (value: number, unit: string): string => `${value === 2 ? '两' : han(Math.min(199, value))}${unit}`;
+
+/** 由此人主导的事件各有多值得写。没有列出的不写，留在编年史里。 */
+const WORTH: Record<string, number> = {
+  nation_formed: 100, village_founded: 96, creature_slain: 94, knowledge_invented: 92, ruin_opened: 92, awakening: 90, clan_leader: 84, office_filled: 80, couple_formed: 82,
+  institution_founded: 78, artifact_found: 76, captured: 74, realm_entered: 66, pact_made: 64, life_echo: 62, technique_learned: 54, life_choice: 52, qualified: 40, teaching_finished: 38, escape_succeeded: 60,
+};
+/** 由旁人主导、但属于此人一生的事件：此人在 who 中的位置。 */
+const SECOND = new Set(['couple_formed', 'teaching_finished', 'captured']);
+
+interface Moment { event: GameEvent; score: number; parts: Part[] }
+const same = (part: Part | undefined, id: number): boolean => typeof part === 'object' && part.person === id;
+
+/** 把一条事件改写成以此人为主语的句子；不值得写的返回 null。 */
+function moment(names: Names, person: Person, event: GameEvent): Moment | null {
+  const { type, who, data } = event;
+  const me: Part = { person: person.id };
+  const at = who.indexOf(person.id);
+  if (type === 'combat') {
+    const sides = data.sides as number[][];
+    if (data.mode !== 'hostile' || at < 0) return null;
+    const mine = sides[0].includes(person.id) ? 0 : 1;
+    const won = data.result === 'draw' ? 0 : (data.result === 'win') === (mine === 0) ? 1 : -1;
+    const killed = (data.killed as number[]).filter((id) => sides[1 - mine].includes(id));
+    const end = data.result === 'escaped' ? '有一方脱身而去' : won === 0 ? '未分胜负' : won > 0 ? '胜了' : '败了';
+    return { event, score: 72 + killed.length * 12, parts: [me, `在${names.place(data.province)}与`, { person: sides[1 - mine][0] }, `${sides[1 - mine].length > 1 ? '等人' : ''}交手，${end}`, ...(killed.length > 0 ? ['，', { person: killed[0] }, '死于此战'] : []), '。'] };
+  }
+  const score = WORTH[type];
+  if (score === undefined || at < 0 || (at > 0 && !(at === 1 && SECOND.has(type)))) return null;
+  if (type === 'captured' && at === 1) return { event, score, parts: [me, '俘获了', { person: who[0] }, '。'] };
+  if (type === 'couple_formed') return { event, score, parts: [me, '与', { person: who[1 - at] }, '结为伴侣。'] };
+  if (type === 'teaching_finished') return at === 0 ? null : { event, score, parts: [me, '跟随', { person: who[0] }, `学完了${SKILL[data.skill as keyof typeof SKILL]}。`] };
+  if (type === 'life_choice') return { event, score, parts: fill(lifeOption(String(data.event), String(data.option))?.past ?? '', { me, other: who[1] === undefined ? undefined : { person: who[1] } }) };
+  if (type === 'office_filled') return { event, score, parts: [me, `做了${names.settlement(data.settlement)}的主事。`] };
+  if (type === 'qualified') {
+    // 只写每个行当里走到的最高一级。
+    const top = person.careers.find((item) => item.career === data.career)?.rank ?? 0;
+    return Number(data.rank) < top ? null : { event, score: score + 8 * Number(data.rank), parts: eventText(names, event) };
+  }
+  // 自己领会的招式人人都有，秘传才值得写。
+  return { event, score: type === 'technique_learned' && data.from === null ? 26 : score, parts: eventText(names, event) };
+}
+
+/** 每个阶段挑出最值得写的几件，同类的事越多越不稀奇。 */
+function select(moments: readonly Moment[], limit: number): Moment[] {
+  const seen: Record<string, number> = {};
+  const ranked = [...moments].sort((a, b) => b.score - a.score || a.event.id - b.event.id)
+    .map((item) => {
+      const times = (seen[item.event.type] = (seen[item.event.type] ?? 0) + 1);
+      return { item, score: item.score - (times - 1) * (item.event.type.startsWith('life_') ? 5 : 16) };
+    });
+  return ranked.filter(({ score }) => score > 24).sort((a, b) => b.score - a.score || a.item.event.id - b.item.event.id).slice(0, limit).map(({ item }) => item).sort((a, b) => a.event.id - b.event.id);
+}
+
+const FAME = (value: number): string =>
+  (value >= 200 ? '四方都知道这个名字' : value >= 60 ? '在乡里颇受敬重' : value > -60 ? '没有多少人提起这个名字' : value > -200 ? '人们提起时多半摇头' : '人们提起时压低了声音');
+const list = (ids: readonly number[], max = 5): Part[] => [...ids.slice(0, max).flatMap((id, index): Part[] => (index === 0 ? [{ person: id }] : ['、', { person: id }])), ...(ids.length > max ? ['等人'] : [])];
+
+/** 由编年史和人生选择写成的一篇小传。同样的历史总是写出同样的文字。 */
+export function biography(names: Names, events: readonly GameEvent[], person: Person): Biography {
+  const { world } = names;
+  const { id } = person;
+  const me: Part = { person: id };
+  const own = events.filter((event) => event.who.includes(id));
+  const years = (month: number): number => Math.max(0, Math.floor((month - person.born) / 12));
+  const paragraphs: Part[][] = [];
+
+  // 出身
+  const birth = own.find((event) => event.type === 'birth' && event.who[0] === id);
+  const arrival = own.find((event) => event.type === 'newcomer');
+  const clan = person.clan === null ? '' : `，是${names.clan(person.clan)}的人`;
+  const opening: Part[] = birth !== undefined ? [me, `于 ${monthText(person.born)}生在${names.place(birth.data.province)}${clan}。`] : [me, `生在这部编年史动笔之前${clan}。`];
+  if (person.parents.length > 0) opening.push('父母是', ...person.parents.flatMap((item, index): Part[] => (index === 0 ? [{ person: item }] : ['与', { person: item }])), '。');
+  if (arrival !== undefined) opening.push(`${monthText(arrival.month)}，来到${names.settlement(arrival.data.settlement)}定居。`);
+  if (person.bloodline !== null) opening.push(`身上带着${names.bloodline(person.bloodline)}的血脉。`);
+  paragraphs.push(opening);
+
+  // 少年、壮年、晚年各一段
+  const moments = own.map((event) => moment(names, person, event)).filter((item): item is Moment => item !== null && item.parts.length > 0);
+  const stages = [[0, ADULT, 3], [ADULT, 600, 7], [600, Infinity, 4]].map(([from, to, limit]) => {
+    const inside = moments.filter((item) => item.event.month - person.born >= from && item.event.month - person.born < to);
+    return { inside, chosen: select(inside, limit) };
+  });
+  // 写到回响时，一定也写当年的那次选择，否则读不懂。
+  const causes = new Set(stages.flatMap(({ chosen }) => chosen).filter(({ event }) => event.type === 'life_echo').map(({ event }) =>
+    moments.findLast((item) => item.event.type === 'life_choice' && item.event.id < event.id && item.event.data.event === event.data.event && item.event.data.option === event.data.option && (event.data.other !== true || item.event.who[1] === event.who[1]))));
+  let last = -1;
+  let step = 0;
+  for (const { inside, chosen: picked } of stages) {
+    const chosen = inside.filter((item) => picked.includes(item) || causes.has(item));
+    const text: Part[] = [];
+    let named = false;
+    for (const { event, parts } of chosen) {
+      const age = years(event.month);
+      const gap = age - last;
+      const lead = last < 0 || gap > 12 ? `${han(age)}岁那年` : gap === 0 ? (step % 2 === 0 ? '同一年' : '也是那一年') : gap === 1 ? (step % 2 === 0 ? '第二年' : '转过年来') : step % 2 === 0 ? `${han(age)}岁那年` : `又过了${count(gap, '年')}`;
+      step += 1;
+      last = age;
+      const about = same(parts[0], id);
+      text.push(`${lead}，`, ...(about && named ? parts.slice(1) : parts));
+      // 上一句说的是旁人时，下一句重新点明主语。
+      named = about;
+    }
+    if (text.length > 0) paragraphs.push(text);
+  }
+
+  // 一生的账
+  const partners = own.filter((event) => event.type === 'couple_formed').map((event) => event.who.find((item) => item !== id)!);
+  const children = world.people.filter((item) => item.parents.includes(id)).map((item) => item.id);
+  const pupils = world.mentors.filter((link) => link.startsWith(`${id}>`)).map((link) => Number(link.split('>')[1])).filter((item) => !children.includes(item));
+  const contracts = own.filter((event) => event.type === 'contract_completed').length;
+  const best = SKILLS.reduce((a, b) => (person.skills[b] > person.skills[a] ? b : a));
+  const sum: Part[] = [];
+  const say = (...parts: Part[]): void => void sum.push(...(sum.length === 0 ? [me as Part] : []), ...parts);
+  if (person.skills[best] >= 100) say(`最拿手的是${SKILL[best]}。`);
+  if (contracts > 0) say(`前后完成过${count(contracts, '份')}合约。`);
+  if (children.length > 0) say(`有${count(children.length, '个')}孩子：`, ...list(children), '。');
+  else if (partners.length > 0) say('没有留下子女。');
+  if (pupils.length > 0) say(`教过${count(pupils.length, '名')}弟子：`, ...list(pupils), '。');
+  const traits = AXES.map((axis) => ({ axis, lean: person.temper[axis] - 5000 })).filter((item) => Math.abs(item.lean) >= 1500).sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean)).slice(0, 2);
+  if (traits.length > 0) say(`相熟的人说起来，都说此人${traits.map((item) => AXIS[item.axis][item.lean > 0 ? 1 : 0]).join('，又')}。`);
+  if (sum.length > 0) paragraphs.push(sum);
+
+  // 结尾
+  const age = ageOf(world, person);
+  if (person.died === null) paragraphs.push([me, `今年${han(Math.floor(age / 12))}岁，故事还没有讲完。`]);
+  else {
+    const cause = person.cause === 'combat' ? '死于战斗' : person.cause === 'illness' ? '因病去世' : '寿终';
+    const end: Part[] = [`${monthText(person.died)}，`, me, `${cause}，${age < 12 ? '还不满一岁' : `享年${han(Math.floor(age / 12))}岁`}。那时，${FAME(person.renown)}。`];
+    const next = own.find((event) => event.type === 'control_changed' && event.who[0] === id && event.who.length > 1);
+    if (next !== undefined) end.push('往后的故事，由', { person: next.who[1] }, '接着讲。');
+    paragraphs.push(end);
+  }
+
+  const thread = Array.from({ length: Math.max(1, Math.floor(age / 12) + 1) }, (): Stitch => 'plain');
+  for (const event of own) {
+    if (event.who[0] !== id || (event.type !== 'life_choice' && event.type !== 'life_echo')) continue;
+    const at = years(event.month);
+    if (at < thread.length && thread[at] !== 'choice') thread[at] = event.type === 'life_choice' ? 'choice' : 'echo';
+  }
+  const born = birth === undefined ? '编年史之前' : monthText(person.born);
+  return { name: person.name, years: person.died === null ? `${born}出生` : `${born}至 ${monthText(person.died)}`, paragraphs, thread };
+}
+
+export const biographyText = (names: Names, bio: Biography): string => [bio.name, bio.years, '', ...bio.paragraphs.map((parts) => plain(names.world, parts))].join('\n');
+
+/** 受控过的先人：他们的一生你都知道。 */
+export const lived = (events: readonly GameEvent[]): Set<number> =>
+  new Set(events.filter((event) => event.type === 'protagonist' || event.type === 'control_changed').flatMap((event) => event.who));

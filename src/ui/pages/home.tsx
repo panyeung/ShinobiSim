@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, vitalityCap } from '../../engine/sim';
+import { biography } from '../biography';
 import { contractOf, destination, nextStep } from '../../engine/systems/contracts';
 import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
@@ -85,9 +86,17 @@ export function HomePage(): JSX.Element {
   const contract = me === null ? undefined : contractOf(sim, me.id);
   const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
   const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
+  // 上一位主角去世后的一年里，提醒玩家可以读到其一生。
+  const handed = events.findLast((event) => event.type === 'control_changed');
+  const gone = handed === undefined || world.month - handed.month > 12 ? undefined : world.people[handed.who[0]];
   return (
     <>
       <Start />
+      {gone !== undefined && gone.died !== null && (
+        <Section title={`${gone.name}的一生`} aside={<Button onClick={() => set({ person: gone.id })}>读小传</Button>}>
+          <p class="prose"><Sentence parts={biography(names, events, gone).paragraphs.at(-1)!} /></p>
+        </Section>
+      )}
       {pending.map((item) => {
         const rule = content.modRules.find((entry) => entry.id === item.rule)!;
         return (

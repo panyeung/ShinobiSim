@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { ATTRS, AXES, RELATION_DIMENSIONS, SKILLS, type Person, type Skill } from '../../engine/types';
 import { ageOf, effective, energyCap, inRealm, masteryBP, present, traveling, vitalityCap } from '../../engine/sim';
 import { childrenOf, partnerOf } from '../../engine/systems/family';
@@ -7,16 +7,21 @@ import { heldBy } from '../../engine/systems/supernatural';
 import { treatmentChance, treatmentOptions } from '../../engine/systems/health';
 import { lifeDef, lifeOption } from '../../engine/life';
 import { beliefOf } from '../../engine/systems/beliefs';
-import { set } from '../store';
-import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText } from '../text';
+import { biography, biographyText, lived } from '../biography';
+import { poster } from '../poster';
+import { attempt, download, say, set } from '../store';
+import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
 import type { Area, ConditionKind } from '../model';
-import { Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, Sentence, useWorld } from '../parts';
+import { Button, Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, Sentence, Tabs, useWorld } from '../parts';
 
 /** 「角色所知」视角下，能否直接看到此人。 */
 export function useSight() {
   const view = useWorld();
-  const { me, all, world, names } = view;
-  const sees = (person: Person): boolean => all || me === null || person.id === me.id || (person.loc === me.loc && !traveling(person) && !traveling(me) && person.died === null);
+  const { me, all, world, names, events } = view;
+  const past = useMemo(() => lived(events), [events]);
+  /** 自己，或自己曾经走完的一生。 */
+  const knows = (person: Person): boolean => all || me === null || person.id === me.id || (person.died !== null && past.has(person.id));
+  const sees = (person: Person): boolean => knows(person) || (me !== null && (person.loc === me.loc && !traveling(person) && !traveling(me) && person.died === null));
   const place = (person: Person): string => {
     if (sees(person)) return person.died !== null ? '已故' : traveling(person) ? `旅途中，${names.place(person.loc)}一带` : names.place(person.loc);
     const death = me === null ? undefined : beliefOf(me, 'alive', String(person.id));
@@ -24,24 +29,25 @@ export function useSight() {
     const belief = me === null ? undefined : beliefOf(me, 'location', String(person.id));
     return belief === undefined ? '下落不明' : `据说在${names.place(belief.value)}（${confidenceText(belief)}，${monthText(belief.learned)}）`;
   };
-  return { ...view, world, sees, place };
+  return { ...view, world, sees, knows, place };
 }
 
 export function PersonSheet({ id }: { id: number }): JSX.Element | null {
-  const { world, content, sim, me, names, events, all, sees, place } = useSight();
+  const { world, content, sim, me, names, events, all, sees, knows, place } = useSight();
   const [lesson, setLesson] = useState<Skill>('taijutsu');
   const person = world.people[id];
+  const [tab, setTab] = useState<'facts' | 'story'>(person !== undefined && person.died !== null ? 'story' : 'facts');
   if (person === undefined) return null;
   const self = me?.id === id;
   const seen = sees(person);
-  const exact = self || all;
+  const exact = knows(person);
   const dead = seen ? person.died !== null : false;
   const partner = partnerOf(sim, id);
   const children = childrenOf(sim, id);
   const close = (): void => set({ person: null });
   const near = me !== null && !self && person.died === null && person.loc === me.loc && present(me);
   const office = world.offices.find((item) => item.holder === id);
-  const history = events.filter((event) => event.who.includes(id) && (all || self || (me !== null && event.who.includes(me.id)) || event.weight === 3)).slice(-40).reverse();
+  const history = events.filter((event) => event.who.includes(id) && (exact || (me !== null && event.who.includes(me.id)) || event.weight === 3)).slice(-40).reverse();
   // 别人的选择只有牵涉到你时才知道。
   const marks = person.life.filter((mark) => mark.from === null && (exact || (me !== null && mark.other === me.id)));
   const relation = me === null || self ? null : { mine: sim.relation(me.id, id), theirs: sim.relation(id, me.id) };
@@ -49,6 +55,8 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
 
   return (
     <Dialog title={person.name} onClose={close}>
+      {exact && <Tabs label="看什么" value={tab} options={[['facts', '资料'], ['story', '小传']]} onChange={setTab} />}
+      {exact && tab === 'story' ? <Story person={person} /> : <>
       <Facts items={[
         ['年龄', `${ageText(ageOf(world, person))}${dead ? '（已故）' : ''}`],
         ['家族', names.clan(person.clan)],
@@ -134,6 +142,30 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
         </Section>
       )}
       <Section title="生平"><EventList events={history} empty="你对此人的过去一无所知。" /></Section>
+      </>}
     </Dialog>
+  );
+}
+
+function Story({ person }: { person: Person }): JSX.Element {
+  const { names, events } = useWorld();
+  const bio = useMemo(() => biography(names, events, person), [names, events, person]);
+  const choices = bio.thread.filter((item) => item === 'choice').length;
+  const copy = (): void => {
+    const done = navigator.clipboard?.writeText(biographyText(names, bio)) ?? Promise.reject(new Error('不支持'));
+    done.then(() => say('小传的文字已复制。'), () => say('浏览器不允许复制。请直接选中文字，或保存成图片。', 'bad'));
+  };
+  const save = (): void => void attempt('画成图片', async () => {
+    const paragraphs = bio.paragraphs.map((parts) => plain(names.world, parts));
+    download(`${bio.name}的小传.png`, await poster({ ...bio, paragraphs, footer: '忍者编年史' }), 'image/png');
+  });
+  return (
+    <article class="story">
+      <p class="muted">{bio.years}</p>
+      <div class="thread" role="img" aria-label={`一生 ${bio.thread.length} 年，其中 ${choices} 年做过重要的选择`}>{bio.thread.map((kind, index) => <i key={index} class={kind} />)}</div>
+      <p class="legend">一针是一年。竖起的山吹色针是做过选择的年份，竖起的深色针是往事重来的年份。</p>
+      {bio.paragraphs.map((parts, index) => <p key={index}><Sentence parts={parts.map((part) => (typeof part === 'object' && part.person === person.id ? person.name : part))} /></p>)}
+      <div class="actions"><Button tone="main" onClick={save}>保存成图片</Button><Button onClick={copy}>复制文字</Button></div>
+    </article>
   );
 }

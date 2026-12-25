@@ -113,6 +113,13 @@ try {
   await page.locator('.marks li').first().waitFor();
   await shot(page, 'life-marks');
   ok(true, '做出选择并记入「走过的岔路」');
+  await button(page, '小传').click();
+  await page.locator('.story').waitFor();
+  await shot(page, 'story');
+  const [drawn] = await Promise.all([page.waitForEvent('download'), button(page, '保存成图片').click()]);
+  const picture = readFileSync(await drawn.path());
+  if (shots !== null) writeFileSync(join(shots, 'poster.png'), picture);
+  ok(picture.subarray(1, 4).toString() === 'PNG' && picture.length > 20_000, '小传保存成图片');
   await page.keyboard.press('Escape');
 
   step = '各页面';
