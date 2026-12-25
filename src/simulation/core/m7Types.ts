@@ -58,6 +58,7 @@ import {
   eventIdSchema,
   worldIdSchema,
 } from './types';
+import { versionedArchiveUnion } from './versionedEventUnion';
 import {
   M7_ARTIFACT_CAPABILITIES,
   M7_ARTIFACT_HOLDER_KINDS,
@@ -1029,10 +1030,14 @@ const m7EmittedEventSchemaImpl = z.union([
 export const m7EmittedEventSchema = m7EmittedEventSchemaImpl;
 export type M7EmittedEvent = z.infer<typeof m7EmittedEventSchema>;
 
-const m7ArchiveEventSchemaImpl = z.union([
-  m6ArchiveEventSchema,
-  m7EmittedEventSchema,
-]);
+const m7ArchiveEventSchemaImpl = versionedArchiveUnion({
+  original: z.union([
+    m6ArchiveEventSchema,
+    m7EmittedEventSchema,
+  ]),
+  emitted: m7EmittedEventSchema,
+  eventFormatVersion: M7_EVENT_FORMAT_VERSION,
+});
 
 export const m7ArchiveEventSchema = m7ArchiveEventSchemaImpl;
 export type M7ArchiveEvent = z.infer<typeof m7ArchiveEventSchema>;

@@ -48,6 +48,7 @@ import {
   eventIdSchema,
   worldIdSchema,
 } from './types';
+import { versionedArchiveUnion } from './versionedEventUnion';
 
 // ---------------------------------------------------------------------------
 // Frozen version and storage identity contract (design §2.1)
@@ -491,10 +492,14 @@ const m8EmittedEventSchemaImpl = z.union([
 export type M8EmittedEvent = M8WorldUpgradedEvent | HistoricalStartSelectedEvent | M8RetaggedEvent;
 export const m8EmittedEventSchema: z.ZodType<M8EmittedEvent> = m8EmittedEventSchemaImpl as unknown as z.ZodType<M8EmittedEvent>;
 
-const m8ArchiveEventSchemaImpl = z.union([
-  m7ArchiveEventSchema,
-  m8EmittedEventSchema,
-]);
+const m8ArchiveEventSchemaImpl = versionedArchiveUnion({
+  original: z.union([
+    m7ArchiveEventSchema,
+    m8EmittedEventSchema,
+  ]),
+  emitted: m8EmittedEventSchema,
+  eventFormatVersion: M8_EVENT_FORMAT_VERSION,
+});
 
 export const m8ArchiveEventSchema = m8ArchiveEventSchemaImpl;
 export type M8ArchiveEvent = z.infer<typeof m8ArchiveEventSchema>;

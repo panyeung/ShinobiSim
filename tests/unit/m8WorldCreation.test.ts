@@ -454,19 +454,31 @@ describe('createM8World historical start (design §5.1, M8-AC-01)', () => {
 });
 
 describe('createM8World historical start properties (design §4.3, §5.1)', () => {
-  it('fast-check: the same seed and historical start always hash the same twice', { timeout: 1_000_000 }, () => {
+  it('fast-check: the same seed and 0-month historical start always hash the same twice', { timeout: 1_000_000 }, () => {
     fc.assert(fc.property(
-      fc.tuple(
-        fc.string({ minLength: 1, maxLength: 24 }).map((suffix) => `m8-fc-${suffix}`),
-        fc.constantFrom<0 | 60>(0, 60),
-      ),
-      ([seed, months]) => {
-        const left = createM8World({ seed, registry: REGISTRY, historicalStartMonths: months });
-        const right = createM8World({ seed, registry: REGISTRY, historicalStartMonths: months });
+      fc.string({ minLength: 1, maxLength: 24 }).map((suffix) => `m8-fc-${suffix}`),
+      (seed) => {
+        const left = createM8World({ seed, registry: REGISTRY, historicalStartMonths: 0 });
+        const right = createM8World({ seed, registry: REGISTRY, historicalStartMonths: 0 });
         expect(hashM8WorldState(right)).toBe(hashM8WorldState(left));
-        expect(right.origin).toBe(months === 0 ? 'new' : `historical:${months}`);
-        expect(right.clock.monthIndex).toBe(months);
-        expect(right.revision).toBe(months);
+        expect(right.origin).toBe('new');
+        expect(right.clock.monthIndex).toBe(0);
+        expect(right.revision).toBe(0);
+        return true;
+      },
+    ), { numRuns: 2 });
+  });
+
+  it('fast-check: the same seed and 60-month historical start always hash the same twice', { timeout: 1_000_000 }, () => {
+    fc.assert(fc.property(
+      fc.string({ minLength: 1, maxLength: 24 }).map((suffix) => `m8-fc-${suffix}`),
+      (seed) => {
+        const left = createM8World({ seed, registry: REGISTRY, historicalStartMonths: 60 });
+        const right = createM8World({ seed, registry: REGISTRY, historicalStartMonths: 60 });
+        expect(hashM8WorldState(right)).toBe(hashM8WorldState(left));
+        expect(right.origin).toBe('historical:60');
+        expect(right.clock.monthIndex).toBe(60);
+        expect(right.revision).toBe(60);
         return true;
       },
     ), { numRuns: 2 });
