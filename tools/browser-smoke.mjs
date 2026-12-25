@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const shots = process.argv[2] ?? null;
 if (shots !== null) mkdirSync(shots, { recursive: true });
-const PORT = 4179;
+const PORT = Number(process.env.SMOKE_PORT ?? 4179);
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
 await new Promise((resolve, reject) => {
   server.stdout.on('data', (data) => String(data).includes(String(PORT)) && resolve());
