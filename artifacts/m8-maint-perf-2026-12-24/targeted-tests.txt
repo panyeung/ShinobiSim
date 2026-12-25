@@ -1,0 +1,13 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/versionedEventUnion.test.ts tests/unit/m5Types.test.ts tests/unit/m5SharedContract.test.ts tests/unit/m6SharedContract.test.ts tests/unit/m7Contract.test.ts tests/unit/m8Contract.test.ts tests/unit/m8State.test.ts tests/unit/m8StateLegacy.test.ts tests/unit/m8WorldCreation.test.ts tests/integration/m8HistoricalStart.test.ts tests/persistence/m8Migration.test.ts tests/workers/m8EngineService.test.ts --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58
+
+
+ Test Files  12 passed (12)
+      Tests  172 passed (172)
+   Start at  18:20:57
+   Duration  1306.47s (tests 100%)
+
+npx vitest run tests/unit/versionedEventUnion.test.ts              1355.75s user 11.84s system 104% cpu 21:46.77 total
+TARGETED_EXIT=0

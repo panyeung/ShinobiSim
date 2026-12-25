@@ -34,6 +34,7 @@ import {
 } from './types';
 import { M4_EVENT_BUDGET_CLASSES, m4ArchiveEventSchema, type M4ArchiveEvent } from './m4Types';
 import { m4PoliticsSchema, m4WorldStateObjectSchema, type HealthState } from './m4State';
+import { versionedArchiveUnion } from './versionedEventUnion';
 
 export const M5_ENGINE_VERSION = '0.7.0';
 export const M5_SCHEMA_VERSION = 7;
@@ -555,10 +556,14 @@ const m5EmittedEventSchemaImpl = z.union([
 export const m5EmittedEventSchema = m5EmittedEventSchemaImpl;
 export type M5EmittedEvent = z.infer<typeof m5EmittedEventSchema>;
 
-const m5ArchiveEventSchemaImpl = z.union([
-  m4ArchiveEventSchema,
-  m5EmittedEventSchema,
-]);
+const m5ArchiveEventSchemaImpl = versionedArchiveUnion({
+  original: z.union([
+    m4ArchiveEventSchema,
+    m5EmittedEventSchema,
+  ]),
+  emitted: m5EmittedEventSchema,
+  eventFormatVersion: M5_EVENT_FORMAT_VERSION,
+});
 
 export const m5ArchiveEventSchema = m5ArchiveEventSchemaImpl;
 export type M5ArchiveEvent = z.infer<typeof m5ArchiveEventSchema>;

@@ -1,0 +1,27 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/versionedEventUnion.test.ts --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58
+
+ ❯ tests/unit/versionedEventUnion.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/versionedEventUnion.test.ts [ tests/unit/versionedEventUnion.test.ts ]
+Error: Cannot find module '../../src/simulation/core/versionedEventUnion' imported from /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58/tests/unit/versionedEventUnion.test.ts
+ ❯ tests/unit/versionedEventUnion.test.ts:12:1
+     10| import * as M8Types from '../../src/simulation/core/m8Types';
+     11| import * as CivicsTypes from '../../src/simulation/civics/types';
+     12| import { versionedArchiveUnion } from '../../src/simulation/core/versi…
+       | ^
+     13|
+     14| // -------------------------------------------------------------------…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  16:45:43
+   Duration  174ms (worker 96%, environment 4%)
+
