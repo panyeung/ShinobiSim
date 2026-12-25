@@ -1,5 +1,5 @@
 import { SKILLS, type Axis, type Crossroad, type GameEvent, type LifeMark, type Person, type Skill } from '../types';
-import { LIFE, lifeDef, lifeOption, MAX_MARKS, type Cast, type LifeDef, type LifeEffects, type LifeOption, type Occasion } from '../life';
+import { LIFE, lifeDef, lifeOption, mourning, MAX_MARKS, type Cast, type LifeDef, type LifeEffects, type LifeOption, type Occasion } from '../life';
 import { ADULT, inRealm, MARRIAGE_AGE, present, vitalityCap, type Sim } from '../sim';
 import { clamp } from '../util';
 import { abandonActivity } from './combat';
@@ -191,7 +191,7 @@ export function settle(sim: Sim, road: Crossroad, option: LifeOption, alone = fa
 }
 
 /** 牵涉的人已经不在，这件事也就无从决定。 */
-export const moot = (sim: Sim, road: Crossroad): boolean => road.other !== null && sim.person(road.other).died !== null && lifeDef(sim.c, road.event)!.dead !== true;
+export const moot = (sim: Sim, road: Crossroad): boolean => road.other !== null && sim.person(road.other).died !== null && !mourning(sim.c, road.event);
 
 // ---------- 回响 ----------
 
@@ -199,10 +199,13 @@ function echo(sim: Sim, person: Person, mark: LifeMark): void {
   const wave = lifeOption(sim.c, mark.event, mark.option)!.echo!;
   mark.echo = null;
   const other = mark.other === null || wave.aside === true ? null : sim.person(mark.other);
-  const gone = other !== null && other.died !== null && lifeDef(sim.c, mark.event)!.dead !== true;
+  const gone = other !== null && other.died !== null && !mourning(sim.c, mark.event);
   if (wave.partner === true && (other === null || partnerOf(sim, person.id) !== other.id)) return;
   if (gone && wave.alone === undefined) return;
-  if (!gone && wave.next !== undefined) return meet(sim, wave.next, person, other);
+  if (!gone && wave.next !== undefined) {
+    if (lucky(sim, lifeDef(sim.c, wave.next)!)) meet(sim, wave.next, person, other);
+    return;
+  }
   const { effects } = gone ? wave.alone! : wave;
   applyEffects(sim, effects, person, other);
   const who = [person.id, ...(other === null ? [] : [other.id]), ...(mark.from === null ? [] : [mark.from])];
@@ -288,7 +291,9 @@ export function lifeMonth(sim: Sim, prehistory: boolean): void {
       if ((def.cast === null || other !== null) && lucky(sim, def)) open.push({ def, other });
     }
     if (open.length === 0) continue;
-    const { def, other } = sim.pick('life', open);
+    // 没有经历过的事优先，内容再多也不会被几件反复的事占满。
+    const fresh = open.filter((item) => own(person, item.def.id).length === 0);
+    const { def, other } = sim.pick('life', fresh.length > 0 ? fresh : open);
     meet(sim, def.id, person, other);
   }
   occasions(sim, sim.events.filter((event) => event.month === w.month));

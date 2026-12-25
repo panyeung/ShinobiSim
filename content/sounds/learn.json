@@ -1,0 +1,9 @@
+{
+  "id": "learn",
+  "note": "学会招式：一声琴弦，接一声泛音",
+  "layers": [
+    { "wave": "triangle", "at": 0, "length": 700, "pitch": 329.6, "gain": 0.24, "attack": 4, "filter": { "kind": "lowpass", "at": 1900 } },
+    { "wave": "sine", "at": 180, "length": 1300, "pitch": 659.3, "gain": 0.16, "attack": 8 },
+    { "wave": "sine", "at": 300, "length": 1300, "pitch": 987.8, "gain": 0.1, "attack": 10 }
+  ]
+}

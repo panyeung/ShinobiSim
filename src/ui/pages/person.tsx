@@ -9,6 +9,8 @@ import { lifeDef, lifeOption } from '../../engine/life';
 import { beliefOf } from '../../engine/systems/beliefs';
 import { biography, biographyText, lived } from '../biography';
 import { poster } from '../poster';
+import { look } from '../portrait';
+import { Portrait } from '../doll';
 import { attempt, download, say, set } from '../store';
 import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
 import type { Area, ConditionKind } from '../model';
@@ -57,6 +59,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
     <Dialog title={person.name} onClose={close}>
       {exact && <Tabs label="看什么" value={tab} options={[['facts', '资料'], ['story', '小传']]} onChange={setTab} />}
       {exact && tab === 'story' ? <Story person={person} /> : <>
+      <div class="with-doll"><Portrait person={person} size={132} seen={seen} exact={exact} />
       <Facts items={[
         ['年龄', `${ageText(ageOf(world, person))}${dead ? '（已故）' : ''}`],
         ['家族', names.clan(person.clan)],
@@ -70,7 +73,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
         ...(person.bloodline !== null && seen ? [['血脉', names.bloodline(person.bloodline)] as const] : []),
         ...(person.traits.length > 0 && seen ? [['特征', person.traits.map((trait) => content.traits.find((item) => item.id === trait)?.name ?? trait).join('、')] as const] : []),
         ...(exact ? [['钱币', String(person.coins)] as const, ['文物', heldBy(sim, id).map((item) => names.artifact(item.id)).join('、') || '无'] as const] : []),
-      ]} />
+      ]} /></div>
 
       {near && (
         <Section title="你可以">
@@ -148,7 +151,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
 }
 
 function Story({ person }: { person: Person }): JSX.Element {
-  const { names, events } = useWorld();
+  const { world, content, names, events } = useWorld();
   const bio = useMemo(() => biography(names, events, person), [names, events, person]);
   const choices = bio.thread.filter((item) => item === 'choice').length;
   const copy = (): void => {
@@ -157,13 +160,15 @@ function Story({ person }: { person: Person }): JSX.Element {
   };
   const save = (): void => void attempt('画成图片', async () => {
     const paragraphs = bio.paragraphs.map((parts) => plain(names.world, parts));
-    download(`${bio.name}的小传.png`, await poster({ ...bio, paragraphs, footer: '忍者编年史' }), 'image/png');
+    download(`${bio.name}的小传.png`, await poster({ ...bio, paragraphs, footer: '忍者编年史', doll: look(world, content, person, { seen: true, exact: true }) }), 'image/png');
   });
   return (
     <article class="story">
+      <div class="with-doll"><Portrait person={person} size={96} seen exact /><div class="story">
       <p class="muted">{bio.years}</p>
       <div class="thread" role="img" aria-label={`一生 ${bio.thread.length} 年，其中 ${choices} 年做过重要的选择`}>{bio.thread.map((kind, index) => <i key={index} class={kind} />)}</div>
       <p class="legend">一针是一年。竖起的山吹色针是做过选择的年份，竖起的深色针是往事重来的年份。</p>
+      </div></div>
       {bio.paragraphs.map((parts, index) => <p key={index}><Sentence parts={parts.map((part) => (typeof part === 'object' && part.person === person.id ? person.name : part))} /></p>)}
       <div class="actions"><Button tone="main" onClick={save}>保存成图片</Button><Button onClick={copy}>复制文字</Button></div>
     </article>

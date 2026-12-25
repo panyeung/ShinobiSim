@@ -1,0 +1,64 @@
+// 收下模型写的内容：npm run content:add -- life 文件.json，或 phrases 文件.json。
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+
+/** 模型常在 JSON 前后加说明或代码围栏，取最外层的数组或对象。 */
+export function extract(text: string): unknown {
+  const start = text.search(/[[{]/);
+  const end = Math.max(text.lastIndexOf(']'), text.lastIndexOf('}'));
+  if (start < 0 || end < start) throw new Error('里面没有 JSON');
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+/** 把新句子并进已有的用处，重复的略过。返回增加的句数和不认识的用处。 */
+export function mergePhrases(files: Record<string, Record<string, string[]>>, added: Record<string, unknown>): { count: number; unknown: string[] } {
+  let count = 0;
+  const unknown: string[] = [];
+  for (const [key, lines] of Object.entries(added)) {
+    const home = Object.values(files).find((item) => Object.hasOwn(item, key));
+    if (home === undefined || !Array.isArray(lines)) {
+      unknown.push(key);
+      continue;
+    }
+    for (const line of lines) if (typeof line === 'string' && !home[key].includes(line)) {
+      home[key].push(line);
+      count += 1;
+    }
+  }
+  return { count, unknown };
+}
+
+function run(kind: string, file: string, replace: boolean): void {
+  const data = extract(readFileSync(file, 'utf8'));
+  if (kind === 'life') {
+    for (const item of (Array.isArray(data) ? data : [data]) as { id?: unknown }[]) {
+      if (typeof item?.id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(item.id)) {
+        console.error(`略过一件：编号 ${JSON.stringify(item?.id)} 只能用小写英文、数字和连字符`);
+        process.exitCode = 1;
+        continue;
+      }
+      const path = `content/life/${item.id}.json`;
+      if (existsSync(path) && !replace) {
+        console.error(`略过 ${item.id}：${path} 已经存在。确定要换掉时，在命令末尾加 --replace`);
+        process.exitCode = 1;
+        continue;
+      }
+      writeFileSync(path, `${JSON.stringify(item, null, 2)}\n`);
+      console.log(`写入 ${path}`);
+    }
+  } else {
+    const names = readdirSync('content/phrases').filter((name) => name.endsWith('.json'));
+    const files = Object.fromEntries(names.map((name) => [name, JSON.parse(readFileSync(`content/phrases/${name}`, 'utf8')) as Record<string, string[]>]));
+    const { count, unknown } = mergePhrases(files, data as Record<string, unknown>);
+    for (const [name, value] of Object.entries(files)) writeFileSync(`content/phrases/${name}`, `${JSON.stringify(value, null, 2)}\n`);
+    console.log(`加入 ${count} 句。${unknown.length > 0 ? `不认识的用处：${unknown.join('、')}。` : ''}`);
+  }
+  console.log('接着运行 npm run content 检查。');
+}
+
+if (process.argv[1]?.endsWith('content-add.ts')) {
+  const [kind, file] = process.argv.slice(2).filter((item) => item !== '--replace');
+  if ((kind !== 'life' && kind !== 'phrases') || file === undefined) {
+    console.error('用法：npm run content:add -- life 文件.json，或 npm run content:add -- phrases 文件.json');
+    process.exitCode = 1;
+  } else run(kind, file, process.argv.includes('--replace'));
+}

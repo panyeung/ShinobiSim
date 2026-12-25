@@ -1,0 +1,12 @@
+{
+  "id": "war",
+  "note": "两国开战：三下太鼓，越来越重",
+  "layers": [
+    { "wave": "sine", "at": 0, "length": 340, "pitch": [125, 62], "gain": 0.32, "attack": 3 },
+    { "wave": "noise", "at": 0, "length": 70, "gain": 0.08, "attack": 2, "filter": { "kind": "lowpass", "at": 420 } },
+    { "wave": "sine", "at": 360, "length": 340, "pitch": [125, 62], "gain": 0.38, "attack": 3 },
+    { "wave": "noise", "at": 360, "length": 70, "gain": 0.1, "attack": 2, "filter": { "kind": "lowpass", "at": 420 } },
+    { "wave": "sine", "at": 720, "length": 1100, "pitch": [115, 50], "gain": 0.5, "attack": 3 },
+    { "wave": "noise", "at": 720, "length": 110, "gain": 0.14, "attack": 2, "filter": { "kind": "lowpass", "at": 420 } }
+  ]
+}

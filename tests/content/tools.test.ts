@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { LIFE } from '../../src/engine/life';
+import { builtinLife, lifeIssues } from '../../src/mods/life';
+import { phrase, phraseIssues, PHRASES, type PhraseKey } from '../../src/ui/phrases';
+import { PHRASE_DATA } from '../../src/content/phrases';
+import { extract, mergePhrases } from '../../tools/content-add';
+
+describe('内容文件', () => {
+  it('每件人生事件都在自己的文件里，生成的模块与文件一致', () => {
+    const files = readdirSync('content/life').map((name) => JSON.parse(readFileSync(`content/life/${name}`, 'utf8')) as { id: string });
+    expect(files.map((item) => item.id).sort()).toEqual(LIFE.map((item) => item.id).sort());
+    for (const item of files) expect(LIFE.find((event) => event.id === item.id)).toEqual(item);
+  });
+
+  it('内置事件通过同一套检查；写错时逐条指出，不止第一处', () => {
+    for (const event of LIFE) {
+      expect(builtinLife.safeParse(event).success, event.id).toBe(true);
+      expect(lifeIssues(event, LIFE), event.id).toEqual([]);
+    }
+    const wrong = { ...LIFE[0], from: 500, to: 100, body: '{other}{from}{', cast: null, kind: 'moment' as const };
+    expect(lifeIssues(wrong, LIFE).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('说法的检查：槽位齐全、主语在前、结尾正确', () => {
+    for (const key of Object.keys(PHRASES)) for (const line of PHRASE_DATA[key as PhraseKey]) expect(phraseIssues(key, line), key).toEqual([]);
+    expect(phraseIssues('event.captured', '{me}被俘。')).toEqual(['漏了 {other}']);
+    expect(phraseIssues('event.captured', '{other}俘获了{me}。')).toEqual(['必须以 {me} 开头']);
+    expect(phraseIssues('event.captured', '{me}被{other}捉到{place}')).toHaveLength(2);
+    expect(phraseIssues('story.same_year', '同年，')).toEqual(['是半句话，结尾不要标点']);
+    expect(phraseIssues('event.none', '。')).toHaveLength(1);
+  });
+
+  it('同一颗种子总选同一句，不同种子会用到每一句', () => {
+    const lines = PHRASE_DATA['story.same_year'];
+    expect(phrase('story.same_year', 7)).toBe(phrase('story.same_year', 7));
+    expect(new Set(Array.from({ length: 60 }, (_, seed) => phrase('story.same_year', seed))).size).toBe(lines.length);
+  });
+
+  it('能从模型的回答里取出 JSON，并把新句子并进去', () => {
+    expect(extract('好的，如下：\n```json\n[{"id":"a"}]\n```\n希望有帮助。')).toEqual([{ id: 'a' }]);
+    expect(() => extract('没有')).toThrow();
+    const files = { 'a.json': { 'event.birth': ['一'] } };
+    expect(mergePhrases(files, { 'event.birth': ['一', '二'], 'event.x': ['三'] })).toEqual({ count: 1, unknown: ['event.x'] });
+    expect(files['a.json']['event.birth']).toEqual(['一', '二']);
+  });
+});

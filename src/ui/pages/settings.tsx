@@ -3,9 +3,11 @@ import { useState } from 'preact/hooks';
 import { INTERRUPTS } from '../../engine/advance';
 import { SKILLS } from '../../engine/types';
 import { ageOf, present } from '../../engine/sim';
+import { CUE_IDS, CUES } from '../cues';
+import { preview } from '../sound';
 import { savePrefs, useStore } from '../store';
 import { PAUSE, SKILL } from '../text';
-import { Check, Do, Facts, NumberField, Section, Select, useWorld } from '../parts';
+import { Button, Check, Do, Facts, NumberField, Section, Select, useWorld } from '../parts';
 
 export function SettingsPage(): JSX.Element {
   const { world, content, sim, me, game } = useWorld();
@@ -35,6 +37,12 @@ export function SettingsPage(): JSX.Element {
           <Do command={{ type: 'assist', policy }} tone="main" done={policy.enabled ? '方针已生效。' : '已关闭代为打理。'}>存下方针</Do>
         </Section>
       )}
+      <Section title="声音">
+        <Check label="打开声音" value={prefs.sound} onChange={(sound) => savePrefs({ sound })} hint="过月、遇事、交手时会有轻轻的提示声。" />
+        <NumberField label="音量" value={prefs.volume} min={0} max={100} step={10} onChange={(volume) => savePrefs({ volume })} />
+        <p class="muted">声音关着也可以试听。音量为零时听不到。</p>
+        <ul class="sounds">{CUE_IDS.map((cue) => <li key={cue}><span>{CUES[cue].label}</span><Button tone="plain" label={`试听「${CUES[cue].label}」`} onClick={() => preview(cue)}>试听</Button></li>)}</ul>
+      </Section>
       <Section title="沙盒">
         <p class="muted">改动这里会让此存档永久标记为「沙盒」，不影响游玩。</p>
         <NumberField label="寿命（一万为常态）" value={lifespan} min={5000} max={20000} step={500} onChange={setLifespan} />

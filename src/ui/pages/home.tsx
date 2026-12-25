@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
+import { Portrait } from '../doll';
 import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
 import { nextStep } from '../../engine/systems/jobs';
@@ -33,7 +34,7 @@ function Report(): JSX.Element | null {
 }
 
 function Start(): JSX.Element | null {
-  const { world, sim, content, names } = useWorld();
+  const { world, sim, content, names, all } = useWorld();
   const [mode, setMode] = useState<'pick' | 'random' | 'balanced' | 'unrestricted'>('pick');
   const couples = eligibleCouples(sim);
   const candidates = sim.living.filter((person) => present(person) && ageOf(world, person) >= ADULT && ageOf(world, person) <= 420).slice(0, 60);
@@ -48,10 +49,13 @@ function Start(): JSX.Element | null {
       <p>只能在开局的这个月决定一次。{world.player.id === null ? '直接推进则一直旁观。' : `直接推进则由${names.person(world.player.id)}继续。`}</p>
       <Tabs label="开始方式" value={mode} options={[['pick', '选一个人'], ['random', '从出生开始'], ['balanced', '平衡自定'], ['unrestricted', '自由自定']]} onChange={setMode} />
       {mode === 'pick' && (
-        <div class="row">
+        <div class="with-doll">
+          {world.people[person] !== undefined && <Portrait person={world.people[person]} size={96} seen={all} exact={all} />}
+          <div class="row">
           <Select label="人物" value={person} options={candidates.map((item) => [item.id, `${item.name}，${ageText(ageOf(world, item))}，${names.clan(item.clan)}，${names.place(item.loc)}`] as const)} onChange={setPerson} />
           <Button tone="plain" onClick={() => set({ person })}>查看此人</Button>
           <Do command={{ type: 'selectStart', person }} tone="main">成为此人</Do>
+          </div>
         </div>
       )}
       {mode === 'random' && (
@@ -155,6 +159,7 @@ export function HomePage(): JSX.Element {
       )}
       {me === null ? <Section title="旁观"><Observer /></Section> : (
         <Section title={me.name} aside={<Button tone="plain" onClick={() => set({ person: me.id })}>详细资料</Button>}>
+          <div class="with-doll"><Portrait person={me} size={132} seen exact />
           <div class="split">
             <div>
               <Meter label="生命" value={me.vitality} max={vitalityCap(me)} warn={me.vitality < 400} />
@@ -166,7 +171,7 @@ export function HomePage(): JSX.Element {
               ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['每季', ageOf(world, me) < ADULT ? '还不用自己养活自己' : `开销 ${livingCost(sim, me)}，工钱至多 ${wage(sim, me)}`], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
               ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
             ]} />
-          </div>
+          </div></div>
           <div class="now">
             <div><strong>{me.captive !== null ? `被${names.person(me.captive.by)}囚禁` : activityText(names, me.activity)}</strong>{me.activity !== null ? <Stitches left={me.activity.left} total={me.activity.total} /> : me.captive === null && <span>{world.player.assist.enabled ? '没有安排时，会按你定的方针行动。' : '先给自己安排点事，再推进时间。也可以在设置里开启代为打理。'}</span>}</div>
             <div class="actions">
