@@ -1,0 +1,15 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/versionedEventUnion.test.ts --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  16:45:32
+   Duration  4.29s (tests 97%, import 2%, transform 1%)
+
+
+real	0m4.613s
+user	0m6.145s
+sys	0m0.225s
