@@ -451,6 +451,11 @@ export const PHRASE_DATA: Record<PhraseKey, readonly string[]> = {
   "event.contract_ended_beaten": [
     "{town}的一份{kind}合约因不敌对方而作罢。"
   ],
+  "event.contract_ended_botched": [
+    "{town}的{kind}合约办砸了，到此作罢。",
+    "{kind}的事没有办成，{town}收回了合约。",
+    "{town}另想办法去了，{kind}的合约不再作数。"
+  ],
   "event.contract_ended_exposed": [
     "{town}的一份{kind}合约因败露而作废。"
   ],

@@ -2,6 +2,7 @@ import { ageOf, inRealm, present, relationOf, traveling, type Sim } from '../eng
 import { AXES, CAREERS, type Axis, type CareerId, type Contract, type GameEvent, type Person, type World } from '../engine/types';
 import { childrenOf, partnerOf } from '../engine/systems/family';
 import { LINE_WORDS, type LineEntry, type LineKind, type When } from '../mods/line-words';
+import { errandDef } from '../engine/errand';
 import type { Mod } from '../mods/schema';
 import { stageOf } from './image-spec';
 import type { Names } from './text';
@@ -227,9 +228,15 @@ export function talkLine(sim: Sim, names: Names, events: readonly GameEvent[], e
 /** 玩家这个月身边的情景。 */
 /** 编号像 q12，取其中的数字。 */
 export function jobLine(sim: Sim, names: Names, entries: readonly LineEntry[], contract: Contract): string | null {
+  const fillIn = (line: string, place: string): string => fillLine(line, { town: names.settlement(contract.issuer), place: names.place(place) });
+  // 差事自己写明了缘由。
+  if (contract.goal.kind === 'errand') {
+    const why = errandDef(sim.c, contract.goal.errand)?.why ?? [];
+    return why.length === 0 ? null : fillIn(why[hash(sim.w.seed, contract.id) % why.length], contract.goal.province);
+  }
   const facts = jobFacts(sim, contract);
   const choice = choose('jobs', entries, facts, sim.w.seed, contract.created, Number(contract.id.replace(/\D/gu, '')));
-  return choice === null ? null : fillLine(choice.line, { town: names.settlement(contract.issuer), place: names.place(facts.province[0]) });
+  return choice === null ? null : fillIn(choice.line, facts.province[0]);
 }
 
 export function sceneLine(sim: Sim, names: Names, events: readonly GameEvent[], entries: readonly LineEntry[], me: Person | null): string | null {

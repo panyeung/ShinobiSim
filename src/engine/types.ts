@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.5.0';
+export const ENGINE_VERSION = '1.6.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -131,7 +131,9 @@ export type ContractGoal =
   | { kind: 'search'; person: number; by: number; seen: string; found: boolean }
   | { kind: 'mediate'; a: number; b: number }
   | { kind: 'capture'; person: number; seen: string }
-  | { kind: 'infiltrate'; settlement: string; done: boolean };
+  | { kind: 'infiltrate'; settlement: string; done: boolean }
+  /** 由内容写成的差事，见 errand.ts；province 是办事的地方。 */
+  | { kind: 'errand'; errand: string; province: string };
 export interface Contract {
   id: string;
   issuer: string;

@@ -31,6 +31,7 @@ export function trialRun(content: Content, months: number, seed: string): TrialR
       if (event.type === 'rule_fired' || event.type === 'rule_offered') report.firings[String(event.data.rule)] = (report.firings[String(event.data.rule)] ?? 0) + 1;
       if (event.type === 'life_choice') report.firings[String(event.data.event)] = (report.firings[String(event.data.event)] ?? 0) + 1;
       if (event.type === 'story_begun') report.firings[String(event.data.story)] = (report.firings[String(event.data.story)] ?? 0) + 1;
+      if (event.type === 'contract_created' && event.data.errand !== undefined) report.firings[String(event.data.errand)] = (report.firings[String(event.data.errand)] ?? 0) + 1;
       if (event.type === 'death') report.deaths += 1;
       if (event.type === 'birth') report.births += 1;
     }

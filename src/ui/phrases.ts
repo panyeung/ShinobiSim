@@ -102,6 +102,7 @@ export const PHRASES = {
   'event.contract_ended_abandoned': { note: '接下的人自己放弃', slots: ['town', 'kind'], form: 'free' },
   'event.contract_ended_robbed': { note: '货物在路上被劫，合约落空', slots: ['town', 'kind'], form: 'free' },
   'event.contract_ended_beaten': { note: '接下的人打不过对方，合约作罢', slots: ['town', 'kind'], form: 'free' },
+  'event.contract_ended_botched': { note: '接下的人把事情办砸了，合约作罢', slots: ['town', 'kind'], form: 'free', sample: { kind: '修桥' } },
   'event.contract_ended_exposed': { note: '潜入败露，合约作废', slots: ['town', 'kind'], form: 'free' },
   'event.contract_ended_target_died': { note: '要找、要捉或要调解的人去世，合约作罢', slots: ['town', 'kind'], form: 'free' },
   'event.contract_ended_reunited': { note: '寻人的人和要找的人已经重逢，合约作罢', slots: ['town', 'kind'], form: 'free', sample: { kind: '寻人' } },

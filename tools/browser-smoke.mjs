@@ -143,6 +143,25 @@ try {
   }
   ok(await special.count() > 0, '由实况引出的合约出现在合约页');
   await shot(page, 'contracts');
+
+  step = '差事';
+  console.log(step);
+  const errand = page.locator('.rows li').filter({ hasText: '要忙' }).filter({ has: page.locator('button[aria-disabled=false]') });
+  for (let i = 0; i < 120; i += 1) {
+    await page.locator('.rail').getByRole('button', { name: '合约', exact: true }).click();
+    if (await errand.count() > 0) break;
+    const now = await when(page);
+    await button(page, '过一个月').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  await shot(page, 'errands');
+  await errand.first().getByRole('button', { name: '接下' }).click();
+  await page.locator('.banner').filter({ hasText: '你正在履行' }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: '近况', exact: true }).click();
+  await page.locator('.now').filter({ hasText: /的.+合约/ }).getByRole('button', { name: /^(开始|动身去)/ }).waitFor();
+  await shot(page, 'errand-home');
+  ok(true, '接下由内容写成的差事，近况里可以动手');
   await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
   await button(page, '角色所知').click();
 

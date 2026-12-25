@@ -47,6 +47,7 @@ const goal = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('deliver'), resource, quantity: count, from: text, price: count, loaded: z.boolean() }),
   z.strictObject({ kind: z.literal('escort'), to: text, resource, quantity: count }), z.strictObject({ kind: z.literal('search'), person: count, by: count, seen: text, found: z.boolean() }),
   z.strictObject({ kind: z.literal('mediate'), a: count, b: count }), z.strictObject({ kind: z.literal('capture'), person: count, seen: text }), z.strictObject({ kind: z.literal('infiltrate'), settlement: text, done: z.boolean() }),
+  z.strictObject({ kind: z.literal('errand'), errand: text, province: text }),
 ]);
 const numbers = z.record(text, int);
 const modRef = z.strictObject({ id: text, version: text, hash: text });

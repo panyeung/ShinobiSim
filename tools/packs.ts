@@ -10,6 +10,7 @@ import { closeKin, partnerOf } from '../src/engine/systems/family';
 import { createWorld } from '../src/engine/worldgen';
 import { lifeIssues } from '../src/mods/life';
 import { loreIssues } from '../src/mods/lore';
+import { errandIssues, errandTexts } from '../src/mods/errand';
 import { storyIssues, storyTexts } from '../src/mods/story';
 import type { StoryDef } from '../src/engine/story';
 import { tryStory } from './story-try';
@@ -27,7 +28,7 @@ export type Report = (level: 'error' | 'warn', file: string, at: string, message
 const DEFAULTS = { author: '忍者编年史', license: 'CC-BY-4.0', engine: { min: '1.3.0', below: '2.0.0' }, dependencies: [], conflicts: [], loadAfter: [] };
 const FILLED = ['format', 'formatVersion', 'contentHash'];
 const shape = modSchema.omit({ contentHash: true });
-const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句' };
+const KINDS: Record<Definition['type'], string> = { override: '改动', trait: '特征', rule: '规则', scenario: '剧本', life: '人生事件', story: '连环故事', lore: '风物志', lines: '短句', errand: '差事' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const place = (definitions: unknown, index: number, rest = ''): string => {
@@ -71,6 +72,8 @@ function texts({ manifest, definitions }: ModDraft): [at: string, text: string, 
     } else if (item.type === 'lore') {
       add('title', item.title, false);
       item.parts.forEach((part, i) => add(`parts.${i}.text`, part.text, true));
+    } else if (item.type === 'errand') {
+      for (const { at, text, ending } of errandTexts(item)) add(at, text, ending);
     } else if (item.type === 'lines') {
       // 短句有自己的一套更细的文字检查，见下面。
     } else {
@@ -146,8 +149,8 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       }
       if (issues.some((issue) => issue.level === 'error')) return;
     }
-    if (item.type === 'story' || item.type === 'lore') {
-      const issues = item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
+    if (item.type === 'story' || item.type === 'lore' || item.type === 'errand') {
+      const issues = item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item) : storyIssues(item as StoryDef);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }
@@ -258,7 +261,7 @@ const median = (values: number[]): number => [...values].sort((a, b) => a - b)[M
 export function deepReport(mod: Mod, content: Content, months = 120): string {
   const lines = [`\n「${mod.manifest.title}」推演 ${months / 12} 年`];
   const { firings } = trialRun(content, months, 'pack-deep');
-  const names = [...content.modRules, ...content.life].filter((item) => item.id.startsWith(`${mod.manifest.id}:`));
+  const names = [...content.modRules, ...content.life, ...content.errands].filter((item) => item.id.startsWith(`${mod.manifest.id}:`));
   for (const item of names) lines.push(`  ${item.title}：发生 ${firings[item.id] ?? 0} 次`);
   for (const story of content.stories.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) lines.push(...tryStory(content, story).map((line) => `  ${line}`));
   for (const scenario of content.scenarios.filter((item) => item.id.startsWith(`${mod.manifest.id}:`))) {

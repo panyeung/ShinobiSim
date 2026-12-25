@@ -15,7 +15,7 @@ import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
 import { ahead, LESSONS } from '../guide';
 import { savePrefs, set, useStore } from '../store';
-import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { activityText, ageText, ATTR, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
 import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 import { cuesFor } from '../cues';
@@ -194,8 +194,8 @@ export function HomePage(): JSX.Element {
           </div>
           {contract !== undefined && (
             <div class="now">
-              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span><JobLine contract={contract} /></div>
-              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
+              <div><strong>{names.settlement(contract.issuer)}的{goalText(names, contract.goal)}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span><JobLine contract={contract} /></div>
+              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : contract.goal.kind === 'errand' ? `开始${names.errand(contract.goal.errand)}` : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
             </div>
           )}
         </Section>

@@ -61,6 +61,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 |---|---|---|
 | 人生事件 | `content/life/` | [人生事件](LIFE_EVENTS.md) |
 | 连环故事 | `content/stories/` | [连环故事](STORIES.md) |
+| 差事 | `content/errands/` | [差事](ERRANDS.md) |
 | 句子 | `content/phrases/` | [写内容](CONTENT.md) |
 | 人物说的话、此时此地、委托缘由 | `content/talk/`、`content/scenes/`、`content/jobs/` | [短句](LINES.md) |
 | 风物志 | `content/lore/` | [风物志](LORE.md) |
@@ -103,4 +104,4 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 
 ## 已知的问题
 
-- 模组不能添加合约种类。
+- 差事只有六件样本，还没有请人玩过。

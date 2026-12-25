@@ -207,7 +207,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (sim, _command, actor) => {
       const contract = contractOf(sim, actor.id)!;
       const step = nextStep(sim, actor, contract)!;
-      if (step === 'work') startWork(actor, contract);
+      if (step === 'work') startWork(sim, actor, contract);
       else startTravel(sim, actor, step, contract.id);
     },
   },

@@ -1,4 +1,5 @@
 import type { StoryDef } from '../../engine/story';
+import { errandIssues, modErrand, type ErrandDraft } from '../../mods/errand';
 import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
 import { loreIssues, modLore } from '../../mods/lore';
@@ -7,7 +8,7 @@ import { modStory, storyIssues } from '../../mods/story';
 import { describe, extract } from './life-draft';
 
 /** 编辑器里只收 JSON、不做表单的几类内容。 */
-export type Tale = StoryDraft | LoreDraft | LinesDraft;
+export type Tale = StoryDraft | LoreDraft | LinesDraft | ErrandDraft;
 export const taleName = (item: Tale): string => (item.type === 'lines' ? item.id : item.title);
 export type TaleKind = Tale['type'];
 
@@ -22,10 +23,10 @@ export function readTales(kind: TaleKind, text: string): { items: Tale[]; issues
     const where = list.length > 1 ? `第 ${index + 1} 个，` : '';
     if (typeof one !== 'object' || one === null || Array.isArray(one)) return void issues.push(`${where}读不出内容。请粘贴完整的 JSON，写在一对花括号里。`);
     const tagged = { ...one, type: kind };
-    const parsed = kind === 'story' ? modStory.safeParse(tagged) : kind === 'lore' ? modLore.safeParse(tagged) : modLines.safeParse(tagged);
+    const parsed = kind === 'story' ? modStory.safeParse(tagged) : kind === 'lore' ? modLore.safeParse(tagged) : kind === 'errand' ? modErrand.safeParse(tagged) : modLines.safeParse(tagged);
     if (!parsed.success) return void issues.push(...parsed.error.issues.flatMap((issue) => describe(issue, tagged)).map((issue) => where + issue));
     const item = parsed.data;
-    issues.push(...(item.type === 'story' ? storyIssues(item as StoryDef) : item.type === 'lore' ? loreIssues(item) : linesIssues(item)).map((issue) => `${where}${issue.at}：${issue.message}`));
+    issues.push(...(item.type === 'story' ? storyIssues(item as StoryDef) : item.type === 'lore' ? loreIssues(item) : item.type === 'errand' ? errandIssues(item) : linesIssues(item)).map((issue) => `${where}${issue.at}：${issue.message}`));
     if (items.some((other) => other.id === item.id)) issues.push(`${where}编号 ${item.id} 重复了`);
     items.push(item);
   });

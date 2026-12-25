@@ -1,5 +1,11 @@
 # Changelog
 
+## 差事，引擎 1.6.0（2026-12-25）
+
+- 新的合约可以用内容写成：修桥、采药、守仓，一件一个文件，在 `content/errands/`。旁人也会接，办成或办砸都写进编年史。
+- 模组和剧本包可以添加自己的差事。旧存档照常打开。
+- `npm run -s content:prompt -- errands 6` 取得写作说明，`npm run content:try -- errands` 看多久发布一次、办成几成。
+
 ## 委托缘由（2026-12-25）
 
 - 每份合约下面有一两句话说明为什么要托人去办，写在 `content/jobs/`，用 `npm run -s content:prompt -- jobs 10` 取得写作说明。

@@ -10,6 +10,10 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
     name: '连环故事', note: '分几步走的故事，由玩家扮演的人物经历。', max: MOD_LIMITS.stories,
     size: (item) => { const steps = Object.values((item as Extract<Tale, { type: 'story' }>).steps); return `${steps.length} 步，${steps.filter((step) => step.kind === 'end').length} 个结局`; },
   },
+  errand: {
+    name: '差事', note: '各地会发布的合约：要什么本领，去哪里办，办成和办砸各是什么结果。', max: MOD_LIMITS.errands,
+    size: (item) => { const def = item as Extract<Tale, { type: 'errand' }>; return `要忙 ${def.months} 个月，酬金 ${def.reward} 起`; },
+  },
   lore: {
     name: '风物志', note: '讲一处地方、一门手艺或一件东西，见识多了才看得到后面几段。写内置已有的东西，会换掉内置的那篇。', max: MOD_LIMITS.lore,
     size: (item) => { const { group, parts } = item as Extract<Tale, { type: 'lore' }>; return `${group}，${parts.length} 段`; },

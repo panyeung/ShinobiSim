@@ -1,5 +1,6 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { ErrandDef } from '../src/engine/errand';
 import type { LifeDef } from '../src/engine/life';
 import type { StoryDef } from '../src/engine/story';
 import type { StoryLock } from '../src/mods/story';
@@ -35,8 +36,8 @@ function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, checkLore: lore.checkLore, checkLines: lines.checkLines };
+  const [life, phrases, engine, cues, portraits, packs, lore, stories, lines, errands] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cue-schema'), import('../src/ui/portrait-parts'), import('./packs'), import('./lore'), import('../src/mods/story'), import('./lines'), import('../src/mods/errand')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs, ...stories, ...errands, checkLore: lore.checkLore, checkLines: lines.checkLines };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -151,6 +152,45 @@ function storyContent(tools: Tools): string {
   return `${HEAD}import type { StoryDef } from '../engine/story';\n\nexport const STORY_DATA: readonly StoryDef[] = ${JSON.stringify(stories, null, 2)};\n`;
 }
 
+function errandContent(tools: Tools): string {
+  const lock = readJson('content/errands.lock.json') as { id: string }[];
+  const errands: ErrandDef[] = [];
+  const titles = new Map<string, string>();
+  for (const file of jsonFiles('content/errands')) {
+    const error = (at: string, message: string): void => report('error', file, at, message);
+    const raw = readJson(file);
+    if (raw === undefined) continue;
+    const parsed = tools.errandSchema.safeParse(raw);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) error(issue.path.join('.'), issue.message);
+      continue;
+    }
+    const def: ErrandDef = parsed.data;
+    errands.push(def);
+    if (file !== `content/errands/${def.id}.json`) error('id', `文件名要与编号一致，应为 ${def.id}.json`);
+    if (titles.has(def.title)) error('title', `叫法与 ${titles.get(def.title)} 重复`);
+    titles.set(def.title, def.id);
+    for (const issue of tools.errandIssues(def)) error(issue.at, issue.message);
+    for (const { at, text, ending } of tools.errandTexts(def)) {
+      for (const issue of style(text)) error(at, issue);
+      if (ending ? !/[。？！…]$/u.test(text) : /[。！？]$/u.test(text)) error(at, ending ? '要以句末标点结尾' : 'title 与 task 不要以句号结尾');
+    }
+    for (const [index, line] of def.why.entries()) if (/[你您我]/u.test(line)) error(`why.${index}`, '只说这件事的来由，不写「你」「我」');
+    // 差事一年到头都会发布，写了季节却没有条件就会对不上。
+    if (def.when?.season === undefined) for (const { at, text } of tools.errandTexts(def)) if (/[春夏秋冬]/u.test(text)) report('warn', file, at, '写到了季节，却没有用 when.season 限定，别的季节也会发布');
+    if (def.why.length < 2) report('warn', file, 'why', '只有一句缘由，每次看到都一样，最好写两到四句');
+  }
+  // 发布过的编号可能写在存档的合约和编年史里。
+  for (const { id } of lock) if (!existsSync(`content/errands/${id}.json`)) report('error', `content/errands/${id}.json`, '', '这件差事已经发布，存档里记着它，不能删除或改编号');
+  const order = new Map(lock.map((item, index) => [item.id, index]));
+  errands.sort((a, b) => (order.get(a.id) ?? 9999) - (order.get(b.id) ?? 9999) || (a.id < b.id ? -1 : 1));
+  if (process.argv.includes('--lock') && findings.every((item) => item.level !== 'error')) {
+    writeFileSync('content/errands.lock.json', `[\n${errands.map(({ id }) => `  ${JSON.stringify({ id })}`).join(',\n')}\n]\n`);
+    console.log(`已把 ${errands.length} 件差事记为已发布。`);
+  }
+  return `${HEAD}import type { ErrandDef } from '../engine/errand';\n\nexport const ERRAND_DATA: readonly ErrandDef[] = ${JSON.stringify(errands, null, 2)};\n`;
+}
+
 function phraseContent(tools: Tools): string {
   const all: Record<string, string[]> = {};
   for (const file of jsonFiles('content/phrases')) {
@@ -247,6 +287,7 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
   'src/content/stories.ts': { seed: 'export const STORY_DATA = [];\n', make: storyContent },
+  'src/content/errands.ts': { seed: 'export const ERRAND_DATA = [];\n', make: errandContent },
   'src/content/lore.ts': { seed: 'export const LORE_DATA = [];\n', make: loreContent },
   'src/content/talk.ts': { seed: 'export const TALK_DATA = [];\n', make: lineContent('talk', 'TALK_DATA') },
   'src/content/scenes.ts': { seed: 'export const SCENE_DATA = [];\n', make: lineContent('scenes', 'SCENE_DATA') },

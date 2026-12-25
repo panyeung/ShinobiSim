@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { contractOf } from '../../engine/systems/contracts';
 import { destination, jobOdds, patrolRisk } from '../../engine/systems/jobs';
+import { errandOf } from '../../engine/systems/errands';
 import { findPath } from '../../engine/sim';
 import type { Command, Contract, Permission } from '../model';
 import { contractText, demandText, monthText, percent, PERMISSION } from '../text';
@@ -18,18 +19,18 @@ export function ContractsPage(): JSX.Element {
     <>
       <Section title="合约">
         {own !== undefined && <p class="banner">你正在履行{names.settlement(own.issuer)}的合约：<Sentence parts={contractText(names, own)} />，{monthText(own.deadline)}到期。回到「近况」继续。</p>}
-        {me !== null && <p class="muted">酬金在完成时付清。特别的差事由各地的实情引出，头两个月没有旁人来抢。</p>}
+        {me !== null && <p class="muted">酬金在完成时付清。特别的合约由各地的实情引出，头两个月没有旁人来抢。</p>}
         {open.length === 0 ? <p class="muted">这里暂时没有人发布合约。推进一个月再看，或者去别处。</p> : (
           <ul class="rows">{open.map((item) => {
             const route = me === null || !me.loc.startsWith('p') ? null : findPath(sim.c, me.loc, destination(sim, item));
-            const needs = demandText(item.goal.kind);
+            const needs = demandText(names, item.goal);
             const odds = me === null ? null : item.goal.kind === 'patrol' ? 10000 - patrolRisk(me) : jobOdds(sim, me, item);
             return (
               <li key={item.id}>
                 <span>
                   <strong>{names.settlement(item.issuer)}</strong>：<Sentence parts={contractText(names, item)} />
                   <JobLine contract={item} />
-                  <small>酬金 {item.reward}，{monthText(item.deadline)}到期{route !== null && route.months > 0 && `，路程 ${route.months} 个月`}{odds !== null && `，你${item.goal.kind === 'patrol' ? '不受伤' : '办成'}的把握 ${percent(odds)}`}{needs !== '' && `。需要${needs}`}</small>
+                  <small>酬金 {item.reward}，{monthText(item.deadline)}到期{route !== null && route.months > 0 && `，路程 ${route.months} 个月`}{item.goal.kind === 'errand' && `，要忙 ${errandOf(sim, item.goal).months} 个月`}{odds !== null && `，你${item.goal.kind === 'patrol' ? '不受伤' : '办成'}的把握 ${percent(odds)}`}{needs !== '' && `。需要${needs}`}</small>
                 </span>
                 {me !== null && <Do command={{ type: 'acceptContract', contract: item.id }} tone="main">接下</Do>}
               </li>

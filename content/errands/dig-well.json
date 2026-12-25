@@ -1,0 +1,30 @@
+{
+  "id": "dig-well",
+  "title": "打井",
+  "task": "在{place}的旱地上挖口能出水的井",
+  "why": [
+    "{town}的老井去年就干了，挑水的人要走一个时辰。",
+    "井位已经用木桩钉好，只差有人下去挖。",
+    "附近试过两处，挖到一人深都是干土。"
+  ],
+  "where": "home",
+  "skill": null,
+  "need": 0,
+  "odds": 8000,
+  "months": 2,
+  "reward": 3,
+  "done": {
+    "text": "{me}挖通了井，水从井底慢慢冒上来，{town}的人第二天就排起了队。",
+    "effects": {
+      "renown": 8,
+      "stress": -20
+    }
+  },
+  "failed": {
+    "text": "{me}挖到第七尺时井壁塌了下来，腰被压伤，井里还是一滴水也没有。",
+    "effects": {
+      "hurt": 60,
+      "stress": 40
+    }
+  }
+}

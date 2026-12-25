@@ -86,6 +86,6 @@ M0–M10 的设计文档仍是规则的来源。本文件记录怎样实现，�
 
 `npm run check` 依次运行文档检查、类型检查、lint、测试和构建。`npm run smoke:browser` 在真实浏览器里走完建世界、修习、出行、切磋、存档、导入导出、模组编辑和手机布局。`npm run sim:report -- 3 1200` 用三个种子各推演一百年并输出统计。
 
-重写之后新增的内容另有说明：[人生事件](LIFE_EVENTS.md)、[合约](CONTRACTS.md)。
+重写之后新增的内容另有说明：[人生事件](LIFE_EVENTS.md)、[合约](CONTRACTS.md)、[差事](ERRANDS.md)。
 
 测试方法见 [TESTING.md](../TESTING.md)，当前状态见 [STATUS.md](../STATUS.md)。

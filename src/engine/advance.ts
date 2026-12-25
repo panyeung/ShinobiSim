@@ -42,6 +42,6 @@ export function advanceMonth(world: World, content: Content): { events: GameEven
   // 故事走了一步，或这一步只剩一个月。
   if (mine('story_begun', 'story_step', 'story_ended', 'story_lapsed') || (world.story !== null && world.story.expires - world.month === 1 && storyStep(content, world.story)?.kind !== 'wait')) reasons.push('choice');
   else if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
-  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped', 'mediated', 'person_found', 'lead_found') || sim.events.some((event) => event.type === 'infiltrated' && event.data.outcome === 'done' && event.who[0] === player)) reasons.push('done');
+  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped', 'mediated', 'person_found', 'lead_found', 'errand_done') || sim.events.some((event) => event.type === 'infiltrated' && event.data.outcome === 'done' && event.who[0] === player)) reasons.push('done');
   return { events: sim.events, reasons };
 }

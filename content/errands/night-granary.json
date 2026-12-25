@@ -1,0 +1,34 @@
+{
+  "id": "night-granary",
+  "title": "守仓",
+  "task": "守住{town}的粮仓，直到新粮进门",
+  "why": [
+    "仓门上的锁换过两回，封条还是有人动过。",
+    "剩下的粮食不多，管仓的人不敢合眼。"
+  ],
+  "where": "home",
+  "skill": "combat",
+  "need": 120,
+  "odds": 6000,
+  "months": 2,
+  "reward": 4,
+  "when": {
+    "food": "short"
+  },
+  "done": {
+    "text": "{me}在{town}的粮仓门口守到新粮进门，一袋也没有少。",
+    "effects": {
+      "xp": 40,
+      "renown": 10,
+      "stress": 40
+    }
+  },
+  "failed": {
+    "text": "{me}在{town}守仓时被人从背后打倒，醒来时少了几袋粮。",
+    "effects": {
+      "xp": 20,
+      "hurt": 150,
+      "food": -3
+    }
+  }
+}

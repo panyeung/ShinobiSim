@@ -9,6 +9,7 @@ import type { RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
 import { byText, hashOf } from '../engine/util';
 import type { LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
+import type { ErrandDef } from '../engine/errand';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
@@ -103,6 +104,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const scenarios: ScenarioDef[] = [];
   const life: LifeDef[] = [];
   const stories: StoryDef[] = [];
+  const errands: ErrandDef[] = [];
   for (const { manifest, definitions } of ordered) {
     for (const item of definitions) {
       if (item.type === 'lore' || item.type === 'lines') continue;
@@ -127,6 +129,11 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
           stories.push({ ...def, id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
           continue;
         }
+        if (item.type === 'errand') {
+          const { type: _type, ...def } = item;
+          errands.push({ ...def, id: `${manifest.id}:${def.id}` });
+          continue;
+        }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
         if (type === 'rule') modRules.push(named as RuleDef);
@@ -142,6 +149,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
   if (stories.length > MOD_LIMITS.stories) fail('MOD_SET_LIMIT', '', `连环故事总数超过 ${MOD_LIMITS.stories}`);
+  if (errands.length > MOD_LIMITS.errands) fail('MOD_SET_LIMIT', '', `差事总数超过 ${MOD_LIMITS.errands}`);
   const text = JSON.stringify([modRules, scenarios, life, stories]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
@@ -151,7 +159,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
     const names = items.map((item) => item.name);
     if (new Set(names).size !== names.length) fail('MOD_CONTENT_INVALID', kind, '同类内容出现重名');
   }
-  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}) });
+  const content = createContent(data as unknown as ContentData, { mods: ordered.map(refOf), modRules, traits, scenarios, ...(life.length > 0 ? { life } : {}), ...(stories.length > 0 ? { stories } : {}), ...(errands.length > 0 ? { errands } : {}) });
   return { content, changes: [...changes.values()] };
 }
 

@@ -115,7 +115,7 @@ export function decisionsMonth(sim: Sim): void {
     if (contract !== undefined) {
       const step = nextStep(sim, person, contract);
       if (step === 'work') {
-        startWork(person, contract);
+        startWork(sim, person, contract);
         continue;
       }
       if (step !== null) {

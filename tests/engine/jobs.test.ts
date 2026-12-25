@@ -206,7 +206,7 @@ describe('调解', () => {
   });
   it('当事人去世，合约作罢', () => {
     const { sim, me, a, world, contract } = setup();
-    startWork(me, contract);
+    startWork(sim, me, contract);
     resolveDeaths(sim, [{ person: a, cause: 'age' }]);
     expect(contractOf(sim, me.id)).toBeUndefined();
     expect(me.activity).toBeNull();
@@ -303,7 +303,7 @@ describe('潜入', () => {
   it('败露时，主事在场则被俘，不在则负伤逃出', () => {
     const caught = setup(true);
     force(caught.sim, 'jobs', [false]);
-    startWork(caught.me, caught.contract);
+    startWork(caught.sim, caught.me, caught.contract);
     finishWork(caught.sim, caught.me, caught.contract);
     expect(caught.me.captive?.by).toBe(caught.guard.id);
     expect(caught.world.contracts).toEqual([]);
@@ -338,7 +338,7 @@ it('差事取自实况，牵涉的人都在世且不是受控角色；每种都�
       expect(reward > 0 && months > 0 && months < 40).toBe(true);
       const contract = { id: 'o1', issuer: settlement.id, goal, reward, escrow: reward, created: 0, deadline: 9, taker: null };
       expect(plain(world, contractText(names, contract))).not.toMatch(/undefined|未知|某人/);
-      expect(demandText(goal.kind)).not.toContain('undefined');
+      expect(demandText(new Names(sim.w, content), goal)).not.toContain('undefined');
       expect(worldSchema.safeParse({ ...world, contracts: [contract] }).success).toBe(true);
     }
     contractsMonth(sim);
