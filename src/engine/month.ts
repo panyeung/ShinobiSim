@@ -8,7 +8,7 @@ import { contractsMonth, pursuitMonth } from './systems/jobs';
 import { politicsMonth } from './systems/politics';
 import { careersMonth } from './systems/careers';
 import { civicsMonth } from './systems/civics';
-import { npcExplore, power, supernaturalMonth } from './systems/supernatural';
+import { npcConfront, npcExplore, power, supernaturalMonth } from './systems/supernatural';
 import { duelsMonth } from './systems/combat';
 import { decisionsMonth } from './systems/decide';
 import { familyMonth } from './systems/family';
@@ -41,6 +41,7 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   pursuitMonth(sim, (person) => power(sim, person));
   duelsMonth(sim, (person) => power(sim, person));
   npcExplore(sim);
+  npcConfront(sim, prehistory);
   decisionsMonth(sim);
   careersMonth(sim);
   civicsMonth(sim);

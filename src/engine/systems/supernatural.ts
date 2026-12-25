@@ -1,5 +1,5 @@
-import type { Artifact, Creature, HolderRef, Person, Ruin } from '../types';
-import { idle, present, type Sim } from '../sim';
+import { COMBAT_SKILLS, type Artifact, type Creature, type HolderRef, type Person, type Ruin } from '../types';
+import { idle, masteryBP, present, type Sim } from '../sim';
 import { clamp, sum } from '../util';
 import { pactProblem, pactsMonth, rememberCreature } from './pacts';
 import { enterProblem, enterRealm, realmsMonth } from './realms';
@@ -110,8 +110,20 @@ function ruinsMonth(sim: Sim): void {
 
 // ---------- 生物 ----------
 
+/** 被人从异兽跟前救下的人怎样看待对方。 */
+const GRATITUDE = { trust: 1000, affection: 600, obligation: 800 } as const;
+
+/** 赶走或杀死它的把握（万分比）：身体、最好的一门武艺与超自然加成，对上它的威势。 */
 export const confrontChance = (sim: Sim, person: Person, creature: Creature): number =>
-  clamp(5000 + Math.floor((power(sim, person) + Math.floor((person.attr.str + person.attr.agi + person.attr.foc) / 6) - sim.c.get('creatures', creature.id).might) / 2), 1000, 9000);
+  clamp(5000 + Math.floor((power(sim, person) + Math.floor((person.attr.str + person.attr.agi + person.attr.foc) / 6)
+    + masteryBP(Math.max(...COMBAT_SKILLS.map((skill) => person.skills[skill]))) - 2500 - sim.c.get('creatures', creature.id).might) / 2), 1000, 9000);
+
+/** 它正在追的人；原先追的人走开了，就换一个在场的成年人。 */
+function preyOf(sim: Sim, creature: Creature): Person | undefined {
+  const near = (person: Person): boolean => present(person) && person.loc === creature.province;
+  const target = creature.target === null ? undefined : sim.person(creature.target);
+  return target !== undefined && near(target) ? target : sim.living.find((person) => near(person) && sim.age(person) >= 192);
+}
 
 export function confrontProblem(sim: Sim, person: Person, creature: Creature): string | null {
   if (!idle(person) || sim.age(person) < 192) return 'CHARACTER_BUSY';
@@ -125,6 +137,10 @@ export function confrontProblem(sim: Sim, person: Person, creature: Creature): s
 
 export function confront(sim: Sim, person: Person, creature: Creature, slay: boolean): void {
   const success = sim.chance('creature', confrontChance(sim, person, creature));
+  // 它正在追人：出手的人护住了旁人。
+  const hunting = creature.goal === 'hunt';
+  const prey = hunting ? preyOf(sim, creature) : undefined;
+  const saved = success && prey !== undefined && prey.id !== person.id ? prey : null;
   sim.markActed(`confront:${person.id}`);
   creature.target = null;
   creature.goal = 'wander';
@@ -134,6 +150,7 @@ export function confront(sim: Sim, person: Person, creature: Creature, slay: boo
     creature.alive = false;
     sim.remember(person, sim.emit('creature_slain', [person.id], { creature: creature.id }, 3), 10000);
     sim.fame(person, 120);
+    if (saved !== null) sim.relate(saved.id, person.id, GRATITUDE);
     return;
   }
   rememberCreature(sim, creature, success ? 'driven_off' : 'attacked', person.id);
@@ -142,9 +159,45 @@ export function confront(sim: Sim, person: Person, creature: Creature, slay: boo
     sim.strain(person, 100);
     creature.goal = 'hunt';
     creature.target = person.id;
-    creature.huntCooldown = sim.w.month;
+    // 下个月才追来，不在同一个月里连伤两次。
+    creature.huntCooldown = sim.w.month + 1;
+  }
+  if (success && hunting) sim.fame(person, 20);
+  if (saved !== null) {
+    sim.relate(saved.id, person.id, GRATITUDE);
+    sim.remember(saved, sim.emit('creature_encounter', [person.id, saved.id], { creature: creature.id, outcome: 'driven_off' }, 2), 7500);
+    return;
   }
   sim.emit('creature_encounter', [person.id], { creature: creature.id, outcome: success ? 'driven_off' : 'mauled' }, 2);
+}
+
+/** 世上活着的异兽少于这个数时，旁人只赶不杀。它们死了不会再生，要留给后来的人。 */
+export const CREATURES_KEPT = 4;
+const bound = (sim: Sim, creature: Creature): boolean => sim.w.pacts.some((item) => item.patron === creature.id);
+const wounded = (creature: Creature, person: Person): boolean => creature.memory.some((item) => item.kind === 'attacked' && item.person === person.id);
+
+/** 旁人是否愿意对付这只异兽：自己被它伤过，或者它正在追人而自己看不下去。没有把握的不去。 */
+export function braves(sim: Sim, person: Person, creature: Creature): boolean {
+  if (sim.isPlayer(person) || sim.age(person) < 216 || person.vitality < 800 || confrontProblem(sim, person, creature) !== null) return false;
+  const { caution, empathy, loyalty } = person.temper;
+  const grudge = wounded(creature, person) && caution < 6500 && !bound(sim, creature);
+  const protects = creature.goal === 'hunt' && caution < 6000 && Math.max(empathy, loyalty) >= 5000;
+  return (grudge || protects) && confrontChance(sim, person, creature) >= 5000;
+}
+
+/** 旁人对付异兽：每月全世界至多一次。与人有约的异兽，追人时才有人拦，没有人去寻仇，也不会杀它。 */
+export function npcConfront(sim: Sim, prehistory: boolean): void {
+  const roaming = sim.w.creatures.filter((item) => item.alive);
+  for (const creature of roaming) {
+    const able = sim.living.filter((person) => braves(sim, person, creature));
+    if (able.length === 0) continue;
+    const person = able.reduce((a, b) => (confrontChance(sim, b, creature) > confrontChance(sim, a, creature) ? b : a));
+    // 正在追人时，多半有人出面；只是记仇的，要等到哪天想起来。
+    if (!sim.chance('hunters', creature.goal === 'hunt' ? 7000 : 300)) continue;
+    const slay = !prehistory && roaming.length >= CREATURES_KEPT && wounded(creature, person) && !bound(sim, creature) && person.temper.empathy < 5000;
+    confront(sim, person, creature, slay);
+    return;
+  }
 }
 
 function willing(sim: Sim, creature: Creature): boolean {
@@ -164,8 +217,7 @@ function creaturesMonth(sim: Sim): void {
   for (const creature of w.creatures) {
     if (!creature.alive) continue;
     if (creature.goal === 'hunt' && w.month >= creature.huntCooldown) {
-      const prey = (creature.target === null ? undefined : [sim.person(creature.target)].find((person) => present(person) && person.loc === creature.province))
-        ?? sim.living.find((person) => present(person) && person.loc === creature.province && sim.age(person) >= 192);
+      const prey = preyOf(sim, creature);
       if (prey !== undefined) {
         const mauled = sim.chance('creature', c.rules.maulBP);
         rememberCreature(sim, creature, mauled ? 'attacked' : 'sighted', prey.id);

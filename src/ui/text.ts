@@ -302,7 +302,7 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'ruin_opened': return say('event.ruin_opened', event.id, { me, ruin: names.ruin(data.ruin), realm: names.realm(data.realm) });
     case 'ruin_collapsed': return say('event.ruin_collapsed', event.id, { ruin: names.ruin(data.ruin) });
     case 'creature_slain': return say('event.creature_slain', event.id, { me, creature: names.creature(data.creature) });
-    case 'creature_encounter': return say(data.outcome === 'mauled' ? 'event.creature_mauled' : 'event.creature_repelled', event.id, { me, creature: names.creature(data.creature) });
+    case 'creature_encounter': return b === undefined ? say(data.outcome === 'mauled' ? 'event.creature_mauled' : 'event.creature_repelled', event.id, { me, creature: names.creature(data.creature) }) : say('event.creature_saved', event.id, { me, other, creature: names.creature(data.creature) });
     case 'clan_leader': return say('event.clan_leader', event.id, { me, clan: names.clan(data.clan) });
     case 'office_filled': return say('event.office_filled', event.id, { me, town: settlement() });
     case 'delegated': return say('event.delegated', event.id, { me, other, town: settlement() });

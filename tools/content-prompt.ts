@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { brief, isAddKind, reviewBrief } from './additions';
 import { BASE } from '../src/engine/content';
-import { CASTS, LIFE, OCCASION_OF, OCCASIONS, PLAYER_ONLY } from '../src/engine/life';
+import { CASTS, LIFE, OCCASION_OF, OCCASIONS } from '../src/engine/life';
 import { ERRANDS } from '../src/engine/errand';
 import { STORIES } from '../src/engine/story';
 import { errandSchema } from '../src/mods/errand';
@@ -72,7 +72,7 @@ ${STYLE}
 - past 用第三人称写进编年史，必须含 {me}，以句号结尾。
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
 - on（只用于 moment，全都是事情已经发生之后）：
-${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}${(PLAYER_ONLY as readonly string[]).includes(id) ? '（只有玩家会遇到）' : ''}`).join('\n')}
+${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}${id === 'creature_slain' ? '（旁人几乎不会遇到，多半是玩家）' : ''}`).join('\n')}
 - of（可不写）：只在说的是这一个时引出，写编号，编号见 when。例如 "on":"technique_learned","of":"t05" 是学会这一招的时候。只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}。
   这些时机引出的事，body、label、past 和回响里可以用 {thing}，游戏里会换成当时的那一招、那只异兽、那处遗迹、那处灵界或那件文物的名字；由它的 next 引出的 chain 也可以用。不写 of 时用 {thing} 说出是哪一样，不要写死名字，文字要对每一样都说得通；title 里不能用。
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。

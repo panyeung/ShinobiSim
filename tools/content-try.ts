@@ -3,7 +3,7 @@
 // 试跑招式、异兽与秘境：npm run content:try -- techniques、creatures 或 sites [编号…]。
 // 试跑差事：npm run content:try -- errands [编号…]。
 import { readFileSync } from 'node:fs';
-import { LIFE, PLAYER_ONLY, type LifeDef, type LifeOption } from '../src/engine/life';
+import { LIFE, type LifeDef, type LifeOption } from '../src/engine/life';
 import { thingsIn } from '../src/mods/things';
 import { runMonth } from '../src/engine/month';
 import { createContent } from '../src/engine/registry';
@@ -71,7 +71,7 @@ else {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     console.log(`\n${event.title}（${event.id}）：遇到 ${total} 次，每人一生约 ${(total / Math.max(1, lives)).toFixed(1)} 次；回响 ${echoes.get(event.id) ?? 0} 次`);
     for (const option of event.options) console.log(`  ${option.label}：${counts[option.id] ?? 0} 次`);
-    if (total === 0) console.log(event.kind === 'visit' ? '  提醒：登门的事只由玩家遇到，推演里不会出现。' : event.options.some((option) => option.effects.artifact !== undefined) ? '  提醒：给文物的事只由玩家遇到，推演里不会出现。' : event.on !== undefined && PLAYER_ONLY.includes(event.on) ? '  提醒：旁人不会主动对付异兽，这件事只由玩家遇到，推演里不会出现。' : thingsOf(event).some((id) => id.includes('-')) ? '  提醒：从未遇到。说的是新添的东西，不是每个世界都有，推演的四个世界里可能正好没有。' : '  提醒：从未遇到。条件、年龄或概率可能太苛刻。');
+    if (total === 0) console.log(event.kind === 'visit' ? '  提醒：登门的事只由玩家遇到，推演里不会出现。' : event.options.some((option) => option.effects.artifact !== undefined) ? '  提醒：给文物的事只由玩家遇到，推演里不会出现。' : event.on === 'creature_slain' ? '  提醒：旁人几乎从不杀死异兽，这件事多半只由玩家遇到，推演里不一定出现。' : thingsOf(event).some((id) => id.includes('-')) ? '  提醒：从未遇到。说的是新添的东西，不是每个世界都有，推演的四个世界里可能正好没有。' : '  提醒：从未遇到。条件、年龄或概率可能太苛刻。');
     if (total / Math.max(1, lives) > 3) console.log('  提醒：太常遇到了。把 every 写大些，或加上 chance、when。');
     if (total >= 20) for (const option of event.options) if ((counts[option.id] ?? 0) * 20 < total) console.log(`  提醒：几乎没有人选「${option.label}」，看看 lean 是否都偏向别的选项。`);
     for (const a of event.options) for (const b of event.options) {

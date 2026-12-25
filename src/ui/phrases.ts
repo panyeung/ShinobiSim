@@ -134,6 +134,7 @@ export const PHRASES = {
   'event.creature_slain': { note: '杀死异兽', slots: ['me', 'creature'], form: 'subject' },
   'event.creature_mauled': { note: '遇上异兽，受了伤', slots: ['me', 'creature'], form: 'subject' },
   'event.creature_repelled': { note: '遇上异兽，把它赶走', slots: ['me', 'creature'], form: 'subject' },
+  'event.creature_saved': { note: '异兽正要伤 other，me 把它赶走了', slots: ['me', 'other', 'creature'], form: 'subject' },
   'event.clan_leader': { note: '成为一族之首；clan 是家族名', slots: ['me', 'clan'], form: 'subject' },
   'event.office_filled': { note: '做了一地的主事', slots: ['me', 'town'], form: 'subject' },
   'event.delegated': { note: 'me 把 town 的事务交给 other 代理', slots: ['me', 'other', 'town'], form: 'subject' },

@@ -139,9 +139,6 @@ export interface LifeDef {
   options: LifeOption[];
 }
 
-/** 旁人从不主动对付异兽，这两种时机只有玩家会遇到。 */
-export const PLAYER_ONLY: readonly Occasion[] = ['creature_driven', 'creature_slain'];
-
 /** 每人最多记住这么多次选择；记满后，用不着的旧事让出位置。 */
 export const MAX_MARKS = 80;
 

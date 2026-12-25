@@ -554,6 +554,11 @@ export const PHRASE_DATA: Record<PhraseKey, readonly string[]> = {
   "event.creature_repelled": [
     "{me}赶走了{creature}。"
   ],
+  "event.creature_saved": [
+    "{me}赶走了{creature}，护住了{other}。",
+    "{me}挡在{other}前面，把{creature}赶走了。",
+    "{me}从{creature}跟前救下了{other}。"
+  ],
   "event.clan_leader": [
     "{me}成为{clan}之首。"
   ],
