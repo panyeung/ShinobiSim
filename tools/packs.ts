@@ -12,7 +12,7 @@ import { lifeIssues } from '../src/mods/life';
 import { storyIssues, storyTexts } from '../src/mods/story';
 import type { StoryDef } from '../src/engine/story';
 import { tryStory } from './story-try';
-import { buildContent, checkMod, finishMod, ModError, STORY_ENGINE, usedPermissions } from '../src/mods/load';
+import { buildContent, checkMod, finishMod, fitManifest, ModError } from '../src/mods/load';
 import { modSchema, type Definition, type Mod, type ModDraft } from '../src/mods/schema';
 import { trialBuild, trialRun } from '../src/mods/trial';
 import { style } from './style';
@@ -98,8 +98,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
   for (const key of FILLED) if (key in raw) bad(key, '不用写，由工具填好');
   if ('permissions' in raw.manifest) bad('manifest.permissions', '不用写，由工具按用到的效果填好');
   const { definitions } = raw;
-  const hasStory = Array.isArray(definitions) && definitions.some((item) => isObject(item) && item.type === 'story');
-  const parsed = shape.safeParse({ ...raw, format: 'shinobi-mod', formatVersion: 1, manifest: { ...DEFAULTS, ...(hasStory ? { engine: { ...DEFAULTS.engine, min: STORY_ENGINE } } : {}), ...raw.manifest, permissions: [] } });
+  const parsed = shape.safeParse({ ...raw, format: 'shinobi-mod', formatVersion: 1, manifest: { ...DEFAULTS, ...raw.manifest, permissions: [] } });
   if (!parsed.success) {
     for (const issue of (parsed.error.issues as Issue[]).flatMap((item) => flatten(item, raw))) {
       const [head, index, ...rest] = issue.path;
@@ -108,7 +107,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
     return null;
   }
   const draft: ModDraft = parsed.data;
-  draft.manifest.permissions = usedPermissions(draft.definitions);
+  draft.manifest = fitManifest(draft);
   if (file !== `content/packs/${draft.manifest.id}.json`) bad('manifest.id', `文件名要与编号一致，应为 ${draft.manifest.id}.json`);
   if (draft.manifest.summary === '') bad('manifest.summary', '要用一两句话写明玩家会遇到什么');
   for (const [at, text, ending] of texts(draft)) {

@@ -8,7 +8,7 @@ import { problems, totalCoins } from '../../src/engine/invariants';
 import { begin } from '../../src/engine/systems/story';
 import type { StoryDef } from '../../src/engine/story';
 import { worldSchema } from '../../src/store/schema';
-import { buildContent, ModError, parseMod } from '../../src/mods/load';
+import { buildContent, finishMod, ModError, parseMod } from '../../src/mods/load';
 import type { StoryDraft } from '../../src/mods/schema';
 import { eventText, Names, plain } from '../../src/ui/text';
 import { readStory } from '../../src/ui/pages/story-draft';
@@ -42,6 +42,8 @@ describe('模组的连环故事', () => {
     expect(codeOf(story())).toBeNull();
     expect(codeOf(story(), { permissions: [] })).toBe('MOD_PERMISSION_MISSING');
     expect(codeOf(story(), { engine: { min: '1.3.0', below: '2.0.0' } })).toBe('MOD_ENGINE_INCOMPATIBLE');
+    const { manifest } = finishMod(draft('mod-lamp', { definitions: [story()] }));
+    expect(manifest).toMatchObject({ permissions: ['change-life'], engine: { min: '1.4.0', below: '2.0.0' } });
   });
 
   it('走不通的故事拒绝，内置的故事都能放进模组', () => {

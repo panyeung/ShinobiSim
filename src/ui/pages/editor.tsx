@@ -4,7 +4,7 @@ import { BASE, type Collection } from '../../engine/content';
 import { START_MONTHS } from '../../engine/worldgen';
 import type { TrialReport } from '../../mods/trial';
 import type { Definition, LifeDraft, Mod, ModDraft, OverrideDef } from '../../mods/schema';
-import { buildContent, checkMod, finishMod, ModError, usedPermissions } from '../../mods/load';
+import { buildContent, checkMod, finishMod, fitManifest, ModError, usedPermissions } from '../../mods/load';
 import { COLLECTION_NAMES, FIELDS, type Field as FieldDef } from '../../mods/fields';
 import { PERMISSION_NAMES } from '../../mods/schema';
 import { attempt, download, errorText, say, service, set, useStore } from '../store';
@@ -156,7 +156,7 @@ export function EditorPage(): JSX.Element {
   const problem = useMemo(() => {
     if (definitions.length === 0) return { text: '还没有任何改动。', at: '' };
     try {
-      checkMod({ ...draft, manifest: { ...manifest, permissions: usedPermissions(definitions) } });
+      checkMod({ ...draft, manifest: fitManifest(draft) });
       const mod = finishMod(draft);
       buildContent([...installed.filter((item) => manifest.dependencies.some((need) => need.id === item.manifest.id)), mod]);
       return null;

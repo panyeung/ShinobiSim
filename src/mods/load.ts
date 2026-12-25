@@ -261,9 +261,15 @@ export function parseMod(input: Uint8Array | string): Mod {
 }
 
 /** 由草稿生成可导出的模组：排序、补权限、算哈希并完整校验。 */
+/** 可以由内容推出来的部分：用到的权限，以及最低引擎版本。作者不必自己写对。 */
+export function fitManifest({ manifest, definitions }: Pick<ModDraft, 'manifest' | 'definitions'>): ModDraft['manifest'] {
+  const early = definitions.some((item) => item.type === 'story') && compareVersions(manifest.engine.min, STORY_ENGINE) < 0;
+  return { ...manifest, permissions: usedPermissions(definitions), engine: early ? { ...manifest.engine, min: STORY_ENGINE } : manifest.engine };
+}
+
 export function finishMod(draft: ModDraft): Mod {
   const normal = JSON.parse(JSON.stringify(draft).normalize('NFC')) as ModDraft;
-  normal.manifest.permissions = usedPermissions(normal.definitions);
+  normal.manifest = fitManifest(normal);
   const mod = { ...normal, contentHash: modHash(normal) };
   return parseMod(JSON.stringify(mod));
 }

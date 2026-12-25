@@ -224,6 +224,15 @@ try {
   await page.getByText('玩家会看到：耗 200 能量').waitFor();
   ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
   await shot(page, 'editor-life');
+  await button(page, '粘贴连环故事').click();
+  await page.getByLabel('故事的 JSON').fill('{"id":"x"}');
+  await page.getByRole('dialog').getByRole('alert').waitFor();
+  await page.getByLabel('故事的 JSON').fill(readFileSync('content/stories/late-letter.json', 'utf8'));
+  await page.getByText('「迟到的信」没有发现问题').waitFor();
+  await button(page, '放进模组').click();
+  await page.getByText('16 步，6 个结局').waitFor();
+  ok(await overflow(page) <= 0, '编辑器可以粘贴连环故事');
+  await shot(page, 'editor-story');
   await button(page, '家族与职业').click();
   await page.locator('.override input').first().fill('试作之家');
   await page.getByText('没有发现问题').waitFor();
