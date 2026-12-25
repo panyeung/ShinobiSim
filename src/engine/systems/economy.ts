@@ -1,4 +1,5 @@
-import { ADULT, type Sim } from '../sim';
+import type { Person } from '../types';
+import { ADULT, present, type Sim } from '../sim';
 import { byText } from '../util';
 
 export const MAX_STOCK = 999;
@@ -10,6 +11,18 @@ export function ratesOf(sim: Sim, id: string): { foodMade: number; foodUsed: num
   if (def !== undefined) return def;
   const rules = sim.c.rules;
   return { foodMade: rules.villageFoodMade, foodUsed: rules.villageFoodUsed, materialsMade: rules.villageMaterialsMade, materialsUsed: rules.villageMaterialsUsed };
+}
+
+/** 定居点留作周转的钱币；高出的部分才用来雇人。 */
+export const TOWN_RESERVE = 10;
+const SKILLED = 800;
+
+/** 每季的开销：基本生活费，另加积蓄的五分之一，日子宽裕花得也多。 */
+export const livingCost = (sim: Sim, person: Person): number => sim.c.rules.livingCost + Math.floor(person.coins / 5);
+/** 每季的工钱：积蓄不足两枚的人做零工得一枚，有公职或机构职位、有一门本领过硬的各多一枚。 */
+export function wage(sim: Sim, person: Person): number {
+  const role = sim.w.offices.some((item) => item.holder === person.id) || sim.w.institutions.some((item) => item.roles.includes(person.id));
+  return Number(person.coins < 2) + Number(role) + Number(Object.values(person.skills).some((value) => value >= SKILLED));
 }
 
 export function economyMonth(sim: Sim): void {
@@ -36,13 +49,19 @@ export function economyMonth(sim: Sim): void {
       break;
     }
   }
-  // 生活开销：成年人每季度付给当地一次，货币因此流通且总量不变。
+  // 开销与工钱：成年人每季度各一次，都与当地往来，货币因此流通且总量不变。
   for (const person of sim.living) {
-    if (person.coins < 1 || sim.age(person) < ADULT || (sim.w.month + person.id) % 3 !== 0) continue;
+    if (sim.age(person) < ADULT || (sim.w.month + person.id) % 3 !== 0) continue;
     const home = sim.mainSettlement(person.loc);
     if (home === undefined) continue;
-    const paid = Math.min(sim.c.rules.livingCost, person.coins);
+    const due = livingCost(sim, person);
+    const paid = Math.min(due, person.coins);
     person.coins -= paid;
     home.stock.coins += paid;
+    if (paid < due) sim.strain(person, 60);
+    if (!present(person)) continue;
+    const earned = Math.min(wage(sim, person), Math.max(0, home.stock.coins - TOWN_RESERVE));
+    home.stock.coins -= earned;
+    person.coins += earned;
   }
 }

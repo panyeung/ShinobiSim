@@ -4,6 +4,7 @@ import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
 import { contractOf } from '../../engine/systems/contracts';
+import { livingCost, wage } from '../../engine/systems/economy';
 import { nextStep } from '../../engine/systems/jobs';
 import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
@@ -159,9 +160,10 @@ export function HomePage(): JSX.Element {
               <Meter label="生命" value={me.vitality} max={vitalityCap(me)} warn={me.vitality < 400} />
               <Meter label="能量" value={me.energy} max={energyCap(me)} />
               <Meter label="压力" value={me.stress} max={1000} warn={me.stress >= 700} />
+              {me.stress >= 300 && <p class="muted">休养、与合得来的人相处能减轻压力，苦修、战乱和手头拮据会加重。满 700 修习变慢，连着三个月满 900 会落下心病。</p>}
             </div>
             <Facts items={[
-              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
+              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['每季', ageOf(world, me) < ADULT ? '还不用自己养活自己' : `开销 ${livingCost(sim, me)}，工钱至多 ${wage(sim, me)}`], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
               ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
             ]} />
           </div>

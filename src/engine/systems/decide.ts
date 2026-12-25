@@ -7,6 +7,8 @@ import { nextStep, startWork } from './jobs';
 import { startTeaching, startTraining, startTravel, teachProblem, TRAIN_ENERGY } from './activity';
 import { beliefOf } from './beliefs';
 
+const THRIFT = 6;
+
 type Choice =
   | { kind: 'train'; skill: Skill; score: number }
   | { kind: 'travel' | 'seek'; to: string; score: number }
@@ -85,7 +87,8 @@ function apply(sim: Sim, person: Person, choice: Choice): void {
   switch (choice.kind) {
     case 'train':
       person.goal = choice.skill;
-      return startTraining(person, choice.skill, 3, false);
+      // 手头宽裕又有志气的人肯花钱苦修。
+      return startTraining(person, choice.skill, 3, person.coins >= THRIFT && person.energy >= 700 && person.temper.ambition >= 6000 && person.stress < 500);
     case 'travel':
     case 'seek':
       return startTravel(sim, person, choice.to);

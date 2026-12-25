@@ -136,7 +136,7 @@ export function spendTime(sim: Sim, a: Person, b: Person): boolean {
   for (const [from, to] of [[a, b], [b, a]] as const) {
     from.mingled = sim.w.month;
     sim.relate(from.id, to.id, good ? { affection: 100, trust: 50 } : { affection: -50, rivalry: 50 });
-    if (good) sim.strain(from, -50);
+    if (good) sim.strain(from, -Math.ceil(from.stress / 10));
   }
   return good;
 }
