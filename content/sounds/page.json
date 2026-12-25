@@ -1,0 +1,7 @@
+{
+  "id": "page",
+  "note": "换页：指尖翻过一张纸，几乎听不见",
+  "layers": [
+    { "wave": "noise", "at": 0, "length": 150, "gain": 0.08, "attack": 45, "filter": { "kind": "bandpass", "at": 2600 } }
+  ]
+}

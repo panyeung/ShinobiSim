@@ -1,0 +1,10 @@
+{
+  "id": "birth",
+  "note": "孩子出生：三声清亮的小铃，往上走",
+  "layers": [
+    { "wave": "sine", "at": 0, "length": 900, "pitch": 587.3, "gain": 0.2, "attack": 5 },
+    { "wave": "sine", "at": 160, "length": 900, "pitch": 740, "gain": 0.18, "attack": 5 },
+    { "wave": "sine", "at": 320, "length": 1400, "pitch": 880, "gain": 0.2, "attack": 5 },
+    { "wave": "sine", "at": 320, "length": 700, "pitch": 1760, "gain": 0.05, "attack": 5 }
+  ]
+}

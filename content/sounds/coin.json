@@ -1,0 +1,10 @@
+{
+  "id": "coin",
+  "note": "完成合约：两枚铜钱轻轻相碰",
+  "layers": [
+    { "wave": "sine", "at": 0, "length": 260, "pitch": 1568, "gain": 0.12, "attack": 2 },
+    { "wave": "sine", "at": 0, "length": 120, "pitch": 3730, "gain": 0.03, "attack": 2 },
+    { "wave": "sine", "at": 90, "length": 520, "pitch": 2093, "gain": 0.13, "attack": 2 },
+    { "wave": "sine", "at": 90, "length": 200, "pitch": 4980, "gain": 0.03, "attack": 2 }
+  ]
+}
