@@ -1,6 +1,7 @@
 {
   "story.age": [
-    "{age}岁那年"
+    "{age}岁那年",
+    "{age}岁时"
   ],
   "story.same_year": [
     "同一年",
@@ -14,13 +15,43 @@
     "又过了{gap}"
   ],
   "story.born_here": [
-    "{me}于 {when}生在{place}{clan}。"
+    "{me}于{when}生在{place}{clan}。"
   ],
   "story.born_before": [
     "{me}生在这部编年史动笔之前{clan}。"
   ],
+  "story.parents": [
+    "父母是{parents}。"
+  ],
+  "story.arrival": [
+    "{when}，来到{town}定居。"
+  ],
   "story.bloodline": [
     "身上带着{blood}的血脉。"
+  ],
+  "story.captor": [
+    "{me}俘获了{other}。"
+  ],
+  "story.arrest": [
+    "{me}捉住了{other}，押到{town}受审。"
+  ],
+  "story.learned": [
+    "{me}跟随{other}学完了{skill}。"
+  ],
+  "story.office": [
+    "{me}做了{town}的主事。"
+  ],
+  "story.fight_win": [
+    "{me}在{place}与{other}交手，胜了"
+  ],
+  "story.fight_lose": [
+    "{me}在{place}与{other}交手，败了"
+  ],
+  "story.fight_draw": [
+    "{me}在{place}与{other}交手，未分胜负"
+  ],
+  "story.fight_escaped": [
+    "{me}在{place}与{other}交手，有一方脱身而去"
   ],
   "story.best_skill": [
     "最拿手的是{skill}。",
@@ -29,14 +60,35 @@
   "story.contracts": [
     "前后完成过{count}合约。"
   ],
+  "story.children": [
+    "有{count}孩子：{names}。"
+  ],
   "story.childless": [
     "没有留下子女。"
+  ],
+  "story.pupils": [
+    "教过{count}弟子：{names}。"
   ],
   "story.nature": [
     "相熟的人说起来，都说此人{traits}。"
   ],
   "story.unfinished": [
     "{me}今年{age}岁，故事还没有讲完。"
+  ],
+  "story.end_age": [
+    "{when}，{me}寿终，享年{age}岁。"
+  ],
+  "story.end_illness": [
+    "{when}，{me}因病去世，享年{age}岁。"
+  ],
+  "story.end_combat": [
+    "{when}，{me}死于战斗，享年{age}岁。"
+  ],
+  "story.end_infant": [
+    "{when}，{me}{cause}，还不满一岁。"
+  ],
+  "story.remembered": [
+    "那时，{fame}。"
   ],
   "story.fame_high": [
     "四方都知道这个名字"

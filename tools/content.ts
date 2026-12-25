@@ -1,6 +1,7 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
+import { style } from './style';
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
 export interface Lock { id: string; options: Record<string, boolean> }
@@ -16,17 +17,6 @@ export function readJson(file: string): unknown {
     report('error', file, '', `不是有效的 JSON：${(error as Error).message}`);
     return undefined;
   }
-}
-
-/** 文风：不用性别代词、箭头、英文和半角标点。 */
-export function style(value: string): string[] {
-  const text = value.replace(/\{\w+\}/g, '人');
-  const out: string[] = [];
-  if (/她|(?<![其吉])他(?![人乡日处年国])/u.test(text)) out.push('不要用「他」「她」，改用 {me}、{other}、「对方」或省去主语');
-  if (/[→←·•—]{1}/u.test(text)) out.push('不要用箭头、圆点或破折号');
-  if (/[A-Za-z]/.test(text)) out.push('不要夹英文');
-  if (/[,.;:!?"']/.test(text)) out.push('标点要用全角');
-  return out;
 }
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
