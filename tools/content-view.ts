@@ -1,11 +1,15 @@
 // 审稿页：npm run content:view -- [--all]。默认只排还没发布的人生事件，写到 .tmp/content.html，用浏览器打开。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LIFE, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
+import { createWorld } from '../src/engine/worldgen';
+import { buildContent } from '../src/mods/load';
+import { LORE_DATA } from '../src/content/lore';
+import { hint as loreHint, type LoreDef } from '../src/ui/lore';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, type PhraseKey } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { conditionText } from '../src/ui/pages/rule-text';
-import { ageText, AXIS, fill, lifeHint, spanText } from '../src/ui/text';
+import { ageText, AXIS, fill, lifeHint, Names, spanText } from '../src/ui/text';
 
 const all = process.argv.includes('--all');
 const locked = new Set((JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as { id: string }[]).map((item) => item.id));
@@ -35,6 +39,14 @@ function entry(event: LifeDef): string {
     `<li><strong>${show(option.label)}</strong> <small>${escape(lifeHint(option.effects, 'taijutsu', 'craft'))}</small><p>${show(option.past)} <small>${escape(lean(event, index))}</small></p>${option.echo === undefined ? '' : echoed(option.echo)}</li>`).join('')}</ol></article>`;
 }
 
+/** 条件写成玩家看到的提示，要有一个世界才能把编号换成名字。 */
+const { content } = buildContent([]);
+const names = new Names(createWorld(content, { seed: 'view', start: 0, scenario: null })!.world, content);
+function loreEntry(item: LoreDef): string {
+  return `<article><h2>${escape(item.title)}</h2><p class="facts">${escape(item.group)}。文件 content/lore/${item.id}.json</p>${item.parts.map((part) =>
+    `<p class="body">${escape(part.text)}${part.known === undefined ? '' : ` <small>解开前显示：${escape(loreHint(names, part.known))}</small>`}</p>`).join('')}</article>`;
+}
+
 const events = LIFE.filter((item) => all || !locked.has(item.id));
 const phrases = Object.entries(PHRASE_DATA).filter(([, lines]) => all || lines.length > 1);
 const page = `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>审稿</title><style>
@@ -42,7 +54,8 @@ body{margin:0 auto;max-width:44rem;padding:2rem 1.2rem;font:17px/1.8 system-ui,'
 h1,h2{font-family:'LXGW WenKai','Kaiti SC',KaiTi,serif;line-height:1.3}article{padding:1.4rem 0;border-top:1px dashed #8a95a3}h2{margin:0}small,.facts{color:#505c6e;font-size:.85rem}
 .facts{margin:.2rem 0 1rem}.body{font-size:1.1rem}ol{padding-left:1.4rem}li{margin:.9rem 0}li p{margin:.2rem 0}.echo{padding-left:.9rem;border-left:3px solid #1d2f52}dt{margin-top:1rem;font-weight:600}dd{margin:0}
 </style><h1>审稿</h1><p>${events.length} 件人生事件，${phrases.length} 类句子。逐件看：正文和选项合不合得上，每个选项有没有人会选，回响是不是由那次选择带来的。</p>${events.map(entry).join('')}
+<h1>风物志</h1>${LORE_DATA.map(loreEntry).join('')}
 <article><h2>句子</h2><dl>${phrases.map(([key, lines]) => `<dt>${escape(PHRASES[key as PhraseKey].note)}</dt>${lines.map((line) => `<dd>${escape(line)}</dd>`).join('')}`).join('')}</dl></article></html>`;
 mkdirSync('.tmp', { recursive: true });
 writeFileSync('.tmp/content.html', page);
-console.log(`写好了 .tmp/content.html：${events.length} 件人生事件，${phrases.length} 类句子。${all ? '' : '加 --all 可以看全部。'}`);
+console.log(`写好了 .tmp/content.html：${events.length} 件人生事件，${LORE_DATA.length} 篇风物志，${phrases.length} 类句子。${all ? '' : '加 --all 可以看全部。'}`);
