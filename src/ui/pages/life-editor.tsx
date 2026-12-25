@@ -145,9 +145,9 @@ export function LifePreview({ item, events, own, onClose }: { item: LifeDraft; e
 }
 
 /** 粘贴别处写好的事件，逐件列出问题，一次加入所有没有问题的。 */
-export function LifeImport({ definitions, onAdd, onClose }: { definitions: readonly Definition[]; onAdd: (items: LifeDraft[]) => void; onClose: () => void }): JSX.Element {
+export function LifeImport({ definitions, lent, onAdd, onClose }: { definitions: readonly Definition[]; lent: Things; onAdd: (items: LifeDraft[]) => void; onClose: () => void }): JSX.Element {
   const [text, setText] = useState('');
-  const result = useMemo(() => (text.trim() === '' ? null : readPaste(text, definitions)), [text, definitions]);
+  const result = useMemo(() => (text.trim() === '' ? null : readPaste(text, definitions, lent)), [text, definitions, lent]);
   const list = result === null || typeof result === 'string' ? [] : result;
   const good = list.flatMap((entry) => (entry.item !== null && entry.issues.length === 0 ? [entry.item] : []));
   const total = definitions.filter((entry) => entry.type === 'life').length + good.length;

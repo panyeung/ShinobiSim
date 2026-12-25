@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Mod } from '../../mods/schema';
+import { aboutOf } from '../../mods/things';
 import { experience, fitting, GROUPS, hint, openParts, tally, withMods, type Group, type Kind, type LoreDef } from '../lore';
 import { getState, type Page, PAGES, set } from '../store';
 import { Picture } from '../picture';
@@ -53,8 +54,8 @@ function Entry({ entry, open, start }: { entry: LoreDef; open: readonly boolean[
   const { names, world } = useWorld();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => { if (start) ref.current?.scrollIntoView({ block: 'center' }); }, []);
-  const [kind, id] = (entry.about ?? '').split(':') as [Kind, string];
-  const page = entry.about === null ? undefined : HOME[kind];
+  const { kind, id } = aboutOf(entry.about);
+  const page = entry.about === null ? undefined : HOME[kind as Kind];
   const focus = kind === 'settlements' ? `provinces:${world.settlements.find((item) => item.id === id)?.province ?? ''}` : entry.about;
   return (
     <details ref={ref} class="lore" open={start}>

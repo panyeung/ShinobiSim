@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ID_MAX } from './things';
 import { ATTRS, CAPABILITIES, SKILLS } from '../engine/types';
 import type { Condition } from '../engine/systems/rules';
 
@@ -6,7 +7,7 @@ const reference = z.string().regex(/^mod-[a-z0-9-]+:[a-z0-9-]{1,48}$/);
 const op = z.enum(['lt', 'lte', 'eq', 'gte', 'gt']);
 const value = z.int().min(-1_000_000).max(1_000_000);
 /** 招式、异兽、省份、家族等可以由内容和模组新添，是否存在留到 missingThings 里查。 */
-const thing = z.string().min(1).max(64);
+const thing = z.string().min(1).max(ID_MAX);
 const none = z.strictObject({});
 const skill = z.enum(SKILLS);
 const stock = z.enum(['food', 'materials']);

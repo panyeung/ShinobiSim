@@ -5,7 +5,7 @@ import { execute, type Command } from '../engine/commands';
 import { advanceMonth, type Interrupt, type PauseReason } from '../engine/advance';
 import { hashOf } from '../engine/util';
 import { problems } from '../engine/invariants';
-import { buildContent, finishMod, modKey, orderMods, parseMod, type Change } from '../mods/load';
+import { buildContent, withNeeds, finishMod, modKey, orderMods, parseMod, type Change } from '../mods/load';
 import { trialBuild, trialRun, type TrialReport } from '../mods/trial';
 import type { Mod, ModDraft } from '../mods/schema';
 import type { Database} from './db';
@@ -451,30 +451,18 @@ export class GameService {
   /** 导出草稿：补权限、算哈希、完整校验并试建。 */
   async exportDraft(draft: ModDraft): Promise<{ mod: Mod; text: string }> {
     const mod = finishMod(draft);
-    const { content } = buildContent([...(await this.dependenciesOf(mod)), mod]);
+    const { content } = buildContent(await this.withNeeds(mod));
     trialBuild(content);
     return { mod, text: `${JSON.stringify(mod, null, 2)}\n` };
   }
 
   async tryDraft(draft: ModDraft, months: number): Promise<TrialReport> {
     const mod = finishMod(draft);
-    return trialRun(buildContent([...(await this.dependenciesOf(mod)), mod]).content, Math.min(240, Math.max(1, months)), 'trial');
+    return trialRun(buildContent(await this.withNeeds(mod)).content, Math.min(240, Math.max(1, months)), 'trial');
   }
 
-  private async dependenciesOf(mod: Mod): Promise<Mod[]> {
-    if (mod.manifest.dependencies.length === 0) return [];
-    const all = (await this.listMods()).map((item) => item.mod);
-    const found = new Map<string, Mod>();
-    const collect = (item: Mod): void => {
-      for (const need of item.manifest.dependencies) {
-        const match = all.filter((other) => other.manifest.id === need.id).at(-1);
-        if (match === undefined || found.has(need.id)) continue;
-        found.set(need.id, match);
-        collect(match);
-      }
-    };
-    collect(mod);
-    return [...found.values()];
+  private async withNeeds(mod: Mod): Promise<Mod[]> {
+    return mod.manifest.dependencies.length === 0 ? [mod] : withNeeds(mod, (await this.listMods()).map((item) => item.mod));
   }
 }
 

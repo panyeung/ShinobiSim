@@ -5,7 +5,7 @@ import type { Gives, PathGrants } from '../engine/content';
 import type { Additions, ClanAdd, CreatureAdd, InstitutionAdd, KnowledgeAdd, PactAdd, PathAdd, PlaceAdd, SiteAdd, TechniqueAdd, Thing, TownAdd } from '../engine/additions';
 import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
 import { clanIds, knowledgeId, placeIds } from '../engine/additions';
-import { existsHere, PATRONS, NO_THINGS, type ThingKind, type Things } from './things';
+import { ID_MAX, existsHere, PATRONS, NO_THINGS, type ThingKind, type Things } from './things';
 
 /** 招式、异兽、秘境、制度、学问、地方、家族、契约与觉醒之路的格式。内置的（content/ 下各有一个目录）与模组用同一套。 */
 const id = z.string().regex(/^[a-z0-9-]{1,40}$/);
@@ -14,7 +14,8 @@ const desc = z.string().min(4).max(60);
 /** 新添的省、镇子、家族写 p-、s-、c- 加编号，是否存在留到 addIssues 里查。 */
 const added = (letter: string) => z.string().regex(new RegExp(`^${letter}-[a-z0-9-]{1,40}$`));
 const baseProvince = z.enum(BASE.provinces.map((item) => item.id));
-const provinces = z.array(z.union([baseProvince, added('p')])).min(1).max(4);
+/** 异兽与秘境所在的省，也可以是依赖的模组里的。镇子与家族要彼此指名，只能是同一个模组里的。 */
+const provinces = z.array(z.union([baseProvince, z.string().regex(/^p-(?:mod-[a-z0-9-]{1,44}:)?[a-z0-9-]{1,40}$/)])).min(1).max(4);
 const thing = z.strictObject({ name, desc, capability: z.enum(CAPABILITIES) });
 
 export const techniqueSchema = z.strictObject({
@@ -26,7 +27,7 @@ export const siteSchema = z.strictObject({
   id, name, desc, provinces, ward: z.int().min(2000).max(8000), held: thing, relic: thing.nullable(), realm: z.strictObject({ name, desc, relic: thing.nullable() }),
 });
 /** 指名一种制度或一项学问：自带的写 granary、k05，新添的写 b-编号、k-编号。是否存在留到 addIssues 里查。 */
-const ref = z.string().min(1).max(64);
+const ref = z.string().min(1).max(ID_MAX);
 /** 机构每月给当地什么。范围也写进写作说明与文档。 */
 export const GIVES = { food: [1, 4], materials: [1, 3], guard: [1, 6], order: [10, 100], vigor: [10, 60], calm: [10, 60] } as const satisfies Partial<Record<keyof Gives, readonly [number, number]>>;
 export const TEACH_XP = [2, 10] as const;

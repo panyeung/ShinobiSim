@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BASE, type Collection } from '../engine/content';
 import { CAREERS } from '../engine/types';
-import { isThingKind, namedThings, NATIVE, NO_THINGS, type Things } from './things';
+import { aboutOf, ID_MAX, isThingKind, namedThings, NATIVE, NO_THINGS, type Things } from './things';
 import { LORE_GROUPS, LORE_KINDS } from './limits';
 
 /**
@@ -9,7 +9,7 @@ import { LORE_GROUPS, LORE_KINDS } from './limits';
  * 格式与 content/lore/ 相同；界面的 LoreDef 与这里的类型对不上时，编译会报错。
  */
 /** 招式、异兽、遗迹、灵界、文物、制度、学问、省份、家族、契约与觉醒之路可以由内容和模组新添，是否存在留到 loreIssues 里查。 */
-const thing = z.string().min(1).max(64);
+const thing = z.string().min(1).max(ID_MAX);
 const whole = (min: number, max: number) => z.int().min(min).max(max);
 const leaf = z.union([
   z.strictObject({ visited: thing }),
@@ -33,7 +33,7 @@ export const modLore = z.strictObject({
   type: z.literal('lore'),
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   /** 写的是哪样东西，如 provinces:p4；与内置的写同一样东西时，换掉内置的那篇。 */
-  about: z.string().max(80).nullable(),
+  about: z.string().max(ID_MAX + 20).nullable(),
   title: z.string().min(1).max(20),
   group: z.enum(LORE_GROUPS),
   parts: z.array(z.strictObject({ text: z.string().min(1).max(400), known: known.optional() })).min(1).max(8),
@@ -45,8 +45,8 @@ export function loreIssues(item: LoreDraft, own: Things = NO_THINGS): { at: stri
   const out: { at: string; message: string }[] = [];
   const exists = (kind: string, id: string): boolean => (isThingKind(kind) ? [...NATIVE[kind], ...own[kind]] : BASE[kind as Collection] as readonly { id: string }[]).some((entry) => entry.id === id);
   if (item.about !== null) {
-    const [kind, id, ...rest] = item.about.split(':');
-    if (rest.length > 0 || !Object.hasOwn(LORE_KINDS, kind) || !exists(kind, id)) out.push({ at: 'about', message: `没有「${item.about}」这样东西，要写成「种类:编号」，例如 provinces:p4，或写 null` });
+    const { kind, id } = aboutOf(item.about);
+    if (!Object.hasOwn(LORE_KINDS, kind) || !exists(kind, id)) out.push({ at: 'about', message: `没有「${item.about}」这样东西，要写成「种类:编号」，例如 provinces:p4，或写 null` });
     else if (item.group !== LORE_KINDS[kind as keyof typeof LORE_KINDS]) out.push({ at: 'group', message: `写的是这样东西，就要归在「${LORE_KINDS[kind as keyof typeof LORE_KINDS]}」` });
   }
   if (item.parts.every((part) => part.known !== undefined)) out.push({ at: 'parts', message: '至少要有一段不写 known，让人一开始就能读到' });

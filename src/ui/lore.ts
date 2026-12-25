@@ -4,7 +4,7 @@ import { CAREERS, type CareerId, type GameEvent, type World } from '../engine/ty
 import { hereOf, viewOf, type Content } from '../engine/registry';
 import { LORE_GROUPS, LORE_KINDS } from '../mods/limits';
 import type { Mod } from '../mods/schema';
-import { isThingKind, namedThings, scopeKnown, scopeOf, type ThingKind } from '../mods/things';
+import { aboutOf, isThingKind, namedThings, scopeKnown, scopeOf, type ThingKind } from '../mods/things';
 import { han, lived } from './biography';
 import { RANK, type Names } from './text';
 
@@ -258,7 +258,7 @@ export function withMods(entries: readonly LoreDef[], mods: readonly Mod[]): rea
     const scope = scopeOf(mod);
     return mod.definitions.flatMap((item): LoreDef[] => {
       if (item.type !== 'lore') return [];
-      const [kind, id] = (item.about ?? '').split(':');
+      const { kind, id } = aboutOf(item.about);
       return [{
         id: `${mod.manifest.id}:${item.id}`, about: item.about !== null && isThingKind(kind) ? `${kind}:${scope(kind, id)}` : item.about, title: item.title, group: item.group,
         parts: item.parts.map((part) => (part.known === undefined ? part : { ...part, known: mapKnown(part.known as Known, (leaf) => scopeKnown(leaf, scope)) })) as LorePart[],
@@ -291,9 +291,8 @@ export function fitting(world: World, whole: Content, entries: readonly LoreDef[
     return left.length === known.any.length ? known : left.length === 0 ? null : left.length === 1 ? left[0] : { any: left };
   };
   return entries.flatMap((entry) => {
-    // 模组的编号里自己也有冒号，只在头一个冒号处分开。
-    const [kind, ...rest] = (entry.about ?? '').split(':');
-    if (isThingKind(kind) && !here[kind].has(rest.join(':'))) return [];
+    const { kind, id } = aboutOf(entry.about);
+    if (isThingKind(kind) && !here[kind].has(id)) return [];
     const parts = entry.parts.flatMap((part) => { const known = possible(part.known); return known === null ? [] : known === part.known ? [part] : [{ text: part.text, known }]; });
     return [parts.length === entry.parts.length && parts.every((part, index) => part === entry.parts[index]) ? entry : { ...entry, parts }];
   });

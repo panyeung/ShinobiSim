@@ -1,8 +1,8 @@
-import type { z } from 'zod';
 import { OCCASION_OF, OCCASIONS, type Cast, type LifeDef, type Occasion } from '../../engine/life';
+import { describe } from '../../mods/describe';
 import { involving, lifeIssues, modLife } from '../../mods/life';
 import type { Definition, LifeDraft } from '../../mods/schema';
-import { existing, NO_THINGS, ownThings, type Things } from '../../mods/things';
+import { existing, join, NO_THINGS, ownThings, type Things } from '../../mods/things';
 import { ageText, percent, spanText } from '../text';
 import { conditionText } from './rule-text';
 
@@ -58,9 +58,7 @@ export const lifeJson = (item: LifeDraft): string => JSON.stringify(item, null, 
 // ---------- 粘贴 ----------
 
 type Raw = Record<string, unknown>;
-type Issue = z.core.$ZodIssue;
 const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
-const TYPES: Record<string, string> = { string: '文字', number: '数字', int: '整数', array: '列表', object: '一组字段', record: '一组字段', boolean: 'true 或 false', null: 'null' };
 
 /** 从粘贴的文字里取出 JSON。模型常在前后加说明或代码框，一并去掉。 */
 export function extract(text: string): unknown {
@@ -105,36 +103,6 @@ function pieces(source: string): unknown[] {
     start = end;
   }
   return out;
-}
-
-const at = (value: unknown, path: readonly PropertyKey[]): unknown => path.reduce<unknown>((inner, key) => (typeof inner === 'object' && inner !== null ? (inner as Record<PropertyKey, unknown>)[key] : undefined), value);
-function place(path: readonly PropertyKey[]): string {
-  const [first, index, ...rest] = path;
-  if (first !== 'options' || typeof index !== 'number') return path.join('.');
-  return `选项 ${index + 1}${rest.length > 0 ? ` 的 ${rest.join('.')}` : ''}`;
-}
-
-/** 把格式检查的结果说成中文。条件有许多种写法，只报最接近的那一种。 */
-export function describe(issue: Issue, raw: unknown, base: readonly PropertyKey[] = []): string[] {
-  const path = [...base, ...issue.path];
-  const value = at(raw, path);
-  const say = (text: string): string[] => [path.length === 0 ? text : `${place(path)}：${text}`];
-  switch (issue.code) {
-    case 'invalid_type': return say(value === undefined ? '没有写' : `应当是${TYPES[issue.expected] ?? issue.expected}`);
-    case 'too_big': return say(issue.origin === 'string' ? `最多 ${String(issue.maximum)} 个字` : issue.origin === 'array' ? `最多 ${String(issue.maximum)} 个` : `不能大于 ${String(issue.maximum)}`);
-    case 'too_small': return say(issue.origin === 'string' ? '不能空着' : issue.origin === 'array' ? `至少 ${String(issue.minimum)} 个` : `不能小于 ${String(issue.minimum)}`);
-    case 'invalid_format': return say(/id|next/.test(String(path.at(-1))) ? '只能用小写字母、数字和连字符，最多 48 个' : '写法不对');
-    case 'invalid_value': return say(value === undefined ? '没有写' : `只能是 ${issue.values.map(String).join('、')}`);
-    case 'unrecognized_keys': return say(`没有这样的字段：${issue.keys.join('、')}`);
-    case 'invalid_key': return say('没有这样的字段');
-    case 'invalid_union': {
-      const near = issue.errors.find((branch) => !branch.some((item) => item.code === 'unrecognized_keys' && item.path.length === 0) && isObject(value) && Object.keys(value).length > 0);
-      if (near !== undefined) return near.flatMap((item) => describe(item, raw, path));
-      const keys = isObject(value) ? Object.keys(value) : [];
-      return say(keys.length > 1 ? '一个条件只能写一种，几种要一起放进 all 或 any' : keys.length === 1 ? `没有这种条件：${keys[0]}` : '不是条件的写法');
-    }
-    default: return say('写法不对');
-  }
 }
 
 /** 粘贴里的一件事：能用的有 item，不能用的有 issues。 */
@@ -188,12 +156,12 @@ function renumber(batch: readonly Raw[], used: ReadonlySet<string>): { raw: Raw;
 }
 
 /** 读入粘贴的一件或几件事，列出每一件的全部问题。读不出 JSON 时返回说明。 */
-export function readPaste(text: string, definitions: readonly Definition[]): Pasted[] | string {
+export function readPaste(text: string, definitions: readonly Definition[], lent: Things = NO_THINGS): Pasted[] | string {
   const parsed = extract(text);
   if (parsed === undefined) return '读不出内容。请粘贴完整的 JSON：一件事是一对花括号，几件事放在一对方括号里。';
   const list = Array.isArray(parsed) ? parsed as unknown[] : [parsed];
   if (list.length === 0) return '方括号里什么也没有。';
-  const own = ownThings(definitions);
+  const own = join(lent, ownThings(definitions));
   const before = definitions.filter((item): item is LifeDraft => item.type === 'life');
   const batch = renumber(list.map((raw): Raw => (isObject(raw) ? { ...raw, type: raw.type ?? 'life' } : { type: 'life' })), idsOf(definitions));
   const outlines = batch.map(({ raw }) => outline(raw));

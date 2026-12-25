@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { MOD_LIMITS, type Definition } from '../../mods/schema';
+import type { Things } from '../../mods/things';
 import { placeTales, readTales, taleName, type Tale, type TaleKind } from './tale-draft';
 import { givesText, grantsText, pactText, percent, RESOURCE, SKILL } from '../text';
 import { say } from '../store';
@@ -61,9 +62,9 @@ const KIND: Record<TaleKind, { name: string; note: string; max: number; size: (i
   },
 };
 
-function TaleDialog({ kind, definitions, start, onAdd, onClose }: { kind: TaleKind; definitions: readonly Definition[]; start: string; onAdd: (items: readonly Tale[]) => void; onClose: () => void }): JSX.Element {
+function TaleDialog({ kind, definitions, lent, start, onAdd, onClose }: { kind: TaleKind; definitions: readonly Definition[]; lent: Things; start: string; onAdd: (items: readonly Tale[]) => void; onClose: () => void }): JSX.Element {
   const [text, setText] = useState(start);
-  const { items, issues } = useMemo(() => (text.trim() === '' ? { items: [], issues: [] } : readTales(kind, text, definitions)), [text]);
+  const { items, issues } = useMemo(() => (text.trim() === '' ? { items: [], issues: [] } : readTales(kind, text, definitions, lent)), [text]);
   const { name } = KIND[kind];
   return (
     <Dialog title={`${start === '' ? '粘贴' : '修改'}${name}`} onClose={onClose}>
@@ -76,7 +77,7 @@ function TaleDialog({ kind, definitions, start, onAdd, onClose }: { kind: TaleKi
 }
 
 /** 编辑器里的连环故事、风物志或短句：不做成表单，只收 JSON 并检查。 */
-export function TaleList({ kind, definitions, broken, onChange }: { kind: TaleKind; definitions: readonly Definition[]; broken: Definition | undefined; onChange: (next: Definition[]) => void }): JSX.Element {
+export function TaleList({ kind, definitions, lent, broken, onChange }: { kind: TaleKind; definitions: readonly Definition[]; lent: Things; broken: Definition | undefined; onChange: (next: Definition[]) => void }): JSX.Element {
   const [open, setOpen] = useState<Tale | 'new' | null>(null);
   const { name, note, max, size } = KIND[kind];
   const mine = definitions.filter((item): item is Tale => item.type === kind);
@@ -98,7 +99,7 @@ export function TaleList({ kind, definitions, broken, onChange }: { kind: TaleKi
         </div>
       ))}
       <Button disabled={mine.length >= max} onClick={() => setOpen('new')}>粘贴{name}</Button>
-      {open !== null && <TaleDialog kind={kind} definitions={definitions} start={open === 'new' ? '' : JSON.stringify(open, null, 2)} onAdd={add} onClose={() => setOpen(null)} />}
+      {open !== null && <TaleDialog kind={kind} definitions={definitions} lent={lent} start={open === 'new' ? '' : JSON.stringify(open, null, 2)} onAdd={add} onClose={() => setOpen(null)} />}
     </>
   );
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AXES, SKILLS } from '../engine/types';
 import { CASTS, OCCASION_OF, OCCASIONS, type LifeDef, type LifeEffects, type Occasion } from '../engine/life';
 import { conditionSchema } from './condition';
-import { existing, giftsIn, missingGifts, missingThings, NO_THINGS, thingName, type ThingKind, type Things } from './things';
+import { ID_MAX, existing, giftsIn, missingGifts, missingThings, NO_THINGS, thingName, type ThingKind, type Things } from './things';
 
 /**
  * 人生事件的格式。内置事件（content/life/）与模组用同一套，内置的多几种后果和登门的事。
@@ -18,7 +18,7 @@ const effectShape = {
   temper: optional(axes(400)), renown: optional(amount(100)), mine: optional(bond), theirs: optional(bond),
   coins: optional(z.strictObject({ with: z.enum(['other', 'town']), pay: amount(5) })), energy: optional(z.int().min(1).max(400)), hurt: optional(z.int().min(1).max(200)), stress: optional(amount(300)),
   xp: optional(z.strictObject({ skill: z.enum([...SKILLS, 'best', 'theirs']), amount: z.int().min(1).max(200) })), teach: optional(z.int().min(1).max(240)), care: optional(z.int().min(1).max(300)),
-  learn: optional(z.string().min(1).max(64)), artifact: optional(z.string().min(1).max(64)), news: optional(z.string().min(1).max(64)),
+  learn: optional(z.string().min(1).max(ID_MAX)), artifact: optional(z.string().min(1).max(ID_MAX)), news: optional(z.string().min(1).max(ID_MAX)),
 };
 export const fullShape = {
   ...effectShape, hurt: optional(z.int().min(1).max(400)), renown: optional(amount(200)), otherTemper: optional(axes(400)), bond: optional(z.enum(['master', 'pupil'])), heal: optional(z.int().min(1).max(300)),
@@ -32,7 +32,7 @@ const optionOf = <T extends z.ZodType>(effects: T) => ({ id: localName, label: t
 const eventShape = {
   id: localName, title: text(40), body: text(500),
   from: z.int().min(0).max(1200), to: z.int().min(0).max(9999), every: z.int().min(12).max(1200).nullable(), cast: z.enum(CASTS).nullable(),
-  on: optional(z.enum(Object.keys(OCCASIONS) as [Occasion, ...Occasion[]])), of: optional(z.string().min(1).max(64)), when: optional(conditionSchema), chance: optional(z.int().min(1).max(10000)), dead: optional(z.literal(true)),
+  on: optional(z.enum(Object.keys(OCCASIONS) as [Occasion, ...Occasion[]])), of: optional(z.string().min(1).max(ID_MAX)), when: optional(conditionSchema), chance: optional(z.int().min(1).max(10000)), dead: optional(z.literal(true)),
 };
 
 const modEffects = z.strictObject(effectShape);

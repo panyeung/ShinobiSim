@@ -5,7 +5,7 @@ import { BASE, type ArtifactDef, type BloodlineDef, type BlueprintDef, type Clan
 /**
  * 风物志、短句与条件可以指名的招式、异兽、遗迹、灵界、文物、制度、学问，以及省、镇子、家族、血脉、契约与觉醒之路。
  * 编号与世界里的相同，例如 creatures 的 x1、x-lantern-ox。模组指自己添加的那些时不写模组名，
- * 写 x-beast 就行，用到时再换成世界里的 x-模组编号:beast。
+ * 写 x-beast 就行，用到时再换成世界里的 x-模组编号:beast。指依赖的模组里的，直接写后一种，见 borrow.ts。
  */
 export interface Things {
   techniques: readonly TechniqueDef[]; creatures: readonly CreatureDef[]; ruins: readonly RuinDef[]; realms: readonly RealmDef[]; artifacts: readonly ArtifactDef[];
@@ -15,6 +15,8 @@ export interface Things {
 }
 export type ThingKind = keyof Things;
 export const THING_KINDS = ['techniques', 'creatures', 'ruins', 'realms', 'artifacts', 'blueprints', 'knowledge', 'provinces', 'settlements', 'clans', 'bloodlines', 'pacts', 'paths'] as const satisfies readonly ThingKind[];
+/** 编号最长多少字：种类、模组编号、冒号、自己的编号与后缀。 */
+export const ID_MAX = 100;
 export const isThingKind = (kind: string): kind is ThingKind => (THING_KINDS as readonly string[]).includes(kind);
 export const NO_THINGS: Things = { techniques: [], creatures: [], ruins: [], realms: [], artifacts: [], blueprints: [], knowledge: [], provinces: [], settlements: [], clans: [], bloodlines: [], pacts: [], paths: [] };
 /** 省、镇子、家族与血脉，自带的那些从一开始就能指名。 */
@@ -33,6 +35,13 @@ const additionsOf = (definitions: readonly Loose[], scope: (id: string) => strin
 };
 /** 模组自己添加的那些，编号不带模组名。 */
 export const ownThings = (definitions: readonly Loose[]): Things => expand(additionsOf(definitions, (id) => id));
+
+/** 模组添加的那些，编号是世界里的。依赖它的模组这样指名。 */
+export function offered(mod: { manifest: { id: string }; definitions: readonly Loose[] }): Things {
+  const scope = scopeOf(mod);
+  const added = additionsOf(mod.definitions, (id) => `${mod.manifest.id}:${id}`);
+  return expand(Object.fromEntries(Object.entries(added).map(([kind, items]) => [kind, (items as readonly object[]).map((item) => scopeAddition(item, scope))])) as unknown as Additions);
+}
 
 /** 把模组里写的编号换成世界里的；不是自己添加的照原样。 */
 export function scopeOf({ manifest, definitions }: { manifest: { id: string }; definitions: readonly Loose[] }): (kind: ThingKind, id: string) => string {
@@ -60,6 +69,12 @@ export const scopeAddition = <T extends object>(item: T, scope: (kind: ThingKind
   const { needs, helps } = item as unknown as KnowledgeAdd;
   return { ...item, needs: needs.map((id) => scope('knowledge', id)), helps: helps === null ? null : { ...helps, at: scope('blueprints', helps.at) } };
 };
+
+/** 模组的编号里自己也有冒号，只在头一个冒号处分开。 */
+export function aboutOf(about: string | null): { kind: string; id: string } {
+  const [kind, ...rest] = (about ?? '').split(':');
+  return { kind, id: rest.join(':') };
+}
 
 /** 风物志的条件里指名的东西：哪一类，哪个编号。 */
 export function namedThings(known: unknown): { kind: ThingKind; id: string }[] {

@@ -12,27 +12,16 @@ import type { StoryDef } from '../engine/story';
 import type { ErrandDef } from '../engine/errand';
 import { ADDITIONS, expand, NO_ADDITIONS, type Additions } from '../engine/additions';
 import { ADD_KINDS, addKindOf, type AddKind } from './add-kinds';
+import { checkLent } from './borrow';
+import { fail } from './fail';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
+import { supplier, within } from './versions';
 import { scopeAddition, scopeCondition, scopeOf, scopeGifts } from './things';
 
-/** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
-export class ModError extends Error {
-  constructor(readonly code: string, readonly at: string, message: string) {
-    super(message);
-  }
-}
-export const fail = (code: string, at: string, message: string): never => {
-  throw new ModError(code, at, message);
-};
-
-export const compareVersions = (a: string, b: string): number => {
-  const [left, right] = [a, b].map((text) => text.split('.').map(Number));
-  for (let i = 0; i < 3; i += 1) if (left[i] !== right[i]) return left[i] - right[i];
-  return 0;
-};
-export const within = (version: string, range: { min: string; below: string }): boolean => compareVersions(version, range.min) >= 0 && compareVersions(version, range.below) < 0;
+export { fail, ModError } from './fail';
+export { compareVersions, within } from './versions';
 
 export const modHash = (draft: ModDraft): string => `sha256:${hashOf(draft)}`;
 export const modKey = (mod: Mod): string => `${mod.manifest.id}@${mod.manifest.version}#${mod.contentHash.slice(7)}`;
@@ -48,6 +37,22 @@ export const baseValue = (target: string, path: string): unknown => {
   const [kind, id] = target.split(':');
   return (BASE[kind as Collection] as readonly { id: string }[]).map((item) => item as Record<string, unknown> & { id: string }).find((item) => item.id === id)?.[path];
 };
+
+/** 一个模组和它一路依赖的那些，从手边的里面挑。缺了哪个由 orderMods 说明。 */
+export function withNeeds(mod: Mod, all: readonly Mod[]): Mod[] {
+  const chosen = new Map([[mod.manifest.id, mod]]);
+  const collect = (item: Mod): void => {
+    for (const need of item.manifest.dependencies) {
+      if (chosen.has(need.id)) continue;
+      const found = supplier(need, all);
+      if (found === undefined) continue;
+      chosen.set(need.id, found);
+      collect(found);
+    }
+  };
+  collect(mod);
+  return [...chosen.values()];
+}
 
 /** 依赖、互斥与加载顺序。结果与勾选顺序无关。 */
 export function orderMods(mods: readonly Mod[]): Mod[] {
@@ -111,6 +116,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const additions: { [K in AddKind]: Additions[K][number][] } = { techniques: [], creatures: [], sites: [], institutions: [], knowledge: [], places: [], clans: [], pacts: [], paths: [] };
   for (const mod of ordered) {
     const { manifest, definitions } = mod;
+    checkLent(mod, ordered);
     // 条件里写的是模组自己的短编号，在这里换成世界里的。
     const world = scopeOf(mod);
     const when = <T extends { when?: Condition | null }>(item: T): T => (item.when === undefined || item.when === null ? item : { ...item, when: scopeCondition(item.when, world) });

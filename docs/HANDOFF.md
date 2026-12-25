@@ -110,7 +110,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 
 - 差事只有六件样本，还没有请人玩过。
 - 新写的招式只有两招，异兽与秘境各一个样本。各写到四个以上，新世界之间才看得出不同。
-- 模组只能指名自己添加的东西，不能指名它依赖的模组的。
+- 模组可以指名它直接依赖的模组里的东西，写法见 [MODDING.md](../MODDING.md#指名别的模组里的东西)，代码在 `src/mods/borrow.ts`。镇子与家族除外，它们要彼此指名，只能在同一个模组里。
 - 制度与学问各只有两份样例，等着加写。它们的作用限于七种好处，要别的作用得改 `src/engine/systems/gives.ts` 与 `src/mods/additions.ts`。
 - 地方有两份样例，家族只有一份，等着加写。`world.provinces` 记着这个世界有哪些省；引擎与界面读内容要用 `sim.c`，它已经收窄到这个世界，直接读 `createContent()` 会列出没有的地方。契约与觉醒之路同样如此，记在 `world.vows` 与 `world.paths`。
 - 契约与觉醒之路各只有一份样例，等着加写。

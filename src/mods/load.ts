@@ -5,11 +5,13 @@ import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
+import { borrows, checkBorrowed, thingsOf } from './borrow';
+import { describe } from './describe';
 import { ADD_KINDS, ADD_NAMES, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { giftsIn, isGeo, missingThings, namedThings, ownThings, thingsIn, type ThingKind, type Things } from './things';
+import { giftsIn, isGeo, missingThings, namedThings, thingsIn, type ThingKind, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -139,9 +141,9 @@ function givesThings(item: Definition): boolean {
   if (item.type === 'life') return JSON.stringify(item).includes('{thing}') || item.options.some((option) => giftsIn(option.effects).length > 0);
   return item.type === 'story' && Object.values(item.steps).some((step) => step.kind === 'choice' && step.options.some((option) => giftsIn(option.effects).length > 0));
 }
-/** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
+/** 这些内容至少需要哪个引擎；指名别的模组里的东西也是 1.12.0 起。没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, item) => { const since = namesVows(item) ? '1.12.0' : namesPlaces(item) ? '1.11.0' : namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = borrows([item]) || namesVows(item) ? '1.12.0' : namesPlaces(item) ? '1.11.0' : namesCrafts(item) ? '1.10.0' : givesThings(item) ? '1.9.0' : namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -171,9 +173,10 @@ function checkOverride(item: OverrideDef, at: string): void {
   if (target[0] === 'knowledge' && item.path !== 'name' && item.path !== 'desc' && item.path !== 'amount' && BASE.knowledge.find((entry) => entry.id === target[1])!.initial) fail('MOD_OVERRIDE_FORBIDDEN', at, '初始已知的知识没有研究成本');
 }
 
-/** 校验单个包内部是否自洽。草稿编辑时也用它。逐条检查时要另给 things，否则认不出同一个包里别的东西。 */
-export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitions)): void {
+/** 校验单个包内部是否自洽。草稿编辑时也用它。things 是能指名的东西：逐条检查时要给整个包的；依赖在手边时，连同依赖里的一起给，查得更细。 */
+export function checkMod(mod: ModDraft, things: Things = thingsOf(mod)): void {
   const { manifest, definitions } = mod;
+  checkBorrowed(mod);
   if (!within(ENGINE_VERSION, manifest.engine)) fail('MOD_ENGINE_INCOMPATIBLE', 'manifest.engine', `需要引擎 ${manifest.engine.min} 至 ${manifest.engine.below}，当前为 ${ENGINE_VERSION}`);
   for (const dependency of manifest.dependencies) if (compareVersions(dependency.min, dependency.below) >= 0) fail('MOD_INVALID_REFERENCE', 'manifest.dependencies', '依赖版本范围为空');
   if ([...manifest.conflicts, ...manifest.loadAfter, ...manifest.dependencies.map((item) => item.id)].includes(manifest.id)) fail('MOD_INVALID_REFERENCE', 'manifest', '模组不能引用自己');
@@ -271,6 +274,12 @@ function checkReferences(references: readonly string[], reachable: (id: string) 
   for (const reference of references) if (!reachable(reference)) fail('MOD_INVALID_REFERENCE', at, `只能引用自己或依赖模组的内容：${reference}`);
 }
 
+/** 浏览器报错时说的位置是第几行；没有说位置时为 null。 */
+function lineOf(source: string, message: string): number | null {
+  const at = /position (\d+)/.exec(message)?.[1];
+  return at === undefined || Number(at) >= source.length ? null : source.slice(0, Number(at)).split('\n').length;
+}
+
 /** 读取一个模组文件。任何一步失败都抛出 ModError。 */
 export function parseMod(input: Uint8Array | string): Mod {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
@@ -286,12 +295,13 @@ export function parseMod(input: Uint8Array | string): Mod {
   try {
     raw = JSON.parse(source);
   } catch (error) {
-    fail('MOD_INVALID_JSON', '', `不是有效的 JSON：${(error as Error).message}`);
+    const line = /line (\d+)/.exec((error as Error).message)?.[1] ?? lineOf(source, (error as Error).message);
+    fail('MOD_INVALID_JSON', '', line === null ? '不是有效的 JSON，多半是没有写完' : `不是有效的 JSON，第 ${line} 行附近写错了`);
   }
   const parsed = modSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return fail('MOD_INVALID_SCHEMA', issue.path.join('.'), `字段格式不符：${issue.path.join('.') || '（根）'} ${issue.message}`);
+    return fail('MOD_INVALID_SCHEMA', issue.path.join('.'), `格式不对。${describe(issue, raw)[0] ?? '写法不对'}`);
   }
   const mod = parsed.data;
   checkText(mod, '');

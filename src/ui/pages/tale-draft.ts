@@ -5,9 +5,10 @@ import { linesIssues, modLines, type LinesDraft } from '../../mods/lines';
 import type { LoreDraft } from '../../mods/lore';
 import { loreIssues, modLore } from '../../mods/lore';
 import type { Definition, StoryDraft } from '../../mods/schema';
-import { ownThings, type Things } from '../../mods/things';
+import { join, NO_THINGS, ownThings, type Things } from '../../mods/things';
 import { modStory, storyIssues } from '../../mods/story';
-import { describe, extract } from './life-draft';
+import { describe } from '../../mods/describe';
+import { extract } from './life-draft';
 
 /** 编辑器里只收 JSON、不做表单的几类内容。 */
 export type Tale = StoryDraft | LoreDraft | LinesDraft | ErrandDraft | AddDraft;
@@ -20,8 +21,8 @@ const issuesOf = (item: Tale, own: Things): { at: string; message: string }[] =>
   (item.type === 'story' ? storyIssues(item as StoryDef, own) : item.type === 'lore' ? loreIssues(item, own) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lines' ? linesIssues(item, own) : addIssues(item, own));
 
 /** 读出一个或一组条目，并列出全部问题；有问题时一个也不收。一组里自己写明了 type 的，可以是别的种类：地方与家族彼此指名，要一起收。
- * definitions 是模组里已有的，风物志与短句可以指名其中的东西。 */
-export function readTales(kind: TaleKind, text: string, definitions: readonly Definition[] = []): { items: Tale[]; issues: string[] } {
+ * definitions 是模组里已有的，lent 是依赖的模组里的，都可以指名。 */
+export function readTales(kind: TaleKind, text: string, definitions: readonly Definition[] = [], lent: Things = NO_THINGS): { items: Tale[]; issues: string[] } {
   const raw = extract(text);
   const list = Array.isArray(raw) ? raw : [raw];
   const items: Tale[] = [];
@@ -39,7 +40,7 @@ export function readTales(kind: TaleKind, text: string, definitions: readonly De
     items.push(item);
   });
   // 一次粘贴的一组可以彼此指名，所以读完全部再查。
-  const own = ownThings([...definitions.filter((old) => !items.some((item) => item.type === old.type && item.id === (old as Tale).id)), ...items]);
+  const own = join(lent, ownThings([...definitions.filter((old) => !items.some((item) => item.type === old.type && item.id === (old as Tale).id)), ...items]));
   items.forEach((item, index) => issues.push(...issuesOf(item, own).map((issue) => `${list.length > 1 ? `第 ${index + 1} 个，` : ''}${issue.at}：${issue.message}`)));
   return { items, issues: [...new Set(issues)] };
 }
