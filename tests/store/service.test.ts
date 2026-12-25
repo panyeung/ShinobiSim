@@ -225,7 +225,7 @@ describe('分享文件', () => {
     expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
 
     // 之后的版本只缺连环故事，或只缺退隐过的人；已有的故事进度不能清掉。
-    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0']) {
+    for (const engine of ['1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0']) {
       const newer = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
       newer.world.engine = engine;
       if (engine < '1.5.0') delete (newer.world.player as { former?: unknown }).former;

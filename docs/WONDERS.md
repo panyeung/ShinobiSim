@@ -75,6 +75,34 @@ npm run content:lock                                # 发布，锁定编号
 
 [风物志](LORE.md) 可以专写一只新异兽，也可以把「学会这一招」「进过这个灵界」作为解锁的条件；[此时此地](LINES.md) 的句子可以用 `creature` 与 `ruin` 限定。编号是种类的首字母加文件里的 `id`：招式 `t-`、异兽 `x-`、遗迹 `u-`、灵界 `e-`，文物是 `a-编号-held`、`a-编号-relic` 和灵界馈赠的 `a-编号-gift`。写作说明会列出全部可用的编号。
 
+[人生事件](LIFE_EVENTS.md)、[连环故事](STORIES.md) 和模组规则的 `when` 也能指名：
+
+| 条件 | 什么时候成立 |
+|---|---|
+| `{ "knows_technique": { "technique": "t-wet-straw" } }` | 会这一招 |
+| `{ "near_creature": { "creature": "x-lantern-ox" } }` | 它活着，此刻就在同一省 |
+| `{ "pact_with": { "creature": "x-lantern-ox" } }` | 与它有约在身 |
+| `{ "near_ruin": { "ruin": "u-eaves-shrine" } }` | 遗迹就在同一省，坍塌了也算 |
+| `{ "owns_artifact": { "artifact": "a-eaves-shrine-held" } }` | 持有这件文物 |
+| `{ "in_realm": { "realm": "e-eaves-shrine" } }` | 正在灵界里。人在灵界时不会遇到人生事件，这一条给规则和剧本目标用 |
+| `{ "creature_alive": { "creature": "x-lantern-ox" } }` | 它还活着，在哪里都算 |
+| `{ "ruin_status": { "ruin": "u-eaves-shrine", "status": "open" } }` | 遗迹的状况：`sealed` 还封着、`open` 已经打开、`depleted` 已经搜空、`collapsed` 已经坍塌 |
+
+世界里没有的异兽与秘境，这些条件一律不成立。[差事](ERRANDS.md) 用 `"when": { "creature": "x-lantern-ox" }`，只在它所在的省有事可办时才发布。
+
+人生事件还可以由它们当场引出，写 `"kind": "moment"` 和 `on`，再用 `of` 指名是哪一个；不写 `of` 就是哪一个都行：
+
+| `on` | 时机 | `of` 写 |
+|---|---|---|
+| `technique_learned` | 学会一招 | 招式 |
+| `creature_driven`、`creature_slain` | 赶走、杀死一只异兽，只有玩家会遇到 | 异兽 |
+| `creature_mauled`、`creature_pact` | 被异兽所伤、与异兽立约 | 异兽 |
+| `ruin_explored`、`ruin_opened` | 探过一处遗迹、打开它的封印 | 遗迹 |
+| `realm_left` | 从灵界出来 | 灵界 |
+| `artifact_found` | 从遗迹或灵界得到一件文物 | 文物 |
+
+指名写的事件先于泛泛写的。探遗迹时若打开了封印或得到文物，先引出后两种，没有合适的才轮到 `ruin_explored`。
+
 ## 图
 
 异兽、遗迹、灵界与文物都可以有图。`npm run -s content:prompt -- images creatures` 的清单会把新写的也列进去。文件名是种类的首字母加编号，例如 `x-lantern-ox.webp`；清单里已经写好，照用就行。

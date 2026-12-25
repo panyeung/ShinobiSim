@@ -90,8 +90,22 @@ export const OCCASIONS = {
   clan_head: { label: '成为一族之首', other: null },
   founded: { label: '建起新村', other: null },
   awakened: { label: '经历觉醒', other: null },
+  technique_learned: { label: '学会一招', other: null },
+  creature_driven: { label: '赶走一只异兽', other: null },
+  creature_mauled: { label: '被异兽所伤', other: null },
+  creature_slain: { label: '杀死一只异兽', other: null },
+  creature_pact: { label: '与异兽立约', other: null },
+  ruin_explored: { label: '探过一处遗迹', other: null },
+  ruin_opened: { label: '打开一处遗迹的封印', other: null },
+  realm_left: { label: '从灵界出来', other: null },
+  artifact_found: { label: '得到一件文物', other: null },
 } as const satisfies Record<string, { label: string; other: string | null }>;
 export type Occasion = keyof typeof OCCASIONS;
+/** 这些时机说的是哪一类东西；事件可以用 of 指名是哪一个。 */
+export const OCCASION_OF: { readonly [K in Occasion]?: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts' } = {
+  technique_learned: 'techniques', creature_driven: 'creatures', creature_mauled: 'creatures', creature_slain: 'creatures', creature_pact: 'creatures',
+  ruin_explored: 'ruins', ruin_opened: 'ruins', realm_left: 'realms', artifact_found: 'artifacts',
+};
 
 export interface LifeDef {
   id: string;
@@ -110,12 +124,17 @@ export interface LifeDef {
   known?: number;
   /** 只在 moment 里使用：哪个时机引出这件事。 */
   on?: Occasion;
+  /** 只在说的是这一个时引出，例如学会的是这一招。能用的时机见 OCCASION_OF。 */
+  of?: string;
   /** 还须满足的条件，与模组规则共用一套写法。 */
   when?: Condition;
   /** 条件都合适时，真正遇到的概率（万分比）；不写则必定。 */
   chance?: number;
   options: LifeOption[];
 }
+
+/** 旁人从不主动对付异兽，这两种时机只有玩家会遇到。 */
+export const PLAYER_ONLY: readonly Occasion[] = ['creature_driven', 'creature_slain'];
 
 /** 每人最多记住这么多次选择；记满后，用不着的旧事让出位置。 */
 export const MAX_MARKS = 80;

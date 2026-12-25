@@ -5,6 +5,9 @@ import { createWorld } from '../../src/engine/worldgen';
 import { buildContent, finishMod, ModError } from '../../src/mods/load';
 import type { Definition } from '../../src/mods/schema';
 import { NATIVE, ownThings, scopeOf } from '../../src/mods/things';
+import { errandOffers } from '../../src/engine/systems/errands';
+import { Sim } from '../../src/engine/sim';
+import { ruleText } from '../../src/ui/pages/rule-text';
 import * as lines from '../../src/ui/lines';
 import { fitting, withMods, type LoreDef } from '../../src/ui/lore';
 import { readTales } from '../../src/ui/pages/tale-draft';
@@ -47,6 +50,36 @@ describe('指名新添的东西', () => {
     const { world } = createWorld(content, { seed: 'lake', start: 0, scenario: null })!;
     expect(world.creatures.some((item) => item.id === 'x-mod-lake:beast')).toBe(true);
     expect(fitting(world, content, [entry])[0]).toBe(entry);
+  });
+
+  it('规则、人生事件、故事、剧本与差事的条件也换成世界里的编号', () => {
+    const near = { near_creature: { creature: 'x-beast' } };
+    const choice = { lean: {}, effects: {} };
+    const life = { type: 'life', id: 'meet', title: '芦苇', body: '芦苇丛动了。', kind: 'moment', on: 'creature_driven', of: 'x-beast', from: 0, to: 9999, every: null, cast: null, when: { all: [{ not: { ruin_status: { ruin: 'u-cave', status: 'collapsed' } } }, { near_creature: { creature: 'x1' } }] }, options: [{ id: 'a', label: '看', past: '{me}看了。', ...choice }, { id: 'b', label: '走', past: '{me}走了。', ...choice }] };
+    const rule = { type: 'rule', id: 'reed', title: '芦苇', body: '', trigger: { kind: 'monthly', every: 1, offset: 0 }, subject: 'each_living', when: near, chanceBP: 10000, cooldown: 0, maxFirings: 5, effects: [{ adjust_energy: { amount: 1 } }], choices: null };
+    const goal = { type: 'scenario', id: 'lake', title: '湖', intro: '湖边。', seed: null, start: 0, clan: null, objectives: [{ id: 'one', label: '立约', when: { pact_with: { creature: 'x-beast' } } }] };
+    const errand = { type: 'errand', id: 'watch', title: '守夜', task: '守着渡口过一夜', why: ['芦苇丛又近了。'], where: 'home', skill: null, need: 0, odds: 8000, months: 1, reward: 2, when: { creature: 'x-beast' }, done: { text: '{me}守到了天亮。', effects: {} }, failed: { text: '{me}睡着了。', effects: {} } };
+    const mod = made(beast, cave, life, rule, goal, errand);
+    expect(mod.manifest.engine.min).toBe('1.8.0');
+    const { content } = buildContent([mod]);
+    expect(content.life[0]).toMatchObject({ of: 'x-mod-lake:beast', when: { all: [{ not: { ruin_status: { ruin: 'u-mod-lake:cave' } } }, { near_creature: { creature: 'x1' } }] } });
+    expect(content.modRules[0].when).toEqual({ near_creature: { creature: 'x-mod-lake:beast' } });
+    expect(content.scenarios[0].objectives[0].when).toEqual({ pact_with: { creature: 'x-mod-lake:beast' } });
+    expect(content.errands[0].when).toEqual({ creature: 'x-mod-lake:beast' });
+    expect(ruleText(mod.definitions.find((item) => item.type === 'rule')!, ownThings(mod.definitions))).toContain('试兽就在同一省');
+    // 差事只在它所在的省发布。
+    const { world } = createWorld(content, { seed: 'lake', start: 0, scenario: null })!;
+    const sim = new Sim(world, content);
+    const lair = world.creatures.find((item) => item.id === 'x-mod-lake:beast')!;
+    const posts = (): string[] => world.settlements.filter((item) => errandOffers(sim, item).some(({ goal: { errand: id } }) => id === 'mod-lake:watch')).map((item) => item.province);
+    expect(posts().length).toBeGreaterThan(0);
+    expect(new Set(posts())).toEqual(new Set([lair.province]));
+    lair.alive = false;
+    expect(posts()).toEqual([]);
+    // 没有添加它就不能指名；没有用到新写法的，最低引擎照旧。
+    for (const item of [life, rule, goal, errand]) expect(codeOf(item), item.type).not.toBeNull();
+    expect(made(beast).manifest.engine.min).toBe('1.7.0');
+    expect(codeOf(beast, { ...errand, where: 'p1', task: '去{place}守一夜' })).toBe('MOD_ERRAND_INVALID');
   });
 
   it('这个世界没有的东西，篇目不列，等不到的段落略去', () => {

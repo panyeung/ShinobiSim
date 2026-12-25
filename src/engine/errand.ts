@@ -17,8 +17,8 @@ export interface ErrandEffects {
   materials?: number;
 }
 export interface ErrandResult { text: string; effects: ErrandEffects }
-/** 发布时的条件，写了几项就要同时满足几项。 */
-export interface ErrandWhen { season?: 'spring' | 'summer' | 'autumn' | 'winter'; province?: string; food?: 'short' | 'plenty'; at_war?: true }
+/** 发布时的条件，写了几项就要同时满足几项。creature 是办事的省里此刻有这只异兽，其余说的都是发布的地方。 */
+export interface ErrandWhen { season?: 'spring' | 'summer' | 'autumn' | 'winter'; province?: string; food?: 'short' | 'plenty'; at_war?: true; creature?: string }
 
 export interface ErrandDef {
   id: string;

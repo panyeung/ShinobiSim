@@ -51,7 +51,9 @@ export function errandOffers(sim: Sim, settlement: Settlement): ErrandOffer[] {
   return allErrands(c).flatMap((def) => {
     if (open.has(def.id) || !suits(sim, settlement, def)) return [];
     const places = def.where === 'home' ? [settlement.province] : def.where === 'near' ? c.provinces.map((item) => item.id).filter((id) => far(id) >= 1 && far(id) <= 3) : far(def.where) <= FAR ? [def.where] : [];
-    return places.map((province) => ({ goal: { kind: 'errand' as const, errand: def.id, province }, reward: def.reward + Math.floor(far(province) / 2), months: 2 * far(province) + def.months + 6, least: 2 * far(province) + def.months }));
+    const beast = def.when?.creature;
+    const lair = beast === undefined ? null : sim.w.creatures.find((item) => item.id === beast && item.alive)?.province;
+    return places.filter((id) => lair === null || id === lair).map((province) => ({ goal: { kind: 'errand' as const, errand: def.id, province }, reward: def.reward + Math.floor(far(province) / 2), months: 2 * far(province) + def.months + 6, least: 2 * far(province) + def.months }));
   });
 }
 

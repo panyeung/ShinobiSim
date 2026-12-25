@@ -1,6 +1,7 @@
 import { ENGINE_VERSION } from '../engine/types';
 import { BASE, type Collection } from '../engine/content';
 import type { Condition, Effect } from '../engine/systems/rules';
+import { OCCASION_OF } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import { byText } from '../engine/util';
 import { baseValue, compareVersions, fail, fieldOf, modHash, within } from './build';
@@ -8,7 +9,7 @@ import { ADD_KINDS, addIssues, addKindOf, isAddition } from './additions';
 import { errandIssues } from './errand';
 import { linesIssues } from './lines';
 import { loreIssues } from './lore';
-import { ownThings, type Things } from './things';
+import { missingThings, ownThings, thingsIn, type Things } from './things';
 import { storyIssues } from './story';
 import { lifeIssues } from './life';
 import { MOD_LIMITS, type ModPermission } from './limits';
@@ -66,7 +67,7 @@ function checkText(value: unknown, at: string): void {
   else if (value !== null && typeof value === 'object') for (const [key, item] of Object.entries(value)) checkText(item, at === '' ? key : `${at}.${key}`);
 }
 
-const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled']);
+const NEEDS_PERSON = new Set(['age_months', 'attribute', 'skill_xp', 'vitality', 'energy', 'stress', 'in_province', 'in_clan', 'holds_office', 'has_bloodline', 'has_trait', 'holds_artifact', 'renown', 'coins', 'has_partner', 'has_child', 'at_war', 'is_awakened', 'is_controlled', 'knows_technique', 'owns_artifact', 'in_realm', 'near_creature', 'pact_with', 'near_ruin']);
 const PERMISSION_OF: Record<string, ModPermission> = {
   adjust_vitality: 'change-health', adjust_energy: 'change-health', grant_skill_xp: 'change-skill', adjust_stock: 'change-stock',
   add_trait: 'change-trait', remove_trait: 'change-trait', add_counter: 'change-counter', request_pause: 'request-pause',
@@ -77,7 +78,9 @@ function known(kind: Collection, id: string, at: string): void {
 }
 
 /** 遍历条件树，返回所引用的计数器。 */
-function checkCondition(condition: Condition, at: string, person: boolean): string[] {
+function checkCondition(condition: Condition, at: string, person: boolean, things: Things): string[] {
+  const [missing] = missingThings(condition, things);
+  if (missing !== undefined) fail('MOD_INVALID_REFERENCE', at, missing);
   let nodes = 0;
   const counters: string[] = [];
   const walk = (item: Condition, depth: number): void => {
@@ -102,9 +105,21 @@ function checkCondition(condition: Condition, at: string, person: boolean): stri
 
 /** 认得这类内容的第一个引擎版本；没列出的从一开始就有。 */
 const SINCE: Partial<Record<Definition['type'], string>> = { story: '1.4.0', lore: '1.4.0', lines: '1.4.0', errand: '1.6.0', technique: '1.7.0', creature: '1.7.0', site: '1.7.0' };
+/** 用到 1.8.0 才有的写法：条件指名招式、异兽等，或由它们引出人生事件。 */
+function namesThings(item: Definition): boolean {
+  const named = (condition: Condition | null | undefined): boolean => condition !== null && condition !== undefined && thingsIn(condition).length > 0;
+  switch (item.type) {
+    case 'life': return named(item.when) || (item.on !== undefined && OCCASION_OF[item.on] !== undefined);
+    case 'story': return named(item.opening.when);
+    case 'rule': return named(item.when);
+    case 'scenario': return item.objectives.some((goal) => named(goal.when));
+    case 'errand': return item.when?.creature !== undefined;
+    default: return false;
+  }
+}
 /** 这些内容至少需要哪个引擎；没有特别要求时为 null。 */
 const engineFor = (definitions: ModDraft['definitions']): string | null =>
-  definitions.reduce<string | null>((most, { type }) => { const since = SINCE[type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
+  definitions.reduce<string | null>((most, item) => { const since = namesThings(item) ? '1.8.0' : SINCE[item.type]; return since !== undefined && (most === null || compareVersions(since, most) > 0) ? since : most; }, null);
 
 export function usedPermissions(definitions: ModDraft['definitions']): ModPermission[] {
   const used = new Set<ModPermission>();
@@ -163,18 +178,18 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
     if (item.type === 'scenario') {
       if (item.clan !== null) known('clans', item.clan, at);
       if (new Set(item.objectives.map((goal) => goal.id)).size !== item.objectives.length) fail('MOD_INVALID_REFERENCE', at, '目标编号重复');
-      return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true), reachable, at));
+      return item.objectives.forEach((goal) => checkReferences(checkConditionTraits(goal.when, at, true, things), reachable, at));
     }
     if (item.type === 'life') {
-      const [issue] = lifeIssues(item, events);
+      const [issue] = lifeIssues(item, events, things);
       if (issue !== undefined) fail('MOD_LIFE_INVALID', at, `「${item.title}」${issue}`);
-      if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true), reachable, at);
+      if (item.when !== undefined) checkReferences(checkConditionTraits(item.when, at, true, things), reachable, at);
       return;
     }
     if (item.type === 'story') {
-      const [issue] = storyIssues(item as StoryDef);
+      const [issue] = storyIssues(item as StoryDef, things);
       if (issue !== undefined) fail('MOD_STORY_INVALID', at, `「${item.title}」${issue.at}：${issue.message}`);
-      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true), reachable, at);
+      if (item.opening.when !== undefined) checkReferences(checkConditionTraits(item.opening.when, at, true, things), reachable, at);
       return;
     }
     if (item.type === 'lore') {
@@ -188,7 +203,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
       return;
     }
     if (item.type === 'errand') {
-      const [issue] = errandIssues(item);
+      const [issue] = errandIssues(item, things);
       if (issue !== undefined) fail('MOD_ERRAND_INVALID', at, `差事「${item.title}」的 ${issue.at}：${issue.message}`);
       return;
     }
@@ -207,7 +222,7 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
       if (!item.choices.some((choice) => choice.effects.length === 0)) fail('MOD_RULE_INVALID', at, '至少要有一个没有效果的选项');
       if (new Set(item.choices.map((choice) => choice.id)).size !== item.choices.length) fail('MOD_RULE_INVALID', at, '选项编号重复');
     }
-    if (item.when !== null) checkReferences(checkConditionTraits(item.when, at, item.subject !== 'world'), reachable, at);
+    if (item.when !== null) checkReferences(checkConditionTraits(item.when, at, item.subject !== 'world', things), reachable, at);
     for (const effects of item.effects === null ? item.choices!.map((choice) => choice.effects) : [item.effects]) {
       if (effects.filter((effect) => 'adjust_stock' in effect).length > 1) fail('MOD_RULE_INVALID', at, '每组效果最多修改一次存量');
       for (const effect of effects) {
@@ -224,8 +239,8 @@ export function checkMod(mod: ModDraft, things: Things = ownThings(mod.definitio
   });
 }
 
-function checkConditionTraits(condition: Condition, at: string, person: boolean): string[] {
-  const references = checkCondition(condition, at, person);
+function checkConditionTraits(condition: Condition, at: string, person: boolean, things: Things): string[] {
+  const references = checkCondition(condition, at, person, things);
   const text = JSON.stringify(condition);
   for (const match of text.matchAll(/"trait":"([^"]+)"/g)) references.push(match[1]);
   return references;

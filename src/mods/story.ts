@@ -4,6 +4,7 @@ import { CASTS, type LifeEffects } from '../engine/life';
 import { HARDNESS, roleIn, turnsOf, type StoryDef, type StoryEffects, type StoryStep } from '../engine/story';
 import { BASE } from '../engine/content';
 import { conditionSchema } from './condition';
+import { missingThings, NO_THINGS, type Things } from './things';
 import { amount, fullShape, reaching } from './life';
 
 /** 连环故事的格式与检查。后果与人生事件相同，只是不能结为伴侣或守丧。 */
@@ -78,13 +79,14 @@ function loop(ids: readonly string[], next: (id: string) => readonly string[]): 
 }
 
 /** 一个故事的全部问题：每一步都接得上、走得到、走得完，文字里的人物和地点都有着落。 */
-export function storyIssues(def: StoryDef): StoryIssue[] {
+export function storyIssues(def: StoryDef, own: Things = NO_THINGS): StoryIssue[] {
   const out: StoryIssue[] = [];
   const bad = (when: boolean, at: string, message: string): void => void (when && out.push({ at, message }));
   const ids = Object.keys(def.steps);
   const roles = Object.keys(def.roles);
   const has = (id: string): boolean => Object.hasOwn(def.steps, id);
   bad(def.opening.from > def.opening.to, 'opening', '最小年龄大于最大年龄');
+  for (const issue of missingThings(def.opening.when, own)) bad(true, 'opening.when', issue);
   bad(!has(def.first), 'first', `没有 ${def.first} 这一步`);
   bad(ids.length > MAX_STEPS, 'steps', `最多 ${MAX_STEPS} 步，现在有 ${ids.length} 步`);
   // 下面的检查逐步递归，步骤上万时会卡住甚至撑破调用栈，所以到此为止。

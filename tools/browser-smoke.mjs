@@ -243,6 +243,16 @@ try {
   await page.getByText('玩家会看到：耗 200 能量').waitFor();
   ok(await overflow(page) <= 0, '人生事件编辑页不横向溢出');
   await shot(page, 'editor-life');
+  await page.getByLabel('怎样遇到').selectOption({ label: '某件事发生的当月' });
+  await page.getByLabel('时机').selectOption({ label: '被异兽所伤（只关自己）' });
+  await page.getByLabel('只限某一个').check();
+  await page.getByRole('combobox', { name: '异兽', exact: true }).selectOption({ label: '河蛟' });
+  await button(page, '添加条件').click();
+  await page.getByRole('combobox', { name: '条件', exact: true }).selectOption({ label: '某处遗迹的状况' });
+  await page.getByRole('combobox', { name: '遗迹', exact: true }).selectOption({ label: '观潮窟' });
+  await page.locator('.rule-editor .banner', { hasText: '只限河蛟' }).filter({ hasText: '须观潮窟已经打开' }).waitFor();
+  ok(await overflow(page) <= 0, '条件与时机可以指名异兽和遗迹');
+  await shot(page, 'editor-named');
   await button(page, '粘贴连环故事').click();
   await page.getByLabel('故事的 JSON').fill('{"id":"x"}');
   await page.getByRole('dialog').getByRole('alert').waitFor();

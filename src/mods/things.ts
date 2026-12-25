@@ -1,4 +1,5 @@
 import { ADDITIONS, expand, type Additions } from '../engine/additions';
+import type { Condition } from '../engine/systems/rules';
 import { BASE, type ArtifactDef, type CreatureDef, type RealmDef, type RuinDef, type TechniqueDef } from '../engine/content';
 
 /**
@@ -40,3 +41,34 @@ export function namedThings(known: unknown): { kind: ThingKind; id: string }[] {
   const kind = `${word}s`;
   return isThingKind(kind) ? [{ kind, id: String(typeof value === 'object' && value !== null ? (value as { id?: unknown }).id : value) }] : [];
 }
+
+/** 规则、人生事件与故事的条件里，哪些指名了东西：写在哪个字段，是哪一类。 */
+export const THING_CONDITIONS = {
+  knows_technique: ['technique', 'techniques'], owns_artifact: ['artifact', 'artifacts'], in_realm: ['realm', 'realms'], near_creature: ['creature', 'creatures'], pact_with: ['creature', 'creatures'],
+  near_ruin: ['ruin', 'ruins'], creature_alive: ['creature', 'creatures'], ruin_status: ['ruin', 'ruins'],
+} as const satisfies Record<string, readonly [string, ThingKind]>;
+export type ThingCondition = keyof typeof THING_CONDITIONS;
+export const isThingCondition = (kind: string): kind is ThingCondition => Object.hasOwn(THING_CONDITIONS, kind);
+const branches = (condition: Condition): readonly Condition[] | null => ('all' in condition ? condition.all : 'any' in condition ? condition.any : 'not' in condition ? [condition.not] : null);
+
+/** 条件树里指名的全部东西。 */
+export function thingsIn(condition: Condition): { kind: ThingKind; id: string }[] {
+  const inner = branches(condition);
+  if (inner !== null) return inner.flatMap(thingsIn);
+  const [word, value] = Object.entries(condition)[0] as [string, Record<string, unknown>];
+  return isThingCondition(word) ? [{ kind: THING_CONDITIONS[word][1], id: String(value[THING_CONDITIONS[word][0]]) }] : [];
+}
+/** 把条件里自己添加的东西换成世界里的编号；没有提到的照原样返回。 */
+export function scopeCondition(condition: Condition, scope: (kind: ThingKind, id: string) => string): Condition {
+  if (thingsIn(condition).length === 0) return condition;
+  if ('all' in condition) return { all: condition.all.map((item) => scopeCondition(item, scope)) };
+  if ('any' in condition) return { any: condition.any.map((item) => scopeCondition(item, scope)) };
+  if ('not' in condition) return { not: scopeCondition(condition.not, scope) };
+  const [word, value] = Object.entries(condition)[0] as [ThingCondition, Record<string, unknown>];
+  const [field, kind] = THING_CONDITIONS[word];
+  return { [word]: { ...value, [field]: scope(kind, String(value[field])) } } as unknown as Condition;
+}
+export const existing = (kind: ThingKind, own: Things): readonly { id: string; name: string }[] => [...NATIVE[kind], ...own[kind]];
+/** 条件里指名了却不存在的东西。 */
+export const missingThings = (condition: Condition | undefined, own: Things): string[] =>
+  (condition === undefined ? [] : thingsIn(condition)).filter(({ kind, id }) => !existing(kind, own).some((item) => item.id === id)).map(({ id }) => `没有「${id}」这样东西`);

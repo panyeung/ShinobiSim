@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BASE } from '../engine/content';
 import { SKILLS } from '../engine/types';
 import type { ErrandDef } from '../engine/errand';
+import { NATIVE, NO_THINGS, type Things } from './things';
 
 /** 差事的格式。内置的（content/errands/）与模组用同一套。 */
 const text = (max: number) => z.string().min(1).max(max);
@@ -17,7 +18,7 @@ export const errandSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/), title: text(6), task: text(40), why: z.array(text(80)).min(1).max(6),
   where: z.enum(['home', 'near', ...provinces]), skill: z.enum([...SKILLS, 'combat']).nullable(), need: z.int().min(0).max(1000), renown: z.int().min(-200).max(400).optional(),
   odds: z.int().min(1000).max(10000), months: z.int().min(1).max(4), reward: z.int().min(1).max(8),
-  when: z.strictObject({ season: z.enum(['spring', 'summer', 'autumn', 'winter']).optional(), province: z.enum(provinces).optional(), food: z.enum(['short', 'plenty']).optional(), at_war: z.literal(true).optional() }).optional(),
+  when: z.strictObject({ season: z.enum(['spring', 'summer', 'autumn', 'winter']).optional(), province: z.enum(provinces).optional(), food: z.enum(['short', 'plenty']).optional(), at_war: z.literal(true).optional(), creature: z.string().min(1).max(64).optional() }).optional(),
   done: result, failed: result,
 });
 export const modErrand = errandSchema.extend({ type: z.literal('errand') });
@@ -32,7 +33,7 @@ export const errandTexts = (def: ErrandDef): ErrandText[] => [
 ];
 
 /** 格式之外的问题；没有问题时为空。 */
-export function errandIssues(def: ErrandDef): { at: string; message: string }[] {
+export function errandIssues(def: ErrandDef, own: Things = NO_THINGS): { at: string; message: string }[] {
   const out: { at: string; message: string }[] = [];
   const bad = (when: boolean, at: string, message: string): void => void (when && out.push({ at, message }));
   for (const { at, text: line } of errandTexts(def)) {
@@ -49,6 +50,10 @@ export function errandIssues(def: ErrandDef): { at: string; message: string }[] 
   bad(def.where !== 'home' && def.where !== 'near' && def.when?.province === def.where, 'where', '发布的地方与办事的地方是同一省，写 "home"');
   const spot = BASE.provinces.find((item) => item.id === def.where)?.name;
   bad(def.where !== 'home' && !def.task.includes('{place}') && (spot === undefined || !def.task.includes(spot)), 'task', '办事的地方不在本地，要用 {place} 写明去哪里；若不必出门，where 写 "home"');
+  const beast = [...NATIVE.creatures, ...own.creatures].find((item) => item.id === def.when?.creature);
+  bad(def.when?.creature !== undefined && beast === undefined, 'when.creature', `没有「${def.when?.creature}」这只异兽`);
+  const there = def.where === 'home' ? def.when?.province : def.where === 'near' ? undefined : def.where;
+  bad(beast !== undefined && there !== undefined && !beast.provinces.includes(there), 'when.creature', `${beast?.name}从不去办事的那个省，这件差事永远不会发布`);
   bad((def.done.effects.renown ?? 0) < (def.failed.effects.renown ?? 0), 'failed.effects.renown', '办砸了，名声不能比办成更好');
   return out;
 }

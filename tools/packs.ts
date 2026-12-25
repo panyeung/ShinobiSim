@@ -141,7 +141,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
   };
   draft.definitions.forEach((item, index) => {
     if (item.type === 'life') {
-      for (const issue of lifeIssues(item as unknown as LifeDef, events)) bad(place(definitions, index), `「${item.title}」${issue}`);
+      for (const issue of lifeIssues(item as unknown as LifeDef, events, own)) bad(place(definitions, index), `「${item.title}」${issue}`);
       item.options.forEach((option, i) => { if (!option.past.includes('{me}')) bad(place(definitions, index, `options.${i}.past`), '要用 {me} 写明是谁做的'); });
       return;
     }
@@ -155,7 +155,7 @@ export function readPack(file: string, raw: unknown, report: Report): Mod | null
       if (issues.some((issue) => issue.level === 'error')) return;
     }
     if (item.type === 'story' || item.type === 'lore' || item.type === 'errand' || isAddition(item)) {
-      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef);
+      const issues = isAddition(item) ? addIssues(item) : item.type === 'errand' ? errandIssues(item, own) : item.type === 'lore' ? loreIssues(item, own) : storyIssues(item as StoryDef, own);
       for (const issue of issues) bad(place(definitions, index, issue.at), issue.message);
       if (issues.length > 0) return;
     }

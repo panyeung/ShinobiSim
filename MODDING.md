@@ -51,6 +51,7 @@
 |---|---|
 | `kind` | `stage` 到了年纪就可能遇到；`moment` 由某件事当场引出；`chain` 只由别的回响用 `next` 引出 |
 | `on` | 只用于 `moment`，写明是哪个时机，见下表 |
+| `of` | 可以不写。只在说的是这一招、这只异兽、这处遗迹时引出，见 [招式、异兽与秘境](docs/WONDERS.md#让别的内容提到它们) |
 | `from`、`to` | 年龄范围，以月计。`stage` 最小为 84，也就是七岁 |
 | `every` | 至少相隔多少个月；`null` 为一生一次 |
 | `cast` | 只用于 `stage`：牵涉谁，找不到合适的人就不会遇到；`null` 为只关自己。其余两种一律写 `null` |
@@ -92,7 +93,7 @@
 "when": { "all": [{ "renown": { "op": "gte", "value": 200 } }, { "season": { "from": 12, "to": 2 } }] }
 ```
 
-常用的还有 `coins`（钱币，写法同名声）、`has_partner`（有伴侣）、`has_child`（有在世的子女）、`at_war`（所在国家交战），后三种写成 `{ "has_partner": {} }`。全部条件列在 `src/mods/condition.ts`。`season` 的 `from` 大于 `to` 时跨过新年。`chain` 的条件或概率不合时，后续就不会发生。
+常用的还有 `coins`（钱币，写法同名声）、`has_partner`（有伴侣）、`has_child`（有在世的子女）、`at_war`（所在国家交战），后三种写成 `{ "has_partner": {} }`。指名某一招、某只异兽、某处遗迹的条件见 [招式、异兽与秘境](docs/WONDERS.md#让别的内容提到它们)。全部条件列在 `src/mods/condition.ts`。`season` 的 `from` 大于 `to` 时跨过新年。`chain` 的条件或概率不合时，后续就不会发生。
 
 ### 检查
 
@@ -134,7 +135,7 @@
 
 ### 指名自己添加的东西
 
-风物志和短句里写编号时不带模组名，在 `id` 前加上种类的首字母：
+风物志、短句、`when` 条件、人生事件的 `of` 和差事的 `when.creature` 里，写编号时不带模组名，在 `id` 前加上种类的首字母：
 
 | 添加的 | 编号 |
 |---|---|
@@ -142,7 +143,9 @@
 | 异兽 `beast` | `x-beast` |
 | 秘境 `cave` | 遗迹 `u-cave`，灵界 `e-cave`，文物 `a-cave-held`、`a-cave-relic`、`a-cave-gift`（灵界的馈赠） |
 
-例如风物志写 `"about": "creatures:x-beast"`，短句写 `"when": { "creature": "x-beast" }`。只能指名同一个模组里的，不能指名别的模组的。
+例如风物志写 `"about": "creatures:x-beast"`，短句写 `"when": { "creature": "x-beast" }`。条件写 `"when": { "near_creature": { "creature": "x-beast" } }`，学会自己那一招时引出的事写 `"on": "technique_learned", "of": "t-sweep"`。全部写法见 [招式、异兽与秘境](docs/WONDERS.md#让别的内容提到它们)；用到这些条件或时机的，`engine.min` 至少是 1.8.0，编辑器会自动填好。
+
+只能指名同一个模组里的，不能指名别的模组的。
 
 ## 短句
 

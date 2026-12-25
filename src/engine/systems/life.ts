@@ -151,18 +151,23 @@ const lucky = (sim: Sim, def: LifeDef): boolean => def.chance === undefined || s
 const everything = (sim: Sim): readonly LifeDef[] => (sim.c.life.length === 0 ? LIFE : [...LIFE, ...sim.c.life]);
 
 /** 某个时机到来：从写给它的事件里挑一件。没有合适的就什么也不发生。 */
-export function occasion(sim: Sim, on: Occasion, person: Person, other: Person | null): void {
+export function occasion(sim: Sim, on: Occasion, person: Person, other: Person | null, of?: string): void {
   if (person.died !== null) return;
-  const open = everything(sim).filter((def) => def.on === on && due(sim, def, person) && lucky(sim, def));
+  const fit = everything(sim).filter((def) => def.on === on && (def.of === undefined || def.of === of) && due(sim, def, person) && lucky(sim, def));
+  // 专写这一个的，比泛泛写这一类的优先。
+  const exact = fit.filter((def) => def.of !== undefined);
+  const open = exact.length > 0 ? exact : fit;
   if (open.length > 0) meet(sim, (open.length === 1 ? open[0] : sim.pick('life', open)).id, person, other);
 }
 
 /** 由编年史里刚发生的事引出的时机。已有未决之事的人不再添一件；对方已死也就无从再有牵涉。 */
 export function occasions(sim: Sim, events: readonly GameEvent[]): void {
-  const come = (on: Occasion, id: number | undefined, other?: number): void => {
+  const come = (on: Occasion, id: number | undefined, other?: number, of?: string): void => {
     if (id === undefined || sim.w.crossroads.some((road) => road.person === id) || (other !== undefined && sim.person(other).died !== null)) return;
-    occasion(sim, on, sim.person(id), other === undefined ? null : sim.person(other));
+    occasion(sim, on, sim.person(id), other === undefined ? null : sim.person(other), of);
   };
+  /** 探遗迹的结果写在后面的消息里，先让位给打开封印和得到文物。 */
+  const later: (() => void)[] = [];
   for (const { type, who, data } of events) {
     if (type === 'couple_ended') who.forEach((id, index) => come('separated', id, who[1 - index]));
     else if (type === 'birth') who.slice(1).forEach((id) => come('new_child', id, who[0]));
@@ -181,7 +186,17 @@ export function occasions(sim: Sim, events: readonly GameEvent[]): void {
     else if (type === 'clan_leader') come('clan_head', who[0]);
     else if (type === 'village_founded') come('founded', who[0]);
     else if (type === 'awakening') come('awakened', who[0]);
+    else if (type === 'technique_learned') come('technique_learned', who[0], undefined, String(data.technique));
+    else if (type === 'creature_encounter') come(data.outcome === 'mauled' ? 'creature_mauled' : 'creature_driven', who[0], undefined, String(data.creature));
+    else if (type === 'creature_slain') come('creature_slain', who[0], undefined, String(data.creature));
+    else if (type === 'pact_made' && sim.w.creatures.some((item) => item.id === data.patron)) come('creature_pact', who[0], undefined, String(data.patron));
+    else if (type === 'ruin_opened') come('ruin_opened', who[0], undefined, String(data.ruin));
+    else if (type === 'realm_left') come('realm_left', who[0], undefined, String(data.realm));
+    else if (type === 'artifact_found') come('artifact_found', who[0], undefined, String(data.artifact));
+    else if (type === 'artifact_moved' && data.reason === 'recovered') come('artifact_found', who[0], undefined, String(data.artifact));
+    else if (type === 'ruin_explored') later.push(() => come('ruin_explored', who[0], undefined, String(data.ruin)));
   }
+  for (const run of later) run();
 }
 
 function leaning(person: Person, option: LifeOption): number {

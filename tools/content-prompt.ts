@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { brief, isAddKind, reviewBrief } from './additions';
 import { BASE } from '../src/engine/content';
-import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
+import { CASTS, LIFE, OCCASION_OF, OCCASIONS, PLAYER_ONLY } from '../src/engine/life';
 import { ERRANDS } from '../src/engine/errand';
 import { STORIES } from '../src/engine/story';
 import { errandSchema } from '../src/mods/errand';
@@ -33,6 +33,18 @@ const STYLE = `文风：
 - 不用英文、箭头、圆点、破折号，标点一律全角。不用现代词汇。
 - 不提真实作品里的人名、地名、招式。`;
 
+/** 条件里怎样指名招式、异兽、遗迹与文物，以及全部可用的编号。 */
+function thingWords(): string {
+  const list = (of: 'techniques' | 'creatures' | 'ruins' | 'realms' | 'artifacts'): string => itemsOf(of).map((item) => `${item.id} ${item.name}`).join('、');
+  return `  也可以指名一样东西：{"knows_technique":{"technique":"t05"}} 会这一招；{"near_creature":{"creature":"x1"}} 这只异兽此刻就在同一省；{"pact_with":{"creature":"x1"}} 与它有约；{"creature_alive":{"creature":"x1"}} 它还活着；{"near_ruin":{"ruin":"u1"}} 这处遗迹就在同一省；{"ruin_status":{"ruin":"u1","status":"open"}} 遗迹的状况，sealed 还封着、open 已经打开、depleted 已经搜空、collapsed 已经坍塌；{"owns_artifact":{"artifact":"a1"}} 持有这件文物。
+  文字里提到某只异兽、某处遗迹、某一招或某件文物，就必须用条件限定。编号带连字符的异兽与秘境不是每个世界都有，没有的世界里条件永远不成立。
+  - 招式：${list('techniques')}
+  - 异兽：${list('creatures')}
+  - 遗迹：${list('ruins')}
+  - 灵界：${list('realms')}
+  - 文物：${list('artifacts')}`;
+}
+
 function life(): string {
   const count = Number(rest[0]) || 5;
   const theme = rest.slice(1).join(' ');
@@ -57,13 +69,15 @@ ${STYLE}
 - past 用第三人称写进编年史，必须含 {me}，以句号结尾。
 - kind：stage 到了年纪就可能遇到；moment 由某个时机引出，须写 on；chain 只由别的回响用 next 引出。
 - on（只用于 moment，全都是事情已经发生之后）：
-${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}`).join('\n')}
+${Object.entries(OCCASIONS).map(([id, item]) => `  - ${id}：${item.label}${item.other === null ? '' : `，{other} 是${item.other}`}${(PLAYER_ONLY as readonly string[]).includes(id) ? '（只有玩家会遇到）' : ''}`).join('\n')}
+- of（可不写）：只在说的是这一个时引出，写编号，编号见 when。例如 "on":"technique_learned","of":"t05" 是学会这一招的时候。只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}。不写 of 时，文字里就不能说出是哪一招、哪只异兽、哪处遗迹。
 - from、to：年龄范围，单位是月（18 岁是 216，一般成年事件从 216 起；to 为 9999 表示不限）。stage 的 from 至少 84。
 - every：null 是一生一次，多数事件用它；否则是至少相隔几个月可再遇到，不要小于 120。kind 为 moment 的可以写小些。every 与 cast 两个字段必须写出，不能省略。
 - cast（只用于 stage，其余写 null）：牵涉谁，正文里用 {other}。null 是只关自己。
 ${CASTS.map((id) => `  - ${id}：${CAST_NAMES[id]}`).join('\n')}
 - when（可不写）：额外条件，例如 {"in_province":{"province":"p4"}}、{"season":{"from":12,"to":2}}、{"renown":{"op":"gte","value":200}}、{"coins":{"op":"gte","value":5}}、{"holds_office":{}}、{"has_partner":{}}、{"has_child":{}}、{"at_war":{}}、{"stress":{"op":"gte","value":600}}；用 all、any、not 组合，如 {"all":[…,…]}。
   省份：${BASE.provinces.map((item) => `${item.id} ${item.name}`).join('、')}。家族：${BASE.clans.map((item) => `${item.id} ${item.name}`).join('、')}（用 {"in_clan":{"clan":"c1"}}）。
+${thingWords()}
 - chance（可不写）：条件都合适时真正遇到的万分比。
 - dead：只有 on 为 bereaved 时写 true。
 - lean：旁人的性情越合越可能选它，-1600 到 1600。性情：${Object.entries(AXIS).map(([id, [low, high]]) => `${id}（正为${high}，负为${low}）`).join('、')}。
@@ -111,7 +125,7 @@ ${STYLE.replace('用 {me}、{other}、「对方」，或省去主语', '用 {me}
 - odds：刚够格的人办成的万分比，一般 5000 到 8000。本领越高越有把握。
 - months：1 到 4，到了地方要忙几个月。
 - reward：1 到 8 枚钱币，一般一个月一两枚，要本领或有危险的多些。
-- when（可不写）：发布时的条件，可用 season（"spring"、"summer"、"autumn"、"winter"）、province（发布的地方在哪个省）、food（"short" 发布的地方缺粮，"plenty" 不缺）、at_war（true 正在打仗）。文字里写到季节、缺粮、打仗，就必须在这里写明。
+- when（可不写）：发布时的条件，可用 season（"spring"、"summer"、"autumn"、"winter"）、province（发布的地方在哪个省）、food（"short" 发布的地方缺粮，"plenty" 不缺）、at_war（true 正在打仗）、creature（这只异兽此刻就在办事的省：${itemsOf('creatures').map((item) => `${item.id} ${item.name}`).join('、')}）。差事不会伤到或赶走异兽，办成也只写躲开、引开、看清。文字里写到季节、缺粮、打仗、某只异兽，就必须在这里写明。
 - done、failed：办成与办砸，各写 {"text":"…","effects":{…}}。
   - text：第三人称一句话，写进编年史，必须含 {me}，以句号结尾。写看得见的结果，不写心情。
   - effects 可用：xp 所用本领的长进，10 到 80（skill 为 null 时不能写）；renown 名声，-20 到 20，办成一般是 5 到 15；stress 压力，-60 到 120；hurt 受伤，40 到 200；food、materials 发布的地方粮食、材料的增减，-6 到 6。没有就写 {}。
@@ -165,6 +179,8 @@ ${STYLE.replace('{other}', '{friend} 之类的人物名')}
 一个故事的字段：
 - id：小写英文与连字符，全篇唯一，存盘后不能再改。title 不超过 8 个字。
 - opening：{"from":最小月龄,"to":最大月龄,"chance":每个月开始的万分比,"when":条件}。18 岁是 216，60 岁是 720。chance 一般 200 到 400。when 可不写，例如 {"season":{"from":12,"to":2}}、{"has_child":{}}、{"renown":{"op":"gte","value":100}}、{"not":{"in_province":{"province":"p4"}}}；用 all、any、not 组合。
+${thingWords()}
+  when 只在故事开始时看一次，后来异兽走了、遗迹塌了，故事照常往下走，文字不要写死它们还在。
 - roles：故事里的人物，零到三个，例如 {"friend":{"cast":"friend","gone":"某一步"}}。名字只用小写英文字母，文字里写成 {friend}。人物从玩家身边选，选定后不变。gone 是此人中途去世时转去的一步，可不写，那样故事就不了了之。
   cast 只能是：${CASTS.map((id) => `${id}（${CAST_NAMES[id]}）`).join('、')}。
   少见的身份（enemy、master、pupil、fallen）不要再配苛刻的 when，否则几乎没有人能遇到。

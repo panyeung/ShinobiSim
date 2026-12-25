@@ -5,6 +5,7 @@ import { STORIES, storyDef, storyStep, type StoryDef } from '../src/engine/story
 import { begin, castStory, goal } from '../src/engine/systems/story';
 import { holds } from '../src/engine/systems/rules';
 import { walk } from '../src/mods/story';
+import { thingsIn } from '../src/mods/things';
 import { problems } from '../src/engine/invariants';
 import { runMonth } from '../src/engine/month';
 import { createContent, type Content } from '../src/engine/registry';
@@ -101,6 +102,7 @@ export function tryStory(content: Content, def: StoryDef, limit = 20_000): strin
     out.push(`  错误：世界出现不一致：${broken}`);
     process.exitCode = 1;
   }
+  if (runs === 0 && def.opening.when !== undefined && thingsIn(def.opening.when).some((item) => item.id.includes('-'))) return [...out, '  提醒：故事说的是新添的东西，不是每个世界都有，试跑的四个世界里可能正好没有。'];
   if (runs === 0) return [...out, '  提醒：找不到能开始的人。年龄、when 或人物的身份可能太苛刻。'];
   for (const [id, step] of Object.entries(def.steps)) if (step.kind === 'end') out.push(`  结局「${step.title}」（${id}）：${ends.get(id) ?? 0} 次，${percent(ends.get(id) ?? 0, runs)}`);
   if ((ends.get('') ?? 0) > 0) out.push(`  没有走到结局：${ends.get('')} 次，${percent(ends.get('')!, runs)}`);

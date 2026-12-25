@@ -18,6 +18,7 @@ import { LifeActions, LifeEditor, LifeImport, newLife } from './life-editor';
 import { TaleList } from './tale-import';
 import { duplicate, lifeText } from './life-draft';
 import { newRule, ruleText } from './rule-text';
+import { ownThings } from '../../mods/things';
 
 type Tab = 'about' | 'people' | 'blood' | 'techniques' | 'rules' | 'life' | 'civics' | 'world';
 const TABS: [Tab, string][] = [['about', '基本信息'], ['people', '家族与职业'], ['blood', '血脉与特征'], ['techniques', '技法'], ['rules', '规则事件'], ['life', '人生事件'], ['civics', '制度与知识'], ['world', '世界与剧本']];
@@ -151,7 +152,7 @@ export function EditorPage(): JSX.Element {
   const redo = (): void => { const [next, ...rest] = future; if (next !== undefined) { setFuture(rest); setPast([...past, draft]); setDraft(next); } };
 
   const words: Vocabulary = {
-    modId: manifest.id, traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
+    modId: manifest.id, things: ownThings(definitions), traits: definitions.flatMap((item) => (item.type === 'trait' ? [item.id] : [])),
     counters: [...new Set([...JSON.stringify(definitions).matchAll(new RegExp(`"${manifest.id.replace(/[^a-z0-9-]/g, '')}:([a-z0-9-]+)","amount"`, 'g'))].map((match) => match[1]))],
   };
   const problem = useMemo(() => {
@@ -216,7 +217,7 @@ export function EditorPage(): JSX.Element {
           )}
           {tab === 'rules' && (
             <>
-              {definitions.map((item, index) => item.type === 'rule' && <details key={index} open={broken === item || definitions.filter((entry) => entry.type === 'rule').length === 1}><summary><strong>{item.title}</strong><small>{ruleText(item)}</small></summary><RuleEditor rule={item} words={words} onChange={(next: RuleDraft) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这条规则</Button></details>)}
+              {definitions.map((item, index) => item.type === 'rule' && <details key={index} open={broken === item || definitions.filter((entry) => entry.type === 'rule').length === 1}><summary><strong>{item.title}</strong><small>{ruleText(item, words.things)}</small></summary><RuleEditor rule={item} words={words} onChange={(next: RuleDraft) => replace(index, next)} /><Button tone="bad" onClick={() => remove(index)}>删除这条规则</Button></details>)}
               <Button tone="main" onClick={() => define([...definitions, newRule(freeId(definitions, 'rule'))])}>添加规则</Button>
             </>
           )}
@@ -224,7 +225,7 @@ export function EditorPage(): JSX.Element {
             <>
               <p class="muted">人生中要自己拿主意的事。旁人也会遇到，按性情决定；多年后的回响让一次选择有始有终。</p>
               {definitions.map((item, index) => item.type === 'life' && (
-                <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item)}</small></summary>
+                <details key={item.id} open={broken === item || lives.length === 1}><summary><strong>{item.title}</strong><small>{lifeText(item, words.things)}</small></summary>
                   <LifeEditor item={item} events={lives} words={words} onChange={(next) => replace(index, next)} />
                   <LifeActions item={item} events={lives} onDuplicate={() => { define(definitions.toSpliced(index + 1, 0, duplicate(item, definitions))); say('已在下面添了一份。'); }} onRemove={() => remove(index)} />
                 </details>

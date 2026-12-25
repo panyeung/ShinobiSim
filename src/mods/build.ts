@@ -5,15 +5,16 @@
 import type { ModRef } from '../engine/types';
 import { BASE, type Collection, type ContentData } from '../engine/content';
 import { createContent, type Content } from '../engine/registry';
-import type { RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
+import type { Condition, RuleDef, ScenarioDef, TraitDef } from '../engine/systems/rules';
 import { byText, hashOf } from '../engine/util';
-import type { LifeDef } from '../engine/life';
+import { OCCASION_OF, type LifeDef } from '../engine/life';
 import type { StoryDef } from '../engine/story';
 import type { ErrandDef } from '../engine/errand';
 import { expand, type CreatureAdd, type SiteAdd, type TechniqueAdd } from '../engine/additions';
 import { FIELDS, type Field } from './fields';
 import { MOD_LIMITS } from './limits';
 import type { Mod, ModDraft } from './schema';
+import { scopeCondition, scopeOf } from './things';
 
 /** 模组校验失败。code 供测试与界面判断，at 指出位置。 */
 export class ModError extends Error {
@@ -107,7 +108,11 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   const stories: StoryDef[] = [];
   const errands: ErrandDef[] = [];
   const additions: { techniques: TechniqueAdd[]; creatures: CreatureAdd[]; sites: SiteAdd[] } = { techniques: [], creatures: [], sites: [] };
-  for (const { manifest, definitions } of ordered) {
+  for (const mod of ordered) {
+    const { manifest, definitions } = mod;
+    // 条件里写的是模组自己的短编号，在这里换成世界里的。
+    const world = scopeOf(mod);
+    const when = <T extends { when?: Condition | null }>(item: T): T => (item.when === undefined || item.when === null ? item : { ...item, when: scopeCondition(item.when, world) });
     for (const item of definitions) {
       if (item.type === 'lore' || item.type === 'lines') continue;
       if (item.type === 'override') {
@@ -122,18 +127,18 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         if (item.type === 'life') {
           const { type: _type, ...def } = item;
           const scope = (id: string): string => `${manifest.id}:${id}`;
-          life.push({ ...def, id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
+          life.push({ ...when(def), ...(def.of === undefined ? {} : { of: world(OCCASION_OF[def.on!]!, def.of) }), id: scope(def.id), options: def.options.map((option) => (option.echo?.next === undefined ? option : { ...option, echo: { ...option.echo, next: scope(option.echo.next) } })) });
           continue;
         }
         if (item.type === 'story') {
           const { type: _type, ...def } = item;
           // 人物的次序决定编年史里谁是谁。模组文件里键的次序不保证不变，这里统一按名字排。
-          stories.push({ ...def, id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
+          stories.push({ ...def, opening: when(def.opening), id: `${manifest.id}:${def.id}`, roles: Object.fromEntries(Object.entries(def.roles).sort(([a], [b]) => byText(a, b))) } as StoryDef);
           continue;
         }
         if (item.type === 'errand') {
           const { type: _type, ...def } = item;
-          errands.push({ ...def, id: `${manifest.id}:${def.id}` });
+          errands.push({ ...def, ...(def.when?.creature === undefined ? {} : { when: { ...def.when, creature: world('creatures', def.when.creature) } }), id: `${manifest.id}:${def.id}` });
           continue;
         }
         if (item.type === 'technique' || item.type === 'creature' || item.type === 'site') {
@@ -143,9 +148,12 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
         }
         const { type, ...rest } = item;
         const named = { ...rest, id: `${manifest.id}:${item.id}` };
-        if (type === 'rule') modRules.push(named as RuleDef);
+        if (type === 'rule') modRules.push(when(named as RuleDef));
         else if (type === 'trait') traits.push(named as TraitDef);
-        else scenarios.push(named as ScenarioDef);
+        else {
+          const scenario = named as ScenarioDef;
+          scenarios.push({ ...scenario, objectives: scenario.objectives.map(when) });
+        }
       }
     }
     if (manifest.kind === 'total_conversion') {

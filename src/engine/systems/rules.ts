@@ -1,4 +1,4 @@
-import type { Attr, Capability, Person, RuleState, Skill } from '../types';
+import type { Attr, Capability, Person, Ruin, RuleState, Skill } from '../types';
 import { effective, energyCap, vitalityCap, type Sim } from '../sim';
 import { clamp, type Json } from '../util';
 import { heldBy } from './supernatural';
@@ -21,7 +21,10 @@ export type Condition =
   | { counter: { counter: string; op: Op; value: number } }
   | { month_index: { op: Op; value: number } }
   | { knowledge_known: { knowledge: string } }
-  | { province_stock: { province: string; resource: 'food' | 'materials'; op: Op; value: number } };
+  | { province_stock: { province: string; resource: 'food' | 'materials'; op: Op; value: number } }
+  | { knows_technique: { technique: string } } | { owns_artifact: { artifact: string } } | { in_realm: { realm: string } }
+  | { near_creature: { creature: string } } | { pact_with: { creature: string } } | { near_ruin: { ruin: string } }
+  | { creature_alive: { creature: string } } | { ruin_status: { ruin: string; status: Ruin['status'] } };
 
 export type Effect =
   | { adjust_vitality: { amount: number } } | { adjust_energy: { amount: number } }
@@ -70,6 +73,9 @@ export function holds(sim: Sim, condition: Condition, person: Person | null): bo
     const now = (w.month % 12) + 1;
     return from <= to ? now >= from && now <= to : now >= from || now <= to;
   }
+  // 新添的异兽与秘境不是每个世界都有，没有的一律算不成立。
+  if ('creature_alive' in condition) return w.creatures.some((item) => item.id === condition.creature_alive.creature && item.alive);
+  if ('ruin_status' in condition) return w.ruins.some((item) => item.id === condition.ruin_status.ruin && item.status === condition.ruin_status.status);
   // 其余条件都需要在世角色；没有对象（观察者）时为假。
   if (person === null || person.died !== null) return false;
   if ('age_months' in condition) return compare(sim.age(person), condition.age_months.op, condition.age_months.value);
@@ -89,6 +95,12 @@ export function holds(sim: Sim, condition: Condition, person: Person | null): bo
   if ('has_partner' in condition) return w.couples.some((item) => item.a === person.id || item.b === person.id);
   if ('has_child' in condition) return w.people.some((item) => item.died === null && item.parents.includes(person.id));
   if ('at_war' in condition) return sim.atWar(person);
+  if ('knows_technique' in condition) return person.techniques.includes(condition.knows_technique.technique);
+  if ('owns_artifact' in condition) return heldBy(sim, person.id).some((item) => item.id === condition.owns_artifact.artifact);
+  if ('in_realm' in condition) return person.loc === condition.in_realm.realm;
+  if ('near_creature' in condition) return w.creatures.some((item) => item.id === condition.near_creature.creature && item.alive && item.province === person.loc);
+  if ('pact_with' in condition) return w.pacts.some((item) => item.partner === person.id && item.patron === condition.pact_with.creature);
+  if ('near_ruin' in condition) return w.ruins.some((item) => item.id === condition.near_ruin.ruin && item.province === person.loc);
   if ('is_awakened' in condition) return w.awakenings.some((item) => item.person === person.id && item.active);
   return sim.isPlayer(person);
 }

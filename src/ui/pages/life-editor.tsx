@@ -1,14 +1,15 @@
 import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { AXES, SKILLS } from '../../engine/types';
-import { CASTS } from '../../engine/life';
+import { CASTS, OCCASION_OF } from '../../engine/life';
 import { involving } from '../../mods/life';
 import { MOD_LIMITS, type Definition, type LifeDraft, type LifeDraftEffects } from '../../mods/schema';
+import { existing } from '../../mods/things';
 import { say } from '../store';
 import { ageText, AXIS, fill, lifeHint, percent, SKILL, spanText } from '../text';
 import { Button, Check, Dialog, NumberField, Select, TextField } from '../parts';
 import { CAST_NAMES, compact, lifeJson, lifeText, OCCASION_OPTIONS, readPaste, STAGE_FROM, withKind, withOccasion } from './life-draft';
-import { ConditionEditor, type Vocabulary } from './rules';
+import { ConditionEditor, ThingSelect, type Vocabulary } from './rules';
 
 type Option = LifeDraft['options'][number];
 type Echo = NonNullable<Option['echo']>;
@@ -175,17 +176,20 @@ export function LifeEditor({ item, events, words, onChange }: { item: LifeDraft;
   const edit = (patch: Partial<LifeDraft>): void => onChange(compact({ ...item, ...patch }));
   const other = involving(events, item);
   const orphan = item.kind === 'chain' && !events.some((entry) => entry.options.some((option) => option.echo?.next === item.id));
+  const about = item.on === undefined ? undefined : OCCASION_OF[item.on];
   const least = item.kind === 'stage' ? STAGE_FROM : 0;
   const chains = events.filter((entry) => entry.kind === 'chain' && entry.id !== item.id);
   const change = (index: number, patch: Partial<Option>): void => edit({ options: item.options.map((option, i) => (i === index ? compact({ ...option, ...patch }) : option)) });
   return (
     <div class="rule-editor">
-      <p class="banner">{lifeText(item)}。</p>
+      <p class="banner">{lifeText(item, words.things)}。</p>
       <TextField label="标题" value={item.title} max={40} onChange={(title) => edit({ title })} />
       <TextField label="正文" value={item.body} max={500} long hint={`对着玩家说话。${other ? '用 {other} 指牵涉的人。' : ''}`} onChange={(body) => edit({ body })} />
       <div class="row">
         <Select label="怎样遇到" value={item.kind} options={[['stage', '到了年纪就可能遇到'], ['moment', '某件事发生的当月'], ['chain', '由另一件事的回响引出']]} onChange={(kind) => onChange(withKind(item, kind, events))} />
         {item.kind === 'moment' && <Select label="时机" value={item.on ?? ''} options={OCCASION_OPTIONS} onChange={(on) => { if (on !== '') onChange(withOccasion(item, on)); }} />}
+        {about !== undefined && <Check label="只限某一个" value={item.of !== undefined} onChange={(on) => edit({ of: on ? existing(about, words.things)[0].id : undefined })} />}
+        {about !== undefined && item.of !== undefined && <ThingSelect kind={about} own={words.things} value={item.of} onChange={(of) => edit({ of })} />}
         {item.kind === 'stage' && <Select label="牵涉谁" value={item.cast ?? ''} options={[['', '只关自己'] as const, ...CASTS.map((id) => [id, CAST_NAMES[id]] as const)]} onChange={(cast) => edit({ cast: cast === '' ? null : cast })} />}
       </div>
       {item.dead === true && <p class="muted">对方已经去世，写在对方身上的后果不会生效。</p>}

@@ -59,6 +59,8 @@ it('再做一份得到新编号，其余不变', () => {
 
 it('一句话说清何时遇到', () => {
   expect(lifeText(life({ kind: 'moment', on: 'victory', from: 0, chance: 2500, when: { season: { from: 12, to: 2 } } }))).toBe('在厮杀中得胜时遇到，须时值 12 月至 2 月，有 25% 的可能，一生一次');
+  expect(lifeText(life({ kind: 'moment', on: 'creature_slain', of: 'x1', when: { knows_technique: { technique: 't05' } } }))).toMatch(/^杀死一只异兽时遇到，只限石猿.*须会/);
+  expect(withOccasion(life({ kind: 'moment', on: 'creature_slain', of: 'x1' }), 'ruin_opened').of).toBeUndefined();
   for (const item of [life(), life({ cast: 'enemy', to: 480, every: 30 }), life({ kind: 'chain' })]) expect(lifeText(item)).not.toMatch(/undefined|null|[a-z→·]/);
 });
 

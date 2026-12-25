@@ -1,6 +1,6 @@
 // 审稿页：npm run content:view -- [--all]。默认只排还没发布的人生事件，写到 .tmp/content.html，用浏览器打开。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { LIFE, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
+import { LIFE, OCCASION_OF, OCCASIONS, type Echo, type LifeDef } from '../src/engine/life';
 import { ADDITIONS } from '../src/engine/additions';
 import { ADD_IDS, ADD_KINDS, addTexts, type AddDef, type AddKind } from '../src/mods/additions';
 import { facts } from './additions';
@@ -17,6 +17,7 @@ import { LINE_WORDS, type LineEntry, type LineKind } from '../src/ui/lines';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { PHRASES, type PhraseKey } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
+import { itemsOf } from './lore';
 import { conditionText } from '../src/ui/pages/rule-text';
 import { BASE } from '../src/engine/content';
 import { ageText, AXIS, fill, lifeHint, Names, SKILL, spanText } from '../src/ui/text';
@@ -40,7 +41,7 @@ function echoed(echo: Echo): string {
 }
 function entry(event: LifeDef): string {
   const facts = [
-    event.kind === 'stage' ? '到了年纪就可能遇到' : event.kind === 'chain' ? '由回响引出' : event.kind === 'visit' ? '旁人登门' : OCCASIONS[event.on!].label,
+    event.kind === 'stage' ? '到了年纪就可能遇到' : event.kind === 'chain' ? '由回响引出' : event.kind === 'visit' ? '旁人登门' : `${OCCASIONS[event.on!].label}${event.of === undefined ? '' : `，只限${itemsOf(OCCASION_OF[event.on!]!).find((item) => item.id === event.of)?.name ?? event.of}`}`,
     event.to >= 1200 ? `${ageText(event.from)}起` : `${ageText(event.from)}至 ${ageText(event.to)}`,
     event.every === null ? '一生一次' : `至少相隔 ${spanText(event.every)}`,
     ...(event.cast === null ? [] : [`牵涉${CAST_NAMES[event.cast]}`]), ...(event.when === undefined ? [] : [conditionText(event.when)]), ...(event.chance === undefined ? [] : [`概率 ${event.chance / 100}%`]),

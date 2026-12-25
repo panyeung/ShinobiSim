@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { AXES, SKILLS } from '../engine/types';
-import { CASTS, OCCASIONS, type LifeDef, type LifeEffects, type Occasion } from '../engine/life';
+import { CASTS, OCCASION_OF, OCCASIONS, type LifeDef, type LifeEffects, type Occasion } from '../engine/life';
 import { conditionSchema } from './condition';
+import { existing, missingThings, NO_THINGS, type Things } from './things';
 
 /**
  * 人生事件的格式。内置事件（content/life/）与模组用同一套，内置的多几种后果和登门的事。
@@ -30,7 +31,7 @@ const optionOf = <T extends z.ZodType>(effects: T) => ({ id: localName, label: t
 const eventShape = {
   id: localName, title: text(40), body: text(500),
   from: z.int().min(0).max(1200), to: z.int().min(0).max(9999), every: z.int().min(12).max(1200).nullable(), cast: z.enum(CASTS).nullable(),
-  on: optional(z.enum(Object.keys(OCCASIONS) as [Occasion, ...Occasion[]])), when: optional(conditionSchema), chance: optional(z.int().min(1).max(10000)), dead: optional(z.literal(true)),
+  on: optional(z.enum(Object.keys(OCCASIONS) as [Occasion, ...Occasion[]])), of: optional(z.string().min(1).max(64)), when: optional(conditionSchema), chance: optional(z.int().min(1).max(10000)), dead: optional(z.literal(true)),
 };
 
 const modEffects = z.strictObject(effectShape);
@@ -61,12 +62,16 @@ export const reaching = (effects: LifeEffects): boolean =>
   effects.mine !== undefined || effects.theirs !== undefined || effects.teach !== undefined || effects.care !== undefined || effects.otherTemper !== undefined || effects.bond !== undefined || effects.wed === true || effects.coins?.with === 'other' || effects.xp?.skill === 'theirs';
 
 /** 一件人生事件的全部问题：文字里的人物要有着落，后果不能指向不存在的人，且总有一个不需要条件的选项。 */
-export function lifeIssues(item: LifeDef, events: Known): string[] {
+export function lifeIssues(item: LifeDef, events: Known, own: Things = NO_THINGS): string[] {
   const out: string[] = [];
   const bad = (when: boolean, message: string): void => void (when && out.push(message));
   bad(item.from > item.to, '的最小年龄大于最大年龄');
   bad(item.kind === 'stage' && item.from < 84, '的最小年龄不能小于 84 个月，七岁以前不会遇到岔路');
   bad((item.kind === 'moment') !== (item.on !== undefined), item.kind === 'moment' ? '是由时机引出的（moment），要用 on 写明哪个时机' : '不是由时机引出的，不能写 on');
+  const about = item.on === undefined ? undefined : OCCASION_OF[item.on];
+  bad(item.of !== undefined && about === undefined, `的 of 只能与这些时机合用：${Object.keys(OCCASION_OF).join('、')}`);
+  bad(item.of !== undefined && about !== undefined && !existing(about, own).some((entry) => entry.id === item.of), `的 of 写错了，没有「${item.of}」这样东西`);
+  for (const issue of missingThings(item.when, own)) bad(true, `的 when 写错了，${issue}`);
   bad((item.dead === true) !== (item.on === 'bereaved'), item.on === 'bereaved' ? '牵涉的人已经去世，要写上 "dead": true' : '牵涉的人在世，不能写 dead');
   if (item.kind !== 'stage') bad(item.cast !== null, '的人物由前情决定，cast 要写 null');
   if (item.kind === 'chain') bad(!events.some((other) => other.options.some((option) => option.echo?.next === item.id)), '没有任何回响会引到它');
