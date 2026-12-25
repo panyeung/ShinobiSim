@@ -332,13 +332,12 @@ export function contractsMonth(sim: Sim): void {
     if (contract.taker !== null || w.month - contract.created < wait) continue;
     const candidates = sim.living.filter((person) => !sim.isPlayer(person) && idle(person) && sim.age(person) >= ADULT && person.vitality >= 500 && acceptProblem(sim, person, contract) === null);
     candidates.sort((a, b) => want(b) - want(a) || a.id - b.id);
-    if (candidates.length > 0) {
-      if (want(candidates[0]) > 0) accept(sim, candidates[0], contract);
-    } else beckon(sim, contract);
+    if (candidates.length > 0 && want(candidates[0]) > 0) accept(sim, candidates[0], contract);
+    else beckon(sim, contract);
   }
 }
 
-/** 有余粮的地方未必有人住。当地没有人能接时，附近缺钱又够本领的人闻讯赶来，到了再接。每件差事同时只有一人在路上。 */
+/** 有余粮的地方未必有人住。当地没有人肯接时，附近缺钱又够本领的人闻讯赶来，到了再接。每件差事同时只有一人在路上。 */
 function beckon(sim: Sim, contract: Contract): void {
   const { w } = sim;
   const there = sim.settlement(contract.issuer).province;

@@ -5,7 +5,7 @@ import { resolveDeaths } from '../../src/engine/systems/death';
 import { problems, totalCoins } from '../../src/engine/invariants';
 import { BASE } from '../../src/engine/content';
 import { createContent } from '../../src/engine/registry';
-import { Sim } from '../../src/engine/sim';
+import { findPath, Sim } from '../../src/engine/sim';
 import type { ContractGoal, Person, World } from '../../src/engine/types';
 import { worldSchema } from '../../src/store/schema';
 import { contractText, demandText, Names, plain } from '../../src/ui/text';
@@ -116,10 +116,12 @@ describe('护送', () => {
 
 describe('当地没有人接的差事', () => {
   it('附近缺钱又够本领的人赶来，到了才接；同时只来一个', () => {
-    const { world, sim, away } = scene();
+    const { world, sim, home } = scene();
+    // 近处的一省，路程在三个月以内。
+    const away = content.provinces.map((item) => ({ id: item.id, months: findPath(content, home, item.id)?.months ?? 99 })).filter((item) => item.months > 0 && item.months <= 3 && world.settlements.some((entry) => entry.province === item.id))[0].id;
     const from = world.settlements.find((item) => item.province === away)!;
-    const near = world.people.filter((person) => sim.age(person) >= 240 && person.id !== world.player.id);
-    for (const person of near) Object.assign(person, { loc: world.people[world.player.id!].loc, coins: 20 });
+    const near = world.people.filter((person) => sim.age(person) >= 192 && person.id !== world.player.id);
+    for (const person of near) Object.assign(person, { loc: home, coins: 20 });
     for (const person of near.slice(0, 2)) Object.assign(person, { coins: 0, vitality: 1000, renown: 0, skills: { ...person.skills, taijutsu: 900 } });
     for (const office of world.offices) office.holder = null;
     for (const item of world.institutions) item.roles = [];
