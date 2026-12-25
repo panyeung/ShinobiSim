@@ -33,7 +33,7 @@ async function ask(model: string, prompt: string, name: string): Promise<string>
 const files = (): string[] => (existsSync(`content/${kind}`) ? readdirSync(`content/${kind}`).map((name) => `content/${kind}/${name}`) : []);
 
 /** 写一批：写稿、收稿、检查、改稿。改了几轮仍不合格的移到一旁，不影响其余的。 */
-async function batch(index: number, args: string[]): Promise<number> {
+async function batch(index: number, args: string[]): Promise<string[]> {
   const prompt = tool('content-prompt', kind, ...args);
   if (prompt.code !== 0 || prompt.out.trim() === '') throw new Error(prompt.text || '没有要写的内容');
   const before = new Set(files());
@@ -54,7 +54,7 @@ async function batch(index: number, args: string[]): Promise<number> {
   }
   const done = tool('content');
   if (done.code !== 0) throw new Error(`内容检查没有通过，请看：\n${done.text}`);
-  return files().filter((file) => !before.has(file)).length;
+  return files().filter((file) => !before.has(file));
 }
 
 async function main(): Promise<void> {
@@ -63,18 +63,18 @@ async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   const start = tool('content');
   if (start.code !== 0) throw new Error(`开始之前内容就没有通过检查，先改好：\n${start.text}`);
+  const written: string[] = [];
   if (kind === 'phrases') await batch(1, rest);
   else {
     const total = Number(rest[0]) || BATCH[kind];
-    let written = 0;
     for (let index = 1, left = total; left > 0; index += 1, left -= BATCH[kind]) {
       console.log(`第 ${index} 批，共 ${Math.ceil(total / BATCH[kind])} 批`);
-      written += await batch(index, [String(Math.min(left, BATCH[kind])), ...rest.slice(1)]);
+      written.push(...await batch(index, [String(Math.min(left, BATCH[kind])), ...rest.slice(1)]));
     }
-    console.log(`新增 ${written} 个文件。`);
+    console.log(`新增 ${written.length} 个文件。`);
   }
-  if (kind === 'life' && LLM_REVIEW_MODEL !== undefined) {
-    const review = tool('content-prompt', 'review');
+  if ((kind === 'life' || kind === 'lore') && written.length > 0 && LLM_REVIEW_MODEL !== undefined) {
+    const review = tool('content-prompt', 'review', ...(kind === 'lore' ? ['lore'] : []), ...written.map((file) => basename(file, '.json')));
     if (review.out.trim() !== '') console.log(`\n审稿意见：\n${await ask(LLM_REVIEW_MODEL, review.out, 'review.txt')}`);
   }
   console.log('写完了。请自己读一遍：npm run content:view。人生事件可以再试跑：npm run content:try。');

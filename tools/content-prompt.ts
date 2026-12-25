@@ -232,6 +232,28 @@ function images(): string {
   return lines.join('\n\n');
 }
 
+/** 风物志的审稿：最常见的毛病是前后矛盾，和编出游戏里没有的规则。 */
+function reviewLore(ids: readonly string[]): string {
+  const entries = LORE_DATA.filter((item) => ids.length === 0 || ids.includes(item.id));
+  if (entries.length === 0) return '';
+  return `你是一位严格的编辑。下面是一个忍者人生模拟游戏里的风物志，每篇分几段，后面的段落要符合 known 的条件才看得到。请逐篇挑毛病，不要客气，也不要改写全文。
+
+逐篇检查：
+1. 同一篇的几段有没有互相矛盾？例如一段说采石声从早响到晚，另一段说白天从不下镐。
+2. 与下面的基础资料、与别的篇目有没有矛盾？
+3. 有没有编出玩家会当真的规则，例如多久会坍塌、怎样才能得手？写成传闻可以，写成事实不行。
+4. 每段是否配得上它的条件？住满一年才知道的，应当是外人看不出来的事。
+5. 有没有游戏里没有的东西（官府、郡县、现代物品），或真实作品里的名字？
+6. 文字是否空泛、说教？几篇之间的写法是否雷同？
+
+每条意见写一行：编号、第几段、问题、怎样改。没有问题的写「编号：可以」。
+
+基础资料：
+${[...BASE.provinces, ...BASE.clans, ...BASE.ruins, ...BASE.creatures, ...BASE.realms, ...BASE.artifacts].map((item) => `- ${item.name}：${item.desc}`).join('\n')}
+
+${JSON.stringify(entries, null, 1)}`;
+}
+
 /** 没有要处理的内容时说明一声，不输出空的说明。 */
 function show(text: string, none: string): void {
   if (text === '') console.error(none);
@@ -240,6 +262,7 @@ function show(text: string, none: string): void {
 
 if (process.argv[1]?.endsWith('content-prompt.ts')) {
   if (kind === 'fix') show(fix(), '没有要改的地方。');
+  else if (kind === 'review' && rest[0] === 'lore') show(reviewLore(rest.slice(1)), '没有这些条目。');
   else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
   else if (kind === 'images') show(images(), '不缺图。');
   else if (kind === 'life') console.log(life());
@@ -250,7 +273,7 @@ if (process.argv[1]?.endsWith('content-prompt.ts')) {
     // 便宜的模型一次写太多会偷懒或漏项。
     if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
   } else {
-    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [lore] [编号…]（审稿）');
     process.exitCode = 1;
   }
 }
