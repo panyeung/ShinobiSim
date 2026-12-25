@@ -180,6 +180,8 @@ details > summary { cursor: pointer; padding: 0.35rem 0; }
 .check { display: inline-flex; align-items: flex-start; gap: 0.5rem; padding: 0.35rem 0; min-height: 40px; cursor: pointer; }
 .check input { width: 1.15rem; height: 1.15rem; margin: 0.25rem 0 0; accent-color: var(--ai); flex: none; }
 .check small { display: block; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 1.6rem; }
+.sounds li { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 fieldset { border: 1px solid var(--line); padding: 0.6rem 1rem 1rem; display: grid; gap: 0.6rem; min-width: 0; }
 legend { padding: 0 0.4rem; color: var(--ink-soft); }

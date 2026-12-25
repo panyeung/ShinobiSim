@@ -1,6 +1,7 @@
 // 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
+import type { Sound } from '../src/ui/cues';
 
 export interface Finding { file: string; at: string; message: string; level: 'error' | 'warn' }
 export interface Lock { id: string; options: Record<string, boolean> }
@@ -31,8 +32,8 @@ export function style(value: string): string[] {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life')]);
-  return { ...life, ...phrases, ...engine };
+  const [life, phrases, engine, cues] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues')]);
+  return { ...life, ...phrases, ...engine, ...cues };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -125,11 +126,28 @@ function phraseContent(tools: Tools): string {
   return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function soundContent(tools: Tools): string {
+  const all: Record<string, Sound> = {};
+  const files = jsonFiles('content/sounds');
+  for (const file of files) {
+    const raw = readJson(file);
+    if (raw === undefined) continue;
+    const issues = tools.soundIssues(file.slice('content/sounds/'.length, -'.json'.length), raw);
+    for (const { at, message } of issues) report('error', file, at, message);
+    if (issues.length > 0) continue;
+    const sound = raw as Sound;
+    for (const issue of style(sound.note)) report('error', file, 'note', issue);
+    all[sound.id] = sound;
+  }
+  for (const cue of tools.CUE_IDS) if (!files.includes(`content/sounds/${cue}.json`)) report('error', `content/sounds/${cue}.json`, '', `缺少这个声音：${tools.CUES[cue].note}`);
+  return `${HEAD}import type { Cue, Sound } from '../ui/cues';\n\nexport const SOUND_DATA: Record<Cue, Sound> = ${JSON.stringify(all, null, 2)};\n`;
+}
+
 async function main(): Promise<void> {
-  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n' };
+  const seed: Record<string, string> = { 'src/content/life.ts': 'export const LIFE_DATA = [];\n', 'src/content/phrases.ts': 'export const PHRASE_DATA = {};\n', 'src/content/sounds.ts': 'export const SOUND_DATA = {};\n' };
   for (const [file, text] of Object.entries(seed)) if (!existsSync(file)) writeFileSync(file, text);
   const tools = await modules();
-  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools) };
+  const made: Record<string, string> = { 'src/content/life.ts': lifeContent(tools), 'src/content/phrases.ts': phraseContent(tools), 'src/content/sounds.ts': soundContent(tools) };
   const errors = findings.filter((item) => item.level === 'error');
   for (const { level, file, at, message } of findings) console.log(`${level === 'error' ? '错误' : '提醒'} ${file}${at === '' ? '' : ` 的 ${at}`}：${message}`);
   if (errors.length > 0) {

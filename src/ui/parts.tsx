@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { Sim } from '../engine/sim';
 import type { Command, GameEvent } from './model';
+import { play } from './sound';
 import { act, problem, set, useGame, useStore } from './store';
 import { eventText, monthText, Names, type Part } from './text';
 
@@ -44,7 +45,7 @@ export function Do({ command, children, tone, confirm, done, onDone }: { command
   return (
     <span class="do">
       <button type="button" class={`button ${tone ?? ''}`} aria-disabled={reason !== null} aria-describedby={reason === null ? undefined : id} disabled={busy !== null && reason === null}
-        onClick={() => { if (reason === null) { if (confirm === undefined) run(); else ask(true); } }}>{children}</button>
+        onClick={() => { if (reason !== null) play('refuse'); else if (confirm === undefined) run(); else ask(true); }}>{children}</button>
       {reason !== null && <small id={id}>{reason}</small>}
     </span>
   );

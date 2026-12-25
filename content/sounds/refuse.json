@@ -1,0 +1,8 @@
+{
+  "id": "refuse",
+  "note": "做不到：闷闷两下木头声",
+  "layers": [
+    { "wave": "triangle", "at": 0, "length": 100, "pitch": [190, 150], "gain": 0.24, "attack": 3, "filter": { "kind": "lowpass", "at": 700 } },
+    { "wave": "triangle", "at": 130, "length": 130, "pitch": [165, 125], "gain": 0.24, "attack": 3, "filter": { "kind": "lowpass", "at": 600 } }
+  ]
+}
