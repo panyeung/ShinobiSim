@@ -51,8 +51,10 @@ for (const { file } of validationInventory) {
 
 const decisions = await readFile(path.join(root, 'DECISIONS.md'), 'utf8');
 const decisionIds = [...decisions.matchAll(/^\| D(\d{2}) \|/gmu)].map((match) => match[1]);
-if (decisionIds.length !== 55 || new Set(decisionIds).size !== 55) {
-  failures.push(`DECISIONS.md: expected 55 unique decision rows, found ${decisionIds.length}`);
+// 编号从 01 起连续不重复。两个分支各加了一条时，这里会报出来，后合并的一方改自己的编号。
+const wrong = decisionIds.findIndex((id, index) => Number(id) !== index + 1);
+if (decisionIds.length === 0 || wrong >= 0) {
+  failures.push(`DECISIONS.md: decision rows must run D01, D02, … in order; row ${wrong + 1} is D${decisionIds[wrong] ?? '??'}`);
 }
 
 const readme = await readFile(path.join(root, 'README.md'), 'utf8');
@@ -67,5 +69,5 @@ if (failures.length > 0) {
   process.stderr.write(`${failures.join('\n')}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`docs:check passed (${validationInventory.length} Markdown files, 55 decisions, local links, README scripts)\n`);
+  process.stdout.write(`docs:check passed (${validationInventory.length} Markdown files, ${decisionIds.length} decisions, local links, README scripts)\n`);
 }

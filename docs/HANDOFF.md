@@ -13,7 +13,7 @@ Hermes 在自己的分支上开发，Claude Code 在 `claude/charming-meitner-8r
 | `src/content/*.ts` | 是生成的。冲突时随便留一边，再运行 `npm run content` |
 | `content/*.lock.json` | 只有 `npm run content:lock` 会改它，由项目所有者决定何时运行。平时不要提交它的改动 |
 | `ENGINE_VERSION` 与 `store/upgrade.ts` | 后合并的一方改用再下一个版本号，并确认两边的升级步骤都在 |
-| `DECISIONS.md` 的编号与 `tools/check-docs.ts` 的条数 | 后合并的一方改自己的编号和条数 |
+| `DECISIONS.md` 的编号 | 后合并的一方改自己的编号，检查会指出重复 |
 | `CHANGELOG.md` | 各写各的一节，冲突时两节都留 |
 | `content/` 下的 JSON 与图像 | 一条内容一个文件，不会冲突，只要编号不同 |
 
