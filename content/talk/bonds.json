@@ -1,0 +1,48 @@
+[
+  {
+    "when": {"relation":"teacher"},
+    "lines": [
+      "手腕松一点。跟你说过多少回了。",
+      "不用谢我。哪天你也教一个人，就算还了。"
+    ]
+  },
+  {
+    "when": {"relation":"pupil"},
+    "lines": [
+      "昨天那一式我又练了三十遍，还是差一口气。",
+      "您先别说答案，让我再想想。"
+    ]
+  },
+  {
+    "when": {"relation":"friend"},
+    "lines": [
+      "来得正好，帮我扶着这根梁。",
+      "不说正事。先陪我坐一会儿。"
+    ]
+  },
+  {
+    "when": {"relation":"clanmate"},
+    "lines": [
+      "族里的老人问起你，我说你好着呢。"
+    ]
+  },
+  {
+    "when": {"relation":"enemy"},
+    "lines": [
+      "有话快说，我没给你留凳子。",
+      "那件事我没忘，你也别装作忘了。"
+    ]
+  },
+  {
+    "when": {"relation":"enemy","fear":"some"},
+    "lines": [
+      "你别过来。就站在那儿说。"
+    ]
+  },
+  {
+    "when": {"obligation":"high"},
+    "lines": [
+      "欠你的我都记着，一笔也没划掉。"
+    ]
+  }
+]

@@ -1,0 +1,63 @@
+[
+  {
+    "when": {"mood":"grieving"},
+    "lines": [
+      "碗还是多摆了一副。摆完才想起来。",
+      "别说节哀。坐着就好。"
+    ]
+  },
+  {
+    "when": {"mood":"stressed"},
+    "lines": [
+      "我三天没睡踏实了，你说话轻一点。"
+    ]
+  },
+  {
+    "when": {"your_health":"injured"},
+    "lines": [
+      "伤口别沾水。你总是等疼了才想起来。"
+    ]
+  },
+  {
+    "when": {"health":"injured"},
+    "lines": [
+      "没事，看着吓人罢了。你帮我把布条扎紧。"
+    ]
+  },
+  {
+    "when": {"recent":"new_child"},
+    "lines": [
+      "孩子刚睡下，咱们到外头说。"
+    ]
+  },
+  {
+    "when": {"recent":"lost_to_you"},
+    "lines": [
+      "上回输给你，我认。下回可不一定。"
+    ]
+  },
+  {
+    "when": {"at_war":true},
+    "lines": [
+      "前线来的人都不爱说话，你也别去问。"
+    ]
+  },
+  {
+    "when": {"your_renown":"famous"},
+    "lines": [
+      "外头传你的事，传得连我都不敢认了。"
+    ]
+  },
+  {
+    "when": {"career":"healer"},
+    "lines": [
+      "把舌头伸出来看看。嗯，少喝酒。"
+    ]
+  },
+  {
+    "when": {"post":"chief"},
+    "lines": [
+      "找我的人从早排到晚，你算是来说闲话的吧？"
+    ]
+  }
+]

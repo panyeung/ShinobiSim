@@ -1,0 +1,43 @@
+[
+  {
+    "when": {"relation":"partner"},
+    "lines": [
+      "你那件外衣的肘子又磨薄了，脱下来，我补两针。",
+      "饭留了你的。凉了就自己热。"
+    ]
+  },
+  {
+    "when": {"relation":"partner","trust":"high"},
+    "lines": [
+      "有件事我谁也没说，先说给你听。",
+      "你不用急着答。我等得住。"
+    ]
+  },
+  {
+    "when": {"relation":"partner","affection":"low"},
+    "lines": [
+      "今晚我睡外间。灯你自己吹。"
+    ]
+  },
+  {
+    "when": {"relation":"parent"},
+    "lines": [
+      "瘦了。坐下，先吃，吃完再说你的事。",
+      "你小时候摔在这道门槛上，牙磕掉半颗，还记得吧。"
+    ]
+  },
+  {
+    "when": {"relation":"child","age":"adult"},
+    "lines": [
+      "你歇着，重的我来搬。",
+      "我如今也说起你从前说我的那些话了。"
+    ]
+  },
+  {
+    "when": {"relation":"sibling"},
+    "lines": [
+      "小时候你抢我的那块饼，我到现在还记着。",
+      "家里的事你别一个人扛，叫我一声。"
+    ]
+  }
+]

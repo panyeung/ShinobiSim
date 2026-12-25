@@ -1,6 +1,8 @@
 // 内容一览：npm run content:status。看哪里还薄，决定接着写什么。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { LORE_DATA } from '../src/content/lore';
+import { SCENE_DATA } from '../src/content/scenes';
+import { TALK_DATA } from '../src/content/talk';
 import { PACKS } from '../src/content/packs';
 import { PHRASE_DATA } from '../src/content/phrases';
 import { BASE } from '../src/engine/content';
@@ -25,6 +27,8 @@ const written = new Set(LORE_DATA.map((item) => item.about));
 const topics = [['provinces', '省份'], ['clans', '家族'], ['careers', '行当'], ['techniques', '招式'], ['knowledge', '学问'], ['ruins', '遗迹'], ['realms', '灵界'], ['creatures', '生物'], ['artifacts', '文物']] as const;
 line('风物志', `${LORE_DATA.length} 篇。${topics.map(([kind, label]) => `${label} ${BASE[kind].filter((item) => written.has(`${kind}:${item.id}`)).length}/${BASE[kind].length}`).join('，')}`, 'lore 5');
 line('连环故事', `${STORIES.length} 个，${STORIES.map((item) => `《${item.title}》`).join('、')}`, 'stories 1 主题');
+line('人物说的话', `${TALK_DATA.length} 组，${TALK_DATA.flatMap((item) => item.lines).length} 句。看缺口：npx tsx tools/lines.ts --coverage`, 'talk 10');
+line('此时此地', `${SCENE_DATA.length} 组，${SCENE_DATA.flatMap((item) => item.lines).length} 句`, 'scenes 10');
 line('剧本包', PACKS.length === 0 ? '还没有' : PACKS.map((item) => `《${item.manifest.title}》`).join('、'));
 
 const have = (kind: string, id: string): boolean => existsSync(`content/images/${kind}/${id}.webp`);

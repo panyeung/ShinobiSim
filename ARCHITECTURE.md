@@ -31,6 +31,7 @@
 | `src/mods/life.ts`、`src/mods/condition.ts` | 人生事件与条件的格式，内置内容、模组和编辑器共用 |
 | `src/ui/image-spec.ts`、`src/ui/images.ts`、`tools/images.ts` | 图像的种类与尺寸、画像分配、收图和检查 |
 | `src/ui/lore.ts` | 风物志的解锁条件与计算，只由世界推出，不存档 |
+| `src/ui/lines.ts` | 按处境挑选人物的话与此地情景，当场选出，不存档 |
 | `src/ui/phrases.ts` | 句子的用处与槽位登记 |
 | `src/engine/story.ts`、`src/engine/systems/story.ts` | 连环故事的步骤类型与推进，检查在 `src/mods/story.ts` |
 | `src/engine/systems/jobs.ts` | 合约怎样履行 |

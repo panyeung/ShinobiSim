@@ -11,6 +11,7 @@ import { biography, biographyText, lived } from '../biography';
 import { poster } from '../poster';
 import { look } from '../portrait';
 import { Portrait } from '../doll';
+import { TalkLine } from '../lines-view';
 import { faceUrl } from '../images';
 import { attempt, download, say, set } from '../store';
 import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
@@ -76,6 +77,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
         ...(exact ? [['钱币', String(person.coins)] as const, ['文物', heldBy(sim, id).map((item) => names.artifact(item.id)).join('、') || '无'] as const] : []),
       ]} /></div>
 
+      <TalkLine person={person} />
       {near && (
         <Section title="你可以">
           <div class="actions">
