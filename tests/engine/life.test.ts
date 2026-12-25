@@ -343,6 +343,23 @@ describe('回响与继承', () => {
     meet(sim, 'midlife', me, null);
     expect(world.crossroads).toEqual([]);
   });
+
+  it('未决之事也占往事的位置，做完决定、继承往事都不会超出上限', () => {
+    const { world, sim, me, other } = start();
+    const full = (count: number): Person['life'] => Array.from({ length: count }, () => ({ event: 'calling', option: 'books', month: 0, other: null, from: null, echo: null }));
+    me.born = world.month - 450;
+    me.parents = [];
+    me.life = full(MAX_MARKS - 1);
+    meet(sim, 'midlife', me, null);
+    meet(sim, 'gossip', Object.assign(me, { renown: 100 }), null);
+    expect(world.crossroads.filter((item) => item.person === me.id)).toHaveLength(1);
+    other.life = [{ event: 'roadside', option: 'tend', month: 0, other: locals(world).find((person) => person.id !== other.id)!.id, from: null, echo: 500 }];
+    bequeath(sim, other, me);
+    const [choice] = world.crossroads;
+    const next = must(world, { type: 'lifeChoice', choice: choice.id, option: 'steady' });
+    expect(player(next).life).toHaveLength(MAX_MARKS);
+    expect(problems(next, content)).toEqual([]);
+  });
 });
 
 describe('名声', () => {
