@@ -90,6 +90,10 @@ export function storyIssues(def: StoryDef): StoryIssue[] {
   // 下面的检查逐步递归，步骤上万时会卡住甚至撑破调用栈，所以到此为止。
   if (ids.length > MAX_STEPS) return out;
   bad(roles.length > 3, 'roles', '最多三个人物');
+  for (const { at, text, form } of storyTexts(def)) {
+    bad(text.trim() === '', at, '不能空着');
+    bad(form === 'label' && /\n/u.test(text), at, '标题和按钮文字不能换行');
+  }
   for (const role of roles) {
     bad(['me', 'place', 'other', 'from'].includes(role), `roles.${role}`, '这个名字另有用处，换一个');
     const { gone } = def.roles[role];
