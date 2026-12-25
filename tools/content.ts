@@ -1,6 +1,7 @@
-// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布。
+// 内容检查与生成：npm run content。加 --check 只检查，不写文件；加 --lock 把现有编号记为已发布；加 --deep 细看每个剧本包十年里的表现。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { LifeDef } from '../src/engine/life';
+import type { Mod } from '../src/mods/schema';
 import type { Sound } from '../src/ui/cues';
 import type { PortraitPart } from '../src/ui/portrait-parts';
 import { z } from 'zod';
@@ -26,8 +27,8 @@ export function readJson(file: string): unknown {
 
 /** 先写一份空的生成文件，检查所需的引擎代码才能载入。 */
 const modules = async () => {
-  const [life, phrases, engine, cues, portraits] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts')]);
-  return { ...life, ...phrases, ...engine, ...cues, ...portraits };
+  const [life, phrases, engine, cues, portraits, packs] = await Promise.all([import('../src/mods/life'), import('../src/ui/phrases'), import('../src/engine/life'), import('../src/ui/cues'), import('../src/ui/portrait-parts'), import('./packs')]);
+  return { ...life, ...phrases, ...engine, ...cues, ...portraits, ...packs };
 };
 type Tools = Awaited<ReturnType<typeof modules>>;
 
@@ -122,6 +123,21 @@ function phraseContent(tools: Tools): string {
   return `${HEAD}import type { PhraseKey } from '../ui/phrases';\n\nexport const PHRASE_DATA: Record<PhraseKey, readonly string[]> = ${JSON.stringify(all, null, 2)};\n`;
 }
 
+function packContent(tools: Tools): string {
+  const packs: [file: string, mod: Mod][] = [];
+  for (const file of jsonFiles('content/packs')) {
+    const raw = readJson(file);
+    const mod = raw === undefined ? null : tools.readPack(file, raw, report);
+    if (mod !== null) packs.push([file, mod]);
+  }
+  const all = packs.map(([, mod]) => mod);
+  for (const [file, mod] of packs) {
+    const content = tools.tryPack(file, mod, all, report);
+    if (content !== null && process.argv.includes('--deep')) console.log(tools.deepReport(mod, content));
+  }
+  return `${HEAD}import type { Mod } from '../mods/schema';\n\nexport const PACKS: readonly Mod[] = ${JSON.stringify(all, null, 2)};\n`;
+}
+
 function soundContent(tools: Tools): string {
   const all: Record<string, Sound> = {};
   const files = jsonFiles('content/sounds');
@@ -169,6 +185,7 @@ const SOURCES: Record<string, { seed: string; make: (tools: Tools) => string }> 
   'src/content/phrases.ts': { seed: 'export const PHRASE_DATA = {};\n', make: phraseContent },
   'src/content/sounds.ts': { seed: 'export const SOUND_DATA = {};\n', make: soundContent },
   'src/content/portraits.ts': { seed: 'export const PORTRAIT_PARTS = [];\n', make: portraitContent },
+  'src/content/packs.ts': { seed: 'export const PACKS = [];\n', make: packContent },
 };
 
 async function main(): Promise<void> {
