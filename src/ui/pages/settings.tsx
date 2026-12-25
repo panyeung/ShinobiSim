@@ -43,7 +43,7 @@ export function SettingsPage(): JSX.Element {
         <NumberField label="音量" value={prefs.volume} min={0} max={100} step={10} onChange={(volume) => savePrefs({ volume })} />
         {HAS_MUSIC && (
           <>
-            <Check label="打开音乐" value={prefs.music} onChange={(music) => savePrefs({ music })} hint="随季节与处境更换，离开这个页面时暂停。" />
+            <Check label="打开音乐" value={prefs.music} onChange={(music) => savePrefs({ music })} hint="随季节与处境更换，看不到游戏时暂停。" />
             <NumberField label="音乐音量" value={prefs.musicVolume} min={0} max={100} step={10} onChange={(musicVolume) => savePrefs({ musicVolume })} />
           </>
         )}
