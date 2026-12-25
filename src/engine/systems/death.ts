@@ -86,6 +86,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
     w.delegations = w.delegations.filter((item) => item.from !== person.id && item.to !== person.id);
     for (const office of w.offices) if (office.holder === person.id) office.holder = null;
     for (const clan of w.clans) if (clan.leader === person.id) clan.leader = null;
+    for (const nation of w.nations) if (nation.ruler === person.id) nation.ruler = null;
     for (const institution of w.institutions) institution.roles = institution.roles.map((holder) => (holder === person.id ? null : holder));
     for (const item of w.knowledge) item.carriers = item.carriers.filter((id) => id !== person.id);
     // 超自然：狩猎目标 → 契约 → 觉醒 → 灵界 → 文物。
