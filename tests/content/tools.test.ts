@@ -5,6 +5,7 @@ import { builtinLife, lifeIssues } from '../../src/mods/life';
 import { phrase, phraseIssues, PHRASES, type PhraseKey } from '../../src/ui/phrases';
 import { PHRASE_DATA } from '../../src/content/phrases';
 import { extract, mergePhrases } from '../../tools/content-add';
+import { lifeLock, lifeLockIssues, type Lock } from '../../tools/life-lock';
 
 describe('内容文件', () => {
   it('每件人生事件都在自己的文件里，生成的模块与文件一致', () => {
@@ -23,6 +24,25 @@ describe('内容文件', () => {
     expect(lifeIssues(hidden, LIFE).join()).toContain('quiet');
     const wrong = { ...LIFE[0], from: 500, to: 100, body: '{other}{from}{', cast: null, kind: 'moment' as const };
     expect(lifeIssues(wrong, LIFE).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('已发布的事件：选项、回响和会单独写进编年史的文字都不能删；早先的记录照旧有效', () => {
+    const lock = JSON.parse(readFileSync('content/life.lock.json', 'utf8')) as Lock[];
+    for (const item of lock) {
+      const event = LIFE.find((entry) => entry.id === item.id)!;
+      expect(lifeLockIssues(item, event), item.id).toEqual([]);
+    }
+    const [event, option] = LIFE.flatMap((def) => def.options.map((item) => [def, item] as const)).find(([, item]) => item.echo?.alone !== undefined && item.echo.legacy !== undefined)!;
+    const { id } = option;
+    const echo = option.echo!;
+    const without = (change: object) => ({ ...event, options: event.options.map((item) => (item.id === id ? { ...item, echo: { ...echo, ...change } } : item)) });
+    const at = `options.${id}`;
+    expect(lifeLock(event).options[id]).toBe('alone+legacy');
+    expect(lifeLockIssues(lifeLock(event), without({ alone: undefined }))).toEqual([{ at, message: expect.stringContaining('alone') as string }]);
+    expect(lifeLockIssues(lifeLock(event), without({ legacy: undefined }))).toEqual([{ at, message: expect.stringContaining('legacy') as string }]);
+    expect(lifeLockIssues({ id: event.id, options: { [id]: 'legacy' } }, without({ alone: undefined }))).toEqual([]);
+    expect(lifeLockIssues({ id: event.id, options: { [id]: true, gone: false } }, event).map((issue) => issue.at)).toEqual(['options']);
+    expect(lifeLockIssues(lifeLock(event), { ...event, options: event.options.map((item) => ({ ...item, echo: undefined })) }).length).toBeGreaterThan(0);
   });
 
   it('说法的检查：槽位齐全、主语在前、结尾正确', () => {
