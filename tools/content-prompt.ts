@@ -1,17 +1,18 @@
-// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别]，或 -- phrases [用处开头]
+// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 -- lore [件数] [类别]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { builtinLife } from '../src/mods/life';
 import { PHRASE_DATA } from '../src/content/phrases';
-import { PHRASES, type PhraseKey } from '../src/ui/phrases';
+import { PHRASES, readSample, samplesOf, type PhraseKey, type PhraseSpec } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { AXIS } from '../src/ui/text';
 import { LORE_DATA } from '../src/content/lore';
 import { GROUPS, KINDS, WORDS, type Kind } from '../src/ui/lore';
 import { facts, itemsOf, LIMITS, plainShape } from './lore';
+import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
 
 const [kind, ...rest] = process.argv.slice(2);
 const STYLE = `文风：
@@ -70,21 +71,39 @@ ${example}
 ${JSON.stringify(z.toJSONSchema(z.array(builtinLife), { io: 'input', unrepresentable: 'any' }))}`;
 }
 
-function phrases(): string {
-  const start = rest[0] ?? '';
-  const keys = (Object.keys(PHRASES) as PhraseKey[]).filter((key) => key.startsWith(start));
+/** 少于三句的用处算单薄。 */
+const THIN = 3;
+/** 选出这次要写的用处：开头相符的，加 --thin 只留单薄的，加 2/4 取四份中的第二份。 */
+export function pickPhrases(args: readonly string[]): PhraseKey[] {
+  const part = args.find((item) => /^\d+\/\d+$/.test(item));
+  const start = args.find((item) => item !== part && item !== '--thin') ?? '';
+  const keys = (Object.keys(PHRASES) as PhraseKey[]).filter((key) => key.startsWith(start) && (!args.includes('--thin') || PHRASE_DATA[key].length < THIN));
+  if (part === undefined) return keys;
+  const [index, total] = part.split('/').map(Number);
+  if (index < 1 || index > total) throw new Error(`「${part}」要写成 1/${total} 至 ${total}/${total}`);
+  return keys.slice(Math.floor(((index - 1) * keys.length) / total), Math.floor((index * keys.length) / total));
+}
+
+export function phrases(keys: readonly PhraseKey[]): string {
   return `你在为一个忍者人生模拟游戏写编年史和人物小传里的句子。同一件事会反复发生，需要多种说法。
 请为下面每个用处各写 5 句新的说法，不要重复已有的句子。只输出一个 JSON 对象，键是用处，值是句子数组，不要任何解释。
 
 ${STYLE}
-- 每句 30 字以内。说法不同，事实相同，不要添加原句没有的情节。
-- 花括号里的槽位由程序填入，每句都要用上列出的全部槽位，也只能用这些。
-- 标「以 {me} 开头」的必须以 {me} 开头；标「半句」的结尾不带标点；其余以句号结尾。
+- 每句 30 字以内。说法不同，事实相同。这些句子会和游戏记录放在一起，写进记录里没有的事就会自相矛盾：
+  - 不要编造季节、天气、时辰、地点、兵器、伤处，也不要写有谁在场、牢房之类的陈设、为什么会这样。
+  - 不要预告以后的事，例如「从此再不分开」。
+- 花括号里的槽位由程序填入，每句都要用上列出的全部槽位，也只能用这些。程序可能填进长短不同的名字。
+- 槽位的值已经带着单位（如 3 枚钱币、72 岁），后面不要再写单位。数字与汉字之间的空格由程序补，不必自己写。
+- 槽位两边可以加引号「」。
+- 标「以 {me} 开头」的必须以 {me} 开头。
+- 标「半句」的由程序接进更长的句子，结尾不带标点。没有标「半句」的都是完整的一句，以句号结尾。
 
 用处：
 ${keys.map((key) => {
-    const spec = PHRASES[key];
-    return `- ${key}：${spec.note}。槽位：${spec.slots.map((slot) => `{${slot}}`).join(' ') || '无'}。${spec.form === 'subject' ? '以 {me} 开头。' : spec.form === 'clause' ? '半句。' : ''}已有：${PHRASE_DATA[key].join(' / ')}`;
+    const spec: PhraseSpec = PHRASES[key];
+    const samples = Object.entries(samplesOf(key)).map(([slot, value]) => `{${slot}} 如「${value}」`).join('，') || '无';
+    const form = spec.form === 'subject' ? '以 {me} 开头。' : spec.form === 'clause' ? '半句。' : '';
+    return `- ${key}：${spec.note}。${form}槽位：${samples}。已有：\n${PHRASE_DATA[key].map((line) => `  - ${line}${spec.slots.length === 0 ? '' : `（读作：${readSample(key, line)}）`}`).join('\n')}`;
   }).join('\n')}`;
 }
 
@@ -177,18 +196,60 @@ function review(): string {
 ${JSON.stringify(events, null, 1)}`;
 }
 
+const LOOK = '蓝染与刺子绣的世界。平涂色块，线条干净，靛青与生成色为主，少量朱色点缀，纸和布的质地。安静，留白多。画面里不要文字、印章、边框、水印，不要现代物品。';
+/** 一套画像里的长相。逐项错开取用，前几十套不会重样。 */
+const FACES = {
+  hair: ['黑色短发', '长发束在脑后', '齐眉的直发', '灰褐色的乱发', '发髻，插一支木簪', '剃短的两鬓', '微卷的及肩发', '遮住一只眼的长刘海', '编成一股的长辫'],
+  face: ['圆脸，眼角下垂', '瘦长的脸，颧骨高', '方脸，眉毛浓', '尖下巴，眼神锐利', '脸上有雀斑', '左颊一道旧疤', '鼻梁高，嘴唇薄'],
+  wear: ['靛青短褂，麻叶纹', '生成色麻衣，外罩蓝背心', '深蓝长衣，青海波纹', '补丁叠补丁的褴褛衣', '药师的围裙', '工匠的束袖衣', '旅人的蓑衣和斗笠', '守卫的护额和护臂'],
+  mood: ['神情平静', '像是刚要开口说话', '略带笑意', '警觉', '疲倦而温和'],
+} as const;
+
+/** 每张还缺的图一段提示词，附保存的文件名。 */
+function images(): string {
+  const only = rest[0] as ImageKindId | undefined;
+  if (only !== undefined && !Object.hasOwn(IMAGE_KINDS, only)) throw new Error(`没有「${only}」，只能是 ${Object.keys(IMAGE_KINDS).join('、')}`);
+  const lines: string[] = [];
+  const want = (kind: ImageKindId, id: string, text: string): void => {
+    if ((only !== undefined && only !== kind) || existsSync(`content/images/${kind}/${id}.webp`)) return;
+    const { width, height } = IMAGE_KINDS[kind];
+    lines.push(`文件 ${kind}/${id}.png，比例 ${width}:${height}\n${text}${LOOK}`);
+  };
+  for (const item of BASE.provinces) want('places', item.id, `横幅风景，${item.terrain}。${item.name}：${item.desc}远景为主，人物极小或没有。主体放在画面中间一带，上下会被裁掉一些。`);
+  for (const item of LIFE) want('events', item.id, `横幅插图，表现这一刻：${item.body.replaceAll('{other}', '另一个人')}人物只画背影、侧影或手，看不清脸，也看不出性别。`);
+  for (const item of BASE.clans) want('clans', item.id, `正方形的家族纹章，${item.name}：${item.desc}单一图形，左右对称，靛青底上的白线，像刺子绣。`);
+  for (const item of BASE.ruins) want('ruins', item.id, `正方形插图，遗迹${item.name}：${item.desc}`);
+  for (const item of BASE.creatures) want('creatures', item.id, `正方形插图，传说生物${item.name}：${item.desc}全身，体型巨大。`);
+  for (const item of BASE.realms) want('realms', item.id, `正方形插图，灵界${item.name}：${item.desc}`);
+  for (const item of BASE.artifacts) want('artifacts', item.id, `正方形插图，一件器物${item.name}：${item.desc}单独放在素色布上，正面。`);
+  const count = Number(rest[1]) || 12;
+  if (only === undefined || only === 'people') for (let index = 0; index < count; index += 1) {
+    const set = `person-${String(index + 1).padStart(2, '0')}`;
+    const face = `${FACES.hair[index % 9]}，${FACES.face[index % 7]}，${FACES.wear[index % 8]}，${FACES.mood[index % 5]}`;
+    for (const [stage, label] of Object.entries(STAGES)) want('people', `${set}/${stage}`, `竖幅半身像，${label}。${face}。${stage === 'adult' ? '' : `与 ${set}/adult 是同一个人，请附上那张作参考；${stage === 'elder' ? '头发花白，脸上有皱纹。' : '衣服可以朴素些。'}`}正面，头在画面上半部正中，头顶留一点空。长相中性，看不出性别。素色背景。`);
+  }
+  return lines.join('\n\n');
+}
+
 /** 没有要处理的内容时说明一声，不输出空的说明。 */
 function show(text: string, none: string): void {
   if (text === '') console.error(none);
   else console.log(text);
 }
 
-if (kind === 'fix') show(fix(), '没有要改的地方。');
-else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
-else if (kind === 'life') console.log(life());
-else if (kind === 'lore') console.log(lore());
-else if (kind === 'phrases') console.log(phrases());
-else {
-  console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story]，或 fix（改稿），或 review [编号…]（审稿）');
-  process.exitCode = 1;
+if (process.argv[1]?.endsWith('content-prompt.ts')) {
+  if (kind === 'fix') show(fix(), '没有要改的地方。');
+  else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
+  else if (kind === 'images') show(images(), '不缺图。');
+  else if (kind === 'life') console.log(life());
+  else if (kind === 'lore') console.log(lore());
+  else if (kind === 'phrases') {
+    const keys = pickPhrases(rest);
+    show(keys.length === 0 ? '' : phrases(keys), '没有符合的用处。');
+    // 便宜的模型一次写太多会偷懒或漏项。
+    if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
+  } else {
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 lore [件数] [类别，如 地理]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
+    process.exitCode = 1;
+  }
 }

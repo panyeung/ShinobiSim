@@ -4,6 +4,7 @@ import { ATTRS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
 import { Portrait } from '../doll';
+import { Picture } from '../picture';
 import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
 import { nextStep } from '../../engine/systems/jobs';
@@ -136,6 +137,7 @@ export function HomePage(): JSX.Element {
         const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id } };
         return (
           <Section key={road.id} title={def.title}>
+            <Picture kind="events" id={road.event} />
             <p class="prose"><Sentence parts={fill(def.body, cast)} /></p>
             <ul class="roads">{def.options.map((option) => (
               <li key={option.id}>

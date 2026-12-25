@@ -5,6 +5,7 @@ import { ratesOf } from '../../engine/systems/economy';
 import { beliefOf } from '../../engine/systems/beliefs';
 import type { Province } from '../../engine/content';
 import { confidenceText, CREATURE_GOAL, monthText, RESOURCE, RUIN_STATUS } from '../text';
+import { Picture } from '../picture';
 import { Do, Facts, PersonLink, Section, useWorld } from '../parts';
 import { LoreLink, useFocus } from './lore';
 
@@ -72,6 +73,7 @@ export function MapPage(): JSX.Element {
       <StitchMap provinces={content.provinces} routes={content.routes} marks={marks} chosen={chosen} here={here} path={route?.path} onChoose={choose} />
       <p class="caption">一针是一个月的路程。{here === null ? '' : `你在${names.place(here)}。`}</p>
       <Section title={province.name} aside={<span class="muted">{province.terrain}<LoreLink about={`provinces:${chosen}`} name={province.name} /></span>}>
+        <Picture kind="places" id={chosen} />
         <p class="prose">{province.desc}</p>
         {route !== null && <div class="actions"><Do command={{ type: 'travel', to: chosen }} tone="main">动身前往，{route.months} 个月</Do><span class="muted">途经{route.path.slice(1).map(names.place).join('、')}</span></div>}
         {settlements.length === 0 && <p class="muted">没有定居点。</p>}

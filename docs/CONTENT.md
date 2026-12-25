@@ -65,7 +65,8 @@
 | `content/life/` | 人生事件，一件一个文件 | 本页 |
 | `content/phrases/` | 编年史与小传里反复出现的句子 | 本页 |
 | `content/sounds/` | 提示声，一种用处一个文件 | [声音](SOUNDS.md) |
-| `content/portraits/` | 木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
+| `content/images/` | 人物画像、风景、插图，由图像模型提供 | [图像](IMAGES.md) |
+| `content/portraits/` | 没有画像时用的木偶像的零件，一件一个文件 | [木偶像](PORTRAITS.md) |
 | `content/lore/` | 风物志的条目，一篇一个文件 | [风物志](LORE.md) |
 
 `src/content/` 由命令生成，不要手改。
@@ -90,13 +91,33 @@
 
 编年史每条记录按编号固定选一句，小传按人固定选一句，重看时文字不变。加进新句子后，旧记录可能换一种说法，不影响存档。
 
-```bash
-npm run -s content:prompt -- phrases story
-```
+1. 生成说明。用处有两百来个，一次写不完，分份贴给模型。
 
-后面的 `story` 是用处的开头，不写则列出全部。收进来用 `npm run content:add -- phrases 回答.json`，重复的句子会略过。
+   ```bash
+   npm run -s content:prompt -- phrases --thin          # 只列少于三句的，从这里写起最见效
+   npm run -s content:prompt -- phrases event 2/8       # event 开头的分成八份，取第二份
+   npm run -s content:prompt -- phrases story --thin 1/2
+   ```
 
-用处和槽位登记在 `src/ui/phrases.ts`。要让新的一类句子有多种说法，在那里加一行，再在界面里用 `say()` 取。
+   一份二十五个左右为宜。`--thin` 的份数按当时的缺口计算，所以先把各份都生成好，再收回答。
+
+2. 收进来。重复的略过；不合格的也略过，并逐句写明原因，可以贴回给模型重写。
+
+   ```bash
+   npm run content:add -- phrases 回答.json
+   ```
+
+3. `npm run content` 生成，自己读一遍。多写了季节、天气、地点、伤处、旁人的句子要删，它们会和记录矛盾，检查管不住。
+
+| 文件 | 用处的开头 | 用在哪里 |
+|---|---|---|
+| `events.json` | `event.` | 编年史 |
+| `combat.json` | `combat.` | 战报。攻击按门类（体术、忍术、幻术、其他）和轻重分开，同一场里轮流用 |
+| `story.json` | `story.` | 小传 |
+
+用处登记在 `src/ui/phrases.ts`，每项有说明 `note`、槽位 `slots`、句式 `form`，以及可不写的 `sample`。示例值用在说明里，也用来检查每句填好后读得通；通用的示例值在 `SAMPLES`，与它不同时才写 `sample`。
+
+要让新的一类句子有多种说法：在那里加一行，在 `content/phrases/` 写至少一句，再在界面里用 `say()` 取。带数字的槽位连单位一起给，如 `3 枚钱币`；数字与汉字之间的空格由 `say()` 补。同一件事按缘由分写时，用 `variant()`：有 `用处_缘由` 就用它，没有就用原来的用处。
 
 ## 用便宜模型试写的结果
 
