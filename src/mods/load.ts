@@ -342,7 +342,7 @@ export function buildContent(mods: readonly Mod[]): { content: Content; changes:
   }
   if (modRules.length > MOD_LIMITS.rules || traits.length > MOD_LIMITS.traits) fail('MOD_SET_LIMIT', '', '规则或特征总数超过 32');
   if (life.length > MOD_LIMITS.life) fail('MOD_SET_LIMIT', '', `人生事件总数超过 ${MOD_LIMITS.life}`);
-  const text = JSON.stringify([modRules, scenarios]);
+  const text = JSON.stringify([modRules, scenarios, life]);
   const counters = new Set([...text.matchAll(/"counter":"([^"]+)"/g)].map((match) => match[1]));
   if (counters.size > MOD_LIMITS.counters) fail('MOD_SET_LIMIT', '', '计数器总数超过 32');
   for (const [, trait] of text.matchAll(/"trait":"([^"]+)"/g)) if (!traits.some((item) => item.id === trait)) fail('MOD_INVALID_REFERENCE', trait, `特征没有定义：${trait}`);

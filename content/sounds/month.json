@@ -1,0 +1,9 @@
+{
+  "id": "month",
+  "note": "过一个月：轻敲两下木鱼，一重一轻",
+  "layers": [
+    { "wave": "sine", "at": 0, "length": 120, "pitch": [520, 430], "gain": 0.24, "attack": 2 },
+    { "wave": "noise", "at": 0, "length": 40, "gain": 0.1, "attack": 2, "filter": { "kind": "bandpass", "at": 1500 } },
+    { "wave": "sine", "at": 150, "length": 110, "pitch": [430, 370], "gain": 0.13, "attack": 2 }
+  ]
+}

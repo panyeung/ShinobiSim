@@ -1,4 +1,5 @@
 import type { Stitch } from './biography';
+import { CANVAS, type Look } from './portrait';
 
 const WIDE = 1080;
 const EDGE = 96;
@@ -22,10 +23,31 @@ export function wrap(text: string, width: number, measure: (text: string) => num
   return line === '' ? lines : [...lines, line];
 }
 
-export interface Poster { name: string; years: string; paragraphs: string[]; thread: readonly Stitch[]; footer: string }
+export interface Poster { name: string; years: string; paragraphs: string[]; thread: readonly Stitch[]; footer: string; doll: Look }
+
+/** 右上角的木偶像：一块浅色布片，画法与页面上的 SVG 相同。 */
+const PATCH = { left: WIDE - EDGE - 176, top: 70, width: 176, height: 214 } as const;
+function drawDoll(pen: CanvasRenderingContext2D, { shapes, body }: Look): void {
+  pen.fillStyle = '#dbe3ee';
+  pen.fillRect(PATCH.left, PATCH.top, PATCH.width, PATCH.height);
+  const scale = (PATCH.height - 24) / CANVAS.height;
+  const inside = new Path2D(body);
+  for (const { d, fill, stroke, width, dash, clip, at: [sx, sy, dx, dy] } of shapes) {
+    pen.save();
+    pen.lineCap = 'butt';
+    pen.translate(PATCH.left + (PATCH.width - CANVAS.width * scale) / 2, PATCH.top + 12);
+    pen.scale(scale, scale);
+    if (clip) pen.clip(inside);
+    pen.transform(sx, 0, 0, sy, dx, dy);
+    const path = new Path2D(d);
+    if (fill !== undefined) { pen.fillStyle = fill; pen.fill(path); }
+    if (stroke !== undefined) { pen.strokeStyle = stroke; pen.lineWidth = width; pen.setLineDash([...(dash ?? [])]); pen.stroke(path); }
+    pen.restore();
+  }
+}
 
 /** 把小传画成一张蓝染布面的图。全部在本机完成，不经过网络。 */
-export async function poster({ name, years, paragraphs, thread, footer }: Poster): Promise<Blob> {
+export async function poster({ name, years, paragraphs, thread, footer, doll }: Poster): Promise<Blob> {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d')!;
@@ -48,10 +70,11 @@ export async function poster({ name, years, paragraphs, thread, footer }: Poster
   pen.textBaseline = 'alphabetic';
   pen.fillStyle = THREAD;
   pen.font = `600 92px ${DISPLAY}`;
-  pen.fillText(name, EDGE, 190, inner);
+  pen.fillText(name, EDGE, 190, inner - PATCH.width - 40);
   pen.fillStyle = SOFT;
   pen.font = `32px ${TEXT}`;
-  pen.fillText(years, EDGE, 250);
+  pen.fillText(years, EDGE, 250, inner - PATCH.width - 40);
+  drawDoll(pen, doll);
   thread.forEach((kind, index) => {
     const x = EDGE + (index % perRow) * 26;
     const y = 312 + Math.floor(index / perRow) * 44;
