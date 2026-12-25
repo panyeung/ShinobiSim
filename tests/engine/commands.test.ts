@@ -5,7 +5,8 @@ import { advanceMonth } from '../../src/engine/advance';
 import { problems } from '../../src/engine/invariants';
 import { REASONS } from '../../src/engine/reasons';
 import { hashOf } from '../../src/engine/util';
-import { ageOf } from '../../src/engine/sim';
+import { ageOf, Sim } from '../../src/engine/sim';
+import { resolveDeaths } from '../../src/engine/systems/death';
 import { AREAS, CAREERS, SKILLS, type World } from '../../src/engine/types';
 import { DEFAULT_ASSIST } from '../../src/engine/registry';
 import { draw } from '../../src/engine/rng';
@@ -237,4 +238,12 @@ it('源码中的每个拒绝码都有中文说明', () => {
   const files = ['src/engine/commands.ts', ...readdirSync('src/engine/systems').map((name) => `src/engine/systems/${name}`)];
   const codes = new Set(files.flatMap((file) => readFileSync(file, 'utf8').match(/'[A-Z]+(?:_[A-Z]+)+'/g) ?? []).map((code) => code.slice(1, -1)));
   expect([...codes].filter((code) => !(code in REASONS))).toEqual([]);
+});
+
+it('一国之主死去时王位立即空出，世界仍然一致', () => {
+  const world = newWorld('ruler');
+  const ruler = world.people[world.nations.find((nation) => nation.ruler !== null && nation.ruler !== world.player.id)!.ruler!];
+  resolveDeaths(new Sim(world, content), [{ person: ruler, cause: 'combat' }]);
+  expect(world.nations.some((nation) => nation.ruler === ruler.id)).toBe(false);
+  expect(problems(world, content)).toEqual([]);
 });
