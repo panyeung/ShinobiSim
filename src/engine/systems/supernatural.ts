@@ -73,6 +73,7 @@ export function explore(sim: Sim, person: Person, ruin: Ruin, bold: boolean): vo
     const realm = w.realms.find((item) => item.id === sim.c.get('ruins', ruin.id).realm)!;
     realm.open = true;
     sim.emit('ruin_opened', [person.id], { ruin: ruin.id, realm: realm.id }, 3);
+    sim.fame(person, 40);
   } else if (outcome === 'recover') {
     const artifact = w.artifacts.find((item) => item.id === ruin.held)!;
     const from = artifact.holder;
@@ -132,6 +133,7 @@ export function confront(sim: Sim, person: Person, creature: Creature, slay: boo
   if (success && slay) {
     creature.alive = false;
     sim.remember(person, sim.emit('creature_slain', [person.id], { creature: creature.id }, 3), 10000);
+    sim.fame(person, 120);
     return;
   }
   rememberCreature(sim, creature, success ? 'driven_off' : 'attacked', person.id);

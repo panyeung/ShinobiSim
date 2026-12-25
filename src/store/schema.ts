@@ -34,6 +34,7 @@ const person = z.strictObject({
   beliefs: list(z.strictObject({ topic: z.enum(TOPICS), subject: text, value: text, confidence: count, source: z.union([z.literal('witness'), count]), learned: int }), 16),
   careers: list(z.strictObject({ career: z.enum(CAREERS), rank: z.int().min(1).max(3), since: int, issuer: text }), 3), taught: count, coins: count,
   activity: activity.nullable(), goal: skill.nullable(), memories: list(z.strictObject({ event: count, month: int, salience: int }), 32), mingled: nullableInt, traits: list(text, 4), willing: z.boolean(),
+  renown: z.int().min(-1000).max(1000), life: list(z.strictObject({ event: text, option: text, month: int, other: count.nullable(), from: count.nullable(), echo: nullableInt }), 40),
 });
 const holder = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('person'), id: count }), z.strictObject({ kind: z.literal('ruin'), id: text }), z.strictObject({ kind: z.literal('none') })]);
 const permission = z.enum(['spend', 'contract', 'command']);
@@ -81,6 +82,7 @@ export const worldSchema: z.ZodType<World> = z.strictObject({
   couples: list(z.strictObject({ a: count, b: count, since: int, lastBirth: nullableInt, due: nullableInt }), 128),
   counters: numbers, ruleStates: list(z.strictObject({ rule: text, subject: text, last: int, count })), pending: list(z.strictObject({ id: text, rule: text, person: count, expires: int }), 4),
   scenario: z.strictObject({ id: text, done: list(nullableInt, 8), finished: z.boolean() }).nullable(),
+  crossroads: list(z.strictObject({ id: text, event: text, person: count, other: count.nullable(), expires: int }), 256),
 });
 
 const json: z.ZodType<Json> = z.lazy(() => z.union([z.null(), z.boolean(), int, z.string().max(2000), z.array(json).max(2000), z.record(z.string().max(100), json)]));
@@ -91,7 +93,8 @@ export function danglingPeople(world: World): boolean {
   const size = world.people.length;
   const bad = (id: number | null): boolean => id !== null && id >= size;
   return bad(world.player.id)
-    || world.people.some((item) => [...item.parents, ...item.guardians].some(bad) || (item.captive !== null && bad(item.captive.by))
+    || world.crossroads.some((item) => bad(item.person) || bad(item.other))
+    || world.people.some((item) => [...item.parents, ...item.guardians].some(bad) || item.life.some((mark) => bad(mark.other) || bad(mark.from)) || (item.captive !== null && bad(item.captive.by))
       || (item.activity?.kind === 'teach' && bad(item.activity.student)) || (item.activity?.kind === 'learn' && bad(item.activity.teacher)) || item.beliefs.some((belief) => (belief.topic === 'location' || belief.topic === 'alive') && !(Number(belief.subject) < size)))
     || [...Object.keys(world.relations), ...world.mentors].some((key) => key.split('>').some((id) => Number(id) >= size))
     || [...world.offices.map((item) => item.holder), ...world.clans.map((item) => item.leader), ...world.contracts.map((item) => item.taker), ...world.institutions.flatMap((item) => item.roles),

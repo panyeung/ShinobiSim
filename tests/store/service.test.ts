@@ -6,6 +6,7 @@ import { Database } from '../../src/store/db';
 import { GameService, type Hooks, type NewWorld } from '../../src/store/service';
 import { worldSchema } from '../../src/store/schema';
 import { canonical, hashOf } from '../../src/engine/util';
+import { ENGINE_VERSION } from '../../src/engine/types';
 import { draft, pack, rule, text } from '../mods/helpers';
 
 let factory: IDBFactory;
@@ -177,6 +178,39 @@ describe('分享文件', () => {
     expect(await code(service.importWorld(edit((body) => { (body.world.settlements as { stock: { coins: number } }[])[0].stock.coins += 100; body.hash = rehash(body.world); })))).toBe('CORRUPT');
     expect(await code(service.importWorld(edit((body) => { body.events.reverse(); })))).toMatch(/CORRUPT|ok/);
     expect(await code(service.importWorld(new Uint8Array(17 * 1024 * 1024)))).toBe('FILE_TOO_LARGE');
+  });
+
+  it('1.0.0 的世界补上空白的名声与往事后继续，历史不变', async () => {
+    const opened = (await service.create({ ...base, start: 60 }))!;
+    const { key } = opened.branch;
+    const file = await service.exportWorld(true);
+    // 去掉新增的字段，还原成旧版写下的样子。
+    const age = (world: Record<string, unknown>): Record<string, unknown> => {
+      const { crossroads: _roads, ...rest } = world;
+      return { ...rest, engine: '1.0.0', people: (world.people as Record<string, unknown>[]).map(({ renown: _renown, life: _life, ...person }) => person) };
+    };
+    const old = age(opened.world as unknown as Record<string, unknown>);
+    expect(worldSchema.safeParse(old).success).toBe(false);
+    service.close();
+    await db.run('readwrite', async (tx) => {
+      const record = (await tx.get('branches', key))!;
+      tx.put('branches', { ...record, world: old as unknown as typeof record.world, hash: hashOf(old) });
+    });
+    const again = await service.open(key);
+    expect(again.world.engine).toBe(ENGINE_VERSION);
+    expect(again.world.people.every((person) => person.renown === 0 && person.life.length === 0)).toBe(true);
+    expect(again.events).toEqual(opened.events);
+    expect((await service.advance({ months: 24, interrupts: [] })).months).toBeGreaterThan(0);
+    // 推进前的自动恢复点也能退回去。
+    const [point] = await service.points();
+    expect((await service.rewind(point.key)).world.month).toBe(60);
+
+    const body = JSON.parse(gunzipSync(file).toString()) as { world: Record<string, unknown>; hash: string };
+    body.world = age(body.world);
+    const pack = (): Uint8Array => new Uint8Array(gzipSync(JSON.stringify(body)));
+    expect(await code(service.importWorld(pack()))).toBe('HASH_MISMATCH');
+    body.hash = hashOf(body.world);
+    expect((await service.importWorld(pack())).world.crossroads).toEqual([]);
   });
 
   it('压缩炸弹在解压途中被截断', async () => {

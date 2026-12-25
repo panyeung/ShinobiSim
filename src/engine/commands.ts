@@ -13,6 +13,8 @@ import { confront, confrontProblem, explore, exploreProblem, heldBy, power } fro
 import { endPact, makePact, pactProblem } from './systems/pacts';
 import { closeRealm, enterProblem, enterRealm } from './systems/realms';
 import { effectsProblem, resolveChoice } from './systems/rules';
+import { lifeOption } from './life';
+import { lifeProblem, moot, settle } from './systems/life';
 import { heirsOf, takeControl } from './systems/death';
 
 export type Command =
@@ -54,6 +56,7 @@ export type Command =
   | { type: 'enterRealm'; realm: string }
   | { type: 'leaveRealm' }
   | { type: 'ruleChoice'; choice: string; option: string }
+  | { type: 'lifeChoice'; choice: string; option: string }
   | { type: 'retire'; successor: number | null }
   | { type: 'assist'; policy: AssistPolicy }
   | { type: 'sandbox'; lifespanBP: number; manualBirth: boolean }
@@ -140,11 +143,11 @@ const specs: { [T in CommandType]: Spec<T> } = {
       if (other === null) return 'PARTNER_UNAVAILABLE';
       const problem = teachProblem(sim, other, actor, skill, true);
       if (problem !== null) return problem;
-      return sim.relation(other.id, actor.id).trust >= 1000 || actor.coins >= 3 ? null : 'TEACHER_UNWILLING';
+      return sim.trusted(other.id, actor) || actor.coins >= 3 ? null : 'TEACHER_UNWILLING';
     },
     apply: (sim, { teacher, skill }, actor) => {
       const other = sim.person(teacher);
-      if (sim.relation(other.id, actor.id).trust < 1000) {
+      if (!sim.trusted(other.id, actor)) {
         actor.coins -= 3;
         other.coins += 3;
       }
@@ -326,6 +329,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
       releaseCaptive(sim, other, 'released');
       sim.relate(other.id, actor.id, { trust: 1000, obligation: 1000, rivalry: -1000 });
       sim.shape(actor, { empathy: 100 });
+      sim.fame(actor, 30);
     },
   },
   treat: {
@@ -429,6 +433,18 @@ const specs: { [T in CommandType]: Spec<T> } = {
       return found === undefined ? 'CHOICE_GONE' : effectsProblem(sim, found.effects, actor);
     },
     apply: (sim, { choice, option }) => resolveChoice(sim, choice, option),
+  },
+  lifeChoice: {
+    always: true,
+    check: (sim, { choice, option }, actor) => {
+      const road = sim.w.crossroads.find((item) => item.id === choice && item.person === actor.id);
+      const found = road === undefined || moot(sim, road) ? undefined : lifeOption(road.event, option);
+      return found === undefined ? 'CHOICE_GONE' : lifeProblem(sim, found, actor);
+    },
+    apply: (sim, { choice, option }) => {
+      const road = sim.w.crossroads.find((item) => item.id === choice)!;
+      settle(sim, road, lifeOption(road.event, option)!);
+    },
   },
   retire: {
     check: (sim, { successor }, actor) => {
@@ -539,7 +555,7 @@ export const validName = (name: string): boolean => {
 };
 
 export function allyProblem(sim: Sim, ally: Person, actor: Person): string | null {
-  return sim.relation(ally.id, actor.id).trust >= 1000 || (ally.clan !== null && ally.clan === actor.clan) ? null : 'ALLY_UNWILLING';
+  return sim.trusted(ally.id, actor) || (ally.clan !== null && ally.clan === actor.clan) ? null : 'ALLY_UNWILLING';
 }
 
 function checkWith(sim: Sim, command: Command): string | null {

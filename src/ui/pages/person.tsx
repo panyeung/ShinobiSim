@@ -5,11 +5,12 @@ import { ageOf, effective, energyCap, inRealm, masteryBP, present, traveling, vi
 import { childrenOf, partnerOf } from '../../engine/systems/family';
 import { heldBy } from '../../engine/systems/supernatural';
 import { treatmentChance, treatmentOptions } from '../../engine/systems/health';
+import { lifeDef, lifeOption } from '../../engine/life';
 import { beliefOf } from '../../engine/systems/beliefs';
 import { set } from '../store';
-import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, healthText, level, monthText, percent, RANK, RELATION, SKILL, activityText } from '../text';
+import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText } from '../text';
 import type { Area, ConditionKind } from '../model';
-import { Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, useWorld } from '../parts';
+import { Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, Sentence, useWorld } from '../parts';
 
 /** 「角色所知」视角下，能否直接看到此人。 */
 export function useSight() {
@@ -41,6 +42,8 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
   const near = me !== null && !self && person.died === null && person.loc === me.loc && present(me);
   const office = world.offices.find((item) => item.holder === id);
   const history = events.filter((event) => event.who.includes(id) && (all || self || (me !== null && event.who.includes(me.id)) || event.weight === 3)).slice(-40).reverse();
+  // 别人的选择只有牵涉到你时才知道。
+  const marks = person.life.filter((mark) => mark.from === null && (exact || (me !== null && mark.other === me.id)));
   const relation = me === null || self ? null : { mine: sim.relation(me.id, id), theirs: sim.relation(id, me.id) };
   const awake = world.awakenings.find((item) => item.person === id && item.active);
 
@@ -52,6 +55,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
         ['所在', place(person)],
         ['正在', seen ? (person.captive !== null ? '被囚' : inRealm(person) ? '在灵界中' : activityText(names, person.activity)) : '不清楚'],
         ['职业', person.careers.length === 0 ? '无资格' : person.careers.map((item) => `${RANK[item.rank]}${names.career(item.career)}`).join('、')],
+        ['名声', exact ? `${renownText(person.renown)}（${person.renown}）` : renownText(person.renown)],
         ['伤病', seen ? healthText(person) : '不清楚'],
         ...(office !== undefined && (seen || me === null) ? [['职务', `主事${names.settlement(office.settlement)}`] as const] : []),
         ...(awake !== undefined && seen ? [['觉醒', names.path(awake.path)] as const] : []),
@@ -73,7 +77,7 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
             <Do command={{ type: 'requestLesson', teacher: id, skill: lesson }}>请求授课</Do>
             <Do command={{ type: 'teach', student: id, skill: lesson }}>教对方</Do>
           </div>
-          <p class="muted">对方信任你一千以上时免费授课，否则学费三枚钱币。</p>
+          <p class="muted">对方对你的信任加上你的名声满一千时免费授课，否则学费三枚钱币。</p>
           {heldBy(sim, me!.id).length > 0 && <div class="actions">{heldBy(sim, me!.id).map((item) => <Do key={item.id} command={{ type: 'giveArtifact', artifact: item.id, to: id }} confirm={`把${names.artifact(item.id)}送出去？`}>赠送{names.artifact(item.id)}</Do>)}</div>}
         </Section>
       )}
@@ -119,6 +123,16 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
           ['子女', children.length === 0 ? '无' : <span class="people">{children.map((item) => <PersonLink key={item.id} id={item.id} />)}</span>],
         ]} />
       </Section>
+      {marks.length > 0 && (
+        <Section title="走过的岔路">
+          <ol class="marks">{marks.map((mark) => (
+            <li key={`${mark.event}${mark.month}`}>
+              <b>{ageText(mark.month - person.born)}</b>
+              <span>{lifeDef(mark.event)!.title}：<Sentence parts={fill(lifeOption(mark.event, mark.option)!.past, { me: { person: id }, other: mark.other === null ? undefined : { person: mark.other } })} /></span>
+            </li>
+          ))}</ol>
+        </Section>
+      )}
       <Section title="生平"><EventList events={history} empty="你对此人的过去一无所知。" /></Section>
     </Dialog>
   );

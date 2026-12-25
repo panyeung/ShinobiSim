@@ -12,6 +12,7 @@ import { npcExplore, power, supernaturalMonth } from './systems/supernatural';
 import { duelsMonth } from './systems/combat';
 import { decisionsMonth } from './systems/decide';
 import { familyMonth } from './systems/family';
+import { lifeMonth } from './systems/life';
 import { beliefsMonth } from './systems/beliefs';
 import { rulesMonth, scenarioMonth } from './systems/rules';
 
@@ -43,6 +44,7 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   civicsMonth(sim);
   supernaturalMonth(sim);
   familyMonth(sim);
+  lifeMonth(sim, prehistory);
   beliefsMonth(sim);
   const rulePause = rulesMonth(sim, prehistory);
   const scenarioDone = prehistory ? false : scenarioMonth(sim);

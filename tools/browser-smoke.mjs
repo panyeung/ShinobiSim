@@ -95,6 +95,26 @@ try {
   await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, before);
   ok((await when(page)) !== before, '推进一个月');
 
+  step = '人生事件';
+  console.log(step);
+  for (let i = 0; i < 40 && await page.locator('.roads').count() === 0; i += 1) {
+    const now = await when(page);
+    await button(page, '过一年').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  await page.locator('.roads').first().waitFor();
+  ok(await page.locator('.roads').first().locator('li').count() >= 3, '遇到一件有取舍的事');
+  await shot(page, 'life');
+  const waiting = await page.locator('.roads').count();
+  await page.locator('.roads').first().locator('button[aria-disabled=false]').first().click();
+  await page.waitForFunction((count) => document.querySelectorAll('.roads').length < count, waiting);
+  await button(page, '详细资料').click();
+  await page.locator('.marks li').first().waitFor();
+  await shot(page, 'life-marks');
+  ok(true, '做出选择并记入「走过的岔路」');
+  await page.keyboard.press('Escape');
+
   step = '各页面';
   console.log(step);
   for (const name of PAGES) {

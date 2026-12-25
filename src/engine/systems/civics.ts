@@ -216,7 +216,10 @@ function knowledgeMonth(sim: Sim): void {
     item.inventor = lead.id;
     for (const id of scholars) carry(item, sim.person(id));
     w.research.splice(w.research.indexOf(project), 1);
-    for (const id of scholars) sim.addXp(sim.person(id), 'scholarship', 40);
+    for (const id of scholars) {
+      sim.addXp(sim.person(id), 'scholarship', 40);
+      sim.fame(sim.person(id), 60);
+    }
     sim.remember(lead, sim.emit('knowledge_invented', scholars, { knowledge: def.id, again, settlement: settlement.id }, 3), 10000);
   }
   // 档案馆收存最濒危的知识。
@@ -285,6 +288,7 @@ export function foundVillage(sim: Sim, parent: Settlement, province: string, gov
   sim.w.offices.push({ settlement: village.id, holder: governor.id });
   sim.nationOf(parent.id)?.members.push(village.id);
   sim.remember(governor, sim.emit('village_founded', [governor.id], { settlement: village.id, name, province, parent: parent.id }, 3), 10000);
+  sim.fame(governor, 60);
   return village;
 }
 

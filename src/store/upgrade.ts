@@ -1,0 +1,11 @@
+import { ENGINE_VERSION, type World } from '../engine/types';
+
+/**
+ * 1.0.0 的世界没有名声与人生事件。补上空白的初值即可继续，过去的历史不变。
+ * 只补缺少的字段，不改动其他内容；认不出的数据原样返回，由后面的格式检查拒绝。
+ */
+export function upgrade(world: World): World {
+  const old = world as Partial<World> | null;
+  if (old === null || typeof old !== 'object' || old.engine !== '1.0.0' || !Array.isArray(old.people)) return world;
+  return { ...world, engine: ENGINE_VERSION, crossroads: [], people: old.people.map((person) => ({ ...person, renown: 0, life: [] })) };
+}

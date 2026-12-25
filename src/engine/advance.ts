@@ -23,6 +23,7 @@ function qualifiable(world: World, content: Content): number {
 export function advanceMonth(world: World, content: Content): { events: GameEvent[]; reasons: PauseReason[] } {
   const player = world.player.id;
   const before = qualifiable(world, content);
+  const roads = new Set(world.crossroads.map((item) => item.id));
   const sim = new Sim(world, content);
   const outcome = runMonth(sim);
   world.revision += 1;
@@ -37,7 +38,7 @@ export function advanceMonth(world: World, content: Content): { events: GameEven
   if (world.contracts.some((item) => item.taker !== null && item.taker === player && item.deadline - world.month === 2)) reasons.push('contract');
   if (mine('birth', 'expecting')) reasons.push('family');
   if (world.player.id === player && qualifiable(world, content) > before) reasons.push('qualification');
-  if (mine('rule_offered')) reasons.push('choice');
+  if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
   if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped')) reasons.push('done');
   return { events: sim.events, reasons };
 }

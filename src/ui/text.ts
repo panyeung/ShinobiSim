@@ -3,6 +3,7 @@ import type {
   Activity, Area, Axis, Belief, CombatMode, ConditionKind, CreatureGoal, GameEvent, OrderAction, OrderCondition, Permission, Person, RelationDimension, Resource, Skill, World,
 } from './model';
 import type { PauseReason } from '../engine/advance';
+import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
 
 export const SKILL: Record<Skill, string> = { ninjutsu: '忍术', taijutsu: '体术', genjutsu: '幻术', medicine: '医术', craft: '工艺', administration: '行政', scholarship: '学问' };
 export const ATTR = { str: '力量', agi: '敏捷', foc: '专注' } as const;
@@ -35,6 +36,9 @@ export const spanText = (months: number): string => {
   return years === 0 ? `${rest} 个月` : rest === 0 ? `${years} 年` : `${years} 年 ${rest} 个月`;
 };
 export const ageText = (months: number): string => (months < 24 ? `${months} 个月` : `${Math.floor(months / 12)} 岁`);
+/** 名声：众人怎样谈论一个人。 */
+export const renownText = (value: number): string =>
+  (value >= 400 ? '名动四方' : value >= 200 ? '颇有声望' : value >= 60 ? '小有名气' : value > -60 ? '默默无闻' : value > -200 ? '风评不佳' : value > -400 ? '声名狼藉' : '人人避之');
 export const percent = (bp: number): string => `${(bp / 100).toFixed(bp % 100 === 0 ? 0 : 1)}%`;
 export const confidenceText = (belief: Belief): string => (belief.confidence < 4000 ? '传闻' : belief.confidence < 8000 ? '较可信' : '可信');
 export const level = (value: number): string => (value >= 7000 ? '极高' : value >= 4000 ? '高' : value >= 1500 ? '有一些' : value > -1500 ? '平平' : value > -4000 ? '低' : '极低');
@@ -43,6 +47,37 @@ export const level = (value: number): string => (value >= 7000 ? '极高' : valu
 export type Part = string | { person: number };
 const who = (id: number | undefined): Part => (id === undefined ? '某人' : { person: id });
 export const plain = (world: World, parts: readonly Part[]): string => parts.map((part) => (typeof part === 'string' ? part : world.people[part.person]?.name ?? '某人')).join('');
+
+/** 把模板里的 {me}、{other}、{from} 换成可以点开的人物。 */
+export const fill = (template: string, cast: Record<string, Part | undefined>): Part[] =>
+  template.split(/\{(me|other|from)\}/).map((part, index) => (index % 2 === 0 ? part : cast[part] ?? '某人')).filter((part) => part !== '');
+
+/** 选项的直接后果，由规则数据写成文字，不会与实际不符。日后的回响不在此透露。 */
+export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null): string {
+  const out: string[] = [];
+  const add = (when: boolean, text: string): void => void (when && out.push(text));
+  const { coins, energy, hurt, stress = 0, renown = 0, xp, theirs, mine } = effects;
+  if (coins !== undefined) out.push(coins.pay > 0 ? `花 ${coins.pay} 枚钱币` : `至多得 ${-coins.pay} 枚钱币`);
+  add(energy !== undefined, `耗 ${energy ?? 0} 能量`);
+  add(hurt !== undefined, `伤 ${hurt ?? 0} 生命`);
+  add(effects.mourn !== undefined, `放下手头的事 ${effects.mourn ?? 0} 个月`);
+  add(stress > 0, '压力加重');
+  add(stress < 0, '压力减轻');
+  if (xp !== undefined) out.push(`${SKILL[xp.skill === 'best' ? best : xp.skill === 'theirs' ? otherBest ?? best : xp.skill]}有长进`);
+  add(renown > 0, '名声变好');
+  add(renown < 0, '名声受损');
+  add(effects.teach !== undefined, `对方的${SKILL[best]}有长进`);
+  add((theirs?.trust ?? 0) + (theirs?.affection ?? 0) > 0, '对方与你更亲近');
+  add((theirs?.trust ?? 0) + (theirs?.affection ?? 0) < 0, '对方与你疏远');
+  add((theirs?.rivalry ?? 0) > 0, '对方会记恨');
+  add((theirs?.fear ?? 0) > 0, '对方会怕你');
+  add((theirs?.rivalry ?? 0) < 0 || (mine?.rivalry ?? 0) < 0 || effects.reconcile === true, '旧怨减轻');
+  add((mine?.obligation ?? 0) > 0, '你欠下人情');
+  add((mine?.obligation ?? 0) < 0, '还掉人情');
+  const drift = (Object.entries(effects.temper ?? {}) as [Axis, number][]).filter(([, change]) => Math.abs(change) >= 200).map(([axis, change]) => AXIS[axis][change > 0 ? 1 : 0]);
+  add(drift.length > 0, `性情更${drift.join('、')}`);
+  return out.join('，');
+}
 
 /** 所有名称查找都允许目标不存在，历史事件可能提到已经消失的事物。 */
 export class Names {
@@ -199,6 +234,13 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'spent_time': return [who(a), '和', who(b), data.good === true ? '相处得很愉快。' : '话不投机。'];
     case 'transfer': return [who(a), `把 ${String(data.amount)} 份${RESOURCE[data.resource as Resource]}从${names.settlement(data.from)}调往${names.settlement(data.to)}。`];
     case 'retired': return [who(a), '退隐了。'];
+    case 'life_lapsed': return [`「${lifeDef(String(data.event))?.title ?? ''}」还没有结果，`, who(b), '已经不在了。'];
+    case 'life_choice': return [...(data.late === true ? ['迟迟没有拿定主意，最后：'] : []), ...fill(lifeOption(String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
+    case 'life_echo': {
+      const echo = lifeOption(String(data.event), String(data.option))?.echo;
+      const text = data.legacy === true ? echo?.legacy : data.alone === true ? echo?.alone?.text : echo?.text;
+      return fill(text ?? '', { me: who(a), other: data.other === true ? who(b) : undefined, from: data.legacy === true ? who(event.who.at(-1)) : undefined });
+    }
     case 'sandbox': return ['世界的法则被改动了。'];
     case 'rule_fired': return a === undefined ? [`${names.rule(data.rule)}。`] : [`${names.rule(data.rule)}：`, who(a), '。'];
     case 'rule_offered': return [`${names.rule(data.rule)}：`, who(a), '需要做出决定。'];
@@ -230,6 +272,7 @@ export function logText(names: Names, [round, actor, action, target, technique, 
 export const TOPIC: Record<string, string> = {};
 const topics: Record<string, string> = {
   生死: 'death birth newcomer illness illness_ended outbreak treatment injury_healed expecting',
+  人生: 'life_lapsed life_choice life_echo',
   人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist',
   修行: 'teaching_started teaching_finished technique_learned training_stopped activity_done qualified travel_started arrived',
   合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury',

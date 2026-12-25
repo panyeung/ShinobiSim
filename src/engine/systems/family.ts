@@ -2,6 +2,7 @@ import { ATTRS, AXES, SKILLS, type Attr, type Axis, type Person, type Skill } fr
 import { GIVEN_NAMES, OTHER_SURNAMES } from '../content';
 import { MARRIAGE_AGE, MAX_LIVING, present, type Sim } from '../sim';
 import { clamp } from '../util';
+import { meet } from './life';
 
 export const RELATION_START = {
   parent: { trust: 3000, affection: 4000, obligation: 1000 },
@@ -66,7 +67,7 @@ export function createPerson(sim: Sim, spec: PersonSpec): Person {
     skills: zeroSkills(), lastTrained: Object.fromEntries(SKILLS.map((skill) => [skill, spec.born])) as Record<Skill, number>, techniques: ['t01', 't04', 't07'],
     vitality: 1000, energy: 1000, injuries: [], captive: null, escapeTried: null, freed: null,
     temper, temperDrift: zeroAxes(), stress: 0, stressHigh: 0, conditions: [], immuneUntil: spec.born, treated: null,
-    beliefs: [], careers: [], taught: 0, coins: 0, activity: null, goal: null, memories: [], mingled: null, traits: [], willing: true,
+    beliefs: [], careers: [], taught: 0, coins: 0, activity: null, goal: null, memories: [], mingled: null, traits: [], willing: true, renown: 0, life: [],
   };
   sim.w.people.push(person);
   return person;
@@ -113,6 +114,8 @@ export function formCouple(sim: Sim, a: Person, b: Person): void {
   const event = sim.emit('couple_formed', [first.id, second.id], {}, 2);
   sim.remember(first, event, 10000);
   sim.remember(second, event, 10000);
+  meet(sim, 'newlywed', first, second);
+  meet(sim, 'newlywed', second, first);
 }
 
 export function endCouple(sim: Sim, id: number): void {

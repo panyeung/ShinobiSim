@@ -31,7 +31,7 @@ export function createWorld(content: Content, options: WorldOptions, onProgress?
     knowledge: content.knowledge.map((item) => ({ id: item.id, status: item.initial ? 'known' as const : 'unknown' as const, invented: null, inventor: null, carriers: [], archive: null })),
     research: [], wars: [], truces: [], casualties: 0, foundingCooldown: {},
     ruins: [], artifacts: [], creatures: [], pacts: [], realms: content.realms.map((item) => ({ id: item.id, open: false, visitor: null, inside: 0, trap: 0, passes: 0, fails: 0 })),
-    awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null,
+    awakenings: [], couples: [], counters: {}, ruleStates: [], pending: [], scenario: null, crossroads: [],
   };
   const sim = new Sim(world, content);
   foundFamilies(sim);

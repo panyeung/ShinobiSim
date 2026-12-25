@@ -1,6 +1,6 @@
 /** 拒绝码对应的中文说明。界面与测试共用；缺失会被测试发现。 */
 export const REASONS: Record<string, string> = {
-  ALLY_UNWILLING: '同伴不够信任你（需要信任 1000 或同族）',
+  ALLY_UNWILLING: '同伴不够信任你（信任加上你的名声须满 1000，或是同族）',
   ALREADY_ACTED: '本月已经做过了',
   ALREADY_HERE: '你已经在这里',
   ALREADY_OBSERVING: '你已经在旁观',
@@ -56,6 +56,7 @@ export const REASONS: Record<string, string> = {
   NO_PARTNER: '你没有伴侣',
   NO_PROTAGONIST: '观察者不能行动',
   NO_ROUTE: '没有可走的路',
+  NO_TOWN: '这里没有定居点可以托付',
   NO_WAR: '目前没有战争',
   PACT_CAP: '契约数量已达上限',
   PACT_LIMIT: '每人只能有一份契约',
@@ -88,7 +89,7 @@ export const REASONS: Record<string, string> = {
   SPARRING_DECLINED: '对方不愿或不适合切磋',
   START_CLOSED: '只能在开局当月选择一次',
   SUCCESSOR_NOT_ELIGIBLE: '继任者须在继承顺序中且年满十二岁',
-  TEACHER_UNWILLING: '老师不信任你，也付不起三枚学费',
+  TEACHER_UNWILLING: '老师信不过你，你也付不起三枚学费',
   TOO_WEAK: '伤势过重，无法应战',
   TOO_YOUNG: '年纪太小',
   TRAIT_LIMIT: '特征已满',

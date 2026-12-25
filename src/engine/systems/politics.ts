@@ -29,7 +29,7 @@ export function politicsMonth(sim: Sim): void {
     // 新君即位时人心不稳，疆域越大越严重。
     for (const nation of w.nations) if (nation.clan === clan.id) nation.legitimacy = Math.max(0, nation.legitimacy - 2000 - 400 * nation.members.length);
   }
-  // 办公室：先看统治家族，再看本地成年人，按行政与声望选人。
+  // 办公室：先看统治家族，再看本地成年人，按行政、资历与名声选人。
   for (const office of w.offices) {
     if (office.holder !== null) continue;
     const settlement = sim.settlement(office.settlement);
@@ -37,7 +37,7 @@ export function politicsMonth(sim: Sim): void {
     const local = sim.living.filter((person) => eligible(sim, person) && present(person) && person.loc === settlement.province);
     const pool = local.length > 0 ? local : sim.living.filter((person) => eligible(sim, person) && present(person) && person.clan === clan);
     const score = (person: Person): number => person.skills.administration * 2 + (person.careers.some((item) => item.career === 'administrator') ? 500 : 0)
-      + (person.clan === clan ? 100 : 0) + Math.min(400, Math.floor(sim.age(person) / 2)) + Math.floor(person.temper.ambition / 20);
+      + (person.clan === clan ? 100 : 0) + Math.min(400, Math.floor(sim.age(person) / 2)) + Math.floor(person.temper.ambition / 20) + Math.trunc(person.renown / 2);
     const [next, loser] = [...pool].sort((a, b) => score(b) - score(a) || a.id - b.id);
     if (next === undefined) continue;
     // 落选的有心人会记恨。

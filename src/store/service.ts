@@ -10,6 +10,7 @@ import { trialBuild, trialRun, type TrialReport } from '../mods/trial';
 import type { Mod, ModDraft } from '../mods/schema';
 import type { Database} from './db';
 import { CHUNK, chunkRange, type BranchRecord, type PointRecord, type SetRecord, type Summary, type Tx } from './db';
+import { upgrade } from './upgrade';
 import { decodeWorld, encodeWorld, StoreError, verify } from './portable';
 
 export const MAX_BRANCHES = 4;
@@ -109,10 +110,11 @@ export class GameService {
       const { content } = buildContent(mods);
       const events = await this.readEvents(key, record.events);
       if (hashOf(record.world) !== record.hash) throw new StoreError('CORRUPT', '存档校验和不符');
-      verify(record.world, events, mods);
+      const world = upgrade(record.world);
+      verify(world, events, mods);
       const branch = infoOf(record);
-      this.session = { key, branch, world: record.world, events, mods, content, saved: events.length, unlock };
-      return { branch, world: record.world, events, mods, recovered: false };
+      this.session = { key, branch, world, events, mods, content, saved: events.length, unlock };
+      return { branch, world, events, mods, recovered: false };
     } catch (error) {
       unlock();
       throw error;

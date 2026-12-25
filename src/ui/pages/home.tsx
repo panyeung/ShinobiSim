@@ -5,9 +5,11 @@ import { ageOf, ADULT, energyCap, present, vitalityCap } from '../../engine/sim'
 import { contractOf, destination, nextStep } from '../../engine/systems/contracts';
 import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
+import { lifeDef } from '../../engine/life';
+import { moot, topSkill } from '../../engine/systems/life';
 import { set, useStore } from '../store';
-import { activityText, ageText, ATTR, healthText, monthText, PAUSE, SKILL, spanText } from '../text';
-import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Stitches, Tabs, TextField, useWorld } from '../parts';
+import { activityText, ageText, ATTR, fill, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 
 function Report(): JSX.Element | null {
   const { report } = useStore();
@@ -79,6 +81,7 @@ export function HomePage(): JSX.Element {
   const { world, content, sim, me, names, events } = useWorld();
   const scenario = content.scenarios.find((item) => item.id === world.scenario?.id);
   const pending = world.pending.filter((item) => item.person === me?.id);
+  const roads = world.crossroads.filter((item) => item.person === me?.id && !moot(sim, item));
   const contract = me === null ? undefined : contractOf(sim, me.id);
   const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
   const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
@@ -92,6 +95,23 @@ export function HomePage(): JSX.Element {
             <p class="prose">{rule.body}</p>
             <div class="actions">{rule.choices!.map((option) => <Do key={option.id} command={{ type: 'ruleChoice', choice: item.id, option: option.id }} tone="main">{option.label}</Do>)}</div>
             <p class="muted">{monthText(item.expires)}前没有决定，这件事就过去了。</p>
+          </Section>
+        );
+      })}
+      {roads.map((road) => {
+        const def = lifeDef(road.event)!;
+        const other = road.other === null ? null : world.people[road.other];
+        const cast = { me: { person: me!.id }, other: other === null ? undefined : { person: other.id } };
+        return (
+          <Section key={road.id} title={def.title}>
+            <p class="prose"><Sentence parts={fill(def.body, cast)} /></p>
+            <ul class="roads">{def.options.map((option) => (
+              <li key={option.id}>
+                <Do command={{ type: 'lifeChoice', choice: road.id, option: option.id }}>{option.label}</Do>
+                <span>{lifeHint(option.effects, topSkill(me!), other === null ? null : topSkill(other))}</span>
+              </li>
+            ))}</ul>
+            <p class="muted">到 {monthText(road.expires)}还没有决定，{me!.name}会按自己的性情去做。有些后果要过很多年才看得到。</p>
           </Section>
         );
       })}
@@ -114,7 +134,7 @@ export function HomePage(): JSX.Element {
               <Meter label="压力" value={me.stress} max={1000} warn={me.stress >= 700} />
             </div>
             <Facts items={[
-              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['伤病', healthText(me)],
+              ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
               ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
             ]} />
           </div>

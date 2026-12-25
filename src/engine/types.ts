@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -37,6 +37,11 @@ export interface Belief {
   source: 'witness' | number;
   learned: number;
 }
+
+/** 人生中做过的一次选择。from 是把这段往事留下来的先人，echo 是回响到来的月份。 */
+export interface LifeMark { event: string; option: string; month: number; other: number | null; from: number | null; echo: number | null }
+/** 有人正站在岔路口，还没有决定。 */
+export interface Crossroad { id: string; event: string; person: number; other: number | null; expires: number }
 
 export type Activity =
   | { kind: 'train'; skill: Skill; left: number; total: number; intense: boolean }
@@ -89,6 +94,9 @@ export interface Person {
   mingled: number | null;
   traits: string[];
   willing: boolean;
+  /** 名声，-1000 至 1000，去世后保留。 */
+  renown: number;
+  life: LifeMark[];
 }
 
 export interface Settlement {
@@ -271,6 +279,7 @@ export interface World {
   ruleStates: RuleState[];
   pending: PendingChoice[];
   scenario: ScenarioState | null;
+  crossroads: Crossroad[];
 }
 
 /** 重要度：1 日常，2 值得一看，3 世界大事。 */

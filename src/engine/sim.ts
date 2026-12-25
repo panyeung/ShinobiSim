@@ -193,6 +193,16 @@ export class Sim {
     }
   }
 
+  /** 名声：众人对一个人的看法，与任何两人之间的关系无关。 */
+  fame(person: Person, amount: number): void {
+    person.renown = clamp(person.renown + amount, -1000, 1000);
+  }
+
+  /** 名声可以抵一部分信任：好名声让陌生人更愿意相信，坏名声则相反。 */
+  trusted(by: number, person: Person): boolean {
+    return this.relation(by, person.id).trust + person.renown >= 1000;
+  }
+
   /** 经历对性格的影响；每轴每年累计不超过 ±600。 */
   shape(person: Person, change: Partial<Record<Axis, number>>): void {
     for (const axis of AXES) {

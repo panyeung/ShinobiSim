@@ -1,6 +1,7 @@
 import type { Contract, ContractGoal, Person } from '../types';
 import { ADULT, combatXp, findPath, idle, masteryBP, present, type Sim } from '../sim';
 import { addInjury } from './health';
+import { meet } from './life';
 
 export const MAX_CONTRACTS = 48;
 const byId = (a: { id: string }, b: { id: string }): number => Number(a.id.slice(1)) - Number(b.id.slice(1));
@@ -40,6 +41,7 @@ export function failContract(sim: Sim, contract: Contract, reason: string): void
   if (taker === null || taker.died !== null) return;
   if (taker.activity !== null && 'contract' in taker.activity && taker.activity.contract === contract.id) taker.activity = null;
   sim.shape(taker, { loyalty: -50 });
+  sim.fame(taker, -20);
 }
 
 export function completeContract(sim: Sim, contract: Contract): void {
@@ -51,6 +53,8 @@ export function completeContract(sim: Sim, contract: Contract): void {
   close(sim, contract);
   sim.shape(taker, { loyalty: 50 });
   sim.emit('contract_completed', [taker.id], { contract: contract.id, issuer: contract.issuer, kind: contract.goal.kind, reward: contract.reward }, sim.isPlayer(taker) ? 2 : 1);
+  sim.fame(taker, 5);
+  meet(sim, 'overpaid', taker, null);
 }
 
 export function acceptProblem(sim: Sim, person: Person, contract: Contract): string | null {

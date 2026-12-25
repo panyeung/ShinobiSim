@@ -26,6 +26,7 @@ npm run sim:report -- 3 1200
 ## 文档
 
 - [重做说明](docs/REBUILD.md)：结构，以及与设计不同之处和原因
+- [人生事件](docs/LIFE_EVENTS.md)：一生中的选择、多年后的回响与名声
 - [状态](STATUS.md)：已完成和未验证的部分
 - [模组](MODDING.md)、[存档](PERSISTENCE.md)、[架构](ARCHITECTURE.md)、[测试](TESTING.md)
 - [决定](DECISIONS.md)、[路线图](ROADMAP.md) 与 `docs/` 下各里程碑的设计
