@@ -3,6 +3,8 @@ import type {
   Activity, Area, Axis, Belief, CombatMode, ConditionKind, CreatureGoal, GameEvent, OrderAction, OrderCondition, Permission, Person, RelationDimension, Resource, Skill, World,
 } from './model';
 import type { PauseReason } from '../engine/advance';
+import { DEMAND } from '../engine/systems/contracts';
+import type { Contract, ContractGoal } from '../engine/types';
 import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
 
 export const SKILL: Record<Skill, string> = { ninjutsu: '忍术', taijutsu: '体术', genjutsu: '幻术', medicine: '医术', craft: '工艺', administration: '行政', scholarship: '学问' };
@@ -115,14 +117,41 @@ export function activityText(names: Names, activity: Activity | null): string {
     case 'teach': return `教${world.people[activity.student].name}${SKILL[activity.skill]}`;
     case 'learn': return `随${world.people[activity.teacher].name}学${SKILL[activity.skill]}`;
     case 'patrol': return '巡逻';
+    case 'task': return world.contracts.find((item) => item.id === activity.contract)?.goal.kind === 'mediate' ? '居中调解' : '暗中潜伏';
     case 'rest': return '休养';
   }
 }
 
 const REASON: Record<string, string> = {
-  released: '获释', captor_died: '看守者死去，得以脱身', captor_captured: '看守者自己被俘，得以脱身', taker_died: '接下它的人去世', expired: '无人接取而过期', late: '逾期未完成', abandoned: '被放弃',
+  released: '获释', captor_died: '看守者死去，得以脱身', captor_captured: '看守者自己被俘，得以脱身', taker_died: '接下它的人去世', expired: '无人接取而过期', late: '逾期未完成', abandoned: '被放弃', robbed: '在路上被劫', beaten: '因不敌对方而作罢', exposed: '因败露而作废', target_died: '因当事人去世而作罢', reunited: '作罢，两人已经重逢', withdrawn: '撤回了',
+  target_held: '作罢，人已被别人拿下', moved_on: '作罢，当事人已经离开', settled: '作罢，两人自己和好了', sentenced: '服过劳役，获释',
 };
-const goalText = (kind: unknown): string => (kind === 'courier' ? '送信' : kind === 'patrol' ? '巡逻' : '运送');
+export const GOAL: Record<ContractGoal['kind'], string> = { courier: '送信', patrol: '巡逻', deliver: '运送', escort: '护送', search: '寻人', mediate: '调解', capture: '追捕', infiltrate: '潜入' };
+const goalText = (kind: unknown): string => GOAL[kind as ContractGoal['kind']] ?? '';
+
+/** 一份合约要做什么。 */
+export function contractText(names: Names, contract: Contract): Part[] {
+  const { goal } = contract;
+  switch (goal.kind) {
+    case 'courier': return [`送信到${names.place(goal.province)}`];
+    case 'patrol': return [`在${names.place(goal.province)}巡逻一个月`];
+    case 'deliver': return [`从${names.settlement(goal.from)}运来 ${goal.quantity} 份${RESOURCE[goal.resource]}`];
+    case 'escort': return [`护送 ${goal.quantity} 份${RESOURCE[goal.resource]}到${names.settlement(goal.to)}`];
+    case 'search': return ['替', who(goal.by), '找到失去音信的', who(goal.person), goal.found ? '（已找到，回去报信）' : `，最近一次听说是在${names.place(goal.seen)}`];
+    case 'mediate': return ['调解', who(goal.a), '与', who(goal.b), '的积怨'];
+    case 'capture': return ['活捉', who(goal.person), `，最近一次听说是在${names.place(goal.seen)}`];
+    case 'infiltrate': return [goal.done ? `带着${names.settlement(goal.settlement)}的底细回去` : `潜入${names.settlement(goal.settlement)}摸清底细`];
+  }
+}
+
+/** 接下它需要什么；人人都能接的返回空字符串。 */
+export function demandText(kind: ContractGoal['kind']): string {
+  const { skills, xp, renown } = DEMAND[kind];
+  const out: string[] = [];
+  if (xp > 0) out.push(`${skills.map((skill) => SKILL[skill]).join('、')}${skills.length > 1 ? '合计' : ''}满 ${xp}`);
+  if (renown !== null) out.push(renown < 0 ? '名声不能太差' : `名声不低于 ${renown}`);
+  return out.join('，');
+}
 
 export function beliefText(names: Names, topic: unknown, subject: unknown, value: unknown): Part[] {
   switch (topic) {
@@ -199,8 +228,14 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'contract_accepted': return [who(a), `接下${names.settlement(data.issuer)}的${goalText(data.kind)}合约。`];
     case 'contract_loaded': return [who(a), `在${names.settlement(data.from)}装上 ${String(data.quantity)} 份${RESOURCE[data.resource as Resource]}。`];
     case 'contract_completed': return [who(a), `完成${names.settlement(data.issuer)}的${goalText(data.kind)}合约，得钱 ${String(data.reward)}。`];
-    case 'contract_ended': return [`${names.settlement(data.issuer)}的一份合约${REASON[String(data.reason)] ?? '结束'}。`];
+    case 'contract_ended': return [`${names.settlement(data.issuer)}的一份${goalText(data.kind)}合约${REASON[String(data.reason)] ?? '结束'}。`];
     case 'patrol_injury': return [who(a), `巡逻时伤到${AREA[data.area as Area]}。`];
+    case 'road_ambush': return [who(a), `护送途中遇上劫匪，${data.repelled === true ? '把他们打退了' : '寡不敌众，货物被抢走'}。`];
+    case 'person_found': return [who(a), `在${names.place(data.province)}找到了`, who(b), '。'];
+    case 'lead_found': return [who(a), '扑了个空，听人说', who(b), `去了${names.place(data.province)}。`];
+    case 'mediated': return [who(a), '居中调解，', who(b), '与', who(event.who[2]), data.done === true ? '终于肯坐下来喝一杯。' : '不欢而散，只好改日再谈。'];
+    case 'sentenced': return [who(a), '被', who(b), `押到${settlement()}受审。`];
+    case 'infiltrated': return [who(a), `潜入${settlement()}，${data.outcome === 'done' ? '摸清了底细' : data.outcome === 'hurt' ? '行迹败露，负伤逃出' : '被人识破'}。`];
     case 'rumor': return ['听', who(b), '说：', ...beliefText(names, data.topic, data.subject, data.value), '。'];
     case 'ruin_explored': return [who(a), `探索${names.ruin(data.ruin)}，${{ loot: '发现了文物', open: '打开了封印', recover: '取回了封存的文物', lore: '读到一些旧日的刻文', wound: '负伤而归' }[String(data.outcome)] ?? ''}。`];
     case 'ruin_opened': return [who(a), `打开了${names.ruin(data.ruin)}，通往${names.realm(data.realm)}的入口显现。`];
@@ -275,7 +310,7 @@ const topics: Record<string, string> = {
   人生: 'life_lapsed life_choice life_echo',
   人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist',
   修行: 'teaching_started teaching_finished technique_learned training_stopped activity_done qualified travel_started arrived',
-  合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury',
+  合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury road_ambush person_found lead_found mediated sentenced infiltrated',
   交锋: 'combat captured captive_released escape_succeeded escape_failed',
   邦国: 'war_declared war_campaign war_shortage war_ended settlement_taken nation_formed nation_joined nation_dissolved clan_leader office_filled delegated resigned transfer food_shortage village_founded',
   学问: 'institution_founded institution_declined institution_recovered institution_dissolved role_filled knowledge_taught research_started research_cancelled knowledge_invented knowledge_archived knowledge_lost',

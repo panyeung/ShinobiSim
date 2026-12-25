@@ -10,6 +10,8 @@ import { content } from '../engine/helpers';
 function history(seed: string, months: number): { world: World; events: GameEvent[]; names: Names } {
   const { world, events } = createWorld(content, { seed, start: 0, scenario: null })!;
   world.player.assist.enabled = true;
+  // 从年长者开始，好让故事传到下一代。
+  world.player.id = [...world.people].filter((person) => person.died === null).sort((a, b) => a.born - b.born)[0].id;
   for (let i = 0; i < months; i += 1) events.push(...advanceMonth(world, content).events);
   return { world, events, names: new Names(world, content) };
 }

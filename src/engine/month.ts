@@ -4,7 +4,7 @@ import { diseaseMonth, escapeMonth, healersMonth, mortalityRisk, recoverMonth } 
 import { resolveDeaths } from './systems/death';
 import { economyMonth } from './systems/economy';
 import { activitiesMonth } from './systems/activity';
-import { contractsMonth } from './systems/contracts';
+import { contractsMonth, pursuitMonth } from './systems/jobs';
 import { politicsMonth } from './systems/politics';
 import { careersMonth } from './systems/careers';
 import { civicsMonth } from './systems/civics';
@@ -37,6 +37,7 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   politicsMonth(sim);
   healersMonth(sim);
   contractsMonth(sim);
+  pursuitMonth(sim, (person) => power(sim, person));
   duelsMonth(sim, (person) => power(sim, person));
   npcExplore(sim);
   decisionsMonth(sim);

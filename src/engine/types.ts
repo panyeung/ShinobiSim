@@ -1,6 +1,6 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -49,6 +49,7 @@ export type Activity =
   | { kind: 'teach'; student: number; skill: Skill; left: number; total: number }
   | { kind: 'learn'; teacher: number; skill: Skill; left: number; total: number }
   | { kind: 'patrol'; contract: string; left: number; total: number }
+  | { kind: 'task'; contract: string; left: number; total: number }
   | { kind: 'rest'; left: number; total: number };
 
 export type DeathCause = 'age' | 'combat' | 'illness';
@@ -118,7 +119,14 @@ export interface ClanState { id: string; leader: number | null; vacant: number }
 export type ContractGoal =
   | { kind: 'courier'; province: string }
   | { kind: 'deliver'; resource: 'food' | 'materials'; quantity: number; from: string; price: number; loaded: boolean }
-  | { kind: 'patrol'; province: string };
+  | { kind: 'patrol'; province: string }
+  /** 把本地的货送到另一处。货物在发布时就从存量中取出。 */
+  | { kind: 'escort'; to: string; resource: 'food' | 'materials'; quantity: number }
+  /** by 是托人寻找的亲人，seen 是最近一次听说此人的地方。 */
+  | { kind: 'search'; person: number; by: number; seen: string; found: boolean }
+  | { kind: 'mediate'; a: number; b: number }
+  | { kind: 'capture'; person: number; seen: string }
+  | { kind: 'infiltrate'; settlement: string; done: boolean };
 export interface Contract {
   id: string;
   issuer: string;

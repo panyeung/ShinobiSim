@@ -4,7 +4,7 @@ import { childrenOf, partnerOf } from './family';
 import { releaseCaptive } from './health';
 import { endPact } from './pacts';
 import { closeRealm } from './realms';
-import { failContract } from './contracts';
+import { cancelContract, failContract, peopleIn } from './contracts';
 import { bequeath, meet } from './life';
 
 /** 继承顺序：后代 → 其他血亲 → 监护子女 → 弟子；同层先比亲缘距离，再比年长，再比编号。 */
@@ -84,6 +84,7 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       sim.relate(other.id, person.id, { trust: -100 });
     }
     for (const contract of [...w.contracts]) if (contract.taker === person.id) failContract(sim, contract, 'taker_died');
+    for (const contract of [...w.contracts]) if (peopleIn(contract.goal).includes(person.id)) cancelContract(sim, contract, 'target_died');
     for (const captive of sim.living) if (captive.captive?.by === person.id) releaseCaptive(sim, captive, 'captor_died');
     w.delegations = w.delegations.filter((item) => item.from !== person.id && item.to !== person.id);
     for (const office of w.offices) if (office.holder === person.id) office.holder = null;

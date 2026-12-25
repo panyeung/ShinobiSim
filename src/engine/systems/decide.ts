@@ -2,7 +2,8 @@ import { SKILLS, type Axis, type Person, type Skill } from '../types';
 import { findPath, idle, rankOf, relationOf, type Sim } from '../sim';
 import { clamp } from '../util';
 import { conditionOf, treatmentOptions } from './health';
-import { contractOf, nextStep } from './contracts';
+import { contractOf } from './contracts';
+import { nextStep, startWork } from './jobs';
 import { startTeaching, startTraining, startTravel, teachProblem, TRAIN_ENERGY } from './activity';
 import { beliefOf } from './beliefs';
 
@@ -110,8 +111,8 @@ export function decisionsMonth(sim: Sim): void {
     const contract = player ? undefined : contractOf(sim, person.id);
     if (contract !== undefined) {
       const step = nextStep(sim, person, contract);
-      if (step === 'patrol') {
-        person.activity = { kind: 'patrol', contract: contract.id, left: 1, total: 1 };
+      if (step === 'work') {
+        startWork(person, contract);
         continue;
       }
       if (step !== null) {

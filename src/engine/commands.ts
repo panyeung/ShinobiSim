@@ -2,7 +2,8 @@ import { ATTRS, SKILLS, type AssistPolicy, type Attr, type CareerId, type Contra
 import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
 import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
-import { accept, acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS, nextStep } from './systems/contracts';
+import { acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS } from './systems/contracts';
+import { accept, nextStep, settle as settleContract, startWork } from './systems/jobs';
 import { abandonActivity, fighterProblem, resolveCombat, type CombatMode, type Objective } from './systems/combat';
 import { releaseCaptive, treat, treatmentProblem, tryEscape, type TreatTarget } from './systems/health';
 import { createPerson, endCouple, formCouple, giveBirth, partnerOf, partnershipProblem, spendTime } from './systems/family';
@@ -201,7 +202,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (sim, _command, actor) => {
       const contract = contractOf(sim, actor.id)!;
       const step = nextStep(sim, actor, contract)!;
-      if (step === 'patrol') actor.activity = { kind: 'patrol', contract: contract.id, left: 1, total: 1 };
+      if (step === 'work') startWork(actor, contract);
       else startTravel(sim, actor, step, contract.id);
     },
   },
@@ -303,6 +304,12 @@ const specs: { [T in CommandType]: Spec<T> } = {
     },
     apply: (sim, { mode, objective, allies, enemies }, actor) => {
       resolveCombat(sim, { mode, objective, sides: [[actor.id, ...allies], enemies], orders: { [actor.id]: sim.w.player.orders } }, (person) => power(sim, person));
+      const contract = contractOf(sim, actor.id);
+      if (actor.died !== null || contract?.goal.kind !== 'capture') return;
+      // 同伴替你制住的人，也算你捉到的。
+      const target = sim.person(contract.goal.person);
+      if (target.captive !== null && allies.includes(target.captive.by)) target.captive.by = actor.id;
+      settleContract(sim, actor);
     },
   },
   setOrders: {

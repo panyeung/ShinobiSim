@@ -2,6 +2,7 @@ import type { Content } from './registry';
 import type { World } from './types';
 import { MAX_LIVING } from './sim';
 import { lifeDef, lifeOption, MAX_MARKS } from './life';
+import { peopleIn } from './systems/contracts';
 import { sum } from './util';
 
 export const totalCoins = (world: World): number =>
@@ -62,7 +63,7 @@ export function problems(world: World, content: Content): string[] {
   for (const office of world.offices) check(settlements.has(office.settlement) && alive(office.holder), `办公室 ${office.settlement} 无效`);
   check(new Set(world.offices.map((item) => item.holder).filter((id) => id !== null)).size === world.offices.filter((item) => item.holder !== null).length, '一人兼任多个办公室');
   for (const clan of world.clans) check(alive(clan.leader), `家族 ${clan.id} 首领已故`);
-  for (const contract of world.contracts) check(alive(contract.taker) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
+  for (const contract of world.contracts) check(alive(contract.taker) && peopleIn(contract.goal).every(alive) && !peopleIn(contract.goal).includes(contract.taker ?? -1) && settlements.has(contract.issuer) && contract.escrow >= contract.reward, `合约 ${contract.id} 无效`);
   check(world.contracts.length <= 48, '合约超限');
   const members = world.nations.flatMap((nation) => nation.members);
   check(new Set(members).size === members.length && members.every((id) => settlements.has(id)), '国家成员重复或不存在');

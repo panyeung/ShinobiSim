@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   AREAS, ATTRS, AXES, CAREERS, CONDITIONS, RELATION_DIMENSIONS, SKILLS, TOPICS, type GameEvent, type World,
 } from '../engine/types';
+import { peopleIn } from '../engine/systems/contracts';
 import type { Json } from '../engine/util';
 
 /** 外部文件里的世界在使用前必须逐字段通过这里。 */
@@ -20,6 +21,7 @@ const activity = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('teach'), student: count, skill, ...progress }),
   z.strictObject({ kind: z.literal('learn'), teacher: count, skill, ...progress }),
   z.strictObject({ kind: z.literal('patrol'), contract: text, ...progress }),
+  z.strictObject({ kind: z.literal('task'), contract: text, ...progress }),
   z.strictObject({ kind: z.literal('rest'), ...progress }),
 ]);
 const gene = z.tuple([int, int]);
@@ -42,6 +44,8 @@ const resource = z.enum(['food', 'materials']);
 const goal = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('courier'), province: text }), z.strictObject({ kind: z.literal('patrol'), province: text }),
   z.strictObject({ kind: z.literal('deliver'), resource, quantity: count, from: text, price: count, loaded: z.boolean() }),
+  z.strictObject({ kind: z.literal('escort'), to: text, resource, quantity: count }), z.strictObject({ kind: z.literal('search'), person: count, by: count, seen: text, found: z.boolean() }),
+  z.strictObject({ kind: z.literal('mediate'), a: count, b: count }), z.strictObject({ kind: z.literal('capture'), person: count, seen: text }), z.strictObject({ kind: z.literal('infiltrate'), settlement: text, done: z.boolean() }),
 ]);
 const numbers = z.record(text, int);
 const modRef = z.strictObject({ id: text, version: text, hash: text });
@@ -97,7 +101,7 @@ export function danglingPeople(world: World): boolean {
     || world.people.some((item) => [...item.parents, ...item.guardians].some(bad) || item.life.some((mark) => bad(mark.other) || bad(mark.from)) || (item.captive !== null && bad(item.captive.by))
       || (item.activity?.kind === 'teach' && bad(item.activity.student)) || (item.activity?.kind === 'learn' && bad(item.activity.teacher)) || item.beliefs.some((belief) => (belief.topic === 'location' || belief.topic === 'alive') && !(Number(belief.subject) < size)))
     || [...Object.keys(world.relations), ...world.mentors].some((key) => key.split('>').some((id) => Number(id) >= size))
-    || [...world.offices.map((item) => item.holder), ...world.clans.map((item) => item.leader), ...world.contracts.map((item) => item.taker), ...world.institutions.flatMap((item) => item.roles),
+    || [...world.offices.map((item) => item.holder), ...world.clans.map((item) => item.leader), ...world.contracts.flatMap((item) => [item.taker, ...peopleIn(item.goal)]), ...world.institutions.flatMap((item) => item.roles),
       ...world.knowledge.flatMap((item) => [...item.carriers, item.inventor]), ...world.delegations.flatMap((item) => [item.from, item.to]), ...world.couples.flatMap((item) => [item.a, item.b]),
       ...world.pacts.map((item) => item.partner), ...world.realms.map((item) => item.visitor), ...world.awakenings.map((item) => item.person), ...world.creatures.map((item) => item.target), ...world.pending.map((item) => item.person),
       ...world.nations.map((item) => item.ruler)].some(bad);

@@ -1,15 +1,16 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { ATTRS, SKILLS, type Skill } from '../../engine/types';
-import { ageOf, ADULT, energyCap, present, vitalityCap } from '../../engine/sim';
+import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
 import { biography } from '../biography';
-import { contractOf, destination, nextStep } from '../../engine/systems/contracts';
+import { contractOf } from '../../engine/systems/contracts';
+import { nextStep } from '../../engine/systems/jobs';
 import { heirsOf } from '../../engine/systems/death';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
 import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
 import { set, useStore } from '../store';
-import { activityText, ageText, ATTR, fill, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
+import { activityText, ageText, ATTR, contractText, fill, GOAL, healthText, lifeHint, monthText, PAUSE, renownText, SKILL, spanText } from '../text';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 
 function Report(): JSX.Element | null {
@@ -85,6 +86,8 @@ export function HomePage(): JSX.Element {
   const roads = world.crossroads.filter((item) => item.person === me?.id && !moot(sim, item));
   const contract = me === null ? undefined : contractOf(sim, me.id);
   const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
+  // 要捉拿的人就在眼前。
+  const quarry = me !== null && contract?.goal.kind === 'capture' && world.people[contract.goal.person].loc === me.loc && !traveling(world.people[contract.goal.person]) && !traveling(me) ? contract.goal.person : null;
   const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
   // 上一位主角去世后的一年里，提醒玩家可以读到其一生。
   const handed = events.findLast((event) => event.type === 'control_changed');
@@ -157,8 +160,8 @@ export function HomePage(): JSX.Element {
           </div>
           {contract !== undefined && (
             <div class="now">
-              <div><strong>{names.settlement(contract.issuer)}的合约</strong><span>目的地{names.place(destination(sim, contract))}，酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
-              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step === 'patrol' ? '开始巡逻' : `动身去${names.place(step)}`}</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
+              <div><strong>{names.settlement(contract.issuer)}的{GOAL[contract.goal.kind]}合约</strong><span><Sentence parts={contractText(names, contract)} />。酬金 {contract.reward}，期限 {monthText(contract.deadline)}</span></div>
+              <div class="actions">{step !== null && <Do command={{ type: 'pursueContract' }} tone="main">{step !== 'work' ? `动身去${names.place(step)}` : contract.goal.kind === 'patrol' ? '开始巡逻' : contract.goal.kind === 'mediate' ? '坐下来调解' : '开始潜伏'}</Do>}{quarry !== null && <Do command={{ type: 'fight', mode: 'hostile', objective: 'capture', allies: [], enemies: [quarry] }} confirm={`动手捉拿${names.person(quarry)}？对方会记恨你。`} tone="main">动手捉拿</Do>}<Do command={{ type: 'abandonContract' }} confirm="放弃会失去发布方的信任。" tone="bad">放弃</Do></div>
             </div>
           )}
         </Section>

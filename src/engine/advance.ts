@@ -32,13 +32,13 @@ export function advanceMonth(world: World, content: Content): { events: GameEven
   if (mine('control_changed')) reasons.push('succession');
   if (outcome.scenarioDone) reasons.push('scenario');
   if (outcome.rulePause) reasons.push('rule');
-  if (mine('patrol_injury') || sim.events.some((event) => (event.type === 'combat' && (event.data.injured as number[]).includes(player ?? -1)) || (event.type === 'creature_encounter' && event.data.outcome === 'mauled' && event.who[0] === player))) reasons.push('injury');
+  if (mine('patrol_injury') || sim.events.some((event) => event.who[0] === player && ((event.type === 'road_ambush' && event.data.repelled === false) || (event.type === 'infiltrated' && event.data.outcome === 'hurt'))) || sim.events.some((event) => (event.type === 'combat' && (event.data.injured as number[]).includes(player ?? -1)) || (event.type === 'creature_encounter' && event.data.outcome === 'mauled' && event.who[0] === player))) reasons.push('injury');
   if (sim.events.some((event) => event.type === 'illness' && event.who[0] === player && ((event.data.severity as number) >= 2 || event.data.kind !== 'fever'))) reasons.push('illness');
   if (sim.events.some((event) => event.type === 'captured' && event.who[0] === player)) reasons.push('captured');
   if (world.contracts.some((item) => item.taker !== null && item.taker === player && item.deadline - world.month === 2)) reasons.push('contract');
   if (mine('birth', 'expecting')) reasons.push('family');
   if (world.player.id === player && qualifiable(world, content) > before) reasons.push('qualification');
   if (mine('rule_offered') || world.crossroads.some((item) => item.person === player && !roads.has(item.id))) reasons.push('choice');
-  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped')) reasons.push('done');
+  if (mine('activity_done', 'arrived', 'teaching_finished', 'contract_completed', 'training_stopped', 'mediated', 'person_found', 'lead_found') || sim.events.some((event) => event.type === 'infiltrated' && event.data.outcome === 'done' && event.who[0] === player)) reasons.push('done');
   return { events: sim.events, reasons };
 }

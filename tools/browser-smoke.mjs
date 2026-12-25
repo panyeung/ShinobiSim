@@ -122,6 +122,24 @@ try {
   ok(picture.subarray(1, 4).toString() === 'PNG' && picture.length > 20_000, '小传保存成图片');
   await page.keyboard.press('Escape');
 
+  step = '特别的合约';
+  console.log(step);
+  const special = page.locator('.rows li').filter({ hasText: /护送|失去音信|调解|活捉|潜入/ });
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '全知').click();
+  for (let i = 0; i < 60; i += 1) {
+    await page.locator('.rail').getByRole('button', { name: '合约', exact: true }).click();
+    if (await special.count() > 0) break;
+    const now = await when(page);
+    await button(page, '过一个月').click();
+    await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+    await settled(page);
+  }
+  ok(await special.count() > 0, '由实况引出的合约出现在合约页');
+  await shot(page, 'contracts');
+  await page.locator('.rail').getByRole('button', { name: '情报', exact: true }).click();
+  await button(page, '角色所知').click();
+
   step = '各页面';
   console.log(step);
   for (const name of PAGES) {
