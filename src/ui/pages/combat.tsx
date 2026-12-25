@@ -1,23 +1,23 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { DEFAULT_ORDERS, fighterProblem, type LogLine } from '../../engine/systems/combat';
+import { DEFAULT_ORDERS, fighterProblem } from '../../engine/systems/combat';
 import { power } from '../../engine/systems/supernatural';
 import { allyProblem } from '../../engine/commands';
 import { ATTRS } from '../../engine/types';
 import { effective } from '../../engine/sim';
 import type { CombatMode, GameEvent, Objective, Order, OrderAction, OrderCondition } from '../model';
-import { ACTION, ATTR, eventText, healthText, logText, MODE, monthText, OBJECTIVE, percent, WHEN } from '../text';
+import { ACTION, ATTR, battleText, eventText, healthText, MODE, monthText, OBJECTIVE, percent, WHEN } from '../text';
 import { reasonText } from '../../engine/reasons';
 import { Button, Check, Do, NumberField, Observer, PersonLink, Section, Select, Sentence, Tabs, useWorld } from '../parts';
 
 export function CombatLog({ event }: { event: GameEvent }): JSX.Element {
   const { names } = useWorld();
-  const lines = (event.data.log as unknown as LogLine[]).map((line) => logText(names, line));
+  const lines = battleText(names, event);
   const rounds = [...new Set(lines.map((line) => line.round))];
   return (
     <details class="log">
       <summary><time>{monthText(event.month)}</time> <Sentence parts={eventText(names, event)} /></summary>
-      {rounds.map((round) => <div key={round}><h4>第 {round} 回合</h4><ol class="plain">{lines.filter((line) => line.round === round).map((line, index) => <li key={index}><Sentence parts={line.parts} />。</li>)}</ol></div>)}
+      {rounds.map((round) => <div key={round}><h4>第 {round} 回合</h4><ol class="plain">{lines.filter((line) => line.round === round).map((line, index) => <li key={index}><Sentence parts={line.parts} /></li>)}</ol></div>)}
     </details>
   );
 }

@@ -1,4 +1,4 @@
-// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 npm run content:prompt -- phrases [用处开头]
+// 生成可以直接贴给任何模型的写作说明：npm run content:prompt -- life [件数] [主题]，或 npm run content:prompt -- phrases [用处开头] [第几份/共几份] [--thin]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { BASE } from '../src/engine/content';
 import { CASTS, LIFE, OCCASIONS } from '../src/engine/life';
 import { builtinLife } from '../src/mods/life';
 import { PHRASE_DATA } from '../src/content/phrases';
-import { PHRASES, type PhraseKey } from '../src/ui/phrases';
+import { PHRASES, readSample, samplesOf, type PhraseKey, type PhraseSpec } from '../src/ui/phrases';
 import { CAST_NAMES } from '../src/ui/life-names';
 import { AXIS } from '../src/ui/text';
 import { IMAGE_KINDS, type ImageKindId, STAGES } from '../src/ui/image-spec';
@@ -68,21 +68,39 @@ ${example}
 ${JSON.stringify(z.toJSONSchema(z.array(builtinLife), { io: 'input', unrepresentable: 'any' }))}`;
 }
 
-function phrases(): string {
-  const start = rest[0] ?? '';
-  const keys = (Object.keys(PHRASES) as PhraseKey[]).filter((key) => key.startsWith(start));
+/** 少于三句的用处算单薄。 */
+const THIN = 3;
+/** 选出这次要写的用处：开头相符的，加 --thin 只留单薄的，加 2/4 取四份中的第二份。 */
+export function pickPhrases(args: readonly string[]): PhraseKey[] {
+  const part = args.find((item) => /^\d+\/\d+$/.test(item));
+  const start = args.find((item) => item !== part && item !== '--thin') ?? '';
+  const keys = (Object.keys(PHRASES) as PhraseKey[]).filter((key) => key.startsWith(start) && (!args.includes('--thin') || PHRASE_DATA[key].length < THIN));
+  if (part === undefined) return keys;
+  const [index, total] = part.split('/').map(Number);
+  if (index < 1 || index > total) throw new Error(`「${part}」要写成 1/${total} 至 ${total}/${total}`);
+  return keys.slice(Math.floor(((index - 1) * keys.length) / total), Math.floor((index * keys.length) / total));
+}
+
+export function phrases(keys: readonly PhraseKey[]): string {
   return `你在为一个忍者人生模拟游戏写编年史和人物小传里的句子。同一件事会反复发生，需要多种说法。
 请为下面每个用处各写 5 句新的说法，不要重复已有的句子。只输出一个 JSON 对象，键是用处，值是句子数组，不要任何解释。
 
 ${STYLE}
-- 每句 30 字以内。说法不同，事实相同，不要添加原句没有的情节。
-- 花括号里的槽位由程序填入，每句都要用上列出的全部槽位，也只能用这些。
-- 标「以 {me} 开头」的必须以 {me} 开头；标「半句」的结尾不带标点；其余以句号结尾。
+- 每句 30 字以内。说法不同，事实相同。这些句子会和游戏记录放在一起，写进记录里没有的事就会自相矛盾：
+  - 不要编造季节、天气、时辰、地点、兵器、伤处，也不要写有谁在场、牢房之类的陈设、为什么会这样。
+  - 不要预告以后的事，例如「从此再不分开」。
+- 花括号里的槽位由程序填入，每句都要用上列出的全部槽位，也只能用这些。程序可能填进长短不同的名字。
+- 槽位的值已经带着单位（如 3 枚钱币、72 岁），后面不要再写单位。数字与汉字之间的空格由程序补，不必自己写。
+- 槽位两边可以加引号「」。
+- 标「以 {me} 开头」的必须以 {me} 开头。
+- 标「半句」的由程序接进更长的句子，结尾不带标点。没有标「半句」的都是完整的一句，以句号结尾。
 
 用处：
 ${keys.map((key) => {
-    const spec = PHRASES[key];
-    return `- ${key}：${spec.note}。槽位：${spec.slots.map((slot) => `{${slot}}`).join(' ') || '无'}。${spec.form === 'subject' ? '以 {me} 开头。' : spec.form === 'clause' ? '半句。' : ''}已有：${PHRASE_DATA[key].join(' / ')}`;
+    const spec: PhraseSpec = PHRASES[key];
+    const samples = Object.entries(samplesOf(key)).map(([slot, value]) => `{${slot}} 如「${value}」`).join('，') || '无';
+    const form = spec.form === 'subject' ? '以 {me} 开头。' : spec.form === 'clause' ? '半句。' : '';
+    return `- ${key}：${spec.note}。${form}槽位：${samples}。已有：\n${PHRASE_DATA[key].map((line) => `  - ${line}${spec.slots.length === 0 ? '' : `（读作：${readSample(key, line)}）`}`).join('\n')}`;
   }).join('\n')}`;
 }
 
@@ -169,12 +187,18 @@ function show(text: string, none: string): void {
   else console.log(text);
 }
 
-if (kind === 'fix') show(fix(), '没有要改的地方。');
-else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
-else if (kind === 'images') show(images(), '不缺图。');
-else if (kind === 'life') console.log(life());
-else if (kind === 'phrases') console.log(phrases());
-else {
-  console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 phrases [用处开头，如 story]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
-  process.exitCode = 1;
+if (process.argv[1]?.endsWith('content-prompt.ts')) {
+  if (kind === 'fix') show(fix(), '没有要改的地方。');
+  else if (kind === 'review') show(review(), '没有还没发布的人生事件。写上编号可以审已经发布的。');
+  else if (kind === 'images') show(images(), '不缺图。');
+  else if (kind === 'life') console.log(life());
+  else if (kind === 'phrases') {
+    const keys = pickPhrases(rest);
+    show(keys.length === 0 ? '' : phrases(keys), '没有符合的用处。');
+    // 便宜的模型一次写太多会偷懒或漏项。
+    if (keys.length > 40) console.error(`这次有 ${keys.length} 个用处，建议分份，例如在后面加 1/${Math.ceil(keys.length / 25)}。`);
+  } else {
+    console.error('用法：npm run -s content:prompt -- life [件数] [主题]，或 phrases [用处开头，如 story] [第几份/共几份，如 2/4] [--thin]，或 images [种类] [人物套数]，或 fix（改稿），或 review [编号…]（审稿）');
+    process.exitCode = 1;
+  }
 }

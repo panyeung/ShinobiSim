@@ -5,7 +5,7 @@ import type {
 import type { PauseReason } from '../engine/advance';
 import { DEMAND } from '../engine/systems/contracts';
 import type { Contract, ContractGoal } from '../engine/types';
-import { phrase, type PhraseKey } from './phrases';
+import { phrase, spaced, variant, type PhraseKey } from './phrases';
 import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
 
 export const SKILL: Record<Skill, string> = { ninjutsu: '忍术', taijutsu: '体术', genjutsu: '幻术', medicine: '医术', craft: '工艺', administration: '行政', scholarship: '学问' };
@@ -51,11 +51,30 @@ export type Part = string | { person: number };
 const who = (id: number | undefined): Part => (id === undefined ? '某人' : { person: id });
 export const plain = (world: World, parts: readonly Part[]): string => parts.map((part) => (typeof part === 'string' ? part : world.people[part.person]?.name ?? '某人')).join('');
 
-/** 把模板里的 {槽位} 换成文字或可以点开的人物。 */
-export const fill = (template: string, cast: Record<string, Part | undefined>): Part[] =>
-  template.split(/\{(\w+)\}/).map((part, index) => (index % 2 === 0 ? part : cast[part] ?? '某人')).filter((part) => part !== '');
+/** 槽位的值：一段文字、一个人，或几个人连成的片段。 */
+export type Slot = Part | readonly Part[];
+/** 把模板里的 {槽位} 换成文字或可以点开的人物，并在数字与汉字之间补上空格。 */
+export const fill = (template: string, cast: Record<string, Slot | undefined>): Part[] => {
+  const out: Part[] = [];
+  template.split(/\{(\w+)\}/).forEach((text, index) => {
+    const slot = index % 2 === 0 ? text : cast[text] ?? '某人';
+    for (const part of Array.isArray(slot) ? slot as readonly Part[] : [slot as Part]) {
+      if (part === '') continue;
+      const before = out.at(-1);
+      // 人名当作汉字处理。
+      const gap = before === undefined ? '' : spaced(typeof before === 'string' ? before : '人', typeof part === 'string' ? part : '人');
+      if (gap !== '' && typeof part === 'string') out.push(gap + part);
+      else if (gap !== '' && typeof before === 'string') out.splice(-1, 1, before + gap, part);
+      else out.push(part);
+    }
+  });
+  return out;
+};
 /** 从同一件事的多种说法里取一句。 */
-export const say = (key: PhraseKey, seed: number, cast: Record<string, Part>): Part[] => fill(phrase(key, seed), cast);
+export const say = (key: PhraseKey, seed: number, cast: Record<string, Slot>, turn = 0): Part[] => fill(phrase(key, seed, turn), cast);
+/** 几个人的名字，用顿号隔开。 */
+export const people = (ids: readonly number[]): Part[] => ids.flatMap((id, index): Part[] => (index === 0 ? [who(id)] : ['、', who(id)]));
+const coinsText = (value: unknown): string => `${String(value)} 枚钱币`;
 
 /** 选项的直接后果，由规则数据写成文字，不会与实际不符。日后的回响不在此透露。 */
 export function lifeHint(effects: LifeEffects, best: Skill, otherBest: Skill | null): string {
@@ -127,10 +146,6 @@ export function activityText(names: Names, activity: Activity | null): string {
   }
 }
 
-const REASON: Record<string, string> = {
-  released: '获释', captor_died: '看守者死去，得以脱身', captor_captured: '看守者自己被俘，得以脱身', taker_died: '接下它的人去世', expired: '无人接取而过期', late: '逾期未完成', abandoned: '被放弃', robbed: '在路上被劫', beaten: '因不敌对方而作罢', exposed: '因败露而作废', target_died: '因当事人去世而作罢', reunited: '作罢，两人已经重逢', withdrawn: '撤回了',
-  target_held: '作罢，人已被别人拿下', moved_on: '作罢，当事人已经离开', settled: '作罢，两人自己和好了', sentenced: '服过劳役，获释',
-};
 export const GOAL: Record<ContractGoal['kind'], string> = { courier: '送信', patrol: '巡逻', deliver: '运送', escort: '护送', search: '寻人', mediate: '调解', capture: '追捕', infiltrate: '潜入' };
 const goalText = (kind: unknown): string => GOAL[kind as ContractGoal['kind']] ?? '';
 
@@ -175,107 +190,112 @@ export function beliefText(names: Names, topic: unknown, subject: unknown, value
 export function eventText(names: Names, event: GameEvent): Part[] {
   const { data } = event;
   const [a, b] = event.who;
+  const [me, other] = [who(a), who(b)];
   const settlement = (): string => names.settlement(data.settlement);
+  const goods = (): string => `${String(data.amount ?? data.quantity)} 份${RESOURCE[data.resource as Resource]}`;
   switch (event.type) {
     case 'world_created': return ['世界由此开始。'];
-    case 'protagonist': return ['故事从', who(a), '开始讲起。'];
-    case 'control_changed': return data.observer === true ? [who(a), data.reason === 'retire' ? '退隐' : '去世', '，再无人继承这个故事。'] : [who(b), `接过了`, who(a), '的人生。'];
-    case 'death': return say(data.cause === 'combat' ? 'event.death_combat' : data.cause === 'illness' ? 'event.death_illness' : 'event.death_age', event.id, { me: who(a), age: ageText(Number(data.age)) });
-    case 'awakening': return say('event.awakening', event.id, { me: who(a), path: names.path(data.path) });
-    case 'awakening_weakened': return [who(a), `的${names.path(data.path)}开始衰退。`];
-    case 'awakening_ended': return [who(a), data.reason === 'deceased' ? `带走了${names.path(data.path)}的力量。` : `失去了${names.path(data.path)}的力量。`];
-    case 'artifact_moved': return data.reason === 'inherited' ? [who(b), `继承了`, who(a), `的${names.artifact(data.artifact)}。`] : data.reason === 'gifted' ? [who(a), `把${names.artifact(data.artifact)}赠给`, who(b), '。']
-      : data.reason === 'recovered' ? [who(a), `从遗迹深处取回了${names.artifact(data.artifact)}。`] : [`${names.artifact(data.artifact)}随`, who(a), '的死下落不明。'];
-    case 'artifact_found': return say('event.artifact_found', event.id, { me: who(a), where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
-    case 'artifact_destroyed': return [`${names.artifact(data.artifact)}毁于遗迹坍塌。`];
-    case 'captured': return say('event.captured', event.id, { me: who(a), other: who(b) });
-    case 'captive_released': return [who(a), `${REASON[String(data.reason)] ?? '获释'}。`];
-    case 'escape_succeeded': return say('event.escape_succeeded', event.id, { me: who(a), other: who(b) });
-    case 'escape_failed': return [who(a), `试图逃脱，没有成功（成算 ${percent(Number(data.chance))}）。`];
-    case 'injury_healed': return [who(a), `的${(data.areas as Area[]).map((area) => AREA[area]).join('、')}伤势痊愈。`];
-    case 'illness': return [who(a), `患上${CONDITION[data.kind as ConditionKind]}${Number(data.severity) >= 3 ? '，病情危重' : Number(data.severity) === 2 ? '，病情不轻' : ''}。`];
-    case 'illness_ended': return [who(a), `的${CONDITION[data.kind as ConditionKind]}好了。`];
-    case 'outbreak': return [`${names.place(data.province)}出现热病，最早病倒的是`, who(a), '。'];
+    case 'protagonist': return say('event.protagonist', event.id, { me });
+    case 'control_changed': return data.observer === true ? say(data.reason === 'retire' ? 'event.control_retired' : 'event.control_ended', event.id, { me }) : say('event.control_inherited', event.id, { me, other });
+    case 'death': return say(data.cause === 'combat' ? 'event.death_combat' : data.cause === 'illness' ? 'event.death_illness' : 'event.death_age', event.id, { me, age: ageText(Number(data.age)) });
+    case 'awakening': return say('event.awakening', event.id, { me, path: names.path(data.path) });
+    case 'awakening_weakened': return say('event.awakening_weakened', event.id, { me, path: names.path(data.path) });
+    case 'awakening_ended': return say(data.reason === 'deceased' ? 'event.awakening_buried' : 'event.awakening_ended', event.id, { me, path: names.path(data.path) });
+    case 'artifact_moved': {
+      const key = ({ inherited: 'event.artifact_inherited', gifted: 'event.artifact_gifted', recovered: 'event.artifact_recovered' } as const)[String(data.reason)] ?? 'event.artifact_lost';
+      return say(key, event.id, { me, other, artifact: names.artifact(data.artifact) });
+    }
+    case 'artifact_found': return say('event.artifact_found', event.id, { me, where: data.origin === 'ruin' ? '遗迹' : '灵界', artifact: names.artifact(data.artifact) });
+    case 'artifact_destroyed': return say('event.artifact_destroyed', event.id, { artifact: names.artifact(data.artifact) });
+    case 'captured': return say('event.captured', event.id, { me, other });
+    case 'captive_released': return say(variant('event.captive_released', data.reason), event.id, { me });
+    case 'escape_succeeded': return say('event.escape_succeeded', event.id, { me, other });
+    case 'escape_failed': return say('event.escape_failed', event.id, { me, chance: percent(Number(data.chance)) });
+    case 'injury_healed': return say('event.injury_healed', event.id, { me, areas: (data.areas as Area[]).map((area) => AREA[area]).join('、') });
+    case 'illness': return say(Number(data.severity) >= 3 ? 'event.illness_grave' : Number(data.severity) === 2 ? 'event.illness_bad' : 'event.illness', event.id, { me, illness: CONDITION[data.kind as ConditionKind] });
+    case 'illness_ended': return say('event.illness_ended', event.id, { me, illness: CONDITION[data.kind as ConditionKind] });
+    case 'outbreak': return say('event.outbreak', event.id, { me, place: names.place(data.province) });
     case 'treatment': {
       const target = String(data.target);
       const what = target.startsWith('injury:') ? `${AREA[target.slice(7) as Area]}伤势` : CONDITION[target as ConditionKind];
-      return a === b ? [who(a), `为自己医治${what}，${data.success === true ? '有所好转' : '未见起色'}。`] : [who(a), '为', who(b), `医治${what}，${data.success === true ? '有所好转' : '未见起色'}。`];
+      const success = data.success === true;
+      return say(a === b ? (success ? 'event.treatment_self_better' : 'event.treatment_self_same') : success ? 'event.treatment_better' : 'event.treatment_same', event.id, { me, other, ailment: what });
     }
-    case 'food_shortage': return [`${settlement()}粮食不够吃了。`];
-    case 'realm_entered': return say('event.realm_entered', event.id, { me: who(a), realm: names.realm(data.realm) });
-    case 'realm_left': return [who(a), `离开了${names.realm(data.realm)}${data.reason === 'ejected' ? '，是被驱逐出来的' : data.reason === 'timeout' ? '，入口不再容人停留' : data.reason === 'visitor_died' ? '，以死亡的方式' : ''}。`];
-    case 'realm_trapped': return [who(a), `被困在${names.realm(data.realm)}，至少 ${String(data.months)} 个月。`];
-    case 'realm_trial': return [who(a), data.passed === true ? `通过了${names.realm(data.realm)}的试炼。` : `没能通过${names.realm(data.realm)}的试炼。`];
-    case 'qualified': return [who(a), `获得${RANK[Number(data.rank)]}${names.career(data.career)}资格。`];
-    case 'pact_made': return say('event.pact_made', event.id, { me: who(a), patron: names.patron(data.patron), pact: names.pact(data.kind) });
-    case 'pact_breached': return [who(a), `没能按时供奉${names.patron(data.patron)}（第 ${String(data.breaches)} 次）。`];
-    case 'pact_ended': return [who(a), `与${names.patron(data.patron)}的${names.pact(data.kind)}${data.reason === 'fulfilled' ? '期满' : data.reason === 'broken' ? '破裂' : '终止'}。`];
-    case 'travel_started': return [who(a), `启程前往${names.place(data.to)}，路上要 ${String(data.months)} 个月。`];
-    case 'arrived': return [who(a), `抵达${names.place(data.province)}。`];
-    case 'teaching_started': return [who(a), '开始教', who(b), `${SKILL[data.skill as Skill]}。`];
-    case 'teaching_finished': return [who(b), '跟随', who(a), `学完了${SKILL[data.skill as Skill]}课程。`];
-    case 'technique_learned': return data.from === null ? say('event.technique_learned', event.id, { me: who(a), technique: names.technique(data.technique) }) : say('event.technique_taught', event.id, { me: who(a), other: who(b), technique: names.technique(data.technique) });
-    case 'training_stopped': return [who(a), data.reason === 'coins' ? '付不起苦修的开销，停了下来。' : '精疲力尽，停下了修行。'];
-    case 'activity_done': return [who(a), data.kind === 'train' ? `结束了${SKILL[data.skill as Skill]}修习。` : '休养完毕。'];
-    case 'couple_formed': return say('event.couple_formed', event.id, { me: who(a), other: who(b) });
-    case 'couple_ended': return say('event.couple_ended', event.id, { me: who(a), other: who(b) });
-    case 'birth': return event.who.length >= 3 ? say('event.birth', event.id, { me: who(b), other: who(event.who[2]), child: who(a) }) : [who(a), '出生。'];
-    case 'expecting': return [who(a), '与', who(b), '即将迎来孩子。'];
-    case 'newcomer': return say('event.newcomer', event.id, { me: who(a), town: settlement(), skill: SKILL[data.skill as Skill] });
+    case 'food_shortage': return say('event.food_shortage', event.id, { town: settlement() });
+    case 'realm_entered': return say('event.realm_entered', event.id, { me, realm: names.realm(data.realm) });
+    case 'realm_left': return say(variant('event.realm_left', data.reason), event.id, { me, realm: names.realm(data.realm) });
+    case 'realm_trapped': return say('event.realm_trapped', event.id, { me, realm: names.realm(data.realm), span: spanText(Number(data.months)) });
+    case 'realm_trial': return say(data.passed === true ? 'event.realm_trial_passed' : 'event.realm_trial_failed', event.id, { me, realm: names.realm(data.realm) });
+    case 'qualified': return say('event.qualified', event.id, { me, rank: RANK[Number(data.rank)], career: names.career(data.career) });
+    case 'pact_made': return say('event.pact_made', event.id, { me, patron: names.patron(data.patron), pact: names.pact(data.kind) });
+    case 'pact_breached': return say('event.pact_breached', event.id, { me, patron: names.patron(data.patron), times: `第 ${String(data.breaches)} 次` });
+    case 'pact_ended': return say(variant('event.pact_ended', data.reason), event.id, { me, patron: names.patron(data.patron), pact: names.pact(data.kind) });
+    case 'travel_started': return say('event.travel_started', event.id, { me, place: names.place(data.to), span: spanText(Number(data.months)) });
+    case 'arrived': return say('event.arrived', event.id, { me, place: names.place(data.province) });
+    case 'teaching_started': return say('event.teaching_started', event.id, { me, other, skill: SKILL[data.skill as Skill] });
+    case 'teaching_finished': return say('event.teaching_finished', event.id, { me: other, other: me, skill: SKILL[data.skill as Skill] });
+    case 'technique_learned': return say(data.from === null ? 'event.technique_learned' : 'event.technique_taught', event.id, { me, other, technique: names.technique(data.technique) });
+    case 'training_stopped': return say(data.reason === 'coins' ? 'event.training_stopped_coins' : 'event.training_stopped_tired', event.id, { me });
+    case 'activity_done': return data.kind === 'train' ? say('event.training_done', event.id, { me, skill: SKILL[data.skill as Skill] }) : say('event.rest_done', event.id, { me });
+    case 'couple_formed': return say('event.couple_formed', event.id, { me, other });
+    case 'couple_ended': return say('event.couple_ended', event.id, { me, other });
+    case 'birth': return event.who.length >= 3 ? say('event.birth', event.id, { me: other, other: who(event.who[2]), child: me }) : say('event.birth_alone', event.id, { me });
+    case 'expecting': return say('event.expecting', event.id, { me, other });
+    case 'newcomer': return say('event.newcomer', event.id, { me, town: settlement(), skill: SKILL[data.skill as Skill] });
     case 'combat': {
       const sides = data.sides as number[][];
-      const list = (ids: number[]): Part[] => ids.flatMap((id, index): Part[] => (index === 0 ? [who(id)] : ['、', who(id)]));
-      const result = { win: '胜出', lose: '落败', draw: '未分胜负', escaped: '脱身而去' }[String(data.result)] ?? '';
       const killed = data.killed as number[];
-      return [...list(sides[0]), `在${names.place(data.province)}与`, ...list(sides[1]), `${data.mode === 'sparring' ? '切磋' : '交手'}，`, who(sides[0][0]), `一方${result}`, ...(killed.length > 0 ? ['，', ...list(killed), '死于此战'] : []), '。'];
+      const result = ({ win: 'win', lose: 'lose', escaped: 'escaped' } as const)[String(data.result)] ?? 'draw';
+      const cast = { me: people(sides[0]), other: people(sides[1]), lead: who(sides[0][0]), place: names.place(data.province) };
+      return [...say(`event.combat_${data.mode === 'sparring' ? 'spar' : 'fight'}_${result}`, event.id, cast), ...(killed.length > 0 ? ['，', ...say('event.combat_deaths', event.id, { dead: people(killed) })] : []), '。'];
     }
-    case 'contract_created': return [`${names.settlement(data.issuer)}发布了${goalText(data.kind)}合约，酬金 ${String(data.reward)}。`];
-    case 'contract_accepted': return [who(a), `接下${names.settlement(data.issuer)}的${goalText(data.kind)}合约。`];
-    case 'contract_loaded': return [who(a), `在${names.settlement(data.from)}装上 ${String(data.quantity)} 份${RESOURCE[data.resource as Resource]}。`];
-    case 'contract_completed': return say('event.contract_completed', event.id, { me: who(a), town: names.settlement(data.issuer), kind: goalText(data.kind), pay: String(data.reward) });
-    case 'contract_ended': return [`${names.settlement(data.issuer)}的一份${goalText(data.kind)}合约${REASON[String(data.reason)] ?? '结束'}。`];
-    case 'patrol_injury': return [who(a), `巡逻时伤到${AREA[data.area as Area]}。`];
-    case 'road_ambush': return [who(a), `护送途中遇上劫匪，${data.repelled === true ? '把他们打退了' : '寡不敌众，货物被抢走'}。`];
-    case 'person_found': return [who(a), `在${names.place(data.province)}找到了`, who(b), '。'];
-    case 'lead_found': return [who(a), '扑了个空，听人说', who(b), `去了${names.place(data.province)}。`];
-    case 'mediated': return [who(a), '居中调解，', who(b), '与', who(event.who[2]), data.done === true ? '终于肯坐下来喝一杯。' : '不欢而散，只好改日再谈。'];
-    case 'sentenced': return [who(a), '被', who(b), `押到${settlement()}受审。`];
-    case 'infiltrated': return [who(a), `潜入${settlement()}，${data.outcome === 'done' ? '摸清了底细' : data.outcome === 'hurt' ? '行迹败露，负伤逃出' : '被人识破'}。`];
-    case 'rumor': return ['听', who(b), '说：', ...beliefText(names, data.topic, data.subject, data.value), '。'];
-    case 'ruin_explored': return [who(a), `探索${names.ruin(data.ruin)}，${{ loot: '发现了文物', open: '打开了封印', recover: '取回了封存的文物', lore: '读到一些旧日的刻文', wound: '负伤而归' }[String(data.outcome)] ?? ''}。`];
-    case 'ruin_opened': return say('event.ruin_opened', event.id, { me: who(a), ruin: names.ruin(data.ruin), realm: names.realm(data.realm) });
-    case 'ruin_collapsed': return [`${names.ruin(data.ruin)}坍塌了。`];
-    case 'creature_slain': return say('event.creature_slain', event.id, { me: who(a), creature: names.creature(data.creature) });
-    case 'creature_encounter': return data.outcome === 'mauled' ? [who(a), `被${names.creature(data.creature)}所伤。`] : [who(a), `赶走了${names.creature(data.creature)}。`];
-    case 'clan_leader': return say('event.clan_leader', event.id, { me: who(a), clan: names.clan(data.clan) });
-    case 'office_filled': return say('event.office_filled', event.id, { me: who(a), town: settlement() });
-    case 'delegated': return [who(a), '委托', who(b), `代理${settlement()}事务。`];
-    case 'resigned': return [who(a), '辞去了职务。'];
-    case 'role_filled': return [who(a), `出任${settlement()}${names.blueprint(data.blueprint)}的${names.content.blueprints.find((item) => item.id === data.blueprint)?.slots[Number(data.slot)] ?? '职位'}。`];
-    case 'institution_founded': return say('event.institution_founded', event.id, { me: who(a), town: settlement(), place: names.blueprint(data.blueprint) });
-    case 'institution_declined': return [`${settlement()}的${names.blueprint(data.blueprint)}日渐衰落。`];
-    case 'institution_recovered': return [`${settlement()}的${names.blueprint(data.blueprint)}恢复运作。`];
-    case 'institution_dissolved': return [`${settlement()}的${names.blueprint(data.blueprint)}${data.reason === 'vacant' ? '无人维持' : '无力支撑'}，关门了。`];
-    case 'knowledge_taught': return [who(a), `在${settlement()}学会了${names.knowledge(data.knowledge)}。`];
-    case 'research_started': return [who(a), `在${settlement()}开始研究${names.knowledge(data.knowledge)}。`];
-    case 'research_cancelled': return [`${settlement()}对${names.knowledge(data.knowledge)}的研究中止。`];
-    case 'knowledge_invented': return data.again === true ? [who(a), `在${settlement()}重新发现了${names.knowledge(data.knowledge)}。`] : say('event.knowledge_invented', event.id, { me: who(a), town: settlement(), knowledge: names.knowledge(data.knowledge) });
-    case 'knowledge_archived': return [`${settlement()}的档案馆抄录了${names.knowledge(data.knowledge)}。`];
-    case 'knowledge_lost': return [`${names.knowledge(data.knowledge)}失传了。`];
-    case 'village_founded': return say('event.village_founded', event.id, { me: who(a), place: names.place(data.province), name: String(data.name) });
+    case 'contract_created': return say('event.contract_created', event.id, { town: names.settlement(data.issuer), kind: goalText(data.kind), pay: coinsText(data.reward) });
+    case 'contract_accepted': return say('event.contract_accepted', event.id, { me, town: names.settlement(data.issuer), kind: goalText(data.kind) });
+    case 'contract_loaded': return say('event.contract_loaded', event.id, { me, town: names.settlement(data.from), goods: goods() });
+    case 'contract_completed': return say('event.contract_completed', event.id, { me, town: names.settlement(data.issuer), kind: goalText(data.kind), pay: coinsText(data.reward) });
+    case 'contract_ended': return say(variant('event.contract_ended', data.reason), event.id, { town: names.settlement(data.issuer), kind: goalText(data.kind) });
+    case 'patrol_injury': return say('event.patrol_injury', event.id, { me, area: AREA[data.area as Area] });
+    case 'road_ambush': return say(data.repelled === true ? 'event.ambush_repelled' : 'event.ambush_robbed', event.id, { me });
+    case 'person_found': return say('event.person_found', event.id, { me, other, place: names.place(data.province) });
+    case 'lead_found': return say('event.lead_found', event.id, { me, other, place: names.place(data.province) });
+    case 'mediated': return say(data.done === true ? 'event.mediated' : 'event.mediated_failed', event.id, { me, other, third: who(event.who[2]) });
+    case 'sentenced': return say('event.sentenced', event.id, { me, other, town: settlement() });
+    case 'infiltrated': return say(data.outcome === 'done' ? 'event.infiltrated_done' : data.outcome === 'hurt' ? 'event.infiltrated_hurt' : 'event.infiltrated_caught', event.id, { me, town: settlement() });
+    case 'rumor': return say('event.rumor', event.id, { other, news: beliefText(names, data.topic, data.subject, data.value) });
+    case 'ruin_explored': return say(variant('event.ruin_explored', data.outcome), event.id, { me, ruin: names.ruin(data.ruin) });
+    case 'ruin_opened': return say('event.ruin_opened', event.id, { me, ruin: names.ruin(data.ruin), realm: names.realm(data.realm) });
+    case 'ruin_collapsed': return say('event.ruin_collapsed', event.id, { ruin: names.ruin(data.ruin) });
+    case 'creature_slain': return say('event.creature_slain', event.id, { me, creature: names.creature(data.creature) });
+    case 'creature_encounter': return say(data.outcome === 'mauled' ? 'event.creature_mauled' : 'event.creature_repelled', event.id, { me, creature: names.creature(data.creature) });
+    case 'clan_leader': return say('event.clan_leader', event.id, { me, clan: names.clan(data.clan) });
+    case 'office_filled': return say('event.office_filled', event.id, { me, town: settlement() });
+    case 'delegated': return say('event.delegated', event.id, { me, other, town: settlement() });
+    case 'resigned': return say('event.resigned', event.id, { me });
+    case 'role_filled': return say('event.role_filled', event.id, { me, town: settlement(), place: names.blueprint(data.blueprint), role: names.content.blueprints.find((item) => item.id === data.blueprint)?.slots[Number(data.slot)] ?? '职位' });
+    case 'institution_founded': return say('event.institution_founded', event.id, { me, town: settlement(), place: names.blueprint(data.blueprint) });
+    case 'institution_declined': return say('event.institution_declined', event.id, { town: settlement(), place: names.blueprint(data.blueprint) });
+    case 'institution_recovered': return say('event.institution_recovered', event.id, { town: settlement(), place: names.blueprint(data.blueprint) });
+    case 'institution_dissolved': return say(data.reason === 'vacant' ? 'event.institution_vacant' : 'event.institution_unpaid', event.id, { town: settlement(), place: names.blueprint(data.blueprint) });
+    case 'knowledge_taught': return say('event.knowledge_taught', event.id, { me, town: settlement(), knowledge: names.knowledge(data.knowledge) });
+    case 'research_started': return say('event.research_started', event.id, { me, town: settlement(), knowledge: names.knowledge(data.knowledge) });
+    case 'research_cancelled': return say('event.research_cancelled', event.id, { town: settlement(), knowledge: names.knowledge(data.knowledge) });
+    case 'knowledge_invented': return say(data.again === true ? 'event.knowledge_rediscovered' : 'event.knowledge_invented', event.id, { me, town: settlement(), knowledge: names.knowledge(data.knowledge) });
+    case 'knowledge_archived': return say('event.knowledge_archived', event.id, { town: settlement(), knowledge: names.knowledge(data.knowledge) });
+    case 'knowledge_lost': return say('event.knowledge_lost', event.id, { knowledge: names.knowledge(data.knowledge) });
+    case 'village_founded': return say('event.village_founded', event.id, { me, place: names.place(data.province), name: String(data.name) });
     case 'war_declared': return say('event.war_declared', event.id, { from: String(data.from), to: String(data.to) });
-    case 'war_campaign': return [`${String(data.winner)}在${names.settlement(data.at)}击败${String(data.loser)}，双方伤亡 ${String(data.casualties)}。`];
-    case 'war_shortage': return [`${String(data.name)}军需不足。`];
-    case 'war_ended': return [`${String(data.from)}与${String(data.to)}的战争结束，历时 ${String(data.months)} 个月，${data.winner === null ? '双方罢兵' : `${String(data.winner)}得胜`}，死伤 ${String(data.casualties)}。`];
-    case 'settlement_taken': return [`${settlement()}从${String(data.from)}归入${String(data.to)}。`];
-    case 'nation_formed': return say('event.nation_formed', event.id, { me: who(a), town: settlement(), from: String(data.from), name: String(data.name) });
-    case 'nation_joined': return [`${String(data.name)}归附${String(data.to)}。`];
-    case 'nation_dissolved': return [`${String(data.name)}不复存在。`];
-    case 'spent_time': return say(data.good === true ? 'event.good_time' : 'event.bad_time', event.id, { me: who(a), other: who(b) });
-    case 'transfer': return [who(a), `把 ${String(data.amount)} 份${RESOURCE[data.resource as Resource]}从${names.settlement(data.from)}调往${names.settlement(data.to)}。`];
-    case 'retired': return [who(a), '退隐了。'];
-    case 'life_lapsed': return [`「${lifeDef(names.content, String(data.event))?.title ?? ''}」还没有结果，`, who(b), '已经不在了。'];
-    case 'life_choice': return [...(data.late === true ? ['迟迟没有拿定主意，最后：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
+    case 'war_campaign': return say('event.war_campaign', event.id, { winner: String(data.winner), town: names.settlement(data.at), loser: String(data.loser), toll: `${String(data.casualties)} 人` });
+    case 'war_shortage': return say('event.war_shortage', event.id, { name: String(data.name) });
+    case 'war_ended': return say(data.winner === null ? 'event.war_ended' : 'event.war_won', event.id, { from: String(data.from), to: String(data.to), span: spanText(Number(data.months)), winner: String(data.winner), toll: `${String(data.casualties)} 人` });
+    case 'settlement_taken': return say('event.settlement_taken', event.id, { town: settlement(), from: String(data.from), to: String(data.to) });
+    case 'nation_formed': return say('event.nation_formed', event.id, { me, town: settlement(), from: String(data.from), name: String(data.name) });
+    case 'nation_joined': return say('event.nation_joined', event.id, { name: String(data.name), to: String(data.to) });
+    case 'nation_dissolved': return say('event.nation_dissolved', event.id, { name: String(data.name) });
+    case 'spent_time': return say(data.good === true ? 'event.good_time' : 'event.bad_time', event.id, { me, other });
+    case 'transfer': return say('event.transfer', event.id, { me, goods: goods(), from: names.settlement(data.from), to: names.settlement(data.to) });
+    case 'retired': return say('event.retired', event.id, { me });
+    case 'life_lapsed': return say('event.life_lapsed', event.id, { title: lifeDef(names.content, String(data.event))?.title ?? '', other });
+    case 'life_choice': return [...(data.late === true ? [...say('event.life_late', event.id, {}), '：'] : []), ...fill(lifeOption(names.content, String(data.event), String(data.option))?.past ?? '', { me: who(a), other: who(b) })];
     case 'life_echo': {
       const echo = lifeOption(names.content, String(data.event), String(data.option))?.echo;
       const text = data.legacy === true ? echo?.legacy : data.alone === true ? echo?.alone?.text : echo?.text;
@@ -290,22 +310,29 @@ export function eventText(names: Names, event: GameEvent): Part[] {
   }
 }
 
-export function logText(names: Names, [round, actor, action, target, technique, damage]: [number, number, OrderAction, number | null, string | null, number | null]): { round: number; parts: Part[] } {
-  const me = who(actor);
-  const other = who(target ?? undefined);
-  const parts: Part[] = ((): Part[] => {
-    switch (action) {
-      case 'guard': return [me, '收势防守'];
-      case 'advance': return [me, '向', other, '逼近一步'];
-      case 'feint': return [me, '虚晃一招，', other, '露出破绽'];
-      case 'assist': return [me, '扶起', other];
-      case 'restrain': return [me, '制服了', other];
-      case 'finish': return [me, '了结了', other];
-      case 'retreat': return [me, damage === null ? '想要抽身，被拦下' : '抽身离去'];
-      case 'strike': return damage === null ? [me, `以「${names.technique(technique)}」攻向`, other, '，落空'] : [me, `以「${names.technique(technique)}」击中`, other, `，造成 ${damage} 伤害`];
-    }
-  })();
-  return { round, parts };
+type LogEntry = [round: number, actor: number, action: OrderAction, target: number | null, technique: string | null, damage: number | null];
+const SCHOOL: Partial<Record<Skill, 'taijutsu' | 'ninjutsu' | 'genjutsu'>> = { taijutsu: 'taijutsu', ninjutsu: 'ninjutsu', genjutsu: 'genjutsu' };
+
+/** 战报的一行属于哪一种：攻击按技法的门类和伤害的轻重分开。伤害在 50 至 250 之间。 */
+export function logKey(names: Names, [, , action, , technique, damage]: LogEntry): PhraseKey {
+  if (action === 'retreat') return damage === null ? 'combat.retreat_failed' : 'combat.retreat';
+  if (action !== 'strike') return `combat.${action}`;
+  const skill = names.content.techniques.find((item) => item.id === technique)?.skill;
+  return `combat.${(skill && SCHOOL[skill]) ?? 'other'}_${damage === null ? 'miss' : damage < 150 ? 'light' : damage < 220 ? 'medium' : 'heavy'}`;
+}
+export function logText(names: Names, line: LogEntry, seed = 0, turn = 0): { round: number; parts: Part[] } {
+  const [round, actor, , target, technique, damage] = line;
+  return { round, parts: say(logKey(names, line), seed, { me: who(actor), other: who(target ?? undefined), technique: names.technique(technique), damage: `${damage} 点伤害` }, turn) };
+}
+/** 一场交锋的战报。同一种动作在一场里轮流用不同的说法，重看时不变。 */
+export function battleText(names: Names, event: GameEvent): { round: number; parts: Part[] }[] {
+  const used = new Map<PhraseKey, number>();
+  return (event.data.log as unknown as LogEntry[]).map((line) => {
+    const key = logKey(names, line);
+    const turn = used.get(key) ?? 0;
+    used.set(key, turn + 1);
+    return logText(names, line, event.id, turn);
+  });
 }
 
 /** 每类事件归入一个主题，供编年史筛选。 */
