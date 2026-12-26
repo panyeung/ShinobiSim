@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   GOLDEN_SCENARIO_SEEDS,
@@ -34,6 +34,22 @@ import {
   type M8WorldState,
 } from '../src/simulation/core/m8Types';
 import { M6_EVENT_BUDGET_CLASSES } from '../src/simulation/core/m6Types';
+import { createM9ContentRegistry, M9_FROZEN_BASE_PACK_IDS } from '../src/simulation/core/m9Content';
+import { advanceM9Month, type M9ArchiveBudgetContext as M9EngineArchiveBudgetContext } from '../src/simulation/core/m9Engine';
+import { hashM9WorldState } from '../src/simulation/core/m9State';
+import {
+  M9_CONTENT_PACK_ID,
+  M9_CONTENT_PACK_VERSION,
+  type M9ArchiveEvent,
+  type M9WorldState,
+} from '../src/simulation/core/m9Types';
+import { createM9ScenarioWorld, createM9World } from '../src/simulation/core/m9WorldCreation';
+import {
+  buildM9ContentRegistry,
+  resolveM9ModSet,
+  resolveM9Scenario,
+} from '../src/modding/m9ModResolution';
+import { validateM9ModPackage, type M9ModContent } from '../src/modding/m9Package';
 import { derivePoliticsAuthority } from '../src/simulation/politics/authority';
 import {
   advanceM6Month,
@@ -1304,6 +1320,269 @@ function runM8ScenarioCheck(input: {
   }
 }
 
+// ---------------------------------------------------------------------------
+// M9 golden scenarios (design §9, C9c registration). Additive only: the
+// M5/M6/M7/M8 scenario paths above are untouched; the two M9 scenarios are
+// public (`npm test` via tests/integration/golden-run.test.ts) and CLI.
+// ---------------------------------------------------------------------------
+
+export const M9_GOLDEN_STANDARD_SCENARIO = 'm9-standard-24m' as const;
+export const M9_GOLDEN_CUSTOM_SCENARIO = 'm9-custom-scenario-24m' as const;
+export const M9_GOLDEN_SCENARIOS = [
+  M9_GOLDEN_STANDARD_SCENARIO,
+  M9_GOLDEN_CUSTOM_SCENARIO,
+] as const;
+export type M9GoldenScenario = (typeof M9_GOLDEN_SCENARIOS)[number];
+export const M9_GOLDEN_SEEDS: Readonly<Record<M9GoldenScenario, string>> = Object.freeze({
+  'm9-standard-24m': 'm9-golden-standard-1',
+  'm9-custom-scenario-24m': 'm9-custom-scenario-1',
+});
+const M9_GOLDEN_MONTHS = 24;
+const M9_CUSTOM_SCENARIO_ID = 'm9-fixture-cultivation:scenario-jade-cultivation';
+const M9_PACKAGE_FIXTURE_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'tests',
+  'fixtures',
+  'm9-custom-scenario.package.json',
+);
+const M9_REGISTRY = createM9ContentRegistry();
+
+interface M9GoldenMonthRecord {
+  readonly monthIndex: number;
+  readonly revision: number;
+  readonly hash: string;
+  readonly eventCount: number;
+  readonly eventsThisMonth: number;
+  readonly ruleFiredThisMonth: number;
+  readonly commandStatuses: readonly string[];
+}
+
+export interface M9GoldenSnapshot {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly engineVersion: string;
+  readonly schemaVersion: number;
+  readonly contentPack: string;
+  readonly contentHash: string;
+  readonly origin: string;
+  readonly modClosure: readonly string[];
+  readonly months: number;
+  readonly finalMonthIndex: number;
+  readonly finalRevision: number;
+  readonly finalEventCount: number;
+  readonly finalHash: string;
+  readonly ruleFiredCount: number;
+  readonly ruleFireCounts: Readonly<Record<string, number>>;
+  readonly records: readonly M9GoldenMonthRecord[];
+}
+
+function m9NextArchive(state: M9WorldState): M9EngineArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex + 1;
+  const contractFactsById: Record<string, { headRevision: number; terminalSettlement: null; deliveryReceipt: null }> = {};
+  for (const contract of state.contracts) {
+    contractFactsById[contract.contractId] = {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    };
+  }
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById: contractFactsById as M9EngineArchiveBudgetContext['contractFactsById'],
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'next',
+      unclassifiedLegacyEvents: 0,
+      emissions: [],
+      activeContractIdsAtMonthEntry: state.contracts.map((contract) => contract.contractId).sort(compareStableIds),
+      ledgerEntryCount: 0,
+      retainedLedgerSuffixCount: state.economy.ledger
+        .filter((entry) => entry.monthIndex >= monthIndex - 1).length,
+    },
+  };
+}
+
+function m9ModClosureOf(state: M9WorldState): string[] {
+  const frozen: readonly string[] = [...M9_FROZEN_BASE_PACK_IDS, M9_CONTENT_PACK_ID];
+  return state.content.packs
+    .map((pack) => pack.id)
+    .filter((id) => !frozen.includes(id))
+    .sort(compareStableIds);
+}
+
+function m9RuleFireCountsOf(state: M9WorldState): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(state.rules.ruleFireCounts).sort(([left], [right]) => compareStableIds(left, right)),
+  );
+}
+
+/**
+ * Deterministic M9 golden bot: `months` one-month advances from the starting
+ * state through the real M9 month engine (derived `m9-month` monthly command
+ * ids; design §9 S-A/S-B).
+ */
+function runM9GoldenBot(scenario: string, seed: string, months: number, initial: M9WorldState): M9GoldenSnapshot {
+  let state = initial;
+  const records: M9GoldenMonthRecord[] = [];
+  let ruleFiredCount = 0;
+  for (let month = 0; month < months; month += 1) {
+    const outcome = advanceM9Month({
+      state,
+      archive: m9NextArchive(state),
+      interruptionPolicy: 'none',
+    });
+    if (outcome.result.status !== 'applied') {
+      const detail = outcome.result.status === 'rejected'
+        ? `${outcome.result.code} ${outcome.result.message}`
+        : outcome.result.status;
+      throw new Error(`golden m9 ${scenario}: month ${month + 1} advance did not apply: ${detail}`);
+    }
+    const events = outcome.result.events as readonly M9ArchiveEvent[];
+    const ruleFiredThisMonth = events.filter((event) => event.type === 'rule_fired').length;
+    ruleFiredCount += ruleFiredThisMonth;
+    state = outcome.state;
+    records.push({
+      monthIndex: state.clock.monthIndex,
+      revision: state.revision,
+      hash: hashM9WorldState(state),
+      eventCount: state.events.length,
+      eventsThisMonth: state.events.filter((event) => event.monthIndex === state.clock.monthIndex).length,
+      ruleFiredThisMonth,
+      commandStatuses: ['advance:applied'],
+    });
+  }
+  return {
+    scenario,
+    seed,
+    engineVersion: state.engineVersion,
+    schemaVersion: state.schemaVersion,
+    contentPack: M9_CONTENT_PACK_VERSION,
+    contentHash: state.content.hash,
+    origin: state.origin,
+    modClosure: m9ModClosureOf(state),
+    months,
+    finalMonthIndex: state.clock.monthIndex,
+    finalRevision: state.revision,
+    finalEventCount: state.events.length,
+    finalHash: hashM9WorldState(state),
+    ruleFiredCount,
+    ruleFireCounts: m9RuleFireCountsOf(state),
+    records,
+  };
+}
+
+/** M9 standard-scenario 24-month golden baseline (seed `m9-golden-standard-1`, 0 rule_fired). */
+function runM9Standard24m(): M9GoldenSnapshot {
+  const seed = M9_GOLDEN_SEEDS[M9_GOLDEN_STANDARD_SCENARIO];
+  const state = createM9World({ seed, registry: M9_REGISTRY });
+  return runM9GoldenBot(M9_GOLDEN_STANDARD_SCENARIO, seed, M9_GOLDEN_MONTHS, state);
+}
+
+/**
+ * M9 custom-scenario 24-month golden (seed `m9-custom-scenario-1`): installs
+ * the committed fixture package through the real validate -> resolveModSet ->
+ * buildM9ContentRegistry -> resolveM9Scenario path, then advances 24 months.
+ */
+function runM9CustomScenario24m(): M9GoldenSnapshot {
+  const seed = M9_GOLDEN_SEEDS[M9_GOLDEN_CUSTOM_SCENARIO];
+  const bytes = new Uint8Array(readFileSync(M9_PACKAGE_FIXTURE_PATH));
+  const validated = validateM9ModPackage(bytes, { resolvableDefinitions: M9_REGISTRY.definitions() });
+  const installed = [{
+    manifest: validated.manifest,
+    content: validated.package.content as M9ModContent,
+  }];
+  const resolvedSet = resolveM9ModSet(installed, [validated.manifest.id]);
+  const built = buildM9ContentRegistry(M9_REGISTRY, installed, resolvedSet.closureIds);
+  const scenario = resolveM9Scenario(installed, M9_CUSTOM_SCENARIO_ID, M9_REGISTRY);
+  const state = createM9ScenarioWorld({
+    seed,
+    scenario,
+    closureRegistry: built.registry,
+  });
+  return runM9GoldenBot(M9_GOLDEN_CUSTOM_SCENARIO, seed, M9_GOLDEN_MONTHS, state);
+}
+
+/** Runs one of the two additive M9 golden scenarios. */
+export function runM9GoldenScenario(scenario: M9GoldenScenario): M9GoldenSnapshot {
+  switch (scenario) {
+    case M9_GOLDEN_STANDARD_SCENARIO:
+      return runM9Standard24m();
+    case M9_GOLDEN_CUSTOM_SCENARIO:
+      return runM9CustomScenario24m();
+  }
+}
+
+function diffM9Snapshots(expected: M9GoldenSnapshot, actual: M9GoldenSnapshot): string | null {
+  const metadata: readonly (keyof M9GoldenSnapshot)[] = [
+    'scenario', 'seed', 'engineVersion', 'schemaVersion', 'contentPack', 'contentHash', 'origin',
+    'modClosure', 'months', 'finalMonthIndex', 'finalRevision', 'finalEventCount', 'finalHash',
+    'ruleFiredCount', 'ruleFireCounts',
+  ];
+  for (const key of metadata) {
+    if (JSON.stringify(expected[key]) !== JSON.stringify(actual[key])) {
+      return `${String(key)}: ${JSON.stringify(expected[key])} !== ${JSON.stringify(actual[key])}`;
+    }
+  }
+  const count = Math.max(expected.records.length, actual.records.length);
+  for (let index = 0; index < count; index += 1) {
+    if (JSON.stringify(expected.records[index]) !== JSON.stringify(actual.records[index])) {
+      return `records[${index}]: ${JSON.stringify(expected.records[index])} !== ${JSON.stringify(actual.records[index])}`;
+    }
+  }
+  return null;
+}
+
+function runM9ScenarioCheck(input: {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly target: string;
+  readonly mode: 'check' | 'update';
+  readonly run: () => M9GoldenSnapshot;
+  readonly rows: ResultRow[];
+  readonly failures: string[];
+}): void {
+  const started = performance.now();
+  let snapshot: M9GoldenSnapshot;
+  try {
+    snapshot = input.run();
+  } catch (error) {
+    input.rows.push({
+      scenario: input.scenario,
+      seed: input.seed,
+      hash: '-',
+      elapsed: formatElapsed(performance.now() - started),
+      result: 'FAIL',
+    });
+    input.failures.push(`[${input.scenario}] 运行失败: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const elapsed = formatElapsed(performance.now() - started);
+  if (input.mode === 'update') {
+    mkdirSync(path.dirname(path.resolve(input.target)), { recursive: true });
+    writeFileSync(input.target, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+    console.log(`已写入快照: ${input.target}`);
+    return;
+  }
+  let expected: M9GoldenSnapshot | null = null;
+  try {
+    expected = JSON.parse(readFileSync(input.target, 'utf8')) as M9GoldenSnapshot;
+  } catch (error) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`[${input.scenario}] 无法读取快照 ${input.target}: ${error instanceof Error ? error.message : String(error)}\n${GOLDEN_UPDATE_HINT}`);
+  }
+  if (expected === null) return;
+  const diff = diffM9Snapshots(expected, snapshot);
+  if (diff === null) {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'PASS' });
+  } else {
+    input.rows.push({ scenario: input.scenario, seed: snapshot.seed, hash: snapshot.finalHash, elapsed, result: 'FAIL' });
+    input.failures.push(`golden run 不匹配 (${input.scenario})：第一处差异 ${diff}\n${GOLDEN_UPDATE_HINT}`);
+  }
+}
+
 function main(): number {
   const args = process.argv.slice(2);
   const scenarioIndex = args.indexOf('--scenario');
@@ -1320,6 +1599,9 @@ function main(): number {
     || (M8_CLI_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
   const includeM8 = scenarioValue === 'all' || isM8Single;
   const m8Only = isM8Single;
+  const isM9Single = (M9_GOLDEN_SCENARIOS as readonly string[]).includes(scenarioValue);
+  const includeM9 = scenarioValue === 'all' || isM9Single;
+  const m9Only = isM9Single;
   const mode = args.includes('--update') ? 'update' : 'check';
   const outIndex = args.indexOf('--out');
   const out = outIndex >= 0 ? args[outIndex + 1] ?? null : null;
@@ -1327,7 +1609,7 @@ function main(): number {
   const rows: ResultRow[] = [];
   const failures: string[] = [];
 
-  if (!m6Only && !m7Only && !m8Only) {
+  if (!m6Only && !m7Only && !m8Only && !m9Only) {
     let options;
     try {
       options = parseGoldenCliArgs(args);
@@ -1426,6 +1708,23 @@ function main(): number {
         target: (m8Only ? out : null) ?? fixturePath(scenario),
         mode,
         run: isPublic ? runM8GoldenScenario : () => runM8CliGoldenScenario(scenario as M8CliGoldenScenario),
+        rows,
+        failures,
+      });
+    }
+  }
+
+  if (includeM9) {
+    const m9Scenarios: readonly M9GoldenScenario[] = scenarioValue === 'all'
+      ? [...M9_GOLDEN_SCENARIOS]
+      : [scenarioValue as M9GoldenScenario];
+    for (const scenario of m9Scenarios) {
+      runM9ScenarioCheck({
+        scenario,
+        seed: M9_GOLDEN_SEEDS[scenario],
+        target: (m9Only ? out : null) ?? fixturePath(scenario),
+        mode,
+        run: () => runM9GoldenScenario(scenario),
         rows,
         failures,
       });
