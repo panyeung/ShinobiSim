@@ -496,7 +496,7 @@ type M9ModPackage = {
 `m9-fixture-cultivation:rule-spiritual-breakthrough`（演示 `MODDING.md:8` 例子）：
 - `trigger: {kind:'monthly'}`；`appliesTo: 'living_characters'`；`capabilities: ['read:frozen','write:traits','write:meters','emit:events']`；`needMeterId: 'm9-fixture-cultivation:meter-spirit-energy'`；`maxFiresPerWorld: 6`。
 - `conditions`: ① `character.hasBloodline { bloodlineId: 'shinobi-m5:bloodline-1' }`；② `character.hasAwakened { negate: true }`；③ `character.meter { meterId: 'm9-fixture-cultivation:meter-spirit-energy', op: 'gte', value: 2 }`。
-- `choices`: `awaken`（`weights {needBP:7000, costBP:3000}`，`cost [{meterId:'...:meter-spirit-energy', amount:2}]`，`effects [trait.add trait-awakened-mark, meter.add meter-spirit-energy delta:-1]`）与 `defer`（`weights {needBP:4000, costBP:6000}`，`cost []`，`effects []`）。
+- `choices`: `awaken`（`weights {needBP:4000, costBP:6000}`，`cost [{meterId:'...:meter-spirit-energy', amount:2}]`，`effects [trait.add trait-awakened-mark, meter.add meter-spirit-energy delta:-1]`）与 `defer`（`weights {needBP:7000, costBP:3000}`，`cost []`，`effects []`）。（M9-B2-RULING：仅交换两组权重使 AC-05 下 v=3 时 awaken 8788 > defer 7900 自然胜出；不改评分公式、强制选择或存档语义。）
 - 场景 `m9-fixture-cultivation:scenario-jade-cultivation`：`baseRules:'exclude'`，`modIds:['m9-fixture-cultivation']`，`iconPath:'assets/jade.png'`；trait `...:trait-awakened-deferred` 作为 defer 之外的第二 trait 定义（供编辑器演示）。文本 7 条（`...:scenario.label`/`...:scenario.description`/`...:rule.breakthrough.label`/`...:rule.breakthrough.description`/`...:trait.awakenedMark.label`/`...:meter.spiritEnergy.label`/`...:choice.awaken.label` + `...:choice.defer.label` = 8 条，C5a fixture 生成器写实际条数并在测试中断言）。
 
 ## 8. 命令、查询、事件、预算与公开面（决议 6–7、14）

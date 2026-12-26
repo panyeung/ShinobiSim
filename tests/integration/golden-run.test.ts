@@ -12,6 +12,10 @@ import {
   type GoldenScenarioId,
   type GoldenSnapshot,
 } from '../../tools/golden-run-lib';
+import { advanceM9Month } from '../../src/simulation/core/m9Engine';
+import type { M9ArchiveEvent } from '../../src/simulation/core/m9Types';
+import { createM9ScenarioWorld } from '../../src/simulation/core/m9WorldCreation';
+import { loadM9FixturePackage, m9NextArchive } from '../../tools/m9-performance-baseline';
 // @ts-expect-error The M6 golden CLI is a .mts module exporting the scenario runner and CLI-only scenario ids.
 import { M6_CLI_GOLDEN_SCENARIOS, runM6GoldenScenario, runM8GoldenScenario } from '../../tools/golden-run.mts';
 // @ts-expect-error The M9 golden CLI is a .mts module exporting the additive M9 scenario registration and runner.
@@ -48,6 +52,30 @@ function loadM9Fixture(scenario: string): M9GoldenSnapshot {
   return JSON.parse(
     readFileSync(path.join(FIXTURE_DIR, `golden-run-${scenario}.json`), 'utf8'),
   ) as M9GoldenSnapshot;
+}
+
+interface RuleFiredEventView {
+  readonly type: 'rule_fired';
+  readonly payload: {
+    readonly ruleId: string;
+    readonly characterId: string;
+    readonly choiceId: string;
+    readonly scoreBP: number;
+    readonly tie: boolean;
+    readonly outcomes: {
+      readonly traitsAdded: readonly string[];
+      readonly traitsRemoved: readonly string[];
+      readonly meterChanges: readonly {
+        readonly meterId: string;
+        readonly before: number;
+        readonly after: number;
+      }[];
+    };
+  };
+}
+
+function isRuleFiredEvent(event: M9ArchiveEvent): event is M9ArchiveEvent & RuleFiredEventView {
+  return event.type === 'rule_fired';
 }
 
 const FIXTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
@@ -179,6 +207,110 @@ describe('golden run snapshots', () => {
       expect(record.commandStatuses).toEqual(['advance:applied']);
     }
     expect(recorded).toBe(actual.ruleFiredCount);
+  });
+
+  it('updates trait and meter on the same character with the real m9-custom-scenario fixture over 24 months', { timeout: 300_000 }, () => {
+    const fixture = loadM9FixturePackage(path.resolve(FIXTURE_DIR, '../..'));
+    const golden = loadM9Fixture('m9-custom-scenario-24m');
+    expect(fixture.validated.manifest.id).toBe('m9-fixture-cultivation');
+    expect(fixture.resolved.scenarioId).toBe('m9-fixture-cultivation:scenario-jade-cultivation');
+
+    let state = createM9ScenarioWorld({
+      seed: golden.seed,
+      scenario: fixture.resolved,
+      closureRegistry: fixture.built.registry,
+    });
+    const events: M9ArchiveEvent[] = [];
+    const monthlyRuleFires: number[] = [];
+    for (let month = 0; month < 24; month += 1) {
+      const outcome = advanceM9Month({
+        state,
+        archive: m9NextArchive(state),
+        interruptionPolicy: 'none',
+      });
+      if (outcome.result.status !== 'applied') {
+        throw new Error(`month ${month + 1} did not apply: ${JSON.stringify(outcome.result)}`);
+      }
+      events.push(...outcome.result.events);
+      monthlyRuleFires.push(
+        outcome.result.events.filter((event) => event.type === 'rule_fired').length,
+      );
+      state = outcome.state;
+    }
+    expect(state.clock.monthIndex).toBe(golden.months);
+    expect(state.revision).toBe(golden.finalRevision);
+    expect(monthlyRuleFires).toEqual(golden.records.map((record) => record.ruleFiredThisMonth));
+    expect(monthlyRuleFires.reduce((sum, count) => sum + count, 0)).toBe(golden.ruleFiredCount);
+    expect(state.rules.ruleFireCounts).toEqual(golden.ruleFireCounts);
+
+    const ruleFired = events.filter(isRuleFiredEvent);
+    expect(ruleFired).toHaveLength(golden.ruleFiredCount);
+    expect(ruleFired.length).toBeGreaterThanOrEqual(1);
+    expect(ruleFired.length).toBeLessThanOrEqual(6);
+    const counts = Object.entries(state.rules.ruleFireCounts);
+    expect(counts.length).toBeGreaterThanOrEqual(1);
+    for (const [ruleId, count] of counts) {
+      expect(count, ruleId).toBeGreaterThanOrEqual(1);
+      expect(count, ruleId).toBeLessThanOrEqual(6);
+    }
+
+    const MARK = 'm9-fixture-cultivation:trait-awakened-mark';
+    const ENERGY = 'm9-fixture-cultivation:meter-spirit-energy';
+    const INITIAL = 3;
+    const traitMap = state.rules.traitIdsByCharacterId;
+    const meterMap = state.rules.metersByCharacterId;
+    const markedCharacters = Object.entries(traitMap)
+      .filter(([, traits]) => traits.includes(MARK))
+      .map(([characterId]) => characterId)
+      .sort();
+    const meterChangedCharacters = Object.entries(meterMap)
+      .filter(([, meters]) => Object.hasOwn(meters, ENERGY) && meters[ENERGY] !== INITIAL)
+      .map(([characterId]) => characterId)
+      .sort();
+    const meterBelowInitialCharacters = meterChangedCharacters
+      .filter((characterId) => meterMap[characterId]![ENERGY]! < INITIAL);
+
+    // Equivalent to the generated report's fixtureTraitAdded && fixtureMeterUpdated flags.
+    expect(markedCharacters.length).toBeGreaterThan(0);
+    expect(meterBelowInitialCharacters.length).toBeGreaterThan(0);
+    expect(markedCharacters).toHaveLength(golden.ruleFiredCount);
+    expect(meterChangedCharacters).toHaveLength(golden.ruleFiredCount);
+    for (const characterId of markedCharacters) {
+      const value = meterMap[characterId]?.[ENERGY];
+      expect(value, `${characterId} energy meter`).toBeDefined();
+      expect(value!).toBeGreaterThanOrEqual(0);
+      expect(value!).toBeLessThanOrEqual(10);
+      expect(value!).toBeLessThan(INITIAL);
+    }
+    for (const meters of Object.values(meterMap)) {
+      for (const [meterId, value] of Object.entries(meters)) {
+        if (meterId !== ENERGY) continue;
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(10);
+      }
+    }
+
+    // State traits/meters match the effects recorded on the golden rule_fired events.
+    const expectedMarked = [...new Set(ruleFired
+      .filter((event) => event.payload.outcomes.traitsAdded.includes(MARK))
+      .map((event) => event.payload.characterId))].sort();
+    const expectedMeterChanged = [...new Set(ruleFired
+      .filter((event) => event.payload.outcomes.meterChanges
+        .some((change) => change.meterId === ENERGY && change.before !== change.after))
+      .map((event) => event.payload.characterId))].sort();
+    expect(markedCharacters).toEqual(expectedMarked);
+    expect(meterChangedCharacters).toEqual(expectedMeterChanged);
+    const replayedMeters = new Map<string, number>();
+    for (const event of ruleFired) {
+      for (const change of event.payload.outcomes.meterChanges) {
+        if (change.meterId !== ENERGY) continue;
+        expect(change.before).toBe(replayedMeters.get(event.payload.characterId) ?? INITIAL);
+        replayedMeters.set(event.payload.characterId, change.after);
+      }
+    }
+    for (const [characterId, value] of replayedMeters) {
+      expect(meterMap[characterId]?.[ENERGY], characterId).toBe(value);
+    }
   });
 
   // CLI-only M6 scenarios (36 and 120 months, minutes each): only their pinned

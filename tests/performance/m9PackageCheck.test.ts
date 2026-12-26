@@ -63,8 +63,8 @@ describe('M9 package check CLI and invalid matrix (M9-C10 / M9-T-35 / M9-AC-06 /
     expect(fixture.modId).toBe('m9-fixture-cultivation');
     expect(fixture.scenarioId).toBe('m9-fixture-cultivation:scenario-jade-cultivation');
     expect(fixture.packageByteLength).toBe(6177);
-    expect(fixture.validated.packageHash).toBe('fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1');
-    expect(fixture.built.manifestHash).toBe('sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee');
+    expect(fixture.validated.packageHash).toBe('c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80');
+    expect(fixture.built.manifestHash).toBe('sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9');
     expect(fixture.validated.sanitizedCount).toBe(0);
     expect(fixture.validated.package.content.packs).toHaveLength(1);
     expect(fixture.built.manifest.packs.filter((pack) => pack.id === 'm9-fixture-cultivation')).toHaveLength(1);
@@ -87,8 +87,8 @@ describe('M9 package check CLI and invalid matrix (M9-C10 / M9-T-35 / M9-AC-06 /
   it('runs the invalid package matrix: every case returns its expected closed MOD_* code and covers the table', async () => {
     const outcome = await runM9PackageMatrix({ repositoryRoot });
     expect(outcome.fixture.matchesCompatExpected).toBe(true);
-    expect(outcome.fixture.packageHash).toBe('fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1');
-    expect(outcome.fixture.contentHash).toBe('sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee');
+    expect(outcome.fixture.packageHash).toBe('c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80');
+    expect(outcome.fixture.contentHash).toBe('sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9');
     expect(outcome.fixture.byteLength).toBe(6177);
     expect(outcome.fixture.manifestId).toBe('m9-fixture-cultivation');
     expect(outcome.fixture.mode).toBe('total-conversion');
@@ -109,8 +109,8 @@ describe('M9 package check CLI and invalid matrix (M9-C10 / M9-T-35 / M9-AC-06 /
     const outcome = await runM9PackageMatrix({ repositoryRoot });
     const markdown = renderM9PackageCheckMarkdown(outcome);
     expect(markdown).toContain('# M9 package check');
-    expect(markdown).toContain('fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1');
-    expect(markdown).toContain('sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee');
+    expect(markdown).toContain('c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80');
+    expect(markdown).toContain('sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9');
     expect(markdown).toContain('| MOD_TOO_LARGE |');
     for (const code of M9_MOD_ERROR_CODES) expect(markdown).toContain(code);
     expect(markdown).toContain(`cases: ${outcome.passedCount}/${outcome.caseCount} passed`);
