@@ -55,6 +55,7 @@ import {
   eventIdSchema,
   worldIdSchema,
 } from './types';
+import { versionedArchiveUnion } from './versionedEventUnion';
 
 // ---------------------------------------------------------------------------
 // M9 DSL constants and closed vocabularies (single source: rules/types.ts)
@@ -679,10 +680,14 @@ const m9EmittedEventSchemaImpl = z.union([
 export type M9EmittedEvent = M9WorldUpgradedEvent | RuleFiredEvent | M9RetaggedEvent;
 export const m9EmittedEventSchema: z.ZodType<M9EmittedEvent> = m9EmittedEventSchemaImpl as unknown as z.ZodType<M9EmittedEvent>;
 
-const m9ArchiveEventSchemaImpl = z.union([
-  m8ArchiveEventSchema,
-  m9EmittedEventSchema,
-]);
+const m9ArchiveEventSchemaImpl = versionedArchiveUnion({
+  original: z.union([
+    m8ArchiveEventSchema,
+    m9EmittedEventSchema,
+  ]),
+  emitted: m9EmittedEventSchema,
+  eventFormatVersion: M9_EVENT_FORMAT_VERSION,
+});
 
 export const m9ArchiveEventSchema = m9ArchiveEventSchemaImpl;
 export type M9ArchiveEvent = z.infer<typeof m9ArchiveEventSchema>;
