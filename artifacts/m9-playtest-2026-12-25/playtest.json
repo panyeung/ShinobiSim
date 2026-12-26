@@ -1,0 +1,517 @@
+{
+  "date": "2026-12-25",
+  "head": "3b2f4bc48144513276fab0ecc9b0dd2db3f0adfd",
+  "url": "http://127.0.0.1:4217/",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "engine": "Brave Chromium-family headless via playwright-core 1.65.1 CDP",
+  "seed": "m9-campaign-1",
+  "fixtureSha": "sha256:5d42badbed4e9c50c2d5de8821d57cdb247f143e4be74ae63e9fd92de09cb148",
+  "stagedImportUsed": false,
+  "results": [
+    {
+      "name": "real browser engine is Chromium-family Brave",
+      "ok": true,
+      "detail": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+    },
+    {
+      "name": "initial mod list empty",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "initial scenario list only standard",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "m9-01-initial: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "corrupt package rejected with MOD_INVALID_JSON in zh-CN",
+      "ok": true,
+      "detail": "校验未通过：模组包不是有效的 JSON（MOD_INVALID_JSON）"
+    },
+    {
+      "name": "corrupt package added zero mods",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture package installs 1 mod",
+      "ok": true,
+      "detail": "名称：修行包 · 版本 1.0.0 · 模式：总转换 · 状态：已启用"
+    },
+    {
+      "name": "custom scenario joins list",
+      "ok": true,
+      "detail": "翡翠修行"
+    },
+    {
+      "name": "m9-03-import: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "custom scenario world created at month 0",
+      "ok": true,
+      "detail": "第 0 月 · 修订版 0 · 场景：翡翠修行"
+    },
+    {
+      "name": "worldId captured",
+      "ok": true,
+      "detail": "world_17b8628f7da6"
+    },
+    {
+      "name": "m9-04-world-created: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "12-month advance reached month 12",
+      "ok": true,
+      "detail": "第 12 月 · 修订版 12 · 场景：翡翠修行"
+    },
+    {
+      "name": "zh-CN rule_fired history rows present",
+      "ok": true,
+      "detail": "6 rows; first: 第 1 月 · 灵气突破 · 陈锋 · 选择「未命名选择」· 得分 8800"
+    },
+    {
+      "name": "rules overview shows fire count",
+      "ok": true,
+      "detail": "灵气突破：已触发 6 / 上限 6 次"
+    },
+    {
+      "name": "m9-05-advance: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "character inspector renders rule meter with value/range",
+      "ok": true,
+      "detail": "灵气：3（范围 0–10，初始 3）"
+    },
+    {
+      "name": "character inspector trait section rendered (trait rows or zh-CN empty message)",
+      "ok": true,
+      "detail": "traits=0; empty=该角色没有规则特质。"
+    },
+    {
+      "name": "keyboard Tab reaches M9 controls with visible focus",
+      "ok": true,
+      "detail": "54 ids; focus=m9-scenario-seed"
+    },
+    {
+      "name": "no raw M9 IDs or i18n keys in visible UI",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop no horizontal overflow",
+      "ok": true,
+      "detail": "1280 <= 1280"
+    },
+    {
+      "name": "save -> reload -> reopen preserves month, revision and hash",
+      "ok": true,
+      "detail": "第 12 月 · 修订版 12 · 场景：翡翠修行 / 状态哈希：sha256:205578479604d396a0db2aa2327cf964aea4632f1490399efdef45e9baa17805"
+    },
+    {
+      "name": "m9-08-reopen: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "gzip export downloaded",
+      "ok": true,
+      "detail": "196328 B sha256:3fc4b82ff4b5dffd68c8a685567675905abeb0d2a928ed2ce0303cf590793ffc"
+    },
+    {
+      "name": "gzip magic 1f 8b",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fresh partition import without mod rejected MOD_MISSING in zh-CN",
+      "ok": true,
+      "detail": "导入失败：世界固定的模组缺失，无法加载（MOD_MISSING）"
+    },
+    {
+      "name": "rejected import added zero worlds",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fresh partition import with mod preserves identity",
+      "ok": true,
+      "detail": "第 12 月 · 修订版 12 · 场景：翡翠修行 / 状态哈希：sha256:205578479604d396a0db2aa2327cf964aea4632f1490399efdef45e9baa17805"
+    },
+    {
+      "name": "m9-10-fresh-imported: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "disabling pinned mod rejected MOD_IN_USE in zh-CN",
+      "ok": true,
+      "detail": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）"
+    },
+    {
+      "name": "removing pinned mod rejected MOD_IN_USE in zh-CN",
+      "ok": true,
+      "detail": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）"
+    },
+    {
+      "name": "pinned mod still installed and enabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m9-11-pin-rejected: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "editor preview renders zh-CN sentences",
+      "ok": true,
+      "detail": "11 lines; first: 场景：编辑器场景 — 编辑器创建的自定义场景（基础规则：排除，模组闭包：编辑器草稿）"
+    },
+    {
+      "name": "editor validate passes default draft",
+      "ok": true,
+      "detail": "校验通过：包摘要 b8f88a4570e1154b… · 内容摘要 3505ae79bdc5ec79… · 场景 编辑器场景"
+    },
+    {
+      "name": "editor validate rejects invalid weights with MOD_RULE_INVALID",
+      "ok": true,
+      "detail": "校验未通过：规则字段或权重无效（MOD_RULE_INVALID）"
+    },
+    {
+      "name": "editor sandbox completes 12 months",
+      "ok": true,
+      "detail": "沙盒 12 个月没有特质或计量变化。 | 合计规则触发 6 次 | 最终：第 12 月 · 修订版 12 · 哈希 sha256:cc24901f435a29d318c75f757411553dbd74c2d46a9e4415a97a37cbc1d6f752"
+    },
+    {
+      "name": "editor sandbox zero IndexedDB writes",
+      "ok": true,
+      "detail": "{\"m9Worlds\":{\"count\":1,\"digest\":\"fnv1a:1015a269\"},\"m9Checkpoints\":{\"count\":3,\"digest\":\"fnv1a:ff11bd4c\"},\"m9Quarantine\":{\"count\":0,\"digest\":\"fnv1a:741638a5\"},\"m9Snapshots\":{\"count\":0,\"digest\":\"fnv1a:741638a5\"},\"m9Branches\":{\"count\":1,\"digest\":\"fnv1a:22091ea1\"},\"m9Mods\":{\"count\":1,\"digest\":\"fnv1a:4115c75a\"}} -> {\"m9Worlds\":{\"count\":1,\"digest\":\"fnv1a:1015a269\"},\"m9Checkpoints\":{\"count\":3,\"digest\":\"fnv1a:ff11bd4c\"},\"m9Quarantine\":{\"count\":0,\"digest\":\"fnv1a:741638a5\"},\"m9Snapshots\":{\"count\":0,\"digest\":\"fnv1a:741638a5\"},\"m9Branches\":{\"count\":1,\"digest\":\"fnv1a:22091ea1\"},\"m9Mods\":{\"count\":1,\"digest\":\"fnv1a:4115c75a\"}}"
+    },
+    {
+      "name": "editor export reports zh-CN result line",
+      "ok": true,
+      "detail": "已导出 m9-editor-draft-0.1.0.shinobi-mod.json（5666 字节，sha256 b8f88a4570e1154b…）"
+    },
+    {
+      "name": "editor export downloaded package",
+      "ok": true,
+      "detail": "5666 B sha256:a6a0d7c37ed561079fa9e8be8f3fbf16cbf1ce3b6b19c60064574428bed9f0e3"
+    },
+    {
+      "name": "m9-12-editor: mobile no horizontal overflow",
+      "ok": true,
+      "detail": "390 <= 390"
+    },
+    {
+      "name": "editor exported package re-validates and installs",
+      "ok": true,
+      "detail": "校验通过：未命名模组（0.1.0）· 包摘要 b8f88a4570e1154b… · 内容摘要 3505ae79bdc5ec79… · 依赖闭包 1 个模组"
+    },
+    {
+      "name": "deleting m9Mods record then opening pinned world yields MOD_MISSING",
+      "ok": true,
+      "detail": "打开世界失败：世界固定的模组缺失，无法加载（MOD_MISSING）"
+    },
+    {
+      "name": "zero page/console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero external network requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "steps": {
+    "01-initial": {
+      "mods": 0,
+      "scenarios": 1,
+      "status": {
+        "tone": "idle",
+        "text": "扩展页签已就绪。"
+      }
+    },
+    "02-invalid": {
+      "line": "校验未通过：模组包不是有效的 JSON（MOD_INVALID_JSON）",
+      "mods": 0
+    },
+    "03-import": {
+      "modTitle": "名称：修行包 · 版本 1.0.0 · 模式：总转换 · 状态：已启用",
+      "modMeta": "文件 m9-custom-scenario.package.json · 6177 字节 · 摘要 fe17f303ea59aecf…",
+      "scenarioLabel": "翡翠修行",
+      "fixtureSha": "sha256:5d42badbed4e9c50c2d5de8821d57cdb247f143e4be74ae63e9fd92de09cb148"
+    },
+    "04-create": {
+      "worldId": "world_17b8628f7da6",
+      "summary": "第 0 月 · 修订版 0 · 场景：翡翠修行",
+      "hash": "状态哈希：sha256:3c2c0bfec3eaf43c3b4e237c27a043735e6121109c275ba8539953f7dc71c29f",
+      "seed": "m9-campaign-1"
+    },
+    "05-advance": {
+      "summary": "第 12 月 · 修订版 12 · 场景：翡翠修行",
+      "hash": "状态哈希：sha256:205578479604d396a0db2aa2327cf964aea4632f1490399efdef45e9baa17805",
+      "historyRows": [
+        "第 1 月 · 灵气突破 · 陈锋 · 选择「未命名选择」· 得分 8800",
+        "第 1 月 · 灵气突破 · 吕川 · 选择「未命名选择」· 得分 8800",
+        "第 1 月 · 灵气突破 · 程雪 · 选择「未命名选择」· 得分 8800",
+        "第 1 月 · 灵气突破 · 范青 · 选择「未命名选择」· 得分 8800",
+        "第 1 月 · 灵气突破 · 谢晴 · 选择「未命名选择」· 得分 8800",
+        "第 2 月 · 灵气突破 · 陈锋 · 选择「未命名选择」· 得分 8800"
+      ],
+      "fireRows": [
+        "灵气突破：已触发 6 / 上限 6 次"
+      ]
+    },
+    "06-inspector": {
+      "characterOptions": 72,
+      "meterRows": [
+        "灵气：3（范围 0–10，初始 3）"
+      ],
+      "traitRows": [],
+      "traitsEmpty": "该角色没有规则特质。"
+    },
+    "07-a11y": {
+      "tabIds": [
+        "m9-world-save",
+        "m9-world-export",
+        "m9-world-import-file",
+        "m9-world-import",
+        "m9-world-stored-refresh",
+        "m9-stored-open",
+        "m9-character-select",
+        "m9-back",
+        "m9-mod-import-file",
+        "m9-mod-validate-file",
+        "m9-mod-import",
+        "m9-mod-validate",
+        "m9-mod-toggle",
+        "m9-mod-export",
+        "m9-mod-remove",
+        "m9-scenario-seed",
+        "m9-scenario-create",
+        "m9-editor-mod-id",
+        "m9-editor-version",
+        "m9-editor-mode",
+        "m9-editor-name",
+        "m9-editor-description",
+        "m9-editor-scenario-def",
+        "m9-editor-scenario-label",
+        "m9-editor-scenario-description",
+        "m9-editor-scenario-base-rules",
+        "m9-editor-trait-def",
+        "m9-editor-trait-label",
+        "m9-editor-trait-remove",
+        "m9-editor-trait-add",
+        "m9-editor-meter-def",
+        "m9-editor-meter-label",
+        "m9-editor-meter-min",
+        "m9-editor-meter-max",
+        "m9-editor-meter-initial",
+        "m9-editor-meter-remove",
+        "m9-editor-meter-add",
+        "m9-editor-rule-def",
+        "m9-editor-rule-label",
+        "m9-editor-rule-description",
+        "m9-editor-rule-trigger",
+        "m9-editor-rule-applies-to",
+        "m9-editor-rule-max-fires",
+        "m9-editor-rule-need-meter",
+        "m9-editor-capability-read-frozen",
+        "m9-editor-capability-write-traits",
+        "m9-editor-capability-write-meters",
+        "m9-editor-capability-emit-events",
+        "m9-editor-condition-kind",
+        "m9-editor-condition-op",
+        "m9-editor-condition-value",
+        "m9-editor-condition-ref",
+        "m9-editor-condition-negate",
+        "m9-editor-condition-remove"
+      ],
+      "focusAnchor": "m9-scenario-seed",
+      "rawIdLeak": false,
+      "desktopOverflow": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    "08-reopen": {
+      "saveStatus": {
+        "tone": "good",
+        "text": "已保存世界（修订版 12，检查点未新增）。"
+      },
+      "summary": "第 12 月 · 修订版 12 · 场景：翡翠修行",
+      "hash": "状态哈希：sha256:205578479604d396a0db2aa2327cf964aea4632f1490399efdef45e9baa17805"
+    },
+    "09-export": {
+      "status": {
+        "tone": "good",
+        "text": "已导出 主线-m12-r12.shinobi.gz（196328 字节，gzip 压缩，sha256 3fc4b82ff4b5dffd…）"
+      },
+      "fileName": "/Users/panyeung/Projects/ShinobiSim/.worktrees/m9-int/artifacts/m9-playtest-2026-12-25/m9-campaign-1-export.shinobi.gz",
+      "bytes": 196328,
+      "sha": "sha256:3fc4b82ff4b5dffd68c8a685567675905abeb0d2a928ed2ce0303cf590793ffc"
+    },
+    "10-fresh": {
+      "missingStatus": {
+        "tone": "bad",
+        "text": "导入失败：世界固定的模组缺失，无法加载（MOD_MISSING）"
+      },
+      "summary": "第 12 月 · 修订版 12 · 场景：翡翠修行",
+      "hash": "状态哈希：sha256:205578479604d396a0db2aa2327cf964aea4632f1490399efdef45e9baa17805",
+      "worldId": "world_17b8628f7da6"
+    },
+    "11-pin": {
+      "pinDisable": {
+        "tone": "bad",
+        "text": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）"
+      },
+      "pinRemove": {
+        "tone": "bad",
+        "text": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）"
+      }
+    },
+    "12-editor": {
+      "previewLines": [
+        "场景：编辑器场景 — 编辑器创建的自定义场景（基础规则：排除，模组闭包：编辑器草稿）",
+        "特质定义：觉醒印记",
+        "计量定义：灵力（0–10，初始 5）",
+        "文本条目：10 条",
+        "规则：灵力突破",
+        "触发器：每月",
+        "作用对象：全部在世角色",
+        "能力：读取冻结内容、写入特质、写入计量、发出事件",
+        "条件：拥有血统「烈焰血脉」 且 不满足：已觉醒 且 计量「灵力」大于等于2",
+        "选择：「觉醒」（需要权重 7000，代价权重 3000；费用：计量「灵力」2；效果：获得特质「觉醒印记」、计量「灵力」变化 -1）、「暂缓」（需要权重 4000，代价权重 6000；费用：无；效果：仅记录选择）",
+        "每世界最多触发 6 次"
+      ],
+      "validateOk": "校验通过：包摘要 b8f88a4570e1154b… · 内容摘要 3505ae79bdc5ec79… · 场景 编辑器场景",
+      "validateBad": "校验未通过：规则字段或权重无效（MOD_RULE_INVALID）",
+      "sandboxLines": [
+        "第 1 月 · 规则触发 5 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 2 月 · 规则触发 1 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 3 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 4 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 5 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 6 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 7 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 8 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 9 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 10 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 11 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "第 12 月 · 规则触发 0 次 · 获得特质 0 · 移除特质 0 · 计量变化 0",
+        "沙盒 12 个月没有特质或计量变化。",
+        "合计规则触发 6 次",
+        "最终：第 12 月 · 修订版 12 · 哈希 sha256:cc24901f435a29d318c75f757411553dbd74c2d46a9e4415a97a37cbc1d6f752"
+      ],
+      "storesBefore": {
+        "m9Worlds": {
+          "count": 1,
+          "digest": "fnv1a:1015a269"
+        },
+        "m9Checkpoints": {
+          "count": 3,
+          "digest": "fnv1a:ff11bd4c"
+        },
+        "m9Quarantine": {
+          "count": 0,
+          "digest": "fnv1a:741638a5"
+        },
+        "m9Snapshots": {
+          "count": 0,
+          "digest": "fnv1a:741638a5"
+        },
+        "m9Branches": {
+          "count": 1,
+          "digest": "fnv1a:22091ea1"
+        },
+        "m9Mods": {
+          "count": 1,
+          "digest": "fnv1a:4115c75a"
+        }
+      },
+      "storesAfter": {
+        "m9Worlds": {
+          "count": 1,
+          "digest": "fnv1a:1015a269"
+        },
+        "m9Checkpoints": {
+          "count": 3,
+          "digest": "fnv1a:ff11bd4c"
+        },
+        "m9Quarantine": {
+          "count": 0,
+          "digest": "fnv1a:741638a5"
+        },
+        "m9Snapshots": {
+          "count": 0,
+          "digest": "fnv1a:741638a5"
+        },
+        "m9Branches": {
+          "count": 1,
+          "digest": "fnv1a:22091ea1"
+        },
+        "m9Mods": {
+          "count": 1,
+          "digest": "fnv1a:4115c75a"
+        }
+      },
+      "editorRevalidate": "校验通过：未命名模组（0.1.0）· 包摘要 b8f88a4570e1154b… · 内容摘要 3505ae79bdc5ec79… · 依赖闭包 1 个模组",
+      "exportedBytes": 5666,
+      "exportedSha": "sha256:a6a0d7c37ed561079fa9e8be8f3fbf16cbf1ce3b6b19c60064574428bed9f0e3"
+    },
+    "13-missing-mod": {
+      "method": "indexedDB.transaction([\"m9Mods\"],\"readwrite\").objectStore(\"m9Mods\").openCursor().delete() for key m9-fixture-cultivation",
+      "modsAfterDelete": {
+        "count": 1,
+        "digest": "fnv1a:7e2ce075"
+      },
+      "status": {
+        "tone": "bad",
+        "text": "打开世界失败：世界固定的模组缺失，无法加载（MOD_MISSING）"
+      }
+    }
+  },
+  "screenshots": [
+    "m9-01-initial-desktop.png",
+    "m9-01-initial-mobile-390x844.png",
+    "m9-02-invalid-reject-desktop.png",
+    "m9-03-import-desktop.png",
+    "m9-03-import-mobile-390x844.png",
+    "m9-04-world-created-desktop.png",
+    "m9-04-world-created-mobile-390x844.png",
+    "m9-05-advance-desktop.png",
+    "m9-05-advance-mobile-390x844.png",
+    "m9-05-rule-history-desktop.png",
+    "m9-06-inspector-desktop.png",
+    "m9-06-inspector-mobile-390x844.png",
+    "m9-07-keyboard-tab-desktop.png",
+    "m9-08-reopen-desktop.png",
+    "m9-08-reopen-mobile-390x844.png",
+    "m9-09-export-desktop.png",
+    "m9-10-fresh-missing-mod-desktop.png",
+    "m9-10-fresh-imported-desktop.png",
+    "m9-10-fresh-imported-mobile-390x844.png",
+    "m9-11-pin-rejected-desktop.png",
+    "m9-11-pin-rejected-mobile-390x844.png",
+    "m9-12-editor-desktop.png",
+    "m9-12-editor-mobile-390x844.png",
+    "m9-12-editor-preview-desktop.png",
+    "m9-12-editor-sandbox-desktop.png",
+    "m9-12-editor-reimport-desktop.png",
+    "m9-13-missing-mod-desktop.png"
+  ],
+  "pageErrors": [],
+  "externalRequests": []
+}
