@@ -5,6 +5,7 @@ import type { PrefsStorage } from '../../src/ui/actions';
 import type { PortResult, UiPort } from '../../src/ui/adapters/port';
 import {
   createUiApp,
+  resolveHashRoute,
   type UiAppDeps,
 } from '../../src/ui/bootstrap';
 import { ROUTE_REASON } from '../../src/ui/routes';
@@ -183,6 +184,33 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     expect(reachable.store.getSnapshot().route).toEqual({ id: 'new', params: {} });
     expect(reachable.store.getSnapshot().notices).toEqual([]);
     expect(reachable.navigations).toEqual([]);
+
+    // Session-free routes are reachable on a cold start with no session.
+    for (const [hash, id] of [['#/game/saves', 'saves'], ['#/game/settings', 'settings']] as const) {
+      const app = createApp(hash);
+      expect(app.store.getSnapshot().route, hash).toEqual({ id, params: {} });
+      expect(app.store.getSnapshot().notices, hash).toEqual([]);
+      expect(app.navigations, hash).toEqual([]);
+    }
+  });
+
+  it('resolveHashRoute normalizes the empty hash and delegates to guardRoute for session-free and developer routes', () => {
+    const none = { session: { kind: 'none' as const }, developer: false };
+    expect(resolveHashRoute('', none)).toMatchObject({ route: { id: 'menu' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/saves', none)).toMatchObject({ route: { id: 'saves' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/settings', none)).toMatchObject({ route: { id: 'settings' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/new', none)).toMatchObject({ route: { id: 'new' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/home', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'no-session', redirected: true });
+    expect(resolveHashRoute('#/game/people', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'no-session', redirected: true });
+    expect(resolveHashRoute('#/game/developer', none)).toMatchObject({ route: { id: 'settings' }, fallback: 'developer-only', redirected: true });
+    expect(resolveHashRoute('#/game/developer', { session: { kind: 'none' }, developer: true }))
+      .toMatchObject({ route: { id: 'developer' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/saves', { session: { kind: 'm9' }, developer: false }))
+      .toMatchObject({ route: { id: 'saves' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/home', { session: { kind: 'm5' }, developer: false }))
+      .toMatchObject({ route: { id: 'home' }, fallback: null, redirected: false });
+    expect(resolveHashRoute('#/game/unknown', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'invalid', redirected: true });
+    expect(resolveHashRoute('#/game/map', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'phase2', redirected: true });
   });
 
   it('property: arbitrary initial hashes never throw and always land on a safe stage-1 route with developer off (fast-check)', () => {
@@ -192,7 +220,7 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
         const snap = app.store.getSnapshot();
         expect(snap.developer).toBe(false);
         expect(snap.prefs.developer).toBe(false);
-        expect(['menu', 'new', 'settings']).toContain(snap.route.id);
+        expect(['menu', 'new', 'saves', 'settings']).toContain(snap.route.id);
         if (snap.route.id === 'developer') throw new Error('developer route must never be the cold-start route');
         expect(snap.session).toEqual({ kind: 'none' });
       }),
