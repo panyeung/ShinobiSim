@@ -3,15 +3,17 @@ import { draw } from '../engine/rng';
 import { settleChakra } from '../engine/systems/chakra';
 import { ENGINE_LINE, ENGINE_VERSION, type ChakraTrait, type Crossroad, type LifeMark, type Person, type World } from '../engine/types';
 
-const OLD = ['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.10.0', '1.11.0', '1.12.0'];
+const OLD = ['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.10.0', '1.11.0', '1.12.0', '1.13.0'];
+/** 1.13.0 起写下的世界带本线标记；在那之前的两条线格式相同。 */
+const UNMARKED = OLD.slice(0, OLD.indexOf('1.13.0'));
 
 /**
  * 1.13.0 起两条开发线各自升版本号，同号的格式并不相同。没有本线标记的新版本世界一律不认，
- * 以后把 1.13.0 或更新的号加进 OLD 时，也只能接受带标记的。
+ * 包括 OLD 里 1.13.0 及以后的号。
  */
 export function otherLine(world: unknown): boolean {
   const item = world as { engine?: unknown; line?: unknown } | null;
-  return typeof item?.engine === 'string' && !OLD.includes(item.engine) && item.line !== ENGINE_LINE;
+  return typeof item?.engine === 'string' && !UNMARKED.includes(item.engine) && item.line !== ENGINE_LINE;
 }
 
 /** 旧存档的人物补上查克拉。只由种子与人物编号决定，同一份存档每次补出来都一样。 */
@@ -49,7 +51,7 @@ export function upgrade(world: World): World {
   const old = world as Partial<World> | null;
   if (old === null || typeof old !== 'object' || !Array.isArray(old.people)) return world;
   const since = OLD.indexOf(old.engine ?? '');
-  if (since < 0) return world;
+  if (since < 0 || otherLine(world)) return world;
   const before = (engine: string): boolean => since < OLD.indexOf(engine);
   const about = <T extends LifeMark | Crossroad>(list: T[] | undefined): T[] => (before('1.9.0') && Array.isArray(list) ? list.map((item) => ({ ...item, about: null })) : list!);
   const people = old.people.map((person) => (before('1.1.0') ? { ...person, renown: 0, life: [] } : { ...person, life: about(person.life) }));

@@ -2,6 +2,7 @@ import type { TechniqueDef } from '../content';
 import { trainingXp, type Sim } from '../sim';
 import type { ChakraTrait, Person, Skill } from '../types';
 import { clamp } from '../util';
+import { CONTROL_NEED, gradeOf } from './grade';
 
 /**
  * 查克拉量决定存得下多少、忍术与幻术打得多重；查克拉控制决定耗费多少、打得多准。
@@ -19,6 +20,10 @@ const DAMAGE_STEP = 100;
 const DAMAGE_LIMIT = 20;
 const HIT_STEP = 8;
 const HIT_LIMIT = 400;
+/** 控制不够时：耗费的倍率上限（万分比），每差多少扣一个万分点命中，最多扣多少。 */
+const SHORT_COST_LIMIT = 17500;
+const SHORT_HIT_STEP = 5;
+const SHORT_HIT_LIMIT = 1000;
 /** 每月修习的成长：[查克拉量, 查克拉控制]。 */
 const GROWTH: Partial<Record<Skill, readonly [number, number]>> = { ninjutsu: [30, 10], genjutsu: [10, 30], medicine: [10, 30] };
 const FIGHT_GROWTH = 20;
@@ -26,9 +31,22 @@ const FIGHT_GROWTH = 20;
 export const geneCap = (person: Person, trait: ChakraTrait): number => Math.floor((person.genes[trait][0] + person.genes[trait][1]) / 2);
 export const chakraMax = (person: Person): number => 100 + Math.floor(person.volume / 17);
 export const usesChakra = (technique: TechniqueDef): boolean => CHAKRA_SKILLS.includes(technique.skill);
-/** 一招实际要花的查克拉或能量。 */
-export const techniqueCost = (person: Person, technique: TechniqueDef): number =>
-  usesChakra(technique) ? Math.floor((technique.energy * (15000 - person.control)) / 10000) : technique.energy;
+/** 控制离这一招的级别还差多少；够了，或不用查克拉的招式，是零。 */
+export const controlShort = (person: Person, technique: TechniqueDef): number =>
+  usesChakra(technique) ? Math.max(0, CONTROL_NEED[gradeOf(technique)] - person.control) : 0;
+/**
+ * 一招实际要花的查克拉或能量。控制不够时更费，加成后最多是原值的 1.75 倍，
+ * 而且加成不会把一招抬到超过此人的查克拉上限，蓄满了总使得出来。
+ */
+export function techniqueCost(person: Person, technique: TechniqueDef): number {
+  if (!usesChakra(technique)) return technique.energy;
+  const rate = 15000 - person.control;
+  const base = Math.floor((technique.energy * rate) / 10000);
+  const short = controlShort(person, technique);
+  if (short === 0) return base;
+  const raised = Math.floor((technique.energy * Math.min(SHORT_COST_LIMIT, Math.floor((rate * (10000 + short)) / 10000))) / 10000);
+  return Math.max(base, Math.min(raised, chakraMax(person)));
+}
 export const affordable = (person: Person, technique: TechniqueDef): boolean => techniqueCost(person, technique) <= (usesChakra(technique) ? person.chakra : person.energy);
 export function spend(person: Person, technique: TechniqueDef): void {
   if (usesChakra(technique)) person.chakra -= techniqueCost(person, technique);
@@ -36,8 +54,12 @@ export function spend(person: Person, technique: TechniqueDef): void {
 }
 export const damageBonus = (person: Person, technique: TechniqueDef): number =>
   usesChakra(technique) ? clamp(Math.trunc((person.volume - VOLUME_MID) / DAMAGE_STEP), -DAMAGE_LIMIT, DAMAGE_LIMIT) : 0;
+const steadiness = (person: Person): number => clamp(Math.trunc((person.control - CONTROL_MID) / HIT_STEP), -HIT_LIMIT, HIT_LIMIT);
+/** 命中修正（万分比）。控制不够这一级时再扣，合起来仍不低于下限。 */
 export const hitBonus = (person: Person, technique: TechniqueDef): number =>
-  usesChakra(technique) ? clamp(Math.trunc((person.control - CONTROL_MID) / HIT_STEP), -HIT_LIMIT, HIT_LIMIT) : 0;
+  usesChakra(technique) ? Math.max(-HIT_LIMIT, steadiness(person) - Math.min(SHORT_HIT_LIMIT, Math.floor(controlShort(person, technique) / SHORT_HIT_STEP))) : 0;
+/** 只因控制不够而少掉的命中。 */
+export const shortHit = (person: Person, technique: TechniqueDef): number => (usesChakra(technique) ? steadiness(person) - hitBonus(person, technique) : 0);
 
 export function recoverChakra(person: Person): void {
   person.chakra = Math.min(chakraMax(person), person.chakra + Math.ceil(chakraMax(person) / 4));

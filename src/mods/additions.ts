@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { strength } from '../engine/systems/grade';
 import { BASE, OTHER_SURNAMES } from '../engine/content';
 import { AREAS, CAPABILITIES, CAREERS, SKILLS } from '../engine/types';
 import type { Gives, PathGrants } from '../engine/content';
@@ -90,7 +91,7 @@ export const isAddition = (item: { type: string }): item is AddDraft => addKindO
 export const addSchema = (kind: AddKind) => ({ techniques: techniqueSchema, creatures: creatureSchema, sites: siteSchema, institutions: institutionSchema, knowledge: knowledgeSchema, places: placeSchema, clans: clanSchema, pacts: pactSchema, paths: pathSchema })[kind];
 
 /** 一招有多厉害：威力加命中。门槛越高才可以越厉害，家族秘传可以再高一些。 */
-export const strength = ({ power, hit }: Pick<TechniqueAdd, 'power' | 'hit'>): number => power + hit / 10;
+export { strength };
 export const strengthCap = ({ minXp, clan }: Pick<TechniqueAdd, 'minXp' | 'clan'>): number => Math.min(95, 30 + Math.floor(minXp / 20) + (clan === null ? 0 : 15));
 export const energyFloor = (item: Pick<TechniqueAdd, 'power' | 'hit'>): number => Math.max(20, Math.ceil(20 + strength(item) / 2));
 
