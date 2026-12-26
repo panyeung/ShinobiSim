@@ -84,3 +84,9 @@ Date: **2026-12-25** · Card: `t_4779a9ff` · HEAD: `3b2f4bc48144513276fab0ecc9b
 14. R14 单账号 GitHub 限制、`M9:` PR 标题解析、`[REDACTED]` CI 限制；无 PR CI 原件。
 
 另重列 `docs/M9_TEST_PLAN.md` §遗留缺口 1–15 全部条目，M9 不因本卡把它们计为通过。
+
+## 6. 最终整合终态指向（2026-12-26，卡 t_52e837d9 M9-B3-LEDGER，base head 9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c）
+
+- 本文件 §1–§5 是 C11 时点（head `3b2f4bc48144513276fab0ecc9b0dd2db3f0adfd`）的独立 reviewer 披露原文，**保留不改写**；§4「trait/meter 写入值 UI 展示 **unverified**」即 C11 时点的真实状态。
+- 修复后 head `9f59b60` 的真实浏览器证据（`t_f69f5074`；`artifacts/m9-playtest-2026-12-26-trait/`，位于 `.worktrees/m9-int` 未提交）显示：seed `m9-custom-scenario-1` × 24 月，范青 新增 zh-CN 特质「觉醒印记」、灵气 3 → 0（期望=实测）、第 1 月触发 5 次（上限 6）、1280×900 与 390×844 before/after 截图 7 张，pageErrors/consoleErrors/externalRequests 均 0；报告 `artifacts/m9-scenarios/custom-scenario-24m/report.json` 同修复后为 passed（12/12 checks、`fixtureTraitAdded=true`、`fixtureMeterUpdated=true`）。
+- 最终逐行三态与原件映射见 `docs/M9_TEST_PLAN.md`「最终终态补记与证据索引 @ 9f59b60…」与 `docs/M9_PLAYTEST.md` §7。按整行合取口径：AC-19 与 T-36 最终记 `unverified`（已验证删改后的 trait/meter 子项与 C11 playtest，但 `computer_use` 桌面窗口 NOT MET、人工/总监试玩未发生、full 三条门 playtest 未在 base/final head 重跑），原 C11 的 passed 记录保留在 `docs/M9_PLAYTEST.md` §3/§4 历史，不回写本文件旧披露。

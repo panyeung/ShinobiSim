@@ -146,3 +146,47 @@ Date: **2026-12-25** · Card: `t_4779a9ff`（M9-C11，reviewer 独立只读） �
 - **未满足/未覆盖**：`computer_use` 桌面窗口 NOT MET（`cua-driver session setup failed`）；M6 遗留 `computer_use` NOT MET；M7 步骤 8 UNVERIFIED-BLOCKED；M8 R12 运维项（未注册 cron / secret 未配置，本卡未核验已注册）；非 Chromium（Firefox/Safari）、物理触屏、读屏、离线、人工/总监试玩；worker `now=0` 与 `usedJSHeapSize` 离散样本；完整机械拒绝矩阵、兼容/迁移、性能计时、闸门与 PR CI（详见 `M9_QA_REPORT.md`）。
 - **natural vs constructed**：`m9Mods` 记录删除（`m9-13-missing-mod-desktop.png`）是 devtools/IndexedDB 定向构造模拟，不冒充自然 UI 可达路径；自然新分区先导入无 mod 的 `m9-10-fresh-missing-mod-desktop.png` 是真实 UI 路径。
 - 上游父卡 `t_a15fadfa`（C9c）曾报告 `golden:run` 11 场景 PASS、`t_2399d539`（C8）曾报告 `smoke:m9` 334/334；本卡在当前 HEAD `3b2f4bc` 上实跑 `smoke:m9` 339/339，未自动继承上游其它行结论。
+
+## 7. 最终整合终态 @ 9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c（2026-12-26，卡 t_52e837d9 M9-B3-LEDGER）
+
+> **历史保留声明**：上文 C11 章节（§1–§6，head `3b2f4bc48144513276fab0ecc9b0dd2db3f0adfd`）及统计原文逐字保留，按当时 head 与当时证据记录，**不追溯改写**；本 §7 是后续修复（B1-P1 性能、B2 fixture+报告门）后的最终整合终态，不覆盖 §1–§6，也不宣称最终交付签收（归 Director/assistant）。
+
+### 7.1 Base 与 head
+- base：`wt/m9-integration` = `9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c`（含 B1-P1 合并 `dae66a7` 与 B2 fixture A3 权重修复合并 `9f59b60`；修复链：`t_dd5cbd25`→`t_a82bea5e`→`t_9b7b267a`；`t_eb16b1e0`→`t_08aee4c7`→`t_50d9049b`→`t_f69f5074`）。
+- 最终逐行三态与真实原件索引：见 `docs/M9_TEST_PLAN.md`「最终终态补记与证据索引 @ 9f59b60…」。本文件 §3–§5 的 C11 三态表保持原文，不改写。
+
+### 7.2 最终三态总表（整行合取；口径见 M9_TEST_PLAN 补记）
+
+| 表 | passed | unverified | not applicable | 合计 | C11 时点（head 3b2f4bc，原文 §6） |
+|---|---|---|---|---|---|
+| M9-AC | 2 | 18 | 0 | 20 | 2 passed / 0 N-A / 18 unverified |
+| M9-T | 7 | 33 | 0 | 40 | 4 passed / 0 N-A / 36 unverified |
+| M9-P | 2 | 18 | 0 | 20 | 0 passed / 0 N-A / 20 unverified |
+
+- 与 C11 时点的差异：
+  - **AC**：AC-05 升级 `passed`（`tests/unit/rules/score.test.ts` + `monthly.property.test.ts` 在 9f59b60 实跑 78 tests exit 0；B2 reviewer `t_08aee4c7` @be86b5e 独立 AC-05 oracle 复核）；AC-16 保持 `passed`（9f59b60 smoke:m9 348/348、11/11 步）；**AC-19 按整行合取降为 `unverified`**（原 C11 `passed` 保留于 §3 历史）：trait/meter 写入 UI 子项已由 9f59b60 证据覆盖（见 §7.3），但 `computer_use` 桌面窗口 NOT MET、人工/总监试玩未发生（unverified）、full 三条门 reviewer playtest 未在 base/final head 重跑；其余 17 项待最终 head 原件。
+  - **T**：升级 `passed` 的是 T-02（docs:check 9f59b60 实测 54 md/50 decisions）、T-05、T-10（`m9State`/`monthly.test`+`m9Property` 于 dae66a7 10 文件/104 tests 实跑）、T-35（`m9:package-check` 45/45 证据在库 + reviewer 独立重跑 + `m9PackageCheck.test.ts` @9f59b60）、T-39（F1/F2/F3 合入 + SHA256SUMS 24/24 OK + docs:check）；T-29、T-37 保持 `passed`；**T-36 按整行合取降为 `unverified`**（同 AC-19 的 NOT MET/人工试玩/full playtest 缺项）；其余 33 项 `unverified`（缺项逐行见 M9_TEST_PLAN）。
+  - **P**：P-16（`m9-portable-archive.json` canary 测试 @9f59b60 pass）与 P-19（旧 10 份 golden、`m8-portable-archive.json(.gz)` 对 f254e5b 字节不变；`compat-expected.json` 仅新增 `hashM9WorldState` 键，@9f59b60 实测）升级 `passed`；其余 18 项 `unverified`。
+
+### 7.3 B2 真实浏览器 trait/meter 证据（修复后 head 9f59b60，trait/meter 子项）
+- 证据目录（位于 `.worktrees/m9-int`，**未提交**；B3 卡 owns 外，须由后续卡/INT 入库）：`artifacts/m9-playtest-2026-12-26-trait/`（`manifest.json`/`manifest.md`、7 张 PNG、`smoke-m9.log`、`smoke-m9/` 43 文件）；卡 `t_f69f5074`（2026-12-25 20:06 HST，head 9f59b60，Brave Chromium-family headless / playwright-core 1.65.1）。
+- seed `m9-custom-scenario-1` × 24 月，同一角色 `character_270c6faeb6ce` 范青：新增特质 `m9-fixture-cultivation:trait-awakened-mark` → UI 仅显示 zh-CN「觉醒印记」（before `[]` → after `["觉醒印记"]`）；计量 `m9-fixture-cultivation:meter-spiritual-energy` 灵气 3 → 0（期望=实测）；第 1 月触发 5 次（第 2–24 月 0），`ruleFireCounts` 5/6 上限；得分 8788；1280×900 与 390×844 before/after 截图 + 第 1 月规则历史 + 24 月世界/规则面；pageErrors 0 / consoleErrors 0 / externalRequests 0；无水平溢出（`scrollWidth == innerWidth`）；无原始 M9 ID 泄漏。
+- 与 report 的关系：UI `hashM9WorldState`（月 0 `sha256:14b6bd36…`、月 12 `sha256:95239372…`、月 24 `sha256:35711672…`）与 `report.json` `finalHash sha256:8d5e02b0…` 因 UI `interruptionPolicy='important-events'` + UI commandId/actorId 与报告 `none` 结构性不同；规则触发计数、zh-CN 特质与灵气 3→0 一致。报告原件 `artifacts/m9-scenarios/custom-scenario-24m/report.json`：status passed、12/12 checks、`fixtureTraitAdded=true`、`fixtureMeterUpdated=true`，由 B2 链工具重生成（reviewer `t_08aee4c7` @be86b5e 独立重算确定性字段全等）。
+- **张力解决（对 `docs/M9_QA_REPORT.md:65`）**：C11 时点（head 3b2f4bc）trait/meter 写入 UI 确为 **unverified**（自然 fixture 恒选 defer，D7）；修复后 head 9f59b60 的真实浏览器证据如上，该子项现已实测覆盖。但 AC-19 与 T-36 在最终账本仍按整行合取标 **unverified**（computer_use NOT MET、人工/总监试玩未发生、full 三条门 reviewer playtest 未在 base/final head 重跑）；旧披露原文不改。
+
+### 7.4 性能（D33）实况与原件
+- 旧落库 `artifacts/m9-scenarios/baseline/m9-performance-baseline.json`：measuredHead `607d2a7577c96b1c4ac4521374f0f6268037b3fc`，m8 p50 302.735042ms vs m9 873.832292ms，ratio 2.886459，verdict `failed`（保留在库，不得冒充最终）。
+- B1-P1 新原件 `artifacts/m9-scenarios/baseline/m9-performance-baseline-b1-p1.json`：measuredHead `771f5c88ce147ab63690c5da700d16f7878bd33e`（已由 `dae66a7` 合入 base），m8 302.735042ms vs m9 332.030833ms，ratio **1.0967704**，verdict **passed**（≤1.5×），12/12 样本、archiveValidated=true、invariantFailures=[]、featureTimings 全；reviewer `t_a82bea5e` APPROVE（独立复跑 ratio 1.0104427 passed @7602dff）。
+- 最终账本仍将 M9-AC-18 / M9-T-34 记 **`unverified`**：新原件 measuredHead ≠ base head `9f59b60`，M8 基线 measuredHead `607d2a7`（非最终同 head 同日配对），Manager `t_7893f457` 评论 #790 要求最终 exact head 重测入库（`baseline:m9` verdict 必须 pass）；待 `t_469641ff` M9-REVERIFY。3.4426× 仅来源卡 `t_d4fa452e`/`t_ee72bc72` 线索、未落库、不作原件引用。
+
+### 7.5 机械层 / 闸门口径
+- 自有分支 `tools/v2-gate.ts:101-106` 无 m9：无 m9 manifest、无 PR CI、无 `GATE GREEN`；按 Manager `t_7893f457` 评论 #790「自有分支等价验证（手工清单，2026-12-25 批准）」记录，**不写 GATE GREEN、不声称 PR CI**，不改 gate/阈值/AC。最终 exact head 的等价清单（`npm run check`、`smoke:m5..m9`、`smoke:browser`、`mutation:report:m9` + base/m6/m7/m8、`baseline:m9`、`golden:run`、原始日志归档、architect PASS + master-reviewer GO/CONCERNS）归 `t_469641ff`。
+
+### 7.6 FINAL-VERIFY 历史日志归档
+- 已逐字节归档至 `artifacts/m9-final-verify-2026-12-25/`：`m9-final-check.log`、`m9-smoke-m9.log`、`m9-smoke-browser.log` + `README.txt`（含 sha256/来源）；来源 `t_d4fa452e`，绑定历史 head `8cc1831`，**非最终 head**，不得当作最终 head 通过证据。`cmp` 与源 scratch 一致；未造日志。
+- 注：B2 浏览器证据目录 `artifacts/m9-playtest-2026-12-26-trait/` 位于 `.worktrees/m9-int` 未提交，不在本卡 owns；建议后续卡/INT 入库。
+
+### 7.7 未覆盖项（保留 §6 限制并更新）
+- 保留 §6 全部限制：`computer_use` 桌面窗口 **NOT MET**；M6 遗留 `computer_use` NOT MET；M7 步骤 8 UNVERIFIED-BLOCKED；M8 R12 运维项（`tools/main-red-watch.ts` 未注册 cron / `REVERT_PAT` secret 未配置）；非 Chromium（Firefox/Safari）、物理触屏、读屏、离线；人工/总监试玩未发生（unverified）；worker `now=0`；`usedJSHeapSize` 离散样本；M4 自然 fresh-world 3v3 与 1,169/1,200 包络可达性；M1 移动/离线/读屏缺口。
+- 最终 head 待补（M9-REVERIFY `t_469641ff` / LEDGER-FINAL）：完整 `npm run check`、`smoke:m5..m8`（及最终 head 的 `smoke:browser`/`smoke:m4`）、`mutation:report:m9` 杀率 ≥0.8 与 base/m6/m7/m8 回归、最终 exact head `baseline:m9` 与同 head 同日 M8/M9 配对、全 11 场景 `golden:run`、五场景 `report:m9:scenarios` 重生成、`m9:package-check` 跨进程完整字段（closure/dependencyOrder/规范化 JSON）、full 三条门 reviewer playtest @最终 head、`evidence:manifest -- m9`/`gate:merge -- m9` 不存在（自有分支按 Manager 等价清单）；69 项 `unverified` 的缺项逐行见 `docs/M9_TEST_PLAN.md`。
+- 固定 fixture / 场景报告与 `docs/M9_QA_REPORT.md`/`docs/M9_TEST_PLAN.md` 的 C11 旧原文均保留，不改写。
