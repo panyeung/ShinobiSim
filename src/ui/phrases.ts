@@ -12,7 +12,7 @@ export const SAMPLES: Readonly<Record<string, string>> = {
   place: '砺石谷', town: '渡津町', where: '遗迹', ruin: '观潮窟', realm: '潮镜界', from: '砺国', to: '云国', winner: '砺国', loser: '云国', clan: '风见氏',
   age: '72 岁', when: '12 年 3 月', span: '3 个月', pay: '3 枚钱币', goods: '4 份粮食', toll: '12 人', damage: '180 点伤害', chance: '35%', times: '第 2 次', gap: '三年',
   skill: '忍术', technique: '流火', knowledge: '冶炼', career: '医师', rank: '二级', role: '学士', path: '灵性觉醒', blood: '水镜', artifact: '潮镜片', creature: '河蛟', patron: '灰狐', pact: '灵约',
-  kind: '护送', title: '一碗酒', news: '川濑渡在砺石谷', illness: '热病', ailment: '手臂伤势', area: '腿部', areas: '手臂、腿部', cause: '因病去世', traits: '重情守诺，又步步为营', fame: '在乡里颇受敬重',
+  wish: '学会「流火」', kind: '护送', title: '一碗酒', news: '川濑渡在砺石谷', illness: '热病', ailment: '手臂伤势', area: '腿部', areas: '手臂、腿部', cause: '因病去世', traits: '重情守诺，又步步为营', fame: '在乡里颇受敬重',
 };
 export const PHRASES = {
   'event.protagonist': { note: '故事从 me 讲起', slots: ['me'], form: 'free' },
@@ -163,6 +163,9 @@ export const PHRASES = {
   'event.war_won': { note: '两国之战分出胜负；span 是打了多久，toll 是死伤合计，都带单位', slots: ['from', 'to', 'span', 'winner', 'toll'], form: 'free', sample: { span: '1 年 4 个月' } },
   'event.settlement_taken': { note: '因战争，一地从 from 归入 to', slots: ['town', 'from', 'to'], form: 'free' },
   'event.transfer': { note: '主事者在两地之间调拨物资；goods 是数量和物资，带单位', slots: ['me', 'goods', 'from', 'to'], form: 'subject', sample: { from: '渡津町', to: '霜岭堡' } },
+  'event.wish_received': { note: 'me 接手时接下先人 other 的遗愿；wish 是要办的事', slots: ['me', 'other', 'wish'], form: 'subject' },
+  'event.wish_fulfilled': { note: 'me 办成了先人 other 的遗愿', slots: ['me', 'other', 'wish'], form: 'subject' },
+  'event.wish_lapsed': { note: '先人 other 的遗愿没办成，就此作罢', slots: ['me', 'other', 'wish'], form: 'subject' },
   'event.retired': { note: '自己决定退隐', slots: ['me'], form: 'subject' },
   'event.life_lapsed': { note: '一件事还悬着，牵涉的 other 已经去世；title 是那件事的名称', slots: ['title', 'other'], form: 'free' },
   'event.story_begun': { note: '遇上一段连环故事；title 是故事的名称', slots: ['me', 'title'], form: 'subject' },

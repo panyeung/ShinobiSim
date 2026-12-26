@@ -1,8 +1,8 @@
 import { settleChakra } from './systems/chakra';
-import { ATTRS, CHAKRA_TRAITS, type ChakraTrait, SKILLS, type AssistPolicy, type Attr, type CareerId, type ContractGoal, type GameEvent, type Order, type Permission, type Person, type Resource, type Skill, type World } from './types';
+import { ATTRS, CHAKRA_TRAITS, type ChakraTrait, SKILLS, type AssistPolicy, type Attr, type CareerId, type ContractGoal, type GameEvent, type Order, type Permission, type Person, type Resource, type Skill, type Wish, type World } from './types';
 import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
-import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
+import { interruptible, startTeaching, startTraining, startTravel, teachingMonths, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
 import { acceptProblem, contractOf, createContract, failContract, MAX_CONTRACTS } from './systems/contracts';
 import { accept, nextStep, postingKey, postings, settle as settleContract, startWork } from './systems/jobs';
 import { abandonActivity, fighterProblem, resolveCombat, type CombatMode, type Objective } from './systems/combat';
@@ -20,12 +20,13 @@ import { lifeProblem, moot, occasions, settle } from './systems/life';
 import { storyStep } from './story';
 import { attemptTest, follow, lapse, storyFight, storyProblem } from './systems/story';
 import { heirsOf, takeControl } from './systems/death';
+import { isElder, settleCharge, wishProblem } from './systems/legacy';
 
 export type Command =
   | { type: 'train'; skill: Skill; months: number; intense: boolean }
   | { type: 'travel'; to: string }
   | { type: 'rest'; months: number }
-  | { type: 'teach'; student: number; skill: Skill }
+  | { type: 'teach'; student: number; skill: Skill; technique?: string }
   | { type: 'requestLesson'; teacher: number; skill: Skill }
   | { type: 'cancelActivity' }
   | { type: 'spendTime'; target: number }
@@ -65,6 +66,8 @@ export type Command =
   | { type: 'storyAttempt'; step: string }
   | { type: 'storyDrop' }
   | { type: 'retire'; successor: number | null }
+  | { type: 'setHeir'; heir: number | null }
+  | { type: 'setWill'; wish: Wish | null }
   | { type: 'assist'; policy: AssistPolicy }
   | { type: 'sandbox'; lifespanBP: number; manualBirth: boolean }
   | { type: 'sandboxBirth'; parents: number[] }
@@ -116,6 +119,7 @@ export const eligibleCouples = (sim: Sim) => sim.w.couples.filter((couple) => [c
 function control(sim: Sim, person: Person): void {
   sim.w.player.id = person.id;
   sim.w.player.chosen = true;
+  Object.assign(sim.w.player, { heir: null, will: null, charge: null });
   person.willing = false;
   sim.emit('protagonist', [person.id], {}, 3);
 }
@@ -139,11 +143,15 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (_sim, { months }, actor) => void (actor.activity = { kind: 'rest', left: months, total: months }),
   },
   teach: {
-    check: (sim, { student, skill }, actor) => {
+    check: (sim, { student, skill, technique }, actor) => {
       const other = near(sim, actor, student);
-      return other === null ? 'PARTNER_UNAVAILABLE' : teachProblem(sim, actor, other, skill, true);
+      return other === null ? 'PARTNER_UNAVAILABLE' : teachProblem(sim, actor, other, skill, true, technique);
     },
-    apply: (sim, { student, skill }, actor) => startTeaching(sim, actor, sim.person(student), skill),
+    // 晚年授课只要一半时间。
+    apply: (sim, { student, skill, technique }, actor) => {
+      const months = teachingMonths(sim, actor);
+      startTeaching(sim, actor, sim.person(student), skill, technique, isElder(sim, actor) ? Math.ceil(months / 2) : months);
+    },
   },
   requestLesson: {
     check: (sim, { teacher, skill }, actor) => {
@@ -485,7 +493,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
   storyDrop: { always: true, check: (sim) => (sim.w.story === null ? 'STORY_GONE' : null), apply: (sim) => lapse(sim, 'dropped') },
   retire: {
     check: (sim, { successor }, actor) => {
-      if (sim.age(actor) < 480 && !actor.conditions.some((item) => item.severity >= 3)) return 'RETIREMENT_NOT_ELIGIBLE';
+      if (!isElder(sim, actor)) return 'RETIREMENT_NOT_ELIGIBLE';
       if (sim.w.player.retired !== null && sim.w.month - sim.w.player.retired < 60) return 'RETIREMENT_COOLDOWN';
       if (!interruptible(actor)) return 'CHARACTER_BUSY';
       if (successor === null) return null;
@@ -498,6 +506,19 @@ const specs: { [T in CommandType]: Spec<T> } = {
       sim.emit('retired', [actor.id], {}, 3);
       takeControl(sim, successor === null ? null : sim.person(successor), 'retire');
     },
+  },
+  setHeir: {
+    always: true,
+    check: (sim, { heir }, actor) => {
+      if (!isElder(sim, actor)) return 'NOT_ELDERLY';
+      return heir === null || heirsOf(sim, actor.id).some((person) => person.id === heir) ? null : 'HEIR_UNLISTED';
+    },
+    apply: (sim, { heir }) => void (sim.w.player.heir = heir),
+  },
+  setWill: {
+    always: true,
+    check: (sim, { wish }, actor) => (!isElder(sim, actor) ? 'NOT_ELDERLY' : wish === null ? null : wishProblem(sim, actor, wish)),
+    apply: (sim, { wish }) => void (sim.w.player.will = wish === null ? null : { ...wish }),
   },
   assist: {
     always: true,
@@ -537,6 +558,7 @@ const specs: { [T in CommandType]: Spec<T> } = {
     apply: (sim) => {
       sim.w.player.id = null;
       sim.w.player.chosen = false;
+      Object.assign(sim.w.player, { heir: null, will: null, charge: null });
     },
   },
   createProtagonist: {
@@ -627,6 +649,7 @@ export function execute(world: World, content: Content, command: Command): Outco
   spec.apply(sim, command, sim.w.people[draft.player.id ?? 0]);
   occasions(sim, sim.events);
   storyFight(sim, sim.events);
+  settleCharge(sim);
   draft.revision += 1;
   return { ok: true, world: draft, events: sim.events };
 }

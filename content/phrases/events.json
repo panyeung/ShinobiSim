@@ -527,6 +527,17 @@
   "event.transfer": [
     "{me}把{goods}从{from}调往{to}。"
   ],
+  "event.wish_received": [
+    "{me}接下了{other}的遗愿：{wish}。",
+    "{me}记下了{other}托付的事：{wish}。"
+  ],
+  "event.wish_fulfilled": [
+    "{me}办成了{other}的遗愿：{wish}。",
+    "{me}替{other}了却了心事：{wish}。"
+  ],
+  "event.wish_lapsed": [
+    "{me}没能办成{other}的遗愿：{wish}。此事就此作罢。"
+  ],
   "event.retired": [
     "{me}退隐了。"
   ],

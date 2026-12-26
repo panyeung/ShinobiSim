@@ -11,12 +11,13 @@ import { contractOf } from '../../engine/systems/contracts';
 import { livingCost, wage } from '../../engine/systems/economy';
 import { nextStep } from '../../engine/systems/jobs';
 import { heirsOf } from '../../engine/systems/death';
+import { wishTarget } from '../../engine/systems/legacy';
 import { CREATION_POINTS, creationCost, eligibleCouples, type Protagonist } from '../../engine/commands';
 import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
 import { ahead, LESSONS } from '../guide';
 import { savePrefs, set, useStore } from '../store';
-import { activityText, ageText, ATTR, CHAKRA, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, plain, renownText, SKILL, spanText } from '../text';
+import { activityText, ageText, ATTR, CHAKRA, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, plain, renownText, SKILL, spanText, wishParts } from '../text';
 import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 import { cuesFor } from '../cues';
@@ -118,7 +119,9 @@ export function HomePage(): JSX.Element {
   const step = me === null || contract === undefined ? null : nextStep(sim, me, contract);
   // 要捉拿的人就在眼前。
   const quarry = me !== null && contract?.goal.kind === 'capture' && world.people[contract.goal.person].loc === me.loc && !traveling(world.people[contract.goal.person]) && !traveling(me) ? contract.goal.person : null;
-  const heir = me === null ? undefined : heirsOf(sim, me.id)[0];
+  const heirs = me === null ? [] : heirsOf(sim, me.id);
+  const heir = heirs.find((person) => person.id === world.player.heir) ?? heirs[0];
+  const { charge } = world.player;
   // 上一位主角去世后的一年里，提醒玩家可以读到其一生。
   const handed = events.findLast((event) => event.type === 'control_changed');
   const gone = handed === undefined || world.month - handed.month > 12 ? undefined : world.people[handed.who[0]];
@@ -185,6 +188,7 @@ export function HomePage(): JSX.Element {
             <Facts items={[
               ['年龄', ageText(ageOf(world, me))], ['所在', names.place(me.loc)], ['家族', names.clan(me.clan)], ['钱币', me.coins], ['每季', ageOf(world, me) < ADULT ? '还不用自己养活自己' : `开销 ${livingCost(sim, me)}，工钱至多 ${wage(sim, me)}`], ['名声', `${renownText(me.renown)}（${me.renown}）`], ['伤病', healthText(me)],
               ['继承人', heir === undefined ? '没有' : <PersonLink id={heir.id} />],
+              ...(charge === null ? [] : [['遗愿', <Sentence parts={wishParts(names, charge.wish.kind, wishTarget(charge.wish))} />] as [string, JSX.Element]]),
             ]} />
           </div></div>
           <div class="now">

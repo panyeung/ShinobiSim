@@ -24,7 +24,7 @@ const count = (value: number, unit: string): string => `${value === 2 ? '两' : 
 const WORTH: Record<string, number> = {
   nation_formed: 100, village_founded: 96, creature_slain: 94, knowledge_invented: 92, ruin_opened: 92, awakening: 90, clan_leader: 84, office_filled: 80, couple_formed: 82,
   institution_founded: 78, artifact_found: 76, captured: 74, realm_entered: 66, pact_made: 64, life_echo: 62, technique_learned: 54, life_choice: 52, story_ended: 70, qualified: 40, teaching_finished: 38, escape_succeeded: 60,
-  sentenced: 78, person_found: 56, mediated: 56, infiltrated: 58, road_ambush: 48,
+  sentenced: 78, wish_fulfilled: 68, person_found: 56, mediated: 56, infiltrated: 58, road_ambush: 48,
 };
 /** 由旁人主导、但属于此人一生的事件：此人在 who 中的位置。 */
 const SECOND = new Set(['couple_formed', 'teaching_finished', 'captured', 'sentenced']);

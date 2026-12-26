@@ -14,6 +14,7 @@ import { decisionsMonth } from './systems/decide';
 import { familyMonth } from './systems/family';
 import { lifeMonth } from './systems/life';
 import { storyMonth } from './systems/story';
+import { settleCharge } from './systems/legacy';
 import { beliefsMonth } from './systems/beliefs';
 import { rulesMonth, scenarioMonth } from './systems/rules';
 
@@ -52,5 +53,6 @@ export function runMonth(sim: Sim, prehistory = false): MonthOutcome {
   beliefsMonth(sim);
   const rulePause = rulesMonth(sim, prehistory);
   const scenarioDone = prehistory ? false : scenarioMonth(sim);
+  settleCharge(sim);
   return { rulePause, scenarioDone };
 }

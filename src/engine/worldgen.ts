@@ -44,7 +44,7 @@ export function createWorld(whole: Content, options: WorldOptions, onProgress?: 
     format: 1, engine: ENGINE_VERSION, line: ENGINE_LINE, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
     seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng,
     people: [], relations: {}, mentors: [],
-    player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, former: [], assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
+    player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, former: [], heir: null, will: null, charge: null, assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
     settings: { lifespanBP: 10000, manualBirth: false },
     provinces: here.provinces,
     settlements: content.settlements.map((item) => ({

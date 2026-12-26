@@ -5,7 +5,7 @@ import type {
 } from './model';
 import type { PauseReason } from '../engine/advance';
 import { demandOf } from '../engine/systems/contracts';
-import type { Contract, ContractGoal } from '../engine/types';
+import type { Contract, ContractGoal , Wish } from '../engine/types';
 import { phrase, spaced, variant, type PhraseKey } from './phrases';
 import { errandDef } from '../engine/errand';
 import { storyDef, turnOf, type StoryStep } from '../engine/story';
@@ -255,6 +255,10 @@ export const storyEnd = (event: GameEvent, names: Names): Extract<StoryStep, { k
 /** 结局之后的一段，小传和近况页用。 */
 export const epilogueText = (event: GameEvent, names: Names): Part[] => storyParts(event, storyEnd(event, names)?.epilogue ?? '', names);
 
+/** 一件托付的事怎么说。 */
+export const wishParts = (names: Names, kind: Wish['kind'], target: string | number): Part[] =>
+  kind === 'technique' ? [`学会「${names.technique(target)}」`] : kind === 'ruin' ? [`探一探${names.thing(String(target))}`] : ['胜过', { person: Number(target) }];
+
 /** 把一条事件写成一句话。 */
 export function eventText(names: Names, event: GameEvent): Part[] {
   const { data } = event;
@@ -366,6 +370,8 @@ export function eventText(names: Names, event: GameEvent): Part[] {
     case 'nation_dissolved': return say('event.nation_dissolved', event.id, { name: String(data.name) });
     case 'spent_time': return say(data.good === true ? 'event.good_time' : 'event.bad_time', event.id, { me, other });
     case 'transfer': return say('event.transfer', event.id, { me, goods: goods(), from: names.settlement(data.from), to: names.settlement(data.to) });
+    case 'wish_received': case 'wish_fulfilled': case 'wish_lapsed':
+      return say(`event.${event.type}` as PhraseKey, event.id, { me, other, wish: wishParts(names, data.kind as Wish['kind'], data.target as string | number) });
     case 'retired': return say('event.retired', event.id, { me });
     case 'story_begun': return say('event.story_begun', event.id, { me, title: storyDef(names.content, String(data.story))?.title ?? '' });
     case 'story_step': return storyParts(event, turnOf(storyDef(names.content, String(data.story))!.steps[String(data.step)], String(data.branch))?.past ?? '', names);
@@ -418,7 +424,7 @@ export const TOPIC: Record<string, string> = {};
 const topics: Record<string, string> = {
   生死: 'death birth newcomer illness illness_ended outbreak treatment injury_healed expecting',
   人生: 'life_lapsed life_choice life_echo story_begun story_step story_ended story_lapsed story_passed',
-  人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist',
+  人情: 'couple_formed couple_ended spent_time rumor control_changed retired protagonist wish_received wish_fulfilled wish_lapsed',
   修行: 'teaching_started teaching_finished technique_learned training_stopped activity_done qualified travel_started arrived',
   合约: 'contract_created contract_accepted contract_loaded contract_completed contract_ended patrol_injury road_ambush person_found lead_found mediated sentenced infiltrated errand_done',
   交锋: 'combat captured captive_released escape_succeeded escape_failed',

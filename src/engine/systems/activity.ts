@@ -33,24 +33,28 @@ export const teachingMonths = (sim: Sim, teacher: Person): number => Math.max(1,
 /** 空闲，或正在做可以随时放下的事（训练、休息）。 */
 export const interruptible = (person: Person): boolean => idle(person) || (present(person) && (person.activity?.kind === 'train' || person.activity?.kind === 'rest'));
 
-export function teachProblem(sim: Sim, teacher: Person, student: Person, skill: Skill, asked = false): string | null {
+/** technique 是指名要传的一招：须自己会、对方没学过且经验够。指名时不要求自己的经验更高。 */
+export function teachProblem(sim: Sim, teacher: Person, student: Person, skill: Skill, asked = false, technique?: string): string | null {
   const free = asked ? interruptible : idle;
   if (teacher.id === student.id) return 'CHARACTER_UNAVAILABLE';
   if (!free(teacher)) return 'CHARACTER_BUSY';
   if (!free(student) || student.loc !== teacher.loc || sim.age(student) < 72) return 'PARTNER_UNAVAILABLE';
   if (teacher.skills[skill] < sim.c.rules.teacherMinXp) return 'SKILL_TOO_LOW';
+  if (technique !== undefined) return teachable(sim, teacher, student, skill, technique) ? null : 'TECHNIQUE_NOT_TEACHABLE';
   if (teacher.skills[skill] <= student.skills[skill]) return 'NOTHING_TO_TEACH';
   return null;
 }
 
-export function startTeaching(sim: Sim, teacher: Person, student: Person, skill: Skill): void {
-  const total = teachingMonths(sim, teacher);
+const teachable = (sim: Sim, teacher: Person, student: Person, skill: Skill, id: string): boolean =>
+  teacher.techniques.includes(id) && !student.techniques.includes(id) && sim.c.techniques.some((item) => item.id === id && item.skill === skill && item.minXp <= student.skills[skill]);
+
+export function startTeaching(sim: Sim, teacher: Person, student: Person, skill: Skill, technique?: string, total = teachingMonths(sim, teacher)): void {
   teacher.activity = { kind: 'teach', student: student.id, skill, left: total, total };
-  student.activity = { kind: 'learn', teacher: teacher.id, skill, left: total, total };
+  student.activity = { kind: 'learn', teacher: teacher.id, skill, left: total, total, ...(technique === undefined ? {} : { technique }) };
   sim.emit('teaching_started', [teacher.id, student.id], { skill, months: total }, sim.isPlayer(teacher) || sim.isPlayer(student) ? 2 : 1);
 }
 
-function finishTeaching(sim: Sim, teacher: Person, student: Person, skill: Skill): void {
+function finishTeaching(sim: Sim, teacher: Person, student: Person, skill: Skill, technique?: string): void {
   const rules = sim.c.rules;
   teacher.taught += 1;
   sim.relate(student.id, teacher.id, { trust: rules.teachTrust, obligation: rules.teachObligation });
@@ -60,7 +64,9 @@ function finishTeaching(sim: Sim, teacher: Person, student: Person, skill: Skill
   const link = `${teacher.id}>${student.id}`;
   if (!sim.w.mentors.includes(link)) sim.w.mentors.push(link);
   // 师承是秘传技法离开家族的唯一途径。
-  const secret = sim.c.techniques.find((item) => item.skill === skill && teacher.techniques.includes(item.id) && !student.techniques.includes(item.id) && item.minXp <= student.skills[skill]);
+  // 指名的那一招传不成时，仍照常传第一个传得了的。
+  const secret = (technique !== undefined && teachable(sim, teacher, student, skill, technique) ? sim.c.techniques.find((item) => item.id === technique) : undefined)
+    ?? sim.c.techniques.find((item) => teachable(sim, teacher, student, skill, item.id));
   if (secret !== undefined) {
     student.techniques.push(secret.id);
     sim.emit('technique_learned', [student.id, teacher.id], { technique: secret.id, from: teacher.id }, 2);
@@ -129,7 +135,7 @@ export function activitiesMonth(sim: Sim): void {
       if (done) {
         teacher.activity = null;
         person.activity = null;
-        finishTeaching(sim, teacher, person, activity.skill);
+        finishTeaching(sim, teacher, person, activity.skill, activity.technique);
       }
     } else if (done) {
       const contract = contractOf(sim, person.id);

@@ -7,6 +7,7 @@ import { closeRealm } from './realms';
 import { cancelContract, failContract, peopleIn } from './contracts';
 import { bequeath, occasion } from './life';
 import { passStory } from './story';
+import { handOver } from './legacy';
 
 /** 继承顺序：后代 → 其他血亲 → 监护子女 → 弟子；同层先比亲缘距离，再比年长，再比编号。 */
 export function heirsOf(sim: Sim, id: number): Person[] {
@@ -53,6 +54,7 @@ export function takeControl(sim: Sim, person: Person | null, reason: 'death' | '
   sim.w.pending = [];
   if (person !== null) person.willing = false;
   sim.emit('control_changed', [previous, person?.id].filter((id): id is number => id !== undefined && id !== null), { reason, observer: person === null }, 3);
+  handOver(sim, previous, person);
   passStory(sim, person);
 }
 
@@ -106,7 +108,9 @@ export function resolveDeaths(sim: Sim, batch: readonly { person: Person; cause:
       sim.emit('awakening_ended', [person.id], { path: awakening.path, reason: 'deceased' }, 2);
     }
     for (const realm of w.realms) if (realm.visitor === person.id) closeRealm(sim, realm, 'visitor_died');
-    const heir = heirs[0] ?? null;
+    // 受控角色指定过继承人、对方还在世，就由对方接手。
+    const heir = (sim.isPlayer(person) ? heirs.find((item) => item.id === w.player.heir) : undefined) ?? heirs[0] ?? null;
+    if (w.player.heir === person.id) w.player.heir = null;
     for (const artifact of w.artifacts) {
       if (artifact.status !== 'intact' || artifact.holder.kind !== 'person' || artifact.holder.id !== person.id) continue;
       const held = heir === null ? 0 : w.artifacts.filter((item) => item.status === 'intact' && item.holder.kind === 'person' && item.holder.id === heir.id).length;
