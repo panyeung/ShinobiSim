@@ -16,23 +16,28 @@
   ],
   "combat.assist": [
     "{me}扶起{other}。",
-    "{me}把倒地的{other}拉了起来。"
+    "{me}把倒地的{other}拉了起来。",
+    "{me}伸手把{other}拽起身来。"
   ],
   "combat.restrain": [
     "{me}制服了{other}。",
-    "{me}按住了倒地的{other}。"
+    "{me}按住了倒地的{other}。",
+    "{me}将倒下的{other}牢牢压住。"
   ],
   "combat.finish": [
     "{me}了结了{other}。",
-    "{me}没有给倒地的{other}留活路。"
+    "{me}没有给倒地的{other}留活路。",
+    "{me}对倒地的{other}下了杀手。"
   ],
   "combat.retreat": [
     "{me}抽身离去。",
-    "{me}寻到空隙，退出了战斗。"
+    "{me}寻到空隙，退出了战斗。",
+    "{me}脱出了战团。"
   ],
   "combat.retreat_failed": [
     "{me}想要抽身，被拦下。",
-    "{me}往后退去，又被截住。"
+    "{me}往后退去，又被截住。",
+    "{me}没能脱身，又陷进战团。"
   ],
   "combat.taijutsu_light": [
     "{me}以「{technique}」擦中{other}，造成{damage}。",
@@ -96,7 +101,8 @@
   ],
   "combat.other_light": [
     "{me}以「{technique}」擦中{other}，造成{damage}。",
-    "{me}的「{technique}」偏了几分，{other}受了{damage}。"
+    "{me}的「{technique}」偏了几分，{other}受了{damage}。",
+    "{me}使出「{technique}」，{other}略受{damage}。"
   ],
   "combat.other_medium": [
     "{me}以「{technique}」击中{other}，造成{damage}。",
@@ -105,7 +111,8 @@
   ],
   "combat.other_heavy": [
     "{me}以「{technique}」重重击中{other}，造成{damage}。",
-    "{me}的「{technique}」正中要害，{other}受了{damage}。"
+    "{me}的「{technique}」正中要害，{other}受了{damage}。",
+    "{me}一记「{technique}」打实，{other}吃了{damage}。"
   ],
   "combat.other_miss": [
     "{me}以「{technique}」攻向{other}，落空。",

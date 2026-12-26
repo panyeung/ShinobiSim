@@ -1,111 +1,178 @@
 {
   "story.age": [
     "{age}岁那年",
-    "{age}岁时"
+    "{age}岁时",
+    "到了{age}岁",
+    "年纪到了{age}岁"
   ],
   "story.same_year": [
     "同一年",
-    "也是那一年"
+    "也是那一年",
+    "就在这一年"
   ],
   "story.next_year": [
     "第二年",
-    "转过年来"
+    "转过年来",
+    "隔了一年"
   ],
   "story.later": [
-    "又过了{gap}"
+    "又过了{gap}",
+    "过了{gap}",
+    "一晃{gap}过去"
   ],
   "story.born_here": [
-    "{me}于{when}生在{place}{clan}。"
+    "{me}于{when}生在{place}{clan}。",
+    "{me}在{when}降生于{place}{clan}。",
+    "{me}是{when}在{place}出生的{clan}。"
   ],
   "story.born_before": [
-    "{me}生在这部编年史动笔之前{clan}。"
+    "{me}生在这部编年史动笔之前{clan}。",
+    "{me}出生时，这部编年史还没有开笔{clan}。",
+    "{me}的出生早过编年史的头一页{clan}。"
   ],
   "story.parents": [
-    "父母是{parents}。"
+    "父母是{parents}。",
+    "生身父母是{parents}。",
+    "是{parents}的孩子。"
   ],
   "story.arrival": [
-    "{when}，来到{town}定居。"
+    "{when}，来到{town}定居。",
+    "{when}，搬到{town}落脚。",
+    "{when}起，在{town}安了家。"
   ],
   "story.bloodline": [
-    "身上带着{blood}的血脉。"
+    "身上带着{blood}的血脉。",
+    "血里带着{blood}的传承。",
+    "承了{blood}一脉。"
   ],
   "story.captor": [
-    "{me}俘获了{other}。"
+    "{me}俘获了{other}。",
+    "{me}把{other}拿了下来。",
+    "{me}生擒了{other}。"
   ],
   "story.arrest": [
-    "{me}捉住了{other}，押到{town}受审。"
+    "{me}捉住了{other}，押到{town}受审。",
+    "{me}拿住{other}，送往{town}听审。",
+    "{me}将{other}押进{town}交付审问。"
   ],
   "story.learned": [
-    "{me}跟随{other}学完了{skill}。"
+    "{me}跟随{other}学完了{skill}。",
+    "{me}从{other}那里学成了{skill}。",
+    "{me}在{other}门下修完了{skill}。"
   ],
   "story.office": [
-    "{me}做了{town}的主事。"
+    "{me}做了{town}的主事。",
+    "{me}当上了{town}的主事。",
+    "{me}接掌了{town}的事务。"
   ],
   "story.fight_win": [
-    "{me}在{place}与{other}交手，胜了"
+    "{me}在{place}与{other}交手，胜了",
+    "{me}在{place}对上{other}，占了上风",
+    "{me}在{place}击败了{other}"
   ],
   "story.fight_lose": [
-    "{me}在{place}与{other}交手，败了"
+    "{me}在{place}与{other}交手，败了",
+    "{me}在{place}对上{other}，落了下风",
+    "{me}在{place}不敌{other}"
   ],
   "story.fight_draw": [
-    "{me}在{place}与{other}交手，未分胜负"
+    "{me}在{place}与{other}交手，未分胜负",
+    "{me}在{place}对上{other}，打了个平手",
+    "{me}在{place}同{other}相持不下"
   ],
   "story.fight_escaped": [
-    "{me}在{place}与{other}交手，有一方脱身而去"
+    "{me}在{place}与{other}交手，有一方脱身而去",
+    "{me}在{place}同{other}动手，一方抽身走了",
+    "{me}在{place}对上{other}，有一方退走"
   ],
   "story.best_skill": [
     "最拿手的是{skill}。",
-    "论本领，{skill}最见功夫。"
+    "论本领，{skill}最见功夫。",
+    "看家的本事是{skill}。"
   ],
   "story.contracts": [
-    "前后完成过{count}合约。"
+    "前后完成过{count}合约。",
+    "经手办成的合约有{count}。",
+    "接下并办完了{count}合约。"
   ],
   "story.children": [
-    "有{count}孩子：{names}。"
+    "有{count}孩子：{names}。",
+    "膝下有{count}孩子：{names}。",
+    "养了{count}孩子，名叫{names}。"
   ],
   "story.childless": [
-    "没有留下子女。"
+    "没有留下子女。",
+    "身后没有儿女。",
+    "一生无儿无女。"
   ],
   "story.pupils": [
-    "教过{count}弟子：{names}。"
+    "教过{count}弟子：{names}。",
+    "收过{count}徒弟：{names}。",
+    "门下出过{count}弟子：{names}。"
   ],
   "story.nature": [
-    "相熟的人说起来，都说此人{traits}。"
+    "相熟的人说起来，都说此人{traits}。",
+    "认识的人都道此人{traits}。",
+    "熟人提起，说的是{traits}。"
   ],
   "story.unfinished": [
-    "{me}今年{age}岁，故事还没有讲完。"
+    "{me}今年{age}岁，故事还没有讲完。",
+    "{me}如今{age}岁，往后的事还长。",
+    "{me}活到{age}岁，这一页还空着下文。"
   ],
   "story.end_age": [
-    "{when}，{me}寿终，享年{age}岁。"
+    "{when}，{me}寿终，享年{age}岁。",
+    "{when}，{me}以{age}岁高龄安然离世。",
+    "{me}活到{age}岁，于{when}寿终。"
   ],
   "story.end_illness": [
-    "{when}，{me}因病去世，享年{age}岁。"
+    "{when}，{me}因病去世，享年{age}岁。",
+    "{when}，{me}病重不治，享年{age}岁。",
+    "{me}没能熬过病，{when}去世，时年{age}岁。"
   ],
   "story.end_combat": [
-    "{when}，{me}死于战斗，享年{age}岁。"
+    "{when}，{me}死于战斗，享年{age}岁。",
+    "{when}，{me}战死，时年{age}岁。",
+    "{me}于{when}在搏杀中丧命，享年{age}岁。"
   ],
   "story.end_infant": [
-    "{when}，{me}{cause}，还不满一岁。"
+    "{when}，{me}{cause}，还不满一岁。",
+    "{me}未及周岁，{when}{cause}。",
+    "{when}，{me}{cause}，来到世上不足一年。"
   ],
   "story.remembered": [
-    "那时，{fame}。"
+    "那时，{fame}。",
+    "临终之际，{fame}。",
+    "身故之时，{fame}。"
   ],
   "story.fame_high": [
-    "四方都知道这个名字"
+    "四方都知道这个名字",
+    "名声传遍了四方",
+    "远方的人也说得出这个名字"
   ],
   "story.fame_good": [
-    "在乡里颇受敬重"
+    "在乡里颇受敬重",
+    "邻里提起来都点头",
+    "附近的人很是敬重"
   ],
   "story.fame_none": [
-    "没有多少人提起这个名字"
+    "没有多少人提起这个名字",
+    "知道这个名字的人不多",
+    "名字只在身边几人口中"
   ],
   "story.fame_bad": [
-    "人们提起时多半摇头"
+    "人们提起时多半摇头",
+    "乡邻说起来没有好话",
+    "人们不大愿意提起"
   ],
   "story.fame_worst": [
-    "人们提起时压低了声音"
+    "人们提起时压低了声音",
+    "人们连名字也不敢高声说",
+    "四下里说起都心有余悸"
   ],
   "story.handed": [
-    "往后的故事，由{other}接着讲。"
+    "往后的故事，由{other}接着讲。",
+    "下面该记{other}的事了。",
+    "这支笔交给了{other}。"
   ]
 }
