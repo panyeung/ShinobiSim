@@ -1,0 +1,232 @@
+{
+  "id": "M9-PERF-01",
+  "seeds": [
+    "m9-baseline-1"
+  ],
+  "months": 12,
+  "warmupMonths": 0,
+  "fixture": {
+    "engineVersion": "0.11.0",
+    "schemaVersion": 11,
+    "eventFormatVersion": 9,
+    "contentPack": "shinobi-m9@1.0.0",
+    "historicalStartMonths": [
+      0,
+      60,
+      120,
+      180,
+      240
+    ],
+    "initialCurrency": 144,
+    "initialPopulation": 6000,
+    "stagedCoverage": false,
+    "note": "M9 baseline monthly ticks use a fresh standard M9 world (0 rules); feature timings measure the fixture custom-scenario rule stage, the 32-fire stress package, 1 KiB/~1 MiB package validation, 8-pack dependency resolution, scenario world creation, rule_fired counts and m9Mods storage separately."
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m9-baseline-1",
+        "runtimeMs": 111.247791,
+        "monthIndex": 0,
+        "eventCount": 103,
+        "eventSequence": 103,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "settlements": 6,
+        "ruins": 4,
+        "artifacts": 4,
+        "creatures": 4,
+        "realms": 4
+      }
+    ],
+    "runtimeMs": {
+      "count": 1,
+      "min": 111.247791,
+      "p50": 111.247791,
+      "p95": 111.247791,
+      "p99": 111.247791,
+      "max": 111.247791
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m9-baseline-1",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 0,
+      "monthsCompleted": 12,
+      "rejection": null,
+      "tickDurationsMs": [
+        141.659625,
+        154.34812499999998,
+        192.06054199999994,
+        252.62633299999993,
+        279.60679200000004,
+        332.0308329999998,
+        357.0478330000001,
+        412.2938330000002,
+        446.3301660000002,
+        494.83595799999966,
+        527.691167,
+        592.8527910000003
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 141.659625,
+        "p50": 332.0308329999998,
+        "p95": 592.8527910000003,
+        "p99": 592.8527910000003,
+        "max": 592.8527910000003
+      },
+      "finalStateHash": "sha256:65b8c920e84f1d04bbd3c797d201169eb835721f1be76e27ea65c9a123a7aa1a",
+      "storage": {
+        "stateJsonBytes": 1253033,
+        "eventsJsonBytes": 936548,
+        "fullHistoryEventsBytes": 936548,
+        "archiveEventCount": 2104,
+        "rollingWindowEventCount": 2104,
+        "ledgerEntryCount": 73,
+        "ruleFireCountsBytes": 2
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 7446.509417
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 12,
+    "min": 141.659625,
+    "p50": 332.0308329999998,
+    "p95": 592.8527910000003,
+    "p99": 592.8527910000003,
+    "max": 592.8527910000003
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 51094544,
+      "heapTotalBytes": 107118592,
+      "rssBytes": 180862976,
+      "externalBytes": 4215194,
+      "arrayBuffersBytes": 1500435
+    },
+    "peak": {
+      "heapUsedBytes": 116142408,
+      "rssBytes": 281706496
+    },
+    "after": {
+      "heapUsedBytes": 60067336,
+      "heapTotalBytes": 142770176,
+      "rssBytes": 281706496,
+      "externalBytes": 4522998,
+      "arrayBuffersBytes": 1370919
+    }
+  },
+  "runtime": {
+    "node": "v26.15.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 142950400
+  },
+  "archiveValidationMethod": "strict schema-11 state/invariant validation (checkM9WorldInvariants) per measured month + createM9PortableHistoryV8 full-history/archive validation + D32 currency 144 and population+casualties 6000",
+  "comparison": {
+    "m8P50Ms": 302.73504200000025,
+    "m9P50Ms": 332.0308329999998,
+    "ratio": 1.0967703996420723,
+    "thresholdPassRatio": 1.5,
+    "thresholdFailRatio": 2,
+    "verdict": "passed"
+  },
+  "comparisonProvisional": false,
+  "comparisonNote": null,
+  "featureTimings": {
+    "ruleStage": {
+      "zeroRulesMonths": 12,
+      "zeroRulesTickMs": {
+        "count": 12,
+        "min": 141.659625,
+        "p50": 332.0308329999998,
+        "p95": 592.8527910000003,
+        "p99": 592.8527910000003,
+        "max": 592.8527910000003
+      },
+      "zeroRulesRuleFiredCount": 0,
+      "fixtureScenarioMonths": 12,
+      "fixtureScenarioTickMs": {
+        "count": 12,
+        "min": 103.8784999999989,
+        "p50": 325.9246669999993,
+        "p95": 582.6334999999999,
+        "p99": 582.6334999999999,
+        "max": 582.6334999999999
+      },
+      "fixtureRuleFiredCount": 6,
+      "fixtureRuleFireCounts": {
+        "m9-fixture-cultivation:rule-spiritual-breakthrough": 6
+      },
+      "stressMaxFiresMonths": 2,
+      "stressMaxFiresTickMs": {
+        "count": 2,
+        "min": 111.60066700000243,
+        "p50": 111.60066700000243,
+        "p95": 144.88208399999712,
+        "p99": 144.88208399999712,
+        "max": 144.88208399999712
+      },
+      "stressMaxFiresPerMonth": 32,
+      "stressRuleFiredCount": 64,
+      "ruleMonthlyCap": 32
+    },
+    "packageValidation": {
+      "smallBytes": 1024,
+      "smallMs": 0.10962500000096043,
+      "smallPackageHash": "03ce4d40c9e50ed26ffcbc73b292039822ee74fc9c993021f9f293cf312ac3ae",
+      "largeBytes": 1048575,
+      "largeMs": 22.091040999999677,
+      "largePackageHash": "8ac4d910aa25a13aa5fb2275007f8e1f49fee68c326353eab42b386df7e2d0e9"
+    },
+    "dependencyResolution": {
+      "modCount": 8,
+      "closureCount": 8,
+      "order": [
+        "m9-res-01",
+        "m9-res-02",
+        "m9-res-03",
+        "m9-res-04",
+        "m9-res-05",
+        "m9-res-06",
+        "m9-res-07",
+        "m9-res-08"
+      ],
+      "resolveMs": 0.10020799999983865,
+      "buildRegistryMs": 1.8910839999989548,
+      "manifestHash": "sha256:b1ead59ad39b67fe792c9e6c240ccfb454d0defccf4fdfe216e7b6ff0857cd07"
+    },
+    "scenarioWorldCreation": {
+      "seed": "m9-perf-scenario-1",
+      "runtimeMs": 50.613916999998764,
+      "stateJsonBytes": 196870,
+      "contentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+      "finalHash": "sha256:74bbbe899ec4880f3133bea049a5c75dc68e76a640a65ebd5eefd7aade2bc127",
+      "ruleFiredCount": 0
+    },
+    "m9ModsStorage": {
+      "modId": "m9-fixture-cultivation",
+      "packageByteLength": 6177,
+      "recordJsonBytes": 9333,
+      "rawRecordJsonBytes": 9333,
+      "rawRecordCount": 1
+    }
+  },
+  "invariantFailures": [],
+  "command": "npm run baseline:m9 -- --seeds m9-baseline-1 --months 12 --warmup-months 0 --m8-baseline artifacts/m9-scenarios/baseline/m8-performance-baseline.json --output artifacts/m9-scenarios/baseline/m9-performance-baseline-b1-p1.json",
+  "m8BaselineSource": "/Users/panyeung/Projects/ShinobiSim/.worktrees/t_dd5cbd25/artifacts/m9-scenarios/baseline/m8-performance-baseline.json",
+  "wallRuntimeMs": 16918,
+  "measuredHead": "771f5c88ce147ab63690c5da700d16f7878bd33e",
+  "measuredWorktreeClean": true,
+  "timestamp": "2026-12-26T05:33:31.501Z"
+}
