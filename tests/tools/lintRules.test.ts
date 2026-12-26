@@ -524,6 +524,54 @@ const M9_LAYER_RULING_CASES: readonly LayerCase[] = [
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../app/m9App';", restricted: true },
 ];
 
+// M10 design §3.1: src/ui/** may not reach engines/legacy app/tools; only adapters and
+// actions may import workers/persistence; lower layers never import src/ui/**.
+const UI_LAYER_CASES: readonly LayerCase[] = [
+  // --- src/ui/** positive: typed DTO/port/parts/preact imports stay allowed ---
+  { filePath: 'src/ui/shell.tsx', code: "import { useState } from 'preact/hooks'; import type { UiStore } from './model';", restricted: false },
+  { filePath: 'src/ui/shell.tsx', code: "import { createUiStore } from './store'; import { guardRoute } from './routes';", restricted: false },
+  { filePath: 'src/ui/model.ts', code: "import type { UiActions } from './adapters/port';", restricted: false },
+  { filePath: 'src/ui/parts/button.tsx', code: "import type { JSX } from 'preact'; import { Button } from './button';", restricted: false },
+  { filePath: 'src/ui/pages/home.tsx', code: "import type { PageProps } from '../model'; import { Button } from '../parts/button';", restricted: false },
+  // --- src/ui/** negative: engine, legacy app, workers, persistence, tools, tests ---
+  { filePath: 'src/ui/model.ts', code: "import { M9_SCHEMA_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/ui/model.ts', code: "import { run } from '../app/m9App';", restricted: true },
+  { filePath: 'src/ui/shell.tsx', code: "import { createM9EngineClient } from '../workers/m9EngineClient';", restricted: true },
+  { filePath: 'src/ui/shell.tsx', code: "import { openSaveStore } from '../persistence/store';", restricted: true },
+  { filePath: 'src/ui/shell.tsx', code: "import { x } from '../../tools/m9-package-check.mts';", restricted: true },
+  { filePath: 'src/ui/shell.tsx', code: "import { x } from '../../tests/ui/contract.test';", restricted: true },
+  { filePath: 'src/ui/parts/button.tsx', code: "import { x } from '../../workers/m9EngineService';", restricted: true },
+  { filePath: 'src/ui/parts/button.tsx', code: "import { x } from '../../persistence/m9Store';", restricted: true },
+  { filePath: 'src/ui/parts/button.tsx', code: "import { x } from '../../app/m9Editor';", restricted: true },
+  { filePath: 'src/ui/parts/button.tsx', code: "import { x } from '../../simulation/core/m9Engine';", restricted: true },
+  { filePath: 'src/ui/pages/home.tsx', code: "import { x } from '../../workers/m9EngineClient';", restricted: true },
+  { filePath: 'src/ui/pages/home.tsx', code: "import { x } from '../../persistence/m9Store';", restricted: true },
+  { filePath: 'src/ui/pages/home.tsx', code: "import { x } from '../../app/m9App';", restricted: true },
+  { filePath: 'src/ui/pages/home.tsx', code: "import { x } from '../../../tools/x';", restricted: true },
+  // --- src/ui/adapters/** and src/ui/actions.ts: workers/persistence allowed, engine/app/tools still banned ---
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { createM9EngineClient } from '../../workers/m9EngineClient'; import { openSaveStore } from '../../persistence/store';", restricted: false },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import type { UiPort } from './port'; import type { SessionScope } from '../model';", restricted: false },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../simulation/core/m9Engine';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m9App';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../../tools/x';", restricted: true },
+  { filePath: 'src/ui/actions.ts', code: "import { createM9EngineClient } from '../workers/m9EngineClient'; import { openUiCatalog } from '../persistence/uiCatalog';", restricted: false },
+  { filePath: 'src/ui/actions.ts', code: "import { x } from '../simulation/core/m9Engine';", restricted: true },
+  { filePath: 'src/ui/actions.ts', code: "import { x } from '../app/m9App';", restricted: true },
+  { filePath: 'src/ui/actions.ts', code: "import { x } from '../tests/ui/contract.test';", restricted: true },
+  // --- lower layers must not import src/ui/** (reverse NOT_UI) ---
+  { filePath: 'src/simulation/core/x.ts', code: "import type { UiSnapshot } from '../../ui/model';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { UiSnapshot } from '../../ui/model';", restricted: true },
+  { filePath: 'src/persistence/x.ts', code: "import { createUiStore } from '../ui/store';", restricted: true },
+  { filePath: 'src/workers/uiReadQueries.ts', code: "import type { UiSnapshot } from '../ui/model';", restricted: true },
+  { filePath: 'src/workers/m9EngineService.ts', code: "import type { UiStore } from '../ui/store';", restricted: true },
+  { filePath: 'src/app/main.ts', code: "import { GameShell } from '../ui/shell';", restricted: true },
+  { filePath: 'src/app/m9App.ts', code: "import { guardRoute } from '../ui/routes';", restricted: true },
+  // --- retained existing imports and non-ui neighbours stay allowed in lower layers ---
+  { filePath: 'src/app/main.ts', code: "import { createM9EngineClient } from '../workers/m9EngineClient';", restricted: false },
+  { filePath: 'src/workers/uiReadQueries.ts', code: "import { z } from 'zod'; import { compareStableIds } from '../simulation/core/ids';", restricted: false },
+  { filePath: 'src/simulation/core/x.ts', code: "import { compareStableIds } from './ids'; import { RngStreams } from './rng';", restricted: false },
+];
+
 const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process.cwd() });
 
 const M8_ARCHIVE_PUBLIC_IMPORT_NAMES = ['M8ArchiveError', 'm8PortableFileName'] as const;
@@ -660,6 +708,38 @@ describe('v2 layer-2 lint rules', () => {
       }
     });
   }
+
+  for (const { filePath, code, restricted } of UI_LAYER_CASES) {
+    it(`M10 UI layer ${restricted ? 'restricts' : 'allows'} ${filePath}: ${code}`, async () => {
+      const hits = await lintLayer(filePath, code);
+      if (restricted) {
+        expect(hits.length, 'expected [v2/layer] from no-restricted-imports').toBeGreaterThan(0);
+      } else {
+        expect(hits.map((hit) => hit.message)).toEqual([]);
+      }
+    });
+  }
+
+  it('covers .tsx files with JSX parsing, browser globals and tseslint rules', async () => {
+    const source = "export function Sample(): unknown {\n  const node = document.createElement('div');\n  return <button type=\"button\">{node.tagName}</button>;\n}\n";
+    const [result] = await eslint.lintText(source, { filePath: 'src/ui/parts/button.tsx' });
+    expect(result?.messages ?? []).toEqual([]);
+  });
+
+  it('property: lower layers reject arbitrary src/ui subpaths and src/ui rejects arbitrary engine/app subpaths (fast-check)', { timeout: 60_000 }, async () => {
+    const leaf = fc.stringMatching(/^[A-Za-z][A-Za-z0-9_]{1,16}$/);
+    await fc.assert(
+      fc.asyncProperty(leaf, async (name) => {
+        const lower = await lintLayer('src/simulation/core/x.ts', `import type { T } from '../../ui/${name}';`);
+        expect(lower.length, `expected lower layer import of ui/${name} to be restricted`).toBeGreaterThan(0);
+        const ui = await lintLayer('src/ui/pages/home.tsx', `import { x } from '../../simulation/core/${name}';`);
+        expect(ui.length, `expected ui import of simulation/core/${name} to be restricted`).toBeGreaterThan(0);
+        const adapter = await lintLayer('src/ui/adapters/m9.ts', `import { x } from '../../simulation/core/${name}';`);
+        expect(adapter.length, `expected adapter import of simulation/core/${name} to be restricted`).toBeGreaterThan(0);
+      }),
+      { seed: 20261226, numRuns: 20 },
+    );
+  });
 
   it('property: m8Archive imports allow only the documented public names (fast-check)', { timeout: 60_000 }, async () => {
     await fc.assert(
