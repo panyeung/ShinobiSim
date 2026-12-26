@@ -58,12 +58,21 @@ export interface UiPort {
 
 /**
  * Action-layer contract (implemented by C3 `src/ui/actions.ts`).
- * Every action is a serial entry point guarded by session epoch: stale
- * responses never land in the store; a pending operation is visible
- * synchronously (`operation.status === 'running'`); failures write
+ *
+ * Writes are serial entry points guarded by session epoch: stale responses
+ * never land in the store; a pending operation is visible synchronously
+ * (`operation.status === 'running'`); failures write
  * `operation.status === 'failed'` with `dataStatus: 'saved' | 'unchanged' |
  * 'unknown'` and three-part message/nextStep, never optimistic updates and
  * never a blanket "save unaffected" claim.
+ *
+ * Reads (`readPeople` / `readPerson` / `readChronicle`) are concurrent,
+ * store-free facades: they capture the current non-none session scope, epoch,
+ * revision and actions epoch at call time, never enter the write lifecycle
+ * (no global busy/operation/notices/selection/session/catalog/prefs changes,
+ * no `runWrite`/`precheckWrite`, no sessionUnknown), and revalidate the
+ * captured context after await so late successes and late failures both
+ * become `STALE` results instead of landing in a newer session.
  */
 export interface UiActions {
   /** Read prefs + catalog and resolve the current hash; no-session game routes go to menu. */
@@ -86,4 +95,10 @@ export interface UiActions {
   openLegacy(): Promise<void>;
   retry(): Promise<void>;
   dispose(): Promise<void>;
+  /** Read-only people page facade over the current session scope; concurrent and store-free. */
+  readPeople(query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>;
+  /** Read-only person detail facade; `developer` is forced off unless options, snapshot and prefs all agree. */
+  readPerson(characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>;
+  /** Read-only chronicle page facade over the complete archive; concurrent and store-free. */
+  readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>;
 }

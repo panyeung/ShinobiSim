@@ -237,6 +237,9 @@ function fakeActions(): UiActions {
     openLegacy: async () => undefined,
     retry: async () => undefined,
     dispose: async () => undefined,
+    readPeople: async () => ok(samplePeoplePage),
+    readPerson: async () => ok(null),
+    readChronicle: async () => ok(sampleChronicle),
   };
 }
 
@@ -338,6 +341,9 @@ describe('M10 UI contract: model DTOs and discriminated unions', () => {
       'openLegacy',
       'retry',
       'dispose',
+      'readPeople',
+      'readPerson',
+      'readChronicle',
     ];
     for (const method of actionMethods) expect(typeof actions[method]).toBe('function');
 

@@ -29,6 +29,9 @@
 | S1-11 | 34个旧app测试均保留、无skip/削弱；新的测试名单可审计 | `npx vitest run tests/app --maxWorkers=1`；完整check的测试文件/用例数原始输出 | planned |
 | S1-12 | lint/typecheck/完整check与旧smoke保持绿；新增smoke:m10真实执行 | `npm run typecheck`、`npm run lint`、`npm run check`、`npm run smoke:m9`、`npm run smoke:m10`（新）；最终按注册gate补其余历史smoke | planned |
 | S1-13 | exact-head机械门绿后才终审，保护路径双授权，不以手写报告代替 | C6注册审查后 `npm run gate:merge -- m10 <PR>`；architect只读重跑；master-reviewer与Manager链 | planned |
+| S1-14 | UiActions 三读门面（`readPeople/readPerson/readChronicle`）：参数校验拒绝不钳制、空页/null/死者透传、无会话 `NOT_OPENED` 且 port 调用 0、只读/无锁可读、零 store 通知与写 API 调用 0、端口三种 dataStatus 原样与 throw→`UI_UNEXPECTED/unknown`、并发读互不串写、换世界/同世界重开/dispose/revision 更新时 late 成功与失败均 `STALE`、developer 三与脱敏与 pending toggle→`STALE`；纯 view-model（`homeView`/`peopleView`/`personView`/`chronicleView`）与局部状态、阶段2接入文案 | `npx vitest run tests/ui/contract.test.ts tests/ui/reads.test.ts --maxWorkers=1`（补丁卡已交付，含 fast-check 输入不变/写调用 0 与会话转换后 late 均 STALE 两条属性）；页面与 view-model 用例目标 `tests/ui/{home,people,person,chronicle}.test.ts`（C5） | planned（三读门面测试已随补丁卡 `t_2833f189` 交付；页面/view-model 与浏览器 04/05/09/13/14 待 C5/C7） |
+
+三读门面 `tests/ui/reads.test.ts` 已由补丁卡 `t_2833f189` 交付并跑通定向 vitest（含两条 fast-check 属性：生成的 query/读序列不改输入对象且写调用数为 0；任意会话转换后 late 读结果均为 `STALE` 且不触碰 store）。阶段 1 字段受限（`PersonDetailDto` 不含普通玩家技能/关系摘要、`DashboardDto` 不含普通目标摘要）在页面文案中明写「阶段2接入」，浏览器 04/05 场景在 C7 核对不出现伪造空值或从 developer 数据偷投影。
 
 C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 state/history/scope，结构化拷贝且无共享可变引用；读请求的scope/revision不匹配拒绝或返回显式stale，不能拼半个月。测试读与advance/save/load交错、恢复checkpoint后完整history、未载世界、另一分支、UI request格式损坏。M9原client/worker回归仍走原入口。
 

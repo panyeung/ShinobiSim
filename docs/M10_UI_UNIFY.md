@@ -69,6 +69,9 @@
 - 成功后取权威投影；拒绝不乐观更新；取消推进保留已提交月份；超时/worker 崩溃 dataStatus=unknown，禁继续写并重开档核验。不能显示笼统的「存档未受影响」。
 - 单写者锁复用 `createWorldLock`：作用域至少 engine+world+branch（实际锁键须与对应旧 writer 相同，不能另造独立键绕开 legacy）；锁冲突读可看、写全部禁用。API 不可用则不降级成多写者，提示关闭另一标签或换支持浏览器。
 - UI prefs（developer=false、motion 按系统、帮助）仅 localStorage `shinobi-ui-prefs-v1`；developer 每次冷启动强制关闭，世界不记录。prefs 失败不阻断游玩，但提示本次有效。
+- `UiActions` 的写入口保持串行；另加三条并发只读门面（architect 裁定 A，`t_89c22cf4` 评论 #849）：`readPeople(query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>`、`readPerson(characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>`、`readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>`。调用时从 store 当前非 none session 捕获 scope/epoch/revision 与 actions epoch，不接受外部 scope；无会话直接返回 `NOT_OPENED/unchanged` 三段错误且不调用 port。三读不进入写生命周期：不走 `runWrite`/`precheckWrite`，不置全局 busy，不改 `operation`/`notices`/`selection`/`session`/`catalog`/`prefs`，不设 `sessionUnknown`，不推进/保存/导航；read-only/unsupported 锁仍可读；沿用 worker 既有 mutationTail 读屏障，不新增「advance 期间一律 BUSY」。成功透传 DTO（`items:[]` 是成功空页，person `ok:true,value:null` 是已不存在，死亡是正常 DTO）；端口失败原样保留 `code/dataStatus/message/nextStep`（含 `unknown`），unexpected throw 捕获为 `UI_UNEXPECTED/unknown` 三段结果且不向页面抛拒绝；await 完成后先验上下文，会话关闭、scope/epoch/revision/actions epoch 变化或 person 的 developer 开关变化即返回 `STALE/unchanged`（late 成功与 late 失败同此）。不新增取消读 API（无 AbortSignal，不调用 `cancelAdvance` 取消读）。门面行为由 `tests/ui/reads.test.ts`（含 fast-check 属性）与 `tests/ui/contract.test.ts` 名册覆盖。
+- 页面加载态、错误态、分页与输入都是**组件局部状态**，不写 URL、不改 Route、不进 `UiSnapshot`；纯 view-model 函数只做投影、不发起读取：`homeView(snapshot)`、`peopleView(snapshot, page: PeoplePageDto | null)`、`personView(snapshot, detail: PersonDetailDto | null | undefined)`、`chronicleView(snapshot, page: ChroniclePageDto | null)`。`null` page 表示尚无可显示投影（不是成功空列表）；person `undefined` 表示没有详情可显示（缺路由 id 可另显原因），`null` 表示已查且不存在；loading/error/筛选另由页面局部状态控制。查询参数非法一律拒绝（不钳制）：`page` 0 起非负整数、`pageSize` 整数 1..50（两个分页页同一默认 25）、`search` ≤128、`characterId`/`type` 非空 ≤64、月份范围沿侧车 parser（含 from ≤ to）。person id 唯一来源是 `snapshot.route.params.characterId`，不改用 selection/受控者；筛选改变回 `page=0`；scope/epoch/实体变化清旧数据，revision 改变重读，同一查询刷新失败可留旧投影并标非最新；组件自己校验 query/请求序号防快速翻页倒序。
+- 阶段 1 字段受限（`t_89c22cf4` 评论 #849）：`PersonDetailDto` 不包含普通玩家技能与关系摘要（技能只在 developer 详情内），`DashboardDto` 只有 `controlledActivityLabel`，不包含普通目标摘要。阶段 1 只呈现已有年龄/地点/职业/健康/行动/死亡与 developer 详情；这些普通技能/关系摘要与普通目标摘要明写「阶段2接入」（随阶段 2 的 person/skills/family 投影交付），不得以「没有」式文案暗示不存在，不伪造空值，不从 developer 数据偷投影；本次不增加第四个读端口/DTO。
 
 ### 3.3 路由、错误和代码体积
 
@@ -92,6 +95,9 @@ M9 契约锁 26 op/11 query/owner/hash，**不修改 m9Protocol/m9Types/m9Engine
 | `ui.read.v1: world`（阶段2） | 地图/家族/职业/天下/风物志需要当前事实 | 已有 state 的只读命名投影，按页面 section 请求；数据上限沿引擎，不新增规则 | M9显示只读；与直接纯 selector 比较，零副作用 |
 | `uiM9EngineClient.read(...)` | typed UI-only transport | requestId+scope+revision 回显；错误只属 UI 协议 | 并发/旧响应/worker失败测试；旧 client/protocol 回归 |
 | `adapters/m5,m6`（阶段2） | 已有原生 query 和写命令够用 | 组合原生查询；没有能力不调用其它 client | 每项映射命令字节/参数与原 helper 一致；跨 engine 拒绝 |
+| `UiActions.readPeople/readPerson/readChronicle`（C1 `adapters/port.ts` + C3 `actions.ts` 门面；不改 `UiPort`/DTO/worker） | 页面只拿 `PageProps`（`snapshot`+`actions`）且禁止直接 import adapter/worker/actions 实现；侧车读能力必须有门面才能到达页面（`t_89c22cf4` 裁定 A） | 精确签名：`readPeople(query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>`、`readPerson(characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto \| null>>`、`readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>`；query 非法拒绝（不钳制）：page 0 起非负整数、pageSize 整数 1..50（UI 默认 25，两页同一默认值）、search ≤128、characterId/type 非空 ≤64、月份范围沿侧车 parser（含 from ≤ to）；person `options.developer` 实际传给 port 的 developer = `options.developer === true && snapshot.developer === true && snapshot.prefs.developer === true`，开始/完成间 developer 模式变化返回 STALE；不新增取消读 API（无 AbortSignal，不调用 `cancelAdvance` 取消读） | `tests/ui/contract.test.ts` 名册 + `tests/ui/reads.test.ts`（参数校验/空页/null/死者、无会话 `NOT_OPENED` 且 port 调用 0、只读锁可读、零 store 通知/写调用 0、三种 dataStatus 原样与 throw 捕获、并发读、换世界/同世界重开/dispose/revision 更新的 late 成功与失败均 STALE、developer 三与脱敏与 pending toggle、fast-check 属性） |
+
+**阶段 1 字段受限（`t_89c22cf4` 评论 #849）**：`PersonDetailDto` 不包含普通玩家技能与关系摘要（技能只在 `developer` 详情内），`DashboardDto` 只有 `controlledActivityLabel`，不包含普通目标摘要。阶段 1 呈现已有年龄/地点/职业/健康/行动/死亡与 developer 详情；普通技能、关系摘要与普通目标摘要统一标为「阶段2接入」（分别随阶段 2 的 person/skills/family 投影交付），不得以「没有」式文案暗示不存在、不伪造空值、不从 developer 数据偷投影。本次不增加第四个读端口/DTO；`chronicle` 已提供 `total`/`hasNext`/`archiveFloor`/`legacyUnavailable`，足够阶段 1，不承诺缺失前缀完整，也不从 `sequence` 硬推未提供的月份范围。
 
 **不新增**游戏写 API、随机概率公式、统一世界 schema、派生档案持久化。显示命名优先复用 localization/m5History/m6App/m7App/m9App 纯 helper；不为美观改引擎文本。
 
@@ -123,12 +129,14 @@ M9 契约锁 26 op/11 query/owner/hash，**不修改 m9Protocol/m9Types/m9Engine
 
 G0 首次 loading 骨架+读屏状态；G1 空态说明数据不存在/尚未发生及唯一下一步（不能把错误当空列表）；G2 错误保留输入与旧投影、标记非最新、三段信息+重试；G3 按钮 pending+可见禁用原因，`aria-describedby`，缺能力/锁/死亡/未满足条件分别解释；G4 页切换关闭菜单、焦点到 h1 `tabindex=-1`，实体关闭回触发器；G5 390px 单列、卡片代替宽表、长名折行、44×44点击、无横滚；G6 不显示 raw ID/英文枚举，技术信息用 details 且默认关闭。表中「焦点」为 G4 之后顺序；所有提交/删除/随机风险共用 §6 Dialog，不另造 confirm。
 
+阶段 1 主循环页（home/people/person/chronicle）的 loading/error/分页/输入全部是**组件局部状态**，不改 URL、Route 或 `UiSnapshot`；纯 view-model 签名：`homeView(snapshot: UiSnapshot)`、`peopleView(snapshot: UiSnapshot, page: PeoplePageDto | null)`、`personView(snapshot: UiSnapshot, detail: PersonDetailDto | null | undefined)`、`chronicleView(snapshot: UiSnapshot, page: ChroniclePageDto | null)`。`null` page 不是成功空列表；person `undefined` = 没有详情可显示（缺路由 id 另显原因），`null` = 已查且不存在；developer 内部字段只在 `snapshot.developer === true` 时显示，关闭开关的当次渲染立即隐藏旧全知内容。页面经 `actions.readPeople/readPerson/readChronicle` 取数，不直接 import adapter/worker/actions 实现；`pageSize` 默认 25、上限 50，非法值拒绝不钳制。阶段 1 的普通技能/关系摘要与普通目标摘要明写「阶段2接入」，不伪造空值、不从 developer 数据偷投影。相应测试：C5 的 `tests/ui/home.test.ts`、`tests/ui/people.test.ts`、`tests/ui/person.test.ts`、`tests/ui/chronicle.test.ts` 断言这些纯 view-model 投影与局部状态文案（三读门面由 `tests/ui/reads.test.ts` 覆盖）。
+
 | route/页 | 阶段/能力 | 控件与数据 | 专属空态/禁用/失败 | 焦点与390px细则 |
 |---|---|---|---|---|
 | menu 开始 | 1/无会话 | 新世界、继续、导入、设置、已登记档列表 | 无档指向新建；读取失败不能显示无档；条目缺失可移除登记 | 主操作→列表→设置；封面为原创 CSS 无图片 |
 | new 新游戏 | 1 M9；2加M5/M6 | 名称、seed、确认；2加玩法/职业/历史起点/场景/模组 | seed空/超128禁创建；阶段1固定month0/标准；2历史创建进度可取消，不留假成功 | 名称→seed→玩法→条件字段→创建；手机全部纵排 |
-| home 近况 | 1/共同 | 月历、主角健康/职业/目标摘要、叙事事件、人物链接；1月/12月/更多1..600、取消/暂停原因/恢复 | 无受控者显示旁观与自然继任结果；读失败可存取；未知提交状态禁推进 | 推进组→摘要→事件；进度不盖住手机导航 |
-| people / person 人物 | 1/共同 | 搜索/在世筛选/分页、人物sheet（年龄/地点/职业/技能/关系摘要）；2 rules/传记 | 无结果可清筛选；人物死亡/已不存在非崩溃；dev才看内部目标/基因/效用 | 筛选→结果→页码；sheet全宽、可滚正文、关闭按钮常驻 |
+| home 近况 | 1/共同 | 月历、主角健康/职业/行动摘要（`controlledActivityLabel`；普通目标摘要阶段2接入）、叙事事件、人物链接；1月/12月/更多1..600、取消/暂停原因/恢复 | 无受控者显示旁观与自然继任结果；读失败可存取；未知提交状态禁推进 | 推进组→摘要→事件；进度不盖住手机导航 |
+| people / person 人物 | 1/共同 | 搜索/在世筛选/分页、人物sheet（年龄/地点/职业/健康/死亡；技能与关系摘要阶段2接入）；2 rules/传记 | 无结果可清筛选；人物死亡/已不存在非崩溃；dev才看内部目标/基因/效用 | 筛选→结果→页码；sheet全宽、可滚正文、关闭按钮常驻 |
 | chronicle 编年史/事件 | 1基础；2完整细分 | 月区间/人物/类型、分页、中文事件、详情；完整archiveGap提示 | 无匹配可重置；缺档显范围，不写「完整历史」 | 筛选可折叠但状态可见；分页不做横宽表 |
 | saves 存档 | 1/共同 | 保存、登记列表重开、导入导出、保存/打开时间、存储风险 | quota/损坏/锁冲突三段错误；无档引导创建；不支持delete world | 保存→列表→传输；每档一张卡，不显ID |
 | settings 设置 | 1/共同 | 动效、说明、developer开关、返回菜单 | 偏好写失败写明仅本次；关dev在dev路由回settings | 开关真实label；开dev告知全知/独立档风险 |
@@ -266,10 +274,12 @@ tokens 固定：背景 `#e6ebee`、纸面 `#f8faf9`、墨 `#18202e`、次墨 `#5
 | C2 壳/设计系统/构建 | package/lock/tsconfig/vite、index/legacy.html、src/ui/main/shell/routes/parts/tokens/style；禁adapter业务/engine | C1 | Preact锁版本、三态错误/焦点/44px/响应式、lazy注册；构建+typecheck/lint+contract；此卡独占配置 |
 | C3 读worker/adapter/目录/文件 | 新uiReadQueries/uiM9*、uiCatalog、adapters/m9/catalog/portable/labels、store/actions；禁C2与原生存档/engine/fixtures | C1 | 真worker read + import/export/目录失败恢复/epoch/locks；fast-check parity；定向与m9Contract，持久/worker边界full check |
 | C4 开始/存取/设置 | pages/menu/new/saves/settings/developer与定向tests/ui；禁store/actions/model与C5页 | C2,C3 | 新建/继续/文件导入导出/偏好/legacy跳转；所有G状态；typecheck/lint+定向vitest+m9Contract+docs:check |
-| C5 主循环页 | pages/home/people/person/chronicle与定向tests/ui；禁共享壳/store与C4页 | C2,C3 | 推月/取消/暂停、正常事件与人详情，scope正确；同C4检查 |
+| C5 主循环页 | pages/home/people/person/chronicle与定向tests/ui；禁共享壳/store与C4页 | C2,C3 | 推月/取消/暂停、正常事件与人详情、经 `actions.readPeople/readPerson/readChronicle` 取数、局部状态与纯 view-model（homeView/peopleView/personView/chronicleView），scope正确；阶段1字段受限处写「阶段2接入」；同C4检查 |
 | C6 工具与机械门 | tools/m10-browser-smoke.mts、对应tests/tools、必要script/gate注册；禁产品代码与旧断言削弱 | C2（构建与route） | 提供测试计划矩阵可执行脚本；新增smoke:m10；配置文件合并队列独占。M10 gate登记精确名单/CI方式先审，非本卡自动授权workflow变更 |
 | C7 阶段1真QA/最终验证 | artifacts/m10-stage1、M10_TEST_PLAN结果、QA_REPORT；reviewer只读 | C4,C5,C6及各自INT（含C0–3） | 完整check+M9回归+smoke:m10、真实桌面/390截图与manifest，禁止mock worker；所有必需项有终态 |
 | C8 阶段1checkpoint链 | PR证据与卡评论，不写产品 | C7 | gate:merge实际green→architect PASS→master-reviewer→Manager交付；不删旧view，不立即拆阶段2直到此阶段通过 |
+
+**三读门面补丁（`t_89c22cf4` 评论 #849，裁定 A）**：C5 开工前以单张原子补丁合入 C1 `src/ui/adapters/port.ts`（`UiActions` 增加三读签名并把顶部「Every action serial」注释改为「写串行、读并发」）、C3 `src/ui/actions.ts`（scope/epoch/revision/actions epoch 捕获与完成时有效性检查、query 校验、developer 三与、端口失败原样、`UI_UNEXPECTED/unknown` 捕获）、`tests/ui/contract.test.ts` 名册与新增 `tests/ui/reads.test.ts`（含 fast-check 属性：生成的 query/读序列不改输入且写调用数 0；任意会话转换后 late 成功与失败均为 STALE 且不触碰 store）。不新增 D 行；决策计数保持 55。
 
 阶段2模板（不是本次立即dispatch）：
 
