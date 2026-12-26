@@ -1,0 +1,112 @@
+/* Chronicle page layout (design §5.2, §6): collapsible filters, card events, no wide tables. */
+
+.ui-chronicle-filters-summary {
+  min-height: var(--ui-touch-target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ui-chronicle-filters-body {
+  margin-top: var(--ui-space-3);
+}
+
+.ui-chronicle-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.ui-chronicle-invalid,
+.ui-stale-note,
+.ui-refresh-note {
+  margin: var(--ui-space-2) 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-chronicle-gap {
+  overflow-wrap: anywhere;
+}
+
+.ui-chronicle-gap-notice,
+.ui-chronicle-gap-floor,
+.ui-chronicle-gap-legacy {
+  margin: 0 0 var(--ui-space-1);
+}
+
+.ui-chronicle-gap-floor,
+.ui-chronicle-gap-legacy {
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-chronicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-chronicle-event {
+  overflow-wrap: anywhere;
+}
+
+.ui-chronicle-event-title {
+  margin: 0 0 var(--ui-space-1);
+}
+
+.ui-chronicle-event-details summary {
+  min-height: var(--ui-touch-target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ui-page-skeleton {
+  margin-bottom: var(--ui-space-4);
+}
+
+.ui-page-skeleton-label {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-skeleton-line {
+  display: block;
+  height: 18px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-line);
+}
+
+.ui-skeleton-short {
+  width: 60%;
+}
+
+.ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-4);
+}
+
+.ui-pagination-text {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+@media (max-width: 767px) {
+  .ui-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
