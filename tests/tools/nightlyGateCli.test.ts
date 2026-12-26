@@ -26,6 +26,7 @@ const ALL_SCRIPTS: Readonly<Record<string, string>> = {
   'mutation:report': 'tsx tools/mutation-run.mts --out artifacts/m5.5-mutation',
   'mutation:report:m7': 'tsx tools/mutation-run.mts --out artifacts/m7-mutation --catalog m7',
   'mutation:report:m8': 'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
+  'mutation:report:m9': 'tsx tools/mutation-run.mts --out artifacts/m9-mutation --min-killed-rate 0.8 --catalog m9',
 };
 
 const tempDirs: string[] = [];
@@ -85,6 +86,7 @@ describe('nightly-gate verify-scripts CLI', () => {
     expect(result.stdout).toContain('nightly scripts ok');
     expect(result.stdout).toContain('mutation:report:m7');
     expect(result.stdout).toContain('mutation:report:m8');
+    expect(result.stdout).toContain('mutation:report:m9');
   });
 
   it('[M8-T-29] fails explicitly and prints mutation:report:m8 when only that script is absent', () => {
@@ -95,6 +97,7 @@ describe('nightly-gate verify-scripts CLI', () => {
         'golden:run': ALL_SCRIPTS['golden:run'],
         'mutation:report': ALL_SCRIPTS['mutation:report'],
         'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7'],
+        'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9'],
       },
     }, null, 2)}\n`);
     const result = runNightlyCli(cwd, ['verify-scripts']);
@@ -105,11 +108,35 @@ describe('nightly-gate verify-scripts CLI', () => {
     expect(output).not.toContain('nightly scripts ok');
   });
 
+  it('[M9-T-33] fails explicitly and prints mutation:report:m9 when only that script is absent', () => {
+    const cwd = initRepoSkeleton();
+    writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({
+      name: 'fixture',
+      scripts: {
+        'golden:run': ALL_SCRIPTS['golden:run'],
+        'mutation:report': ALL_SCRIPTS['mutation:report'],
+        'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7'],
+        'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8'],
+      },
+    }, null, 2)}\n`);
+    const result = runNightlyCli(cwd, ['verify-scripts']);
+    expect(result.status).toBe(1);
+    const output = `${result.stdout}${result.stderr}`;
+    expect(output).toContain('缺失 nightly 必跑 script');
+    expect(output).toContain('mutation:report:m9');
+    expect(output).not.toContain('nightly scripts ok');
+  });
+
   it('[M7-P2] fails explicitly and prints the missing script list when mutation:report:m7 is absent', () => {
     const cwd = initRepoSkeleton();
     writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({
       name: 'fixture',
-      scripts: { 'golden:run': ALL_SCRIPTS['golden:run'], 'mutation:report': ALL_SCRIPTS['mutation:report'] },
+      scripts: {
+        'golden:run': ALL_SCRIPTS['golden:run'],
+        'mutation:report': ALL_SCRIPTS['mutation:report'],
+        'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8'],
+        'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9'],
+      },
     }, null, 2)}\n`);
     const result = runNightlyCli(cwd, ['verify-scripts']);
     expect(result.status).toBe(1);
@@ -155,6 +182,7 @@ describe('nightly-gate record CLI', () => {
         'golden:run': ALL_SCRIPTS['golden:run'],
         'mutation:report': ALL_SCRIPTS['mutation:report'],
         'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8'],
+        'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9'],
       },
     }, null, 2)}\n`);
     run('git', ['add', 'package.json'], cwd);
@@ -183,6 +211,7 @@ describe('nightly-gate record CLI', () => {
         'golden:run': ALL_SCRIPTS['golden:run'],
         'mutation:report': ALL_SCRIPTS['mutation:report'],
         'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7'],
+        'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9'],
       },
     }, null, 2)}\n`);
     run('git', ['add', 'package.json'], cwd);
@@ -202,6 +231,34 @@ describe('nightly-gate record CLI', () => {
     expect(written.tasks.find((task) => task.id === 'mutation:report:m8')).toMatchObject({ status: 'not-run', exitCode: null });
   });
 
+  it('[M9-T-33] exits non-zero and records missingScripts when mutation:report:m9 is not registered', () => {
+    const cwd = initRepoSkeleton();
+    writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({
+      name: 'fixture',
+      scripts: {
+        'golden:run': ALL_SCRIPTS['golden:run'],
+        'mutation:report': ALL_SCRIPTS['mutation:report'],
+        'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7'],
+        'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8'],
+      },
+    }, null, 2)}\n`);
+    run('git', ['add', 'package.json'], cwd);
+    run('git', ['commit', '-qm', 'fixture package'], cwd);
+    for (const id of ['golden:run', 'mutation:report', 'mutation:report:m7', 'mutation:report:m8']) writeStatus(cwd, id, 0, 1);
+
+    const result = runNightlyCli(cwd, ['record', '--out', 'artifacts/nightly']);
+    expect(result.status).toBe(1);
+    expect(`${result.stdout}${result.stderr}`).toContain('mutation:report:m9');
+    const written = JSON.parse(readFileSync(path.join(cwd, 'artifacts/nightly', NIGHTLY_RESULT_FILE), 'utf8')) as {
+      ok: boolean;
+      missingScripts: string[];
+      tasks: Array<{ id: string; status: string; exitCode: number | null }>;
+    };
+    expect(written.ok).toBe(false);
+    expect(written.missingScripts).toEqual(['mutation:report:m9']);
+    expect(written.tasks.find((task) => task.id === 'mutation:report:m9')).toMatchObject({ status: 'not-run', exitCode: null });
+  });
+
   it('[M7-P2] exits non-zero and records a failing task exit code without pretending it passed', () => {
     const cwd = initRepoSkeleton(ALL_SCRIPTS);
     writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({ name: 'fixture', scripts: ALL_SCRIPTS }, null, 2)}\n`);
@@ -211,6 +268,7 @@ describe('nightly-gate record CLI', () => {
     writeStatus(cwd, 'mutation:report', 0, 1);
     writeStatus(cwd, 'mutation:report:m7', 0, 1);
     writeStatus(cwd, 'mutation:report:m8', 0, 1);
+    writeStatus(cwd, 'mutation:report:m9', 0, 1);
 
     const result = runNightlyCli(cwd, ['record', '--out', 'artifacts/nightly']);
     expect(result.status).toBe(1);
