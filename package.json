@@ -45,6 +45,9 @@
     "report:m8:scenarios": "tsx tools/m8-scenario-report.mts",
     "baseline:m8": "tsx tools/m8-performance-baseline.ts",
     "m8:export-scale": "tsx tools/m8-export-scale.mts",
+    "report:m9:scenarios": "tsx tools/m9-scenario-report.mts",
+    "baseline:m9": "tsx tools/m9-performance-baseline.ts",
+    "m9:package-check": "tsx tools/m9-package-check.mts",
     "check": "npm run docs:check && npm run typecheck && npm run lint && npm run test && npm run build && npm run smoke:headless && npm run smoke:m4"
   },
   "dependencies": {

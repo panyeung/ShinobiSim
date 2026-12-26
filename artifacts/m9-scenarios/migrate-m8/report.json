@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "m9-scenario-report@1",
+  "scenario": "migrate-m8",
+  "evidenceKind": "deterministic-seed",
+  "status": "passed",
+  "protocol": {
+    "seeds": [
+      "tests/fixtures/m8-portable-archive.json"
+    ],
+    "expectedSeeds": [
+      "tests/fixtures/m8-portable-archive.json"
+    ],
+    "seedsFrozen": true,
+    "months": 12,
+    "expectedMonths": 12,
+    "monthsMatchProtocol": true,
+    "protocolCompliant": true
+  },
+  "environment": {
+    "node": "v26.15.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytes": 1461829632,
+    "timestamp": "2026-12-26T03:01:03.446Z",
+    "head": "eb21a01393085d75b23df86e7e9828bf6e50f054",
+    "worktreeClean": false,
+    "command": "npm run report:m9:scenarios"
+  },
+  "checks": [
+    {
+      "id": "compat-hash",
+      "ok": true,
+      "detail": "computed=sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea expected=sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea"
+    },
+    {
+      "id": "v9-marker-unique",
+      "ok": true,
+      "detail": "v9 markers=1 addedEvents=1 sequence=6057"
+    },
+    {
+      "id": "rules-slice-empty",
+      "ok": true,
+      "detail": "rules={\"traitIdsByCharacterId\":{},\"metersByCharacterId\":{},\"ruleFireCounts\":{}}"
+    },
+    {
+      "id": "standard-pin",
+      "ok": true,
+      "detail": "modClosure=[] scenarioId=shinobi-m9:scenario-standard"
+    },
+    {
+      "id": "m7-m8-slices-preserved",
+      "ok": true,
+      "detail": "supernatural and civics byte-identical to frozen M8 source"
+    },
+    {
+      "id": "stored-path-hash-match",
+      "ok": true,
+      "detail": "stored=sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea portable=sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea"
+    },
+    {
+      "id": "stored-final-hash",
+      "ok": true,
+      "detail": "stored=sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b portable=sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b"
+    },
+    {
+      "id": "advance-12m",
+      "ok": true,
+      "detail": "final month=48 revision=49"
+    },
+    {
+      "id": "final-hash-pinned",
+      "ok": true,
+      "detail": "computed=sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b pinned=sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b"
+    },
+    {
+      "id": "monthly-invariants",
+      "ok": true,
+      "detail": "0 invariant problems"
+    },
+    {
+      "id": "protocol-fixed",
+      "ok": true,
+      "detail": "fixed fixture/months"
+    }
+  ],
+  "invariantFailures": [],
+  "result": {
+    "scenario": "migrate-m8",
+    "evidenceKind": "deterministic-seed",
+    "seed": "tests/fixtures/m8-portable-archive.json",
+    "fixture": "tests/fixtures/m8-portable-archive.json",
+    "engineVersion": "0.11.0",
+    "schemaVersion": 11,
+    "contentPack": "shinobi-m9@1.0.0",
+    "contentHash": "sha256:1a6575d72abdc308ec20c3b48b7f7add8d4ab402cdf8d845e9c70d0a187475ce",
+    "origin": "migrated:ef36da04e68402cf11fccf4a784ad83831d51352b68e0ca477abef71e526d067",
+    "modClosure": [],
+    "scenarioId": "shinobi-m9:scenario-standard",
+    "sourceEventCount": 6056,
+    "migratedEventCount": 6057,
+    "migrationMarkerCount": 1,
+    "migrationEventsAdded": 1,
+    "migrationMarkerSequence": 6057,
+    "rulesEmpty": true,
+    "compatExpectedHash": "sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea",
+    "migratedHash": "sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea",
+    "compatHashMatch": true,
+    "sourceSlicesPreserved": true,
+    "portableStoredHashMatches": true,
+    "storedHash": "sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea",
+    "finalAdvanceMonths": 12,
+    "finalMonthIndex": 48,
+    "finalRevision": 49,
+    "finalHashAfter12Months": "sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b",
+    "storedFinalHash": "sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b",
+    "finalHashStoredMatchesPortable": true,
+    "expectedFinalHash": "sha256:3572482149976e9e5a5eac37550962b075f11c74f6f3a5c1431b030de01f970b",
+    "finalHashMatchesPinned": true,
+    "monthlyInvariantFailures": 0,
+    "storage": {
+      "migratedStateJsonBytes": 1458638,
+      "migratedHistoryEventsBytes": 2697274,
+      "finalStateJsonBytes": 1549663
+    },
+    "timings": {
+      "migrationMs": 6535.499542000005,
+      "advanceMs": 14713.139124999958,
+      "tickLatencyMs": {
+        "min": 778.0293749999837,
+        "p50": 1210.6476250000123,
+        "p95": 1723.458541,
+        "p99": 1723.458541,
+        "max": 1723.458541,
+        "count": 12
+      }
+    }
+  },
+  "wallRuntimeMs": 78791.15
+}

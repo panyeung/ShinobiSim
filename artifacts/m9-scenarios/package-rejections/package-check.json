@@ -1,0 +1,441 @@
+{
+  "schemaVersion": "m9-package-check@1",
+  "fixture": {
+    "fixturePath": "tests/fixtures/m9-custom-scenario.package.json",
+    "manifestId": "m9-fixture-cultivation",
+    "version": "1.0.0",
+    "mode": "total-conversion",
+    "packageHash": "fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1",
+    "contentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+    "byteLength": 6177,
+    "sanitizedCount": 0,
+    "packIds": [
+      "m9-fixture-cultivation"
+    ],
+    "definitionIds": [
+      "m9-fixture-cultivation:meter-spirit-energy",
+      "m9-fixture-cultivation:rule-spiritual-breakthrough",
+      "m9-fixture-cultivation:scenario-jade-cultivation",
+      "m9-fixture-cultivation:trait-awakened-deferred",
+      "m9-fixture-cultivation:trait-awakened-mark"
+    ],
+    "matchesCompatExpected": true,
+    "compatProblems": []
+  },
+  "cases": [
+    {
+      "code": "MOD_TOO_LARGE",
+      "name": "package bytes = 1,048,577",
+      "expectedCode": "MOD_TOO_LARGE",
+      "actualCode": "MOD_TOO_LARGE",
+      "passed": true,
+      "detail": "M9ModError: MOD_TOO_LARGE: package exceeds 1048576 bytes"
+    },
+    {
+      "code": "MOD_INVALID_JSON",
+      "name": "malformed JSON",
+      "expectedCode": "MOD_INVALID_JSON",
+      "actualCode": "MOD_INVALID_JSON",
+      "passed": true,
+      "detail": "M9ModError: MOD_INVALID_JSON: package is not valid JSON"
+    },
+    {
+      "code": "MOD_UNSUPPORTED_FORMAT",
+      "name": "format other-mod",
+      "expectedCode": "MOD_UNSUPPORTED_FORMAT",
+      "actualCode": "MOD_UNSUPPORTED_FORMAT",
+      "passed": true,
+      "detail": "M9ModError: MOD_UNSUPPORTED_FORMAT: expected format shinobi-mod v1"
+    },
+    {
+      "code": "MOD_TOO_COMPLEX",
+      "name": "JSON nesting depth 33",
+      "expectedCode": "MOD_TOO_COMPLEX",
+      "actualCode": "MOD_TOO_COMPLEX",
+      "passed": true,
+      "detail": "M9ModError: MOD_TOO_COMPLEX: JSON nesting depth exceeds 32"
+    },
+    {
+      "code": "MOD_MANIFEST_INVALID",
+      "name": "manifest missing mode",
+      "expectedCode": "MOD_MANIFEST_INVALID",
+      "actualCode": "MOD_MANIFEST_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_MANIFEST_INVALID: missing field mode"
+    },
+    {
+      "code": "MOD_ID_INVALID",
+      "name": "manifest id Bad_Id",
+      "expectedCode": "MOD_ID_INVALID",
+      "actualCode": "MOD_ID_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_ID_INVALID: invalid mod id Bad_Id"
+    },
+    {
+      "code": "MOD_VERSION_INVALID",
+      "name": "manifest version 1.0",
+      "expectedCode": "MOD_VERSION_INVALID",
+      "actualCode": "MOD_VERSION_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_VERSION_INVALID: invalid mod version 1.0"
+    },
+    {
+      "code": "MOD_RANGE_INVALID",
+      "name": "engine range missing upper bound",
+      "expectedCode": "MOD_RANGE_INVALID",
+      "actualCode": "MOD_RANGE_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_RANGE_INVALID: invalid engine range >=0.11.0"
+    },
+    {
+      "code": "MOD_INCOMPATIBLE_ENGINE",
+      "name": "engine range excludes 0.11.0",
+      "expectedCode": "MOD_INCOMPATIBLE_ENGINE",
+      "actualCode": "MOD_INCOMPATIBLE_ENGINE",
+      "passed": true,
+      "detail": "M9ModError: MOD_INCOMPATIBLE_ENGINE: engine 0.11.0 is not in >=0.10.0 <0.11.0"
+    },
+    {
+      "code": "MOD_LIMIT",
+      "name": "17 dependencies exceeds limit 16",
+      "expectedCode": "MOD_LIMIT",
+      "actualCode": "MOD_LIMIT",
+      "passed": true,
+      "detail": "M9ModError: MOD_LIMIT: manifest.dependencies exceeds 16"
+    },
+    {
+      "code": "MOD_PACK_ID_MISMATCH",
+      "name": "contentPackIds not equal manifest id",
+      "expectedCode": "MOD_PACK_ID_MISMATCH",
+      "actualCode": "MOD_PACK_ID_MISMATCH",
+      "passed": true,
+      "detail": "M9ModError: MOD_PACK_ID_MISMATCH: content pack id m9-othermod must equal manifest id m9-pkgcheck"
+    },
+    {
+      "code": "MOD_DEFINITION_CONFLICT",
+      "name": "duplicate definition id inside pack",
+      "expectedCode": "MOD_DEFINITION_CONFLICT",
+      "actualCode": "MOD_DEFINITION_CONFLICT",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEFINITION_CONFLICT: duplicate definition id m9-pkgcheck:trait-a"
+    },
+    {
+      "code": "MOD_DEFINITION_KIND_UNKNOWN",
+      "name": "definition kind m9_unknown",
+      "expectedCode": "MOD_DEFINITION_KIND_UNKNOWN",
+      "actualCode": "MOD_DEFINITION_KIND_UNKNOWN",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEFINITION_KIND_UNKNOWN: unknown definition kind m9_unknown"
+    },
+    {
+      "code": "MOD_RULE_INVALID",
+      "name": "maxFiresPerWorld 0",
+      "expectedCode": "MOD_RULE_INVALID",
+      "actualCode": "MOD_RULE_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_RULE_INVALID: rule definition failed schema validation"
+    },
+    {
+      "code": "MOD_PREDICATE_INVALID",
+      "name": "unknown predicate kind",
+      "expectedCode": "MOD_PREDICATE_INVALID",
+      "actualCode": "MOD_PREDICATE_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_PREDICATE_INVALID: rule condition is not a valid predicate"
+    },
+    {
+      "code": "MOD_PREDICATE_REFERENCE",
+      "name": "hasTrait references missing own trait",
+      "expectedCode": "MOD_PREDICATE_REFERENCE",
+      "actualCode": "MOD_PREDICATE_REFERENCE",
+      "passed": true,
+      "detail": "M9ModError: MOD_PREDICATE_REFERENCE: reference m9-pkgcheck:trait-missing is not defined"
+    },
+    {
+      "code": "MOD_EFFECT_INVALID",
+      "name": "unknown effect kind frozen.write",
+      "expectedCode": "MOD_EFFECT_INVALID",
+      "actualCode": "MOD_EFFECT_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_EFFECT_INVALID: choice effect is not a valid effect"
+    },
+    {
+      "code": "MOD_EFFECT_REFERENCE",
+      "name": "trait.add references missing own trait",
+      "expectedCode": "MOD_EFFECT_REFERENCE",
+      "actualCode": "MOD_EFFECT_REFERENCE",
+      "passed": true,
+      "detail": "M9ModError: MOD_EFFECT_REFERENCE: reference m9-pkgcheck:trait-missing is not defined"
+    },
+    {
+      "code": "MOD_CAPABILITY_UNKNOWN",
+      "name": "rule capability write:all",
+      "expectedCode": "MOD_CAPABILITY_UNKNOWN",
+      "actualCode": "MOD_CAPABILITY_UNKNOWN",
+      "passed": true,
+      "detail": "M9ModError: MOD_CAPABILITY_UNKNOWN: unknown rule capability write:all"
+    },
+    {
+      "code": "MOD_CAPABILITY_MISSING",
+      "name": "rule missing read:frozen",
+      "expectedCode": "MOD_CAPABILITY_MISSING",
+      "actualCode": "MOD_CAPABILITY_MISSING",
+      "passed": true,
+      "detail": "M9ModError: MOD_CAPABILITY_MISSING: rule reads frozen state without read:frozen"
+    },
+    {
+      "code": "MOD_FILES_MISMATCH",
+      "name": "manifest files omits text/zh-CN.json",
+      "expectedCode": "MOD_FILES_MISMATCH",
+      "actualCode": "MOD_FILES_MISMATCH",
+      "passed": true,
+      "detail": "M9ModError: MOD_FILES_MISMATCH: manifest.files does not match the logical file set"
+    },
+    {
+      "code": "MOD_HASH_MISMATCH",
+      "name": "tampered content file sha256",
+      "expectedCode": "MOD_HASH_MISMATCH",
+      "actualCode": "MOD_HASH_MISMATCH",
+      "passed": true,
+      "detail": "M9ModError: MOD_HASH_MISMATCH: manifest file content/pack-1.json sha256 does not match"
+    },
+    {
+      "code": "MOD_ASSET_TYPE",
+      "name": "non-PNG asset path assets/jade.svg",
+      "expectedCode": "MOD_ASSET_TYPE",
+      "actualCode": "MOD_ASSET_TYPE",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_TYPE: asset assets/jade.svg is not a PNG"
+    },
+    {
+      "code": "MOD_ASSET_INVALID",
+      "name": "invalid asset path assets/Bad.png",
+      "expectedCode": "MOD_ASSET_INVALID",
+      "actualCode": "MOD_ASSET_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_INVALID: asset path assets/Bad.png does not match the asset pattern"
+    },
+    {
+      "code": "MOD_ASSET_TOO_LARGE",
+      "name": "single PNG 65,537 bytes",
+      "expectedCode": "MOD_ASSET_TOO_LARGE",
+      "actualCode": "MOD_ASSET_TOO_LARGE",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_TOO_LARGE: asset exceeds 65536 bytes"
+    },
+    {
+      "code": "MOD_ASSET_LIMIT",
+      "name": "total asset bytes 524,289",
+      "expectedCode": "MOD_ASSET_LIMIT",
+      "actualCode": "MOD_ASSET_LIMIT",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_LIMIT: assets exceed 524288 total bytes"
+    },
+    {
+      "code": "MOD_ASSET_DIMENSION",
+      "name": "PNG dimension 513x1",
+      "expectedCode": "MOD_ASSET_DIMENSION",
+      "actualCode": "MOD_ASSET_DIMENSION",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_DIMENSION: asset PNG dimensions 513x1 exceed 512"
+    },
+    {
+      "code": "MOD_ASSET_MISSING",
+      "name": "scenario iconPath missing from assets",
+      "expectedCode": "MOD_ASSET_MISSING",
+      "actualCode": "MOD_ASSET_MISSING",
+      "passed": true,
+      "detail": "M9ModError: MOD_ASSET_MISSING: scenario m9-pkgcheck:scenario-demo iconPath assets/jade.png is not a packaged asset"
+    },
+    {
+      "code": "MOD_TEXT_INVALID",
+      "name": "empty text value after sanitization",
+      "expectedCode": "MOD_TEXT_INVALID",
+      "actualCode": "MOD_TEXT_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_TEXT_INVALID: text value is empty after sanitization"
+    },
+    {
+      "code": "MOD_TEXT_TOO_LONG",
+      "name": "text value 513 codepoints",
+      "expectedCode": "MOD_TEXT_TOO_LONG",
+      "actualCode": "MOD_TEXT_TOO_LONG",
+      "passed": true,
+      "detail": "M9ModError: MOD_TEXT_TOO_LONG: text value exceeds 512 code points"
+    },
+    {
+      "code": "MOD_TEXT_KEY_MISSING",
+      "name": "rule labelKey does not resolve",
+      "expectedCode": "MOD_TEXT_KEY_MISSING",
+      "actualCode": "MOD_TEXT_KEY_MISSING",
+      "passed": true,
+      "detail": "M9ModError: MOD_TEXT_KEY_MISSING: definition m9-pkgcheck:rule-breakthrough labelKey m9-pkgcheck:rule.breakthrough.label does not resolve"
+    },
+    {
+      "code": "MOD_SCENARIO_INVALID",
+      "name": "total-conversion scenario with baseRules include",
+      "expectedCode": "MOD_SCENARIO_INVALID",
+      "actualCode": "MOD_SCENARIO_INVALID",
+      "passed": true,
+      "detail": "M9ModError: MOD_SCENARIO_INVALID: scenario m9-pkgcheck:scenario-demo baseRules must be exclude for mode total-conversion"
+    },
+    {
+      "code": "MOD_UNRESOLVED_REFERENCE",
+      "name": "cross-mod trait reference outside closure",
+      "expectedCode": "MOD_UNRESOLVED_REFERENCE",
+      "actualCode": "MOD_UNRESOLVED_REFERENCE",
+      "passed": true,
+      "detail": "M9ModError: MOD_UNRESOLVED_REFERENCE: cross-mod reference m9-othermod:trait-x is outside the closure"
+    },
+    {
+      "code": "MOD_OVERRIDE_FORBIDDEN",
+      "name": "override of frozen namespace shinobi-m8",
+      "expectedCode": "MOD_OVERRIDE_FORBIDDEN",
+      "actualCode": "MOD_OVERRIDE_FORBIDDEN",
+      "passed": true,
+      "detail": "M9ModError: MOD_OVERRIDE_FORBIDDEN: override target shinobi-m8:trait-x is not owned by another mod"
+    },
+    {
+      "code": "MOD_OVERRIDE_CONFLICT",
+      "name": "two overrides of the same target",
+      "expectedCode": "MOD_OVERRIDE_CONFLICT",
+      "actualCode": "MOD_OVERRIDE_CONFLICT",
+      "passed": true,
+      "detail": "M9ModError: MOD_OVERRIDE_CONFLICT: duplicate override target m9-othermod:trait-x"
+    },
+    {
+      "code": "MOD_OVERRIDE_TARGET_MISSING",
+      "name": "override target missing from closure",
+      "expectedCode": "MOD_OVERRIDE_TARGET_MISSING",
+      "actualCode": "MOD_OVERRIDE_TARGET_MISSING",
+      "passed": true,
+      "detail": "M9ModError: MOD_OVERRIDE_TARGET_MISSING: override target m9-othermod:missing-x is not in the closure"
+    },
+    {
+      "code": "MOD_DEPENDENCY_MISSING",
+      "name": "resolution: dependency id not installed",
+      "expectedCode": "MOD_DEPENDENCY_MISSING",
+      "actualCode": "MOD_DEPENDENCY_MISSING",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEPENDENCY_MISSING: mod m9-a depends on missing mod m9-missing"
+    },
+    {
+      "code": "MOD_DEPENDENCY_VERSION",
+      "name": "resolution: dependency version outside range",
+      "expectedCode": "MOD_DEPENDENCY_VERSION",
+      "actualCode": "MOD_DEPENDENCY_VERSION",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEPENDENCY_VERSION: mod m9-ver-a requires m9-ver-b >=2.0.0 <3.0.0, installed 1.0.0"
+    },
+    {
+      "code": "MOD_DEPENDENCY_CYCLE",
+      "name": "resolution: two-mod dependency cycle",
+      "expectedCode": "MOD_DEPENDENCY_CYCLE",
+      "actualCode": "MOD_DEPENDENCY_CYCLE",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEPENDENCY_CYCLE: dependency cycle among mods: m9-cyc-a, m9-cyc-b"
+    },
+    {
+      "code": "MOD_DEPENDENCY_DEPTH",
+      "name": "resolution: dependency depth 7 (chain of 8)",
+      "expectedCode": "MOD_DEPENDENCY_DEPTH",
+      "actualCode": "MOD_DEPENDENCY_DEPTH",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEPENDENCY_DEPTH: dependency depth 7 exceeds 6"
+    },
+    {
+      "code": "MOD_DEPENDENCY_CLOSURE",
+      "name": "resolution: closure of 9 mods",
+      "expectedCode": "MOD_DEPENDENCY_CLOSURE",
+      "actualCode": "MOD_DEPENDENCY_CLOSURE",
+      "passed": true,
+      "detail": "M9ModError: MOD_DEPENDENCY_CLOSURE: mod closure 9 exceeds 8"
+    },
+    {
+      "code": "MOD_CONFLICT",
+      "name": "resolution: symmetric conflict inside closure",
+      "expectedCode": "MOD_CONFLICT",
+      "actualCode": "MOD_CONFLICT",
+      "passed": true,
+      "detail": "M9ModError: MOD_CONFLICT: mod m9-conf-a conflicts with active mod m9-conf-b"
+    },
+    {
+      "code": "MOD_ALREADY_INSTALLED",
+      "name": "store: install same mod id with a different package hash",
+      "expectedCode": "MOD_ALREADY_INSTALLED",
+      "actualCode": "MOD_ALREADY_INSTALLED",
+      "passed": true,
+      "detail": "M9ModError: MOD_ALREADY_INSTALLED: mod m9-pkgcheck is already installed with a different package hash; remove it first"
+    },
+    {
+      "code": "MOD_NOT_FOUND",
+      "name": "store: delete an uninstalled mod id",
+      "expectedCode": "MOD_NOT_FOUND",
+      "actualCode": "MOD_NOT_FOUND",
+      "passed": true,
+      "detail": "M9StoreError: MOD_NOT_FOUND: mod m9-missing-mod is not installed"
+    },
+    {
+      "code": "MOD_IN_USE",
+      "name": "store: delete a mod pinned by a stored scenario world",
+      "expectedCode": "MOD_IN_USE",
+      "actualCode": "MOD_IN_USE",
+      "passed": true,
+      "detail": "M9StoreError: MOD_IN_USE: mod m9-fixture-cultivation is pinned by a stored world and cannot be removed"
+    }
+  ],
+  "caseCount": 45,
+  "passedCount": 45,
+  "failedCount": 0,
+  "coveredCodes": [
+    "MOD_TOO_LARGE",
+    "MOD_INVALID_JSON",
+    "MOD_UNSUPPORTED_FORMAT",
+    "MOD_TOO_COMPLEX",
+    "MOD_MANIFEST_INVALID",
+    "MOD_ID_INVALID",
+    "MOD_VERSION_INVALID",
+    "MOD_RANGE_INVALID",
+    "MOD_INCOMPATIBLE_ENGINE",
+    "MOD_LIMIT",
+    "MOD_PACK_ID_MISMATCH",
+    "MOD_DEFINITION_CONFLICT",
+    "MOD_DEFINITION_KIND_UNKNOWN",
+    "MOD_RULE_INVALID",
+    "MOD_PREDICATE_INVALID",
+    "MOD_PREDICATE_REFERENCE",
+    "MOD_EFFECT_INVALID",
+    "MOD_EFFECT_REFERENCE",
+    "MOD_CAPABILITY_UNKNOWN",
+    "MOD_CAPABILITY_MISSING",
+    "MOD_FILES_MISMATCH",
+    "MOD_HASH_MISMATCH",
+    "MOD_ASSET_TYPE",
+    "MOD_ASSET_INVALID",
+    "MOD_ASSET_TOO_LARGE",
+    "MOD_ASSET_LIMIT",
+    "MOD_ASSET_DIMENSION",
+    "MOD_ASSET_MISSING",
+    "MOD_TEXT_INVALID",
+    "MOD_TEXT_TOO_LONG",
+    "MOD_TEXT_KEY_MISSING",
+    "MOD_DEPENDENCY_MISSING",
+    "MOD_DEPENDENCY_VERSION",
+    "MOD_DEPENDENCY_CYCLE",
+    "MOD_DEPENDENCY_DEPTH",
+    "MOD_DEPENDENCY_CLOSURE",
+    "MOD_CONFLICT",
+    "MOD_OVERRIDE_FORBIDDEN",
+    "MOD_OVERRIDE_CONFLICT",
+    "MOD_OVERRIDE_TARGET_MISSING",
+    "MOD_ALREADY_INSTALLED",
+    "MOD_NOT_FOUND",
+    "MOD_IN_USE",
+    "MOD_SCENARIO_INVALID",
+    "MOD_UNRESOLVED_REFERENCE"
+  ],
+  "missingCodes": [],
+  "unexpected": [],
+  "allPassed": true,
+  "wallRuntimeMs": 246.84
+}
