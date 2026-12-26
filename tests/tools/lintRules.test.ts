@@ -333,6 +333,109 @@ const CASES: readonly RuleCase[] = [
     violated: true,
   },
 
+  // --- v2/layer: M9 rule DSL import boundary (M9 design §2.5, §9) ---
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9Engine';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9State';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Types';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9WorldCreation';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m8Engine';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../persistence/m9Store';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../workers/m9EngineClient';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../app/m9App';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../../tools/m9-harness';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { splitmix64Next } from '../core/rng';", violated: true },
+  {
+    filePath: 'src/simulation/rules/evaluate.ts',
+    code: "import { z } from 'zod'; import { compareStableIds } from '../core/ids'; import type { M9RuleDefinition } from './types';",
+    violated: false,
+  },
+  { filePath: 'src/simulation/rules/score.ts', code: 'const x = Math.random();', violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: 'const t = new Date();', violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: 'const t = performance.now();', violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: 'state.schemaVersion = 11;', violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/rules/score.ts', code: "const m = await import('./y');", violated: true },
+
+  // --- v2/layer: M9 modding import boundary (M9 design §2.5, §9) ---
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../persistence/m9Archive';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../persistence/m9Store';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../workers/m9EngineClient';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../app/m9App';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../simulation/core/m9Engine';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../simulation/core/m8Engine';", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../simulation/core/m9Types';", violated: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { x } from '../simulation/core/m9Content';", violated: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { x } from '../../tests/unit/x';", violated: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { splitmix64Next } from '../simulation/core/rng';", violated: true },
+  {
+    filePath: 'src/modding/m9ModResolution.ts',
+    code: "import { sha256 } from '@noble/hashes/sha2.js'; import { compareStableIds } from '../simulation/core/ids'; import type { ContentPack } from '../simulation/core/registry'; import type { M9RuleDefinition } from '../simulation/rules/types';",
+    violated: false,
+  },
+  { filePath: 'src/modding/m9Package.ts', code: 'const x = Math.random();', violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: 'const t = new Date();', violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: 'const t = performance.now();', violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: 'state.schemaVersion = 11;', violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/modding/m9Package.ts', code: "const m = await import('./y');", violated: true },
+
+  // --- v2/no-seed-bypass: SEED exemption for m9WorldCreation.ts (M9 design §2.5) ---
+  { filePath: 'src/simulation/core/m9WorldCreation.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: false },
+  { filePath: 'src/simulation/core/m9Engine.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+  { filePath: 'src/simulation/core/m9State.ts', code: "const r = RngStreams.fromSeed('x', ['a']);", violated: true },
+
+  // --- v2/clock-owner: m9Store.ts / m9App.ts are clock owners (M9 design §2.5) ---
+  { filePath: 'src/persistence/m9Store.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/persistence/m9Store.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/persistence/m9Archive.ts', code: 'const t = Date.now();', violated: true },
+  { filePath: 'src/app/m9App.ts', code: 'const t = Date.now(); const d = new Date();', violated: false },
+  { filePath: 'src/app/m9App.ts', code: 'const t = Math.random();', violated: true },
+  { filePath: 'src/app/m9View.ts', code: 'const t = Date.now();', violated: true },
+
+  // --- v2/archive-internals: M9 archive + migration public surface (M9 design §2.5) ---
+  {
+    filePath: 'src/workers/m9EngineService.ts',
+    code: "import { M9ArchiveError, createM9PortableArchive, encodeM9PortableArchive, m9PortableFileName } from '../persistence/m9Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/m9EngineService.ts',
+    code: "import type { M9PortableArchive, M9PortableArchiveContents, M9DurableHeaderV8, M9PortableHistoryV8, M9ArchiveValidationOptions, M9WorldUpgradedEvent, M9ArchiveErrorCode } from '../persistence/m9Archive';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/m9App.ts',
+    code: "import { decodeM9PortableArchive, parseM9PortableArchive, migrateM8WorldToM9, migrateM8PortableWorldToM9, type MigrateM9Options, type M9MigrationResult, M9MigrationConflictError } from '../persistence/m9Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/app/m9App.ts',
+    code: "import { migrateM0ArchiveToM9, migrateM1ArchiveToM9, migrateM2SourceToM9, migrateM3WorldToM9, migrateM4WorldToM9, migrateM5WorldToM9, migrateM6WorldToM9, migrateM7WorldToM9, migrateM3PortableWorldToM9, migrateM4PortableWorldToM9, migrateM5PortableWorldToM9, migrateM6PortableWorldToM9, migrateM7PortableWorldToM9 } from '../persistence/m9Migration';",
+    violated: false,
+  },
+  {
+    filePath: 'src/workers/m9EngineService.ts',
+    code: "import { validateM9ArchiveState } from '../persistence/m9Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/workers/m9EngineService.ts',
+    code: "import { computeM9MigrationId } from '../persistence/m9Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/m9App.ts',
+    code: "import { computeM9SourceHistoryDigest } from '../persistence/m9Archive';",
+    violated: true,
+  },
+  {
+    filePath: 'src/app/m9App.ts',
+    code: "import * as arch from '../persistence/m9Archive';",
+    violated: true,
+  },
+
   // --- v2/archive-envelope-write / v2/archive-events-write ---
   { filePath: 'src/workers/x.ts', code: 'state.checksum = "x";', violated: true },
   { filePath: 'src/workers/x.ts', code: 'delete archive.checksum;', violated: true },
@@ -346,6 +449,32 @@ const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process
 
 const M8_ARCHIVE_PUBLIC_IMPORT_NAMES = ['M8ArchiveError', 'm8PortableFileName'] as const;
 const M8_ARCHIVE_PRIVATE_IMPORT_PROBES = ['validateM8ArchiveState', 'computeM8MigrationId'] as const;
+// M9 design §2.5: C1 contract public name tables plus m9PortableFileName (C6 export naming).
+const M9_ARCHIVE_PUBLIC_IMPORT_NAMES = [
+  'M9ArchiveError', 'M9ArchiveErrorCode', 'M9PortableArchive', 'M9PortableArchiveContents',
+  'M9DurableHeaderV8', 'M9PortableHistoryV8', 'createM9PortableArchive', 'encodeM9PortableArchive',
+  'decodeM9PortableArchive', 'parseM9PortableArchive', 'M9ArchiveValidationOptions', 'M9WorldUpgradedEvent',
+  'm9PortableFileName',
+  'migrateM8WorldToM9', 'migrateM8PortableWorldToM9', 'migrateM0ArchiveToM9', 'migrateM1ArchiveToM9',
+  'migrateM2SourceToM9', 'migrateM3WorldToM9', 'migrateM4WorldToM9', 'migrateM5WorldToM9',
+  'migrateM6WorldToM9', 'migrateM7WorldToM9', 'migrateM3PortableWorldToM9', 'migrateM4PortableWorldToM9',
+  'migrateM5PortableWorldToM9', 'migrateM6PortableWorldToM9', 'migrateM7PortableWorldToM9',
+  'MigrateM9Options', 'M9MigrationResult', 'M9MigrationConflictError',
+] as const;
+const M9_ARCHIVE_PRIVATE_IMPORT_PROBES = [
+  'validateM9ArchiveState', 'createM9DurableHeaderV8', 'm9DurableHeaderChecksum',
+  'computeM9MigrationId', 'computeM9SourceHistoryDigest', 'createM9ByteGuard',
+] as const;
+const M9_ARCHIVE_MODULE_SPECIFIERS = ['../persistence/m9Archive', '../persistence/m9Migration'] as const;
+// Positive/negative examples for the M9 design §2.5 dynamic-code prohibition (core rules, not [v2/]).
+const DYNAMIC_CODE_CASES: readonly { readonly filePath: string; readonly code: string; readonly ruleId: string | null }[] = [
+  { filePath: 'src/modding/m9Package.ts', code: "const value = eval('1 + 1');", ruleId: 'no-eval' },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "const run = new Function('return 1');", ruleId: 'no-new-func' },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "const value = eval('2 * 2');", ruleId: 'no-eval' },
+  { filePath: 'src/simulation/rules/monthly.ts', code: "const run = new Function('return 2');", ruleId: 'no-new-func' },
+  { filePath: 'src/modding/m9Package.ts', code: "const parsed = JSON.parse('{}');", ruleId: null },
+  { filePath: 'src/simulation/rules/score.ts', code: 'const score = Math.floor(needProduct / 10_000);', ruleId: null },
+];
 // Binding names that would make `import { <name> } from` a parse error instead of a lint decision.
 const JS_RESERVED_BINDING_NAMES = new Set([
   'arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
@@ -361,6 +490,17 @@ const m8ArchiveImportName = fc.oneof(
   fc.constantFrom(...M8_ARCHIVE_PRIVATE_IMPORT_PROBES),
   fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{3,15}$/).filter((name) => !JS_RESERVED_BINDING_NAMES.has(name)),
 );
+// The generator mixes M9 public/private names, both archive modules and arbitrary identifiers so
+// the property reaches both the allow and the restrict branch across runs.
+const m9ArchiveImportName = fc.oneof(
+  fc.constantFrom(...M9_ARCHIVE_PUBLIC_IMPORT_NAMES),
+  fc.constantFrom(...M9_ARCHIVE_PRIVATE_IMPORT_PROBES),
+  fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{3,15}$/).filter((name) => !JS_RESERVED_BINDING_NAMES.has(name)),
+);
+const m9ArchiveModuleSpecifier = fc.constantFrom(...M9_ARCHIVE_MODULE_SPECIFIERS);
+// Identifiers used as eval() members / Function() arguments: any non-reserved identifier is valid.
+const dynamicCodeIdentifier = fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{2,12}$/)
+  .filter((name) => !JS_RESERVED_BINDING_NAMES.has(name) && name !== 'undefined');
 
 function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage[] {
   return messages.filter((message) => message.message.includes('[v2/'));
@@ -369,6 +509,11 @@ function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage
 async function lintV2(filePath: string, code: string): Promise<Linter.LintMessage[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return v2Messages(result?.messages ?? []);
+}
+
+async function lintRuleIds(filePath: string, code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath });
+  return (result?.messages ?? []).map((message) => message.ruleId ?? '');
 }
 
 describe('v2 layer-2 lint rules', () => {
@@ -395,6 +540,45 @@ describe('v2 layer-2 lint rules', () => {
         }
       }),
       { seed: 20261222, numRuns: 60 },
+    );
+  });
+
+  it('property: m9Archive/m9Migration imports allow only the documented public names (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(m9ArchiveModuleSpecifier, m9ArchiveImportName, async (moduleSpecifier, name) => {
+        const hits = await lintV2('src/workers/m9EngineService.ts', `import { ${name} } from '${moduleSpecifier}';`);
+        const restricted = hits.filter((hit) => hit.message.includes('[v2/archive-internals]'));
+        if ((M9_ARCHIVE_PUBLIC_IMPORT_NAMES as readonly string[]).includes(name)) {
+          expect(restricted, `expected '${name}' from ${moduleSpecifier} to be allowed`).toEqual([]);
+        } else {
+          expect(restricted.length, `expected '${name}' from ${moduleSpecifier} to be restricted`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261225, numRuns: 80 },
+    );
+  });
+
+  for (const { filePath, code, ruleId } of DYNAMIC_CODE_CASES) {
+    it(`${ruleId === null ? 'allows clean code' : `reports ${ruleId}`} in ${filePath}: ${code}`, async () => {
+      const ids = await lintRuleIds(filePath, code);
+      if (ruleId === null) {
+        expect(ids).not.toContain('no-eval');
+        expect(ids).not.toContain('no-new-func');
+      } else {
+        expect(ids).toContain(ruleId);
+      }
+    });
+  }
+
+  it('property: no-eval and no-new-func reject dynamic code for arbitrary identifiers (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(dynamicCodeIdentifier, async (name) => {
+        const evalIds = await lintRuleIds('src/modding/m9Package.ts', `const v = eval(${name});`);
+        expect(evalIds).toContain('no-eval');
+        const funcIds = await lintRuleIds('src/modding/m9Package.ts', `const f = new Function(${name});`);
+        expect(funcIds).toContain('no-new-func');
+      }),
+      { seed: 20261225, numRuns: 30 },
     );
   });
 
