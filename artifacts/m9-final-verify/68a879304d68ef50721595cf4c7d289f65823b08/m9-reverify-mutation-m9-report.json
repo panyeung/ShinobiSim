@@ -1,0 +1,210 @@
+{
+  "schema": "mutation-report/1",
+  "head": "68a879304d68ef50721595cf4c7d289f65823b08",
+  "dirty": true,
+  "minKilledRate": 0.8,
+  "counts": {
+    "total": 12,
+    "killed": 12,
+    "survived": 0,
+    "error": 0
+  },
+  "killedRate": 1,
+  "gatePass": true,
+  "durationMs": 7655,
+  "generatedAt": "2026-12-26T07:59:06.061Z",
+  "mutants": [
+    {
+      "id": "MUT-46",
+      "file": "src/simulation/rules/evaluate.ts",
+      "find": "  return predicate.negate === true ? !value : value;",
+      "replace": "  return predicate.negate === true ? value : value;",
+      "tests": [
+        "tests/unit/rules/evaluate.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/evaluate.test.ts > M9 predicates: all 15 closed kinds (design §5.3) > 1 character.living checks living/deceased and negate"
+      ],
+      "line": 234,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 466
+    },
+    {
+      "id": "MUT-47",
+      "file": "src/simulation/rules/monthly.ts",
+      "find": ".sort((left, right) => compareStableIds(left.ruleId, right.ruleId))",
+      "replace": ".sort((left, right) => compareStableIds(right.ruleId, left.ruleId))",
+      "tests": [
+        "tests/unit/rules/monthly.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/monthly.test.ts > M9 rule stage ordering, events and limits (design §5.5, I-32, I-38) > orders rules by definition id and living characters by id, seeing earlier rule writes"
+      ],
+      "line": 188,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 460
+    },
+    {
+      "id": "MUT-48",
+      "file": "src/simulation/rules/score.ts",
+      "find": "if (compareStableIds(candidate.choiceId, selected.choiceId) < 0) selected = candidate;",
+      "replace": "if (compareStableIds(candidate.choiceId, selected.choiceId) > 0) selected = candidate;",
+      "tests": [
+        "tests/unit/rules/score.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/score.test.ts > M9 choice selection tie-break (design §5.5) > breaks ties by ascending compareStableIds(choiceId) and flags tie"
+      ],
+      "line": 143,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 385
+    },
+    {
+      "id": "MUT-49",
+      "file": "src/simulation/rules/score.ts",
+      "find": "const score = Math.floor(needProduct / M9_MAX_WEIGHT_BP)",
+      "replace": "const score = Math.floor(needProduct / M9_MAX_WEIGHT_BP) + 1",
+      "tests": [
+        "tests/unit/rules/score.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/score.test.ts > M9 scoreChoice integer utility contract (design §5.5, AC-05) > computes floor(need * wNeed / 10000) + floor(cost * wCost / 10000)"
+      ],
+      "line": 114,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 385
+    },
+    {
+      "id": "MUT-50",
+      "file": "src/simulation/rules/monthly.ts",
+      "find": "if (currentCount >= definition.maxFiresPerWorld) break;",
+      "replace": "if (currentCount > definition.maxFiresPerWorld) break;",
+      "tests": [
+        "tests/unit/rules/monthly.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/monthly.test.ts > M9 rule stage ordering, events and limits (design §5.5, I-32, I-38) > applies maxFiresPerWorld per rule across characters and months"
+      ],
+      "line": 207,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 451
+    },
+    {
+      "id": "MUT-51",
+      "file": "src/simulation/rules/monthly.ts",
+      "find": "if (firedCount >= M9_RULE_MONTHLY_CAP) {",
+      "replace": "if (firedCount > M9_RULE_MONTHLY_CAP) {",
+      "tests": [
+        "tests/unit/rules/monthly.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/monthly.test.ts > M9 rule stage ordering, events and limits (design §5.5, I-32, I-38) > allows exactly 32 fires per month and rejects the 33rd with RULE_FIRE_LIMIT atomically"
+      ],
+      "line": 218,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 460
+    },
+    {
+      "id": "MUT-52",
+      "file": "src/simulation/rules/evaluate.ts",
+      "find": "return steps.steps <= steps.cap;",
+      "replace": "return steps.steps <= steps.cap || true;",
+      "tests": [
+        "tests/unit/rules/evaluate.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/evaluate.test.ts > M9 evaluateRule: condition → choice → effect plan (design §5.5) > counts condition, when and chosen-effect steps and enforces the injected step cap"
+      ],
+      "line": 286,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 454
+    },
+    {
+      "id": "MUT-53",
+      "file": "src/simulation/rules/effects.ts",
+      "find": "const after = Math.min(definition.max, Math.max(definition.min, raw));",
+      "replace": "const after = raw;",
+      "tests": [
+        "tests/unit/rules/effects.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/effects.test.ts > M9 effect semantics: meter.add and costs (design §5.4, §5.5) > clamps meter.add to the definition bounds and reads the lazy initial value"
+      ],
+      "line": 162,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 459
+    },
+    {
+      "id": "MUT-54",
+      "file": "src/simulation/rules/evaluate.ts",
+      "find": "if (value < cost.amount) {",
+      "replace": "if (value < cost.amount && false) {",
+      "tests": [
+        "tests/unit/rules/evaluate.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/evaluate.test.ts > M9 evaluateRule: condition → choice → effect plan (design §5.5) > returns not_fired no_eligible_choice when every choice is unaffordable"
+      ],
+      "line": 347,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 465
+    },
+    {
+      "id": "MUT-55",
+      "file": "src/simulation/rules/monthly.ts",
+      "find": "budgetClass: 'rule_monthly',",
+      "replace": "budgetClass: 'public_command',",
+      "tests": [
+        "tests/unit/rules/monthly.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/rules/monthly.test.ts > M9 rule stage ordering, events and limits (design §5.5, I-32, I-38) > orders rules by definition id and living characters by id, seeing earlier rule writes"
+      ],
+      "line": 241,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 453
+    },
+    {
+      "id": "MUT-56",
+      "file": "src/modding/m9ModResolution.ts",
+      "find": "if (remaining.size > 0) {",
+      "replace": "if (false) {",
+      "tests": [
+        "tests/unit/m9ModResolution.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m9ModResolution.test.ts > I-37 dependency rejection codes and boundaries (§6.4) > rejects self, two-node and three-node cycles with MOD_DEPENDENCY_CYCLE"
+      ],
+      "line": 301,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 458
+    },
+    {
+      "id": "MUT-57",
+      "file": "src/modding/m9ModResolution.ts",
+      "find": "if (isFrozenNamespace(targetNamespace)) {",
+      "replace": "if (false && isFrozenNamespace(targetNamespace)) {",
+      "tests": [
+        "tests/unit/m9ModResolution.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/m9ModResolution.test.ts > I-37 override resolution and registry construction > rejects frozen namespaces, own namespace, malformed and non-extension override targets with MOD_OVERRIDE_FORBIDDEN"
+      ],
+      "line": 398,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 466
+    }
+  ]
+}

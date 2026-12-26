@@ -1,0 +1,178 @@
+{
+  "schema": "mutation-report/1",
+  "head": "68a879304d68ef50721595cf4c7d289f65823b08",
+  "dirty": true,
+  "minKilledRate": 0.8,
+  "counts": {
+    "total": 10,
+    "killed": 10,
+    "survived": 0,
+    "error": 0
+  },
+  "killedRate": 1,
+  "gatePass": true,
+  "durationMs": 132611,
+  "generatedAt": "2026-12-26T08:03:39.986Z",
+  "mutants": [
+    {
+      "id": "MUT-36",
+      "file": "src/simulation/history/selection.ts",
+      "find": "  if (projection.monthIndex !== expectedStartMonth || projection.hasSelectionEventThisMonth) {\n    return { allowed: false, code: 'HISTORICAL_SELECTION_CLOSED' };\n  }",
+      "replace": "  if (projection.hasSelectionEventThisMonth) {\n    return { allowed: false, code: 'HISTORICAL_SELECTION_CLOSED' };\n  }",
+      "tests": [
+        "tests/unit/history/selection.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/history/selection.test.ts > historical selection pure predicate (I-19, design §5.2) > closes the window before and after the start month and on the start-month boundary"
+      ],
+      "line": 92,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 375
+    },
+    {
+      "id": "MUT-37",
+      "file": "src/simulation/history/selection.ts",
+      "find": "  if (projection.characterStatus !== 'living') {\n    return { allowed: false, code: 'CHARACTER_UNAVAILABLE' };\n  }",
+      "replace": "  if (false && projection.characterStatus !== 'living') {\n    return { allowed: false, code: 'CHARACTER_UNAVAILABLE' };\n  }",
+      "tests": [
+        "tests/unit/history/selection.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/history/selection.test.ts > historical selection pure predicate (I-19, design §5.2) > maps deceased and missing targets to CHARACTER_UNAVAILABLE and keeps window precedence"
+      ],
+      "line": 95,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 370
+    },
+    {
+      "id": "MUT-38",
+      "file": "src/simulation/core/m8WorldCreation.ts",
+      "find": "  for (let month = 1; month <= historicalStartMonths; month += 1) {",
+      "replace": "  for (let month = 1; month <= historicalStartMonths + 1; month += 1) {",
+      "tests": [
+        "tests/integration/m8HistoricalStart.test.ts"
+      ],
+      "failedTests": [
+        "tests/integration/m8HistoricalStart.test.ts > M8 historical start (design §5.1, M8-T-10) > matches manual month-by-month advanceM8Month with the same derived command id, event for event"
+      ],
+      "line": 254,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 33257
+    },
+    {
+      "id": "MUT-39",
+      "file": "src/simulation/core/m8WorldCreation.ts",
+      "find": "  for (let month = 1; month <= historicalStartMonths; month += 1) {",
+      "replace": "  for (let month = 1; month <= 0; month += 1) {",
+      "tests": [
+        "tests/integration/m8HistoricalStart.test.ts"
+      ],
+      "failedTests": [
+        "tests/integration/m8HistoricalStart.test.ts > M8 historical start (design §5.1, M8-T-10) > matches manual month-by-month advanceM8Month with the same derived command id, event for event"
+      ],
+      "line": 254,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 574
+    },
+    {
+      "id": "MUT-40",
+      "file": "src/persistence/m8Store.ts",
+      "find": "      const newWorldKey = worldKeyOf(worldId, newBranchId);",
+      "replace": "      const newWorldKey = worldKeyOf(worldId, sourceBranchId);",
+      "tests": [
+        "tests/persistence/m8Branches.test.ts"
+      ],
+      "failedTests": [
+        "tests/persistence/m8Branches.test.ts > M8 branches: creation, listing, rename and isolation (M8-T-12, I-23) > [M8-T-12] createBranch from head and snapshot copies the validated record, rewrites header branch fields, and never copies checkpoints/snapshots"
+      ],
+      "line": 1484,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 1301
+    },
+    {
+      "id": "MUT-41",
+      "file": "src/persistence/m8Store.ts",
+      "find": "        if (isRecord(raw) && raw.worldId === worldId && raw.parentBranchId === branchId) {\n          throw new M8StoreError(\n            'BRANCH_HAS_CHILDREN',",
+      "replace": "        if (false && isRecord(raw) && raw.worldId === worldId && raw.parentBranchId === branchId) {\n          throw new M8StoreError(\n            'BRANCH_HAS_CHILDREN',",
+      "tests": [
+        "tests/persistence/m8BranchLifecycle.test.ts"
+      ],
+      "failedTests": [
+        "tests/persistence/m8BranchLifecycle.test.ts > M8 branch deletion lifecycle (M8-P-13, I-25) > [M8-P-13] deleteBranch removes all four store entries for the exact worldKey, rejects main/children, and is atomic under injected failure"
+      ],
+      "line": 1647,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 2363
+    },
+    {
+      "id": "MUT-42",
+      "file": "src/persistence/m8Store.ts",
+      "find": "      if (raw.worldId !== worldId || raw.branchId !== branchId) {\n        throw new M8StoreError('SNAPSHOT_NOT_FOUND', `Snapshot ${input.snapshotId} belongs to another world or branch`);\n      }\n      if (raw.worldKey !== worldKey) {\n        throw new M8StoreError('SNAPSHOT_CORRUPT', `Snapshot ${input.snapshotId} worldKey does not match its identity`);\n      }\n      await requestResult(snapshots.delete(input.snapshotId));",
+      "replace": "      if (raw.worldId !== worldId) {\n        throw new M8StoreError('SNAPSHOT_NOT_FOUND', `Snapshot ${input.snapshotId} belongs to another world or branch`);\n      }\n      if (raw.worldKey !== worldKey) {\n        throw new M8StoreError('SNAPSHOT_CORRUPT', `Snapshot ${input.snapshotId} worldKey does not match its identity`);\n      }\n      await requestResult(snapshots.delete(input.snapshotId));",
+      "tests": [
+        "tests/persistence/m8Snapshots.test.ts"
+      ],
+      "failedTests": [
+        "tests/persistence/m8Snapshots.test.ts > M8 snapshots: create, list, delete and restore (M8-P-12, I-24) > [M8-P-12] enforces SNAPSHOT_LIMIT at four, orders by createdAtEpochMs desc then snapshotId asc, scopes per branch and deletes single snapshots"
+      ],
+      "line": 1810,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 1844
+    },
+    {
+      "id": "MUT-43",
+      "file": "src/persistence/m8Archive.ts",
+      "find": "    const guard = createM8ByteGuard(maxDocumentBytes, 'IMPORT_TOO_LARGE', 'Decompressed M8 portable document');",
+      "replace": "    const guard = createM8ByteGuard(Number.MAX_SAFE_INTEGER, 'IMPORT_TOO_LARGE', 'Decompressed M8 portable document');",
+      "tests": [
+        "tests/persistence/m8Archive.test.ts"
+      ],
+      "failedTests": [
+        "tests/persistence/m8Archive.test.ts > M8 size caps and streaming guards (design §8.2, I-26) > enforces decode file and decompressed document caps through injected limits"
+      ],
+      "line": 1461,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 730
+    },
+    {
+      "id": "MUT-44",
+      "file": "src/persistence/m8Archive.ts",
+      "find": "  if (envelope.engineVersion !== M8_ENGINE_VERSION) {\n    throw incompatible(\n      `M8 portable archive requires engine ${M8_ENGINE_VERSION}; the envelope declares ${envelope.engineVersion}`,\n    );\n  }",
+      "replace": "  if (false && envelope.engineVersion !== M8_ENGINE_VERSION) {\n    throw incompatible(\n      `M8 portable archive requires engine ${M8_ENGINE_VERSION}; the envelope declares ${envelope.engineVersion}`,\n    );\n  }",
+      "tests": [
+        "tests/persistence/m8Archive.test.ts"
+      ],
+      "failedTests": [
+        "tests/persistence/m8Archive.test.ts > M8 tamper rejection matrix (design §8.2, M8-P-03) > rejects incompatible engines and unsupported state schema versions"
+      ],
+      "line": 1225,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 810
+    },
+    {
+      "id": "MUT-45",
+      "file": "src/simulation/history/legends.ts",
+      "find": "  const historyGap: LegendsHistoryGap | null = history.archiveFloorSequence > 1\n    || history.legacyEventsUnavailable > 0",
+      "replace": "  const historyGap: LegendsHistoryGap | null = false\n    || false",
+      "tests": [
+        "tests/unit/history/legends.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/history/legends.test.ts > Legends pure index (design §7, I-27) > reports historyGap when the archive floor is above 1 or legacy events are missing"
+      ],
+      "line": 600,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 423
+    }
+  ]
+}

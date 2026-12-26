@@ -1,0 +1,31 @@
+head=68a879304d68ef50721595cf4c7d289f65823b08
+branch=wt/m9-integration
+node=v26.15.1
+npm=12.2.2
+command=npm run mutation:report:m9
+card=t_469641ff
+
+npm notice run shinobi-chronicles@0.1.0 mutation:report:m9
+npm notice run tsx tools/mutation-run.mts --out artifacts/m9-mutation --min-killed-rate 0.8 --catalog m9
+baseline: tests/unit/rules/evaluate.test.ts ... green
+baseline: tests/unit/rules/monthly.test.ts ... green
+baseline: tests/unit/rules/score.test.ts ... green
+baseline: tests/unit/rules/effects.test.ts ... green
+baseline: tests/unit/m9ModResolution.test.ts ... green
+mutants: 12 (5 source files), timeout 240000 ms each
+MUT-46	killed	0.5s	src/simulation/rules/evaluate.ts:234
+MUT-47	killed	0.5s	src/simulation/rules/monthly.ts:188
+MUT-48	killed	0.4s	src/simulation/rules/score.ts:143
+MUT-49	killed	0.4s	src/simulation/rules/score.ts:114
+MUT-50	killed	0.5s	src/simulation/rules/monthly.ts:207
+MUT-51	killed	0.5s	src/simulation/rules/monthly.ts:218
+MUT-52	killed	0.5s	src/simulation/rules/evaluate.ts:286
+MUT-53	killed	0.5s	src/simulation/rules/effects.ts:162
+MUT-54	killed	0.5s	src/simulation/rules/evaluate.ts:347
+MUT-55	killed	0.5s	src/simulation/rules/monthly.ts:241
+MUT-56	killed	0.5s	src/modding/m9ModResolution.ts:301
+MUT-57	killed	0.5s	src/modding/m9ModResolution.ts:398
+summary: total=12 killed=12 survived=0 error=0 killedRate=1.000 (12/12) min=0.8 gate=PASS duration=7.7s
+report: artifacts/m9-mutation/report.json, artifacts/m9-mutation/report.md
+exit_code=0
+end_utc=2026-12-26T07:59:06Z

@@ -190,3 +190,43 @@ Date: **2026-12-25** · Card: `t_4779a9ff`（M9-C11，reviewer 独立只读） �
 - 保留 §6 全部限制：`computer_use` 桌面窗口 **NOT MET**；M6 遗留 `computer_use` NOT MET；M7 步骤 8 UNVERIFIED-BLOCKED；M8 R12 运维项（`tools/main-red-watch.ts` 未注册 cron / `REVERT_PAT` secret 未配置）；非 Chromium（Firefox/Safari）、物理触屏、读屏、离线；人工/总监试玩未发生（unverified）；worker `now=0`；`usedJSHeapSize` 离散样本；M4 自然 fresh-world 3v3 与 1,169/1,200 包络可达性；M1 移动/离线/读屏缺口。
 - 最终 head 待补（M9-REVERIFY `t_469641ff` / LEDGER-FINAL）：完整 `npm run check`、`smoke:m5..m8`（及最终 head 的 `smoke:browser`/`smoke:m4`）、`mutation:report:m9` 杀率 ≥0.8 与 base/m6/m7/m8 回归、最终 exact head `baseline:m9` 与同 head 同日 M8/M9 配对、全 11 场景 `golden:run`、五场景 `report:m9:scenarios` 重生成、`m9:package-check` 跨进程完整字段（closure/dependencyOrder/规范化 JSON）、full 三条门 reviewer playtest @最终 head、`evidence:manifest -- m9`/`gate:merge -- m9` 不存在（自有分支按 Manager 等价清单）；69 项 `unverified` 的缺项逐行见 `docs/M9_TEST_PLAN.md`。
 - 固定 fixture / 场景报告与 `docs/M9_QA_REPORT.md`/`docs/M9_TEST_PLAN.md` 的 C11 旧原文均保留，不改写。
+
+## 8. 最终 exact-head 全量验证 @ `68a879304d68ef50721595cf4c7d289f65823b08`（2026-12-26，卡 `t_ac90c97d` M9-B3-LEDGER-FINAL）
+
+> **历史保留声明**：上文 §1–§7（C11 原文 @3b2f4bc 与 B3 最终整合 @9f59b60）逐字保留、不删除、不改写；本 §8 只追加最终 exact head `68a8793` 的全量验证终态，不宣称最终交付签收（归 Director/assistant）。
+> **口径**：自有分支等价验证（手工清单，Manager 2026-12-25 批准，评论 #790）——**无 PR CI、无 m9 evidence:manifest、不写 GATE GREEN**；不引用未落库数字「3.4426×」。
+
+### 8.1 绑定与原件
+
+- **bound head**：`68a879304d68ef50721595cf4c7d289f65823b08`（`wt/m9-integration`）。
+- **证据源**：`t_469641ff` 评论 **#816**；本卡 `t_ac90c97d` 只做证据入库与账本回填，未重跑长命令。
+- **原始日志归档（已入库）**：`artifacts/m9-final-verify/68a879304d68ef50721595cf4c7d289f65823b08/`（17 个 `m9-reverify-*.log` + 5 个 `m9-reverify-mutation-{base,m6,m7,m8,m9}-report.json` + `README.txt`；sha256 与 #816 一致；`*.log` 以 `git add -f` 入库；无 `.md`）。
+- **判定性原件（已入库）**：`artifacts/m9-scenarios/baseline/{m8,m9}-performance-baseline-b1-final.json`、`artifacts/m{7,8,9}-mutation/report.json`、`artifacts/m9-playtest-2026-12-26-trait/**`（t_f69f5074 的 53 个文件：7 PNG + `manifest.json`/`manifest.md` + `smoke-m9.log` + `smoke-m9/` 43 文件；由 untracked 转为仓库内跟踪，`*.log` 以 `git add -f` 入库）。历史原件 `m9-performance-baseline.json`（2.886459× failed @607d2a7）、`m8-performance-baseline.json`、`m9-performance-baseline-b1-p1.json`（1.0967704× @771f5c8）原路径原字节保留；`m{7,8,9}-mutation/report.md` 未入库。
+
+### 8.2 全量结果 @ `68a8793`（全部 exit 0；逐项原件与归档日志见 `docs/M9_TEST_PLAN.md`「最终 head 全量验证 @ 68a8793」小节）
+
+| 检查 | 结果 | 归档日志 |
+|---|---|---|
+| `npm run check` | docs:check 54 md/50 decisions；typecheck clean；lint dead-code 0 dead（1 allowlisted, 625 redundant-export warnings, 55 type-only unused info）；**Test Files 295 passed / Tests 3638 passed / Duration 2742.29s**；build ✓ built；smoke:headless PASS；smoke:m4 PASS；总 2811s | `m9-reverify-check.log` |
+| `smoke:m9` | **348 passed / 0 failed**；steps 11；screenshots 22；pageErrors 0；externalRequests 0；`stagedImportUsed=false`；afterCreate `sha256:8d7fafe1…`；afterAdvance (month 3, rev 3) `sha256:a058fb83…`；totalFires 5；worldId `world_9fc6bd732ba7` | `m9-reverify-smoke-m9.log` |
+| `smoke:browser` | 15 PASS / 0 FAIL | `m9-reverify-smoke-browser.log` |
+| `smoke:m5` / `:m6` / `:m7` / `:m8` | 525/0；478/0（11 步/22 截图）；566/0（13 步/26 截图）；764/0（14 步/28 截图） | `m9-reverify-smoke-m5.log` … `-m8.log` |
+| `report:m9:scenarios` | 5 场景全 passed、invariantFailures=0；custom-scenario-24m 12/12 且 `fixtureTraitAdded=true`、`fixtureMeterUpdated=true`、`traits=5`、`meters=5` | `m9-reverify-report-m9-scenarios.log` |
+| `golden:run` | 11/11 场景 PASS（11 个 final hash 见 `m9-reverify-golden-run.log` 与 M9_TEST_PLAN 小节） | `m9-reverify-golden-run.log` |
+| D33 配对 | `m9-performance-baseline-b1-final.json`：m8 p50 299.914958ms / m9 p50 305.000334ms / **ratio 1.016956（≤1.5×）/ verdict `passed` / comparisonProvisional=false / archiveValidated=true / invariantFailures=[] / 12-of-12 / rejection=null / measuredHead 68a8793** | `m9-reverify-baseline-m8.log`、`-m9.log` |
+| mutation | `:m9` 12/12 1.000 PASS；`:m6` 8/8 1.000；`:m7` 8/8 1.000；`:m8` 10/10 1.000；base 18/19 = 0.9473684 PASS（唯一 survivor MUT-08 `m5Engine.ts:963`，与已入库基线一致、非回归） | `m9-reverify-mutation-*.log` + 5 份 report.json |
+| `docs:check` | `docs:check passed (54 Markdown files, 50 decisions, local links, README scripts)`；本卡复跑同结果 | `m9-reverify-docs-check.log` |
+
+### 8.3 最终三态总表（@ `68a8793`，整行合取；逐行原件与理由见 `docs/M9_TEST_PLAN.md` 最终 head 小节）
+
+| 表 | passed | unverified | not applicable | 合计 | 相对 §7（@9f59b60） |
+|---|---|---|---|---|---|
+| M9-AC | 16 | 4 | 0 | 20 | +14 passed |
+| M9-T | 35 | 5 | 0 | 40 | +28 passed |
+| M9-P | 13 | 7 | 0 | 20 | +11 passed |
+
+- 保持 `unverified` 的 16 项：AC-14（M9 每 worldKey 独立锁名）、AC-17（无 m9 gate/PR CI/GATE GREEN）、AC-19（最终 head 真浏览器 reviewer three-gate 未重走；`computer_use` NOT MET；人工/总监试玩未发生）、AC-20（无 PR 正文）；T-06（非空洞复核归最终 reviewer）、T-23（锁）、T-33（gate）、T-36（reviewer QA）、T-40（m5–m8Types 授权例外待 architect 判定）；P-01（自定义场景世界 ≥1 rule_fired/trait/meter 重开）、P-06（标准世界浏览器导出/导入/重开）、P-09（创建中注入失败/取消）、P-15（无 mod 分区加载/推进/导出 + installMod 不改 pin）、P-17（两独立进程 + closure/dependencyOrder/规范化 JSON 比对）、P-18（64 规则压力世界导出/导入往返）、P-20（M9 写锁）。
+- **B2 浏览器 trait/meter 证据目录已入库**：`artifacts/m9-playtest-2026-12-26-trait/**`（53 文件，t_f69f5074，@9f59b60）不再是 untracked；本文件 §7.3/§7.6 的「未提交」注记作为历史原文保留，现状以本 §8 为准。
+- **披露**：mutation 报告 5 份 `dirty=true`（`tools/mutation-run.mts:165-167` 用含 untracked 的 `git status --porcelain`；tracked tree 全程干净、被跑代码 == head）；`report:m9:scenarios` 的 `worktreeClean=false` 同理（仓库内已入库报告为 9f59b60/17676ed 链版本，68a8793 重生成输出与 5 场景全 passed 记录在归档日志）。
+- **未覆盖项（保留 §6/§7.7 全部限制）**：`computer_use` 桌面窗口 NOT MET；人工/总监试玩未发生（unverified）；非 Chromium（Firefox/Safari）、物理触屏、屏幕阅读器、离线；12 月 rule-stress 世界浏览器实跑未做；worker `now=0`；`usedJSHeapSize` 离散样本；M4 自然 fresh-world 3v3 与 1,169/1,200 包络；M7 步骤 8 UNVERIFIED-BLOCKED；M8 R12 运维项；D1–D6 LOW/INFO UI 文案保留披露（D7 的 trait/meter 写入 UI 子项已由 9f59b60 真实浏览器证据覆盖并入库，但 AC-19/T-36 按整行合取仍 unverified）。
+- **不写 GATE GREEN、不声称 PR CI、不声称 m9 evidence:manifest、不宣称最终签收**。

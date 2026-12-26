@@ -1,0 +1,31 @@
+head=68a879304d68ef50721595cf4c7d289f65823b08
+branch=wt/m9-integration
+node=v26.15.1
+npm=12.2.2
+command=npm run mutation:report:m8
+card=t_469641ff
+
+npm notice run shinobi-chronicles@0.1.0 mutation:report:m8
+npm notice run tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8
+baseline: tests/unit/history/selection.test.ts ... green
+baseline: tests/integration/m8HistoricalStart.test.ts ... green
+baseline: tests/persistence/m8Branches.test.ts ... green
+baseline: tests/persistence/m8BranchLifecycle.test.ts ... green
+baseline: tests/persistence/m8Snapshots.test.ts ... green
+baseline: tests/persistence/m8Archive.test.ts ... green
+baseline: tests/unit/history/legends.test.ts ... green
+mutants: 10 (5 source files), timeout 480000 ms each
+MUT-36	killed	0.4s	src/simulation/history/selection.ts:92
+MUT-37	killed	0.4s	src/simulation/history/selection.ts:95
+MUT-38	killed	33.3s	src/simulation/core/m8WorldCreation.ts:254
+MUT-39	killed	0.6s	src/simulation/core/m8WorldCreation.ts:254
+MUT-40	killed	1.3s	src/persistence/m8Store.ts:1484
+MUT-41	killed	2.4s	src/persistence/m8Store.ts:1647
+MUT-42	killed	1.8s	src/persistence/m8Store.ts:1810
+MUT-43	killed	0.7s	src/persistence/m8Archive.ts:1461
+MUT-44	killed	0.8s	src/persistence/m8Archive.ts:1225
+MUT-45	killed	0.4s	src/simulation/history/legends.ts:600
+summary: total=10 killed=10 survived=0 error=0 killedRate=1.000 (10/10) min=0.8 gate=PASS duration=132.6s
+report: artifacts/m8-mutation/report.json, artifacts/m8-mutation/report.md
+exit_code=0
+end_utc=2026-12-26T08:03:39Z

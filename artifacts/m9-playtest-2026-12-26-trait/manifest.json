@@ -1,0 +1,183 @@
+{
+  "kind": "m9-b2-browser-trait-evidence",
+  "head": "9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c",
+  "branch": "wt/m9-integration",
+  "workspace": "/Users/panyeung/Projects/ShinobiSim/.worktrees/m9-int",
+  "actual_date": "2026-12-25",
+  "recorded_at": "2026-12-25 20:06 HST",
+  "browser": {
+    "executable": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+    "driver": "playwright-core 1.65.1 (headless Chromium-family via CHROME_PATH)",
+    "console_errors": 0,
+    "page_errors": 0,
+    "external_requests": 0
+  },
+  "scripts": {
+    "main": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-trait-evidence.mts",
+    "month1_supplement": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-month1-history.mts",
+    "observations_main": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-trait-observations.json",
+    "observations_month1": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-month1-observations.json"
+  },
+  "acceptance": {
+    "seed": "m9-custom-scenario-1",
+    "default_seed_before_override": "m9-campaign-1",
+    "months": 24,
+    "fixture_package": "tests/fixtures/m9-custom-scenario.package.json",
+    "scenario_id": "m9-fixture-cultivation:scenario-jade-cultivation",
+    "rule_id": "m9-fixture-cultivation:rule-spiritual-breakthrough",
+    "character": {
+      "id": "character_270c6faeb6ce",
+      "display_name": "范青",
+      "ui_options_count": 72
+    },
+    "trait": {
+      "id": "m9-fixture-cultivation:trait-awakened-mark",
+      "zh_cn_name": "觉醒印记",
+      "before": [],
+      "after": ["觉醒印记"],
+      "raw_id_shown_in_ui": false
+    },
+    "meter": {
+      "id": "m9-fixture-cultivation:meter-spiritual-energy",
+      "zh_cn_name": "灵气",
+      "before": 3,
+      "after": 0,
+      "expected_before": 3,
+      "expected_after": 0,
+      "expected_vs_actual": "match"
+    },
+    "trigger_month": 1,
+    "rule_fire_counts": {
+      "m9-fixture-cultivation:rule-spiritual-breakthrough": 5
+    },
+    "monthly_rule_fired": {
+      "1": 5,
+      "2_to_24": 0
+    },
+    "month1_history": [
+      "第 1 月 · 灵气突破 · 范青 · 选择「未命名选择」· 得分 8788 → 获得特质「觉醒印记」；计量「灵气」3 → 0",
+      "第 1 月 · 灵气突破 · 陈锋 / 吕川 / 谢晴 / 程雪 · 得分 8788 → 同上（共 5 次）"
+    ],
+    "ui_advance_steps": [
+      { "action": "select 12 months + click 推进", "status": "已推进 12 个月并保存。", "summary": "第 12 月 · 修订版 12 · 场景：翡翠修行", "hashM9WorldState": "sha256:9523937222aab5e86d376d2a711c24909148cce7a3e40556d2a4b81c4d6c04d6" },
+      { "action": "select 12 months + click 推进", "status": "已推进 12 个月并保存。", "summary": "第 24 月 · 修订版 24 · 场景：翡翠修行", "hashM9WorldState": "sha256:3571167270441926c6c950330d777a76ebd70c2ba0f4834b0b8822ed646460c" }
+    ],
+    "ui_hashM9WorldState": {
+      "month_0": "sha256:14b6bd3652179e7b43be4fab17afcbb7b0829b91338322a05b9246e1082c77ce",
+      "month_12": "sha256:9523937222aab5e86d376d2a711c24909148cce7a3e40556d2a4b81c4d6c04d6",
+      "month_24": "sha256:3571167270441926c6c950330d777a76ebd70c2ba0f4834b0b8822ed646460c"
+    },
+    "hashes_from_report": {
+      "source": "artifacts/m9-scenarios/custom-scenario-24m/report.json",
+      "packageHash": "c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80",
+      "contentHash": "sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9",
+      "finalHash": "sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064",
+      "fixtureTraitAdded": true,
+      "fixtureMeterUpdated": true,
+      "ruleFiredCount": 5,
+      "ui_vs_report_hash_note": "UI hashM9WorldState differs structurally from report finalHash: browser createM9ScenarioWorld + buildM9AdvanceCommand uses interruptionPolicy='important-events' and UI-derived commandId/actorId embedded in events, while tools/m9-scenario-report.mts:663-667 advances with interruptionPolicy='none'. Rule fire counts (5/6), zh-CN trait (觉醒印记), and meter 3→0 all match."
+    },
+    "ui_path_discipline": "Natural UI only: file input for fixture import, seed input, scenario create button, character select control, months select + advance button. No direct IndexedDB/archive/selection writes, no forced choice, no fixture or threshold edits."
+  },
+  "screenshots": [
+    { "file": "trait-before-desktop-1280x900.png", "viewport": "1280x900", "step": "month 0, character 范青 selected, no rule traits, 灵气=3", "scrollWidth": 1280, "innerWidth": 1280 },
+    { "file": "trait-after-desktop-1280x900.png", "viewport": "1280x900", "step": "month 24, same character 范青, 觉醒印记, 灵气=0", "scrollWidth": 1280, "innerWidth": 1280 },
+    { "file": "trait-before-mobile-390x844.png", "viewport": "390x844", "step": "month 0, character 范青 selected, no rule traits, 灵气=3", "scrollWidth": 390, "innerWidth": 390 },
+    { "file": "trait-after-mobile-390x844.png", "viewport": "390x844", "step": "month 24, same character 范青, 觉醒印记, 灵气=0, 灵气突破 5/6", "scrollWidth": 390, "innerWidth": 390 },
+    { "file": "world-after-24m-desktop-1280x900.png", "viewport": "1280x900", "step": "month 24 world panel: seed m9-custom-scenario-1, 第 24 月 · 修订版 24, state hash", "scrollWidth": 1280, "innerWidth": 1280 },
+    { "file": "rules-history-after-24m-desktop-1280x900.png", "viewport": "1280x900", "step": "month 24 rules panel: 灵气突破已触发 5 / 上限 6 次, 已记录特质 觉醒印记", "scrollWidth": 1280, "innerWidth": 1280 },
+    { "file": "rules-history-month1-desktop-1280x900.png", "viewport": "1280x900", "step": "supplementary 1-month UI run: 本月规则触发 5 次, 5 history rows, 范青 得分 8788, 觉醒印记 + 灵气 3→0", "scrollWidth": 1280, "innerWidth": 1280 }
+  ],
+  "smoke": {
+    "command": "CHROME_PATH=\"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser\" npm run smoke:m9",
+    "exit": 0,
+    "actual_date": "2026-12-25",
+    "head": "9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c",
+    "isolated_checkout": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke",
+    "isolated_checkout_removed": true,
+    "seed": "m9-smoke-1",
+    "month": 3,
+    "worldId": "world_9fc6bd732ba7",
+    "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6",
+    "steps_passed": "11/11",
+    "assertions": { "total": 348, "passed": 348, "failed": 0 },
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "stagedImportUsed": false,
+    "archived_to": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/",
+    "source_dir": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke/artifacts/m9-playtest-2026-12-25/smoke-m9/",
+    "source_path_mapping": {
+      "source_dir": "artifacts/m9-playtest-2026-12-25/smoke-m9/ (inside detached exact-head worktree /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke)",
+      "target_dir": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/",
+      "files": {
+        "extensions-m9-01-extensions-tab-initial-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-01-extensions-tab-initial-desktop.png",
+        "extensions-m9-01-extensions-tab-initial-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-01-extensions-tab-initial-mobile-390x844.png",
+        "extensions-m9-02-mod-validate-reject-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-02-mod-validate-reject-desktop.png",
+        "extensions-m9-02-mod-validate-reject-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-02-mod-validate-reject-mobile-390x844.png",
+        "extensions-m9-03-mod-imported-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-03-mod-imported-desktop.png",
+        "extensions-m9-03-mod-imported-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/extensions-m9-03-mod-imported-mobile-390x844.png",
+        "m9-editor-draft-0.1.0.shinobi-mod.json": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/m9-editor-draft-0.1.0.shinobi-mod.json",
+        "m9-fixture-cultivation-1.0.0.shinobi-mod.json": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/m9-fixture-cultivation-1.0.0.shinobi-mod.json",
+        "m9-smoke-invalid-package.json": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/m9-smoke-invalid-package.json",
+        "smoke-m9.log": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/smoke-m9.log",
+        "world_9fc6bd732ba7-04-scenario-world-created-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-04-scenario-world-created-desktop.png",
+        "world_9fc6bd732ba7-04-scenario-world-created-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-04-scenario-world-created-mobile-390x844.png",
+        "world_9fc6bd732ba7-05-advance-3-months-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-05-advance-3-months-desktop.png",
+        "world_9fc6bd732ba7-05-advance-3-months-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-05-advance-3-months-mobile-390x844.png",
+        "world_9fc6bd732ba7-06-character-rules-inspector-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-06-character-rules-inspector-desktop.png",
+        "world_9fc6bd732ba7-06-character-rules-inspector-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-06-character-rules-inspector-mobile-390x844.png",
+        "world_9fc6bd732ba7-07-save-refresh-reopen-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-07-save-refresh-reopen-desktop.png",
+        "world_9fc6bd732ba7-07-save-refresh-reopen-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-07-save-refresh-reopen-mobile-390x844.png",
+        "world_9fc6bd732ba7-08-export-import-fresh-partition-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-08-export-import-fresh-partition-desktop.png",
+        "world_9fc6bd732ba7-08-export-import-fresh-partition-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-08-export-import-fresh-partition-mobile-390x844.png",
+        "world_9fc6bd732ba7-09-pin-disable-rejected-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-09-pin-disable-rejected-desktop.png",
+        "world_9fc6bd732ba7-09-pin-disable-rejected-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-09-pin-disable-rejected-mobile-390x844.png",
+        "world_9fc6bd732ba7-10-editor-preview-validate-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-10-editor-preview-validate-desktop.png",
+        "world_9fc6bd732ba7-10-editor-preview-validate-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-10-editor-preview-validate-mobile-390x844.png",
+        "world_9fc6bd732ba7-11-editor-sandbox-export-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-11-editor-sandbox-export-desktop.png",
+        "world_9fc6bd732ba7-11-editor-sandbox-export-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_9fc6bd732ba7-11-editor-sandbox-export-mobile-390x844.png",
+        "world_a2a6ca481a1d-04-scenario-world-created-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-04-scenario-world-created-desktop.png",
+        "world_a2a6ca481a1d-04-scenario-world-created-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-04-scenario-world-created-mobile-390x844.png",
+        "world_a2a6ca481a1d-05-advance-3-months-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-05-advance-3-months-desktop.png",
+        "world_a2a6ca481a1d-05-advance-3-months-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-05-advance-3-months-mobile-390x844.png",
+        "world_a2a6ca481a1d-06-character-rules-inspector-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-06-character-rules-inspector-desktop.png",
+        "world_a2a6ca481a1d-06-character-rules-inspector-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-06-character-rules-inspector-mobile-390x844.png",
+        "world_a2a6ca481a1d-07-save-refresh-reopen-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-07-save-refresh-reopen-desktop.png",
+        "world_a2a6ca481a1d-07-save-refresh-reopen-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-07-save-refresh-reopen-mobile-390x844.png",
+        "world_a2a6ca481a1d-08-export-import-fresh-partition-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-08-export-import-fresh-partition-desktop.png",
+        "world_a2a6ca481a1d-08-export-import-fresh-partition-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-08-export-import-fresh-partition-mobile-390x844.png",
+        "world_a2a6ca481a1d-09-pin-disable-rejected-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-09-pin-disable-rejected-desktop.png",
+        "world_a2a6ca481a1d-09-pin-disable-rejected-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-09-pin-disable-rejected-mobile-390x844.png",
+        "world_a2a6ca481a1d-10-editor-preview-validate-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-10-editor-preview-validate-desktop.png",
+        "world_a2a6ca481a1d-10-editor-preview-validate-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-10-editor-preview-validate-mobile-390x844.png",
+        "world_a2a6ca481a1d-11-editor-sandbox-export-desktop.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-11-editor-sandbox-export-desktop.png",
+        "world_a2a6ca481a1d-11-editor-sandbox-export-mobile-390x844.png": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/world_a2a6ca481a1d-11-editor-sandbox-export-mobile-390x844.png",
+        "主线-m3-r3.shinobi.gz": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9/主线-m3-r3.shinobi.gz"
+      }
+    },
+    "stdout_log_capture": "artifacts/m9-playtest-2026-12-26-trait/smoke-m9.log (full stdout+stderr of npm run smoke:m9, exit 0; also copied to smoke-m9/smoke-m9.log)"
+  },
+  "git_status": {
+    "head": "9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c",
+    "tracked_modified": 0,
+    "new_untracked": ["artifacts/m9-playtest-2026-12-26-trait/"],
+    "preexisting_untracked_preserved": "9 x artifacts/m4-playtest-2026-12-07/world_*-mobile.png",
+    "history_12_25_untouched": true
+  },
+  "commands_run": [
+    { "command": "npm run build", "exit": 0 },
+    { "command": "npx tsx /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-trait-evidence.mts", "exit": 0 },
+    { "command": "npx tsx /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-month1-history.mts", "exit": 0 },
+    { "command": "git -C /Users/panyeung/Projects/ShinobiSim worktree add --detach /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke 9f59b60a3d5c721e7112c71b8633d4c3c31a8d9c", "exit": 0 },
+    { "command": "CHROME_PATH=\"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser\" npm run smoke:m9 (isolated exact-head worktree)", "exit": 0 },
+    { "command": "git worktree remove --force /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke", "exit": 0 }
+  ],
+  "unverified": [
+    "Non-Chromium browsers, physical touch devices, screen readers and offline caching (per smoke:m9 own unverified list)"
+  ],
+  "residual_risks": [
+    "UI hashM9WorldState differs from report.json finalHash by design (important-events interruptionPolicy + UI commandId vs none), so browser state hash equality to golden is not asserted; rule-fire count, trait and meter invariants match.",
+    "Evidence directory is intentionally uncommitted for downstream B3/docs cards to consume.",
+    "Full npm run check remains owned by t_469641ff; this card did not run it."
+  ]
+}
