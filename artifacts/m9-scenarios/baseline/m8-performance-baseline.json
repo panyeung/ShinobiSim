@@ -1,0 +1,231 @@
+{
+  "id": "M8-PERF-01",
+  "seeds": [
+    "m8-baseline-1"
+  ],
+  "months": 12,
+  "warmupMonths": 0,
+  "fixture": {
+    "engineVersion": "0.10.0",
+    "schemaVersion": 10,
+    "eventFormatVersion": 8,
+    "contentPack": "shinobi-m8@1.0.0",
+    "historicalStartMonths": [
+      0,
+      60,
+      120,
+      180,
+      240
+    ],
+    "initialCurrency": 144,
+    "initialPopulation": 6000,
+    "stagedCoverage": false,
+    "note": "M8 baseline monthly ticks use a fresh M8 world (no staged M7 coverage fixture); feature timings measure prehistory, Legends, snapshot/branch and 868-month export separately."
+  },
+  "generation": {
+    "samples": [
+      {
+        "seed": "m8-baseline-1",
+        "runtimeMs": 87.58687500000002,
+        "monthIndex": 0,
+        "eventCount": 102,
+        "eventSequence": 102,
+        "livingNamedCharacters": 72,
+        "clans": 4,
+        "settlements": 6,
+        "ruins": 4,
+        "artifacts": 4,
+        "creatures": 4,
+        "realms": 4
+      }
+    ],
+    "runtimeMs": {
+      "count": 1,
+      "min": 87.58687500000002,
+      "p50": 87.58687500000002,
+      "p95": 87.58687500000002,
+      "p99": 87.58687500000002,
+      "max": 87.58687500000002
+    }
+  },
+  "scenarios": [
+    {
+      "seed": "m8-baseline-1",
+      "monthsRequested": 12,
+      "monthsMeasured": 12,
+      "warmupMonths": 0,
+      "monthsCompleted": 12,
+      "rejection": null,
+      "tickDurationsMs": [
+        130.368791,
+        135.637292,
+        167.94666700000005,
+        233.98683400000016,
+        261.7109170000001,
+        302.73504200000025,
+        326.7717910000001,
+        392.8347920000001,
+        412.1883749999997,
+        462.9547080000002,
+        486.481041,
+        534.056458
+      ],
+      "tickLatencyMs": {
+        "count": 12,
+        "min": 130.368791,
+        "p50": 302.73504200000025,
+        "p95": 534.056458,
+        "p99": 534.056458,
+        "max": 534.056458
+      },
+      "finalStateHash": "sha256:f0d2e026052f4731e7915471063cc8c4ae04bcc79c922c6d22ef1a23f961135b",
+      "storage": {
+        "stateJsonBytes": 1243430,
+        "eventsJsonBytes": 928096,
+        "fullHistoryEventsBytes": 928096,
+        "archiveEventCount": 2086,
+        "rollingWindowEventCount": 2086,
+        "ledgerEntryCount": 74
+      },
+      "archiveValidated": true,
+      "invariantFailures": [],
+      "runtimeMs": 6849.999334
+    }
+  ],
+  "tickLatencyMs": {
+    "count": 12,
+    "min": 130.368791,
+    "p50": 302.73504200000025,
+    "p95": 534.056458,
+    "p99": 534.056458,
+    "max": 534.056458
+  },
+  "memory": {
+    "baseline": {
+      "heapUsedBytes": 39280736,
+      "heapTotalBytes": 103563264,
+      "rssBytes": 175980544,
+      "externalBytes": 4140803,
+      "arrayBuffersBytes": 1426044
+    },
+    "peak": {
+      "heapUsedBytes": 358219128,
+      "rssBytes": 615104512
+    },
+    "after": {
+      "heapUsedBytes": 351987936,
+      "heapTotalBytes": 424001536,
+      "rssBytes": 612335616,
+      "externalBytes": 5351859,
+      "arrayBuffersBytes": 2610628
+    }
+  },
+  "runtime": {
+    "node": "v26.15.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytesAtStart": 1780629504
+  },
+  "archiveValidationMethod": "strict schema-10 state/invariant validation (checkM8WorldInvariants) per measured month + createM8PortableHistoryV7 full-history/archive validation + D32 currency 144 and population+casualties 6000",
+  "comparison": null,
+  "comparisonProvisional": false,
+  "comparisonNote": null,
+  "featureTimings": {
+    "prehistory": [
+      {
+        "months": 60,
+        "runtimeMs": 31890.847459,
+        "finalMonthIndex": 60,
+        "finalRevision": 60,
+        "finalHash": "sha256:7fdc6f43a53ebca0d1ebd48de809611d3c482a694bdd38149d4c39342ace72ff",
+        "historyEvents": 9987,
+        "stateJsonBytes": 1624731,
+        "invariantFailures": []
+      },
+      {
+        "months": 240,
+        "runtimeMs": 143873.68949999998,
+        "finalMonthIndex": 240,
+        "finalRevision": 240,
+        "finalHash": "sha256:1044e324051fd34114e88d206638e6e485fd1092b929cc00dda449ccd114f87e",
+        "historyEvents": 39802,
+        "stateJsonBytes": 2151147,
+        "invariantFailures": []
+      }
+    ],
+    "legends": [
+      {
+        "worldMonths": 24,
+        "worldSeed": "m8-perf-legends-24",
+        "worldFinalMonthIndex": 24,
+        "worldFinalHash": "sha256:954a233d18216680c8cb0f10735af41a44faff14deb7861d1738078882a55bf5",
+        "historyEvents": 4102,
+        "buildMs": 11078.227500000008,
+        "overviewMs": 11.687708999990718,
+        "listMs": 8.808500000013737,
+        "entryMs": 8.945458000001963,
+        "kindCount": 6,
+        "truncatedKinds": 0,
+        "invariantFailures": []
+      },
+      {
+        "worldMonths": 240,
+        "worldSeed": "m8-perf-prehistory-240",
+        "worldFinalMonthIndex": 240,
+        "worldFinalHash": "sha256:1044e324051fd34114e88d206638e6e485fd1092b929cc00dda449ccd114f87e",
+        "historyEvents": 39802,
+        "buildMs": 0,
+        "overviewMs": 79.45537500001956,
+        "listMs": 61.85845900001004,
+        "entryMs": 63.42820799999754,
+        "kindCount": 6,
+        "truncatedKinds": 0,
+        "invariantFailures": []
+      }
+    ],
+    "snapshotBranch": {
+      "worldMonths": 24,
+      "saveInitialMs": 3054.183250000002,
+      "snapshotCreateMs": 3064.871916999982,
+      "branchCreateMs": 3047.5263749999867,
+      "restoreSnapshotMs": 3001.0525419999904,
+      "storageBeforeBytes": 3173251,
+      "afterSnapshotBytes": 6346336,
+      "afterBranchBytes": 9519664,
+      "afterRestoreBytes": 12692993,
+      "snapshotGrowthBytes": 3173085,
+      "branchGrowthBytes": 3173328,
+      "restoreGrowthBytes": 3173329,
+      "snapshotId": "snapshot_77827502b5cc",
+      "branchId": "branch_669dfe19e5db",
+      "restoredBranchId": "branch_059dcbd024a7",
+      "mainRevision": 24
+    },
+    "exportScale": {
+      "sourcePath": "/Users/panyeung/Projects/ShinobiSim/.worktrees/t_0608823a/artifacts/m8-scenarios/export-scale-868/report.json",
+      "targetMonth": 868,
+      "spotMonth": 697,
+      "fileBytes": 3561685,
+      "sha256": "3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251",
+      "documentBytes": 45950311,
+      "events": 92927,
+      "lastEventSequence": 92927,
+      "hash": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+      "encodeMs": 368.93645799998194,
+      "decodeMs": 184.31658299989067,
+      "legendsOverviewMs": 158.24983399990015
+    }
+  },
+  "invariantFailures": [],
+  "command": "npm run baseline:m8 -- --seeds m8-baseline-1 --months 12 --warmup-months 0 --m7-baseline artifacts/m8-scenarios/baseline/m7-performance-baseline.json --output artifacts/m9-scenarios/baseline/m8-performance-baseline.json",
+  "m7BaselineSource": null,
+  "wallRuntimeMs": 210992,
+  "measuredHead": "607d2a7577c96b1c4ac4521374f0f6268037b3fc",
+  "measuredWorktreeClean": true,
+  "timestamp": "2026-12-26T03:08:06.190Z"
+}
