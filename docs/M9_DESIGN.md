@@ -126,7 +126,7 @@
 
 1. **`monthCore.ts`、`m5Types.ts`…`m8Types.ts`、`m5Content.ts`…`m8Content.ts`、`m5WorldCreation.ts`…`m8WorldCreation.ts`、`m6Engine.ts`/`m7Engine.ts`/`m8Engine.ts`、`m7*`/`m8*` 持久层/worker/app、`archive.ts`/`worldLock.ts`、`registry.ts` 一字不改**（M8 golden 与兼容哈希依赖它们；`registry.ts` 已足够支持加法式 `withPacks`，`tests/unit/m9Contract.test.ts` 断言其哈希不变）。
 2. `src/simulation/core/m9Engine.ts` 是按先例的新世代引擎：`advanceM9Month` 调 `monthCore.advanceGenerationMonth`，`extraStages` 先执行冻结 M7 阶段路线（复用 `m8Engine` 同构的 `runM8ExtraStages` 等价实现）再执行 `runM9RuleStage`（来自 `src/simulation/rules/monthly.ts`），`finalize` = `finalizeM9Month`（`finalizeM8Month` 等价 + 25 类预算重算 + `rules` 切片校验），`isRealmBound` 同 M8；`executeM9Command` = M8 的 10 条命令（逐条沿用语义/拒绝码/事件/预算类）。
-3. **规则阶段只拿到投影参数**：`runM9RuleStage({ draft, monthIndex, monthlyId, retainedMonthEvents, ruleSet, registry, push })` 为纯函数模块，**不 import** `core/m*Engine*`、`core/m9*`、persistence、workers、app（状态/内容以投影参数注入；lint 块见 §2.5）。它只允许写 `draft.rules`、调用 `push('rule_fired', …)`。
+3. **规则阶段只拿到投影参数**：`runM9RuleStage({ draft, monthIndex, monthlyId, retainedMonthEvents, ruleSet, registry, push })` 为纯函数模块，**不 import** `core/m*Engine*`、persistence、workers、app；对 `core/m9*` 只允许从 `core/m9Types` 显式 type-only 导入/重导出（当前合法类型 `M9MonthFailureCode`、`M9RulesState`、`RuleFiredEvent`；`m9Types` 的运行时导入、命名空间/default/副作用导入、`export *` 与非 type-only 重导出全禁；其余 `core/m9*` 含 type-only 全禁；状态/内容以投影参数注入；lint 块见 §2.5）。它只允许写 `draft.rules`、调用 `push('rule_fired', …)`。
 4. `m8Engine.ts` 与 M8 一切模块保持冻结；M9 vs M8 月语义等价由 `tests/integration/m9ReplayParity.test.ts` 守住（标准场景无规则时逐月一致，I-34）。
 5. 复制债务：`m9Engine.ts` 约 ~1,900 行，其中 ~1,700 行与 `m8Engine.ts` 同构（命令信封/月度预算上下文/查询接线）——接受为已披露复制债务（先例 M5→M8），唯一新逻辑隔离在 `src/simulation/rules/**`；C3 卡注释写明。
 
@@ -157,13 +157,13 @@
 | `tests/unit/m9Contract.test.ts` | 契约测试（C1；此后每张 C 卡必跑） | 常量/版本/命名/owner 清单/事件类型表/预算类表/DSL 枚举表/op 名表/查询表/schema 11 键集 = schema 10 键集 + `rules`/层边界静态断言 |
 | `tests/integration/m9ReplayParity.test.ts` | 引擎测试（C3） | 标准场景 M8 vs M9 月事件对照（归一化，≥4 月动态）与 `rule_fired` 阶段属性 |
 
-层依赖（沿用 M5.5/M6/M7/M8）：`simulation < modding < persistence < workers < app`。`src/modding/**` 不得 import persistence/workers/app 或 `core/m*Engine*`（可 import `simulation/core/registry` 与 `simulation/rules/types`）。`eslint.rules.js`（C9b 独占）：
-- 新块 `src/simulation/rules/**`：同 `history/**` 块，`no-restricted-imports` 禁 `**/core/m*Engine*`、`**/core/m9*`（且已有禁 persistence/workers/app）。
-- 新块 `src/modding/**`：禁 `**/persistence/**`、`**/workers/**`、`**/app/**`、`**/core/m*Engine*`、`**/core/m9*`；保留 RANDOM/SIM_TIME/ENTROPY/ENVELOPE_WRITE/SEED/DYNAMIC_IMPORT。
+层依赖（沿用 M5.5/M6/M7/M8）：`simulation < modding < persistence < workers < app`。`src/modding/**` 不得 import persistence/workers/app 或 `core/m*Engine*`（可 import `simulation/core/registry` 与 `simulation/rules/types`）。`eslint.rules.js`（C9b 独占；边界经 architect 裁定 `t_0c72a2c7` #750 窄化为精确模块/符号白名单）：
+- 新块 `src/simulation/rules/**`：同 `history/**` 块，`no-restricted-imports` 禁 `**/core/m*Engine*` 与除 `core/m9Types` 外的全部 `**/core/m9*`（含 type-only）；仅 `**/core/m9Types` 允许**显式 type-only** 导入/重导出（`allowTypeImports: true`；当前合法类型 `M9MonthFailureCode`、`M9RulesState`、`RuleFiredEvent`）；`m9Types` 的运行时导入、命名空间/default/副作用导入、`export *` 与非 type-only 重导出全禁（已有禁 persistence/workers/app 保留）。
+- 新块 `src/modding/**`：禁 `**/persistence/**`、`**/workers/**`、`**/app/**`、`**/core/m*Engine*` 与其余 `**/core/m9*`；仅 `**/core/m9Types` 允许命名符号 `M9_ENGINE_VERSION`、`M9_MOD_ERROR_CODES`、`M9ModErrorCode`（后者按既有 consistent-type-imports 约束为 type），`**/core/m9Content` 允许命名符号 `createM9ContentRegistry`、`M9_STANDARD_SCENARIO_ID`。用精确模块模式 + `allowImportNames`，未被许可的符号（如 `M9_SCHEMA_VERSION`、`M9_CONTENT_HASH`）、命名空间/default/副作用导入、`export *`、空 `export {}`、动态导入均拒；命名 alias 不能绕过符号限制；未知后缀路径（`m9TypesX`、`m9Content2`、`m9Types.ts`、`m9Types/extra` 等）不因前缀相同获准；保留 RANDOM/SIM_TIME/ENTROPY/ENVELOPE_WRITE/SEED/DYNAMIC_IMPORT。
 - `SEED`（`eslint.rules.js:31-33` 文案与 `:120` 豁免）加 `src/simulation/core/m9WorldCreation.ts`（并为该文件建独立块，同 m8 先例 `:127-128`）。
 - `CLOCK_OWNER_FILES`（`:112-115`）加 `src/persistence/{store,m3Store,m4Store,m5Store,m6Store,m7Store,m8Store,m9Store}.ts` 与 `src/app/{main,diagnosticApp,m4Playtest,m6App,m7App,m8App,m9App}.ts`（保持既有文件不变，只追加）。
-- `ARCHIVE_MODULES`/`ARCHIVE_PUBLIC_NAMES`（`:70-106`）扩 `**/persistence/m9Archive`、`**/persistence/m9Migration` 与其公开名（`M9ArchiveError`、`M9DurableHeaderV8`、`M9PortableHistoryV8`、`M9PortableArchive`、`createM9PortableArchive`、`encodeM9PortableArchive`、`decodeM9PortableArchive`、`parseM9PortableArchive`、`migrateM8WorldToM9`、`migrateM8PortableWorldToM9`、`migrateM0ArchiveToM9`…`migrateM7WorldToM9`、`MigrateM9Options`、`M9MigrationResult` 等——C1 契约测试列全表）。
-- `src/modding/m9Package.ts`/`m9ModResolution.ts` 为公开模块（不被 ARCHIVE 限制）；`No-eval` 禁令由 `eslint.config.js` 既有 `no-eval`/`no-new-func` 与本设计声明双重保证（C9b 在 `tests/tools/lintRules.test.ts` 加正反例）。
+- `ARCHIVE_MODULES`/`ARCHIVE_PUBLIC_NAMES`（`:70-106`）扩 `**/persistence/m9Archive`、`**/persistence/m9Migration` 与其公开名。C1 契约测试的 `M9_ARCHIVE_PUBLIC_NAMES` 12 名是「C5c 必须导出的最低必备契约」，不是全部允许入口；lint 的 `ARCHIVE_PUBLIC_NAMES` 允许集合 = 既有集合 + C1 公共名 + 显式 lint 辅助入口 `m9PortableFileName`（C6 `src/workers/m9EngineService.ts` 使用，照 `m8PortableFileName` 先例）；两表不声称严格相等；仍禁 archive 私有入口、default/namespace 导入。
+- `src/modding/m9Package.ts`/`m9ModResolution.ts` 为公开模块（不被 ARCHIVE 限制）；`no-eval`/`no-new-func` 禁令由 `eslint.rules.js` 经最终配置（`eslint.config.js` 展开 `v2Rules`）全局启用（C9b 在 `tests/tools/lintRules.test.ts` 加正反例）。
 
 ## 3. 内容、规模与上限常数（决议 4–6、8–9）
 
