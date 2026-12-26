@@ -7,6 +7,7 @@ import type { M5EngineClient } from '../workers/m5EngineClient';
 import type { M6EngineClient } from '../workers/m6EngineClient';
 import type { M7EngineClient } from '../workers/m7EngineClient';
 import type { M8EngineClient } from '../workers/m8EngineClient';
+import type { M9EngineClient } from '../workers/m9EngineClient';
 import type { M3EngineQuery } from '../workers/m3Protocol';
 import type { M4WorldState } from '../simulation/core/m4State';
 import { M5_PROFESSION_IDS, type M5WorldState } from '../simulation/core/m5Types';
@@ -34,6 +35,7 @@ import {
   m8HistoricalStartOptions,
 } from './m8App';
 import { describeM8Error, localizeM8Text } from './m8Localization';
+import { describeM9Error, localizeM9Text } from './m9Localization';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 if (!appRoot) {
@@ -53,13 +55,15 @@ let m5Client: M5EngineClient | null = null;
 let m6Client: M6EngineClient | null = null;
 let m7Client: M7EngineClient | null = null;
 let m8Client: M8EngineClient | null = null;
+let m9Client: M9EngineClient | null = null;
 let disposeApp: () => void = () => undefined;
 let disposeM4View: () => void = () => undefined;
 let disposeM5View: () => void = () => undefined;
 let disposeM6View: () => void = () => undefined;
 let disposeM7View: () => void = () => undefined;
 let disposeM8View: () => void = () => undefined;
-let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8' = 'm2';
+let disposeM9View: () => void = () => undefined;
+let mode: 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8' | 'm9' = 'm2';
 const M6_WORLD_STORAGE_KEY = 'shinobi:m6-world';
 const M7_WORLD_STORAGE_KEY = 'shinobi:m7-world';
 const M8_WORLD_STORAGE_KEY = 'shinobi:m8-world';
@@ -138,6 +142,11 @@ async function getM7Client(): Promise<M7EngineClient> {
 async function getM8Client(): Promise<M8EngineClient> {
   m8Client ??= (await import('../workers/m8EngineClient')).createM8EngineClient();
   return m8Client;
+}
+
+async function getM9Client(): Promise<M9EngineClient> {
+  m9Client ??= (await import('../workers/m9EngineClient')).createM9EngineClient();
+  return m9Client;
 }
 
 function setEntryStatus(text: string, tone: 'idle' | 'bad' | 'good'): void {
@@ -1030,6 +1039,72 @@ function appendM8EntryControls(): void {
   root.append(section);
 }
 
+function appendM9EntryControls(): void {
+  const section = document.createElement('section');
+  section.className = 'card m6-entry m7-entry m8-entry m9-entry';
+  section.setAttribute('aria-labelledby', 'm9-entry-heading');
+  section.dataset.testid = 'm9-entry';
+
+  const heading = document.createElement('h2');
+  heading.id = 'm9-entry-heading';
+  heading.textContent = localizeM9Text('m9.entry.heading');
+  section.append(heading);
+
+  const description = document.createElement('p');
+  description.textContent = localizeM9Text('m9.entry.initialStatus');
+  section.append(description);
+
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.dataset.testid = 'm9-entry-open';
+  openButton.textContent = localizeM9Text('m9.entry.open');
+  section.append(openButton);
+
+  const status = document.createElement('p');
+  status.dataset.testid = 'm9-entry-status';
+  status.dataset.tone = 'idle';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = localizeM9Text('m9.entry.initialStatus');
+  section.append(status);
+
+  const setStatus = (text: string, tone: 'idle' | 'good' | 'bad'): void => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  };
+
+  openButton.addEventListener('click', () => {
+    void (async () => {
+      if (mode !== 'm2') return;
+      openButton.disabled = true;
+      setStatus(localizeM9Text('m9.entry.opening'), 'idle');
+      try {
+        const client = await getM9Client();
+        const { mountM9Extensions } = await import('./m9View');
+        mode = 'm9';
+        disposeApp();
+        root.replaceChildren();
+        disposeM9View = mountM9Extensions(root, client, {
+          onBack: () => {
+            disposeM9View();
+            disposeM9View = () => undefined;
+            m9Client?.close();
+            m9Client = null;
+            mode = 'm2';
+            renderM2();
+          },
+        });
+      } catch (error) {
+        setStatus(localizeM9Text('m9.entry.unavailable', { message: describeM9Error(error) }), 'bad');
+      } finally {
+        openButton.disabled = false;
+      }
+    })();
+  });
+
+  root.append(section);
+}
+
 function appendM3ModeControls(): void {
   const section = document.createElement('section');
   section.className = 'card';
@@ -1086,6 +1161,7 @@ function renderM2(): void {
   appendM6EntryControls();
   appendM7EntryControls();
   appendM8EntryControls();
+  appendM9EntryControls();
 }
 
 window.addEventListener('beforeunload', () => {
@@ -1101,6 +1177,8 @@ window.addEventListener('beforeunload', () => {
   m7Client?.close();
   disposeM8View();
   m8Client?.close();
+  disposeM9View();
+  m9Client?.close();
   store.close();
 });
 
