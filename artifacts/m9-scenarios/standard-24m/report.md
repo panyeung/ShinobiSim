@@ -6,14 +6,14 @@
 - node: v26.15.1
 - platform: darwin 27.2.0 arm64
 - host: Mac.lan / Apple M4 x10
-- memory: total=25769803776B free=1806172160B
-- head: eb21a01393085d75b23df86e7e9828bf6e50f054
-- worktreeClean: false
+- memory: total=25769803776B free=1828241408B
+- head: f60c94d74d853a6892c03da906923769bc8d0895
+- worktreeClean: true
 - command: npm run report:m9:scenarios
-- timestamp: 2026-12-26T02:57:57.369Z
+- timestamp: 2026-12-26T03:12:42.772Z
 - checks: 7/7 passed
 - invariantFailures: 0
-- wallRuntimeMs: 70054.27
+- wallRuntimeMs: 64587.1
 
 ## Checks
 
@@ -327,13 +327,13 @@
     "fullHistoryEventsBytes": 1820695
   },
   "timings": {
-    "advanceMs": 35786.49133100001,
+    "advanceMs": 33055.10204499999,
     "tickLatencyMs": {
-      "min": 248.741417,
-      "p50": 1898.2150830000028,
-      "p95": 2012.244042000002,
-      "p99": 2017.355082999995,
-      "max": 2017.355082999995,
+      "min": 232.91249999999997,
+      "p50": 1776.7137919999986,
+      "p95": 1831.4087499999987,
+      "p99": 1841.5665000000008,
+      "max": 1841.5665000000008,
       "count": 24
     }
   }

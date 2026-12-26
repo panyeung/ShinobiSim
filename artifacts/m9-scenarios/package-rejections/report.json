@@ -25,9 +25,9 @@
     "cpuModel": "Apple M4",
     "logicalCpuCount": 10,
     "totalMemoryBytes": 25769803776,
-    "freeMemoryBytes": 1288912896,
-    "timestamp": "2026-12-26T03:02:22.238Z",
-    "head": "eb21a01393085d75b23df86e7e9828bf6e50f054",
+    "freeMemoryBytes": 979189760,
+    "timestamp": "2026-12-26T03:17:00.806Z",
+    "head": "f60c94d74d853a6892c03da906923769bc8d0895",
     "worktreeClean": false,
     "command": "npm run report:m9:scenarios"
   },
@@ -116,7 +116,7 @@
     "missingCodes": [],
     "unexpected": [],
     "allPassed": true,
-    "wallRuntimeMs": 165.11
+    "wallRuntimeMs": 167.75
   },
-  "wallRuntimeMs": 187.22
+  "wallRuntimeMs": 190.29
 }

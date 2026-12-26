@@ -25,9 +25,9 @@
     "cpuModel": "Apple M4",
     "logicalCpuCount": 10,
     "totalMemoryBytes": 25769803776,
-    "freeMemoryBytes": 482689024,
-    "timestamp": "2026-12-26T02:59:07.425Z",
-    "head": "eb21a01393085d75b23df86e7e9828bf6e50f054",
+    "freeMemoryBytes": 1471987712,
+    "timestamp": "2026-12-26T03:13:47.361Z",
+    "head": "f60c94d74d853a6892c03da906923769bc8d0895",
     "worktreeClean": false,
     "command": "npm run report:m9:scenarios"
   },
@@ -409,19 +409,19 @@
       "m9ModsRecordJsonBytes": 9333
     },
     "timings": {
-      "packageValidationMs": 2.9105410000047414,
-      "registryBuildMs": 2.1060830000060378,
-      "scenarioWorldCreationMs": 58.10633399999642,
-      "advanceMs": 33625.383375000005,
+      "packageValidationMs": 2.763041999998677,
+      "registryBuildMs": 1.8899170000004233,
+      "scenarioWorldCreationMs": 51.99079200000415,
+      "advanceMs": 33404.098790000055,
       "tickLatencyMs": {
-        "min": 215.4750420000055,
-        "p50": 1801.0772920000018,
-        "p95": 1845.9027919999935,
-        "p99": 1847.6888330000074,
-        "max": 1847.6888330000074,
+        "min": 211.2224589999969,
+        "p50": 1801.429290999993,
+        "p95": 1849.843166000006,
+        "p99": 1859.7185420000023,
+        "max": 1859.7185420000023,
         "count": 24
       }
     }
   },
-  "wallRuntimeMs": 65786.47
+  "wallRuntimeMs": 65121.23
 }

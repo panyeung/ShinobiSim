@@ -6,14 +6,14 @@
 - node: v26.15.1
 - platform: darwin 27.2.0 arm64
 - host: Mac.lan / Apple M4 x10
-- memory: total=25769803776B free=1461829632B
-- head: eb21a01393085d75b23df86e7e9828bf6e50f054
+- memory: total=25769803776B free=1364525056B
+- head: f60c94d74d853a6892c03da906923769bc8d0895
 - worktreeClean: false
 - command: npm run report:m9:scenarios
-- timestamp: 2026-12-26T03:01:03.446Z
+- timestamp: 2026-12-26T03:15:42.429Z
 - checks: 11/11 passed
 - invariantFailures: 0
-- wallRuntimeMs: 78791.15
+- wallRuntimeMs: 78375.52
 
 ## Checks
 
@@ -73,14 +73,14 @@
     "finalStateJsonBytes": 1549663
   },
   "timings": {
-    "migrationMs": 6535.499542000005,
-    "advanceMs": 14713.139124999958,
+    "migrationMs": 6495.42404100002,
+    "advanceMs": 14531.149915999995,
     "tickLatencyMs": {
-      "min": 778.0293749999837,
-      "p50": 1210.6476250000123,
-      "p95": 1723.458541,
-      "p99": 1723.458541,
-      "max": 1723.458541,
+      "min": 780.020749999996,
+      "p50": 1190.7690000000002,
+      "p95": 1676.6737499999872,
+      "p99": 1676.6737499999872,
+      "max": 1676.6737499999872,
       "count": 12
     }
   }

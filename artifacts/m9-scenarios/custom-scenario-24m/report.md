@@ -6,14 +6,14 @@
 - node: v26.15.1
 - platform: darwin 27.2.0 arm64
 - host: Mac.lan / Apple M4 x10
-- memory: total=25769803776B free=482689024B
-- head: eb21a01393085d75b23df86e7e9828bf6e50f054
+- memory: total=25769803776B free=1471987712B
+- head: f60c94d74d853a6892c03da906923769bc8d0895
 - worktreeClean: false
 - command: npm run report:m9:scenarios
-- timestamp: 2026-12-26T02:59:07.425Z
+- timestamp: 2026-12-26T03:13:47.361Z
 - checks: 12/12 passed
 - invariantFailures: 0
-- wallRuntimeMs: 65786.47
+- wallRuntimeMs: 65121.23
 
 ## Checks
 
@@ -350,16 +350,16 @@
     "m9ModsRecordJsonBytes": 9333
   },
   "timings": {
-    "packageValidationMs": 2.9105410000047414,
-    "registryBuildMs": 2.1060830000060378,
-    "scenarioWorldCreationMs": 58.10633399999642,
-    "advanceMs": 33625.383375000005,
+    "packageValidationMs": 2.763041999998677,
+    "registryBuildMs": 1.8899170000004233,
+    "scenarioWorldCreationMs": 51.99079200000415,
+    "advanceMs": 33404.098790000055,
     "tickLatencyMs": {
-      "min": 215.4750420000055,
-      "p50": 1801.0772920000018,
-      "p95": 1845.9027919999935,
-      "p99": 1847.6888330000074,
-      "max": 1847.6888330000074,
+      "min": 211.2224589999969,
+      "p50": 1801.429290999993,
+      "p95": 1849.843166000006,
+      "p99": 1859.7185420000023,
+      "max": 1859.7185420000023,
       "count": 24
     }
   }
