@@ -227,6 +227,131 @@ try {
   await page.locator('.rail').getByRole('button', { name: '存档', exact: true }).click();
   await button(page, '回到主菜单').click();
 
+  step = '身后事';
+  console.log(step);
+  {
+    const { context, page } = await open({ width: 1360, height: 900 });
+    const rail = (name) => page.locator('.rail').getByRole('button', { name, exact: true }).click();
+    const dialog = page.locator('dialog[open]');
+    const close = async () => { await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' }); };
+    const advance = async (name) => {
+      const now = await when(page);
+      await button(page, name).click();
+      await page.waitForFunction((text) => document.querySelector('.when strong').textContent !== text, now);
+      await settled(page);
+    };
+    await newWorld(page, '身后事');
+    // 先演变十年再接手，附近才有本领够学秘传的外姓人。
+    await page.getByRole('textbox', { name: '种子' }).fill('after-4');
+    await page.getByLabel('从何时开始').selectOption({ index: 2 });
+    await button(page, '创建世界').click();
+    await page.locator('.shell').waitFor({ timeout: 120_000 });
+    await page.getByRole('tab', { name: '自由自定' }).or(button(page, '自由自定')).first().click();
+    await page.getByRole('textbox', { name: '姓名' }).fill('老松');
+    await page.getByLabel('年龄（月）').fill('600');
+    for (const skill of ['忍术', '体术', '幻术']) await page.getByLabel(`${skill}经验`).fill('900');
+    await button(page, '创造此人').click();
+
+    // 外姓人学不到风见氏的秘传，要靠师承。向一个外姓人指名传招，再收一个徒弟，继承人才有得改选。
+    const lesson = async (label) => {
+      await rail('近况');
+      await page.locator('.now .stitches').waitFor();
+      ok(await page.locator('.now .stitches i').count() === 6, label);
+      for (let i = 0; i < 12 && await page.locator('.now .stitches').count() > 0; i += 1) await advance('过一个月');
+    };
+    // 同在一地的人下课后可能走开，每次都重新找。
+    const teachOne = async (secretName, taken) => {
+      await rail('人物');
+      // 只收年纪轻的：后面要压短寿命，徒弟得活得过师父。
+      const rows = await page.locator('main table tbody tr').evaluateAll((list) => list.map((row) => ({ name: row.querySelector('.person').innerText, age: parseInt(row.cells[1].innerText, 10) })));
+      for (const { name } of rows.filter((item) => item.age <= 30 && !item.name.startsWith('风见') && !taken.includes(item.name))) {
+        await page.locator('main table .person').getByText(name, { exact: true }).first().click();
+        await dialog.waitFor();
+        const skills = dialog.getByRole('combobox', { name: '技能' });
+        if (await skills.count() === 0) { await close(); continue; }
+        await skills.selectOption({ label: '体术' });
+        const secret = dialog.getByRole('combobox', { name: '指名传授' });
+        if (secretName !== null) {
+          if (!(await secret.locator('option').allInnerTexts()).includes(secretName)) { await close(); continue; }
+          await secret.selectOption({ label: secretName });
+        }
+        const teach = button(dialog, '教对方');
+        if (await teach.getAttribute('aria-disabled') === 'true') { await close(); continue; }
+        await teach.click();
+        await close();
+        return name;
+      }
+      throw new Error('附近没有可教的外姓人');
+    };
+    const first = await teachOne('风切', []);
+    await lesson(`向外姓的${first}指名传授风切，晚年只要六个月`);
+    await rail('编年史');
+    ok(await page.locator('main').getByText('风切').count() > 0, `风切传给了${first}`);
+    const second = await teachOne(null, [first]);
+    await lesson(`再教${second}体术`);
+    await rail('家族');
+    const heir = page.getByRole('combobox', { name: '继承人' });
+    const will = page.getByRole('combobox', { name: '遗愿' });
+    // 最后指定默认顺序里排第二的那位，接手时才看得出指定起了作用。
+    const order = await page.locator('.heirs li .person').allInnerTexts();
+    ok(order.length === 2 && order.includes(first) && order.includes(second), '两个徒弟都在继承顺序里');
+    const chosen = order[1];
+    for (const name of [order[0], chosen]) {
+      await heir.selectOption({ label: name });
+      await button(page, '指定').click();
+      await page.getByText('（已指定）').waitFor();
+      await page.locator('p').filter({ hasText: '（已指定）' }).getByText(name).waitFor();
+    }
+    ok(true, '指定继承人并改选');
+    const wishes = await will.locator('option').allInnerTexts();
+    const ruins = wishes.filter((item) => item.startsWith('探一探'));
+    await will.selectOption({ index: 1 });
+    await button(page, '立下').click();
+    await page.getByText('已立遗愿').waitFor();
+    await will.selectOption({ label: ruins[0] });
+    await button(page, '立下').click();
+    await page.getByText(`已立遗愿：${ruins[0]}`).waitFor();
+    ok(true, '立遗愿并改立');
+    await shot(page, 'legacy');
+
+    await rail('存档');
+    await button(page, '保存快照').click();
+    await page.getByText('快照已保存').waitFor();
+    const [download] = await Promise.all([page.waitForEvent('download'), button(page, '导出世界文件').click()]);
+    const file = join(tmpdir(), `smoke-legacy-${process.pid}.shinobi`);
+    await download.saveAs(file);
+    const kept = async (label) => {
+      await rail('家族');
+      await page.locator('p').filter({ hasText: '（已指定）' }).getByText(chosen).waitFor();
+      await page.getByText(`已立遗愿：${ruins[0]}`).waitFor();
+      ok(true, label);
+    };
+    await page.reload();
+    await button(page, '打开').first().click();
+    await page.locator('.shell').waitFor();
+    await kept('刷新后读档，继承人与遗愿都在');
+    await rail('存档');
+    await button(page, '回到主菜单').click();
+    await page.locator('input[type=file]').setInputFiles(file);
+    await page.getByText('世界已导入').waitFor();
+    await kept('导出再导入，继承人与遗愿都在');
+
+    // 寿命压到一半，很快寿终。
+    await rail('设置');
+    await page.getByLabel('寿命（一万为常态）').fill('5000');
+    await button(page, '应用').click();
+    await button(page, '确定').click();
+    await rail('近况');
+    for (let i = 0; i < 60 && await page.getByRole('heading', { name: '老松的一生' }).count() === 0; i += 1) await advance('过一年');
+    await page.getByRole('heading', { name: '老松的一生' }).waitFor();
+    ok(await page.getByRole('heading', { name: chosen, exact: true }).count() === 1, '身故后由指定的继承人接手');
+    ok(await page.locator('main').getByText(ruins[0]).count() > 0, '接手的人身上带着遗愿');
+    await shot(page, 'legacy-heir');
+    await rail('编年史');
+    ok(await page.getByText(/遗愿|托付的事/).count() > 0, '编年史记下遗愿交接');
+    await context.close();
+  }
+
   step = '模组编辑器';
   console.log(step);
   await button(page, '模组').click();
