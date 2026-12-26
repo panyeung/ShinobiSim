@@ -1427,6 +1427,21 @@ async function readHash(page: Page): Promise<string> {
   return await page.evaluate(() => window.location.hash);
 }
 
+/**
+ * Landing on `/` with no hash keeps the URL hash empty while the route table
+ * normalizes to the menu; both `''` and `#/menu` are the default entry.
+ */
+async function waitForLanding(page: Page, timeout = 30_000): Promise<void> {
+  const deadline = Date.now() + timeout;
+  let last = '';
+  while (Date.now() < deadline) {
+    last = await readHash(page).catch(() => last);
+    if (last === '' || last === '#/menu') return;
+    await page.waitForTimeout(150);
+  }
+  throw new ScenarioFailure(`加载默认入口后未停留在开始页（hash=${JSON.stringify(last)}）`);
+}
+
 async function waitForHash(page: Page, hash: string, timeout = 60_000): Promise<void> {
   const deadline = Date.now() + timeout;
   let last = '';
@@ -1589,7 +1604,7 @@ async function ensureNarrativeEvents(ctx: ScenarioContext, page: Page, label: st
 async function bootstrapWorld(ctx: ScenarioContext, page: Page, label: string, advanceMonths = 0): Promise<SessionState> {
   await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, `${label} 开始页`);
   await clickSelector(ctx, page, '#menu-new', `${label} 点击新建世界`);
   await waitForHash(page, '#/new');
@@ -1912,7 +1927,7 @@ async function scenario01(ctx: ScenarioContext, context: BrowserContext): Promis
   const page = await openPage(ctx, context, '01');
   await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await expectText(ctx, '01 默认入口标题为「开始」', await pageText(page, 'h1.ui-page-title'), '开始');
   await assertPageWired(ctx, page, '01 开始页');
   const bodyText = cleanText(await page.evaluate(() => document.body.innerText));
@@ -1937,7 +1952,7 @@ async function scenario02(ctx: ScenarioContext, context: BrowserContext): Promis
   const page = await openPage(ctx, context, '02');
   await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, '02 开始页');
   await clickSelector(ctx, page, '#menu-new', '02 点击新建世界');
   await waitForHash(page, '#/new');
@@ -2155,7 +2170,7 @@ async function scenario06(ctx: ScenarioContext, context: BrowserContext): Promis
   await captureScreen(ctx, page, 'menu-continue');
   await page.reload({ waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, '06 刷新后开始页');
   const afterReload = await waitForBodyMatch(page, /冒烟存档一/u, 15_000, '06 刷新后登记列表');
   recordAssertion(ctx, '06 刷新后登记列表仍显示该存档', afterReload.includes('冒烟存档一'), '');
@@ -2199,7 +2214,7 @@ async function scenario07(ctx: ScenarioContext, context: BrowserContext): Promis
     const fresh = await openPage(ctx, freshContext, '07-fresh');
     await fresh.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
     await waitForApp(fresh);
-    await waitForHash(fresh, '#/menu');
+    await waitForLanding(fresh);
     await assertPageWired(ctx, fresh, '07 全新 profile 开始页');
     await fresh.locator('#menu-import-file').setInputFiles(exportFile);
     await fresh.waitForTimeout(200);
@@ -2343,7 +2358,7 @@ async function scenario09(ctx: ScenarioContext, context: BrowserContext): Promis
   const page = await openPage(ctx, context, '09');
   await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, '09 开始页');
   await clickSelector(ctx, page, '#menu-settings', '09 从开始页进入设置');
   await page.waitForTimeout(900);
@@ -2461,7 +2476,7 @@ async function scenario10(ctx: ScenarioContext, context: BrowserContext): Promis
   await captureScreen(ctx, page, 'legacy-open');
   await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, '10 返回默认入口开始页');
   const back = await sessionInfo(page);
   const menuText = cleanText(await page.evaluate(() => document.body.innerText));
@@ -2610,7 +2625,7 @@ async function scenario12(ctx: ScenarioContext, context: BrowserContext): Promis
   recordAssertion(ctx, '12（staged）未知数据状态禁止续写（月数不再前进）', monthAfterAttempt.month === monthAfterInterrupt.month, `${JSON.stringify(monthAfterAttempt)} 按钮=${JSON.stringify(advanceLabels)}`);
   await page.reload({ waitUntil: 'load' });
   await waitForApp(page);
-  await waitForHash(page, '#/menu');
+  await waitForLanding(page);
   await assertPageWired(ctx, page, '12 staged 重载后开始页');
   await clickSelector(ctx, page, '#menu-continue', '12 staged 重载后继续世界');
   await waitForHash(page, '#/game/home', 180_000);
@@ -2631,7 +2646,7 @@ async function scenario13(ctx: ScenarioContext, context: BrowserContext): Promis
   const pageB = await openPage(ctx, context, '13-tabB');
   await pageB.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
   await waitForApp(pageB);
-  await waitForHash(pageB, '#/menu');
+  await waitForLanding(pageB);
   await assertPageWired(ctx, pageB, '13 第二标签页开始页');
   const contB = await buttonInfo(pageB, '#menu-continue');
   recordAssertion(ctx, '13 第二标签页看到第一标签页登记的世界', contB.found && !contB.disabled, JSON.stringify(contB));
@@ -2682,7 +2697,7 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
     const catalogPage = await openPage(ctx, catalogContext, '14-catalog');
     await catalogPage.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
     await waitForApp(catalogPage);
-    await waitForHash(catalogPage, '#/menu');
+    await waitForLanding(catalogPage);
     await assertPageWired(ctx, catalogPage, '14 catalog-fault 开始页');
     let readErrorText = '';
     const catalogDeadline = Date.now() + 15_000;
@@ -2757,7 +2772,7 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
       recordAssertion(ctx, '14 worker 崩溃后写操作失败并标明数据状态无法确认', /无法确认|未知/u.test(crashError), crashError.slice(0, 240));
       await crashPage.reload({ waitUntil: 'load' });
       await waitForApp(crashPage);
-      await waitForHash(crashPage, '#/menu');
+      await waitForLanding(crashPage);
       await assertPageWired(ctx, crashPage, '14 crash 重载后开始页');
       await clickSelector(ctx, crashPage, '#menu-continue', '14 crash 重载后继续世界');
       await waitForHash(crashPage, '#/game/home', 180_000);
@@ -2796,7 +2811,7 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
     await renderPage.evaluate(() => localStorage.removeItem('m10-inject-render-error'));
     await renderPage.reload({ waitUntil: 'load' });
     await waitForApp(renderPage);
-    await waitForHash(renderPage, '#/menu');
+    await waitForLanding(renderPage);
     await assertPageWired(ctx, renderPage, '14 render 故障清除后开始页恢复可用');
     const restoredMenu = cleanText(await renderPage.evaluate(() => document.body.innerText));
     recordAssertion(ctx, '14 渲染错误清除后菜单恢复可用', restoredMenu.includes('冒烟世界'), restoredMenu.slice(0, 180));
