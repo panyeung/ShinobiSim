@@ -1,7 +1,8 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { ATTRS, SKILLS, type Skill } from '../../engine/types';
+import { ATTRS, CHAKRA_TRAITS, SKILLS, type Skill } from '../../engine/types';
 import { ageOf, ADULT, energyCap, present, traveling, vitalityCap } from '../../engine/sim';
+import { chakraMax } from '../../engine/systems/chakra';
 import { biography } from '../biography';
 import { Portrait } from '../doll';
 import { JobLine, SceneLine } from '../lines-view';
@@ -15,7 +16,7 @@ import { lifeDef } from '../../engine/life';
 import { moot, topSkill } from '../../engine/systems/life';
 import { ahead, LESSONS } from '../guide';
 import { savePrefs, set, useStore } from '../store';
-import { activityText, ageText, ATTR, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, plain, renownText, SKILL, spanText } from '../text';
+import { activityText, ageText, ATTR, CHAKRA, contractText, fill, goalText, healthText, lifeHint, monthText, PAUSE, plain, renownText, SKILL, spanText } from '../text';
 import { StoryPanel } from './story';
 import { Button, Do, EventList, Facts, Meter, NumberField, Observer, PersonLink, Section, Select, Sentence, Stitches, Tabs, TextField, useWorld } from '../parts';
 import { cuesFor } from '../cues';
@@ -48,7 +49,7 @@ function Start(): JSX.Element | null {
   const candidates = sim.living.filter((person) => present(person) && ageOf(world, person) >= ADULT && ageOf(world, person) <= 420).slice(0, 60);
   const [person, setPerson] = useState(world.player.id ?? candidates[0]?.id ?? 0);
   const [couple, setCouple] = useState<number>(-1);
-  const [made, setMade] = useState({ name: '', clan: content.clans[0].id, age: 216, aptitude: 10000, attr: { str: 4000, agi: 4000, foc: 4000 }, skills: {} as Partial<Record<Skill, number>>, bloodline: null as string | null });
+  const [made, setMade] = useState({ name: '', clan: content.clans[0].id, age: 216, aptitude: 10000, attr: { str: 4000, agi: 4000, foc: 4000 }, chakra: { volume: 4000, control: 4000 }, skills: {} as Partial<Record<Skill, number>>, bloodline: null as string | null });
   if (world.month !== world.startMonth || world.player.chosen || world.scenario !== null) return null;
   const free = mode === 'unrestricted';
   const custom: Extract<Protagonist, { mode: 'balanced' | 'unrestricted' }> = { mode: free ? 'unrestricted' : 'balanced', ...made };
@@ -83,6 +84,7 @@ function Start(): JSX.Element | null {
             <NumberField label="年龄（月）" value={made.age} min={free ? 72 : 216} max={free ? 720 : 360} hint={ageText(made.age)} onChange={(age) => setMade({ ...made, age })} />
             <NumberField label="资质" value={made.aptitude} min={free ? 5000 : 10000} max={free ? 15000 : 12000} step={100} onChange={(aptitude) => setMade({ ...made, aptitude })} />
             {ATTRS.map((attr) => <NumberField key={attr} label={ATTR[attr]} value={made.attr[attr]} min={free ? 0 : 3000} max={free ? 10000 : 8000} step={100} onChange={(value) => setMade({ ...made, attr: { ...made.attr, [attr]: value } })} />)}
+            {CHAKRA_TRAITS.map((trait) => <NumberField key={trait} label={`${CHAKRA[trait]}上限`} value={made.chakra[trait]} min={free ? 0 : 3000} max={free ? 10000 : 8000} step={100} onChange={(value) => setMade({ ...made, chakra: { ...made.chakra, [trait]: value } })} />)}
             {SKILLS.map((skill) => <NumberField key={skill} label={`${SKILL[skill]}经验`} value={made.skills[skill] ?? 0} min={0} max={free ? 10000 : 300} step={10} onChange={(value) => setMade({ ...made, skills: { ...made.skills, [skill]: value } })} />)}
           </div>
           <Do command={{ type: 'createProtagonist', protagonist: custom }} tone="main">创造此人</Do>
@@ -176,6 +178,7 @@ export function HomePage(): JSX.Element {
             <div>
               <Meter label="生命" value={me.vitality} max={vitalityCap(me)} warn={me.vitality < 400} />
               <Meter label="能量" value={me.energy} max={energyCap(me)} />
+              <Meter label="查克拉" value={me.chakra} max={chakraMax(me)} />
               <Meter label="压力" value={me.stress} max={1000} warn={me.stress >= 700} />
               {me.stress >= 300 && <p class="muted">休养、与合得来的人相处能减轻压力，苦修、战乱和手头拮据会加重。满 700 修习变慢，连着三个月满 900 会落下心病。</p>}
             </div>

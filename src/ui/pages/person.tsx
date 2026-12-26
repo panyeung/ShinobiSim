@@ -1,7 +1,8 @@
 import type { JSX } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { ATTRS, AXES, RELATION_DIMENSIONS, SKILLS, type Person, type Skill } from '../../engine/types';
+import { ATTRS, AXES, CHAKRA_TRAITS, RELATION_DIMENSIONS, SKILLS, type Person, type Skill } from '../../engine/types';
 import { ageOf, effective, energyCap, inRealm, masteryBP, present, traveling, vitalityCap } from '../../engine/sim';
+import { chakraMax, geneCap } from '../../engine/systems/chakra';
 import { childrenOf, partnerOf } from '../../engine/systems/family';
 import { heldBy } from '../../engine/systems/supernatural';
 import { treatmentChance, treatmentOptions } from '../../engine/systems/health';
@@ -14,7 +15,7 @@ import { Portrait } from '../doll';
 import { TalkLine } from '../lines-view';
 import { faceUrl } from '../images';
 import { attempt, download, say, set } from '../store';
-import { ageText, AREA, ATTR, AXIS, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
+import { ageText, AREA, ATTR, AXIS, CHAKRA, CONDITION, confidenceText, fill, healthText, level, monthText, percent, RANK, RELATION, renownText, SKILL, activityText, plain } from '../text';
 import type { Area, ConditionKind } from '../model';
 import { Button, Dialog, Do, EventList, Facts, Meter, PersonLink, Section, Select, Sentence, Tabs, useWorld } from '../parts';
 
@@ -111,7 +112,10 @@ export function PersonSheet({ id }: { id: number }): JSX.Element | null {
         <Section title="能力">
           <Meter label="生命" value={person.vitality} max={vitalityCap(person)} warn={person.vitality < 400} />
           <Meter label="能量" value={person.energy} max={energyCap(person)} />
+          <Meter label="查克拉" value={person.chakra} max={chakraMax(person)} />
           {ATTRS.map((attr) => <Meter key={attr} label={ATTR[attr]} value={effective(person, attr)} max={10000} />)}
+          {CHAKRA_TRAITS.map((trait) => <Meter key={trait} label={CHAKRA[trait]} value={person[trait]} max={geneCap(person, trait)} />)}
+          <p class="muted">查克拉量决定存得下多少、忍术与幻术打得多重；控制决定耗费多少、打得多准。修忍术主要长查克拉量，修幻术与医术主要长控制，实战两样都长，长到天生的上限为止。</p>
           <table class="table"><thead><tr><th>技能</th><th>经验</th><th>掌握</th></tr></thead>
             <tbody>{SKILLS.map((skill) => <tr key={skill}><td>{SKILL[skill]}</td><td>{person.skills[skill]}</td><td>{percent(masteryBP(person.skills[skill]))}</td></tr>)}</tbody></table>
         </Section>

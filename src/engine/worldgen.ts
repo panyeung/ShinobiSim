@@ -1,5 +1,5 @@
 import { SKILLS, type CareerId, type GameEvent, type KnowledgeState, type Person, type Skill, type World } from './types';
-import { ENGINE_VERSION } from './types';
+import { ENGINE_LINE, ENGINE_VERSION } from './types';
 import { DEFAULT_ASSIST, hereOf, viewOf, type Content } from './registry';
 import { draw } from './rng';
 import { BASE, OTHER_SURNAMES, type CreatureDef, type PactDef, type PathDef, type RuinDef } from './content';
@@ -7,6 +7,7 @@ import { blueprintId, clanIds, creatureId, DRAWN, expand, knowledgeId, placeIds,
 import { Sim } from './sim';
 import { runMonth } from './month';
 import { hashOf } from './util';
+import { settleChakra } from './systems/chakra';
 import { createPerson, RELATION_START } from './systems/family';
 import { DEFAULT_ORDERS } from './systems/combat';
 import { nationName } from './systems/civics';
@@ -40,7 +41,7 @@ export function createWorld(whole: Content, options: WorldOptions, onProgress?: 
   // 契约与觉醒之路要等异兽、秘境与学问都摆好了才抽，在那之前先全都看得见。
   let content = viewOf(whole, { ...here, vows: whole.pacts.map(({ id }) => id), paths: whole.paths.map(({ id }) => id) });
   const world: World = {
-    format: 1, engine: ENGINE_VERSION, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
+    format: 1, engine: ENGINE_VERSION, line: ENGINE_LINE, id: hashOf({ seed, start, scenario: options.scenario, content: content.hash, engine: ENGINE_VERSION }).slice(0, 24),
     seed, contentHash: content.hash, mods: content.mods.map((item) => ({ ...item })), startMonth: start, month: 0, revision: 0, nextEvent: 0, serial: 0, rng,
     people: [], relations: {}, mentors: [],
     player: { id: null, chosen: false, unrestricted: false, sandboxed: false, retired: null, former: [], assist: { ...DEFAULT_ASSIST }, orders: DEFAULT_ORDERS.map((item) => ({ ...item })) },
@@ -147,6 +148,7 @@ function foundFamilies(sim: Sim): void {
     for (const technique of c.techniques) {
       if (technique.minXp > 0 && technique.minXp <= person.skills[technique.skill] && (technique.clan === null || technique.clan === person.clan)) person.techniques.push(technique.id);
     }
+    settleChakra(person);
   }
   // 家族间的旧怨，为日后的决斗与战争留下由头。
   const adults = w.people.filter((person) => sim.age(person) >= 216);

@@ -1,4 +1,5 @@
-import { ATTRS, SKILLS, type AssistPolicy, type Attr, type CareerId, type ContractGoal, type GameEvent, type Order, type Permission, type Person, type Resource, type Skill, type World } from './types';
+import { settleChakra } from './systems/chakra';
+import { ATTRS, CHAKRA_TRAITS, type ChakraTrait, SKILLS, type AssistPolicy, type Attr, type CareerId, type ContractGoal, type GameEvent, type Order, type Permission, type Person, type Resource, type Skill, type World } from './types';
 import type { Content } from './registry';
 import { ADULT, findPath, inRealm, MAX_LIVING, MARRIAGE_AGE, present, rankOf, Sim, traveling } from './sim';
 import { interruptible, startTeaching, startTraining, startTravel, teachProblem, INTENSE_ENERGY, TRAIN_ENERGY } from './systems/activity';
@@ -73,7 +74,7 @@ export type Command =
 
 export type Protagonist =
   | { mode: 'random'; couple: number | null }
-  | { mode: 'balanced' | 'unrestricted'; name: string; clan: string; age: number; aptitude: number; attr: Record<Attr, number>; skills: Partial<Record<Skill, number>>; bloodline: string | null };
+  | { mode: 'balanced' | 'unrestricted'; name: string; clan: string; age: number; aptitude: number; attr: Record<Attr, number>; chakra: Record<ChakraTrait, number>; skills: Partial<Record<Skill, number>>; bloodline: string | null };
 
 export type CommandType = Command['type'];
 type Of<T extends CommandType> = Extract<Command, { type: T }>;
@@ -101,6 +102,7 @@ export const CREATION_POINTS = 100;
 export function creationCost(input: Extract<Protagonist, { mode: 'balanced' | 'unrestricted' }>): number {
   let points = 0;
   for (const attr of ATTRS) points += Math.ceil(Math.max(0, input.attr[attr] - 3000) / 100);
+  for (const trait of CHAKRA_TRAITS) points += Math.ceil(Math.max(0, input.chakra[trait] - 3000) / 100);
   points += Math.ceil(Math.max(0, input.aptitude - 10000) / 100) * 2;
   for (const skill of SKILLS) points += Math.ceil((input.skills[skill] ?? 0) / 10);
   return points + (input.bloodline === null ? 0 : 20);
@@ -547,12 +549,13 @@ const specs: { [T in CommandType]: Spec<T> } = {
         const couples = eligibleCouples(sim);
         return couples.length === 0 || (protagonist.couple !== null && !couples.some((item) => item.a === protagonist.couple)) ? 'NO_ELIGIBLE_FAMILY' : null;
       }
-      const { name, clan, age, aptitude, attr, skills, bloodline } = protagonist;
+      const { name, clan, age, aptitude, attr, chakra, skills, bloodline } = protagonist;
       if (!validName(name) || sim.w.people.some((person) => person.name === name.trim())) return 'INVALID_NAME';
       if (!sim.c.clans.some((item) => item.id === clan) || (bloodline !== null && !sim.c.bloodlines.some((item) => item.id === bloodline))) return 'INVALID_VALUE';
       const free = protagonist.mode === 'unrestricted';
       if (!range(age, free ? 72 : 216, free ? 720 : 360) || !range(aptitude, free ? 5000 : 10000, free ? 15000 : 12000)) return 'INVALID_VALUE';
       if (!ATTRS.every((key) => range(attr[key], free ? 0 : 3000, free ? 10000 : 8000))) return 'INVALID_VALUE';
+      if (!CHAKRA_TRAITS.every((key) => range(chakra[key], free ? 0 : 3000, free ? 10000 : 8000))) return 'INVALID_VALUE';
       if (!Object.values(skills).every((value) => range(value, 0, free ? 10000 : 300))) return 'INVALID_VALUE';
       return !free && creationCost(protagonist) > CREATION_POINTS ? 'CREATION_POINTS_EXCEEDED' : null;
     },
@@ -574,8 +577,10 @@ const specs: { [T in CommandType]: Spec<T> } = {
         person.attr[key] = protagonist.attr[key];
         person.genes[key] = [protagonist.attr[key], protagonist.attr[key]];
       }
+      for (const trait of CHAKRA_TRAITS) person.genes[trait] = [protagonist.chakra[trait], protagonist.chakra[trait]];
       person.bloodline = protagonist.bloodline;
       for (const skill of SKILLS) if ((protagonist.skills[skill] ?? 0) > 0) sim.addXp(person, skill, protagonist.skills[skill]!);
+      settleChakra(person);
       if (protagonist.mode === 'unrestricted') sim.w.player.unrestricted = true;
       control(sim, person);
     },

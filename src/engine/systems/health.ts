@@ -1,3 +1,4 @@
+import { recoverChakra } from './chakra';
 import type { Condition, ConditionKind, Injury, Person } from '../types';
 import { effective, energyCap, inRealm, present, rankOf, vitalityCap, type Sim } from '../sim';
 import { clamp } from '../util';
@@ -51,6 +52,7 @@ export function recoverMonth(sim: Sim): void {
     if (sim.atWar(person)) sim.strain(person, 50);
     person.vitality = Math.min(vitalityCap(person), person.vitality + 50);
     person.energy = Math.min(energyCap(person), person.energy + 100);
+    recoverChakra(person);
     if (person.injuries.length > 0) {
       for (const injury of person.injuries) injury.months -= 1;
       const healed = person.injuries.filter((injury) => injury.months <= 0).map((injury) => injury.area);

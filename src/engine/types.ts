@@ -1,6 +1,10 @@
 import type { Json } from './util';
 
-export const ENGINE_VERSION = '1.12.0';
+export const ENGINE_VERSION = '1.13.0';
+/** 这条开发线的标记。另一条线的存档版本号相同而格式不同，靠它区分。 */
+export const ENGINE_LINE = 'chakra';
+export const CHAKRA_TRAITS = ['volume', 'control'] as const;
+export type ChakraTrait = (typeof CHAKRA_TRAITS)[number];
 
 export const ATTRS = ['str', 'agi', 'foc'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -72,7 +76,11 @@ export interface Person {
   loc: string;
   aptitude: number;
   attr: Record<Attr, number>;
-  genes: Record<'aptitude' | Attr, [number, number]>;
+  genes: Record<'aptitude' | Attr | ChakraTrait, [number, number]>;
+  /** 查克拉量与查克拉控制的当前值，0 至 10000；上限在基因里。chakra 是此刻存着的查克拉。 */
+  volume: number;
+  control: number;
+  chakra: number;
   bloodline: string | null;
   skills: Record<Skill, number>;
   lastTrained: Record<Skill, number>;
@@ -245,6 +253,7 @@ export interface ModRef { id: string; version: string; hash: string }
 export interface World {
   format: 1;
   engine: string;
+  line: typeof ENGINE_LINE;
   id: string;
   seed: string;
   contentHash: string;

@@ -13,6 +13,7 @@ import type { Json } from '../engine/util';
 import { lifeDef, lifeOption, type LifeEffects } from '../engine/life';
 
 export const SKILL: Record<Skill, string> = { ninjutsu: '忍术', taijutsu: '体术', genjutsu: '幻术', medicine: '医术', craft: '工艺', administration: '行政', scholarship: '学问' };
+export const CHAKRA = { volume: '查克拉量', control: '查克拉控制' } as const;
 export const ATTR = { str: '力量', agi: '敏捷', foc: '专注' } as const;
 export const RESOURCE: Record<Resource, string> = { food: '粮食', materials: '材料', coins: '钱币' };
 export const AREA: Record<Area, string> = { head: '头部', torso: '躯干', arm: '手臂', leg: '腿部' };

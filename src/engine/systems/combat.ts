@@ -5,6 +5,7 @@ import { clamp, type Json } from '../util';
 import { addInjury, releaseCaptive } from './health';
 import { resolveDeaths } from './death';
 import { childrenOf, partnerOf } from './family';
+import { affordable, damageBonus, fightChakra, hitBonus, spend, techniqueCost } from './chakra';
 
 export type CombatMode = 'sparring' | 'hostile';
 export type Objective = 'defeat' | 'escape' | 'capture';
@@ -55,15 +56,15 @@ export function fighterProblem(sim: Sim, person: Person, mode: CombatMode): stri
 
 /** 当前距离可用的最好技法：先看期望伤害，再看编号。 */
 export function bestTechnique(sim: Sim, person: Person, distance: number, wanted: string | null = null): TechniqueDef | null {
-  const usable = sim.c.techniques.filter((item) => person.techniques.includes(item.id) && item.energy <= person.energy && item.distances.includes(distance));
+  const usable = sim.c.techniques.filter((item) => person.techniques.includes(item.id) && affordable(person, item) && item.distances.includes(distance));
   if (wanted !== null) return usable.find((item) => item.id === wanted) ?? null;
-  const value = (item: TechniqueDef): number => (6500 + item.hit) * (200 + item.power + Math.floor(masteryBP(person.skills[item.skill]) / 100)) - item.energy * 4000;
+  const value = (item: TechniqueDef): number => (6500 + item.hit) * (200 + item.power + Math.floor(masteryBP(person.skills[item.skill]) / 100) + damageBonus(person, item)) - techniqueCost(person, item) * 4000;
   return [...usable].sort((a, b) => value(b) - value(a) || (a.id < b.id ? -1 : 1))[0] ?? null;
 }
 
 export function hitChance(attacker: Person, defender: Person, technique: TechniqueDef, exposed: boolean, powerGap: number): number {
   return clamp(6500 + Math.floor((effective(attacker, 'agi') - effective(defender, 'agi')) / 4) + Math.floor((effective(attacker, 'foc') - effective(defender, 'foc')) / 8)
-    + technique.hit + (exposed ? 1500 : 0) + Math.floor(powerGap / 2), 1500, 9500);
+    + technique.hit + hitBonus(attacker, technique) + (exposed ? 1500 : 0) + Math.floor(powerGap / 2), 1500, 9500);
 }
 
 export function resolveCombat(sim: Sim, plan: CombatPlan, power: (person: Person) => number): CombatResult {
@@ -153,10 +154,10 @@ export function resolveCombat(sim: Sim, plan: CombatPlan, power: (person: Person
           const target = weakest(pool.map((item) => item.target));
           if (target === undefined) continue;
           const technique = pool.find((item) => item.target === target)!.technique!;
-          person.energy -= technique.energy;
+          spend(person, technique);
           const powerGap = strengths.get(person.id)! - strengths.get(target.person.id)!;
           if (!sim.chance('combat', hitChance(person, target.person, technique, target.exposed, powerGap))) return write(target, technique.id);
-          const damage = clamp(120 + Math.floor(effective(person, 'str') / 100) + Math.floor(masteryBP(person.skills[technique.skill]) / 100) + technique.power - (target.guard ? 75 : 0), 50, 250);
+          const damage = clamp(120 + Math.floor(effective(person, 'str') / 100) + Math.floor(masteryBP(person.skills[technique.skill]) / 100) + technique.power + damageBonus(person, technique) - (target.guard ? 75 : 0), 50, 250);
           const dealt = Math.min(damage, target.person.vitality);
           target.person.vitality -= dealt;
           target.taken += dealt;
@@ -205,6 +206,7 @@ export function resolveCombat(sim: Sim, plan: CombatPlan, power: (person: Person
       item.person.vitality = Math.max(1, item.person.vitality);
       if (item.taken > 0) sim.addXp(item.person, bestSkill(item.person), 15);
       sim.addXp(item.person, bestSkill(item.person), 15);
+      fightChakra(item.person);
     }
   }
   const event = sim.emit('combat', fighters.map((item) => item.person.id), {

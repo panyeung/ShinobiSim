@@ -1,3 +1,4 @@
+import { chakraMax } from './systems/chakra';
 import { BASE } from './content';
 import { hereOf, viewOf, type Content } from './registry';
 import type { World } from './types';
@@ -57,6 +58,8 @@ export function problems(world: World, whole: Content): string[] {
     }
     check(person.vitality >= 1 && person.vitality <= 1000, `${at} 生命越界 ${person.vitality}`);
     check(person.energy >= 0 && person.energy <= 1000, `${at} 能量越界 ${person.energy}`);
+    check(person.chakra >= 0 && person.chakra <= chakraMax(person), `${at} 查克拉越界 ${person.chakra}`);
+    check([person.volume, person.control].every((value) => value >= 0 && value <= 10000), `${at} 查克拉量或控制越界`);
     check(person.stress >= 0 && person.stress <= 1000, `${at} 压力越界`);
     check(Object.values(person.temper).every((value) => value >= 0 && value <= 10000), `${at} 性格越界`);
     check(person.captive === null || (alive(person.captive.by) && person.captive.by !== index), `${at} 看守无效`);

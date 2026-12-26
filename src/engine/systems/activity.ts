@@ -1,3 +1,4 @@
+import { recoverChakra, trainChakra } from './chakra';
 import type { Activity, Person, Skill } from '../types';
 import { COMBAT_SKILLS } from '../types';
 import { edgeMonths, energyCap, findPath, idle, present, rankOf, trainingXp, vitalityCap, type Sim } from '../sim';
@@ -101,6 +102,7 @@ export function activitiesMonth(sim: Sim): void {
     if (activity.kind === 'rest') {
       person.vitality = Math.min(vitalityCap(person), person.vitality + 50);
       person.energy = Math.min(energyCap(person), person.energy + 100);
+      recoverChakra(person);
       sim.strain(person, -100);
     } else if (activity.kind === 'train') {
       const cost = activity.intense ? INTENSE_ENERGY : TRAIN_ENERGY;
@@ -116,10 +118,12 @@ export function activitiesMonth(sim: Sim): void {
         home!.stock.coins += 1;
       }
       sim.addXp(person, activity.skill, monthlyXp(sim, person, activity.skill, activity.intense));
+      trainChakra(sim, person, activity.skill, activity.intense);
       person.lastTrained[activity.skill] = sim.w.month;
     } else if (activity.kind === 'learn') {
       const teacher = sim.person(activity.teacher);
       sim.addXp(person, activity.skill, Math.max(1, Math.floor((monthlyXp(sim, person, activity.skill) * sim.c.rules.teachingBP) / 10000)));
+      trainChakra(sim, person, activity.skill, false);
       person.lastTrained[activity.skill] = sim.w.month;
       if (teacher.activity?.kind === 'teach') teacher.activity.left = activity.left;
       if (done) {

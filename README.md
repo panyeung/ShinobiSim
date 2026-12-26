@@ -36,6 +36,7 @@ npm run sim:report -- 3 1200
 - [声音](docs/SOUNDS.md)：怎样修改提示声，怎样收进音乐和声音文件
 - [生计与压力](docs/LIVELIHOOD.md)：钱从哪里来、往哪里去，压力怎样升降
 - [合约](docs/CONTRACTS.md)：八种差事的起因、门槛与做法
+- [查克拉](docs/CHAKRA.md)：查克拉量与控制的规则
 - [状态](STATUS.md)：已完成和未验证的部分
 - [模组](MODDING.md)、[存档](PERSISTENCE.md)、[架构](ARCHITECTURE.md)、[测试](TESTING.md)
 - [决定](DECISIONS.md)、[路线图](ROADMAP.md) 与 `docs/` 下各里程碑的设计

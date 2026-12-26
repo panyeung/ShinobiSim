@@ -1,8 +1,9 @@
-import { ATTRS, AXES, SKILLS, type Attr, type Axis, type Person, type Skill } from '../types';
+import { ATTRS, AXES, SKILLS, type Attr, type Axis, type ChakraTrait, type Person, type Skill } from '../types';
 import { GIVEN_NAMES, OTHER_SURNAMES } from '../content';
 import { MARRIAGE_AGE, MAX_LIVING, present, type Sim } from '../sim';
 import { clamp } from '../util';
 import { occasion } from './life';
+import { BIRTH_SHARE, chakraMax, settleChakra } from './chakra';
 
 export const RELATION_START = {
   parent: { trust: 3000, affection: 4000, obligation: 1000 },
@@ -28,12 +29,12 @@ export function newName(sim: Sim, surname: string): string {
   }
 }
 
-function gene(sim: Sim, key: 'aptitude' | Attr, parents: Person[]): [number, number] {
+function gene(sim: Sim, key: 'aptitude' | Attr | ChakraTrait, parents: Person[], stream = 'genes'): [number, number] {
   const [min, max] = key === 'aptitude' ? [5000, 15000] : [1000, 9000];
   const base = key === 'aptitude' ? [8000, 12001] : [3000, 7001];
-  const slot = (parent: Person | undefined): number => (parent === undefined ? base[0] + sim.int('genes', base[1] - base[0]) : parent.genes[key][sim.int('genes', 2)]);
+  const slot = (parent: Person | undefined): number => (parent === undefined ? base[0] + sim.int(stream, base[1] - base[0]) : parent.genes[key][sim.int(stream, 2)]);
   const pair: [number, number] = [slot(parents[0]), slot(parents[1] ?? parents[0])];
-  if (sim.int('genes', 1000) === 0) pair[sim.int('genes', 2)] += sim.int('genes', 201) - 100;
+  if (sim.int(stream, 1000) === 0) pair[sim.int(stream, 2)] += sim.int(stream, 201) - 100;
   return [clamp(pair[0], min, max), clamp(pair[1], min, max)];
 }
 
@@ -50,7 +51,8 @@ export interface PersonSpec {
 /** 建立一名角色；基因来自父母，没有父母的槽位随机。 */
 export function createPerson(sim: Sim, spec: PersonSpec): Person {
   const parents = [...spec.parents].sort((a, b) => a - b).map((id) => sim.person(id));
-  const genes = { aptitude: gene(sim, 'aptitude', parents), str: gene(sim, 'str', parents), agi: gene(sim, 'agi', parents), foc: gene(sim, 'foc', parents) };
+  const genes = { aptitude: gene(sim, 'aptitude', parents), str: gene(sim, 'str', parents), agi: gene(sim, 'agi', parents), foc: gene(sim, 'foc', parents),
+    volume: gene(sim, 'volume', parents, 'chakra'), control: gene(sim, 'control', parents, 'chakra') };
   const express = (pair: [number, number]): number => Math.floor((pair[0] + pair[1]) / 2);
   const temper = zeroAxes();
   for (const axis of AXES) {
@@ -64,11 +66,13 @@ export function createPerson(sim: Sim, spec: PersonSpec): Person {
     id: sim.w.people.length, name: spec.name ?? newName(sim, spec.surname), surname: spec.surname, born: spec.born, died: null, cause: null,
     parents: parents.map((parent) => parent.id), guardians: spec.guardians ?? [], clan: spec.clan, loc: spec.loc,
     aptitude: express(genes.aptitude), attr: Object.fromEntries(ATTRS.map((attr) => [attr, express(genes[attr])])) as Record<Attr, number>, genes, bloodline,
+    volume: Math.floor((express(genes.volume) * BIRTH_SHARE) / 10000), control: Math.floor((express(genes.control) * BIRTH_SHARE) / 10000), chakra: 0,
     skills: zeroSkills(), lastTrained: Object.fromEntries(SKILLS.map((skill) => [skill, spec.born])) as Record<Skill, number>, techniques: ['t01', 't04', 't07'],
     vitality: 1000, energy: 1000, injuries: [], captive: null, escapeTried: null, freed: null,
     temper, temperDrift: zeroAxes(), stress: 0, stressHigh: 0, conditions: [], immuneUntil: spec.born, treated: null,
     beliefs: [], careers: [], taught: 0, coins: 0, activity: null, goal: null, memories: [], mingled: null, traits: [], willing: true, renown: 0, life: [],
   };
+  person.chakra = chakraMax(person);
   sim.w.people.push(person);
   return person;
 }
@@ -164,6 +168,7 @@ function newcomersMonth(sim: Sim): void {
   });
   const skill = SKILLS[sim.int('newcomers', SKILLS.length)];
   sim.addXp(person, skill, 60 + sim.int('newcomers', 200));
+  settleChakra(person);
   sim.emit('newcomer', [person.id], { settlement: home.id, skill }, 2);
 }
 

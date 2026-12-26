@@ -101,7 +101,7 @@ describe('命令', () => {
 
   it('起点只能选择一次，平衡自定义有点数上限', () => {
     const world = newWorld();
-    const base = { mode: 'balanced' as const, name: '试作员', clan: 'c1', age: 216, aptitude: 10000, attr: { str: 3000, agi: 3000, foc: 3000 }, skills: {}, bloodline: null };
+    const base = { mode: 'balanced' as const, name: '试作员', clan: 'c1', age: 216, aptitude: 10000, attr: { str: 3000, agi: 3000, foc: 3000 }, chakra: { volume: 3000, control: 3000 }, skills: {}, bloodline: null };
     expect(creationCost({ ...base, attr: { str: 4000, agi: 3000, foc: 3000 }, bloodline: 'b1' })).toBe(30);
     expect(codeOf(world, { type: 'createProtagonist', protagonist: { ...base, attr: { str: 8000, agi: 8000, foc: 3100 } } })).toBe('CREATION_POINTS_EXCEEDED');
     expect(codeOf(world, { type: 'createProtagonist', protagonist: { ...base, name: 'a\u202eb' } })).toBe('INVALID_NAME');
