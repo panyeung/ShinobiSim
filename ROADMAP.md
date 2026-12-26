@@ -16,6 +16,8 @@ No fixed deadlines. Each stage requires independent QA and director acceptance b
 | M10 stage 1 | Unified Preact 11 shell, menu/create/continue, people/events/month loop, new UI saves/portable envelope, settings/developer mode | Design approved 2026-12-26; implementation not started. [UI design](docs/M10_UI_UNIFY.md), [test plan](docs/M10_TEST_PLAN.md). Real-browser playable loop, frozen contracts green, independent review and checkpoint chain. |
 | M10 stage 2 | All M1–M9 capabilities mapped to typed engine sessions; full domain pages, history/branches, mods/editor, sharing; reviewed legacy-view cleanup | After stage 1 acceptance; full mapping/QA matrix and replacement-test ledger, then exact-head final gates. No widening of frozen M9 commands; not a promise of all actions in a single world. |
 
+M10 status (2026-12-26, orchestrator `t_14c6870e`): design approved (D51–D55); stage 1 cards decomposed and in execution; implementation not started; no passing record.
+
 ## M0 task order
 M0-01 inspect/create dedicated repository after director selects location; record baseline and dependency/license research. M0-02 establish TypeScript build, test and lint scripts. M0-03 implement IDs, clock, RNG and canonical state hashing. M0-04 implement typed command/query and atomic tick. M0-05 worker adapter and minimal diagnostic UI. M0-06 persistence, export/import and recovery. M0-07 CI, headless harness, independent review and playable handoff. Each task depends on prior contract where applicable; isolate parallel work.
 
