@@ -6,6 +6,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  customScenarioTraitMeterCheck,
   helpText,
   parseM9ScenarioArgs,
   renderM9ScenarioMarkdown,
@@ -445,6 +446,123 @@ describe('M9 scenario report validation (pure, property)', () => {
           && (field !== 'finalHash' || problems.some((problem) => problem.includes(hex) || problem.includes('finalHash')));
       },
     ), { numRuns: 30, seed: 20261225 });
+  });
+
+  it('regression: custom-scenario-24m with fixtureTraitAdded/fixtureMeterUpdated=false is never accepted as passed', () => {
+    const notUpdated = {
+      ...customScenarioResult(),
+      fixtureTraitAdded: false,
+      fixtureMeterUpdated: false,
+      traitBoundsOk: true,
+      meterBoundsOk: true,
+    };
+    const effectCheck = customScenarioTraitMeterCheck({
+      traitBoundsOk: true,
+      meterBoundsOk: true,
+      fixtureTraitAdded: false,
+      fixtureMeterUpdated: false,
+      traits: 0,
+      meters: 0,
+    });
+    expect(effectCheck.id).toBe('trait-meter-bounds');
+    expect(effectCheck.ok).toBe(false);
+    expect(effectCheck.detail).toContain('fixtureTraitAdded=false');
+    expect(effectCheck.detail).toContain('fixtureMeterUpdated=false');
+    expect(effectCheck.detail).toContain('traits=0');
+    expect(effectCheck.detail).toContain('meters=0');
+
+    const problems = validateM9ScenarioResult('custom-scenario-24m', notUpdated);
+    expect(problems).toEqual(expect.arrayContaining([
+      expect.stringContaining('fixtureTraitAdded'),
+      expect.stringContaining('fixtureMeterUpdated'),
+    ]));
+    for (const field of ['fixtureTraitAdded', 'fixtureMeterUpdated'] as const) {
+      const single = { ...customScenarioResult(), [field]: false };
+      expect(validateM9ScenarioResult('custom-scenario-24m', single).join('; ')).toContain(field);
+    }
+
+    const passedReport: M9ScenarioReport = {
+      ...validReport('custom-scenario-24m'),
+      status: 'passed',
+      checks: [effectCheck],
+      result: notUpdated,
+    };
+    const passedProblems = validateM9ScenarioReport(passedReport).join('; ');
+    expect(passedProblems).toContain('status');
+    expect(passedProblems).toContain('fixtureTraitAdded');
+    expect(passedProblems).toContain('fixtureMeterUpdated');
+    const failedReport: M9ScenarioReport = { ...passedReport, status: 'failed' };
+    const failedProblems = validateM9ScenarioReport(failedReport).join('; ');
+    expect(failedProblems).toContain('fixtureTraitAdded');
+    expect(failedProblems).toContain('fixtureMeterUpdated');
+  });
+
+  it('regression: custom-scenario-24m with trait/meter updated and bounds ok is accepted and passes', () => {
+    const effectCheck = customScenarioTraitMeterCheck({
+      traitBoundsOk: true,
+      meterBoundsOk: true,
+      fixtureTraitAdded: true,
+      fixtureMeterUpdated: true,
+      traits: 2,
+      meters: 1,
+    });
+    expect(effectCheck.id).toBe('trait-meter-bounds');
+    expect(effectCheck.ok).toBe(true);
+    expect(effectCheck.detail).toContain('fixtureTraitAdded=true');
+    expect(effectCheck.detail).toContain('fixtureMeterUpdated=true');
+    expect(validateM9ScenarioResult('custom-scenario-24m', customScenarioResult())).toEqual([]);
+    const report: M9ScenarioReport = {
+      ...validReport('custom-scenario-24m'),
+      checks: [effectCheck],
+    };
+    expect(validateM9ScenarioReport(report)).toEqual([]);
+  });
+
+  it('property: custom-scenario trait/meter update flags gate the check and result acceptance', () => {
+    let sawUpdated = false;
+    let sawNotUpdated = false;
+    fc.assert(fc.property(
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      fc.integer({ min: 0, max: 8 }),
+      fc.integer({ min: 0, max: 8 }),
+      (traitBoundsOk, meterBoundsOk, fixtureTraitAdded, fixtureMeterUpdated, traits, meters) => {
+        const expectedAccepted = traitBoundsOk && meterBoundsOk && fixtureTraitAdded && fixtureMeterUpdated;
+        if (fixtureTraitAdded && fixtureMeterUpdated) sawUpdated = true;
+        else sawNotUpdated = true;
+        const effectCheck = customScenarioTraitMeterCheck({
+          traitBoundsOk,
+          meterBoundsOk,
+          fixtureTraitAdded,
+          fixtureMeterUpdated,
+          traits,
+          meters,
+        });
+        if (effectCheck.ok !== expectedAccepted) return false;
+        const result = {
+          ...customScenarioResult(),
+          traitBoundsOk,
+          meterBoundsOk,
+          fixtureTraitAdded,
+          fixtureMeterUpdated,
+        };
+        const resultProblems = validateM9ScenarioResult('custom-scenario-24m', result);
+        const passedReport: M9ScenarioReport = {
+          ...validReport('custom-scenario-24m'),
+          status: 'passed',
+          checks: [effectCheck],
+          result,
+        };
+        const reportProblems = validateM9ScenarioReport(passedReport);
+        return expectedAccepted
+          ? resultProblems.length === 0 && reportProblems.length === 0
+          : resultProblems.length > 0 && reportProblems.length > 0;
+      },
+    ), { numRuns: 100, seed: 20261225 });
+    expect(sawNotUpdated).toBe(true);
+    expect(sawUpdated).toBe(true);
   });
 
   it('renders a scannable markdown report with scenario, environment, checks and result', () => {

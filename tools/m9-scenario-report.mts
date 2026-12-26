@@ -338,7 +338,9 @@ function validateCustomScenarioResult(shape: Record<string, unknown>, problems: 
   }
   requireTrue(problems, shape, 'ruleFiredPayloadsValid');
   if (typeof shape.fixtureTraitAdded !== 'boolean') problems.push('fixtureTraitAdded must be boolean');
+  else requireTrue(problems, shape, 'fixtureTraitAdded');
   if (typeof shape.fixtureMeterUpdated !== 'boolean') problems.push('fixtureMeterUpdated must be boolean');
+  else requireTrue(problems, shape, 'fixtureMeterUpdated');
   requireTrue(problems, shape, 'traitBoundsOk');
   requireTrue(problems, shape, 'meterBoundsOk');
   validateRecords(problems, 'records', shape.records, 24, { maxRuleFired: 32 });
@@ -854,6 +856,21 @@ function runStandard24m(root: string): {
   return { checks, invariantFailures, result };
 }
 
+export function customScenarioTraitMeterCheck(input: {
+  readonly traitBoundsOk: boolean;
+  readonly meterBoundsOk: boolean;
+  readonly fixtureTraitAdded: boolean;
+  readonly fixtureMeterUpdated: boolean;
+  readonly traits: number;
+  readonly meters: number;
+}): M9ScenarioCheck {
+  return check(
+    'trait-meter-bounds',
+    input.traitBoundsOk && input.meterBoundsOk && input.fixtureTraitAdded && input.fixtureMeterUpdated,
+    `traitBounds=${String(input.traitBoundsOk)} meterBounds=${String(input.meterBoundsOk)} fixtureTraitAdded=${String(input.fixtureTraitAdded)} fixtureMeterUpdated=${String(input.fixtureMeterUpdated)} traits=${input.traits} meters=${input.meters}`,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // S-B custom-scenario-24m
 // ---------------------------------------------------------------------------
@@ -1050,8 +1067,14 @@ async function runCustomScenario24m(root: string): Promise<{
       `maxRuleFiredPerMonth=${advance.maxRuleFiredPerMonth} <= 32`),
     check('rule-fired-payloads', advance.invariantProblems.length === 0,
       `${advance.invariantProblems.length} payload/invariant problems`),
-    check('trait-meter-bounds', traitBoundsOk && meterBoundsOk,
-      `traitBounds=${String(traitBoundsOk)} meterBounds=${String(meterBoundsOk)} fixtureTraitAdded=${String(fixtureTraitAdded)} fixtureMeterUpdated=${String(fixtureMeterUpdated)} traits=${Object.keys(state.rules.traitIdsByCharacterId).length} meters=${Object.keys(state.rules.metersByCharacterId).length}`),
+    customScenarioTraitMeterCheck({
+      traitBoundsOk,
+      meterBoundsOk,
+      fixtureTraitAdded,
+      fixtureMeterUpdated,
+      traits: Object.keys(state.rules.traitIdsByCharacterId).length,
+      meters: Object.keys(state.rules.metersByCharacterId).length,
+    }),
     check('monthly-invariants', advance.invariantProblems.length === 0, `${advance.invariantProblems.length} invariant problems`),
     check('protocol-fixed', protocolFor('custom-scenario-24m').protocolCompliant, 'fixed seed/months'),
   ];
