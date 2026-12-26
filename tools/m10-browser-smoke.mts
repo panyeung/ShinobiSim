@@ -1164,6 +1164,18 @@ async function collectDom(page: Page): Promise<CollectedDom> {
       }
       return null;
     };
+    // Approximates the painted background: an opaque gradient stop (e.g. the cover's
+    // repeating-linear-gradient) wins over background-color; otherwise composite every
+    // translucent background-color from root down. Translucent-only gradients are ignored.
+    const gradientOpaque = (style: CSSStyleDeclaration): { r: number; g: number; b: number; a: number } | null => {
+      const image = style.backgroundImage;
+      if (image === '' || image === 'none' || !image.includes('gradient(')) return null;
+      for (const token of image.match(/rgba?\([^)]*\)/gu) ?? []) {
+        const parsed = parseColor(token);
+        if (parsed !== null && parsed.a >= 0.99) return parsed;
+      }
+      return null;
+    };
     const effectiveBackground = (el: Element | null): string => {
       const chain: Element[] = [];
       let node: Element | null = el;
@@ -1175,7 +1187,9 @@ async function collectDom(page: Page): Promise<CollectedDom> {
       let g = 255;
       let b = 255;
       for (let index = chain.length - 1; index >= 0; index -= 1) {
-        const parsed = parseColor(window.getComputedStyle(chain[index]!).backgroundColor);
+        const style = window.getComputedStyle(chain[index]!);
+        const gradient = gradientOpaque(style);
+        const parsed = gradient ?? parseColor(style.backgroundColor);
         if (parsed === null || parsed.a <= 0) continue;
         r = Math.round(parsed.r * parsed.a + r * (1 - parsed.a));
         g = Math.round(parsed.g * parsed.a + g * (1 - parsed.a));
@@ -1312,6 +1326,17 @@ async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[
         }
         return null;
       };
+      // Approximates the painted background: an opaque gradient stop wins over
+      // background-color; translucent-only gradients are ignored.
+      const gradientOpaque = (style: CSSStyleDeclaration): { r: number; g: number; b: number; a: number } | null => {
+        const image = style.backgroundImage;
+        if (image === '' || image === 'none' || !image.includes('gradient(')) return null;
+        for (const token of image.match(/rgba?\([^)]*\)/gu) ?? []) {
+          const parsed = parseColor(token);
+          if (parsed !== null && parsed.a >= 0.99) return parsed;
+        }
+        return null;
+      };
       const effectiveBackground = (start: Element | null): string => {
         const chain: Element[] = [];
         let node: Element | null = start;
@@ -1323,7 +1348,8 @@ async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[
         let g = 255;
         let b = 255;
         for (let index = chain.length - 1; index >= 0; index -= 1) {
-          const parsed = parseColor(window.getComputedStyle(chain[index]!).backgroundColor);
+          const style = window.getComputedStyle(chain[index]!);
+          const parsed = gradientOpaque(style) ?? parseColor(style.backgroundColor);
           if (parsed === null || parsed.a <= 0) continue;
           r = Math.round(parsed.r * parsed.a + r * (1 - parsed.a));
           g = Math.round(parsed.g * parsed.a + g * (1 - parsed.a));
@@ -1332,6 +1358,10 @@ async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[
         return `rgb(${r}, ${g}, ${b})`;
       };
       const style = window.getComputedStyle(el);
+      const outlineOffset = Number.parseFloat(style.outlineOffset);
+      // With a positive outline-offset the ring is painted outside the border box, i.e.
+      // over the parent's background rather than the element's own fill.
+      const ringBackdrop = Number.isFinite(outlineOffset) && outlineOffset > 0 ? el.parentElement : el;
       const labelText = (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).replace(/\s+/gu, ' ').trim().slice(0, 50);
       return {
         label: labelText,
@@ -1339,7 +1369,7 @@ async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[
         outlineStyle: style.outlineStyle,
         outlineWidth: Number.parseFloat(style.outlineWidth),
         outlineColor: style.outlineColor,
-        backgroundColor: effectiveBackground(el),
+        backgroundColor: effectiveBackground(ringBackdrop),
       };
     });
     if (sample !== null) samples.push(sample);
