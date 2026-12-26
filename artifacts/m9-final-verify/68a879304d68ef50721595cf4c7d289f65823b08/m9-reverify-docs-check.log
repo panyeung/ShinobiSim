@@ -1,0 +1,12 @@
+head=68a879304d68ef50721595cf4c7d289f65823b08
+branch=wt/m9-integration
+node=v26.15.1
+npm=12.2.2
+command=npm run docs:check
+card=t_469641ff
+
+npm notice run shinobi-chronicles@0.1.0 docs:check
+npm notice run tsx tools/check-docs.ts
+docs:check passed (54 Markdown files, 50 decisions, local links, README scripts)
+exit_code=0
+end_utc=2026-12-26T08:04:57Z

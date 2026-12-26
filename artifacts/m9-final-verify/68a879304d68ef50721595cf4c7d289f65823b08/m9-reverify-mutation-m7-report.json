@@ -1,0 +1,146 @@
+{
+  "schema": "mutation-report/1",
+  "head": "68a879304d68ef50721595cf4c7d289f65823b08",
+  "dirty": true,
+  "minKilledRate": 0.8,
+  "counts": {
+    "total": 8,
+    "killed": 8,
+    "survived": 0,
+    "error": 0
+  },
+  "killedRate": 1,
+  "gatePass": true,
+  "durationMs": 6704,
+  "generatedAt": "2026-12-26T08:01:22.684Z",
+  "mutants": [
+    {
+      "id": "MUT-28",
+      "file": "src/simulation/supernatural/ruins.ts",
+      "find": "if (rollBP < lootThresholdBP) {",
+      "replace": "if (rollBP > lootThresholdBP) {",
+      "tests": [
+        "tests/unit/supernatural/ruins.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/ruins.test.ts > M7 ruins: exploration threshold boundaries > cautious settles L-1/L/O-1/O for loot, open and ward_strike (cairn ward 3,000 -> L 7,000, O 8,000)"
+      ],
+      "line": 285,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 443
+    },
+    {
+      "id": "MUT-29",
+      "file": "src/simulation/supernatural/artifacts.ts",
+      "find": "if (artifacts.some((artifact) => artifact.blueprintId === blueprint.blueprintId || artifact.artifactId === artifactId)) {",
+      "replace": "if (false && artifacts.some((artifact) => artifact.blueprintId === blueprint.blueprintId || artifact.artifactId === artifactId)) {",
+      "tests": [
+        "tests/unit/supernatural/artifacts.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/artifacts.test.ts > M7 artifacts: identity, traits and unique instance > rejects a blueprint band outside {min,max} and a second instance for the same blueprint forever"
+      ],
+      "line": 278,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 444
+    },
+    {
+      "id": "MUT-30",
+      "file": "src/simulation/supernatural/pacts.ts",
+      "find": "if (available >= pact.titheAmount) {",
+      "replace": "if (false) {",
+      "tests": [
+        "tests/unit/supernatural/pacts.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/pacts.test.ts > M7-C6 pact grant gating (I-11) > does not auto-restore the grant after a breach (full payment keeps breachCount)"
+      ],
+      "line": 977,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 487
+    },
+    {
+      "id": "MUT-31",
+      "file": "src/simulation/supernatural/pacts.ts",
+      "find": "return pact.breachCount === 0 ? grantBP : 0;",
+      "replace": "return grantBP;",
+      "tests": [
+        "tests/unit/supernatural/pacts.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/pacts.test.ts > M7-C6 pact break_pact pure rules > always ends the pact with a breach count capped at the limit and zero grant"
+      ],
+      "line": 1031,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 476
+    },
+    {
+      "id": "MUT-32",
+      "file": "src/simulation/supernatural/realms.ts",
+      "find": "if (input.realms.some((candidate) => candidate.visitorCharacterId !== null)) return reject('REALM_OCCUPIED');",
+      "replace": "if (false && input.realms.some((candidate) => candidate.visitorCharacterId !== null)) return reject('REALM_OCCUPIED');",
+      "tests": [
+        "tests/unit/supernatural/realms.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/realms.test.ts > M7-C7 enter_realm pure rules > rejects any occupied realm (target occupied or another realm occupied) with REALM_OCCUPIED"
+      ],
+      "line": 493,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 413
+    },
+    {
+      "id": "MUT-33",
+      "file": "src/simulation/supernatural/breakthroughs.ts",
+      "find": "if (achievements >= rules.monthlyAchievementCap) break;",
+      "replace": "if (achievements >= rules.monthlyAchievementCap + 1) break;",
+      "tests": [
+        "tests/unit/supernatural/breakthroughs.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/breakthroughs.test.ts > M7-5 new achievements > stops after one achievement in the month, drawing once per eligible candidate"
+      ],
+      "line": 369,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 407
+    },
+    {
+      "id": "MUT-34",
+      "file": "src/simulation/supernatural/power.ts",
+      "find": "return record.status === 'active' && record.wearMonths < config.awakenedDecayStartMonths",
+      "replace": "return record.status === 'active' && record.wearMonths <= config.awakenedDecayStartMonths",
+      "tests": [
+        "tests/unit/supernatural/power.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/power.test.ts > effectiveTierBonusBP > grants the tier bonus only while active and below the decay start"
+      ],
+      "line": 88,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 407
+    },
+    {
+      "id": "MUT-35",
+      "file": "src/simulation/supernatural/creatures.ts",
+      "find": "        && character.provinceId === creature.provinceId\n        && !realmBound.has(character.characterId))",
+      "replace": "        && character.provinceId === creature.provinceId)",
+      "tests": [
+        "tests/unit/supernatural/creatures.test.ts"
+      ],
+      "failedTests": [
+        "tests/unit/supernatural/creatures.test.ts > M7-C5 selectCreatureGoal priority > hunts the lowest stable living, non-realm character id in the same province when no ruin or pact candidate is present"
+      ],
+      "line": 286,
+      "status": "killed",
+      "reason": null,
+      "durationMs": 442
+    }
+  ]
+}

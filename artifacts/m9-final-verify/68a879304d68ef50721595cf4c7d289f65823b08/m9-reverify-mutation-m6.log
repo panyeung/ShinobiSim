@@ -1,0 +1,25 @@
+head=68a879304d68ef50721595cf4c7d289f65823b08
+branch=wt/m9-integration
+node=v26.15.1
+npm=12.2.2
+command=npm run mutation:report:m6
+card=t_469641ff
+
+npm notice run shinobi-chronicles@0.1.0 mutation:report:m6
+npm notice run tsx tools/mutation-run.mts --out artifacts/m6-mutation --min-killed-rate 0.8 --catalog m6
+baseline: tests/unit/civics/war.test.ts ... green
+baseline: tests/unit/civics/knowledge.test.ts ... green
+baseline: tests/unit/civics/villages.property.test.ts ... green
+mutants: 8 (3 source files), timeout 240000 ms each
+MUT-20	killed	0.4s	src/simulation/civics/war.ts:950
+MUT-21	killed	0.4s	src/simulation/civics/war.ts:1097
+MUT-22	killed	0.4s	src/simulation/civics/war.ts:1006
+MUT-23	killed	0.4s	src/simulation/civics/war.ts:528
+MUT-24	killed	0.4s	src/simulation/civics/knowledge.ts:867
+MUT-25	killed	0.4s	src/simulation/civics/knowledge.ts:867
+MUT-26	killed	0.4s	src/simulation/civics/villages.ts:604
+MUT-27	killed	0.4s	src/simulation/civics/villages.ts:462
+summary: total=8 killed=8 survived=0 error=0 killedRate=1.000 (8/8) min=0.8 gate=PASS duration=4.9s
+report: artifacts/m6-mutation/report.json, artifacts/m6-mutation/report.md
+exit_code=0
+end_utc=2026-12-26T08:01:11Z

@@ -1,0 +1,1021 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:m9
+npm notice run npm run build && tsx tools/m9-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 247 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.73 kB │ gzip:   0.49 kB
+dist/assets/engineWorker-BsyUmvGt.js      262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js          389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js          475.85 kB
+dist/assets/m5Worker-g4EoNBWu.js          659.08 kB
+dist/assets/m6EngineWorker-B2PU2XiZ.js    883.15 kB
+dist/assets/m7EngineWorker-vJoDiO-Q.js  1,012.43 kB
+dist/assets/m8EngineWorker-BCJspuQM.js  1,106.09 kB
+dist/assets/m9EngineWorker-DST8-7uj.js  1,295.77 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-XWaxnUEO.js      1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m6EngineClient-CcTuGCuF.js      2.41 kB │ gzip:   1.03 kB │ map:     8.64 kB
+dist/assets/m8EngineClient-DyieiaBo.js      3.01 kB │ gzip:   1.16 kB │ map:    11.34 kB
+dist/assets/m9EngineClient-BXTlsSo7.js      3.53 kB │ gzip:   1.29 kB │ map:    13.28 kB
+dist/assets/m7EngineClient-CqUu8S2c.js      3.81 kB │ gzip:   1.43 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-D2mFSHUn.js      4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Content-M2Y8T2dm.js           8.37 kB │ gzip:   2.76 kB │ map:    27.48 kB
+dist/assets/m7Content-Dg7OP-ht.js          13.15 kB │ gzip:   3.58 kB │ map:    45.78 kB
+dist/assets/m4Playtest-DSn8YDv_.js         17.61 kB │ gzip:   6.08 kB │ map:    52.98 kB
+dist/assets/m5App-BTSpFzlQ.js              17.67 kB │ gzip:   4.90 kB │ map:    64.33 kB
+dist/assets/m8State-CnPVIR34.js            18.21 kB │ gzip:   5.09 kB │ map:    82.28 kB
+dist/assets/m6App-EvQVpFL5.js              20.38 kB │ gzip:   5.82 kB │ map:    75.89 kB
+dist/assets/m6View-Dv3UEQQp.js             25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/pathfinding-D6ZSIdqv.js        34.78 kB │ gzip:   8.88 kB │ map:   112.51 kB
+dist/assets/m8View-D8emBTOq.js             35.98 kB │ gzip:   9.02 kB │ map:   126.20 kB
+dist/assets/m7View-CHS1AlxM.js             49.19 kB │ gzip:  12.58 kB │ map:   179.93 kB
+dist/assets/m5View-C_j_1cWS.js             67.02 kB │ gzip:  17.97 kB │ map:   229.46 kB
+dist/assets/m9View-D34tVSSh.js            469.85 kB │ gzip: 118.12 kB │ map: 2,283.16 kB
+dist/assets/index-9zZCk8So.js           1,196.80 kB │ gzip: 311.16 kB │ map: 5,126.65 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 502ms
+M9 smoke engine: chromium (playwright-core, installed Chromium-family binary)
+M9 smoke UA: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+M9 smoke package source: fixture (m9-fixture-cultivation-1.0.0.shinobi-mod.json, 6177 bytes)
+M9 smoke stagedImportUsed=false
+PASS: document.title is the stable product name on entry
+PASS: M9 entry section heading is localized in zh-CN
+PASS: entry: extensions tab reaches its zh-CN ready status
+PASS: extensions tab heading is localized in zh-CN
+PASS: document.title stays the stable product name inside the extensions tab
+PASS: a fresh storage partition lists no installed mod
+PASS: a fresh storage partition lists only the standard scenario
+PASS: standard scenario row shows its zh-CN label
+PASS: standard scenario row shows its mode and base-rules label
+PASS: standard scenario row shows an empty mod closure
+PASS: create-world is enabled for the standard scenario
+PASS: scenario world seed input starts at its documented default
+PASS: scenario world seed input accepts m9-smoke-1
+PASS: world panel starts with the zh-CN no-world placeholder
+PASS: advance is disabled with the zh-CN no-world reason
+PASS: save and export are disabled with the zh-CN no-world reason
+PASS: cancel advance is disabled with the zh-CN idle reason
+PASS: importing a portable archive is enabled before any world exists
+PASS: stored world list starts empty with the zh-CN placeholder
+PASS: rules overview starts with the zh-CN no-world placeholder
+PASS: rule history starts empty with the zh-CN placeholder
+PASS: character rules inspector starts with the zh-CN no-world placeholder
+PASS: editor result regions start empty
+PASS: editor draft starts with the documented default mod id, version, mode and zh-CN name
+PASS: extensions tab desktop: m9-back is present
+PASS: extensions tab desktop: m9-back is visible
+PASS: extensions tab desktop: m9-back stays within the 1280px viewport
+PASS: extensions tab desktop: m9-mod-import is present
+PASS: extensions tab desktop: m9-mod-import is visible
+PASS: extensions tab desktop: m9-mod-import stays within the 1280px viewport
+PASS: extensions tab desktop: m9-mod-validate is present
+PASS: extensions tab desktop: m9-mod-validate is visible
+PASS: extensions tab desktop: m9-mod-validate stays within the 1280px viewport
+PASS: extensions tab desktop: m9-scenario-seed is present
+PASS: extensions tab desktop: m9-scenario-seed is visible
+PASS: extensions tab desktop: m9-scenario-seed stays within the 1280px viewport
+PASS: extensions tab desktop: m9-scenario-create is present
+PASS: extensions tab desktop: m9-scenario-create is visible
+PASS: extensions tab desktop: m9-scenario-create stays within the 1280px viewport
+PASS: extensions tab desktop: m9-world-advance is present
+PASS: extensions tab desktop: m9-world-advance is visible
+PASS: extensions tab desktop: m9-world-advance stays within the 1280px viewport
+PASS: extensions tab desktop: m9-world-save is present
+PASS: extensions tab desktop: m9-world-save is visible
+PASS: extensions tab desktop: m9-world-save stays within the 1280px viewport
+PASS: extensions tab desktop: m9-world-export is present
+PASS: extensions tab desktop: m9-world-export is visible
+PASS: extensions tab desktop: m9-world-export stays within the 1280px viewport
+PASS: extensions tab desktop: m9-world-import is present
+PASS: extensions tab desktop: m9-world-import is visible
+PASS: extensions tab desktop: m9-world-import stays within the 1280px viewport
+PASS: extensions tab desktop: m9-editor-validate is present
+PASS: extensions tab desktop: m9-editor-validate is visible
+PASS: extensions tab desktop: m9-editor-validate stays within the 1280px viewport
+PASS: extensions tab desktop: m9-editor-export is present
+PASS: extensions tab desktop: m9-editor-export is visible
+PASS: extensions tab desktop: m9-editor-export stays within the 1280px viewport
+PASS: extensions tab desktop: m9-mod-import matches :focus-visible
+PASS: extensions tab desktop: m9-mod-import shows a visible focus outline
+PASS: extensions tab desktop: m9-scenario-seed matches :focus-visible
+PASS: extensions tab desktop: m9-scenario-seed shows a visible focus outline
+PASS: extensions tab desktop: m9-scenario-create matches :focus-visible
+PASS: extensions tab desktop: m9-scenario-create shows a visible focus outline
+PASS: extensions tab desktop: m9-editor-validate matches :focus-visible
+PASS: extensions tab desktop: m9-editor-validate shows a visible focus outline
+PASS: extensions tab desktop: m9-back matches :focus-visible
+PASS: extensions tab desktop: m9-back shows a visible focus outline
+PASS: extensions tab mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: extensions tab mobile: m9-back is present
+PASS: extensions tab mobile: m9-back is visible
+PASS: extensions tab mobile: m9-back stays within the 390px viewport
+PASS: extensions tab mobile: m9-mod-import is present
+PASS: extensions tab mobile: m9-mod-import is visible
+PASS: extensions tab mobile: m9-mod-import stays within the 390px viewport
+PASS: extensions tab mobile: m9-mod-validate is present
+PASS: extensions tab mobile: m9-mod-validate is visible
+PASS: extensions tab mobile: m9-mod-validate stays within the 390px viewport
+PASS: extensions tab mobile: m9-scenario-seed is present
+PASS: extensions tab mobile: m9-scenario-seed is visible
+PASS: extensions tab mobile: m9-scenario-seed stays within the 390px viewport
+PASS: extensions tab mobile: m9-scenario-create is present
+PASS: extensions tab mobile: m9-scenario-create is visible
+PASS: extensions tab mobile: m9-scenario-create stays within the 390px viewport
+PASS: extensions tab mobile: m9-world-advance is present
+PASS: extensions tab mobile: m9-world-advance is visible
+PASS: extensions tab mobile: m9-world-advance stays within the 390px viewport
+PASS: extensions tab mobile: m9-world-save is present
+PASS: extensions tab mobile: m9-world-save is visible
+PASS: extensions tab mobile: m9-world-save stays within the 390px viewport
+PASS: extensions tab mobile: m9-world-export is present
+PASS: extensions tab mobile: m9-world-export is visible
+PASS: extensions tab mobile: m9-world-export stays within the 390px viewport
+PASS: extensions tab mobile: m9-world-import is present
+PASS: extensions tab mobile: m9-world-import is visible
+PASS: extensions tab mobile: m9-world-import stays within the 390px viewport
+PASS: extensions tab mobile: m9-editor-validate is present
+PASS: extensions tab mobile: m9-editor-validate is visible
+PASS: extensions tab mobile: m9-editor-validate stays within the 390px viewport
+PASS: extensions tab mobile: m9-editor-export is present
+PASS: extensions tab mobile: m9-editor-export is visible
+PASS: extensions tab mobile: m9-editor-export stays within the 390px viewport
+PASS: extensions tab: disabled actions are present for the reason audit
+PASS: extensions tab: disabled m9-world-advance shows a readable zh-CN reason
+PASS: extensions tab: disabled m9-world-cancel shows a readable zh-CN reason
+PASS: extensions tab: disabled m9-world-save shows a readable zh-CN reason
+PASS: extensions tab: disabled m9-world-export shows a readable zh-CN reason
+PASS: extensions tab initial: no raw M9 IDs or localization keys leak into the visible UI
+PASS: extensions tab initial: no undefined/null placeholders in the visible UI
+PASS: extensions tab initial: visible UI copy is zh-CN
+PASS: extensions-tab-initial desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: extensions-tab-initial mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 01-extensions-tab-initial PASS
+PASS: a corrupt package is rejected with the closed MOD_INVALID_JSON code in zh-CN
+PASS: a rejected package installs no mod
+PASS: a rejected package adds no scenario row
+PASS: mod-validate-reject desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: mod-validate-reject mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 02-mod-validate-reject PASS
+PASS: importing the package lists exactly one mod
+PASS: imported mod row carries the package modId and is enabled
+PASS: imported mod row shows name, version, mode and enabled state in zh-CN
+PASS: imported mod row shows the resolved zh-CN description
+PASS: imported mod row exposes enabled toggle, export and remove actions
+PASS: the custom scenario joins the scenario list
+PASS: custom scenario row is ready and its create button is enabled
+PASS: custom scenario row resolves its zh-CN label and description
+PASS: custom scenario row shows total-conversion mode and excluded base rules
+PASS: custom scenario row lists the resolved mod closure
+PASS: validate ok line follows the zh-CN template
+PASS: validate ok line names the package, version and single-mod closure
+PASS: validate ok output only adds sanitize warning lines
+PASS: validating an installed package installs no duplicate mod
+PASS: imported mod row shows file name, byte length and package hash summary
+PASS: mod imported: no raw M9 IDs or localization keys leak into the visible UI
+PASS: mod imported: no undefined/null placeholders in the visible UI
+PASS: mod imported: visible UI copy is zh-CN
+PASS: mod-imported desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: mod-imported mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 03-mod-imported PASS
+PASS: fresh custom-scenario world opens at month 0 revision 0
+PASS: world summary names the month, revision and scenario in zh-CN
+PASS: world summary shows the pinned mod closure
+PASS: world summary shows the canonical sha256 state hash
+PASS: the new world is saved on the main branch
+PASS: stored world row exposes a valid worldId
+PASS: stored world row shows month, revision and main branch in zh-CN
+PASS: rules overview shows scenario, base rules and definition counts
+PASS: rules overview starts with zero fires this month
+PASS: rules overview lists the active rule with a zero fire count
+PASS: rules overview starts with no recorded rule traits
+PASS: rule history starts empty at month 0
+PASS: character inspector shows the meter with its effective initial value
+PASS: character inspector starts with the zh-CN empty-traits message
+PASS: character inspector lists living characters with zh-CN names
+PASS: advance is enabled with the default 1-month option
+PASS: scenario world created: no raw M9 IDs or localization keys leak into the visible UI
+PASS: scenario world created: no undefined/null placeholders in the visible UI
+PASS: scenario world created: visible UI copy is zh-CN
+PASS: scenario-world-created desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: scenario-world-created mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 04-scenario-world-created PASS
+PASS: advancing 3 months moves the world to month 3 and bumps revision by 3
+PASS: advance progress line reports the applied months
+PASS: advancing changes the canonical state hash
+PASS: rules overview fire row names the rule and its per-world cap
+PASS: the custom-scenario rule fired at least once within three months and stays bounded
+PASS: rule history renders exactly one zh-CN row per recorded firing
+PASS: rule history is non-empty after advancing
+PASS: rule history row follows the zh-CN month/rule/character/choice/score template
+PASS: rule history row month lies within the advanced months
+PASS: rule history row names the resolved rule label
+PASS: rule history rows are ordered by ascending event sequence
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history row follows the zh-CN month/rule/character/choice/score template
+PASS: rule history row month lies within the advanced months
+PASS: rule history row names the resolved rule label
+PASS: rule history rows are ordered by ascending event sequence
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history row follows the zh-CN month/rule/character/choice/score template
+PASS: rule history row month lies within the advanced months
+PASS: rule history row names the resolved rule label
+PASS: rule history rows are ordered by ascending event sequence
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history row follows the zh-CN month/rule/character/choice/score template
+PASS: rule history row month lies within the advanced months
+PASS: rule history row names the resolved rule label
+PASS: rule history rows are ordered by ascending event sequence
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history row follows the zh-CN month/rule/character/choice/score template
+PASS: rule history row month lies within the advanced months
+PASS: rule history row names the resolved rule label
+PASS: rule history rows are ordered by ascending event sequence
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rule history outcome line uses the zh-CN trait/meter template
+PASS: rules overview fires-this-month equals the month-3 rule history rows
+PASS: rules overview lists the recorded rule trait in zh-CN
+PASS: a fresh world reports no legends history gap
+PASS: advance 3 months: no raw M9 IDs or localization keys leak into the visible UI
+PASS: advance 3 months: no undefined/null placeholders in the visible UI
+PASS: advance 3 months: visible UI copy is zh-CN
+PASS: advance-3-months desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: advance-3-months mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 05-advance-3-months PASS
+PASS: a character in the inspector shows rule trait rows
+PASS: character inspector renders the selected character results
+PASS: character inspector lists every rule meter
+PASS: character inspector meter row follows the zh-CN value/range template
+PASS: character inspector shows the recorded rule trait in zh-CN
+PASS: switching the inspected character re-queries character_rules and re-renders meters
+PASS: switching back to the trait holder re-queries character_rules and shows its trait
+PASS: character rules inspector: no raw M9 IDs or localization keys leak into the visible UI
+PASS: character rules inspector: no undefined/null placeholders in the visible UI
+PASS: character rules inspector: visible UI copy is zh-CN
+PASS: character-rules-inspector desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: character-rules-inspector mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 06-character-rules-inspector PASS
+PASS: explicit save reports revision and checkpoint state in zh-CN
+PASS: explicit save leaves the world identity unchanged
+PASS: reload: extensions tab reaches its zh-CN ready status
+PASS: after reload no world is opened until the user opens one
+PASS: after reload the installed mod is still listed and enabled
+PASS: after reload the stored world list shows the saved main branch
+PASS: stored row after reload shows the saved month, revision and main branch
+PASS: reopened world matches the saved month, revision and state hash
+PASS: reopened world summary keeps the scenario label
+PASS: reopened world rebuilds the pinned mod closure
+PASS: rule fire counts survive reload and reopen
+PASS: rule history rows survive reload and reopen
+PASS: active rule traits survive reload and reopen
+PASS: reopened world: no raw M9 IDs or localization keys leak into the visible UI
+PASS: reopened world: no undefined/null placeholders in the visible UI
+PASS: reopened world: visible UI copy is zh-CN
+PASS: save-refresh-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: save-refresh-reopen mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 07-save-refresh-reopen PASS
+PASS: export is enabled without a disabled reason
+PASS: export result region renders exactly one zh-CN result line
+PASS: export result line shows file name, bytes, gzip encoding and sha256 summary in zh-CN
+PASS: export result byte count matches the downloaded file size
+PASS: export result sha256 summary matches the downloaded file bytes
+PASS: downloaded export starts with the gzip magic bytes 1f 8b
+PASS: download file name matches the exported zh-CN branched archive name
+PASS: exporting does not mutate the world identity
+PASS: export gzip: no raw M9 IDs or localization keys leak into the visible UI
+PASS: export gzip: no undefined/null placeholders in the visible UI
+PASS: export gzip: visible UI copy is zh-CN
+PASS: fresh partition: extensions tab reaches its zh-CN ready status
+PASS: fresh storage partition starts with no stored M9 world
+PASS: fresh storage partition starts with no installed mod
+PASS: fresh storage partition lists only the standard scenario
+PASS: importing a custom-scenario world without its pinned mod is rejected with MOD_MISSING in zh-CN
+PASS: a rejected import leaves zero worlds behind
+PASS: fresh-partition import matches the exported month, revision and state hash
+PASS: imported world summary names the scenario and month
+PASS: imported world keeps its pinned mod closure
+PASS: imported world keeps the rule history rows and fire counts
+PASS: imported world is stored once on the main branch
+PASS: fresh reload: extensions tab reaches its zh-CN ready status
+PASS: reloaded imported world preserves month, revision and state hash
+PASS: reloaded imported world keeps the pinned mod enabled
+PASS: reloaded imported world keeps the rule history
+PASS: imported world desktop: m9-back is present
+PASS: imported world desktop: m9-back is visible
+PASS: imported world desktop: m9-back stays within the 1280px viewport
+PASS: imported world desktop: m9-mod-import is present
+PASS: imported world desktop: m9-mod-import is visible
+PASS: imported world desktop: m9-mod-import stays within the 1280px viewport
+PASS: imported world desktop: m9-mod-validate is present
+PASS: imported world desktop: m9-mod-validate is visible
+PASS: imported world desktop: m9-mod-validate stays within the 1280px viewport
+PASS: imported world desktop: m9-scenario-seed is present
+PASS: imported world desktop: m9-scenario-seed is visible
+PASS: imported world desktop: m9-scenario-seed stays within the 1280px viewport
+PASS: imported world desktop: m9-scenario-create is present
+PASS: imported world desktop: m9-scenario-create is visible
+PASS: imported world desktop: m9-scenario-create stays within the 1280px viewport
+PASS: imported world desktop: m9-world-advance is present
+PASS: imported world desktop: m9-world-advance is visible
+PASS: imported world desktop: m9-world-advance stays within the 1280px viewport
+PASS: imported world desktop: m9-world-save is present
+PASS: imported world desktop: m9-world-save is visible
+PASS: imported world desktop: m9-world-save stays within the 1280px viewport
+PASS: imported world desktop: m9-world-export is present
+PASS: imported world desktop: m9-world-export is visible
+PASS: imported world desktop: m9-world-export stays within the 1280px viewport
+PASS: imported world desktop: m9-world-import is present
+PASS: imported world desktop: m9-world-import is visible
+PASS: imported world desktop: m9-world-import stays within the 1280px viewport
+PASS: imported world desktop: m9-editor-validate is present
+PASS: imported world desktop: m9-editor-validate is visible
+PASS: imported world desktop: m9-editor-validate stays within the 1280px viewport
+PASS: imported world desktop: m9-editor-export is present
+PASS: imported world desktop: m9-editor-export is visible
+PASS: imported world desktop: m9-editor-export stays within the 1280px viewport
+PASS: imported world mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: imported world mobile: m9-world-advance matches :focus-visible
+PASS: imported world mobile: m9-world-advance shows a visible focus outline
+PASS: imported world: disabled actions are present for the reason audit
+PASS: imported world: disabled m9-world-cancel shows a readable zh-CN reason
+PASS: imported world: no raw M9 IDs or localization keys leak into the visible UI
+PASS: imported world: no undefined/null placeholders in the visible UI
+PASS: imported world: visible UI copy is zh-CN
+PASS: export-import-fresh-partition desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: export-import-fresh-partition mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 08-export-import-fresh-partition PASS
+PASS: removing a pinned mod is rejected with MOD_IN_USE in zh-CN
+PASS: a rejected removal keeps the pinned mod installed and enabled
+PASS: a rejected removal leaves the stored world list intact
+PASS: disabling a pinned mod is rejected with MOD_IN_USE in zh-CN
+PASS: a rejected disable keeps the pinned mod enabled
+PASS: a rejected mod operation leaves the open world identity unchanged
+PASS: pin rejection state: disabled actions are present for the reason audit
+PASS: pin rejection state: disabled m9-world-cancel shows a readable zh-CN reason
+PASS: pin disable rejected: no raw M9 IDs or localization keys leak into the visible UI
+PASS: pin disable rejected: no undefined/null placeholders in the visible UI
+PASS: pin disable rejected: visible UI copy is zh-CN
+PASS: pin-disable-rejected desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: pin-disable-rejected mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 09-pin-disable-rejected PASS
+PASS: editor preview renders zh-CN scenario and rule sentences
+PASS: editor preview resolves scenario, rule, trait and meter labels in zh-CN
+PASS: editor preview lists both choices in zh-CN
+PASS: editor preview never shows raw definition ids or localization keys
+PASS: editor validate reports the package and content hash summaries in zh-CN
+PASS: editor validate names the draft scenario
+PASS: editor validate output never shows raw definition ids
+PASS: editor validate rejects weights 6000/5000 with the closed MOD_RULE_INVALID code in zh-CN
+PASS: editor validate passes again after restoring valid weights
+PASS: editor preview validate: no raw M9 IDs or localization keys leak into the visible UI
+PASS: editor preview validate: no undefined/null placeholders in the visible UI
+PASS: editor preview validate: visible UI copy is zh-CN
+PASS: editor-preview-validate desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: editor-preview-validate mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 10-editor-preview-validate PASS
+PASS: isolated sandbox reports months 1 through 12 in zh-CN
+PASS: isolated sandbox reports the total rule fires
+PASS: isolated sandbox reports the final month, revision and state hash
+PASS: isolated sandbox writes nothing to IndexedDB (all six stores unchanged)
+PASS: isolated sandbox adds no stored world to the list
+PASS: editor export uses the documented package file name
+PASS: editor export result line reports file name, byte length and hash summary in zh-CN
+PASS: exported editor package bytes are a shinobi-mod v1 total-conversion package
+PASS: exported editor package re-validates through the same validator with the same package hash and closure
+PASS: validating the exported editor package does not install it
+PASS: validating the exported editor package writes no mod record
+PASS: editor sandbox export: no raw M9 IDs or localization keys leak into the visible UI
+PASS: editor sandbox export: no undefined/null placeholders in the visible UI
+PASS: editor sandbox export: visible UI copy is zh-CN
+PASS: editor-sandbox-export desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: editor-sandbox-export mobile 390x844: no horizontal overflow (390 <= 390)
+M9 smoke step 11-editor-sandbox-export PASS
+PASS: generated smoke summary passes its own contract validation
+PASS: stagedImportUsed stays false: every step used real UI paths
+PASS: no browser page or console errors across the M9 flow
+PASS: no external network request was made
+stagedImportUsed=false
+M9_SMOKE_SUMMARY_JSON_BEGIN
+stagedImportUsed=false
+{
+  "kind": "m9-browser-smoke-summary",
+  "seed": "m9-smoke-1",
+  "worldId": "world_9fc6bd732ba7",
+  "month": 3,
+  "revision": 3,
+  "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6",
+  "engine": "chromium (playwright-core, installed Chromium-family binary)",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "stagedImportUsed": false,
+  "steps": [
+    {
+      "step": "01",
+      "name": "extensions-tab-initial",
+      "passed": true
+    },
+    {
+      "step": "02",
+      "name": "mod-validate-reject",
+      "passed": true
+    },
+    {
+      "step": "03",
+      "name": "mod-imported",
+      "passed": true
+    },
+    {
+      "step": "04",
+      "name": "scenario-world-created",
+      "passed": true
+    },
+    {
+      "step": "05",
+      "name": "advance-3-months",
+      "passed": true
+    },
+    {
+      "step": "06",
+      "name": "character-rules-inspector",
+      "passed": true
+    },
+    {
+      "step": "07",
+      "name": "save-refresh-reopen",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "export-import-fresh-partition",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "pin-disable-rejected",
+      "passed": true
+    },
+    {
+      "step": "10",
+      "name": "editor-preview-validate",
+      "passed": true
+    },
+    {
+      "step": "11",
+      "name": "editor-sandbox-export",
+      "passed": true
+    }
+  ],
+  "assertions": {
+    "total": 348,
+    "passed": 348,
+    "failed": 0,
+    "failures": [],
+    "log": [
+      "PASS document.title is the stable product name on entry",
+      "PASS M9 entry section heading is localized in zh-CN",
+      "PASS entry: extensions tab reaches its zh-CN ready status",
+      "PASS extensions tab heading is localized in zh-CN",
+      "PASS document.title stays the stable product name inside the extensions tab",
+      "PASS a fresh storage partition lists no installed mod",
+      "PASS a fresh storage partition lists only the standard scenario",
+      "PASS standard scenario row shows its zh-CN label",
+      "PASS standard scenario row shows its mode and base-rules label",
+      "PASS standard scenario row shows an empty mod closure",
+      "PASS create-world is enabled for the standard scenario",
+      "PASS scenario world seed input starts at its documented default",
+      "PASS scenario world seed input accepts m9-smoke-1",
+      "PASS world panel starts with the zh-CN no-world placeholder",
+      "PASS advance is disabled with the zh-CN no-world reason",
+      "PASS save and export are disabled with the zh-CN no-world reason",
+      "PASS cancel advance is disabled with the zh-CN idle reason",
+      "PASS importing a portable archive is enabled before any world exists",
+      "PASS stored world list starts empty with the zh-CN placeholder",
+      "PASS rules overview starts with the zh-CN no-world placeholder",
+      "PASS rule history starts empty with the zh-CN placeholder",
+      "PASS character rules inspector starts with the zh-CN no-world placeholder",
+      "PASS editor result regions start empty",
+      "PASS editor draft starts with the documented default mod id, version, mode and zh-CN name",
+      "PASS extensions tab desktop: m9-back is present",
+      "PASS extensions tab desktop: m9-back is visible",
+      "PASS extensions tab desktop: m9-back stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-mod-import is present",
+      "PASS extensions tab desktop: m9-mod-import is visible",
+      "PASS extensions tab desktop: m9-mod-import stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-mod-validate is present",
+      "PASS extensions tab desktop: m9-mod-validate is visible",
+      "PASS extensions tab desktop: m9-mod-validate stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-scenario-seed is present",
+      "PASS extensions tab desktop: m9-scenario-seed is visible",
+      "PASS extensions tab desktop: m9-scenario-seed stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-scenario-create is present",
+      "PASS extensions tab desktop: m9-scenario-create is visible",
+      "PASS extensions tab desktop: m9-scenario-create stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-world-advance is present",
+      "PASS extensions tab desktop: m9-world-advance is visible",
+      "PASS extensions tab desktop: m9-world-advance stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-world-save is present",
+      "PASS extensions tab desktop: m9-world-save is visible",
+      "PASS extensions tab desktop: m9-world-save stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-world-export is present",
+      "PASS extensions tab desktop: m9-world-export is visible",
+      "PASS extensions tab desktop: m9-world-export stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-world-import is present",
+      "PASS extensions tab desktop: m9-world-import is visible",
+      "PASS extensions tab desktop: m9-world-import stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-editor-validate is present",
+      "PASS extensions tab desktop: m9-editor-validate is visible",
+      "PASS extensions tab desktop: m9-editor-validate stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-editor-export is present",
+      "PASS extensions tab desktop: m9-editor-export is visible",
+      "PASS extensions tab desktop: m9-editor-export stays within the 1280px viewport",
+      "PASS extensions tab desktop: m9-mod-import matches :focus-visible",
+      "PASS extensions tab desktop: m9-mod-import shows a visible focus outline",
+      "PASS extensions tab desktop: m9-scenario-seed matches :focus-visible",
+      "PASS extensions tab desktop: m9-scenario-seed shows a visible focus outline",
+      "PASS extensions tab desktop: m9-scenario-create matches :focus-visible",
+      "PASS extensions tab desktop: m9-scenario-create shows a visible focus outline",
+      "PASS extensions tab desktop: m9-editor-validate matches :focus-visible",
+      "PASS extensions tab desktop: m9-editor-validate shows a visible focus outline",
+      "PASS extensions tab desktop: m9-back matches :focus-visible",
+      "PASS extensions tab desktop: m9-back shows a visible focus outline",
+      "PASS extensions tab mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS extensions tab mobile: m9-back is present",
+      "PASS extensions tab mobile: m9-back is visible",
+      "PASS extensions tab mobile: m9-back stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-mod-import is present",
+      "PASS extensions tab mobile: m9-mod-import is visible",
+      "PASS extensions tab mobile: m9-mod-import stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-mod-validate is present",
+      "PASS extensions tab mobile: m9-mod-validate is visible",
+      "PASS extensions tab mobile: m9-mod-validate stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-scenario-seed is present",
+      "PASS extensions tab mobile: m9-scenario-seed is visible",
+      "PASS extensions tab mobile: m9-scenario-seed stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-scenario-create is present",
+      "PASS extensions tab mobile: m9-scenario-create is visible",
+      "PASS extensions tab mobile: m9-scenario-create stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-world-advance is present",
+      "PASS extensions tab mobile: m9-world-advance is visible",
+      "PASS extensions tab mobile: m9-world-advance stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-world-save is present",
+      "PASS extensions tab mobile: m9-world-save is visible",
+      "PASS extensions tab mobile: m9-world-save stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-world-export is present",
+      "PASS extensions tab mobile: m9-world-export is visible",
+      "PASS extensions tab mobile: m9-world-export stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-world-import is present",
+      "PASS extensions tab mobile: m9-world-import is visible",
+      "PASS extensions tab mobile: m9-world-import stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-editor-validate is present",
+      "PASS extensions tab mobile: m9-editor-validate is visible",
+      "PASS extensions tab mobile: m9-editor-validate stays within the 390px viewport",
+      "PASS extensions tab mobile: m9-editor-export is present",
+      "PASS extensions tab mobile: m9-editor-export is visible",
+      "PASS extensions tab mobile: m9-editor-export stays within the 390px viewport",
+      "PASS extensions tab: disabled actions are present for the reason audit",
+      "PASS extensions tab: disabled m9-world-advance shows a readable zh-CN reason",
+      "PASS extensions tab: disabled m9-world-cancel shows a readable zh-CN reason",
+      "PASS extensions tab: disabled m9-world-save shows a readable zh-CN reason",
+      "PASS extensions tab: disabled m9-world-export shows a readable zh-CN reason",
+      "PASS extensions tab initial: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS extensions tab initial: no undefined/null placeholders in the visible UI",
+      "PASS extensions tab initial: visible UI copy is zh-CN",
+      "PASS extensions-tab-initial desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS extensions-tab-initial mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS a corrupt package is rejected with the closed MOD_INVALID_JSON code in zh-CN",
+      "PASS a rejected package installs no mod",
+      "PASS a rejected package adds no scenario row",
+      "PASS mod-validate-reject desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS mod-validate-reject mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS importing the package lists exactly one mod",
+      "PASS imported mod row carries the package modId and is enabled",
+      "PASS imported mod row shows name, version, mode and enabled state in zh-CN",
+      "PASS imported mod row shows the resolved zh-CN description",
+      "PASS imported mod row exposes enabled toggle, export and remove actions",
+      "PASS the custom scenario joins the scenario list",
+      "PASS custom scenario row is ready and its create button is enabled",
+      "PASS custom scenario row resolves its zh-CN label and description",
+      "PASS custom scenario row shows total-conversion mode and excluded base rules",
+      "PASS custom scenario row lists the resolved mod closure",
+      "PASS validate ok line follows the zh-CN template",
+      "PASS validate ok line names the package, version and single-mod closure",
+      "PASS validate ok output only adds sanitize warning lines",
+      "PASS validating an installed package installs no duplicate mod",
+      "PASS imported mod row shows file name, byte length and package hash summary",
+      "PASS mod imported: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS mod imported: no undefined/null placeholders in the visible UI",
+      "PASS mod imported: visible UI copy is zh-CN",
+      "PASS mod-imported desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS mod-imported mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS fresh custom-scenario world opens at month 0 revision 0",
+      "PASS world summary names the month, revision and scenario in zh-CN",
+      "PASS world summary shows the pinned mod closure",
+      "PASS world summary shows the canonical sha256 state hash",
+      "PASS the new world is saved on the main branch",
+      "PASS stored world row exposes a valid worldId",
+      "PASS stored world row shows month, revision and main branch in zh-CN",
+      "PASS rules overview shows scenario, base rules and definition counts",
+      "PASS rules overview starts with zero fires this month",
+      "PASS rules overview lists the active rule with a zero fire count",
+      "PASS rules overview starts with no recorded rule traits",
+      "PASS rule history starts empty at month 0",
+      "PASS character inspector shows the meter with its effective initial value",
+      "PASS character inspector starts with the zh-CN empty-traits message",
+      "PASS character inspector lists living characters with zh-CN names",
+      "PASS advance is enabled with the default 1-month option",
+      "PASS scenario world created: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS scenario world created: no undefined/null placeholders in the visible UI",
+      "PASS scenario world created: visible UI copy is zh-CN",
+      "PASS scenario-world-created desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS scenario-world-created mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advancing 3 months moves the world to month 3 and bumps revision by 3",
+      "PASS advance progress line reports the applied months",
+      "PASS advancing changes the canonical state hash",
+      "PASS rules overview fire row names the rule and its per-world cap",
+      "PASS the custom-scenario rule fired at least once within three months and stays bounded",
+      "PASS rule history renders exactly one zh-CN row per recorded firing",
+      "PASS rule history is non-empty after advancing",
+      "PASS rule history row follows the zh-CN month/rule/character/choice/score template",
+      "PASS rule history row month lies within the advanced months",
+      "PASS rule history row names the resolved rule label",
+      "PASS rule history rows are ordered by ascending event sequence",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history row follows the zh-CN month/rule/character/choice/score template",
+      "PASS rule history row month lies within the advanced months",
+      "PASS rule history row names the resolved rule label",
+      "PASS rule history rows are ordered by ascending event sequence",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history row follows the zh-CN month/rule/character/choice/score template",
+      "PASS rule history row month lies within the advanced months",
+      "PASS rule history row names the resolved rule label",
+      "PASS rule history rows are ordered by ascending event sequence",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history row follows the zh-CN month/rule/character/choice/score template",
+      "PASS rule history row month lies within the advanced months",
+      "PASS rule history row names the resolved rule label",
+      "PASS rule history rows are ordered by ascending event sequence",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history row follows the zh-CN month/rule/character/choice/score template",
+      "PASS rule history row month lies within the advanced months",
+      "PASS rule history row names the resolved rule label",
+      "PASS rule history rows are ordered by ascending event sequence",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rule history outcome line uses the zh-CN trait/meter template",
+      "PASS rules overview fires-this-month equals the month-3 rule history rows",
+      "PASS rules overview lists the recorded rule trait in zh-CN",
+      "PASS a fresh world reports no legends history gap",
+      "PASS advance 3 months: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS advance 3 months: no undefined/null placeholders in the visible UI",
+      "PASS advance 3 months: visible UI copy is zh-CN",
+      "PASS advance-3-months desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS advance-3-months mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS a character in the inspector shows rule trait rows",
+      "PASS character inspector renders the selected character results",
+      "PASS character inspector lists every rule meter",
+      "PASS character inspector meter row follows the zh-CN value/range template",
+      "PASS character inspector shows the recorded rule trait in zh-CN",
+      "PASS switching the inspected character re-queries character_rules and re-renders meters",
+      "PASS switching back to the trait holder re-queries character_rules and shows its trait",
+      "PASS character rules inspector: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS character rules inspector: no undefined/null placeholders in the visible UI",
+      "PASS character rules inspector: visible UI copy is zh-CN",
+      "PASS character-rules-inspector desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS character-rules-inspector mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS explicit save reports revision and checkpoint state in zh-CN",
+      "PASS explicit save leaves the world identity unchanged",
+      "PASS reload: extensions tab reaches its zh-CN ready status",
+      "PASS after reload no world is opened until the user opens one",
+      "PASS after reload the installed mod is still listed and enabled",
+      "PASS after reload the stored world list shows the saved main branch",
+      "PASS stored row after reload shows the saved month, revision and main branch",
+      "PASS reopened world matches the saved month, revision and state hash",
+      "PASS reopened world summary keeps the scenario label",
+      "PASS reopened world rebuilds the pinned mod closure",
+      "PASS rule fire counts survive reload and reopen",
+      "PASS rule history rows survive reload and reopen",
+      "PASS active rule traits survive reload and reopen",
+      "PASS reopened world: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS reopened world: no undefined/null placeholders in the visible UI",
+      "PASS reopened world: visible UI copy is zh-CN",
+      "PASS save-refresh-reopen desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS save-refresh-reopen mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS export is enabled without a disabled reason",
+      "PASS export result region renders exactly one zh-CN result line",
+      "PASS export result line shows file name, bytes, gzip encoding and sha256 summary in zh-CN",
+      "PASS export result byte count matches the downloaded file size",
+      "PASS export result sha256 summary matches the downloaded file bytes",
+      "PASS downloaded export starts with the gzip magic bytes 1f 8b",
+      "PASS download file name matches the exported zh-CN branched archive name",
+      "PASS exporting does not mutate the world identity",
+      "PASS export gzip: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS export gzip: no undefined/null placeholders in the visible UI",
+      "PASS export gzip: visible UI copy is zh-CN",
+      "PASS fresh partition: extensions tab reaches its zh-CN ready status",
+      "PASS fresh storage partition starts with no stored M9 world",
+      "PASS fresh storage partition starts with no installed mod",
+      "PASS fresh storage partition lists only the standard scenario",
+      "PASS importing a custom-scenario world without its pinned mod is rejected with MOD_MISSING in zh-CN",
+      "PASS a rejected import leaves zero worlds behind",
+      "PASS fresh-partition import matches the exported month, revision and state hash",
+      "PASS imported world summary names the scenario and month",
+      "PASS imported world keeps its pinned mod closure",
+      "PASS imported world keeps the rule history rows and fire counts",
+      "PASS imported world is stored once on the main branch",
+      "PASS fresh reload: extensions tab reaches its zh-CN ready status",
+      "PASS reloaded imported world preserves month, revision and state hash",
+      "PASS reloaded imported world keeps the pinned mod enabled",
+      "PASS reloaded imported world keeps the rule history",
+      "PASS imported world desktop: m9-back is present",
+      "PASS imported world desktop: m9-back is visible",
+      "PASS imported world desktop: m9-back stays within the 1280px viewport",
+      "PASS imported world desktop: m9-mod-import is present",
+      "PASS imported world desktop: m9-mod-import is visible",
+      "PASS imported world desktop: m9-mod-import stays within the 1280px viewport",
+      "PASS imported world desktop: m9-mod-validate is present",
+      "PASS imported world desktop: m9-mod-validate is visible",
+      "PASS imported world desktop: m9-mod-validate stays within the 1280px viewport",
+      "PASS imported world desktop: m9-scenario-seed is present",
+      "PASS imported world desktop: m9-scenario-seed is visible",
+      "PASS imported world desktop: m9-scenario-seed stays within the 1280px viewport",
+      "PASS imported world desktop: m9-scenario-create is present",
+      "PASS imported world desktop: m9-scenario-create is visible",
+      "PASS imported world desktop: m9-scenario-create stays within the 1280px viewport",
+      "PASS imported world desktop: m9-world-advance is present",
+      "PASS imported world desktop: m9-world-advance is visible",
+      "PASS imported world desktop: m9-world-advance stays within the 1280px viewport",
+      "PASS imported world desktop: m9-world-save is present",
+      "PASS imported world desktop: m9-world-save is visible",
+      "PASS imported world desktop: m9-world-save stays within the 1280px viewport",
+      "PASS imported world desktop: m9-world-export is present",
+      "PASS imported world desktop: m9-world-export is visible",
+      "PASS imported world desktop: m9-world-export stays within the 1280px viewport",
+      "PASS imported world desktop: m9-world-import is present",
+      "PASS imported world desktop: m9-world-import is visible",
+      "PASS imported world desktop: m9-world-import stays within the 1280px viewport",
+      "PASS imported world desktop: m9-editor-validate is present",
+      "PASS imported world desktop: m9-editor-validate is visible",
+      "PASS imported world desktop: m9-editor-validate stays within the 1280px viewport",
+      "PASS imported world desktop: m9-editor-export is present",
+      "PASS imported world desktop: m9-editor-export is visible",
+      "PASS imported world desktop: m9-editor-export stays within the 1280px viewport",
+      "PASS imported world mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS imported world mobile: m9-world-advance matches :focus-visible",
+      "PASS imported world mobile: m9-world-advance shows a visible focus outline",
+      "PASS imported world: disabled actions are present for the reason audit",
+      "PASS imported world: disabled m9-world-cancel shows a readable zh-CN reason",
+      "PASS imported world: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS imported world: no undefined/null placeholders in the visible UI",
+      "PASS imported world: visible UI copy is zh-CN",
+      "PASS export-import-fresh-partition desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS export-import-fresh-partition mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS removing a pinned mod is rejected with MOD_IN_USE in zh-CN",
+      "PASS a rejected removal keeps the pinned mod installed and enabled",
+      "PASS a rejected removal leaves the stored world list intact",
+      "PASS disabling a pinned mod is rejected with MOD_IN_USE in zh-CN",
+      "PASS a rejected disable keeps the pinned mod enabled",
+      "PASS a rejected mod operation leaves the open world identity unchanged",
+      "PASS pin rejection state: disabled actions are present for the reason audit",
+      "PASS pin rejection state: disabled m9-world-cancel shows a readable zh-CN reason",
+      "PASS pin disable rejected: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS pin disable rejected: no undefined/null placeholders in the visible UI",
+      "PASS pin disable rejected: visible UI copy is zh-CN",
+      "PASS pin-disable-rejected desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS pin-disable-rejected mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS editor preview renders zh-CN scenario and rule sentences",
+      "PASS editor preview resolves scenario, rule, trait and meter labels in zh-CN",
+      "PASS editor preview lists both choices in zh-CN",
+      "PASS editor preview never shows raw definition ids or localization keys",
+      "PASS editor validate reports the package and content hash summaries in zh-CN",
+      "PASS editor validate names the draft scenario",
+      "PASS editor validate output never shows raw definition ids",
+      "PASS editor validate rejects weights 6000/5000 with the closed MOD_RULE_INVALID code in zh-CN",
+      "PASS editor validate passes again after restoring valid weights",
+      "PASS editor preview validate: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS editor preview validate: no undefined/null placeholders in the visible UI",
+      "PASS editor preview validate: visible UI copy is zh-CN",
+      "PASS editor-preview-validate desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS editor-preview-validate mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS isolated sandbox reports months 1 through 12 in zh-CN",
+      "PASS isolated sandbox reports the total rule fires",
+      "PASS isolated sandbox reports the final month, revision and state hash",
+      "PASS isolated sandbox writes nothing to IndexedDB (all six stores unchanged)",
+      "PASS isolated sandbox adds no stored world to the list",
+      "PASS editor export uses the documented package file name",
+      "PASS editor export result line reports file name, byte length and hash summary in zh-CN",
+      "PASS exported editor package bytes are a shinobi-mod v1 total-conversion package",
+      "PASS exported editor package re-validates through the same validator with the same package hash and closure",
+      "PASS validating the exported editor package does not install it",
+      "PASS validating the exported editor package writes no mod record",
+      "PASS editor sandbox export: no raw M9 IDs or localization keys leak into the visible UI",
+      "PASS editor sandbox export: no undefined/null placeholders in the visible UI",
+      "PASS editor sandbox export: visible UI copy is zh-CN",
+      "PASS editor-sandbox-export desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS editor-sandbox-export mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS generated smoke summary passes its own contract validation",
+      "PASS stagedImportUsed stays false: every step used real UI paths",
+      "PASS no browser page or console errors across the M9 flow",
+      "PASS no external network request was made"
+    ]
+  },
+  "screenshots": [
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-01-extensions-tab-initial-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-01-extensions-tab-initial-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-02-mod-validate-reject-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-02-mod-validate-reject-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-03-mod-imported-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/extensions-m9-03-mod-imported-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-04-scenario-world-created-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-04-scenario-world-created-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-05-advance-3-months-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-05-advance-3-months-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-06-character-rules-inspector-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-06-character-rules-inspector-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-07-save-refresh-reopen-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-07-save-refresh-reopen-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-08-export-import-fresh-partition-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-08-export-import-fresh-partition-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-09-pin-disable-rejected-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-09-pin-disable-rejected-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-10-editor-preview-validate-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-10-editor-preview-validate-mobile-390x844.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-11-editor-sandbox-export-desktop.png",
+    "artifacts/m9-playtest-2026-12-25/smoke-m9/world_9fc6bd732ba7-11-editor-sandbox-export-mobile-390x844.png"
+  ],
+  "observed": {
+    "packageSource": "fixture",
+    "packageFixturePath": "tests/fixtures/m9-custom-scenario.package.json",
+    "package": {
+      "source": "fixture",
+      "fileName": "m9-fixture-cultivation-1.0.0.shinobi-mod.json",
+      "byteLength": 6177,
+      "modId": "m9-fixture-cultivation",
+      "scenarioId": "m9-fixture-cultivation:scenario-jade-cultivation"
+    },
+    "environment": {
+      "node": "v26.15.1",
+      "platform": "darwin",
+      "arch": "arm64",
+      "chromePath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+      "headless": true,
+      "startedAt": "2026-12-26T06:04:02.508Z"
+    },
+    "initialTab": {
+      "scenarioRows": 1,
+      "modRows": 0,
+      "seed": "m9-smoke-1"
+    },
+    "validateReject": {
+      "line": "校验未通过：模组包不是有效的 JSON（MOD_INVALID_JSON）",
+      "modRows": 0
+    },
+    "importMod": {
+      "modId": "m9-fixture-cultivation",
+      "fileName": "m9-fixture-cultivation-1.0.0.shinobi-mod.json",
+      "shortPackageHash": "c919fe2f8a2e6278…",
+      "scenarioId": "m9-fixture-cultivation:scenario-jade-cultivation",
+      "scenarioRows": 2
+    },
+    "afterCreate": {
+      "worldId": "world_9fc6bd732ba7",
+      "month": 0,
+      "revision": 0,
+      "stateHash": "sha256:8d7fafe1fc1639c0d295879101f0e8fb7addc24c8c33061620963fe59d97df78"
+    },
+    "afterAdvance": {
+      "identity": {
+        "month": 3,
+        "revision": 3,
+        "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6"
+      },
+      "totalFires": 5,
+      "firesThisMonth": 0,
+      "historyRows": 5,
+      "ruleTraitsRecorded": true,
+      "outcomes": [
+        "获得特质「觉醒印记」",
+        "计量「灵气」3 → 0",
+        "获得特质「觉醒印记」",
+        "计量「灵气」3 → 0",
+        "获得特质「觉醒印记」",
+        "计量「灵气」3 → 0",
+        "获得特质「觉醒印记」",
+        "计量「灵气」3 → 0",
+        "获得特质「觉醒印记」",
+        "计量「灵气」3 → 0"
+      ]
+    },
+    "characterInspector": {
+      "characterOptions": 72,
+      "worldHasRuleTraits": true,
+      "traitRows": [
+        "觉醒印记"
+      ],
+      "meterRows": [
+        "灵气：0（范围 0–10，初始 3）"
+      ],
+      "switchedTo": "何夕"
+    },
+    "reopen": {
+      "identity": {
+        "month": 3,
+        "revision": 3,
+        "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6"
+      },
+      "storedRows": 1,
+      "historyRows": 5
+    },
+    "export": {
+      "fileName": "主线-m3-r3.shinobi.gz",
+      "bytes": 71773,
+      "sha256": "sha256:abacd02c175c6208b2d631af88c6b52bb845f996d98180996d70fb21bb8bf256",
+      "encoding": "gzip",
+      "path": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/m9-b2-smoke/artifacts/m9-playtest-2026-12-25/smoke-m9/主线-m3-r3.shinobi.gz",
+      "identity": {
+        "month": 3,
+        "revision": 3,
+        "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6"
+      }
+    },
+    "missingModReject": {
+      "status": "导入失败：世界固定的模组缺失，无法加载（MOD_MISSING）",
+      "storedRows": 0
+    },
+    "import": {
+      "partition": "fresh browser context (empty IndexedDB)",
+      "missingModRejected": true,
+      "identity": {
+        "month": 3,
+        "revision": 3,
+        "stateHash": "sha256:a058fb8347fedf721be38756456c524034047d829f95e09c3d99ebca0689a0b6"
+      },
+      "historyRows": 5
+    },
+    "pinReject": {
+      "removeStatus": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）",
+      "disableStatus": "模组操作失败：该模组仍被已存世界引用（已固定），无法停用或删除（MOD_IN_USE）",
+      "modEnabled": true
+    },
+    "editorValidate": {
+      "previewLines": 11,
+      "validateOk": "校验通过：包摘要 b8f88a4570e1154b… · 内容摘要 3505ae79bdc5ec79… · 场景 编辑器场景",
+      "invalidFailure": "校验未通过：规则字段或权重无效（MOD_RULE_INVALID）"
+    },
+    "editorSandbox": {
+      "sandboxLines": 15,
+      "sandboxFinal": "最终：第 12 月 · 修订版 12 · 哈希 sha256:cc24901f435a29d318c75f757411553dbd74c2d46a9e4415a97a37cbc1d6f752",
+      "storeCountsBefore": {
+        "m9Worlds": 1,
+        "m9Checkpoints": 3,
+        "m9Quarantine": 0,
+        "m9Snapshots": 0,
+        "m9Branches": 1,
+        "m9Mods": 1
+      },
+      "storeCountsAfter": {
+        "m9Worlds": 1,
+        "m9Checkpoints": 3,
+        "m9Quarantine": 0,
+        "m9Snapshots": 0,
+        "m9Branches": 1,
+        "m9Mods": 1
+      },
+      "exportedFileName": "m9-editor-draft-0.1.0.shinobi-mod.json",
+      "exportedBytes": 5666
+    },
+    "editorExport": {
+      "fileName": "m9-editor-draft-0.1.0.shinobi-mod.json",
+      "bytes": 5666
+    },
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "steps": 11,
+    "screenshots": 22,
+    "stagedImportUsedNote": "All steps went through the real UI paths; no staged IndexedDB import was used.",
+    "finishedAt": "2026-12-26T06:04:29.201Z"
+  },
+  "unverified": [
+    "Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M9 smoke (headless Chromium-family via playwright-core).",
+    "Reviewer real-browser QA (M9-AC-19) still owns visual inspection, vision_analyze, the full rejection matrix and computer_use desktop-window evidence; this smoke is automated evidence only.",
+    "Branch/snapshot/checkpoint lifecycle on custom-scenario worlds, the 240-month historical start and the 868-month export scale belong to persistence tests, M8 regression smokes and scenario reports, not to this smoke.",
+    "The smoke advances 3 months and exercises one custom-scenario world; a 12-month rule-stress world (32 fires / step caps) is covered by unit and scenario tests (M9-T-10, M9-T-30).",
+    "The flow uses only natural fresh-seed UI paths (stagedImportUsed=false): package and portable-archive imports go through the real file inputs and worker paths; IndexedDB is never written directly."
+  ]
+}
+M9_SMOKE_SUMMARY_JSON_END
