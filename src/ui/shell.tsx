@@ -1,0 +1,494 @@
+/**
+ * M10 unified UI shell (design §3.1, §3.3, §5, §6, D53/D55).
+ *
+ * Pure presentation over the immutable external store: title, three-group
+ * desktop navigation, four-item primary/mobile navigation + more sheet,
+ * advance/operation status, notices, `h1 tabindex=-1` focus management, a
+ * route+epoch keyed Guard and global error boundaries. It never imports
+ * `src/ui/actions.ts`, workers, persistence or simulation code.
+ */
+import { Component } from 'preact';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+import type { DataStatus, UiActions } from './adapters/port';
+import type { OperationState, Route, UiSnapshot, UiStore } from './model';
+import { Notice as NoticeView } from './parts/notice';
+import { Button } from './parts/button';
+import { ErrorPanel } from './parts/error-panel';
+import { Progress } from './parts/progress';
+import {
+  guardRoute,
+  pageModuleFor,
+  PRIMARY_NAV,
+  ROUTES,
+  ROUTE_REASON,
+  routeHash,
+  visibleMoreNavItems,
+  visibleNavGroups,
+  type NavItem,
+  type RouteGuardCode,
+  type RouteSpec,
+  type RouteSpecId,
+} from './routes';
+import { useUiStore } from './useStore';
+
+export const RETURN_TO_MENU_HASH = '#/menu';
+export const UNAVAILABLE_PAGE_TITLE = '尚未接入';
+
+export interface ThreePartError {
+  readonly happened: string;
+  readonly dataStatus: string;
+  readonly nextStep: string;
+}
+
+export interface UncaughtErrorReport extends ThreePartError {
+  readonly code: string;
+  readonly detail: string | null;
+}
+
+export interface FallbackReport extends ThreePartError {
+  readonly code: string;
+  readonly returnHash: string;
+}
+
+function errorCodeOf(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { readonly code?: unknown }).code;
+    if (typeof code === 'string' && code.trim().length > 0) return code;
+  }
+  if (error instanceof Error && error.name.trim().length > 0) return error.name;
+  return 'UNCAUGHT_ERROR';
+}
+
+function errorDetailOf(error: unknown): string | null {
+  if (error instanceof Error) {
+    const message = error.message;
+    return message.length > 0 ? `${error.name}: ${message}` : error.name;
+  }
+  if (typeof error === 'string') return error.length > 0 ? error : null;
+  if (typeof error === 'number' || typeof error === 'boolean' || typeof error === 'bigint') return String(error);
+  return null;
+}
+
+/** Categorises any uncaught render/component error into three-part copy plus technical detail. */
+export function describeUncaughtError(error: unknown): UncaughtErrorReport {
+  return {
+    happened: '页面渲染或组件运行出错，当前内容无法显示。',
+    dataStatus: '页面错误本身不会写入存档；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。',
+    nextStep: '可返回开始页（菜单）继续操作，或重试当前页；技术信息见折叠详情。',
+    code: errorCodeOf(error),
+    detail: errorDetailOf(error),
+  };
+}
+
+const ROUTE_FALLBACK_COPY: Readonly<Record<RouteGuardCode, FallbackReport>> = {
+  invalid: {
+    happened: '地址无法识别，已返回开始页。',
+    dataStatus: '未改动任何存档或世界数据。',
+    nextStep: '请从开始页继续、新建或导入世界。',
+    code: 'ROUTE_INVALID',
+    returnHash: RETURN_TO_MENU_HASH,
+  },
+  phase2: {
+    happened: '该页面属于阶段 2，尚未接入。',
+    dataStatus: '未改动任何存档或世界数据。',
+    nextStep: '请使用阶段 1 可用入口，或返回开始页。',
+    code: 'ROUTE_PHASE_2',
+    returnHash: RETURN_TO_MENU_HASH,
+  },
+  'no-session': {
+    happened: '当前没有打开的会话，不能进入游戏页面。',
+    dataStatus: '未改动任何存档或世界数据。',
+    nextStep: '已返回开始页，请新建或继续游戏。',
+    code: 'ROUTE_NO_SESSION',
+    returnHash: RETURN_TO_MENU_HASH,
+  },
+  'developer-only': {
+    happened: '开发者模式未开启，不能进入开发者页面。',
+    dataStatus: '未改动任何存档或世界数据。',
+    nextStep: '已返回设置，可在开启开发者模式后再访问。',
+    code: 'ROUTE_DEVELOPER_ONLY',
+    returnHash: '#/game/settings',
+  },
+};
+
+export function describeRouteFallback(fallback: RouteGuardCode): FallbackReport {
+  return { ...ROUTE_FALLBACK_COPY[fallback] };
+}
+
+export function describeUnavailablePage(title: string): FallbackReport {
+  return {
+    happened: `「${title}」${UNAVAILABLE_PAGE_TITLE}，当前无法显示。`,
+    dataStatus: '未改动任何存档或世界数据。',
+    nextStep: '可返回开始页（菜单），或使用阶段 1 已接入的页面。',
+    code: 'PAGE_NOT_WIRED',
+    returnHash: RETURN_TO_MENU_HASH,
+  };
+}
+
+function operationStatusText(status: DataStatus): string {
+  switch (status) {
+    case 'saved':
+      return '数据已保存。';
+    case 'unchanged':
+      return '数据未改变。';
+    case 'unknown':
+      return '数据状态无法确认，请先导出或重载核验。';
+    default:
+      return '数据状态未知。';
+  }
+}
+
+export interface ShellErrorBoundaryProps {
+  readonly onReturnToMenu: () => void;
+  readonly children?: ComponentChildren;
+}
+
+export interface ShellErrorBoundaryState {
+  readonly error: UncaughtErrorReport | null;
+}
+
+/** Global/page error boundary: renders three-part ErrorPanel; menu stays reachable. */
+export class ShellErrorBoundary extends Component<ShellErrorBoundaryProps, ShellErrorBoundaryState> {
+  override state: ShellErrorBoundaryState = { error: null };
+
+  static override getDerivedStateFromError(error: unknown): ShellErrorBoundaryState {
+    return { error: describeUncaughtError(error) };
+  }
+
+  override componentDidCatch(error: unknown, _errorInfo: unknown): void {
+    // State was already derived in getDerivedStateFromError; keep no side effects here.
+    void error;
+  }
+
+  override render(): ComponentChildren {
+    const report = this.state.error;
+    if (report === null) return this.props.children;
+    return (
+      <ErrorPanel
+        title="页面出错"
+        message={report.happened}
+        dataStatus={report.dataStatus}
+        nextStep={report.nextStep}
+        code={report.code}
+        detail={report.detail}
+        actions={
+          <a
+            class="ui-button ui-button-primary"
+            href={RETURN_TO_MENU_HASH}
+            onClick={(event) => {
+              event.preventDefault();
+              this.props.onReturnToMenu();
+            }}
+          >
+            返回开始页
+          </a>
+        }
+      />
+    );
+  }
+}
+
+export interface ShellProps {
+  readonly store: UiStore;
+  readonly actions: UiActions;
+}
+
+function specForRouteId(routeId: RouteSpecId): RouteSpec | null {
+  return ROUTES.find((spec) => spec.id === routeId) ?? null;
+}
+
+function navHash(routeId: RouteSpecId): string | null {
+  if (routeId === 'person') return null;
+  return specForRouteId(routeId)?.hash ?? null;
+}
+
+interface NavLinkProps {
+  readonly item: NavItem;
+  readonly currentRoute: Route;
+  readonly onNavigate: (hash: string) => void;
+}
+
+function NavLink(props: NavLinkProps): ComponentChildren {
+  const { item, currentRoute, onNavigate } = props;
+  const current =
+    currentRoute.id === item.routeId ||
+    (item.routeId === 'people' && currentRoute.id === 'person');
+  const hash = navHash(item.routeId);
+  if (item.disabledReason !== null || hash === null) {
+    return (
+      <span
+        class="ui-nav-item ui-nav-disabled"
+        aria-disabled="true"
+        data-nav-disabled={item.routeId}
+      >
+        <span class="ui-nav-label">{item.label}</span>
+        <span class="ui-nav-reason">{item.disabledReason ?? UNAVAILABLE_PAGE_TITLE}</span>
+      </span>
+    );
+  }
+  return (
+    <a
+      class="ui-nav-item"
+      href={hash}
+      aria-current={current ? 'page' : undefined}
+      onClick={(event) => {
+        event.preventDefault();
+        onNavigate(hash);
+      }}
+    >
+      <span class="ui-nav-label">{item.label}</span>
+    </a>
+  );
+}
+
+interface ShellLayoutProps {
+  readonly snapshot: UiSnapshot;
+  readonly actions: UiActions;
+}
+
+function ShellLayout(props: ShellLayoutProps): ComponentChildren {
+  const { snapshot, actions } = props;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  const requestedHash = routeHash(snapshot.route);
+  const guarded = guardRoute(requestedHash, snapshot);
+  const route = guarded.route;
+  const sessionEpoch = snapshot.session.kind === 'none' ? 0 : snapshot.session.epoch;
+  const routeKey = `${routeHash(route)}:${sessionEpoch}`;
+  const routeSpec = guarded.spec ?? specForRouteId(route.id);
+  const pageTitle = routeSpec?.title ?? '忍者编年史';
+  const fallbackReport = guarded.fallback !== null && guarded.fallback !== 'phase2'
+    ? describeRouteFallback(guarded.fallback)
+    : null;
+  const pageModule = pageModuleFor(route.id);
+
+  useEffect(() => {
+    setMoreOpen(false);
+    titleRef.current?.focus();
+  }, [routeKey]);
+
+  const navigate = (hash: string): void => {
+    actions.navigate(hash);
+  };
+
+  const returnLink = (report: FallbackReport, label?: string): ComponentChildren => (
+    <a
+      class="ui-button ui-button-primary"
+      href={report.returnHash}
+      onClick={(event) => {
+        event.preventDefault();
+        navigate(report.returnHash);
+      }}
+    >
+      {label ?? (report.returnHash === RETURN_TO_MENU_HASH ? '返回开始页' : '前往设置')}
+    </a>
+  );
+
+  const renderOperation = (operation: OperationState): ComponentChildren => {
+    if (operation.status === 'idle') return null;
+    if (operation.status === 'running') {
+      const session = snapshot.session;
+      return (
+        <Progress
+          label={operation.label}
+          completed={operation.progress?.completed ?? 0}
+          total={operation.progress?.total ?? 0}
+          committedMonths={session.kind === 'none' ? undefined : session.dashboard.month}
+          cancelSupported={operation.cancelSupported}
+          onCancel={operation.cancelSupported ? () => { void actions.cancelAdvance(); } : undefined}
+        />
+      );
+    }
+    return (
+      <ErrorPanel
+        title="操作失败"
+        message={operation.message}
+        dataStatus={operationStatusText(operation.dataStatus)}
+        nextStep={operation.nextStep}
+        code={operation.code}
+        actions={<Button onClick={() => { void actions.retry(); }}>重试</Button>}
+      />
+    );
+  };
+
+  const renderPage = (): ComponentChildren => {
+    if (guarded.fallback === 'phase2') {
+      const report = describeRouteFallback('phase2');
+      return (
+        <ErrorPanel
+          title={ROUTE_REASON.phase2}
+          message={`${guarded.spec?.title ?? '此页面'}：${report.happened}`}
+          dataStatus={report.dataStatus}
+          nextStep={report.nextStep}
+          code={report.code}
+          actions={returnLink(report)}
+        />
+      );
+    }
+    if (pageModule === null) {
+      const report = describeUnavailablePage(routeSpec?.title ?? '此页面');
+      return (
+        <ErrorPanel
+          title={UNAVAILABLE_PAGE_TITLE}
+          message={report.happened}
+          dataStatus={report.dataStatus}
+          nextStep={report.nextStep}
+          code={report.code}
+          actions={returnLink(report)}
+        />
+      );
+    }
+    const Page = pageModule.default;
+    return <Page snapshot={snapshot} actions={actions} />;
+  };
+
+  const renderNavGroup = (group: ReturnType<typeof visibleNavGroups>[number]): ComponentChildren => (
+    <div class="ui-nav-group" key={group.title}>
+      <p class="ui-nav-group-title">{group.title}</p>
+      <ul class="ui-nav-list">
+        {group.items.map((item) => (
+          <li key={item.routeId}>
+            <NavLink item={item} currentRoute={route} onNavigate={navigate} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  const session = snapshot.session;
+  const sessionStatus = session.kind === 'none'
+    ? '尚无打开的会话'
+    : `第 ${session.dashboard.month} 月 · 修订 ${session.revision}`;
+  const lockNotice = session.kind !== 'none' && session.lock !== 'owned'
+    ? session.lock === 'read-only'
+      ? '当前为只读模式：另一个标签正在写入，写操作已禁用。'
+      : '当前浏览器不支持单写者锁，写操作已禁用。'
+    : null;
+
+  return (
+    <div class="ui-shell">
+      <a class="ui-skip-link" href="#ui-main">
+        跳到主要内容
+      </a>
+      <header class="ui-topbar">
+        <a
+          class="ui-brand"
+          href="#/menu"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate('#/menu');
+          }}
+        >
+          忍者编年史
+        </a>
+        <span class="ui-session-status">{sessionStatus}</span>
+      </header>
+
+      <div class="ui-shell-body">
+        <nav class="ui-sidebar" aria-label="主导航（桌面）">
+          {visibleNavGroups(snapshot.developer).map(renderNavGroup)}
+        </nav>
+
+        <main class="ui-main" id="ui-main">
+          <h1 class="ui-page-title" tabIndex={-1} ref={titleRef}>
+            {pageTitle}
+          </h1>
+          {lockNotice !== null ? (
+            <NoticeView kind="error" message={lockNotice} persistent />
+          ) : null}
+          {snapshot.notices.length > 0 ? (
+            <div class="ui-notices" role="region" aria-label="通知">
+              {snapshot.notices.map((notice, index) => (
+                <NoticeView
+                  key={`${index}-${notice.message}`}
+                  kind={notice.kind}
+                  message={notice.message}
+                  persistent={notice.persistent}
+                  code={notice.code}
+                  onDismiss={() => actions.dismissNotice(index)}
+                />
+              ))}
+            </div>
+          ) : null}
+          <div class="ui-operation-status" role="region" aria-label="操作状态">
+            {renderOperation(snapshot.operation)}
+          </div>
+          {fallbackReport !== null ? (
+            <ErrorPanel
+              title="已返回安全页面"
+              message={fallbackReport.happened}
+              dataStatus={fallbackReport.dataStatus}
+              nextStep={fallbackReport.nextStep}
+              code={fallbackReport.code}
+              actions={returnLink(fallbackReport)}
+            />
+          ) : null}
+          <div class="ui-page-body" key={routeKey}>
+            <ShellErrorBoundary key={routeKey} onReturnToMenu={() => navigate(RETURN_TO_MENU_HASH)}>
+              {renderPage()}
+            </ShellErrorBoundary>
+          </div>
+        </main>
+      </div>
+
+      <nav class="ui-bottom-nav" aria-label="主导航（手机）">
+        {PRIMARY_NAV.map((item) => (
+          <NavLink key={item.routeId} item={item} currentRoute={route} onNavigate={navigate} />
+        ))}
+        <button
+          type="button"
+          class="ui-nav-item ui-more-toggle"
+          aria-expanded={moreOpen ? 'true' : 'false'}
+          aria-controls="ui-more-sheet"
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <span class="ui-nav-label">更多</span>
+        </button>
+      </nav>
+
+      {moreOpen ? (
+        <div
+          id="ui-more-sheet"
+          class="ui-more-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="更多导航"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setMoreOpen(false);
+          }}
+        >
+          <div class="ui-more-sheet-head">
+            <p class="ui-more-sheet-title">更多导航</p>
+            <button type="button" class="ui-button ui-button-quiet" onClick={() => setMoreOpen(false)}>
+              关闭
+            </button>
+          </div>
+          <ul class="ui-nav-list">
+            {visibleMoreNavItems(snapshot.developer).map((item) => (
+              <li key={item.routeId}>
+                <NavLink item={item} currentRoute={route} onNavigate={navigate} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ConnectedShell(props: ShellProps): ComponentChildren {
+  const snapshot = useUiStore(props.store);
+  return <ShellLayout snapshot={snapshot} actions={props.actions} />;
+}
+
+/** Pure presentation shell over the external store; C2B mounts this from main.tsx. */
+export function GameShell(props: ShellProps): ComponentChildren {
+  return (
+    <ShellErrorBoundary onReturnToMenu={() => props.actions.navigate(RETURN_TO_MENU_HASH)}>
+      <ConnectedShell store={props.store} actions={props.actions} />
+    </ShellErrorBoundary>
+  );
+}

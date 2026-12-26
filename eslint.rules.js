@@ -51,6 +51,14 @@ const NOT_APP = ban(['**/app', '**/app/**'], m('v2/layer', 'Only src/app may imp
 const NOT_WORKERS = ban(['**/workers', '**/workers/**'], m('v2/layer', 'src/simulation and src/persistence must not import src/workers.'));
 const NOT_PERSISTENCE = ban(['**/persistence', '**/persistence/**'], m('v2/layer', 'src/simulation must not import src/persistence (engine first, storage second).'));
 const NOT_TOOLS = ban(['**/tools/**', '**/tests/**'], m('v2/layer', 'src must not import tools or tests.'));
+// M10 design §3.1: lower layers never import the UI layer.
+const NOT_UI = ban(['**/ui', '**/ui/**'], m('v2/layer', 'Lower layers (simulation, persistence, workers, app) must not import src/ui.'));
+// M10 design §3.1: UI pages/components consume typed ports only; only adapters/actions talk to workers/persistence.
+const NOT_UI_SIMULATION = ban(['**/simulation', '**/simulation/**'], m('v2/layer', 'src/ui must not import src/simulation; consume typed DTOs through adapters.'));
+const NOT_UI_APP = ban(['**/app', '**/app/**'], m('v2/layer', 'src/ui must not import legacy src/app views.'));
+const NOT_UI_WORKERS = ban(['**/workers', '**/workers/**'], m('v2/layer', 'Only src/ui/adapters and src/ui/actions may import src/workers.'));
+const NOT_UI_PERSISTENCE = ban(['**/persistence', '**/persistence/**'], m('v2/layer', 'Only src/ui/adapters and src/ui/actions may import src/persistence.'));
+const NOT_UI_TOOLS = ban(['**/tools/**', '**/tests/**'], m('v2/layer', 'src/ui must not import tools or tests.'));
 const NOT_RNG_INTERNALS = ban(['**/rng'], m('v2/no-seed-bypass', 'RNG primitives (splitmix64Next, fnv1a64, seedTextToUint64) are private to src/simulation/core/rng.ts; use RngStreams.'), { importNames: ['splitmix64Next', 'fnv1a64', 'seedTextToUint64'] });
 // M6 design §8 layer 1: civics rules stay engine-agnostic (types live in civics; m6Types imports civics).
 const NOT_CIVICS_CORE = ban(
@@ -170,50 +178,59 @@ export const CLOCK_OWNER_FILES = [
 // so every file is covered by exactly one block per rule; exemptions are disjoint `ignores`.
 export const v2Rules = [
   { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/m7WorldCreation.ts', 'src/simulation/core/m8WorldCreation.ts', 'src/simulation/core/m9WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // world-creation owners: may call RngStreams.fromSeed
   { files: ['src/simulation/core/state.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m7WorldCreation.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m8WorldCreation.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m9WorldCreation.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m5WorldCreation.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS, ban(['**/persistence/**'], m('v2/layer', 'Debt: only createM4World may still come from src/persistence (see docs/M5_5_V2_DESIGN.md).'), { allowImportNames: ['createM4World'] })]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, ban(['**/persistence/**'], m('v2/layer', 'Debt: only createM4World may still come from src/persistence (see docs/M5_5_V2_DESIGN.md).'), { allowImportNames: ['createM4World'] })]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   // the RNG module itself: the only place the primitives may live
   { files: ['src/simulation/core/rng.ts'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   // civics pure rules: same simulation bans plus the M6 engine/m6-core import boundary (M6 design §8)
   { files: ['src/simulation/civics/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_CIVICS_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, NOT_CIVICS_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // supernatural pure rules: same simulation bans plus the M7 engine/m7-core import boundary (M7 design §2.5)
   { files: ['src/simulation/supernatural/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_SUPERNATURAL_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, NOT_SUPERNATURAL_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // history pure rules: same simulation bans plus the M8 engine/m8-core import boundary (M8 design §2.5)
   { files: ['src/simulation/history/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_HISTORY_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, NOT_HISTORY_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // rule DSL pure modules: same simulation bans plus the M9 engine/m9-core import boundary (M9 design §2.5)
   { files: ['src/simulation/rules/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_RULES_CORE, NOT_RULES_M9, RULES_M9_TYPES_TYPE_ONLY]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, NOT_RULES_CORE, NOT_RULES_M9, RULES_M9_TYPES_TYPE_ONLY]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // modding package/resolution pure modules: no persistence/workers/app/engine and only the documented M9 contract symbols
   { files: ['src/modding/**/*.{ts,mts}'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_MODDING_LAYERS, NOT_MODDING_M9, MODDING_M9_TYPES_SYMBOLS, MODDING_M9_CONTENT_SYMBOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT, M9_EXEMPT_SIDE_EFFECT) } },
   { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/workers/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+    rules: { ...imports([NOT_APP, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
   { files: ['src/app/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
-    rules: { ...imports([NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+    rules: { ...imports([NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
   // clock-owner files: only the wall-clock rule is lifted
   { files: CLOCK_OWNER_FILES.filter((f) => f.startsWith('src/persistence')),
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, SEED, DYNAMIC_IMPORT) } },
   { files: CLOCK_OWNER_FILES.filter((f) => f.startsWith('src/app')),
-    rules: { ...imports([NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+    rules: { ...imports([NOT_TOOLS, NOT_UI, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
+  // M10 design §3.1: UI pages/components consume typed ports only. Only adapters and
+  // actions may import worker clients and persistence metadata; engine, legacy app and
+  // tools/tests stay banned across src/ui (including adapters).
+  { files: ['src/ui/**/*.{ts,tsx}'], ignores: ['src/ui/adapters/**', 'src/ui/actions.ts'],
+    rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_WORKERS, NOT_UI_PERSISTENCE, NOT_UI_TOOLS]) },
+  { files: ['src/ui/adapters/**/*.{ts,tsx}'],
+    rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_TOOLS]) },
+  { files: ['src/ui/actions.ts'],
+    rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_TOOLS]) },
   { files: ['tools/**/*.{ts,mts,mjs}', 'tests/**/*.ts'], ignores: ['tests/integration/determinism.test.ts'],
     rules: syntax(RANDOM) },
   // M9 design §2.5: no dynamic code execution anywhere (no eval, no new Function).
-  { files: ['**/*.{ts,mts,js,mjs}'],
+  { files: ['**/*.{ts,mts,tsx,js,mjs}'],
     rules: { 'no-eval': 'error', 'no-new-func': 'error' } },
 ];
