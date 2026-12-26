@@ -1,0 +1,89 @@
+/**
+ * M10 UI port contracts (design §3.1, §4.1). Declaration only: the worker/client
+ * level `UiPort` is implemented by C3 `adapters/m9.ts`; the action layer
+ * `UiActions` is implemented by C3 `src/ui/actions.ts`.
+ */
+import type {
+  CapabilityLabel,
+  ChroniclePageDto,
+  ChroniclePageQuery,
+  DashboardDto,
+  EngineId,
+  PeoplePageDto,
+  PeoplePageQuery,
+  PersonDetailDto,
+  PersonDetailOptions,
+  SessionScope,
+  UiCatalogEntryV1,
+} from '../model';
+
+export type DataStatus = 'saved' | 'unchanged' | 'unknown';
+
+export type PortResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | {
+      readonly ok: false;
+      readonly code: string;
+      readonly dataStatus: DataStatus;
+      readonly message: string;
+      readonly nextStep: string;
+    };
+
+export interface ImportPreview {
+  readonly engine: EngineId;
+  readonly label: string;
+  readonly sourceBranchLabel: string;
+  readonly bytes: number;
+}
+
+/** Worker/client-level read-write port; only adapters may talk to workers through it. */
+export interface UiPort {
+  capabilities(): readonly CapabilityLabel[];
+  createWorld(input: { name: string; seed: string }): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>>;
+  loadWorld(scope: SessionScope): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
+  advance(scope: SessionScope, months: number): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
+  cancelAdvance(scope: SessionScope): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
+  saveWorld(scope: SessionScope, label: string): Promise<PortResult<{ savedAt: number }>>;
+  exportWorld(scope: SessionScope, label: string): Promise<PortResult<{ fileName: string; json: string }>>;
+  preflightImport(jsonText: string): Promise<PortResult<ImportPreview>>;
+  importWorld(jsonText: string): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>>;
+  readPeople(scope: SessionScope, query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>;
+  readPerson(scope: SessionScope, characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>;
+  readChronicle(scope: SessionScope, query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>;
+  listCatalog(): Promise<PortResult<readonly UiCatalogEntryV1[]>>;
+  registerCatalogEntry(entry: Pick<UiCatalogEntryV1, 'engine' | 'worldId' | 'branchId' | 'label' | 'lastOpenedAt' | 'lastSavedAt'>): Promise<PortResult<UiCatalogEntryV1>>;
+  removeCatalogEntry(key: string): Promise<PortResult<void>>;
+  dispose(): Promise<void>;
+}
+
+/**
+ * Action-layer contract (implemented by C3 `src/ui/actions.ts`).
+ * Every action is a serial entry point guarded by session epoch: stale
+ * responses never land in the store; a pending operation is visible
+ * synchronously (`operation.status === 'running'`); failures write
+ * `operation.status === 'failed'` with `dataStatus: 'saved' | 'unchanged' |
+ * 'unknown'` and three-part message/nextStep, never optimistic updates and
+ * never a blanket "save unaffected" claim.
+ */
+export interface UiActions {
+  /** Read prefs + catalog and resolve the current hash; no-session game routes go to menu. */
+  init(): Promise<void>;
+  /** Navigate only within the route hash whitelist. */
+  navigate(hash: string): void;
+  createWorld(input: { name: string; seed: string }): Promise<void>;
+  continueWorld(entry: UiCatalogEntryV1): Promise<void>;
+  advance(months: number): Promise<void>;
+  cancelAdvance(): Promise<void>;
+  save(label: string): Promise<void>;
+  /** Returns `.shinobi-ui.json` text on success, or null after recording an error notice. */
+  exportSave(label: string): Promise<string | null>;
+  preflightImport(jsonText: string): Promise<ImportPreview | null>;
+  confirmImport(jsonText: string): Promise<void>;
+  setPref(key: 'developer' | 'motion' | 'helpSeen', value: boolean | 'system' | 'reduced'): void;
+  selectCharacter(characterId: string | null): void;
+  dismissNotice(index: number): void;
+  /** Developer entry: ends the current unified session and releases its lock before legacy navigation. */
+  openLegacy(): Promise<void>;
+  retry(): Promise<void>;
+  dispose(): Promise<void>;
+}
