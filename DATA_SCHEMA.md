@@ -529,3 +529,22 @@ Schema 10 keeps the schema-9 state-shape key set unchanged (no new state slice):
 Branch ids are unique only within a world; every world's main branch retains branchId 'main'. Both m8Worlds and m8Branches use the derived local key worldKey = <worldId>#<branchId>. Parent branch references resolve only within the owning world. worldKey is not part of world state or the portable envelope; import recomputes it from the target worldId and normalized main branch.
 
 Migration directly accepts M7 (schema 9), with the M0–M7 chains routed through the frozen migration steps; migration appends exactly one v8 marker and at most 56 events; M0–M7 readers reject M8.
+
+## M9 schema 11
+
+M9 extends the validated M8 world shape with declarative rules, mod packages, visual editors and custom scenarios while leaving the frozen M0–M8 validators, stores and migrations unchanged. This section is a short pointer; the full contract is in [M9 design](docs/M9_DESIGN.md) and [M9 test plan](docs/M9_TEST_PLAN.md).
+
+| Item | Frozen value |
+|---|---|
+| Engine version | `0.11.0` |
+| World schema version | `11` |
+| Event format version | `9` |
+| Content pack | `shinobi-m9@1.0.0` |
+| Durable header + nested portable history | `8` |
+| Portable outer envelope | `2` (gzip-compressed or plain UTF-8 JSON document; 16,777,216-byte file cap and 67,108,864-byte decompressed JSON cap; the 8 MiB limit remains only in the frozen M7 reader/writer) |
+| M9 IndexedDB database | `shinobi-chronicles-m9`, version `1`, stores `m9Worlds` (keyPath `worldKey` = `<worldId>#<branchId>`), `m9Checkpoints`, `m9Quarantine`, `m9Snapshots`, `m9Branches` (keyPath `worldKey`, non-unique index `worldId`) and `m9Mods` (keyPath `modId`) |
+| Branch, snapshot and label caps | At most 4 branches per world (including `main`), at most 4 snapshots per branch, 3 automatic recovery checkpoints per branch, branch labels of 1–40 characters unique within a world |
+
+State shape = the schema-10 key set plus exactly one new slice `rules` (`traitIdsByCharacterId`, `metersByCharacterId`, `ruleFireCounts`); the `origin` union adds `scenario:<packId>/<defName>`; one new event `rule_fired` (`rule_monthly` class) and one new budget class `rule_monthly` are added; the format-9 boundaries I-29..I-33 are in the M9 design §4.2.
+
+Migration directly accepts M8 (schema 10), with the M0–M8 chains routed through the frozen migration steps; migration appends exactly one v9 marker and at most 57 events; migrated worlds carry no mods and an empty `rules` slice; M0–M8 readers reject M9.

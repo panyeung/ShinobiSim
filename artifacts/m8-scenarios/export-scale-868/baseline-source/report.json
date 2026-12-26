@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "m8-export-scale-report@1",
+  "scenario": "export-scale-868",
+  "evidenceKind": "deterministic-seed",
+  "seed": "m8-export-scale-1",
+  "targetMonth": 868,
+  "spotMonth": 697,
+  "status": "passed",
+  "checks": [
+    {
+      "id": "file-cap-16mib",
+      "ok": true,
+      "detail": "fileBytes=3561685 cap=16777216"
+    },
+    {
+      "id": "document-cap-64mib",
+      "ok": true,
+      "detail": "documentBytes=45950311 cap=67108864"
+    },
+    {
+      "id": "gzip-magic",
+      "ok": true,
+      "detail": "first bytes=31,139"
+    },
+    {
+      "id": "round-trip-state-hash",
+      "ok": true,
+      "detail": "before=sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17 after=sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17 stateDeepEqual=true"
+    },
+    {
+      "id": "round-trip-events-deep-equal",
+      "ok": true,
+      "detail": "before=92927 after=92927 deepEqual=true"
+    },
+    {
+      "id": "round-trip-no-duplicates-contiguous",
+      "ok": true,
+      "detail": "duplicateSeqs=false duplicateIds=false contiguous=true"
+    },
+    {
+      "id": "round-trip-validator",
+      "ok": true,
+      "detail": "validateM8DecodedRoundTrip clean"
+    },
+    {
+      "id": "month-868-reached",
+      "ok": true,
+      "detail": "month=868 revision=868"
+    },
+    {
+      "id": "month-697-spot-export",
+      "ok": true,
+      "detail": "exported=true bytes=3514793 error=null"
+    },
+    {
+      "id": "invariants-clean",
+      "ok": true,
+      "detail": "0 invariant problems"
+    },
+    {
+      "id": "soft-targets-disclosed",
+      "ok": true,
+      "detail": "encode=277.5ms/60000ms decode+parse=24752.1ms/120000ms legends=215.6ms/5000ms (soft, non-gating)"
+    }
+  ],
+  "invariantFailures": [],
+  "environment": {
+    "node": "v26.12.1",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "architecture": "arm64",
+    "hostname": "Mac.lan",
+    "cpuModel": "Apple M4",
+    "logicalCpuCount": 10,
+    "totalMemoryBytes": 25769803776,
+    "freeMemoryBytes": 1415282688,
+    "timestamp": "2026-12-23T22:39:32.115Z",
+    "head": "a61ebb2dca98f19f307025ce2ab72dd947623aeb",
+    "worktreeClean": false,
+    "command": "npm run m8:export-scale --"
+  },
+  "months": {
+    "buildMs": 1332377.331084,
+    "archiveBuildMs": 47771.10466700001,
+    "monthsAdvanced": 868,
+    "finalMonthIndex": 868,
+    "finalRevision": 868,
+    "archiveFloorSequence": 1,
+    "legacyEventsUnavailable": 0,
+    "eventSequence": 92927,
+    "fullHistoryEvents": 92927,
+    "retainedStateEvents": 2119,
+    "stateJsonBytes": 2845013,
+    "retainedEventsJsonBytes": 1628663,
+    "fullHistoryEventsBytes": 43104194,
+    "hash": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+    "lastEventId": "evt_001zpb",
+    "lastEventSequence": 92927,
+    "spotCheck": {
+      "month": 697,
+      "exported": true,
+      "error": null,
+      "fileBytes": 3514793,
+      "sha256": "af9bd6b41a67f22056ef7554c895a79cee561453b656c6a674855c23aa36817c",
+      "encodeMs": 296.28941600001417
+    }
+  },
+  "exportResult": {
+    "fileName": "主线-m868-r868.shinobi.gz",
+    "filePath": "artifacts/m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz",
+    "fileBytes": 3561685,
+    "sha256": "3029d68baf3fe7f99e3337f4b62586200e9b486731336f393fa0fa20c5d94251",
+    "documentBytes": 45950311,
+    "gzipMagic": true,
+    "compression": "gzip",
+    "encodeMs": 277.54074999992736,
+    "decodeMs": 194.1308329999447,
+    "parseMs": 24557.99812500016,
+    "maxFileBytes": 16777216,
+    "maxDocumentBytes": 67108864
+  },
+  "roundTrip": {
+    "stateHashBefore": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+    "stateHashAfter": "sha256:fcaedce93b15bb1a4272e055041f1e4f85019d9f8599fd04666edcc208811b17",
+    "eventsBefore": 92927,
+    "eventsAfter": 92927,
+    "eventsDeepEqual": true,
+    "stateDeepEqual": true,
+    "noDuplicateSequences": true,
+    "noDuplicateIds": true,
+    "contiguous": true
+  },
+  "legends868": {
+    "overviewMs": 215.5631669999566,
+    "listMs": 176.22937500011176,
+    "entryMs": 165.06633300008252,
+    "softTargetMs": 5000,
+    "softTargetMet": true,
+    "kindCounts": {
+      "person": 72,
+      "family": 4,
+      "place": 22,
+      "technique": 12,
+      "artifact": 4,
+      "event": 200
+    }
+  },
+  "softTargets": {
+    "encodeMs": 277.54074999992736,
+    "encodeTargetMs": 60000,
+    "encodeMet": true,
+    "importMs": 24752.128958000103,
+    "decodeMs": 24752.128958000103,
+    "decodeTargetMs": 120000,
+    "decodeMet": true,
+    "legendsMs": 215.5631669999566,
+    "legendsTargetMs": 5000,
+    "legendsTargetMet": true
+  },
+  "artifactPath": "artifacts/m8-scenarios/export-scale-868/主线-m868-r868.shinobi.gz",
+  "reportPath": "artifacts/m8-scenarios/export-scale-868/report.json",
+  "wallRuntimeMs": 1407931.97
+}
