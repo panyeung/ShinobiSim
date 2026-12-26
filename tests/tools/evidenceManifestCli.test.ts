@@ -67,6 +67,19 @@ describe('evidence-manifest CLI fail-closed planning', () => {
     expect(existsSync(path.join(cwd, 'artifacts'))).toBe(false);
   });
 
+  it('[M10-C6B] refuses to run and writes no artifact when m10 is missing the smoke:m10 script', () => {
+    const scripts = { ...repoPackage.scripts };
+    delete scripts['smoke:m10'];
+    const cwd = makeTempProject(scripts);
+
+    const result = runCli(cwd, ['m10']);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('缺少必跑 npm script');
+    expect(result.stderr).toContain('smoke:m10');
+    expect(existsSync(path.join(cwd, 'artifacts'))).toBe(false);
+  });
+
   it('[M7-P0] rejects an unknown --include script with usage error and writes no artifact', () => {
     const cwd = makeTempProject(repoPackage.scripts);
 

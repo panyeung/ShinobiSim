@@ -180,4 +180,15 @@ describe('merge-gate CLI target milestone wiring', () => {
     expect(result.stdout).toContain('GATE NOT GREEN');
     expect(result.stdout).toContain('manifest.milestone (m6) 与目标 milestone (m5.5) 不一致');
   });
+
+  it('[M10-C6B] rejects an m10 manifest missing smoke:m10 through the CLI', () => {
+    const checks = requiredCheckIds('m10')
+      .filter((id) => id !== 'smoke:m10')
+      .map((id) => passingCheck(id));
+    const result = runGate(manifestWith('m10', checks), ['m10', '7']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('GATE NOT GREEN');
+    expect(result.stdout).toContain('缺少必跑项: smoke:m10');
+  });
 });

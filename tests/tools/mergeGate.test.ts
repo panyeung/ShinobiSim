@@ -13,7 +13,7 @@ import type { CiRun, GateInput, GateVerdict, Manifest, ManifestCheck, PrCheck } 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
 const ALLOWED_STATES = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 const FAILING_STATES = ['PENDING', 'FAILURE', 'QUEUED', 'IN_PROGRESS', 'ERROR', 'UNKNOWN', '', 'success'] as const;
-const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7', 'm8'] as const;
+const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7', 'm8', 'm10'] as const;
 const PROTOTYPE_KEYS = ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'] as const;
 
 const arbHead = fc.stringMatching(/^[0-9a-f]{7,40}$/u);
@@ -881,6 +881,35 @@ describe('requiredCheckIds', () => {
     expect(new Set(requiredCheckIds('m8')).size).toBe(12);
   });
 
+  it('[M10-C6B] pins the approved m10 fourteen-check set and fails closed when smoke:m10 is missing', () => {
+    expect([...requiredCheckIds('m10')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m10')).toHaveLength(14);
+    expect(new Set(requiredCheckIds('m10')).size).toBe(14);
+
+    const base = validManifest('m10');
+    expect(evaluateGate(gateInput(base, { milestone: 'm10' }))).toEqual({ green: true, reasons: [] });
+
+    const checks = base.checks.filter((check) => check.id !== 'smoke:m10');
+    const result = evaluateGate(gateInput({ ...base, checks }, { milestone: 'm10' }));
+    expect(result.green).toBe(false);
+    expect(result.reasons.join('\n')).toContain('缺少必跑项: smoke:m10');
+  });
+
   it('[M7-P0] exposes a frozen base and an explicit read-only milestone delta table without prototype fallback', () => {
     expect(Object.isFrozen(BASE_CHECK_IDS)).toBe(true);
     expect([...BASE_CHECK_IDS]).toEqual([
@@ -900,6 +929,15 @@ describe('requiredCheckIds', () => {
       'smoke:m6',
       'smoke:m7',
       'smoke:m8',
+      'smoke:browser',
+    ]);
+    expect(MILESTONE_EXTRA_CHECK_IDS.get('m10')).toEqual([
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
       'smoke:browser',
     ]);
     expect(MILESTONE_EXTRA_CHECK_IDS.get('toString')).toBeUndefined();

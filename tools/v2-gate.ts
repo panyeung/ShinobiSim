@@ -85,6 +85,8 @@ export const CHECK_LABELS: Readonly<Record<string, string>> = {
   'smoke:m6': 'M6 浏览器冒烟',
   'smoke:m7': 'M7 浏览器冒烟',
   'smoke:m8': 'M8 浏览器冒烟',
+  'smoke:m9': 'M9 浏览器冒烟',
+  'smoke:m10': 'M10 浏览器冒烟',
   'smoke:browser': 'M2 浏览器冒烟',
 };
 
@@ -103,6 +105,7 @@ export const MILESTONE_EXTRA_CHECK_IDS: ReadonlyMap<string, readonly string[]> =
   ['m6', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:browser'])],
   ['m7', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:browser'])],
   ['m8', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:browser'])],
+  ['m10', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:m10', 'smoke:browser'])],
 ]);
 
 const REQUIRED_CHECK_IDS_BY_MILESTONE: ReadonlyMap<string, readonly string[]> = new Map(
