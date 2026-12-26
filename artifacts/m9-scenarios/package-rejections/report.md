@@ -6,20 +6,20 @@
 - node: v26.15.1
 - platform: darwin 27.2.0 arm64
 - host: Mac.lan / Apple M4 x10
-- memory: total=25769803776B free=979189760B
-- head: f60c94d74d853a6892c03da906923769bc8d0895
+- memory: total=25769803776B free=778371072B
+- head: 17676ed08df2c733419b94252a76d251d8c17166
 - worktreeClean: false
-- command: npm run report:m9:scenarios
-- timestamp: 2026-12-26T03:17:00.806Z
+- command: npm run report:m9:scenarios -- --scenario package-rejections
+- timestamp: 2026-12-26T05:27:25.541Z
 - checks: 4/4 passed
 - invariantFailures: 0
-- wallRuntimeMs: 190.29
+- wallRuntimeMs: 287.86
 
 ## Checks
 
 | id | ok | detail |
 |---|---|---|
-| fixture-compat-pins | PASS | packageHash=fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1 contentHash=sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee bytes=6177 |
+| fixture-compat-pins | PASS | packageHash=c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80 contentHash=sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9 bytes=6177 |
 | matrix-all-cases | PASS | 45/45 cases matched their expected MOD_* code |
 | matrix-code-table-complete | PASS | covered=45 missing=none |
 | protocol-fixed | PASS | fixed fixture/constructed matrix |
@@ -33,8 +33,8 @@
   "seed": "tests/fixtures/m9-custom-scenario.package.json",
   "fixture": "tests/fixtures/m9-custom-scenario.package.json",
   "fixtureByteLength": 6177,
-  "fixturePackageHash": "fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1",
-  "fixtureContentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+  "fixturePackageHash": "c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80",
+  "fixtureContentHash": "sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9",
   "fixtureMatchesCompatExpected": true,
   "matrixCaseCount": 45,
   "matrixPassedCount": 45,
@@ -89,7 +89,7 @@
   "missingCodes": [],
   "unexpected": [],
   "allPassed": true,
-  "wallRuntimeMs": 167.75
+  "wallRuntimeMs": 263.48
 }
 ```
 

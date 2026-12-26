@@ -7,14 +7,14 @@
 - covered codes: 45
 - missingCodes: 0
 - unexpected: 0
-- wallRuntimeMs: 246.84
+- wallRuntimeMs: 267.78
 
 ## Fixture package
 
 - path: tests/fixtures/m9-custom-scenario.package.json
 - manifest: id=m9-fixture-cultivation version=1.0.0 mode=total-conversion
-- packageHash: fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1
-- contentHash: sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee
+- packageHash: c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80
+- contentHash: sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9
 - byteLength: 6177
 - sanitizedCount: 0
 - packIds: m9-fixture-cultivation

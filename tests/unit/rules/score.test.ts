@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -231,5 +235,133 @@ describe('M9 default need meter resolution (design §5.2)', () => {
         effects: [{ kind: 'trait.add', traitId: 'm9-test:trait-a' }],
       }],
     })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M9 custom-scenario fixture weights under the frozen AC-05 scoring (M9-AC-10)
+// ---------------------------------------------------------------------------
+
+interface FixtureChoice {
+  readonly choiceId: string;
+  readonly weights: { readonly needBP: number; readonly costBP: number };
+  readonly cost?: readonly { readonly meterId: string; readonly amount: number }[];
+}
+
+interface FixtureScoringInputs {
+  readonly ruleId: string;
+  readonly meter: { readonly min: number; readonly max: number; readonly initial: number };
+  readonly awaken: FixtureChoice;
+  readonly defer: FixtureChoice;
+}
+
+const CUSTOM_SCENARIO_FIXTURE = path.resolve(
+  import.meta.dirname,
+  '../../fixtures/m9-custom-scenario.package.json',
+);
+
+function loadFixtureScoringInputs(): FixtureScoringInputs {
+  const doc = JSON.parse(readFileSync(CUSTOM_SCENARIO_FIXTURE, 'utf8')) as {
+    readonly content: {
+      readonly packs: readonly {
+        readonly definitions: readonly {
+          readonly id: string;
+          readonly kind: string;
+          readonly data: Record<string, unknown>;
+        }[];
+      }[];
+    };
+  };
+  const definitions = doc.content.packs.flatMap((pack) => pack.definitions);
+  const rule = definitions.find((definition) => definition.kind === 'm9_rule');
+  const meter = definitions.find((definition) => definition.kind === 'm9_meter');
+  if (rule === undefined || meter === undefined) {
+    throw new Error('m9-custom-scenario fixture must declare one m9_rule and one m9_meter');
+  }
+  const ruleData = rule.data as {
+    readonly choices: readonly FixtureChoice[];
+  };
+  const meterData = meter.data as { readonly min: number; readonly max: number; readonly initial: number };
+  const awaken = ruleData.choices.find((choice) => choice.choiceId === 'awaken');
+  const defer = ruleData.choices.find((choice) => choice.choiceId === 'defer');
+  if (awaken === undefined || defer === undefined) {
+    throw new Error('m9-custom-scenario fixture rule must offer awaken and defer choices');
+  }
+  return {
+    ruleId: rule.id,
+    meter: { min: meterData.min, max: meterData.max, initial: meterData.initial },
+    awaken,
+    defer,
+  };
+}
+
+function fixtureScoresAt(inputs: FixtureScoringInputs, value: number): {
+  readonly needFactorBP: number;
+  readonly awaken: number;
+  readonly defer: number;
+} {
+  const needFactorBP = needBP({ min: inputs.meter.min, max: inputs.meter.max }, value);
+  const totalCost = (choice: FixtureChoice): number =>
+    (choice.cost ?? []).reduce((sum, entry) => sum + entry.amount, 0);
+  const score = (choice: FixtureChoice): number => scoreChoice({
+    needFactorBP,
+    costFactorBP: costBP(totalCost(choice)),
+    weights: choice.weights,
+  });
+  return { needFactorBP, awaken: score(inputs.awaken), defer: score(inputs.defer) };
+}
+
+describe('M9 custom-scenario fixture weights under AC-05 (M9-AC-10)', () => {
+  it('makes the real fixture awaken strictly beat defer at v=3 (need=7000, cost A=2/A=0)', () => {
+    const inputs = loadFixtureScoringInputs();
+    const scores = fixtureScoresAt(inputs, 3);
+    expect(scores.needFactorBP).toBe(7_000);
+    expect(scores.awaken).toBeGreaterThan(scores.defer);
+  });
+
+  it('makes the real fixture awaken strictly beat defer for every generated v in 2..10', () => {
+    const inputs = loadFixtureScoringInputs();
+    fc.assert(fc.property(fc.integer({ min: 2, max: 10 }), (value) => {
+      const scores = fixtureScoresAt(inputs, value);
+      expect(scores.awaken, `v=${value}: awaken ${scores.awaken} vs defer ${scores.defer}`)
+        .toBeGreaterThan(scores.defer);
+    }));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Independent AC-05 score oracle (BigInt arithmetic; never reuses the tested
+// integer formula). Weights sum to 10000; need/cost inputs lie in 0..10000.
+// ---------------------------------------------------------------------------
+
+function ac05Oracle(
+  needFactorBP: number,
+  costFactorBP: number,
+  weights: { readonly needBP: number; readonly costBP: number },
+): number {
+  const needTerm = (BigInt(needFactorBP) * BigInt(weights.needBP)) / 10_000n;
+  const costTerm = (BigInt(costFactorBP) * BigInt(weights.costBP)) / 10_000n;
+  return Number(needTerm + costTerm);
+}
+
+describe('M9 AC-05 score oracle (independent formula, fast-check)', () => {
+  const weightPairs = fc.integer({ min: 0, max: M9_MAX_WEIGHT_BP })
+    .map((needBP) => ({ needBP, costBP: M9_MAX_WEIGHT_BP - needBP }));
+
+  it('returns a stable safe integer in range that matches the independent oracle', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: M9_MAX_WEIGHT_BP }),
+      fc.integer({ min: 0, max: M9_MAX_WEIGHT_BP }),
+      weightPairs,
+      (needFactorBP, costFactorBP, weights) => {
+        const first = scoreChoice({ needFactorBP, costFactorBP, weights });
+        const second = scoreChoice({ needFactorBP, costFactorBP, weights });
+        expect(second).toBe(first);
+        expect(Number.isSafeInteger(first)).toBe(true);
+        expect(first).toBeGreaterThanOrEqual(0);
+        expect(first).toBeLessThanOrEqual(M9_RULE_SCORE_MAX_BP);
+        expect(first).toBe(ac05Oracle(needFactorBP, costFactorBP, weights));
+      },
+    ));
   });
 });

@@ -653,7 +653,7 @@ function buildM9PackageFixture(): M9PackagePinBuild {
               choices: [
                 {
                   choiceId: 'awaken',
-                  weights: { needBP: 7_000, costBP: 3_000 },
+                  weights: { needBP: 4_000, costBP: 6_000 },
                   cost: [{ meterId: M9_METER_ENERGY, amount: 2 }],
                   effects: [
                     { kind: 'trait.add', traitId: M9_TRAIT_MARK },
@@ -662,7 +662,7 @@ function buildM9PackageFixture(): M9PackagePinBuild {
                 },
                 {
                   choiceId: 'defer',
-                  weights: { needBP: 4_000, costBP: 6_000 },
+                  weights: { needBP: 7_000, costBP: 3_000 },
                   cost: [],
                   effects: [],
                 },

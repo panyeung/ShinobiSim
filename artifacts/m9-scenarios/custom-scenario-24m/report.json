@@ -25,11 +25,11 @@
     "cpuModel": "Apple M4",
     "logicalCpuCount": 10,
     "totalMemoryBytes": 25769803776,
-    "freeMemoryBytes": 1471987712,
-    "timestamp": "2026-12-26T03:13:47.361Z",
-    "head": "f60c94d74d853a6892c03da906923769bc8d0895",
+    "freeMemoryBytes": 1056112640,
+    "timestamp": "2026-12-26T05:26:07.911Z",
+    "head": "17676ed08df2c733419b94252a76d251d8c17166",
     "worktreeClean": false,
-    "command": "npm run report:m9:scenarios"
+    "command": "npm run report:m9:scenarios -- --scenario custom-scenario-24m"
   },
   "checks": [
     {
@@ -40,7 +40,7 @@
     {
       "id": "closure-pinned",
       "ok": true,
-      "detail": "contentHash=sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee modClosure=m9-fixture-cultivation"
+      "detail": "contentHash=sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9 modClosure=m9-fixture-cultivation"
     },
     {
       "id": "rules-start-empty",
@@ -50,7 +50,7 @@
     {
       "id": "final-hash-golden",
       "ok": true,
-      "detail": "computed=sha256:fc6ec5ad5d160f88707919014bb4edba5fe665cfbe73722e153d06a77aa62ee6 golden=sha256:fc6ec5ad5d160f88707919014bb4edba5fe665cfbe73722e153d06a77aa62ee6"
+      "detail": "computed=sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064 golden=sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064"
     },
     {
       "id": "golden-monthly-records",
@@ -60,12 +60,12 @@
     {
       "id": "rule-fired-observed",
       "ok": true,
-      "detail": "ruleFiredCount=6 ruleFireCounts={\"m9-fixture-cultivation:rule-spiritual-breakthrough\":6}"
+      "detail": "ruleFiredCount=5 ruleFireCounts={\"m9-fixture-cultivation:rule-spiritual-breakthrough\":5}"
     },
     {
       "id": "rule-fire-counts-within-max",
       "ok": true,
-      "detail": "counts={\"m9-fixture-cultivation:rule-spiritual-breakthrough\":6} fixtureMaxFires=6"
+      "detail": "counts={\"m9-fixture-cultivation:rule-spiritual-breakthrough\":5} fixtureMaxFires=6"
     },
     {
       "id": "monthly-fire-cap",
@@ -80,7 +80,7 @@
     {
       "id": "trait-meter-bounds",
       "ok": true,
-      "detail": "traitBounds=true meterBounds=true fixtureTraitAdded=false fixtureMeterUpdated=false traits=0 meters=0"
+      "detail": "traitBounds=true meterBounds=true fixtureTraitAdded=true fixtureMeterUpdated=true traits=5 meters=5"
     },
     {
       "id": "monthly-invariants",
@@ -101,7 +101,7 @@
     "engineVersion": "0.11.0",
     "schemaVersion": 11,
     "contentPack": "shinobi-m9@1.0.0",
-    "contentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+    "contentHash": "sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9",
     "origin": "scenario:m9-fixture-cultivation/scenario-jade-cultivation",
     "modClosure": [
       "m9-fixture-cultivation"
@@ -110,7 +110,7 @@
     "scenarioId": "m9-fixture-cultivation:scenario-jade-cultivation",
     "fixture": "tests/fixtures/m9-custom-scenario.package.json",
     "packageByteLength": 6177,
-    "packageHash": "fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1",
+    "packageHash": "c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80",
     "packIds": [
       "m9-fixture-cultivation"
     ],
@@ -120,26 +120,26 @@
     "finalMonthIndex": 24,
     "finalRevision": 24,
     "finalEventCount": 2151,
-    "finalHash": "sha256:fc6ec5ad5d160f88707919014bb4edba5fe665cfbe73722e153d06a77aa62ee6",
-    "goldenFinalHash": "sha256:fc6ec5ad5d160f88707919014bb4edba5fe665cfbe73722e153d06a77aa62ee6",
+    "finalHash": "sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064",
+    "goldenFinalHash": "sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064",
     "goldenFinalHashMatch": true,
     "goldenRecordsMatch": true,
-    "ruleFiredCount": 6,
+    "ruleFiredCount": 5,
     "ruleFireCounts": {
-      "m9-fixture-cultivation:rule-spiritual-breakthrough": 6
+      "m9-fixture-cultivation:rule-spiritual-breakthrough": 5
     },
     "ruleFireCountsWithinMax": true,
     "monthlyMaxRuleFired": 5,
     "ruleFiredPayloadsValid": true,
-    "fixtureTraitAdded": false,
-    "fixtureMeterUpdated": false,
+    "fixtureTraitAdded": true,
+    "fixtureMeterUpdated": true,
     "traitBoundsOk": true,
     "meterBoundsOk": true,
     "records": [
       {
         "monthIndex": 1,
         "revision": 1,
-        "hash": "sha256:22255c11f5604e69143481f4321e62ee6e9f525782dbe858b60125d0bed0bdf3",
+        "hash": "sha256:4f949523711aa8718b7d084e88890860b2e6ad6541761ba79f298efa3662b13e",
         "eventCount": 267,
         "eventsThisMonth": 164,
         "ruleFiredThisMonth": 5,
@@ -150,10 +150,10 @@
       {
         "monthIndex": 2,
         "revision": 2,
-        "hash": "sha256:e28d96dfccb15c60c35d3ba26be71695b44317fabb729d29d723a241585c83e3",
-        "eventCount": 420,
-        "eventsThisMonth": 153,
-        "ruleFiredThisMonth": 1,
+        "hash": "sha256:713ca56913d83a83f5110a847b87a44e01c7939e794c5cf9f42416fd2b3baeed",
+        "eventCount": 419,
+        "eventsThisMonth": 152,
+        "ruleFiredThisMonth": 0,
         "commandStatuses": [
           "advance:applied"
         ]
@@ -161,8 +161,8 @@
       {
         "monthIndex": 3,
         "revision": 3,
-        "hash": "sha256:f898e7569dc3e3148bbd8c0227d9ece2dab4fad8b4c963adf92e43d7c519f69b",
-        "eventCount": 570,
+        "hash": "sha256:22063b5b681f30a37ef95ef82485ae2f45c416c1574a18c7de59eb5daa31b800",
+        "eventCount": 569,
         "eventsThisMonth": 150,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -172,8 +172,8 @@
       {
         "monthIndex": 4,
         "revision": 4,
-        "hash": "sha256:139d07b29425bc3bb3641c1762a9b28c7224b0c61eec80528b5ed9d68cc53cd3",
-        "eventCount": 778,
+        "hash": "sha256:9e51768a22cde752ce11528c470c9fb756696bd10277c27ec68a5a2bbd8e4a2e",
+        "eventCount": 777,
         "eventsThisMonth": 208,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -183,8 +183,8 @@
       {
         "monthIndex": 5,
         "revision": 5,
-        "hash": "sha256:de20d096a9c4c55a272be82c69c97948433efe9e26c496e5d3e7ee8e2a210487",
-        "eventCount": 930,
+        "hash": "sha256:48fd55be2f1b7d732e940b3132834b1482d149227c1389e2e51261faa56b2448",
+        "eventCount": 929,
         "eventsThisMonth": 152,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -194,8 +194,8 @@
       {
         "monthIndex": 6,
         "revision": 6,
-        "hash": "sha256:93f733bc90e0d96ee3e0c647201646d11d27f516442cfa5488dd44c414d635a0",
-        "eventCount": 1098,
+        "hash": "sha256:2aa5d9b030b87c28cea27d4449454ef859684304843bb5f8372a09275a2b2db1",
+        "eventCount": 1097,
         "eventsThisMonth": 168,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -205,8 +205,8 @@
       {
         "monthIndex": 7,
         "revision": 7,
-        "hash": "sha256:cc48c41d675dbf98738b69de1b4a4913ec1e3de792744f948ed943435e8fe61d",
-        "eventCount": 1253,
+        "hash": "sha256:1d6342db8193f739923c0924210e5d9b680a61cef42cf2222faa0af73a475474",
+        "eventCount": 1252,
         "eventsThisMonth": 155,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -216,8 +216,8 @@
       {
         "monthIndex": 8,
         "revision": 8,
-        "hash": "sha256:89d2343625438d96d0090123fc48d793f826f1c439acb1f95ecbe0cee7bdbc83",
-        "eventCount": 1444,
+        "hash": "sha256:a8dc98222e3621daeecad3e2429b754c69ec5ab21ff92a74a01c9bf4f8222b32",
+        "eventCount": 1443,
         "eventsThisMonth": 191,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -227,8 +227,8 @@
       {
         "monthIndex": 9,
         "revision": 9,
-        "hash": "sha256:78e0bfa130a772fcb96e177a698cbecf144b179f88e0047d91b82aa208ffff17",
-        "eventCount": 1601,
+        "hash": "sha256:142ab496b053e2720aba55f93aede4f617070231835d1731bbe106e482497db3",
+        "eventCount": 1600,
         "eventsThisMonth": 157,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -238,8 +238,8 @@
       {
         "monthIndex": 10,
         "revision": 10,
-        "hash": "sha256:a4a1b7e8c41bebf79978e194ab5fa9278f08f4685ee2bf40b23fc7a7478477c5",
-        "eventCount": 1774,
+        "hash": "sha256:b9548dcd43a4621198ae2b46b725329c7e9daf193ee12ff36332ad2fdfe911c0",
+        "eventCount": 1773,
         "eventsThisMonth": 173,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -249,8 +249,8 @@
       {
         "monthIndex": 11,
         "revision": 11,
-        "hash": "sha256:56bac5216e046a29b68049ba46b375cf27f36a85587654aee26689cd59685dc9",
-        "eventCount": 1925,
+        "hash": "sha256:0ae336d112ffc8941416e3496e07908724753cae6cdac193aff639ab93634e29",
+        "eventCount": 1924,
         "eventsThisMonth": 151,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -260,8 +260,8 @@
       {
         "monthIndex": 12,
         "revision": 12,
-        "hash": "sha256:69ab11c9df6da2e472271633b6ba4f72bc4e840c3ca12674f27fa2594c1e0888",
-        "eventCount": 2111,
+        "hash": "sha256:4fe2a00183e5b8dcc1fd6786e85e6d5765e56065e63a6f594eacd7fb49f1eb1b",
+        "eventCount": 2110,
         "eventsThisMonth": 186,
         "ruleFiredThisMonth": 0,
         "commandStatuses": [
@@ -271,7 +271,7 @@
       {
         "monthIndex": 13,
         "revision": 13,
-        "hash": "sha256:a71ffa5565cba0172c6fa5edba448e2a0b2250f990eaa4e6117ff2b1f85b9927",
+        "hash": "sha256:693df71d8f57bac7bfda53bc50c2d18b8ff25dfd8eefbbb33530d7187f136dbc",
         "eventCount": 2151,
         "eventsThisMonth": 160,
         "ruleFiredThisMonth": 0,
@@ -282,7 +282,7 @@
       {
         "monthIndex": 14,
         "revision": 14,
-        "hash": "sha256:46016e3482f417ab93742d28f72a11a502843d1345f01bac3a9855d57059dc2a",
+        "hash": "sha256:44ccd2e129913a61b04feea49a2b28d9e75d608043b3f7e256886b5a9fbad04b",
         "eventCount": 2151,
         "eventsThisMonth": 177,
         "ruleFiredThisMonth": 0,
@@ -293,7 +293,7 @@
       {
         "monthIndex": 15,
         "revision": 15,
-        "hash": "sha256:0cc7f9335c3b58b727f99afefde94d4973fd14f8851283a1155477df7b0a3011",
+        "hash": "sha256:877489ccb825e0818ac029dd5b009cfa9bff1f4c071749d10a1ca894997cc843",
         "eventCount": 2151,
         "eventsThisMonth": 154,
         "ruleFiredThisMonth": 0,
@@ -304,7 +304,7 @@
       {
         "monthIndex": 16,
         "revision": 16,
-        "hash": "sha256:a91812ea354ae2872f891bfd50812f6a04dbfa55924a3ac400c26b1414b7631f",
+        "hash": "sha256:36235f480295fb7f97b3c155927b4f77449e180f61fc0e7386b3d4a604b7302b",
         "eventCount": 2151,
         "eventsThisMonth": 175,
         "ruleFiredThisMonth": 0,
@@ -315,7 +315,7 @@
       {
         "monthIndex": 17,
         "revision": 17,
-        "hash": "sha256:393a9e7c4ffd45ca50395eda97bfe300c9296bf91d18d6c4f1451a3b771c22cf",
+        "hash": "sha256:77cfdde0494c88b0d2abcf13d56e2dd4c8249ab86ae6e14e3889f535988a9113",
         "eventCount": 2151,
         "eventsThisMonth": 154,
         "ruleFiredThisMonth": 0,
@@ -326,7 +326,7 @@
       {
         "monthIndex": 18,
         "revision": 18,
-        "hash": "sha256:8264bb432a56fa5d8c6e45747470856096ee714d9e065eae9b4b1229ec42a6bf",
+        "hash": "sha256:cfddd59611f75cdd2e48d9ed179332818a39b16fa3577b925e2eedd9ba4155dc",
         "eventCount": 2151,
         "eventsThisMonth": 185,
         "ruleFiredThisMonth": 0,
@@ -337,7 +337,7 @@
       {
         "monthIndex": 19,
         "revision": 19,
-        "hash": "sha256:b5525ba4e84d633585b698c15c1f5c8d7148f6474e6d7a3d7e8210341a447105",
+        "hash": "sha256:9911fbea97ce3e7bfd2fdbc5926cd0353992b26b5fa74b885f36e922bc6f4456",
         "eventCount": 2151,
         "eventsThisMonth": 152,
         "ruleFiredThisMonth": 0,
@@ -348,7 +348,7 @@
       {
         "monthIndex": 20,
         "revision": 20,
-        "hash": "sha256:41d61743545ab5fb7d50c5c63040e0f4cd53fa1701707c7fe4c9fc09b0fcc4d1",
+        "hash": "sha256:1df907539315ece75e3d05d0570a11d646290243c72af9a1fcdcd206b8839d01",
         "eventCount": 2151,
         "eventsThisMonth": 178,
         "ruleFiredThisMonth": 0,
@@ -359,7 +359,7 @@
       {
         "monthIndex": 21,
         "revision": 21,
-        "hash": "sha256:f82788c58ff4ee7218ed2124e0608e93b383bf77210ba4b06bcdd7950b1abd77",
+        "hash": "sha256:f3e4f05da4a06a5722fe4dd2d651ffec26abab602f08ff55da4750ec1902aa4c",
         "eventCount": 2151,
         "eventsThisMonth": 153,
         "ruleFiredThisMonth": 0,
@@ -370,7 +370,7 @@
       {
         "monthIndex": 22,
         "revision": 22,
-        "hash": "sha256:ed20d94891dd1ebf499737a3d548d46e93d22644274a467832d6a88d2555fc10",
+        "hash": "sha256:faf8ca069408f955dd2354ab6e0ee5f43ebdc97d4fd0d3e130b09b364f9025b7",
         "eventCount": 2151,
         "eventsThisMonth": 171,
         "ruleFiredThisMonth": 0,
@@ -381,7 +381,7 @@
       {
         "monthIndex": 23,
         "revision": 23,
-        "hash": "sha256:d35d73de080d9c7afad507cef63d1e5b8110456befa7ea79e31f8ec1965f9857",
+        "hash": "sha256:7486e113b3b972ab6e04fd53ffbf980e3460e00d7c84437999e10272462de83b",
         "eventCount": 2151,
         "eventsThisMonth": 156,
         "ruleFiredThisMonth": 0,
@@ -392,7 +392,7 @@
       {
         "monthIndex": 24,
         "revision": 24,
-        "hash": "sha256:fc6ec5ad5d160f88707919014bb4edba5fe665cfbe73722e153d06a77aa62ee6",
+        "hash": "sha256:8d5e02b07849ad0392a68480c6abee8a23278723fb1909b63c4f08478328d064",
         "eventCount": 2151,
         "eventsThisMonth": 183,
         "ruleFiredThisMonth": 0,
@@ -403,25 +403,25 @@
     ],
     "monthlyInvariantFailures": 0,
     "storage": {
-      "stateJsonBytes": 1377588,
+      "stateJsonBytes": 1378316,
       "eventsJsonBytes": 961818,
-      "fullHistoryEventsBytes": 1838161,
+      "fullHistoryEventsBytes": 1838273,
       "m9ModsRecordJsonBytes": 9333
     },
     "timings": {
-      "packageValidationMs": 2.763041999998677,
-      "registryBuildMs": 1.8899170000004233,
-      "scenarioWorldCreationMs": 51.99079200000415,
-      "advanceMs": 33404.098790000055,
+      "packageValidationMs": 2.91945800000002,
+      "registryBuildMs": 2.3226660000000265,
+      "scenarioWorldCreationMs": 125.73075,
+      "advanceMs": 35364.276372,
       "tickLatencyMs": {
-        "min": 211.2224589999969,
-        "p50": 1801.429290999993,
-        "p95": 1849.843166000006,
-        "p99": 1859.7185420000023,
-        "max": 1859.7185420000023,
+        "min": 264.022708,
+        "p50": 1894.6056670000035,
+        "p95": 1999.3471659999996,
+        "p99": 2020.732624999997,
+        "max": 2020.732624999997,
         "count": 24
       }
     }
   },
-  "wallRuntimeMs": 65121.23
+  "wallRuntimeMs": 69099.92
 }

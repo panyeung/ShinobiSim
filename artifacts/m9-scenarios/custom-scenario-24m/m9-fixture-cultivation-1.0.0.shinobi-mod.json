@@ -27,7 +27,7 @@
       },
       {
         "path": "content/pack-1.json",
-        "sha256": "dcbdbefe09a4803f7002daeba90e0b11c20bcc9e9f9867ec298900be73d4f1e0"
+        "sha256": "67c057d98a3a4077b073a8ee57e8fa02b98684988871aafd63d64bd2d10e99ed"
       },
       {
         "path": "text/zh-CN.json",
@@ -78,8 +78,8 @@
                 {
                   "choiceId": "awaken",
                   "weights": {
-                    "needBP": 7000,
-                    "costBP": 3000
+                    "needBP": 4000,
+                    "costBP": 6000
                   },
                   "cost": [
                     {
@@ -102,8 +102,8 @@
                 {
                   "choiceId": "defer",
                   "weights": {
-                    "needBP": 4000,
-                    "costBP": 6000
+                    "needBP": 7000,
+                    "costBP": 3000
                   },
                   "cost": [],
                   "effects": []

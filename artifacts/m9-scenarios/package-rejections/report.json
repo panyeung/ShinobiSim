@@ -25,17 +25,17 @@
     "cpuModel": "Apple M4",
     "logicalCpuCount": 10,
     "totalMemoryBytes": 25769803776,
-    "freeMemoryBytes": 979189760,
-    "timestamp": "2026-12-26T03:17:00.806Z",
-    "head": "f60c94d74d853a6892c03da906923769bc8d0895",
+    "freeMemoryBytes": 778371072,
+    "timestamp": "2026-12-26T05:27:25.541Z",
+    "head": "17676ed08df2c733419b94252a76d251d8c17166",
     "worktreeClean": false,
-    "command": "npm run report:m9:scenarios"
+    "command": "npm run report:m9:scenarios -- --scenario package-rejections"
   },
   "checks": [
     {
       "id": "fixture-compat-pins",
       "ok": true,
-      "detail": "packageHash=fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1 contentHash=sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee bytes=6177"
+      "detail": "packageHash=c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80 contentHash=sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9 bytes=6177"
     },
     {
       "id": "matrix-all-cases",
@@ -60,8 +60,8 @@
     "seed": "tests/fixtures/m9-custom-scenario.package.json",
     "fixture": "tests/fixtures/m9-custom-scenario.package.json",
     "fixtureByteLength": 6177,
-    "fixturePackageHash": "fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1",
-    "fixtureContentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+    "fixturePackageHash": "c919fe2f8a2e6278609dc951da9911c9ae67d6f8b43241069600e35350d60f80",
+    "fixtureContentHash": "sha256:5b0b8488d0ee58e1466221fbed2d0d4811d60046fa66d08c71aa1c156125cee9",
     "fixtureMatchesCompatExpected": true,
     "matrixCaseCount": 45,
     "matrixPassedCount": 45,
@@ -116,7 +116,7 @@
     "missingCodes": [],
     "unexpected": [],
     "allPassed": true,
-    "wallRuntimeMs": 167.75
+    "wallRuntimeMs": 263.48
   },
-  "wallRuntimeMs": 190.29
+  "wallRuntimeMs": 287.86
 }
