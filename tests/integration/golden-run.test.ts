@@ -14,6 +14,41 @@ import {
 } from '../../tools/golden-run-lib';
 // @ts-expect-error The M6 golden CLI is a .mts module exporting the scenario runner and CLI-only scenario ids.
 import { M6_CLI_GOLDEN_SCENARIOS, runM6GoldenScenario, runM8GoldenScenario } from '../../tools/golden-run.mts';
+// @ts-expect-error The M9 golden CLI is a .mts module exporting the additive M9 scenario registration and runner.
+import { M9_GOLDEN_CUSTOM_SCENARIO, M9_GOLDEN_SCENARIOS, M9_GOLDEN_STANDARD_SCENARIO, runM9GoldenScenario } from '../../tools/golden-run.mts';
+
+interface M9GoldenSnapshot {
+  readonly scenario: string;
+  readonly seed: string;
+  readonly engineVersion: string;
+  readonly schemaVersion: number;
+  readonly contentPack: string;
+  readonly contentHash: string;
+  readonly origin: string;
+  readonly modClosure: readonly string[];
+  readonly months: number;
+  readonly finalMonthIndex: number;
+  readonly finalRevision: number;
+  readonly finalEventCount: number;
+  readonly finalHash: string;
+  readonly ruleFiredCount: number;
+  readonly ruleFireCounts: Readonly<Record<string, number>>;
+  readonly records: readonly {
+    readonly monthIndex: number;
+    readonly revision: number;
+    readonly hash: string;
+    readonly eventCount: number;
+    readonly eventsThisMonth: number;
+    readonly ruleFiredThisMonth: number;
+    readonly commandStatuses: readonly string[];
+  }[];
+}
+
+function loadM9Fixture(scenario: string): M9GoldenSnapshot {
+  return JSON.parse(
+    readFileSync(path.join(FIXTURE_DIR, `golden-run-${scenario}.json`), 'utf8'),
+  ) as M9GoldenSnapshot;
+}
 
 const FIXTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 
@@ -79,6 +114,71 @@ describe('golden run snapshots', () => {
     ) as unknown;
     const actual = runM8GoldenScenario();
     expect(actual).toEqual(expected);
+  });
+
+  it('registers the two additive M9 golden scenarios without touching older ids', () => {
+    expect(M9_GOLDEN_SCENARIOS).toEqual(['m9-standard-24m', 'm9-custom-scenario-24m']);
+    expect(M9_GOLDEN_STANDARD_SCENARIO).toBe('m9-standard-24m');
+    expect(M9_GOLDEN_CUSTOM_SCENARIO).toBe('m9-custom-scenario-24m');
+  });
+
+  it('matches the pinned m9-standard-24m snapshot (0 rule_fired)', { timeout: 300_000 }, () => {
+    const expected = loadM9Fixture('m9-standard-24m');
+    const actual = runM9GoldenScenario('m9-standard-24m') as unknown as M9GoldenSnapshot;
+    expect(actual).toEqual(expected);
+    expect(actual.scenario).toBe('m9-standard-24m');
+    expect(actual.seed).toBe('m9-golden-standard-1');
+    expect(actual.engineVersion).toBe('0.11.0');
+    expect(actual.schemaVersion).toBe(11);
+    expect(actual.contentPack).toBe('shinobi-m9@1.0.0');
+    expect(actual.origin).toBe('new');
+    expect(actual.modClosure).toEqual([]);
+    expect(actual.months).toBe(24);
+    expect(actual.finalMonthIndex).toBe(24);
+    expect(actual.finalHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(actual.ruleFiredCount).toBe(0);
+    expect(actual.ruleFireCounts).toEqual({});
+    expect(actual.records).toHaveLength(24);
+    for (const [index, record] of actual.records.entries()) {
+      expect(record.monthIndex).toBe(index + 1);
+      expect(record.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(record.ruleFiredThisMonth).toBe(0);
+      expect(record.commandStatuses).toEqual(['advance:applied']);
+    }
+  });
+
+  it('matches the pinned m9-custom-scenario-24m snapshot (>=1 rule_fired, <=6 fires)', { timeout: 300_000 }, () => {
+    const expected = loadM9Fixture('m9-custom-scenario-24m');
+    const actual = runM9GoldenScenario('m9-custom-scenario-24m') as unknown as M9GoldenSnapshot;
+    expect(actual).toEqual(expected);
+    expect(actual.scenario).toBe('m9-custom-scenario-24m');
+    expect(actual.seed).toBe('m9-custom-scenario-1');
+    expect(actual.engineVersion).toBe('0.11.0');
+    expect(actual.schemaVersion).toBe(11);
+    expect(actual.contentPack).toBe('shinobi-m9@1.0.0');
+    expect(actual.origin).toBe('scenario:m9-fixture-cultivation/scenario-jade-cultivation');
+    expect(actual.modClosure).toEqual(['m9-fixture-cultivation']);
+    expect(actual.months).toBe(24);
+    expect(actual.finalMonthIndex).toBe(24);
+    expect(actual.finalHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(actual.ruleFiredCount).toBeGreaterThanOrEqual(1);
+    expect(actual.ruleFiredCount).toBeLessThanOrEqual(6);
+    const counts = Object.entries(actual.ruleFireCounts);
+    expect(counts).toHaveLength(1);
+    expect(counts[0]![0]).toBe('m9-fixture-cultivation:rule-spiritual-breakthrough');
+    expect(counts[0]![1]).toBeGreaterThanOrEqual(1);
+    expect(counts[0]![1]).toBeLessThanOrEqual(6);
+    expect(actual.ruleFiredCount).toBe(counts[0]![1]);
+    expect(actual.records).toHaveLength(24);
+    let recorded = 0;
+    for (const [index, record] of actual.records.entries()) {
+      expect(record.monthIndex).toBe(index + 1);
+      expect(record.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(record.ruleFiredThisMonth).toBeLessThanOrEqual(32);
+      recorded += record.ruleFiredThisMonth;
+      expect(record.commandStatuses).toEqual(['advance:applied']);
+    }
+    expect(recorded).toBe(actual.ruleFiredCount);
   });
 
   // CLI-only M6 scenarios (36 and 120 months, minutes each): only their pinned

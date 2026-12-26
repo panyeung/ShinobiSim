@@ -74,6 +74,17 @@ jobs:
           printf '%s %s\n' "$code" "$elapsed" > artifacts/nightly/status/mutation-report-m8.status
           cat artifacts/nightly/logs/mutation-report-m8.log
           exit "$code"
+      - name: Run mutation report m9
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/nightly/logs artifacts/nightly/status
+          start=$(date +%s)
+          code=0
+          npm run mutation:report:m9 > artifacts/nightly/logs/mutation-report-m9.log 2>&1 || code=$?
+          elapsed=$(( $(date +%s) - start ))
+          printf '%s %s\n' "$code" "$elapsed" > artifacts/nightly/status/mutation-report-m9.status
+          cat artifacts/nightly/logs/mutation-report-m9.log
+          exit "$code"
       - name: Record nightly result
         if: always()
         run: npx tsx tools/nightly-gate.ts record --out artifacts/nightly

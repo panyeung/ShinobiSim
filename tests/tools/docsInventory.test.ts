@@ -17,7 +17,7 @@ describe('docs inventory', () => {
     fixtures.push(fixture);
     const files: Record<string, string> = {
       'package.json': JSON.stringify({ scripts: {} }),
-      'DECISIONS.md': Array.from({ length: 45 }, (_, index) => `| D${String(index + 1).padStart(2, '0')} | decision |`).join('\n'),
+      'DECISIONS.md': Array.from({ length: 50 }, (_, index) => `| D${String(index + 1).padStart(2, '0')} | decision |`).join('\n'),
       'README.md': '# Fixture\n',
       'ordinary.md': '忍者の記録\n',
       'artifacts/broken-link.md': '[missing](missing.md)\n',
@@ -54,6 +54,6 @@ describe('docs inventory', () => {
 
     expect(rows.map(({ file }) => file)).toEqual(expectedFiles);
     for (const row of rows) expect(row.bytes).toBe(Buffer.byteLength(files[row.file!]!, 'utf8'));
-    expect(run()).toContain('docs:check passed (3 Markdown files, 45 decisions, local links, README scripts)');
+    expect(run()).toContain('docs:check passed (3 Markdown files, 50 decisions, local links, README scripts)');
   });
 });

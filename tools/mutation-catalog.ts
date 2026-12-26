@@ -398,3 +398,110 @@ export const M8_MUTANTS: readonly Mutant[] = [
     note: 'buildLegendsIndex never reports a history gap (archiveFloorSequence and legacyEventsUnavailable are ignored)',
   },
 ];
+
+/**
+ * M9 mutation catalog (design §9 layer 3, test plan M9-T-32). Kept separate
+ * from the M5 `MUTANTS` (19), M6 `M6_MUTANTS` (8), M7 `M7_MUTANTS` (8) and M8
+ * `M8_MUTANTS` (10) catalogs so `mutation:report` and `:m6`/`:m7`/`:m8` keep
+ * their exact behaviour and `npm run mutation:report:m9` runs only these
+ * twelve. Every anchor appears exactly once in its target file and lists the
+ * smallest killer test file.
+ */
+export const M9_MUTANTS: readonly Mutant[] = [
+  {
+    id: 'MUT-46',
+    file: 'src/simulation/rules/evaluate.ts',
+    find: '  return predicate.negate === true ? !value : value;',
+    replace: '  return predicate.negate === true ? value : value;',
+    tests: ['tests/unit/rules/evaluate.test.ts'],
+    note: 'predicate.negate is ignored, so a negated predicate keeps the un-negated result',
+  },
+  {
+    id: 'MUT-47',
+    file: 'src/simulation/rules/monthly.ts',
+    find: '.sort((left, right) => compareStableIds(left.ruleId, right.ruleId))',
+    replace: '.sort((left, right) => compareStableIds(right.ruleId, left.ruleId))',
+    tests: ['tests/unit/rules/monthly.test.ts'],
+    note: 'rules are traversed in descending ruleId order instead of ascending, so later rules no longer observe earlier rule writes',
+  },
+  {
+    id: 'MUT-48',
+    file: 'src/simulation/rules/score.ts',
+    find: 'if (compareStableIds(candidate.choiceId, selected.choiceId) < 0) selected = candidate;',
+    replace: 'if (compareStableIds(candidate.choiceId, selected.choiceId) > 0) selected = candidate;',
+    tests: ['tests/unit/rules/score.test.ts'],
+    note: 'equal-score tie-break selects the largest choiceId instead of the smallest',
+  },
+  {
+    id: 'MUT-49',
+    file: 'src/simulation/rules/score.ts',
+    find: 'const score = Math.floor(needProduct / M9_MAX_WEIGHT_BP)',
+    replace: 'const score = Math.floor(needProduct / M9_MAX_WEIGHT_BP) + 1',
+    tests: ['tests/unit/rules/score.test.ts'],
+    note: 'scoreChoice adds a +1 weight offset to every score',
+  },
+  {
+    id: 'MUT-50',
+    file: 'src/simulation/rules/monthly.ts',
+    find: 'if (currentCount >= definition.maxFiresPerWorld) break;',
+    replace: 'if (currentCount > definition.maxFiresPerWorld) break;',
+    tests: ['tests/unit/rules/monthly.test.ts'],
+    note: 'maxFiresPerWorld allows one extra fire per rule (off-by-one comparison)',
+  },
+  {
+    id: 'MUT-51',
+    file: 'src/simulation/rules/monthly.ts',
+    find: 'if (firedCount >= M9_RULE_MONTHLY_CAP) {',
+    replace: 'if (firedCount > M9_RULE_MONTHLY_CAP) {',
+    tests: ['tests/unit/rules/monthly.test.ts'],
+    note: 'the 32 fires/month cap check allows the 33rd rule_fired instead of rejecting with RULE_FIRE_LIMIT',
+  },
+  {
+    id: 'MUT-52',
+    file: 'src/simulation/rules/evaluate.ts',
+    find: 'return steps.steps <= steps.cap;',
+    replace: 'return steps.steps <= steps.cap || true;',
+    tests: ['tests/unit/rules/evaluate.test.ts'],
+    note: 'the step cap check never rejects, so RULE_EVALUATION_LIMIT is never returned',
+  },
+  {
+    id: 'MUT-53',
+    file: 'src/simulation/rules/effects.ts',
+    find: 'const after = Math.min(definition.max, Math.max(definition.min, raw));',
+    replace: 'const after = raw;',
+    tests: ['tests/unit/rules/effects.test.ts'],
+    note: 'meter.add is not clamped to the meter definition bounds',
+  },
+  {
+    id: 'MUT-54',
+    file: 'src/simulation/rules/evaluate.ts',
+    find: 'if (value < cost.amount) {',
+    replace: 'if (value < cost.amount && false) {',
+    tests: ['tests/unit/rules/evaluate.test.ts'],
+    note: 'cost eligibility is never checked, so unaffordable choices stay eligible',
+  },
+  {
+    id: 'MUT-55',
+    file: 'src/simulation/rules/monthly.ts',
+    find: "budgetClass: 'rule_monthly',",
+    replace: "budgetClass: 'public_command',",
+    tests: ['tests/unit/rules/monthly.test.ts'],
+    note: 'rule_fired events are emitted with the public_command budget class instead of rule_monthly',
+  },
+  {
+    id: 'MUT-56',
+    file: 'src/modding/m9ModResolution.ts',
+    find: 'if (remaining.size > 0) {',
+    replace: 'if (false) {',
+    tests: ['tests/unit/m9ModResolution.test.ts'],
+    note: 'Kahn cycle detection is deleted, so a dependency cycle is not rejected with MOD_DEPENDENCY_CYCLE',
+  },
+  {
+    id: 'MUT-57',
+    file: 'src/modding/m9ModResolution.ts',
+    find: 'if (isFrozenNamespace(targetNamespace)) {',
+    replace: 'if (false && isFrozenNamespace(targetNamespace)) {',
+    tests: ['tests/unit/m9ModResolution.test.ts'],
+    note: 'override frozen-namespace check is deleted, so an override may target a frozen core/shinobi namespace',
+  },
+];

@@ -54,6 +54,40 @@ import {
   type M8PortableArchiveBranch,
 } from '../src/persistence/m8Archive';
 import { migrateM7PortableWorldToM8, migrateM7WorldToM8 } from '../src/persistence/m8Migration';
+import {
+  createM9PortableArchive,
+  createM9PortableHistoryV8,
+  parseM9PortableArchive,
+  type M9PortableArchiveBranch,
+  type M9WorldUpgradedEvent,
+} from '../src/persistence/m9Archive';
+import {
+  migrateM8PortableWorldToM9,
+  migrateM8WorldToM9,
+} from '../src/persistence/m9Migration';
+import {
+  buildM9ContentRegistry,
+  resolveM9ModSet,
+} from '../src/modding/m9ModResolution';
+import {
+  M9_MOD_PNG_MAGIC,
+  M9_PACKAGE_FORMAT,
+  M9_PACKAGE_FORMAT_VERSION,
+  encodeM9ModPackage,
+  validateM9ModPackage,
+  type M9ModContent,
+  type M9ModPackageDraftInput,
+} from '../src/modding/m9Package';
+import { advanceM9Month, type M9ArchiveBudgetContext as M9EngineArchiveBudgetContext } from '../src/simulation/core/m9Engine';
+import { createM9ContentRegistry } from '../src/simulation/core/m9Content';
+import { hashM9WorldState } from '../src/simulation/core/m9State';
+import {
+  M9_EVENT_FORMAT_VERSION,
+  M9_PORTABLE_HISTORY_FORMAT_VERSION,
+  type M9ArchiveEvent,
+  type M9WorldState,
+} from '../src/simulation/core/m9Types';
+import { createM9World } from '../src/simulation/core/m9WorldCreation';
 import { advanceM3Month, executeCommand, type M3ArchiveBudgetContext } from '../src/simulation/core/engine';
 import { advanceM4Month, type M4ArchiveBudgetContext } from '../src/simulation/core/m4Engine';
 import { advanceM5Month } from '../src/simulation/core/m5Engine';
@@ -98,6 +132,8 @@ const M7_SEED = 'compat-m7-6';
 const M7_MONTHS = 36;
 const M8_SEED = 'compat-m8-1';
 const M8_MONTHS = 36;
+const M9_SEED = 'm9-golden-standard-1';
+const M9_MONTHS = 36;
 const FIXTURES_DIR = path.join(process.cwd(), 'tests', 'fixtures');
 
 const M5_REGISTRY = createM5ContentRegistry();
@@ -107,7 +143,14 @@ const M6_OPTIONS = { officeProvinceById: M5_OFFICE_PROVINCE_BY_ID };
 const M7_REGISTRY = createM7ContentRegistry();
 const M7_OPTIONS = { content: m7Content(M7_REGISTRY) };
 const M8_REGISTRY = createM8ContentRegistry();
+const M9_REGISTRY = createM9ContentRegistry();
 const M8_DEFAULT_BRANCH: M8PortableArchiveBranch = {
+  branchId: 'main',
+  label: '主线',
+  parentBranchId: null,
+  forkRevision: null,
+};
+const M9_DEFAULT_BRANCH: M9PortableArchiveBranch = {
   branchId: 'main',
   label: '主线',
   parentBranchId: null,
@@ -518,6 +561,329 @@ async function buildM8FixtureText(): Promise<M8FixtureBuild> {
   };
 }
 
+// ---------------------------------------------------------------------------
+// M9 fixtures (design §2.3, §7.3, §9): custom-scenario package + plain outer
+// v2 portable canary. Every byte and hash is computed by the real packager /
+// archive writers; nothing is hand-authored.
+// ---------------------------------------------------------------------------
+
+const M9_MOD_ID = 'm9-fixture-cultivation';
+const M9_TRAIT_MARK = `${M9_MOD_ID}:trait-awakened-mark`;
+const M9_TRAIT_DEFERRED = `${M9_MOD_ID}:trait-awakened-deferred`;
+const M9_METER_ENERGY = `${M9_MOD_ID}:meter-spirit-energy`;
+const M9_RULE_BREAKTHROUGH = `${M9_MOD_ID}:rule-spiritual-breakthrough`;
+const M9_SCENARIO_ID = `${M9_MOD_ID}:scenario-jade-cultivation`;
+const M9_PACKAGE_FILE = 'm9-custom-scenario.package.json';
+const M9_PORTABLE_FILE = 'm9-portable-archive.json';
+
+function makeM9FixturePng(): Uint8Array {
+  const bytes = new Uint8Array(40);
+  bytes.set(M9_MOD_PNG_MAGIC, 0);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  view.setUint32(8, 13, false);
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12);
+  view.setUint32(16, 1, false);
+  view.setUint32(20, 1, false);
+  return bytes;
+}
+
+interface M9PackagePinBuild {
+  readonly bytes: Uint8Array;
+  readonly text: string;
+  readonly pin: {
+    readonly modId: string;
+    readonly version: string;
+    readonly mode: string;
+    readonly sha256: string;
+    readonly packageHash: string;
+    readonly contentHash: string;
+    readonly packageByteLength: number;
+    readonly packIds: readonly string[];
+    readonly definitionIds: readonly string[];
+    readonly assetCount: number;
+    readonly textCount: number;
+    readonly sanitizedCount: number;
+  };
+}
+
+/**
+ * Legal custom-scenario fixture (design §2.3, §7.3): total-conversion package
+ * with trait/meter/rule/scenario definitions, one PNG asset and the eight
+ * validator-required zh-CN text keys. `encodeM9ModPackage` computes the
+ * manifest, logical files and hashes; the install path proves it resolves to a
+ * scenario world.
+ */
+function buildM9PackageFixture(): M9PackagePinBuild {
+  const draft: M9ModPackageDraftInput = {
+    format: M9_PACKAGE_FORMAT,
+    formatVersion: M9_PACKAGE_FORMAT_VERSION,
+    manifest: {
+      id: M9_MOD_ID,
+      version: '1.0.0',
+      nameKey: `${M9_MOD_ID}:name.label`,
+      descriptionKey: `${M9_MOD_ID}:description.label`,
+      mode: 'total-conversion',
+      compatibleEngineRange: '>=0.11.0 <0.12.0',
+      dependencies: [],
+      conflicts: [],
+      contentPackIds: [M9_MOD_ID],
+      capabilities: ['rules', 'traits', 'meters', 'scenarios'],
+      overrides: [],
+    },
+    content: {
+      packs: [{
+        id: M9_MOD_ID,
+        version: '1.0.0',
+        definitions: [
+          {
+            id: M9_RULE_BREAKTHROUGH,
+            kind: 'm9_rule',
+            version: '1.0.0',
+            data: {
+              labelKey: `${M9_MOD_ID}:rule.breakthrough.label`,
+              trigger: { kind: 'monthly' },
+              appliesTo: 'living_characters',
+              capabilities: ['read:frozen', 'write:traits', 'write:meters', 'emit:events'],
+              conditions: [
+                { kind: 'character.hasBloodline', bloodlineId: 'shinobi-m5:bloodline-1' },
+                { kind: 'character.hasAwakened', negate: true },
+                { kind: 'character.meter', meterId: M9_METER_ENERGY, op: 'gte', value: 2 },
+              ],
+              needMeterId: M9_METER_ENERGY,
+              choices: [
+                {
+                  choiceId: 'awaken',
+                  weights: { needBP: 7_000, costBP: 3_000 },
+                  cost: [{ meterId: M9_METER_ENERGY, amount: 2 }],
+                  effects: [
+                    { kind: 'trait.add', traitId: M9_TRAIT_MARK },
+                    { kind: 'meter.add', meterId: M9_METER_ENERGY, delta: -1 },
+                  ],
+                },
+                {
+                  choiceId: 'defer',
+                  weights: { needBP: 4_000, costBP: 6_000 },
+                  cost: [],
+                  effects: [],
+                },
+              ],
+              maxFiresPerWorld: 6,
+            },
+          },
+          {
+            id: M9_TRAIT_MARK,
+            kind: 'm9_trait',
+            version: '1.0.0',
+            data: { labelKey: `${M9_MOD_ID}:trait.awakenedMark.label` },
+          },
+          {
+            id: M9_TRAIT_DEFERRED,
+            kind: 'm9_trait',
+            version: '1.0.0',
+            data: { labelKey: `${M9_MOD_ID}:trait.awakenedDeferred.label` },
+          },
+          {
+            id: M9_METER_ENERGY,
+            kind: 'm9_meter',
+            version: '1.0.0',
+            data: { labelKey: `${M9_MOD_ID}:meter.spiritEnergy.label`, min: 0, max: 10, initial: 3 },
+          },
+          {
+            id: M9_SCENARIO_ID,
+            kind: 'm9_scenario',
+            version: '1.0.0',
+            data: {
+              labelKey: `${M9_MOD_ID}:scenario.label`,
+              descriptionKey: `${M9_MOD_ID}:scenario.description`,
+              iconPath: 'assets/jade.png',
+              modIds: [M9_MOD_ID],
+              baseRules: 'exclude',
+            },
+          },
+        ],
+      }],
+    },
+    assets: [{
+      path: 'assets/jade.png',
+      bytesBase64: Buffer.from(makeM9FixturePng()).toString('base64'),
+    }],
+    text: [
+      [`${M9_MOD_ID}:name.label`, '修行包'],
+      [`${M9_MOD_ID}:description.label`, '修行主题总转换包'],
+      [`${M9_MOD_ID}:scenario.label`, '翡翠修行'],
+      [`${M9_MOD_ID}:scenario.description`, '以修行规则驱动的自定义场景'],
+      [`${M9_MOD_ID}:rule.breakthrough.label`, '灵气突破'],
+      [`${M9_MOD_ID}:trait.awakenedMark.label`, '觉醒印记'],
+      [`${M9_MOD_ID}:trait.awakenedDeferred.label`, '延后印记'],
+      [`${M9_MOD_ID}:meter.spiritEnergy.label`, '灵气'],
+    ].map(([key, value]) => ({ locale: 'zh-CN' as const, key: key!, value: value! })),
+  };
+  const bytes = encodeM9ModPackage(draft);
+  const text = new TextDecoder().decode(bytes);
+  const validated = validateM9ModPackage(bytes, { resolvableDefinitions: M9_REGISTRY.definitions() });
+  const installed = [{
+    manifest: validated.manifest,
+    content: validated.package.content as M9ModContent,
+  }];
+  const resolved = resolveM9ModSet(installed, [M9_MOD_ID]);
+  const built = buildM9ContentRegistry(M9_REGISTRY, installed, resolved.closureIds);
+  return {
+    bytes,
+    text,
+    pin: {
+      modId: validated.manifest.id,
+      version: validated.manifest.version,
+      mode: validated.manifest.mode,
+      sha256: sha256(text),
+      packageHash: validated.packageHash,
+      contentHash: built.manifestHash,
+      packageByteLength: bytes.byteLength,
+      packIds: validated.package.content.packs.map((pack) => pack.id),
+      definitionIds: validated.package.content.packs
+        .flatMap((pack) => pack.definitions.map((definition) => definition.id))
+        .sort(compareStableIds),
+      assetCount: validated.package.assets.length,
+      textCount: validated.package.text.length,
+      sanitizedCount: validated.sanitizedCount,
+    },
+  };
+}
+
+function m9NextArchive(state: M9WorldState): M9EngineArchiveBudgetContext {
+  const monthIndex = state.clock.monthIndex + 1;
+  const contractFactsById: Record<string, { headRevision: number; terminalSettlement: null; deliveryReceipt: null }> = {};
+  for (const contract of state.contracts) {
+    contractFactsById[contract.contractId] = {
+      headRevision: state.revision,
+      terminalSettlement: null,
+      deliveryReceipt: null,
+    };
+  }
+  return {
+    worldId: state.worldId,
+    headRevision: state.revision,
+    contractFactsById: contractFactsById as M9EngineArchiveBudgetContext['contractFactsById'],
+    budget: {
+      monthIndex,
+      targetMonthStatus: 'next',
+      unclassifiedLegacyEvents: 0,
+      emissions: [],
+      activeContractIdsAtMonthEntry: state.contracts.map((contract) => contract.contractId).sort(compareStableIds),
+      ledgerEntryCount: 0,
+      retainedLedgerSuffixCount: state.economy.ledger
+        .filter((entry) => entry.monthIndex >= monthIndex - 1).length,
+    },
+  };
+}
+
+interface M9PortablePinBuild {
+  readonly text: string;
+  readonly pin: {
+    readonly seed: string;
+    readonly monthsAdvanced: number;
+    readonly exportedAtEpochMs: number;
+    readonly sha256: string;
+    readonly hashM9WorldState: string;
+    readonly checksum: string;
+    readonly eventCount: number;
+    readonly v9MarkerCount: number;
+    readonly ruleFiredCount: number;
+    readonly compression: string;
+    readonly formatVersion: number;
+    readonly scenarioId: string;
+    readonly modClosure: readonly string[];
+  };
+}
+
+/**
+ * M9 forward-compatibility canary (design §2.3, §9): a real standard world
+ * from seed `m9-golden-standard-1` advances 36 months through the real M9
+ * month engine; the plain outer-v2 envelope (`compression: 'none'`) comes
+ * from the real M9 writer with the complete event chain (the rolling state
+ * window drops older events, so history is accumulated separately).
+ */
+function buildM9PortableFixture(): M9PortablePinBuild {
+  let state = createM9World({ seed: M9_SEED, registry: M9_REGISTRY });
+  const history: M9ArchiveEvent[] = [...(state.events as M9ArchiveEvent[])];
+  const marker = history.find((event) => event.type === 'world_upgraded'
+    && event.sequence === state.worldUpgradedSequence
+    && (event as { readonly eventFormatVersion?: number }).eventFormatVersion === M9_EVENT_FORMAT_VERSION) as
+    | M9WorldUpgradedEvent
+    | undefined;
+  if (marker === undefined) throw new Error('M9 fixture: v9 world_upgraded marker is missing from history');
+  for (let month = 0; month < M9_MONTHS; month += 1) {
+    const outcome = advanceM9Month({
+      state,
+      archive: m9NextArchive(state),
+      interruptionPolicy: 'none',
+    });
+    if (outcome.result.status !== 'applied') {
+      throw new Error(`M9 fixture: month ${month + 1} did not apply: ${outcome.result.status}`);
+    }
+    history.push(...(outcome.result.events as M9ArchiveEvent[]));
+    state = outcome.state;
+  }
+  if (history.length !== state.eventSequence) {
+    throw new Error(`M9 fixture history is incomplete: ${history.length} events vs head sequence ${state.eventSequence}`);
+  }
+  for (let index = 0; index < history.length; index += 1) {
+    if (history[index]!.sequence !== index + 1) {
+      throw new Error(`M9 fixture history sequence gap at index ${index}: ${history[index]!.sequence}`);
+    }
+  }
+  const objectiveHistory = createM9PortableHistoryV8({
+    formatVersion: M9_PORTABLE_HISTORY_FORMAT_VERSION,
+    worldId: state.worldId,
+    hashAlgorithm: HASH_VERSION,
+    sourceWorldId: marker.payload.sourceWorldId,
+    sourceArchiveFloorSequence: marker.payload.sourceArchiveFloorSequence,
+    sourceLegacyEventsUnavailable: marker.payload.sourceLegacyEventsUnavailable,
+    sourceHistoryDigest: marker.payload.sourceHistoryDigest,
+    migrationId: marker.payload.migrationId,
+    worldUpgradedEventId: marker.id,
+    worldUpgradedSequence: state.worldUpgradedSequence,
+    archiveFloorSequence: state.archiveFloorSequence,
+    headSequence: state.eventSequence,
+    legacyEventsUnavailable: state.legacyEventsUnavailable,
+    contractFactsStartSequence: state.contractFactsStartSequence,
+    events: structuredClone(history),
+  });
+  const archive = createM9PortableArchive({
+    state,
+    objectiveHistory,
+    branch: M9_DEFAULT_BRANCH,
+    exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
+    compression: 'none',
+  });
+  const text = JSON.stringify(archive);
+  const parsed = parseM9PortableArchive(text, { compression: 'none' });
+  const stateHash = hashM9WorldState(state);
+  if (hashM9WorldState(parsed.state) !== stateHash) {
+    throw new Error('M9 fixture roundtrip changed its state hash');
+  }
+  const v9MarkerCount = history.filter((event) => event.type === 'world_upgraded'
+    && (event as { readonly eventFormatVersion?: number }).eventFormatVersion === M9_EVENT_FORMAT_VERSION).length;
+  if (v9MarkerCount !== 1) throw new Error(`M9 fixture must carry exactly one v9 marker (got ${v9MarkerCount})`);
+  return {
+    text,
+    pin: {
+      seed: M9_SEED,
+      monthsAdvanced: M9_MONTHS,
+      exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
+      sha256: sha256(text),
+      hashM9WorldState: stateHash,
+      checksum: archive.checksum,
+      eventCount: history.length,
+      v9MarkerCount,
+      ruleFiredCount: history.filter((event) => event.type === 'rule_fired').length,
+      compression: archive.compression,
+      formatVersion: archive.formatVersion,
+      scenarioId: parsed.state.origin === 'new' ? 'shinobi-m9:scenario-standard' : parsed.state.origin,
+      modClosure: [],
+    },
+  };
+}
+
 function chainPin(migration: ReturnType<typeof migrateM4WorldToM5>): {
   readonly hashM5WorldState: string;
   readonly migrationId: string;
@@ -525,17 +891,21 @@ function chainPin(migration: ReturnType<typeof migrateM4WorldToM5>): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const m6 = migrateM5WorldToM6(migration.state, migration.history.events, { registry: M6_REGISTRY });
   const m7 = migrateM6WorldToM7(m6.state, m6.history.events, { registry: M7_REGISTRY });
   const m8 = migrateM7WorldToM8(m7.state, m7.history.events, { registry: M8_REGISTRY });
+  const hashM8 = hashM8WorldState(m8.state);
+  const m9 = migrateM8WorldToM9(m8.state, m8.history.events, { registry: M9_REGISTRY });
   return {
     hashM5WorldState: hashM5WorldState(migration.state),
     migrationId: migration.migrationId,
     eventCount: migration.history.events.length,
     hashM6WorldState: hashM6WorldState(m6.state),
     hashM7WorldState: hashM7WorldState(m7.state),
-    hashM8WorldState: hashM8WorldState(m8.state),
+    hashM8WorldState: hashM8,
+    hashM9WorldState: hashM9WorldState(m9.state),
   };
 }
 
@@ -547,6 +917,7 @@ function m0ChainPin(m0Text: string): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const raw: unknown = JSON.parse(m0Text);
   validateM0Archive(raw);
@@ -565,6 +936,7 @@ function m1ChainPin(m1Text: string): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const raw = JSON.parse(m1Text) as {
     engineVersion: string;
@@ -612,6 +984,7 @@ function m2ChainPin(): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const registry = createM1Registry();
   let state = createWorld({ seed: M2_SEED, registry });
@@ -641,6 +1014,7 @@ function m3FixtureChainPin(m3Text: string): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const registry = createM3MapRegistry();
   const contents = parseM3PortableArchive(m3Text, registry);
@@ -654,6 +1028,7 @@ function m4FixtureChainPin(m4Text: string): {
   readonly hashM6WorldState: string;
   readonly hashM7WorldState: string;
   readonly hashM8WorldState: string;
+  readonly hashM9WorldState: string;
 } {
   const contents = parseM4PortableArchive(m4Text, { officeProvinceById: frozenM4OfficeProvinces() });
   return chainPin(migrateM4WorldToM5(contents.state, contents.objectiveEvents, { registry: M5_REGISTRY }));
@@ -709,6 +1084,19 @@ async function runMain(): Promise<void> {
   };
   const m7ToM8 = migrateM7PortableWorldToM8(m7Text, { registry: M8_REGISTRY });
   const m8Fixture = await buildM8FixtureText();
+  // Capture the frozen M8 pins before running the M9 migrations so a future
+  // migration mutation cannot silently move an old compat value.
+  const m5M8Hash = hashM8WorldState(m5ToM8.state);
+  const m6M8Hash = hashM8WorldState(m6ToM8.state);
+  const m7M8Hash = hashM8WorldState(m7ToM8.state);
+  const m8M8Hash = m8Fixture.stateHash;
+  const m7ChainM8Hash = m7M8Hash;
+  const m5ToM9 = migrateM8WorldToM9(m5ToM8.state, m5ToM8.history.events, { registry: M9_REGISTRY });
+  const m6ToM9 = migrateM8WorldToM9(m6ToM8.state, m6ToM8.history.events, { registry: M9_REGISTRY });
+  const m7ToM9 = migrateM8WorldToM9(m7ToM8.state, m7ToM8.history.events, { registry: M9_REGISTRY });
+  const m8ToM9 = await migrateM8PortableWorldToM9(m8Fixture.text, { registry: M9_REGISTRY });
+  const m9Package = buildM9PackageFixture();
+  const m9Portable = buildM9PortableFixture();
 
   const expected = {
     schema: 'compat-expected/1',
@@ -719,7 +1107,10 @@ async function runMain(): Promise<void> {
       'm2-source': m2ChainPin(),
       'm3-portable': m3FixtureChainPin(m3Text),
       'm4-portable': m4FixtureChainPin(m4Text),
-      'm7-portable': { hashM8WorldState: hashM8WorldState(m7ToM8.state) },
+      'm7-portable': {
+        hashM8WorldState: m7ChainM8Hash,
+        hashM9WorldState: hashM9WorldState(m7ToM9.state),
+      },
     },
     fixtures: {
       'm3-portable-archive.json': {
@@ -744,7 +1135,8 @@ async function runMain(): Promise<void> {
         eventCount: m5Fixture.eventCount,
         hashM6WorldState: hashM6WorldState(m5ToM6.state),
         hashM7WorldState: hashM7WorldState(m5ToM7.state),
-        hashM8WorldState: hashM8WorldState(m5ToM8.state),
+        hashM8WorldState: m5M8Hash,
+        hashM9WorldState: hashM9WorldState(m5ToM9.state),
       },
       'm6-portable-archive.json': {
         seed: M6_SEED,
@@ -757,7 +1149,8 @@ async function runMain(): Promise<void> {
         institutionCount: m6Fixture.institutionCount,
         knowledgeChangeCount: m6Fixture.knowledgeChangeCount,
         hashM7WorldState: hashM7WorldState(m6ToM7.state),
-        hashM8WorldState: hashM8WorldState(m6ToM8.state),
+        hashM8WorldState: m6M8Hash,
+        hashM9WorldState: hashM9WorldState(m6ToM9.state),
       },
       'm7-portable-archive.json': {
         seed: M7_SEED,
@@ -771,21 +1164,25 @@ async function runMain(): Promise<void> {
         transferredArtifactCount: m7Fixture.transferredArtifactCount,
         activePactCount: m7Fixture.activePactCount,
         awakenedCount: m7Fixture.awakenedCount,
-        hashM8WorldState: hashM8WorldState(m7ToM8.state),
+        hashM8WorldState: m7M8Hash,
+        hashM9WorldState: hashM9WorldState(m7ToM9.state),
       },
       'm8-portable-archive.json': {
         seed: M8_SEED,
         monthsAdvanced: M8_MONTHS,
         exportedAtEpochMs: EXPORTED_AT_EPOCH_MS,
         sha256: sha256(m8Fixture.text),
-        hashM8WorldState: m8Fixture.stateHash,
+        hashM8WorldState: m8M8Hash,
         checksum: m8Fixture.checksum,
         eventCount: m8Fixture.eventCount,
         historicalSelectionCount: m8Fixture.historicalSelectionCount,
         ruinCount: m8Fixture.ruinCount,
         creatureCount: m8Fixture.creatureCount,
         artifactCount: m8Fixture.artifactCount,
+        hashM9WorldState: hashM9WorldState(m8ToM9.state),
       },
+      [M9_PORTABLE_FILE]: m9Portable.pin,
+      [M9_PACKAGE_FILE]: m9Package.pin,
     },
   };
   const expectedText = jsonText(expected);
@@ -796,15 +1193,19 @@ async function runMain(): Promise<void> {
   writeFileSync(path.join(FIXTURES_DIR, 'm6-portable-archive.json'), m6Text);
   writeFileSync(path.join(FIXTURES_DIR, 'm8-portable-archive.json'), m8Fixture.text);
   writeFileSync(path.join(FIXTURES_DIR, 'm8-portable-archive.json.gz'), m8Fixture.gzipBytes);
+  writeFileSync(path.join(FIXTURES_DIR, M9_PACKAGE_FILE), m9Package.bytes);
+  writeFileSync(path.join(FIXTURES_DIR, M9_PORTABLE_FILE), m9Portable.text);
   writeFileSync(path.join(FIXTURES_DIR, 'compat-expected.json'), expectedText);
 
   process.stdout.write('compat fixtures written:\n');
   process.stdout.write(`  m3-portable-archive.json sha256=${sha256(m3Text)}\n`);
   process.stdout.write(`  m4-portable-archive.json sha256=${sha256(m4Text)}\n`);
   process.stdout.write(`  m5-portable-archive.json sha256=${sha256(m5Text)} hash=${m5Fixture.stateHash}\n`);
-  process.stdout.write(`  m6-portable-archive.json sha256=${sha256(m6Text)} hash=${m6Fixture.stateHash} months=${M6_MONTHS} institutions=${m6Fixture.institutionCount} knowledgeChanges=${m6Fixture.knowledgeChangeCount} hashM7=${hashM7WorldState(m6ToM7.state)} hashM8=${hashM8WorldState(m6ToM8.state)}\n`);
-  process.stdout.write(`  m7-portable-archive.json sha256=${sha256(m7Text)} hash=${m7Fixture.stateHash} months=${M7_MONTHS} explorations=${m7Fixture.ruinExplorationCount} transferred=${m7Fixture.transferredArtifactCount} pacts=${m7Fixture.activePactCount} awakened=${m7Fixture.awakenedCount} events=${m7Fixture.eventCount} hashM8=${hashM8WorldState(m7ToM8.state)}\n`);
-  process.stdout.write(`  m8-portable-archive.json sha256=${sha256(m8Fixture.text)} hash=${m8Fixture.stateHash} months=${M8_MONTHS} selections=${m8Fixture.historicalSelectionCount} ruins=${m8Fixture.ruinCount} creatures=${m8Fixture.creatureCount} artifacts=${m8Fixture.artifactCount} events=${m8Fixture.eventCount} gzipBytes=${m8Fixture.gzipBytes.byteLength}\n`);
+  process.stdout.write(`  m6-portable-archive.json sha256=${sha256(m6Text)} hash=${m6Fixture.stateHash} months=${M6_MONTHS} institutions=${m6Fixture.institutionCount} knowledgeChanges=${m6Fixture.knowledgeChangeCount} hashM7=${hashM7WorldState(m6ToM7.state)} hashM8=${m6M8Hash} hashM9=${hashM9WorldState(m6ToM9.state)}\n`);
+  process.stdout.write(`  m7-portable-archive.json sha256=${sha256(m7Text)} hash=${m7Fixture.stateHash} months=${M7_MONTHS} explorations=${m7Fixture.ruinExplorationCount} transferred=${m7Fixture.transferredArtifactCount} pacts=${m7Fixture.activePactCount} awakened=${m7Fixture.awakenedCount} events=${m7Fixture.eventCount} hashM8=${m7M8Hash} hashM9=${hashM9WorldState(m7ToM9.state)}\n`);
+  process.stdout.write(`  m8-portable-archive.json sha256=${sha256(m8Fixture.text)} hash=${m8M8Hash} months=${M8_MONTHS} selections=${m8Fixture.historicalSelectionCount} ruins=${m8Fixture.ruinCount} creatures=${m8Fixture.creatureCount} artifacts=${m8Fixture.artifactCount} events=${m8Fixture.eventCount} gzipBytes=${m8Fixture.gzipBytes.byteLength} hashM9=${hashM9WorldState(m8ToM9.state)}\n`);
+  process.stdout.write(`  m9-custom-scenario.package.json sha256=${m9Package.pin.sha256} packageHash=${m9Package.pin.packageHash} contentHash=${m9Package.pin.contentHash} bytes=${m9Package.pin.packageByteLength} texts=${m9Package.pin.textCount} assets=${m9Package.pin.assetCount}\n`);
+  process.stdout.write(`  m9-portable-archive.json sha256=${m9Portable.pin.sha256} hash=${m9Portable.pin.hashM9WorldState} months=${m9Portable.pin.monthsAdvanced} events=${m9Portable.pin.eventCount} v9Markers=${m9Portable.pin.v9MarkerCount} ruleFired=${m9Portable.pin.ruleFiredCount} compression=${m9Portable.pin.compression}\n`);
   process.stdout.write(`  compat-expected.json sha256=${sha256(expectedText)}\n`);
 }
 
