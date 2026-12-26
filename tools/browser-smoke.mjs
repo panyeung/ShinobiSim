@@ -12,7 +12,7 @@ import { findBrowser } from './chrome-path.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.SMOKE_PORT ?? 4176);
-const url = `http://127.0.0.1:${port}/`;
+const url = `http://127.0.0.1:${port}/legacy.html`;
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -251,8 +251,8 @@ async function main() {
   if (!browserPath) {
     throw new Error('No installed Chrome/Edge found. Set CHROME_PATH; this script never downloads browsers.');
   }
-  if (!existsSync(path.join(root, 'dist', 'index.html'))) {
-    throw new Error('dist/index.html is missing. Run `npm run build` before the browser smoke.');
+  if (!existsSync(path.join(root, 'dist', 'legacy.html'))) {
+    throw new Error('dist/legacy.html is missing. Run `npm run build` before the browser smoke.');
   }
 
   // Serve the production artifact, not the dev server, so the smoke covers what

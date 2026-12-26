@@ -157,6 +157,8 @@ describe('renderManifestMd', () => {
       'smoke:m6': 'M6 浏览器冒烟',
       'smoke:m7': 'M7 浏览器冒烟',
       'smoke:m8': 'M8 浏览器冒烟',
+      'smoke:m9': 'M9 浏览器冒烟',
+      'smoke:m10': 'M10 浏览器冒烟',
       'smoke:browser': 'M2 浏览器冒烟',
     });
 
@@ -376,6 +378,41 @@ describe('planManifestChecks', () => {
     if (refused.ok) return;
     expect(refused.code).toBe('missing-required-script');
     expect(refused.message).toContain('smoke:m8');
+  });
+
+  it('[M10-C6B] plans m10 with fourteen checks from fixture scripts and refuses a missing smoke:m10 script', () => {
+    const scripts: Record<string, unknown> = {
+      ...repoScripts,
+      'smoke:m10': 'npm run build && tsx tools/m10-browser-smoke.mts',
+    };
+    const plan = planManifestChecks('m10', [], scripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
+      'smoke:browser',
+    ]);
+    expect(plan.checks).toHaveLength(14);
+
+    const missing = { ...scripts };
+    delete missing['smoke:m10'];
+    const refused = planManifestChecks('m10', [], missing);
+    expect(refused.ok).toBe(false);
+    if (refused.ok) return;
+    expect(refused.code).toBe('missing-required-script');
+    expect(refused.message).toContain('smoke:m10');
   });
 
   it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {

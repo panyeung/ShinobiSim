@@ -1198,7 +1198,7 @@ async function main(args: M9SmokeArgs): Promise<void> {
   const artifactDirectory = join(root, 'artifacts', m9ArtifactDirName(date), 'smoke-m9');
   await mkdir(artifactDirectory, { recursive: true });
   const port = args.port ?? Number(process.env.SMOKE_PORT ?? await freePort());
-  const url = `${baseUrl}:${port}/`;
+  const url = `${baseUrl}:${port}/legacy.html`;
   const allowedOrigin = new URL(url).origin;
   const server = spawn(process.execPath, [
     resolveViteBin(root), 'preview', '--host', '127.0.0.1',
