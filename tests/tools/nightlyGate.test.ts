@@ -34,6 +34,7 @@ const ALL_SCRIPTS: Readonly<Record<string, string>> = {
   'mutation:report': 'tsx tools/mutation-run.mts --out artifacts/m5.5-mutation',
   'mutation:report:m7': 'tsx tools/mutation-run.mts --out artifacts/m7-mutation --catalog m7',
   'mutation:report:m8': 'tsx tools/mutation-run.mts --out artifacts/m8-mutation --min-killed-rate 0.8 --catalog m8',
+  'mutation:report:m9': 'tsx tools/mutation-run.mts --out artifacts/m9-mutation --min-killed-rate 0.8 --catalog m9',
 };
 
 function makeResult(options: {
@@ -77,13 +78,15 @@ describe('nightly gate frozen constants', () => {
       'mutation:report',
       'mutation:report:m7',
       'mutation:report:m8',
+      'mutation:report:m9',
     ]);
-    expect(NIGHTLY_REQUIRED_TASKS).toHaveLength(4);
+    expect(NIGHTLY_REQUIRED_TASKS).toHaveLength(5);
     expect(NIGHTLY_FRESHNESS_WINDOW_HOURS).toBe(26);
     expect(NIGHTLY_DISPATCH_TIMEOUT_MINUTES).toBe(45);
     expect(NIGHTLY_POLL_INTERVAL_MS).toBe(60_000);
     expect(nightlyBaseName('mutation:report:m7')).toBe('mutation-report-m7');
     expect(nightlyBaseName('mutation:report:m8')).toBe('mutation-report-m8');
+    expect(nightlyBaseName('mutation:report:m9')).toBe('mutation-report-m9');
   });
 });
 
@@ -94,16 +97,42 @@ describe('nightly script registration', () => {
       'golden:run': ALL_SCRIPTS['golden:run']!,
       'mutation:report': ALL_SCRIPTS['mutation:report']!,
       'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8']!,
+      'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9']!,
     };
     expect(missingNightlyScripts(withoutM7)).toEqual(['mutation:report:m7']);
     const withoutM8: Record<string, string> = {
       'golden:run': ALL_SCRIPTS['golden:run']!,
       'mutation:report': ALL_SCRIPTS['mutation:report']!,
       'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7']!,
+      'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9']!,
     };
     expect(missingNightlyScripts(withoutM8)).toEqual(['mutation:report:m8']);
+    const withoutM9: Record<string, string> = {
+      'golden:run': ALL_SCRIPTS['golden:run']!,
+      'mutation:report': ALL_SCRIPTS['mutation:report']!,
+      'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7']!,
+      'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8']!,
+    };
+    expect(missingNightlyScripts(withoutM9)).toEqual(['mutation:report:m9']);
     expect(missingNightlyScripts({ ...ALL_SCRIPTS, 'mutation:report': '   ' })).toEqual(['mutation:report']);
     expect(missingNightlyScripts({})).toEqual([...NIGHTLY_REQUIRED_TASKS]);
+  });
+
+  it('[M9-T-33] property: dropping any subset of the five required scripts reports exactly that subset in required order', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.boolean(), { minLength: NIGHTLY_REQUIRED_TASKS.length, maxLength: NIGHTLY_REQUIRED_TASKS.length }),
+        (presentFlags) => {
+          const scripts: Record<string, string> = {};
+          const expectedMissing: string[] = [];
+          NIGHTLY_REQUIRED_TASKS.forEach((id, index) => {
+            if (presentFlags[index] === true) scripts[id] = ALL_SCRIPTS[id]!;
+            else expectedMissing.push(id);
+          });
+          expect(missingNightlyScripts(scripts)).toEqual(expectedMissing);
+        },
+      ),
+    );
   });
 });
 
@@ -139,9 +168,10 @@ describe('nightly result builder', () => {
       },
     });
     expect(missingScript.ok).toBe(false);
-    expect(missingScript.missingScripts).toEqual(['mutation:report:m7', 'mutation:report:m8']);
+    expect(missingScript.missingScripts).toEqual(['mutation:report:m7', 'mutation:report:m8', 'mutation:report:m9']);
     expect(missingScript.tasks[2]).toMatchObject({ id: 'mutation:report:m7', status: 'not-run', exitCode: null });
     expect(missingScript.tasks[3]).toMatchObject({ id: 'mutation:report:m8', status: 'not-run', exitCode: null });
+    expect(missingScript.tasks[4]).toMatchObject({ id: 'mutation:report:m9', status: 'not-run', exitCode: null });
   });
 
   it('[M8-T-29] treats a missing mutation:report:m8 script as a failing nightly result', () => {
@@ -150,6 +180,7 @@ describe('nightly result builder', () => {
       'golden:run': ALL_SCRIPTS['golden:run']!,
       'mutation:report': ALL_SCRIPTS['mutation:report']!,
       'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7']!,
+      'mutation:report:m9': ALL_SCRIPTS['mutation:report:m9']!,
     };
     const taskStatus = Object.fromEntries(
       NIGHTLY_REQUIRED_TASKS.map((id) => [id, { exitCode: 0, durationMs: 5 }]),
@@ -159,6 +190,24 @@ describe('nightly result builder', () => {
     expect(result.missingScripts).toEqual(['mutation:report:m8']);
     expect(result.tasks[3]).toMatchObject({ id: 'mutation:report:m8', status: 'pass', exitCode: 0 });
     expect(result.tasks[3]!.log).toBe('logs/mutation-report-m8.log');
+  });
+
+  it('[M9-T-33] treats a missing mutation:report:m9 script as a failing nightly result', () => {
+    const finishedAt = new Date(NOW).toISOString();
+    const withoutM9: Record<string, string> = {
+      'golden:run': ALL_SCRIPTS['golden:run']!,
+      'mutation:report': ALL_SCRIPTS['mutation:report']!,
+      'mutation:report:m7': ALL_SCRIPTS['mutation:report:m7']!,
+      'mutation:report:m8': ALL_SCRIPTS['mutation:report:m8']!,
+    };
+    const taskStatus = Object.fromEntries(
+      NIGHTLY_REQUIRED_TASKS.map((id) => [id, { exitCode: 0, durationMs: 5 }]),
+    );
+    const result = buildNightlyResult({ head: PR_HEAD, finishedAt, scripts: withoutM9, taskStatus });
+    expect(result.ok).toBe(false);
+    expect(result.missingScripts).toEqual(['mutation:report:m9']);
+    expect(result.tasks[4]).toMatchObject({ id: 'mutation:report:m9', status: 'pass', exitCode: 0 });
+    expect(result.tasks[4]!.log).toBe('logs/mutation-report-m9.log');
   });
 });
 
@@ -353,6 +402,47 @@ describe('evaluateNightlyFreshness', () => {
     });
     expect(m8Inconsistent.status).toBe('failed');
     expect(m8Inconsistent.reasons.join('\n')).toContain('mutation:report:m8');
+  });
+
+  it('[M9-T-33] fails the nightly verdict when mutation:report:m9 is missing, failing or inconsistent', () => {
+    const baseTasks = (makeResult().tasks as Array<Record<string, unknown>>);
+    const m9Failing = evaluateNightlyFreshness({
+      result: makeResult({ passFlags: [true, true, true, true, false] }),
+      prHead: PR_HEAD,
+      mainHead: MAIN_HEAD,
+      nowMs: NOW,
+    });
+    expect(m9Failing.status).toBe('failed');
+    expect(m9Failing.reasons.join('\n')).toContain('mutation:report:m9');
+
+    const m9Missing = evaluateNightlyFreshness({
+      result: makeResult({ tasks: baseTasks.filter((task) => task.id !== 'mutation:report:m9') }),
+      prHead: PR_HEAD,
+      mainHead: MAIN_HEAD,
+      nowMs: NOW,
+    });
+    expect(m9Missing.status).toBe('failed');
+    expect(m9Missing.reasons.join('\n')).toContain('nightly 结果缺少任务: mutation:report:m9');
+
+    const m9MissingScript = evaluateNightlyFreshness({
+      result: makeResult({ missingScripts: ['mutation:report:m9'] }),
+      prHead: PR_HEAD,
+      mainHead: MAIN_HEAD,
+      nowMs: NOW,
+    });
+    expect(m9MissingScript.status).toBe('failed');
+    expect(m9MissingScript.reasons.join('\n')).toContain('mutation:report:m9');
+
+    const m9Inconsistent = evaluateNightlyFreshness({
+      result: makeResult({
+        tasks: baseTasks.map((task) => (task.id === 'mutation:report:m9' ? { ...task, exitCode: 1 } : task)),
+      }),
+      prHead: PR_HEAD,
+      mainHead: MAIN_HEAD,
+      nowMs: NOW,
+    });
+    expect(m9Inconsistent.status).toBe('failed');
+    expect(m9Inconsistent.reasons.join('\n')).toContain('mutation:report:m9');
   });
 
   it('[M8-T-29] property: dropping or failing any required nightly task turns the verdict red and names it', () => {
