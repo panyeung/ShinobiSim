@@ -1,0 +1,209 @@
+{
+  "format": "shinobi-mod",
+  "formatVersion": 1,
+  "manifest": {
+    "id": "m9-fixture-cultivation",
+    "version": "1.0.0",
+    "nameKey": "m9-fixture-cultivation:name.label",
+    "descriptionKey": "m9-fixture-cultivation:description.label",
+    "mode": "total-conversion",
+    "compatibleEngineRange": ">=0.11.0 <0.12.0",
+    "dependencies": [],
+    "conflicts": [],
+    "contentPackIds": [
+      "m9-fixture-cultivation"
+    ],
+    "capabilities": [
+      "rules",
+      "traits",
+      "meters",
+      "scenarios"
+    ],
+    "overrides": [],
+    "files": [
+      {
+        "path": "assets/jade.png",
+        "sha256": "1283ed3d84f48b2cd66da973e59512d40c66a87803a43e9443994a65905645e0"
+      },
+      {
+        "path": "content/pack-1.json",
+        "sha256": "dcbdbefe09a4803f7002daeba90e0b11c20bcc9e9f9867ec298900be73d4f1e0"
+      },
+      {
+        "path": "text/zh-CN.json",
+        "sha256": "3222e571497a6a71dc6cb23fcb21b049fd6774a4b5d222c20d1b44c5593d9562"
+      }
+    ]
+  },
+  "content": {
+    "packs": [
+      {
+        "id": "m9-fixture-cultivation",
+        "version": "1.0.0",
+        "definitions": [
+          {
+            "id": "m9-fixture-cultivation:rule-spiritual-breakthrough",
+            "kind": "m9_rule",
+            "version": "1.0.0",
+            "data": {
+              "labelKey": "m9-fixture-cultivation:rule.breakthrough.label",
+              "trigger": {
+                "kind": "monthly"
+              },
+              "appliesTo": "living_characters",
+              "capabilities": [
+                "read:frozen",
+                "write:traits",
+                "write:meters",
+                "emit:events"
+              ],
+              "conditions": [
+                {
+                  "kind": "character.hasBloodline",
+                  "bloodlineId": "shinobi-m5:bloodline-1"
+                },
+                {
+                  "kind": "character.hasAwakened",
+                  "negate": true
+                },
+                {
+                  "kind": "character.meter",
+                  "meterId": "m9-fixture-cultivation:meter-spirit-energy",
+                  "op": "gte",
+                  "value": 2
+                }
+              ],
+              "needMeterId": "m9-fixture-cultivation:meter-spirit-energy",
+              "choices": [
+                {
+                  "choiceId": "awaken",
+                  "weights": {
+                    "needBP": 7000,
+                    "costBP": 3000
+                  },
+                  "cost": [
+                    {
+                      "meterId": "m9-fixture-cultivation:meter-spirit-energy",
+                      "amount": 2
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "kind": "trait.add",
+                      "traitId": "m9-fixture-cultivation:trait-awakened-mark"
+                    },
+                    {
+                      "kind": "meter.add",
+                      "meterId": "m9-fixture-cultivation:meter-spirit-energy",
+                      "delta": -1
+                    }
+                  ]
+                },
+                {
+                  "choiceId": "defer",
+                  "weights": {
+                    "needBP": 4000,
+                    "costBP": 6000
+                  },
+                  "cost": [],
+                  "effects": []
+                }
+              ],
+              "maxFiresPerWorld": 6
+            }
+          },
+          {
+            "id": "m9-fixture-cultivation:trait-awakened-mark",
+            "kind": "m9_trait",
+            "version": "1.0.0",
+            "data": {
+              "labelKey": "m9-fixture-cultivation:trait.awakenedMark.label"
+            }
+          },
+          {
+            "id": "m9-fixture-cultivation:trait-awakened-deferred",
+            "kind": "m9_trait",
+            "version": "1.0.0",
+            "data": {
+              "labelKey": "m9-fixture-cultivation:trait.awakenedDeferred.label"
+            }
+          },
+          {
+            "id": "m9-fixture-cultivation:meter-spirit-energy",
+            "kind": "m9_meter",
+            "version": "1.0.0",
+            "data": {
+              "labelKey": "m9-fixture-cultivation:meter.spiritEnergy.label",
+              "min": 0,
+              "max": 10,
+              "initial": 3
+            }
+          },
+          {
+            "id": "m9-fixture-cultivation:scenario-jade-cultivation",
+            "kind": "m9_scenario",
+            "version": "1.0.0",
+            "data": {
+              "labelKey": "m9-fixture-cultivation:scenario.label",
+              "descriptionKey": "m9-fixture-cultivation:scenario.description",
+              "iconPath": "assets/jade.png",
+              "modIds": [
+                "m9-fixture-cultivation"
+              ],
+              "baseRules": "exclude"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "assets": [
+    {
+      "path": "assets/jade.png",
+      "sha256": "1283ed3d84f48b2cd66da973e59512d40c66a87803a43e9443994a65905645e0",
+      "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAAAAAAAAAAAAAAAAAAAAAA=="
+    }
+  ],
+  "text": [
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:name.label",
+      "value": "修行包"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:description.label",
+      "value": "修行主题总转换包"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:scenario.label",
+      "value": "翡翠修行"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:scenario.description",
+      "value": "以修行规则驱动的自定义场景"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:rule.breakthrough.label",
+      "value": "灵气突破"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:trait.awakenedMark.label",
+      "value": "觉醒印记"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:trait.awakenedDeferred.label",
+      "value": "延后印记"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-fixture-cultivation:meter.spiritEnergy.label",
+      "value": "灵气"
+    }
+  ]
+}

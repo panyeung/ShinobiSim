@@ -9,7 +9,8 @@
       "eventCount": 10,
       "hashM6WorldState": "sha256:46d91a6a57472e763e78ff5943e5d65696412f4687879ed54081f68cf871415b",
       "hashM7WorldState": "sha256:24db872b53809fbfc89335e5a6d3f251872f194ab912f09e059d29d5db3ac9c8",
-      "hashM8WorldState": "sha256:0aded176c08382c99b9d691a5956a7d5dba61a7497767af3acd091d175178de7"
+      "hashM8WorldState": "sha256:0aded176c08382c99b9d691a5956a7d5dba61a7497767af3acd091d175178de7",
+      "hashM9WorldState": "sha256:094755b6e19547c4c142aaeb455c56e4a3fa4480ce32b42ca583be7fd4b20375"
     },
     "m1-fixture": {
       "inputSha256": "301dafd77c662f96451948959a1b55191a61f10c5fbdcff65361e8044ddc1018",
@@ -19,7 +20,8 @@
       "eventCount": 7,
       "hashM6WorldState": "sha256:5692f746f8288a1f3cec03ee8eda84aecc20ace04835bd09edd4637c82718a2c",
       "hashM7WorldState": "sha256:5841c0338ee898ff20cdde0cca44c434509ff9be89d93a607c76db135026aaee",
-      "hashM8WorldState": "sha256:c3a73c0d2b7eb70c0bb9662a1bb27db30f28241fd63cd4b37c3b9e682dc61c93"
+      "hashM8WorldState": "sha256:c3a73c0d2b7eb70c0bb9662a1bb27db30f28241fd63cd4b37c3b9e682dc61c93",
+      "hashM9WorldState": "sha256:2995587c9827a8fc7528aa60c8dc9b263cf3d7910d481b96612b14f2b475a568"
     },
     "m2-source": {
       "seed": "compat-m2-1",
@@ -29,7 +31,8 @@
       "eventCount": 26,
       "hashM6WorldState": "sha256:832eec828aaca7020bedb405c5b38edb7d222bb472552b5adf121b230c278f2e",
       "hashM7WorldState": "sha256:c8ed462808b26a8144ae22a6bab647c4ab0e94f303f283aac8a3b70f050caf53",
-      "hashM8WorldState": "sha256:2cf2f95d2e6bc52c3491e61169400bc9f440999d22f783d0f9434cf1463889b2"
+      "hashM8WorldState": "sha256:2cf2f95d2e6bc52c3491e61169400bc9f440999d22f783d0f9434cf1463889b2",
+      "hashM9WorldState": "sha256:c6930b33646d9c611a358564308f9b6289008ac7333a3bf61dcba227f8bea6fd"
     },
     "m3-portable": {
       "hashM5WorldState": "sha256:1c9cc8a210f6b1c78578ea5b3bd0054e20bca7ad403341f9b6744e8ea8fd387e",
@@ -37,7 +40,8 @@
       "eventCount": 58,
       "hashM6WorldState": "sha256:0cbd55220100fa3155c30726fdebb75a53e7b7aa6c0b8b1c70130188f54e0bef",
       "hashM7WorldState": "sha256:1e8f0feaf65f4256b523d3de55ff131ebb58e2878ba8c930f71b06bbeb96134f",
-      "hashM8WorldState": "sha256:16907ea48c00bc30ff8461a63650bd328285c695611e0716ce46e2f6f7b813b7"
+      "hashM8WorldState": "sha256:16907ea48c00bc30ff8461a63650bd328285c695611e0716ce46e2f6f7b813b7",
+      "hashM9WorldState": "sha256:286a4b9d16705145c8c21d295862a7770bfe8b1173bd10ca72290bfb4089ce0a"
     },
     "m4-portable": {
       "hashM5WorldState": "sha256:e90352a83a6fab01d823b29ef1d12fc4ac2c82f5d308bbafeac0698c2e24df03",
@@ -45,10 +49,12 @@
       "eventCount": 59,
       "hashM6WorldState": "sha256:b242abf68a8626f0ea2232cbdaf465bea13114da13c14dd937a9f32bb36fc3e1",
       "hashM7WorldState": "sha256:cfb4b475490b203f8cedc29eb05f0ff651b98e01d368a831fb5b56bc8e353989",
-      "hashM8WorldState": "sha256:d09816247dc5bce4cbe5fa8ced79400a54e5c1b0c09f9ee3bb1726c24c354a2d"
+      "hashM8WorldState": "sha256:d09816247dc5bce4cbe5fa8ced79400a54e5c1b0c09f9ee3bb1726c24c354a2d",
+      "hashM9WorldState": "sha256:d3fbd0bef958c6c4746c086d40d437dfe8d60885234543c961ef35b72c3f687b"
     },
     "m7-portable": {
-      "hashM8WorldState": "sha256:65657be756fc6345ee0755e7f0ca0d6bdd240cfd36a3dfd90f3665a975c5a303"
+      "hashM8WorldState": "sha256:65657be756fc6345ee0755e7f0ca0d6bdd240cfd36a3dfd90f3665a975c5a303",
+      "hashM9WorldState": "sha256:d4ff5bc3d826dda23de4ba6a9bf287b512eef8323d9f08cf66952719493ec8b2"
     }
   },
   "fixtures": {
@@ -74,7 +80,8 @@
       "eventCount": 524,
       "hashM6WorldState": "sha256:da4b474e294f15b4217eb0d2391b8ef278e20877a0b9db317131f5659268988e",
       "hashM7WorldState": "sha256:f0dea2f85fe39b9b3f82a49bb9feb95f000729d976b56b18c671666137e64771",
-      "hashM8WorldState": "sha256:ed97a812127f0a5b43102bbae34f044c05c15fb6c3bf92556c001f9dd659692c"
+      "hashM8WorldState": "sha256:ed97a812127f0a5b43102bbae34f044c05c15fb6c3bf92556c001f9dd659692c",
+      "hashM9WorldState": "sha256:735e148020a3cbe804dfa37db6b62b9709b85cf1f97f3b3f32a0249890122c0b"
     },
     "m6-portable-archive.json": {
       "seed": "compat-m6-1",
@@ -87,7 +94,8 @@
       "institutionCount": 7,
       "knowledgeChangeCount": 25,
       "hashM7WorldState": "sha256:f058163aae32dca61a91efc06066800c91c83706f1127c44020854956fbfd954",
-      "hashM8WorldState": "sha256:c9a1ab42ad70cffd853af72345b491861bf2c4f1e82a269731b4a55131d0147b"
+      "hashM8WorldState": "sha256:c9a1ab42ad70cffd853af72345b491861bf2c4f1e82a269731b4a55131d0147b",
+      "hashM9WorldState": "sha256:9fa7d99d94f6e30f930dfe4162cee3f103720253697a955ea61cbc6cf32ad6f7"
     },
     "m7-portable-archive.json": {
       "seed": "compat-m7-6",
@@ -101,7 +109,8 @@
       "transferredArtifactCount": 1,
       "activePactCount": 1,
       "awakenedCount": 2,
-      "hashM8WorldState": "sha256:65657be756fc6345ee0755e7f0ca0d6bdd240cfd36a3dfd90f3665a975c5a303"
+      "hashM8WorldState": "sha256:65657be756fc6345ee0755e7f0ca0d6bdd240cfd36a3dfd90f3665a975c5a303",
+      "hashM9WorldState": "sha256:d4ff5bc3d826dda23de4ba6a9bf287b512eef8323d9f08cf66952719493ec8b2"
     },
     "m8-portable-archive.json": {
       "seed": "compat-m8-1",
@@ -114,7 +123,45 @@
       "historicalSelectionCount": 1,
       "ruinCount": 4,
       "creatureCount": 4,
-      "artifactCount": 4
+      "artifactCount": 4,
+      "hashM9WorldState": "sha256:d39e3561e1d014e2fa7600699431b81d65c2b03a1f7a93a49b1d54d199dbc5ea"
+    },
+    "m9-portable-archive.json": {
+      "seed": "m9-golden-standard-1",
+      "monthsAdvanced": 36,
+      "exportedAtEpochMs": 1700000000000,
+      "sha256": "73043882be7a1eca24abb6db97591e2ad357fac2e5f0b1e276a67fef7c69e28f",
+      "hashM9WorldState": "sha256:73433e1739afad21c537ca015db669d6ac07e92fa740207c3eb737c5013b60d7",
+      "checksum": "sha256:73433e1739afad21c537ca015db669d6ac07e92fa740207c3eb737c5013b60d7",
+      "eventCount": 6068,
+      "v9MarkerCount": 1,
+      "ruleFiredCount": 0,
+      "compression": "none",
+      "formatVersion": 2,
+      "scenarioId": "shinobi-m9:scenario-standard",
+      "modClosure": []
+    },
+    "m9-custom-scenario.package.json": {
+      "modId": "m9-fixture-cultivation",
+      "version": "1.0.0",
+      "mode": "total-conversion",
+      "sha256": "5d42badbed4e9c50c2d5de8821d57cdb247f143e4be74ae63e9fd92de09cb148",
+      "packageHash": "fe17f303ea59aecf81529db2c3a7150beed6c2d1cd17348ed8ff340dd93b71b1",
+      "contentHash": "sha256:6c7ab61881dc0553486ce572da75fc5d7af23497a377d1d5c9af9f7615c13eee",
+      "packageByteLength": 6177,
+      "packIds": [
+        "m9-fixture-cultivation"
+      ],
+      "definitionIds": [
+        "m9-fixture-cultivation:meter-spirit-energy",
+        "m9-fixture-cultivation:rule-spiritual-breakthrough",
+        "m9-fixture-cultivation:scenario-jade-cultivation",
+        "m9-fixture-cultivation:trait-awakened-deferred",
+        "m9-fixture-cultivation:trait-awakened-mark"
+      ],
+      "assetCount": 1,
+      "textCount": 8,
+      "sanitizedCount": 0
     }
   }
 }
