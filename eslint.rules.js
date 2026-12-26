@@ -67,16 +67,47 @@ const NOT_HISTORY_CORE = ban(
   ['**/core/m*Engine*', '**/core/m8*'],
   m('v2/layer', 'src/simulation/history must stay engine-agnostic: no core m*Engine* or m8* imports (state, history and content are injected).'),
 );
-// M9 design §2.5 layer 1: rule DSL pure modules never import an engine or M9 core module.
+// M9 design §2.5 layer 1 (architect ruling t_0c72a2c7 #750): rule DSL pure modules never import
+// an engine or any M9 core module, except explicit type-only imports/re-exports from core/m9Types.
 const NOT_RULES_CORE = ban(
-  ['**/core/m*Engine*', '**/core/m9*'],
-  m('v2/layer', 'src/simulation/rules must stay engine-agnostic: no core m*Engine* or m9* imports (state, content and rules are injected).'),
+  ['**/core/m*Engine*'],
+  m('v2/layer', 'src/simulation/rules must stay engine-agnostic: no core m*Engine* imports (state, content and rules are injected).'),
 );
-// M9 design §2.5 layer 1: modding pure modules never import persistence, workers, app or an engine/M9 core module.
+const NOT_RULES_M9 = {
+  regex: 'core/m9(?!Types$)',
+  message: m('v2/layer', 'src/simulation/rules must stay engine-agnostic: no core/m9* imports except explicit type-only imports from core/m9Types.'),
+};
+const RULES_M9_TYPES_TYPE_ONLY = {
+  group: ['**/core/m9Types'],
+  allowTypeImports: true,
+  message: m('v2/layer', 'src/simulation/rules may import core/m9Types only as explicit type-only imports/re-exports.'),
+};
+// M9 design §2.5 layer 1 (architect ruling t_0c72a2c7 #750): modding pure modules never import
+// persistence, workers, app, an engine, or M9 core modules except the documented contract symbols.
 const NOT_MODDING_LAYERS = ban(
-  ['**/persistence', '**/persistence/**', '**/workers', '**/workers/**', '**/app', '**/app/**', '**/core/m*Engine*', '**/core/m9*'],
-  m('v2/layer', 'src/modding must stay pure: no persistence, workers, app, core m*Engine* or m9* imports.'),
+  ['**/persistence', '**/persistence/**', '**/workers', '**/workers/**', '**/app', '**/app/**', '**/core/m*Engine*'],
+  m('v2/layer', 'src/modding must stay pure: no persistence, workers, app or core m*Engine* imports.'),
 );
+const NOT_MODDING_M9 = {
+  regex: 'core/m9(?!Types$|Content$)',
+  message: m('v2/layer', 'src/modding must stay pure: no core/m9* imports except the documented contract symbols from core/m9Types/core/m9Content.'),
+};
+const MODDING_M9_TYPES_SYMBOLS = {
+  group: ['**/core/m9Types'],
+  allowImportNames: ['M9_ENGINE_VERSION', 'M9_MOD_ERROR_CODES', 'M9ModErrorCode'],
+  message: m('v2/layer', 'src/modding may import only M9_ENGINE_VERSION, M9_MOD_ERROR_CODES and M9ModErrorCode from core/m9Types.'),
+};
+const MODDING_M9_CONTENT_SYMBOLS = {
+  group: ['**/core/m9Content'],
+  allowImportNames: ['createM9ContentRegistry', 'M9_STANDARD_SCENARIO_ID'],
+  message: m('v2/layer', 'src/modding may import only createM9ContentRegistry and M9_STANDARD_SCENARIO_ID from core/m9Content.'),
+};
+// no-restricted-imports with allowImportNames never inspects specifier-less imports, so the two
+// exempt modules also need a syntax guard for side-effect imports and empty re-exports.
+const M9_EXEMPT_SIDE_EFFECT = [
+  { selector: 'ImportDeclaration[specifiers.length=0][source.value=/core\\/m9(Types|Content)$/]', message: m('v2/layer', 'Side-effect imports of M9 core contract modules are forbidden.') },
+  { selector: 'ExportNamedDeclaration[specifiers.length=0][source.value=/core\\/m9(Types|Content)$/]', message: m('v2/layer', 'Empty re-exports of M9 core contract modules are forbidden.') },
+];
 const ARCHIVE_MODULES = [
   '**/persistence/archive', '**/persistence/m4Archive', '**/persistence/m5Archive', '**/persistence/m3Source',
   '**/persistence/m3Migration', '**/persistence/m4Migration', '**/persistence/m5Migration',
@@ -165,10 +196,10 @@ export const v2Rules = [
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_HISTORY_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // rule DSL pure modules: same simulation bans plus the M9 engine/m9-core import boundary (M9 design §2.5)
   { files: ['src/simulation/rules/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_RULES_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
-  // modding package/resolution pure modules: no persistence/workers/app/engine or M9 core (M9 design §2.5)
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_RULES_CORE, NOT_RULES_M9, RULES_M9_TYPES_TYPE_ONLY]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+  // modding package/resolution pure modules: no persistence/workers/app/engine and only the documented M9 contract symbols
   { files: ['src/modding/**/*.{ts,mts}'],
-    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_MODDING_LAYERS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_MODDING_LAYERS, NOT_MODDING_M9, MODDING_M9_TYPES_SYMBOLS, MODDING_M9_CONTENT_SYMBOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT, M9_EXEMPT_SIDE_EFFECT) } },
   { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/workers/**/*.{ts,mts}'],

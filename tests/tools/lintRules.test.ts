@@ -336,7 +336,7 @@ const CASES: readonly RuleCase[] = [
   // --- v2/layer: M9 rule DSL import boundary (M9 design §2.5, §9) ---
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9Engine';", violated: true },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9State';", violated: true },
-  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Types';", violated: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9State';", violated: true },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m9WorldCreation';", violated: true },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../core/m8Engine';", violated: true },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../persistence/m9Store';", violated: true },
@@ -445,11 +445,90 @@ const CASES: readonly RuleCase[] = [
   { filePath: 'src/workers/x.ts', code: 'const next = [...state.events, e];', violated: false },
 ];
 
+// M9-C9b architect ruling (t_0c72a2c7 #750): exact module/symbol allowlists for the two M9 layers.
+interface LayerCase {
+  readonly filePath: string;
+  readonly code: string;
+  readonly restricted: boolean;
+}
+
+const M9_LAYER_RULING_CASES: readonly LayerCase[] = [
+  // --- rules/** positive: explicit type-only imports/re-exports from core/m9Types ---
+  { filePath: 'src/simulation/rules/effects.ts', code: "import type { M9MonthFailureCode, M9RulesState } from '../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { M9RulesState } from '../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/monthly.ts', code: "import type { M9RulesState, RuleFiredEvent } from '../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { type M9RulesState } from '../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "export type { M9RulesState } from '../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/nested/evaluate.ts', code: "import type { RuleFiredEvent } from '../../core/m9Types';", restricted: false },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { RuleFiredEvent } from '../../../simulation/core/m9Types';", restricted: false },
+  // --- rules/** negative: runtime/mixed imports, non-type-only re-exports, bypass forms ---
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { M9_SCHEMA_VERSION } from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { M9RulesState } from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { type M9RulesState, M9_SCHEMA_VERSION } from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { M9_ENGINE_VERSION } from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import * as contract from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import contract from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "export * from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "export { M9RulesState } from '../core/m9Types';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "const contract = await import('../core/m9Types');", restricted: true },
+  // --- rules/** negative: every other M9 core module (even type-only) and suffix paths ---
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Engine';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9State';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9WorldCreation';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Queries';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Budget';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Commands';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Content';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9TypesX';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Types.ts';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { x } from '../core/m9Types/extra';", restricted: true },
+  // --- modding/** positive: only the documented contract symbols from m9Types/m9Content ---
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_ENGINE_VERSION, M9_MOD_ERROR_CODES, type M9ModErrorCode } from '../simulation/core/m9Types';", restricted: false },
+  { filePath: 'src/modding/m9Package.ts', code: "import type { M9ModErrorCode } from '../simulation/core/m9Types';", restricted: false },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { createM9ContentRegistry, M9_STANDARD_SCENARIO_ID } from '../simulation/core/m9Content';", restricted: false },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_ENGINE_VERSION as engineVersion } from '../simulation/core/m9Types';", restricted: false },
+  { filePath: 'src/modding/m9Package.ts', code: "export { M9_ENGINE_VERSION } from '../simulation/core/m9Types';", restricted: false },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "export { createM9ContentRegistry } from '../simulation/core/m9Content';", restricted: false },
+  { filePath: 'src/modding/nested/m9ModResolution.ts', code: "import { M9_STANDARD_SCENARIO_ID } from '../../simulation/core/m9Content';", restricted: false },
+  // --- modding/** negative: unpermitted real exports, alias bypasses, suffix paths ---
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_SCHEMA_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_CONTENT_HASH } from '../simulation/core/m9Content';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import type { M9_SCHEMA_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_SCHEMA_VERSION as version } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_SCHEMA_VERSION as M9_ENGINE_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_ENGINE_VERSION } from '../simulation/core/m9TypesX';", restricted: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { createM9ContentRegistry } from '../simulation/core/m9Content2';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_ENGINE_VERSION } from '../simulation/core/m9Types.ts';", restricted: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import { createM9ContentRegistry } from '../simulation/core/m9Content/extra';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import type { x } from '../simulation/core/m9Engine';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { M9_ENGINE_VERSION } from '../simulation/core/m9Engine';", restricted: true },
+  // --- modding/** negative: namespace/default/side-effect/export-*/dynamic import bypasses ---
+  { filePath: 'src/modding/m9Package.ts', code: "import * as contract from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import contract from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "import '../simulation/core/m9Content';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "export * from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "export * from '../simulation/core/m9Content';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "export { M9_SCHEMA_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "export { M9_SCHEMA_VERSION as M9_ENGINE_VERSION } from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "export {} from '../simulation/core/m9Types';", restricted: true },
+  { filePath: 'src/modding/m9ModResolution.ts', code: "const contract = await import('../simulation/core/m9Content');", restricted: true },
+  // --- retained layer negatives: engine / persistence / workers / app stay banned ---
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../simulation/core/m9Engine';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../persistence/m9Store';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../workers/m9EngineClient';", restricted: true },
+  { filePath: 'src/modding/m9Package.ts', code: "import { x } from '../app/m9App';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../persistence/m9Store';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../workers/m9EngineClient';", restricted: true },
+  { filePath: 'src/simulation/rules/evaluate.ts', code: "import { x } from '../../app/m9App';", restricted: true },
+];
+
 const eslint = new ESLint({ overrideConfigFile: 'eslint.config.js', cwd: process.cwd() });
 
 const M8_ARCHIVE_PUBLIC_IMPORT_NAMES = ['M8ArchiveError', 'm8PortableFileName'] as const;
 const M8_ARCHIVE_PRIVATE_IMPORT_PROBES = ['validateM8ArchiveState', 'computeM8MigrationId'] as const;
-// M9 design §2.5: C1 contract public name tables plus m9PortableFileName (C6 export naming).
+// M9 design §2.5: C1 minimum public name tables plus the explicit lint helper m9PortableFileName (C6 export naming); the two sets are not claimed to be equal.
 const M9_ARCHIVE_PUBLIC_IMPORT_NAMES = [
   'M9ArchiveError', 'M9ArchiveErrorCode', 'M9PortableArchive', 'M9PortableArchiveContents',
   'M9DurableHeaderV8', 'M9PortableHistoryV8', 'createM9PortableArchive', 'encodeM9PortableArchive',
@@ -472,8 +551,14 @@ const DYNAMIC_CODE_CASES: readonly { readonly filePath: string; readonly code: s
   { filePath: 'src/modding/m9ModResolution.ts', code: "const run = new Function('return 1');", ruleId: 'no-new-func' },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "const value = eval('2 * 2');", ruleId: 'no-eval' },
   { filePath: 'src/simulation/rules/monthly.ts', code: "const run = new Function('return 2');", ruleId: 'no-new-func' },
+  { filePath: 'tests/tools/lintRules.test.ts', code: "const value = eval('3 + 3');", ruleId: 'no-eval' },
+  { filePath: 'tests/tools/lintRules.test.ts', code: "const run = new Function('return 3');", ruleId: 'no-new-func' },
+  { filePath: 'tools/mutation-run.mts', code: "const value = eval('4 + 4');", ruleId: 'no-eval' },
+  { filePath: 'tools/mutation-run.mts', code: "const run = new Function('return 4');", ruleId: 'no-new-func' },
   { filePath: 'src/modding/m9Package.ts', code: "const parsed = JSON.parse('{}');", ruleId: null },
   { filePath: 'src/simulation/rules/score.ts', code: 'const score = Math.floor(needProduct / 10_000);', ruleId: null },
+  { filePath: 'tests/tools/lintRules.test.ts', code: 'const parsed = JSON.parse(\'{}\');', ruleId: null },
+  { filePath: 'tools/mutation-run.mts', code: 'const value = Number(\'1\');', ruleId: null },
 ];
 // Binding names that would make `import { <name> } from` a parse error instead of a lint decision.
 const JS_RESERVED_BINDING_NAMES = new Set([
@@ -501,6 +586,31 @@ const m9ArchiveModuleSpecifier = fc.constantFrom(...M9_ARCHIVE_MODULE_SPECIFIERS
 // Identifiers used as eval() members / Function() arguments: any non-reserved identifier is valid.
 const dynamicCodeIdentifier = fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{2,12}$/)
   .filter((name) => !JS_RESERVED_BINDING_NAMES.has(name) && name !== 'undefined');
+// Identifiers used by the M9 layer-allowlist properties; excludes contextual keywords that
+// would turn a generated import/export into a parse error instead of a lint decision.
+const LAYER_RULE_IDS = new Set(['no-restricted-imports', 'no-restricted-syntax']);
+const PROPERTY_IDENTIFIER_EXCLUDED = new Set([...JS_RESERVED_BINDING_NAMES, 'as', 'async', 'from', 'get', 'of', 'set', 'type']);
+const propertyIdentifier = fc.stringMatching(/^[A-Za-z_$][A-Za-z0-9_$]{2,14}$/)
+  .filter((name) => !PROPERTY_IDENTIFIER_EXCLUDED.has(name) && name !== 'undefined');
+const relativeUpPrefix = fc.constantFrom('../', '../../', '../../../');
+const M9_MODDING_ALLOWED_SYMBOLS: Readonly<Record<'m9Types' | 'm9Content', readonly string[]>> = {
+  m9Types: ['M9_ENGINE_VERSION', 'M9_MOD_ERROR_CODES', 'M9ModErrorCode'],
+  m9Content: ['createM9ContentRegistry', 'M9_STANDARD_SCENARIO_ID'],
+};
+const rulesBannedM9Leaf = fc.oneof(
+  fc.constantFrom('Engine', 'State', 'WorldCreation', 'Queries', 'Budget', 'Commands', 'Content', 'TypesX', 'Content2', 'Types.ts', 'Types/extra'),
+  fc.stringMatching(/^[A-Za-z][A-Za-z0-9]{1,10}$/).filter((suffix) => suffix !== 'Types'),
+);
+const moddingBannedM9Leaf = fc.oneof(
+  fc.constantFrom('Engine', 'State', 'WorldCreation', 'Queries', 'Budget', 'Commands', 'TypesX', 'Content2', 'Types.ts', 'Content/extra'),
+  fc.stringMatching(/^[A-Za-z][A-Za-z0-9]{1,10}$/).filter((suffix) => suffix !== 'Types' && suffix !== 'Content'),
+);
+const moddingExemptLeaf = fc.constantFrom('m9Types', 'm9Content');
+const moddingSymbol = fc.oneof(
+  fc.constantFrom(...M9_MODDING_ALLOWED_SYMBOLS.m9Types, ...M9_MODDING_ALLOWED_SYMBOLS.m9Content),
+  fc.constantFrom('M9_SCHEMA_VERSION', 'M9_CONTENT_HASH', 'M9_RULES_STATE', 'M9_STANDARD_SCENARIO_ID2', 'validateM9ModPackage'),
+  propertyIdentifier,
+);
 
 function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage[] {
   return messages.filter((message) => message.message.includes('[v2/'));
@@ -509,6 +619,18 @@ function v2Messages(messages: readonly Linter.LintMessage[]): Linter.LintMessage
 async function lintV2(filePath: string, code: string): Promise<Linter.LintMessage[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return v2Messages(result?.messages ?? []);
+}
+
+// Only layer-rule reports with the [v2/layer] code count as layer-boundary evidence; a parse or
+// unrelated lint error must never pass as a layer decision.
+async function lintLayer(filePath: string, code: string): Promise<Linter.LintMessage[]> {
+  const [result] = await eslint.lintText(code, { filePath });
+  return (result?.messages ?? []).filter(
+    (message) =>
+      message.ruleId !== null &&
+      LAYER_RULE_IDS.has(message.ruleId) &&
+      message.message.includes('[v2/layer]'),
+  );
 }
 
 async function lintRuleIds(filePath: string, code: string): Promise<string[]> {
@@ -522,6 +644,17 @@ describe('v2 layer-2 lint rules', () => {
       const hits = await lintV2(filePath, code);
       if (violated) {
         expect(hits.length).toBeGreaterThan(0);
+      } else {
+        expect(hits.map((hit) => hit.message)).toEqual([]);
+      }
+    });
+  }
+
+  for (const { filePath, code, restricted } of M9_LAYER_RULING_CASES) {
+    it(`M9 layer ruling ${restricted ? 'restricts' : 'allows'} ${filePath}: ${code}`, async () => {
+      const hits = await lintLayer(filePath, code);
+      if (restricted) {
+        expect(hits.length, 'expected [v2/layer] from no-restricted-imports/no-restricted-syntax').toBeGreaterThan(0);
       } else {
         expect(hits.map((hit) => hit.message)).toEqual([]);
       }
@@ -580,6 +713,128 @@ describe('v2 layer-2 lint rules', () => {
       }),
       { seed: 20261225, numRuns: 30 },
     );
+  });
+
+  it('property: rules/** allows only explicit type-only core/m9Types imports across path depths (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, propertyIdentifier, async (prefix, name) => {
+        const source = `${prefix}core/m9Types`;
+        const typeOnly = await lintLayer('src/simulation/rules/evaluate.ts', `import type { ${name} } from '${source}';`);
+        expect(typeOnly, `expected type-only '${name}' from ${source} to be allowed`).toEqual([]);
+        const inlineType = await lintLayer('src/simulation/rules/evaluate.ts', `import { type ${name} } from '${source}';`);
+        expect(inlineType, `expected inline type '${name}' from ${source} to be allowed`).toEqual([]);
+        const typeReExport = await lintLayer('src/simulation/rules/evaluate.ts', `export type { ${name} } from '${source}';`);
+        expect(typeReExport, `expected type re-export '${name}' from ${source} to be allowed`).toEqual([]);
+        const runtime = await lintLayer('src/simulation/rules/evaluate.ts', `import { ${name} } from '${source}';`);
+        expect(runtime.length, `expected runtime '${name}' from ${source} to be restricted`).toBeGreaterThan(0);
+      }),
+      { seed: 20261225, numRuns: 25 },
+    );
+  });
+
+  it('property: other core/m9* modules stay banned in rules/** and modding/** (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, rulesBannedM9Leaf, propertyIdentifier, async (prefix, leaf, name) => {
+        const rulesSource = `${prefix}core/m9${leaf}`;
+        const rulesTypeOnly = await lintLayer('src/simulation/rules/evaluate.ts', `import type { ${name} } from '${rulesSource}';`);
+        expect(rulesTypeOnly.length, `expected rules type-only from ${rulesSource} to be restricted`).toBeGreaterThan(0);
+        const rulesRuntime = await lintLayer('src/simulation/rules/evaluate.ts', `import { ${name} } from '${rulesSource}';`);
+        expect(rulesRuntime.length, `expected rules runtime from ${rulesSource} to be restricted`).toBeGreaterThan(0);
+      }),
+      { seed: 20261225, numRuns: 25 },
+    );
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, moddingBannedM9Leaf, propertyIdentifier, async (prefix, leaf, name) => {
+        const moddingSource = `${prefix}simulation/core/m9${leaf}`;
+        const moddingRuntime = await lintLayer('src/modding/m9Package.ts', `import { ${name} } from '${moddingSource}';`);
+        expect(moddingRuntime.length, `expected modding runtime from ${moddingSource} to be restricted`).toBeGreaterThan(0);
+        const moddingTypeOnly = await lintLayer('src/modding/m9Package.ts', `import type { ${name} } from '${moddingSource}';`);
+        expect(moddingTypeOnly.length, `expected modding type-only from ${moddingSource} to be restricted`).toBeGreaterThan(0);
+      }),
+      { seed: 20261225, numRuns: 25 },
+    );
+  });
+
+  it('property: modding/** allows only the documented contract symbols from m9Types/m9Content (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, moddingExemptLeaf, moddingSymbol, propertyIdentifier, async (prefix, leaf, symbol, alias) => {
+        const source = `${prefix}simulation/core/${leaf}`;
+        const allowed = M9_MODDING_ALLOWED_SYMBOLS[leaf].includes(symbol);
+        const named = await lintLayer('src/modding/m9Package.ts', `import { ${symbol} } from '${source}';`);
+        const aliased = await lintLayer('src/modding/m9Package.ts', `import { ${symbol} as ${alias} } from '${source}';`);
+        const reExported = await lintLayer('src/modding/m9Package.ts', `export { ${symbol} as ${alias} } from '${source}';`);
+        const typeOnly = await lintLayer('src/modding/m9Package.ts', `import type { ${symbol} } from '${source}';`);
+        if (allowed) {
+          expect(named, `expected '${symbol}' from ${source} to be allowed`).toEqual([]);
+          expect(aliased, `expected alias of '${symbol}' from ${source} to be allowed`).toEqual([]);
+          expect(reExported, `expected re-export of '${symbol}' from ${source} to be allowed`).toEqual([]);
+          expect(typeOnly, `expected type-only '${symbol}' from ${source} to be allowed`).toEqual([]);
+        } else {
+          expect(named.length, `expected '${symbol}' from ${source} to be restricted`).toBeGreaterThan(0);
+          expect(aliased.length, `expected alias of '${symbol}' from ${source} to be restricted`).toBeGreaterThan(0);
+          expect(reExported.length, `expected re-export of '${symbol}' from ${source} to be restricted`).toBeGreaterThan(0);
+          expect(typeOnly.length, `expected type-only '${symbol}' from ${source} to be restricted`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261225, numRuns: 30 },
+    );
+  });
+
+  it('property: rules/** namespace/default/side-effect/export-*/dynamic-import bypasses stay restricted (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, propertyIdentifier, async (prefix, name) => {
+        const source = `${prefix}core/m9Types`;
+        const snippets = [
+          `import * as ${name} from '${source}';`,
+          `import ${name} from '${source}';`,
+          `import '${source}';`,
+          `export * from '${source}';`,
+          `export { ${name} } from '${source}';`,
+          `const ${name} = await import('${source}');`,
+        ];
+        for (const code of snippets) {
+          const hits = await lintLayer('src/simulation/rules/evaluate.ts', code);
+          expect(hits.length, `expected [v2/layer] for: ${code}`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261225, numRuns: 20 },
+    );
+  });
+
+  it('property: modding/** namespace/default/side-effect/export-*/dynamic-import bypasses stay restricted (fast-check)', { timeout: 60_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(relativeUpPrefix, moddingExemptLeaf, propertyIdentifier, async (prefix, leaf, name) => {
+        const source = `${prefix}simulation/core/${leaf}`;
+        const snippets = [
+          `import * as ${name} from '${source}';`,
+          `import ${name} from '${source}';`,
+          `import '${source}';`,
+          `export * from '${source}';`,
+          `export {} from '${source}';`,
+          `const ${name} = await import('${source}');`,
+        ];
+        for (const code of snippets) {
+          const hits = await lintLayer('src/modding/m9Package.ts', code);
+          expect(hits.length, `expected [v2/layer] for: ${code}`).toBeGreaterThan(0);
+        }
+      }),
+      { seed: 20261225, numRuns: 20 },
+    );
+  });
+
+  it('enables no-eval and no-new-func as errors for src, tests and tools', async () => {
+    const severityOf = (entry: unknown): number => (Array.isArray(entry) ? Number(entry[0]) : Number(entry));
+    for (const filePath of [
+      'src/simulation/rules/evaluate.ts',
+      'src/modding/m9Package.ts',
+      'tests/tools/lintRules.test.ts',
+      'tools/mutation-run.mts',
+    ]) {
+      const config = await eslint.calculateConfigForFile(filePath);
+      const rules = config?.rules;
+      expect(severityOf(rules?.['no-eval']), `${filePath} no-eval`).toBe(2);
+      expect(severityOf(rules?.['no-new-func']), `${filePath} no-new-func`).toBe(2);
+    }
   });
 
   it('reports zero [v2/ violations across the real repository (src, tools, tests)', async () => {
