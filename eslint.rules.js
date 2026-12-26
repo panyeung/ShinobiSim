@@ -29,7 +29,7 @@ const WALL_CLOCK = [
   { selector: "CallExpression[callee.name='Date']", message: m('v2/clock-owner', 'Date() only in the clock-owner files.') },
 ];
 const SEED = [
-  { selector: "CallExpression[callee.object.name='RngStreams'][callee.property.name='fromSeed']", message: m('v2/no-seed-bypass', 'RngStreams.fromSeed only in world creation (src/simulation/core/state.ts, m5WorldCreation.ts, m7WorldCreation.ts, m8WorldCreation.ts); everything else resumes from state.rng via fromSnapshot.') },
+  { selector: "CallExpression[callee.object.name='RngStreams'][callee.property.name='fromSeed']", message: m('v2/no-seed-bypass', 'RngStreams.fromSeed only in world creation (src/simulation/core/state.ts, m5WorldCreation.ts, m7WorldCreation.ts, m8WorldCreation.ts, m9WorldCreation.ts); everything else resumes from state.rng via fromSnapshot.') },
 ];
 const DYNAMIC_IMPORT = [
   { selector: 'ImportExpression', message: m('v2/layer', 'Dynamic import() is forbidden in src/simulation and src/persistence; layer rules are static.') },
@@ -67,12 +67,54 @@ const NOT_HISTORY_CORE = ban(
   ['**/core/m*Engine*', '**/core/m8*'],
   m('v2/layer', 'src/simulation/history must stay engine-agnostic: no core m*Engine* or m8* imports (state, history and content are injected).'),
 );
+// M9 design §2.5 layer 1 (architect ruling t_0c72a2c7 #750): rule DSL pure modules never import
+// an engine or any M9 core module, except explicit type-only imports/re-exports from core/m9Types.
+const NOT_RULES_CORE = ban(
+  ['**/core/m*Engine*'],
+  m('v2/layer', 'src/simulation/rules must stay engine-agnostic: no core m*Engine* imports (state, content and rules are injected).'),
+);
+const NOT_RULES_M9 = {
+  regex: 'core/m9(?!Types$)',
+  message: m('v2/layer', 'src/simulation/rules must stay engine-agnostic: no core/m9* imports except explicit type-only imports from core/m9Types.'),
+};
+const RULES_M9_TYPES_TYPE_ONLY = {
+  group: ['**/core/m9Types'],
+  allowTypeImports: true,
+  message: m('v2/layer', 'src/simulation/rules may import core/m9Types only as explicit type-only imports/re-exports.'),
+};
+// M9 design §2.5 layer 1 (architect ruling t_0c72a2c7 #750): modding pure modules never import
+// persistence, workers, app, an engine, or M9 core modules except the documented contract symbols.
+const NOT_MODDING_LAYERS = ban(
+  ['**/persistence', '**/persistence/**', '**/workers', '**/workers/**', '**/app', '**/app/**', '**/core/m*Engine*'],
+  m('v2/layer', 'src/modding must stay pure: no persistence, workers, app or core m*Engine* imports.'),
+);
+const NOT_MODDING_M9 = {
+  regex: 'core/m9(?!Types$|Content$)',
+  message: m('v2/layer', 'src/modding must stay pure: no core/m9* imports except the documented contract symbols from core/m9Types/core/m9Content.'),
+};
+const MODDING_M9_TYPES_SYMBOLS = {
+  group: ['**/core/m9Types'],
+  allowImportNames: ['M9_ENGINE_VERSION', 'M9_MOD_ERROR_CODES', 'M9ModErrorCode'],
+  message: m('v2/layer', 'src/modding may import only M9_ENGINE_VERSION, M9_MOD_ERROR_CODES and M9ModErrorCode from core/m9Types.'),
+};
+const MODDING_M9_CONTENT_SYMBOLS = {
+  group: ['**/core/m9Content'],
+  allowImportNames: ['createM9ContentRegistry', 'M9_STANDARD_SCENARIO_ID'],
+  message: m('v2/layer', 'src/modding may import only createM9ContentRegistry and M9_STANDARD_SCENARIO_ID from core/m9Content.'),
+};
+// no-restricted-imports with allowImportNames never inspects specifier-less imports, so the two
+// exempt modules also need a syntax guard for side-effect imports and empty re-exports.
+const M9_EXEMPT_SIDE_EFFECT = [
+  { selector: 'ImportDeclaration[specifiers.length=0][source.value=/core\\/m9(Types|Content)$/]', message: m('v2/layer', 'Side-effect imports of M9 core contract modules are forbidden.') },
+  { selector: 'ExportNamedDeclaration[specifiers.length=0][source.value=/core\\/m9(Types|Content)$/]', message: m('v2/layer', 'Empty re-exports of M9 core contract modules are forbidden.') },
+];
 const ARCHIVE_MODULES = [
   '**/persistence/archive', '**/persistence/m4Archive', '**/persistence/m5Archive', '**/persistence/m3Source',
   '**/persistence/m3Migration', '**/persistence/m4Migration', '**/persistence/m5Migration',
   '**/persistence/m6Archive', '**/persistence/m6Migration',
   '**/persistence/m7Archive', '**/persistence/m7Migration',
   '**/persistence/m8Archive', '**/persistence/m8Migration',
+  '**/persistence/m9Archive', '**/persistence/m9Migration',
   '**/persistence/migration', '**/persistence/legacyM0', '**/persistence/legacyM1',
 ];
 const ARCHIVE_PUBLIC_NAMES = [
@@ -103,6 +145,16 @@ const ARCHIVE_PUBLIC_NAMES = [
   'migrateM3WorldToM8', 'migrateM4WorldToM8', 'migrateM5WorldToM8', 'migrateM6WorldToM8',
   'migrateM3PortableWorldToM8', 'migrateM4PortableWorldToM8', 'migrateM5PortableWorldToM8',
   'migrateM6PortableWorldToM8', 'MigrateM8Options', 'M8MigrationResult',
+  'M9ArchiveError', 'M9ArchiveErrorCode', 'M9PortableArchive', 'M9PortableArchiveContents',
+  'M9DurableHeaderV8', 'M9PortableHistoryV8', 'createM9PortableArchive', 'encodeM9PortableArchive',
+  'decodeM9PortableArchive', 'parseM9PortableArchive', 'M9ArchiveValidationOptions', 'M9WorldUpgradedEvent',
+  'm9PortableFileName',
+  'migrateM8WorldToM9', 'migrateM8PortableWorldToM9',
+  'migrateM0ArchiveToM9', 'migrateM1ArchiveToM9', 'migrateM2SourceToM9', 'migrateM3WorldToM9',
+  'migrateM4WorldToM9', 'migrateM5WorldToM9', 'migrateM6WorldToM9', 'migrateM7WorldToM9',
+  'migrateM3PortableWorldToM9', 'migrateM4PortableWorldToM9', 'migrateM5PortableWorldToM9',
+  'migrateM6PortableWorldToM9', 'migrateM7PortableWorldToM9',
+  'MigrateM9Options', 'M9MigrationResult', 'M9MigrationConflictError',
 ];
 const ARCHIVE_INTERNALS = ban(ARCHIVE_MODULES, m('v2/archive-internals', 'Archive/migration internals belong to src/persistence; import only the public surface.'), { allowImportNames: ARCHIVE_PUBLIC_NAMES });
 
@@ -110,14 +162,14 @@ const imports = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }
 const syntax = (...lists) => ({ 'no-restricted-syntax': ['error', ...lists.flat()] });
 
 export const CLOCK_OWNER_FILES = [
-  'src/persistence/{store,m3Store,m4Store,m5Store,m6Store,m7Store,m8Store}.ts',
-  'src/app/{main,diagnosticApp,m4Playtest,m6App,m7App,m8App}.ts',
+  'src/persistence/{store,m3Store,m4Store,m5Store,m6Store,m7Store,m8Store,m9Store}.ts',
+  'src/app/{main,diagnosticApp,m4Playtest,m6App,m7App,m8App,m9App}.ts',
 ];
 
 // NOTE: flat config REPLACES (does not merge) a rule's options when a later block sets the same rule,
 // so every file is covered by exactly one block per rule; exemptions are disjoint `ignores`.
 export const v2Rules = [
-  { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/m7WorldCreation.ts', 'src/simulation/core/m8WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
+  { files: ['src/simulation/**/*.{ts,mts}'], ignores: ['src/simulation/core/m5WorldCreation.ts', 'src/simulation/core/m7WorldCreation.ts', 'src/simulation/core/m8WorldCreation.ts', 'src/simulation/core/m9WorldCreation.ts', 'src/simulation/core/state.ts', 'src/simulation/core/rng.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
   // world-creation owners: may call RngStreams.fromSeed
   { files: ['src/simulation/core/state.ts'],
@@ -125,6 +177,8 @@ export const v2Rules = [
   { files: ['src/simulation/core/m7WorldCreation.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m8WorldCreation.ts'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
+  { files: ['src/simulation/core/m9WorldCreation.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
   { files: ['src/simulation/core/m5WorldCreation.ts'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS, ban(['**/persistence/**'], m('v2/layer', 'Debt: only createM4World may still come from src/persistence (see docs/M5_5_V2_DESIGN.md).'), { allowImportNames: ['createM4World'] })]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, DYNAMIC_IMPORT) } },
@@ -140,6 +194,12 @@ export const v2Rules = [
   // history pure rules: same simulation bans plus the M8 engine/m8-core import boundary (M8 design §2.5)
   { files: ['src/simulation/history/**/*.{ts,mts}'],
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_HISTORY_CORE]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+  // rule DSL pure modules: same simulation bans plus the M9 engine/m9-core import boundary (M9 design §2.5)
+  { files: ['src/simulation/rules/**/*.{ts,mts}'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_RULES_CORE, NOT_RULES_M9, RULES_M9_TYPES_TYPE_ONLY]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT) } },
+  // modding package/resolution pure modules: no persistence/workers/app/engine and only the documented M9 contract symbols
+  { files: ['src/modding/**/*.{ts,mts}'],
+    rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_PERSISTENCE, NOT_TOOLS, NOT_RNG_INTERNALS, NOT_MODDING_LAYERS, NOT_MODDING_M9, MODDING_M9_TYPES_SYMBOLS, MODDING_M9_CONTENT_SYMBOLS]), ...syntax(RANDOM, SIM_TIME, ENTROPY, ENVELOPE_WRITE, SEED, DYNAMIC_IMPORT, M9_EXEMPT_SIDE_EFFECT) } },
   { files: ['src/persistence/**/*.{ts,mts}'], ignores: CLOCK_OWNER_FILES,
     rules: { ...imports([NOT_APP, NOT_WORKERS, NOT_TOOLS, NOT_RNG_INTERNALS]), ...syntax(RANDOM, ENTROPY, WALL_CLOCK, SEED, DYNAMIC_IMPORT) } },
   { files: ['src/workers/**/*.{ts,mts}'],
@@ -153,4 +213,7 @@ export const v2Rules = [
     rules: { ...imports([NOT_TOOLS, NOT_RNG_INTERNALS, ARCHIVE_INTERNALS]), ...syntax(RANDOM, ENTROPY, ENVELOPE_WRITE, EVENTS_WRITE, SEED) } },
   { files: ['tools/**/*.{ts,mts,mjs}', 'tests/**/*.ts'], ignores: ['tests/integration/determinism.test.ts'],
     rules: syntax(RANDOM) },
+  // M9 design §2.5: no dynamic code execution anywhere (no eval, no new Function).
+  { files: ['**/*.{ts,mts,js,mjs}'],
+    rules: { 'no-eval': 'error', 'no-new-func': 'error' } },
 ];

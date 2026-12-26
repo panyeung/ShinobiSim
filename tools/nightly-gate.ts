@@ -15,6 +15,7 @@ export const NIGHTLY_REQUIRED_TASKS: readonly string[] = Object.freeze([
   'mutation:report',
   'mutation:report:m7',
   'mutation:report:m8',
+  'mutation:report:m9',
 ]);
 export const NIGHTLY_FRESHNESS_WINDOW_HOURS = 26;
 export const NIGHTLY_DISPATCH_TIMEOUT_MINUTES = 45;

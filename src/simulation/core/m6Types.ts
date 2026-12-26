@@ -26,6 +26,7 @@ import {
   worldIdSchema,
   MAX_MONTHS_PER_COMMAND,
 } from './types';
+import { versionedArchiveUnion } from './versionedEventUnion';
 import {
   CIVICS_BLUEPRINT_IDS,
   CIVICS_INSTITUTION_STATUSES,
@@ -865,10 +866,14 @@ const m6EmittedEventSchemaImpl = z.union([
 export const m6EmittedEventSchema = m6EmittedEventSchemaImpl;
 export type M6EmittedEvent = z.infer<typeof m6EmittedEventSchema>;
 
-const m6ArchiveEventSchemaImpl = z.union([
-  m5ArchiveEventSchema,
-  m6EmittedEventSchema,
-]);
+const m6ArchiveEventSchemaImpl = versionedArchiveUnion({
+  original: z.union([
+    m5ArchiveEventSchema,
+    m6EmittedEventSchema,
+  ]),
+  emitted: m6EmittedEventSchema,
+  eventFormatVersion: M6_EVENT_FORMAT_VERSION,
+});
 
 export const m6ArchiveEventSchema = m6ArchiveEventSchemaImpl;
 export type M6ArchiveEvent = z.infer<typeof m6ArchiveEventSchema>;

@@ -299,7 +299,10 @@ const memoryIo = (files: Record<string, string>, writes: { file: string; text: s
     exec: (tests) => {
       const source = store.get('add.js');
       if (source === undefined) throw new Error('missing add.js');
-      const value = new Function(`${source}\nreturn add(1, 2);`)() as number;
+      // `new Function` is banned by lint (no-new-func), so evaluate the two
+      // single-return mutants without dynamic code: `a + b` / `b + a` yield 3,
+      // `a - b` yields -1.
+      const value = source.includes('a - b') ? 1 - 2 : 1 + 2;
       const passed = value === 3 && tests.length > 0;
       return passed
         ? { exitCode: 0, timedOut: false, spawnError: false, failedTests: [] }

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-import { M6_MUTANTS, M7_MUTANTS, M8_MUTANTS, MUTANTS } from './mutation-catalog';
+import { M6_MUTANTS, M7_MUTANTS, M8_MUTANTS, M9_MUTANTS, MUTANTS } from './mutation-catalog';
 import {
   buildReport,
   DEFAULT_MIN_KILLED_RATE,
@@ -23,7 +23,7 @@ interface CliOptions {
   readonly out: string;
   readonly minKilledRate: number;
   readonly only: readonly string[] | null;
-  readonly catalog: 'm5' | 'm6' | 'm7' | 'm8';
+  readonly catalog: 'm5' | 'm6' | 'm7' | 'm8' | 'm9';
   readonly list: boolean;
 }
 
@@ -36,7 +36,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
   let out = 'artifacts/m5.5-mutation';
   let minKilledRate = DEFAULT_MIN_KILLED_RATE;
   let only: string[] | null = null;
-  let catalog: 'm5' | 'm6' | 'm7' | 'm8' = 'm5';
+  let catalog: 'm5' | 'm6' | 'm7' | 'm8' | 'm9' = 'm5';
   let list = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]!;
@@ -44,8 +44,8 @@ function parseArgs(argv: readonly string[]): CliOptions {
       list = true;
     } else if (arg === '--catalog') {
       const value = argv[index + 1];
-      if (value !== 'm5' && value !== 'm6' && value !== 'm7' && value !== 'm8') {
-        fail(`--catalog must be m5, m6, m7 or m8, got ${String(value)}`);
+      if (value !== 'm5' && value !== 'm6' && value !== 'm7' && value !== 'm8' && value !== 'm9') {
+        fail(`--catalog must be m5, m6, m7, m8 or m9, got ${String(value)}`);
       }
       catalog = value;
       index += 1;
@@ -139,8 +139,10 @@ const catalog = options.catalog === 'm6'
     ? M7_MUTANTS
     : options.catalog === 'm8'
       ? M8_MUTANTS
-      : MUTANTS;
-const minCatalogCount = options.catalog === 'm5' ? 12 : options.catalog === 'm8' ? 10 : 8;
+      : options.catalog === 'm9'
+        ? M9_MUTANTS
+        : MUTANTS;
+const minCatalogCount = options.catalog === 'm5' ? 12 : options.catalog === 'm8' ? 10 : options.catalog === 'm9' ? 12 : 8;
 const catalogErrors = validateCatalog(catalog, minCatalogCount);
 if (catalogErrors.length > 0) fail(`invalid mutation catalog:\n${catalogErrors.join('\n')}`);
 

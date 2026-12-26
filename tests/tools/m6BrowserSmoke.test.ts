@@ -71,6 +71,15 @@ describe('M6 browser smoke tooling', () => {
     'baseline:m8': 'tsx tools/m8-performance-baseline.ts',
     'm8:export-scale': 'tsx tools/m8-export-scale.mts',
   };
+  // M9 keys land with their own lanes; a missing M9 key is allowed until that
+  // lane merges, but an M9 key that is present must equal its exact value here.
+  const M9_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
+    'mutation:report:m9': 'tsx tools/mutation-run.mts --out artifacts/m9-mutation --min-killed-rate 0.8 --catalog m9',
+    'smoke:m9': 'npm run build && tsx tools/m9-browser-smoke.mts',
+    'report:m9:scenarios': 'tsx tools/m9-scenario-report.mts',
+    'baseline:m9': 'tsx tools/m9-performance-baseline.ts',
+    'm9:package-check': 'tsx tools/m9-package-check.mts',
+  };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
     build: 'npm run typecheck && vite build',
@@ -111,11 +120,17 @@ describe('M6 browser smoke tooling', () => {
     for (const [key, value] of Object.entries(M8_ALLOWED_SCRIPT_KEYS)) {
       expect(scripts[key], `M8 script ${key} must keep its exact value`).toBe(value);
     }
-    // Any extra key must come from the explicit M7/M8 whitelist (unknown keys fail).
+    for (const [key, value] of Object.entries(M9_ALLOWED_SCRIPT_KEYS)) {
+      if (key in scripts) {
+        expect(scripts[key], `M9 script ${key} must keep its exact value`).toBe(value);
+      }
+    }
+    // Any extra key must come from the explicit M7/M8/M9 whitelist (unknown keys fail).
     const allowed = new Set<string>([
       ...Object.keys(M6_BASELINE_SCRIPTS),
       ...M7_ALLOWED_SCRIPT_KEYS,
       ...Object.keys(M8_ALLOWED_SCRIPT_KEYS),
+      ...Object.keys(M9_ALLOWED_SCRIPT_KEYS),
     ]);
     expect(Object.keys(scripts).filter((key) => !allowed.has(key))).toEqual([]);
   });
