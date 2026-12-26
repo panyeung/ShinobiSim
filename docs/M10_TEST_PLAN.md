@@ -1,0 +1,87 @@
+# M10 UI 统一 · 验收测试计划
+
+状态：**planned / 未实现，非通过报告**。依据 [M10_UI_UNIFY.md](M10_UI_UNIFY.md)（D51–D55）。本设计卡只跑文档校验；下列运行门全部待实现与独立 reviewer 执行。既有 M9 最终测试/性能/GUI 缺口不被此计划自动关闭。
+
+## 1. 执行与证据契约
+
+每次记录 measuredHead、evidenceHead、分支、UTC时间、OS/Node/npm/浏览器版本、CHROME_PATH、视口、种子、玩法engine、scope/branch（技术manifest可含ID）、操作、断言、真实结果、退出码、截图相对路径与文件摘要。只允许 `passed` / `not applicable（具体原因）` / `unverified（缺项）` 三终态；计划编写阶段为planned。整行合取，子项未测不能算passed。无可用浏览器或存储访问就报阻塞，不伪造截图/console日志。
+
+真浏览器通过 Playwright **playwright-core** 使用已安装 Chromium/Brave；本机约定 `CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`，路径是否存在由执行卡核实。Node模拟/fixture只证明逻辑，不替代真实浏览器→worker→IndexedDB。正常闭环不得 route.fulfill mock worker 或直接往DB塞成功结果。可受控模拟 quota/error/延迟专测恢复，但须标 fault-injection，不用于自然可玩证据。
+
+工件：`artifacts/m10-stage1/<measuredHead>/`、`artifacts/m10-stage2/<measuredHead>/`，含 manifest.json、manifest.md、REPORT.md、命令原始日志、断言结果、screenshots/。manifest逐截图列前置/步骤/断言/真实结果，不只截图数。日志/截图不后期改字。提交GitHub证据包，PR正文链接可读截图；本地绝对路径不代替GitHub证据。换head重跑受影响项并保留旧原件；最终证据head仅加证据时清晰说明代码tree等价，不借别的未合分支结果。
+
+## 2. 阶段1自动化门
+
+新测试文件名为实施目标，当前尚不存在，不把下列新命令报成已跑。
+
+| ID | 判据 | 责任/命令与工件 | 状态 |
+|---|---|---|---|
+| S1-01 | 文档断链/重复/D计数/README脚本绿；D51–55同步不改D01–50 | C0 `npm run docs:check`、`npx vitest run tests/tools/docsInventory.test.ts --maxWorkers=1` | planned |
+| S1-02 | 冻结引擎/M9契约不回归；未改golden/compat字节、命令/op/query表不变 | C1/C3/最终：`npx vitest run tests/unit/m9Contract.test.ts --maxWorkers=1`；最终 `npm run check`，`git diff --name-only 57fd593` | planned |
+| S1-03 | UI read零副作用、完整history而非rolling window，稳定排序、页边界/空/死者/过滤/缺档；旧query仍十一 | tests/workers/uiReadQueries.test.ts + uiReadProperty.test.ts；fast-check read前后state hash/event/RNG/storage计数一致 | planned |
+| S1-04 | 单会话/单写、双击只有一命令、写互斥、epoch抑制旧响应、错误三种数据状态、cancel保留已提交月、dispose释放 | tests/ui/session.test.ts / adapter.test.ts；fake client定向故障+真worker浏览器交叉核对 | planned |
+| S1-05 | 每个新UI动作的原生命令参数与旧helper一致；相同seed/command序列的UI路径与直连M9 state hash/history checksum/event bytes相同 | tests/ui/adapterParity.test.ts，至少seed `m10-ui-standard-1`/`m10-ui-standard-2`，0/1/3月，命令id固定 | planned |
+| S1-06 | 新envelope严格格式/engine/version/字段/base64/大小；拒绝裸旧档，不调迁移；往返哈希及事件一致 | tests/ui/portable.test.ts；真实exporter/native importer；空白/截断/篡改/未知字段/超限等fast-check；16MiB/64MiB原界不放宽 | planned |
+| S1-07 | catalog只新档、继续排序/孤儿条目/空态/登记失败不删已存世界；prefs失败不阻断；不扫/删旧库 | tests/persistence/uiCatalog.test.ts（fake-indexeddb）；浏览器禁存储/配额注入独立行 | planned |
+| S1-08 | 多入口build/worker相对路径有效；默认首屏不含legacy/three/editor；记录所有gzip块与软预算偏差 | `npm run build` + 构建依赖清单；legacy烟测仍走legacy.html；不改旧smoke语义 | planned |
+| S1-09 | 页面/组件错误边界不影响菜单，异步错误不落未处理promise；route/实体无效安全回退 | tests/ui/routes.test.ts / errors.test.ts + browser故障页 | planned |
+| S1-10 | developer默认关闭，直接hash不可越guard；原LOG不混正常事件；开legacy先关闭统一worker/锁 | tests/ui/developer.test.ts + S1浏览器09/10 | planned |
+| S1-11 | 34个旧app测试均保留、无skip/削弱；新的测试名单可审计 | `npx vitest run tests/app --maxWorkers=1`；完整check的测试文件/用例数原始输出 | planned |
+| S1-12 | lint/typecheck/完整check与旧smoke保持绿；新增smoke:m10真实执行 | `npm run typecheck`、`npm run lint`、`npm run check`、`npm run smoke:m9`、`npm run smoke:m10`（新）；最终按注册gate补其余历史smoke | planned |
+| S1-13 | exact-head机械门绿后才终审，保护路径双授权，不以手写报告代替 | C6注册审查后 `npm run gate:merge -- m10 <PR>`；architect只读重跑；master-reviewer与Manager链 | planned |
+
+C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 state/history/scope，结构化拷贝且无共享可变引用；读请求的scope/revision不匹配拒绝或返回显式stale，不能拼半个月。测试读与advance/save/load交错、恢复checkpoint后完整history、未载世界、另一分支、UI request格式损坏。M9原client/worker回归仍走原入口。
+
+## 3. 阶段1 Playwright 矩阵（真实截图+语义断言）
+
+尺寸：**1280×900、390×844** 全部必需；**768×1024** 覆盖01/03/05/07/09。截图文件模式 `s1-<编号>-<state>-<width>x<height>.png`。每次在独立浏览器profile，不误删用户真实库；种子 `m10-ui-standard-1`（第二种子用于parity，不要求截图完全相同）。
+
+所有截图点共同断言 A：document.scrollWidth≤clientWidth；交互目标bounding box宽高≥44（隐藏/不可见元素不计，可见文字链接本身也需触控区域）；按钮disabled/aria-disabled有可见原因且关联；visible text无内部ID/英文错误码（技术details未展开不计；不能简单用全英文正则误杀用户seed）；console/pageerror/unhandledrejection为0（故障注入预期错单列白名单）；焦点可见；状态有文字非仅色；前景对比测量达设计标准。截图之外输出A每项数值/失败元素，不只人工一句「响应式OK」。
+
+| 编号/场景 | 真前置与操作 | 必需语义断言 | 截图点 |
+|---|---|---|---|
+| 01 首次开始 | 新profile访问默认入口 | 无旧诊断/LOG；新建/继续禁因/导入/设置；无档为空态非错误 | menu-empty（3尺寸） |
+| 02 新建 | 点新世界、填名称/seed、故意清seed后恢复、创建 | 空seed禁因；pending立即可见；完成才入世界；schema/原生hash在技术工件 | new-invalid、new-ready、create-busy（2尺寸） |
+| 03 推进 | 新世界记month/revision→过一月 | busy无重复写；worker确认month+1、数据变更与直连一致；事件中文，无raw LOG | home-before、advance-busy、home-after（3尺寸） |
+| 04 人物 | 列表筛选→打开首个人物→关闭；搜索无匹配 | 人名/年龄/职业/健康与投影一致；关闭焦点回链接；无结果可清筛选 | people、person-open、people-empty（2尺寸） |
+| 05 正常事件 | 进编年史/筛月份/人物→翻页→清筛选 | 真事件存在且与worker一致；无匹配不报错；档案缺前缀提示；未混调试LOG | chronicle、chronicle-empty（3尺寸） |
+| 06 保存与继续 | 点击保存→回menu→刷新→继续 | 保存ack后显示成功；刷新后hash/history与保存点一致；继续选本UI最新档 | saved、menu-continue、reloaded（2尺寸） |
+| 07 新格式往返 | 导出下载文件；用全新profile选文件→预检→确认 | 外壳uiFormat1/engine=m9；确认前零写；导入后原生hash/checksum/events相等；source branch变main规则明确 | import-preview、import-done（3尺寸） |
+| 08 导入拒绝 | 截断JSON/未知版本/旧裸档/篡改payload；保留当前世界 | 错误三段完整；未替换session、原档hash与库记录不变；输入可重选 | import-error（2尺寸；其他变体日志可共截图） |
+| 09 设置与开发者 | 默认关→开→导航developer→关；冷启动；手机更多开关 | 默认隐藏诊断；直接hash不能绕过；冷启动重置关；菜单展开可键盘/触控关闭 | settings-off、developer-on、more-open（3尺寸） |
+| 10 legacy生命周期 | 有统一会话时点开发者旧工具→取消→再确认进入 | 取消留会话；确认等待任务结束且close/release；legacy能用，退出不自动转同档 | legacy-confirm、legacy-open（2尺寸） |
+| 11 模态键盘 | import/退出确认，Tab/ShiftTab/Esc/确认/关闭后 | 焦点圈定、Esc不提交、回触发器；不存在触发器则合理落点；读屏label存在 | dialog-focused（2尺寸） |
+| 12 长推进取消/中断 | 12月或更多，进度后取消；另测真实受控死亡/中断fixture | 已提交月保留，cancel不是回滚；真实pauseReason、恢复不重复；fixture不得称natural | advance-cancelled、advance-interrupted（2尺寸） |
+| 13 锁竞争 | 两真tab打开同一引擎/世界/branch | 第二tab读模式，所有写禁因；第一关闭后可重试，旧tab迟到响应不覆盖新档 | lock-conflict（2尺寸） |
+| 14 存储与渲染错误 | 单独profile注入catalog fail/quota fail/worker crash/页渲染错误 | 已存/未变/unknown区别，输入保留，菜单可用；worker未知禁止续写；不是伪造「数据安全」 | catalog-warning、save-error、render-error（2尺寸；各独立日志） |
+
+至少01–11必须从默认入口自然可达；12的死亡/13/14可专用场景但明确fixture/fault-injection。不能因没有死亡自然发生而伪造结果，保留natural与staged标签。14不会要求声称真实磁盘耗尽，用可复现实验注入限于故障路径。
+
+最小交付闭环：**新游戏→一月→人物/正常事件→保存→刷新继续→导出→新profile导入→开发者切换**。任何一步未证实，阶段1不PASS。阶段2页不在阶段1完成率里虚填not applicable；记录「阶段2待实现」。
+
+## 4. 阶段2矩阵与回归
+
+全部阶段2页面，均在1280×900与390×844截图。通用A断言照用；每个页面至少 normal、empty或disabled、error（可故障注入，输入保持）、pending、关键确认/焦点状态。错误截图可共用组件但每页不同错误行为仍要语义测试，不只拍一个通用ErrorPanel。
+
+| 域 | 映射/子操作必须断言 | 真浏览器证据场景 |
+|---|---|---|
+| profiles | D52三玩法与能力标签、无跨代引擎强转、M5/M6存读/新envelope往返、不可支持项禁因 | 各新建、各存读、试图从M9交锋→只允许另新档，不静默换档 |
+| 地图 | F08/F09/F16/F27；地图/列表同选择，路线/地点/旅行前后 | 八省聚落可键盘选、无WebGL回退，M5/M6原生旅行命令相同 |
+| 职业/修行/合约 | F10/F11/F15–17；四职业、训练/教学、到达/交付创建接受取消/期限/资金/转移 | 逐子操作直连parity；M9只读不发非法命令 |
+| 交锋/小队 | F13/F14/F16；盟敌候选/条件命令/败逃俘护/切磋敌对/回避/逃脱/释放/伤势恢复 | 3v3有fixture则标staged；自然可达性单列；所有风险预览同源，不捏造胜率 |
+| 家族/天下 | F12/F19/F23–27；谱系/继任/权限/委托撤销/建村/机构/研究/宣战议和/供给 | M6领袖/非领袖，死亡后清引用由既有引擎保证，UI不显示旧选项可执行 |
+| 秘境 | F28–33；六tab及全部七操作、贡赋、封门、受困、概率/衰减 | M9原生命令+状态前后对照，先预览再确认，不以模拟战斗替M4 |
+| 传承 | F34–37；五历史起点菜单/进度取消/选人窗口；六类Legends分页/缺档；快照CRUD/restore新branch；分支create/rename/open/delete | 恢复不倒写源档、主branch/有子拒删、同world分支锁隔离；改名label规则 |
+| Mod/场景 | F39/F40；validate/install/list/toggle/export/remove/依赖冲突/pin；场景新建、规则/trait/meter显示 | 固定M9包→24月→trait/meter/事件效果→存读→新分区缺mod拒绝→装包成功；保留原包bytes/hash |
+| 编辑器/沙盒 | F41/F42所有嵌套字段增删/比较/否定/引用/费用/效果/文本/能力、预览/校验/导出 | UI导出包经同源validator；12月sandbox固定seed、store写计数0；冻结内容只读；离开确认 |
+| 分享与开发者 | F03–07/F18/F33/F38；全部格式/大小/缺依赖/冲突，原LOG/focus/出生/教学/沙盒寿命与技术资料 | 普通与D DOM严格区分；关闭D不改变simulation；新host接管后再删旧 |
+| 情报/风物志/传记 | F21/F37/F42；来源/客观/未知、分类/传记时间线/内容只读 | 不发明belief/myth，缺档明确；全部内部ID折叠 |
+
+完成F01–F42的台账：每个子操作有route/adapter/profile、case、日志、截图（适用）、结果；确无普通入口的标D或D54排除原因，不能空白。旧34测试按设计§8在单独cleanup卡逐项替代，删除前新覆盖先绿。cleanup后再完整check+全部smoke，重新拍受影响入口/开发者证据。
+
+## 5. 验收与残余限制
+
+- 每阶段机械门green后，architect只读重跑gate，对diff stat/文件清单/决策边界/证据一致性/截图作checkpoint PASS或FAIL；master-reviewer二审，然后Manager成品签收。设计批准不代表任一阶段PASS。
+- 需观察：初始JS/CSS gzip、worker块、加载时间、1月/12月进度、catalog/native写入结果与长档分页；记录真实数值与环境，不把软预算换成未经授权硬失败门。旧D33与M9性能门不改。
+- Safari/Firefox/屏幕阅读器/离线缓存/真实手机触摸/低内存峰值本设计未验证；若只执行Chromium桌面模拟390，报告必须这样写。不得把viewport截图说成真机测试。
+- M6/M7/M8/M9历史unverified按原文保留，不因新壳测试绿而追溯改passed。
