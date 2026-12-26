@@ -1,0 +1,39 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/unit/versionedEventUnion.test.ts --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_4b04cc58
+
+ ❯ tests/unit/versionedEventUnion.test.ts (16 tests | 1 failed) 4013ms
+   ❯ versionedArchiveUnion helper properties (3)
+     × uses the emitted schema only for a plain data-property current-version object and falls back exactly 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/versionedEventUnion.test.ts > versionedArchiveUnion helper properties > uses the emitted schema only for a plain data-property current-version object and falls back exactly
+AssertionError: candidate [object Object]: expected { success: true, data: 'emitted' } to deeply equal { success: true, data: 'original' }
+
+- Expected
++ Received
+
+  {
+-   "data": "original",
++   "data": "emitted",
+    "success": true,
+  }
+
+ ❯ tests/unit/versionedEventUnion.test.ts:1727:80
+    1725|     for (const candidate of instances) {
+    1726|       const result = TAG_WRAPPER.safeParse(candidate);
+    1727|       expect(result, `candidate ${Object.prototype.toString.call(candi…
+       |                                                                                ^
+    1728|     }
+    1729|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  18:09:10
+   Duration  4.16s (tests 98%, import 1%, transform 1%)
+
