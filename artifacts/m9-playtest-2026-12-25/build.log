@@ -1,0 +1,45 @@
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 247 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.73 kB │ gzip:   0.50 kB
+dist/assets/engineWorker-BsyUmvGt.js      262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js          389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js          475.85 kB
+dist/assets/m5Worker-g4EoNBWu.js          659.08 kB
+dist/assets/m6EngineWorker-B2PU2XiZ.js    883.15 kB
+dist/assets/m7EngineWorker-vJoDiO-Q.js  1,012.43 kB
+dist/assets/m8EngineWorker-BCJspuQM.js  1,106.09 kB
+dist/assets/m9EngineWorker-DJF4YO5-.js  1,295.72 kB
+dist/assets/index-CdRjRmeq.css             13.78 kB │ gzip:   3.08 kB
+dist/assets/m4EngineClient-XWaxnUEO.js      1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m6EngineClient-DlACvxqH.js      2.41 kB │ gzip:   1.03 kB │ map:     8.64 kB
+dist/assets/m8EngineClient-CiqO9E8U.js      3.01 kB │ gzip:   1.16 kB │ map:    11.34 kB
+dist/assets/m9EngineClient-DpBcects.js      3.53 kB │ gzip:   1.29 kB │ map:    13.28 kB
+dist/assets/m7EngineClient-9L0WyrQz.js      3.81 kB │ gzip:   1.43 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-C-KSGjdI.js      4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Content-CWpQuJQi.js           8.37 kB │ gzip:   2.76 kB │ map:    27.48 kB
+dist/assets/m7Content-CY1nYgFU.js          13.15 kB │ gzip:   3.58 kB │ map:    45.78 kB
+dist/assets/m4Playtest-CTv16s1d.js         17.61 kB │ gzip:   6.08 kB │ map:    52.98 kB
+dist/assets/m5App-DVFLNvZA.js              17.67 kB │ gzip:   4.90 kB │ map:    64.33 kB
+dist/assets/m8State-BPSnTIh5.js            18.21 kB │ gzip:   5.08 kB │ map:    82.28 kB
+dist/assets/m6App-DNeMNjWh.js              20.38 kB │ gzip:   5.82 kB │ map:    75.89 kB
+dist/assets/m6View-CSNMscKU.js             25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/pathfinding-5VZO6wZE.js        34.78 kB │ gzip:   8.88 kB │ map:   112.51 kB
+dist/assets/m8View-v1bl8wGG.js             35.98 kB │ gzip:   9.02 kB │ map:   126.20 kB
+dist/assets/m7View-CSYm7srq.js             49.19 kB │ gzip:  12.58 kB │ map:   179.93 kB
+dist/assets/m5View-DGLZXEEs.js             67.02 kB │ gzip:  17.97 kB │ map:   229.46 kB
+dist/assets/m9View-BsfTltpB.js            469.85 kB │ gzip: 118.13 kB │ map: 2,283.16 kB
+dist/assets/index-_hVzUb0k.js           1,196.75 kB │ gzip: 311.14 kB │ map: 5,125.64 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 528ms

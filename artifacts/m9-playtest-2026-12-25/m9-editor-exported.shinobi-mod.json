@@ -1,0 +1,200 @@
+{
+  "format": "shinobi-mod",
+  "formatVersion": 1,
+  "manifest": {
+    "id": "m9-editor-draft",
+    "version": "0.1.0",
+    "nameKey": "m9-editor-draft:name.label",
+    "descriptionKey": "m9-editor-draft:description.label",
+    "mode": "total-conversion",
+    "compatibleEngineRange": ">=0.11.0 <0.12.0",
+    "dependencies": [],
+    "conflicts": [],
+    "contentPackIds": [
+      "m9-editor-draft"
+    ],
+    "capabilities": [
+      "scenarios",
+      "traits",
+      "meters",
+      "rules"
+    ],
+    "overrides": [],
+    "files": [
+      {
+        "path": "content/pack-1.json",
+        "sha256": "bc1f5c4d8aa72141920e793fa63d8c9726e526dcaff0ea11b4869c188dfcb524"
+      },
+      {
+        "path": "text/zh-CN.json",
+        "sha256": "a86005ec0ec072aa3bf25ca2367859e4c9681d187ada921117b35cc92b58a043"
+      }
+    ]
+  },
+  "content": {
+    "packs": [
+      {
+        "id": "m9-editor-draft",
+        "version": "0.1.0",
+        "definitions": [
+          {
+            "id": "m9-editor-draft:trait-mark",
+            "kind": "m9_trait",
+            "version": "0.1.0",
+            "data": {
+              "labelKey": "m9-editor-draft:trait.trait-mark.label"
+            }
+          },
+          {
+            "id": "m9-editor-draft:meter-energy",
+            "kind": "m9_meter",
+            "version": "0.1.0",
+            "data": {
+              "labelKey": "m9-editor-draft:meter.meter-energy.label",
+              "min": 0,
+              "max": 10,
+              "initial": 5
+            }
+          },
+          {
+            "id": "m9-editor-draft:rule-breakthrough",
+            "kind": "m9_rule",
+            "version": "0.1.0",
+            "data": {
+              "labelKey": "m9-editor-draft:rule.rule-breakthrough.label",
+              "descriptionKey": "m9-editor-draft:rule.rule-breakthrough.description",
+              "trigger": {
+                "kind": "monthly"
+              },
+              "appliesTo": "living_characters",
+              "capabilities": [
+                "read:frozen",
+                "write:traits",
+                "write:meters",
+                "emit:events"
+              ],
+              "conditions": [
+                {
+                  "kind": "character.hasBloodline",
+                  "bloodlineId": "shinobi-m5:bloodline-1"
+                },
+                {
+                  "kind": "character.hasAwakened",
+                  "negate": true
+                },
+                {
+                  "kind": "character.meter",
+                  "meterId": "m9-editor-draft:meter-energy",
+                  "op": "gte",
+                  "value": 2
+                }
+              ],
+              "needMeterId": "m9-editor-draft:meter-energy",
+              "choices": [
+                {
+                  "choiceId": "awaken",
+                  "weights": {
+                    "needBP": 7000,
+                    "costBP": 3000
+                  },
+                  "cost": [
+                    {
+                      "meterId": "m9-editor-draft:meter-energy",
+                      "amount": 2
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "kind": "trait.add",
+                      "traitId": "m9-editor-draft:trait-mark"
+                    },
+                    {
+                      "kind": "meter.add",
+                      "meterId": "m9-editor-draft:meter-energy",
+                      "delta": -1
+                    }
+                  ]
+                },
+                {
+                  "choiceId": "defer",
+                  "weights": {
+                    "needBP": 4000,
+                    "costBP": 6000
+                  },
+                  "effects": []
+                }
+              ],
+              "maxFiresPerWorld": 6
+            }
+          },
+          {
+            "id": "m9-editor-draft:scenario-editor",
+            "kind": "m9_scenario",
+            "version": "0.1.0",
+            "data": {
+              "labelKey": "m9-editor-draft:scenario.scenario-editor.label",
+              "descriptionKey": "m9-editor-draft:scenario.scenario-editor.description",
+              "modIds": [
+                "m9-editor-draft"
+              ],
+              "baseRules": "exclude"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "assets": [],
+  "text": [
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:name.label",
+      "value": "编辑器草稿"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:description.label",
+      "value": "在编辑器里创建的示例扩展"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:scenario.scenario-editor.label",
+      "value": "编辑器场景"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:scenario.scenario-editor.description",
+      "value": "编辑器创建的自定义场景"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:trait.trait-mark.label",
+      "value": "觉醒印记"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:meter.meter-energy.label",
+      "value": "灵力"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:rule.rule-breakthrough.label",
+      "value": "灵力突破"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:rule.rule-breakthrough.description",
+      "value": "灵能耗尽前尝试觉醒"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:choice.rule-breakthrough.awaken.label",
+      "value": "觉醒"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "m9-editor-draft:choice.rule-breakthrough.defer.label",
+      "value": "暂缓"
+    }
+  ]
+}
