@@ -4,6 +4,23 @@ import type { Additions } from '../engine/additions';
 export const ADDITION_DATA: Additions = {
   "techniques": [
     {
+      "id": "door-knock",
+      "name": "叩门",
+      "desc": "背后响起三下敲门声，忍不住要回头。",
+      "skill": "genjutsu",
+      "minXp": 280,
+      "energy": 40,
+      "hit": 400,
+      "power": -10,
+      "distances": [
+        0,
+        1,
+        2
+      ],
+      "area": "torso",
+      "clan": null
+    },
+    {
       "id": "falling-tile",
       "name": "落瓦",
       "desc": "先响在屋檐上，人已经到了背后。",
@@ -16,6 +33,37 @@ export const ADDITION_DATA: Additions = {
         1
       ],
       "area": "head",
+      "clan": null
+    },
+    {
+      "id": "ramming-stake",
+      "name": "夯桩",
+      "desc": "肩先沉下去，整个人像夯锤一样落下。",
+      "skill": "taijutsu",
+      "minXp": 850,
+      "energy": 68,
+      "hit": -200,
+      "power": 68,
+      "distances": [
+        0
+      ],
+      "area": "torso",
+      "clan": null
+    },
+    {
+      "id": "spilled-lamp",
+      "name": "泼灯",
+      "desc": "灯油泼成一道弧，火星紧追着落下。",
+      "skill": "ninjutsu",
+      "minXp": 850,
+      "energy": 72,
+      "hit": 100,
+      "power": 40,
+      "distances": [
+        1,
+        2
+      ],
+      "area": "arm",
       "clan": null
     },
     {

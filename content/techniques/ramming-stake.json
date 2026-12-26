@@ -1,0 +1,15 @@
+{
+  "id": "ramming-stake",
+  "name": "夯桩",
+  "desc": "肩先沉下去，整个人像夯锤一样落下。",
+  "skill": "taijutsu",
+  "minXp": 850,
+  "energy": 68,
+  "hit": -200,
+  "power": 68,
+  "distances": [
+    0
+  ],
+  "area": "torso",
+  "clan": null
+}

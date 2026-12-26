@@ -1,0 +1,16 @@
+{
+  "id": "spilled-lamp",
+  "name": "泼灯",
+  "desc": "灯油泼成一道弧，火星紧追着落下。",
+  "skill": "ninjutsu",
+  "minXp": 850,
+  "energy": 72,
+  "hit": 100,
+  "power": 40,
+  "distances": [
+    1,
+    2
+  ],
+  "area": "arm",
+  "clan": null
+}
