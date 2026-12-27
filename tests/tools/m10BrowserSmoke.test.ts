@@ -16,6 +16,10 @@ type M10CommonInput = Parameters<typeof m10Smoke.evaluateCommonAssertionA>[0];
 type M10ScreenshotRecord = M10ScenarioResult['screenshots'][number];
 type M10SmokeReport = ReturnType<typeof m10Smoke.buildM10Report>;
 type M10ApplicabilityContext = NonNullable<Parameters<typeof m10Smoke.m10CheckApplicability>[1]>;
+type M10ChronicleProbe = Parameters<typeof m10Smoke.m10ChronicleObservation>[0];
+type M10NarrativeObservation = Parameters<typeof m10Smoke.m10NextNarrativeEventAction>[0];
+type M10NarrativePolicyEffects = Parameters<typeof m10Smoke.runM10NarrativeEventPolicy>[0];
+type M10NarrativePolicyResult = Awaited<ReturnType<typeof m10Smoke.runM10NarrativeEventPolicy>>;
 
 const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
   scenarioId: '10',
@@ -26,11 +30,15 @@ const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
 const {
   M10_ALLOWED_SCENARIO_IDS,
   M10_BROWSER_ENV_HINT,
+  M10_CHRONICLE_SETTLE_MAX_POLLS,
+  M10_CHRONICLE_SETTLE_POLL_MS,
+  M10_CHRONICLE_SETTLE_TIMEOUT_MS,
   M10_COMMON_CHECK_IDS,
   M10_DEFAULT_BROWSER_PATH,
   M10_DEFAULT_OUT_DIR,
   M10_LEGACY_ENTRY_PATHNAME,
   M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
+  M10_NARRATIVE_EVENT_MAX_ADVANCES,
   M10_NON_TEXT_CONTRAST_MIN,
   M10_PRESENTATION_CHECK_IDS,
   M10_REQUIRED_VIEWPORT_KEYS,
@@ -58,6 +66,8 @@ const {
   isAdvanceTriggerLabel,
   isM10DefaultEntryHash,
   m10CheckApplicability,
+  m10ChronicleObservation,
+  m10NextNarrativeEventAction,
   m10ScenarioById,
   m10ScreenshotName,
   m10ScreenshotRelativePath,
@@ -73,6 +83,7 @@ const {
   reportExitCode,
   requiredContrast,
   resolveBrowserPath,
+  runM10NarrativeEventPolicy,
 } = m10Smoke;
 
 const viewportsByKey = M10_VIEWPORTS as Readonly<Record<string, { readonly width: number; readonly height: number }>>;
@@ -162,6 +173,71 @@ function reportWith(results: readonly M10ScenarioResult[]): M10SmokeReport {
     browserPath: M10_DEFAULT_BROWSER_PATH,
     outDir: '/tmp/m10-smoke',
   });
+}
+
+function chronicleProbe(overrides: Partial<M10ChronicleProbe> = {}): M10ChronicleProbe {
+  return { rows: 0, skeleton: false, settledEmpty: false, error: false, ...overrides };
+}
+
+interface NarrativePolicyRun {
+  readonly result: M10NarrativePolicyResult;
+  readonly openedRounds: number;
+  readonly advances: number;
+  readonly sleeps: readonly number[];
+}
+
+async function runNarrativePolicy(script: readonly (readonly M10ChronicleProbe[])[]): Promise<NarrativePolicyRun> {
+  let round = -1;
+  let roundProbe = 0;
+  let advances = 0;
+  let openedRounds = 0;
+  const sleeps: number[] = [];
+  const effects: M10NarrativePolicyEffects = {
+    openChronicle: async () => {
+      round += 1;
+      roundProbe = 0;
+      openedRounds += 1;
+    },
+    probe: async () => {
+      const probes = script[round];
+      const value = probes === undefined || probes.length === 0
+        ? chronicleProbe({ settledEmpty: true })
+        : probes[Math.min(roundProbe, probes.length - 1)]!;
+      roundProbe += 1;
+      return value;
+    },
+    advanceMonth: async () => {
+      advances += 1;
+    },
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+  };
+  const result = await runM10NarrativeEventPolicy(effects);
+  return { result, openedRounds, advances, sleeps };
+}
+
+function expectedNarrativeOutcome(
+  eventMonth: number,
+  delays: readonly number[],
+  rows: number,
+): M10NarrativePolicyResult {
+  let probes = 0;
+  for (let month = 0; month <= M10_NARRATIVE_EVENT_MAX_ADVANCES; month += 1) {
+    const delay = delays[month]!;
+    if (delay >= M10_CHRONICLE_SETTLE_MAX_POLLS) {
+      probes += M10_CHRONICLE_SETTLE_MAX_POLLS;
+      return { status: 'failed', reason: 'settle-timeout', monthsAdvanced: month, probes };
+    }
+    probes += delay + 1;
+    if (month === eventMonth) {
+      return { status: 'done', rows, monthsAdvanced: month, probes };
+    }
+    if (month === M10_NARRATIVE_EVENT_MAX_ADVANCES) {
+      return { status: 'failed', reason: 'exhausted', monthsAdvanced: month, probes };
+    }
+  }
+  throw new Error('unreachable: narrative outcome loop always returns');
 }
 
 describe('M10 browser smoke tooling', () => {
@@ -974,6 +1050,177 @@ describe('M10 browser smoke tooling', () => {
         expect(isM10DefaultEntryHash(hash)).toBe(hash === '' || hash === '#/menu');
       }),
       { numRuns: 60 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-05] treats an unfinished chronicle read as pending and waits instead of advancing (race)', async () => {
+    expect(M10_CHRONICLE_SETTLE_POLL_MS).toBe(200);
+    expect(M10_CHRONICLE_SETTLE_TIMEOUT_MS).toBeLessThanOrEqual(15_000);
+    expect(M10_CHRONICLE_SETTLE_MAX_POLLS).toBe(Math.ceil(M10_CHRONICLE_SETTLE_TIMEOUT_MS / M10_CHRONICLE_SETTLE_POLL_MS));
+
+    // Probe mapping: a loading skeleton or a list-state none window is pending, never a settled empty list.
+    expect(m10ChronicleObservation(chronicleProbe({ rows: 3, skeleton: true }))).toEqual({ kind: 'rows', rows: 3 });
+    expect(m10ChronicleObservation(chronicleProbe({ skeleton: true }))).toEqual({ kind: 'pending' });
+    expect(m10ChronicleObservation(chronicleProbe({ settledEmpty: true }))).toEqual({ kind: 'empty' });
+    expect(m10ChronicleObservation(chronicleProbe())).toEqual({ kind: 'pending' });
+    expect(m10ChronicleObservation(chronicleProbe({ error: true }))).toEqual({ kind: 'error' });
+
+    // Race: the first two probes still show the read skeleton; neither may advance the month.
+    const race = await runNarrativePolicy([
+      [chronicleProbe({ skeleton: true }), chronicleProbe({ skeleton: true }), chronicleProbe({ rows: 2 })],
+    ]);
+    expect(race.result).toEqual({ status: 'done', rows: 2, monthsAdvanced: 0, probes: 3 });
+    expect(race.openedRounds).toBe(1);
+    expect(race.advances).toBe(0);
+    expect(race.sleeps).toEqual([M10_CHRONICLE_SETTLE_POLL_MS, M10_CHRONICLE_SETTLE_POLL_MS]);
+
+    // Race: rows 0 without a settled-empty marker (listState === 'none') is pending as well.
+    const neverSettled = await runNarrativePolicy([
+      Array.from({ length: M10_CHRONICLE_SETTLE_MAX_POLLS }, () => chronicleProbe()),
+    ]);
+    expect(neverSettled.result).toEqual({
+      status: 'failed',
+      reason: 'settle-timeout',
+      monthsAdvanced: 0,
+      probes: M10_CHRONICLE_SETTLE_MAX_POLLS,
+    });
+    expect(neverSettled.advances).toBe(0);
+    expect(neverSettled.sleeps).toHaveLength(M10_CHRONICLE_SETTLE_MAX_POLLS - 1);
+    expect(neverSettled.sleeps.every((ms: number) => ms === M10_CHRONICLE_SETTLE_POLL_MS)).toBe(true);
+  });
+
+  it('[M10-SMOKE-FIX-05] checks month 3 after the third advance before failing (off-by-one)', async () => {
+    expect(M10_NARRATIVE_EVENT_MAX_ADVANCES).toBe(3);
+    const actionAt = (
+      observation: M10NarrativeObservation,
+      monthsAdvanced: number,
+      polls = 1,
+    ): ReturnType<typeof m10NextNarrativeEventAction> => m10NextNarrativeEventAction(observation, { monthsAdvanced, polls });
+    expect(actionAt({ kind: 'empty' }, 0)).toEqual({ kind: 'advance', nextMonth: 1 });
+    expect(actionAt({ kind: 'empty' }, 1)).toEqual({ kind: 'advance', nextMonth: 2 });
+    expect(actionAt({ kind: 'empty' }, 2)).toEqual({ kind: 'advance', nextMonth: 3 });
+    expect(actionAt({ kind: 'empty' }, 3)).toEqual({ kind: 'fail', reason: 'exhausted' });
+    expect(actionAt({ kind: 'pending' }, 0, 1)).toEqual({ kind: 'wait' });
+    expect(actionAt({ kind: 'pending' }, 3, M10_CHRONICLE_SETTLE_MAX_POLLS - 1)).toEqual({ kind: 'wait' });
+    expect(actionAt({ kind: 'pending' }, 0, M10_CHRONICLE_SETTLE_MAX_POLLS)).toEqual({ kind: 'fail', reason: 'settle-timeout' });
+    expect(actionAt({ kind: 'rows', rows: 4 }, 3)).toEqual({ kind: 'done', rows: 4 });
+    expect(actionAt({ kind: 'error' }, 0)).toEqual({ kind: 'fail', reason: 'read-error' });
+
+    // Off-by-one: events first appear in the third advanced month (month 3) and must succeed.
+    const month3 = await runNarrativePolicy([
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ rows: 1 })],
+    ]);
+    expect(month3.result).toEqual({ status: 'done', rows: 1, monthsAdvanced: 3, probes: 4 });
+    expect(month3.openedRounds).toBe(4);
+    expect(month3.advances).toBe(3);
+
+    // Truly empty through month 3: fail only after the month 3 check, never before.
+    const exhausted = await runNarrativePolicy([
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ settledEmpty: true })],
+      [chronicleProbe({ settledEmpty: true })],
+    ]);
+    expect(exhausted.result).toEqual({ status: 'failed', reason: 'exhausted', monthsAdvanced: 3, probes: 4 });
+    expect(exhausted.openedRounds).toBe(4);
+    expect(exhausted.advances).toBe(3);
+
+    const readError = await runNarrativePolicy([[chronicleProbe({ error: true })]]);
+    expect(readError.result).toEqual({ status: 'failed', reason: 'read-error', monthsAdvanced: 0, probes: 1 });
+    expect(readError.advances).toBe(0);
+  });
+
+  it('[M10-SMOKE-FIX-05] observation property: skeleton / list-none windows stay pending instead of looking empty', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 40 }),
+        fc.boolean(),
+        fc.boolean(),
+        fc.boolean(),
+        (rows, skeleton, settledEmpty, error) => {
+          const observation = m10ChronicleObservation({ rows, skeleton, settledEmpty, error });
+          if (rows > 0) expect(observation).toEqual({ kind: 'rows', rows });
+          else if (error) expect(observation).toEqual({ kind: 'error' });
+          else if (skeleton) expect(observation).toEqual({ kind: 'pending' });
+          else if (settledEmpty) expect(observation).toEqual({ kind: 'empty' });
+          else expect(observation).toEqual({ kind: 'pending' });
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-05] action property: bounded wait, never advance before a settled empty list, check months 0..3', () => {
+    const observationArb: fc.Arbitrary<M10NarrativeObservation> = fc.oneof(
+      fc.integer({ min: 1, max: 100 }).map((rows) => ({ kind: 'rows', rows } as const)),
+      fc.constant({ kind: 'empty' } as const),
+      fc.constant({ kind: 'pending' } as const),
+      fc.constant({ kind: 'error' } as const),
+    );
+    fc.assert(
+      fc.property(
+        observationArb,
+        fc.integer({ min: 0, max: M10_NARRATIVE_EVENT_MAX_ADVANCES }),
+        fc.integer({ min: 0, max: M10_CHRONICLE_SETTLE_MAX_POLLS + 2 }),
+        (observation, monthsAdvanced, polls) => {
+          const action = m10NextNarrativeEventAction(observation, { monthsAdvanced, polls });
+          if (observation.kind === 'rows') {
+            expect(action).toEqual({ kind: 'done', rows: observation.rows });
+          } else if (observation.kind === 'error') {
+            expect(action).toEqual({ kind: 'fail', reason: 'read-error' });
+          } else if (observation.kind === 'pending') {
+            if (polls >= M10_CHRONICLE_SETTLE_MAX_POLLS) expect(action).toEqual({ kind: 'fail', reason: 'settle-timeout' });
+            else expect(action).toEqual({ kind: 'wait' });
+            // The race guard: an unfinished read can never advance a month or declare success.
+            expect(action.kind).not.toBe('advance');
+            expect(action.kind).not.toBe('done');
+          } else if (monthsAdvanced >= M10_NARRATIVE_EVENT_MAX_ADVANCES) {
+            expect(action).toEqual({ kind: 'fail', reason: 'exhausted' });
+          } else {
+            expect(action).toEqual({ kind: 'advance', nextMonth: monthsAdvanced + 1 });
+          }
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-05] policy property: for any settle delays and first-event month, exactly months 0..3 are checked', async () => {
+    const delayArb = fc.oneof(
+      fc.constant(0),
+      fc.integer({ min: 1, max: 4 }),
+      fc.integer({ min: M10_CHRONICLE_SETTLE_MAX_POLLS - 2, max: M10_CHRONICLE_SETTLE_MAX_POLLS }),
+    );
+    const narrativeCaseArb = fc.record({
+      // 0..3 = first month with events; 4 = no events through month 3.
+      eventMonth: fc.constantFrom(0, 1, 2, 3, 4),
+      delays: fc.array(delayArb, {
+        minLength: M10_NARRATIVE_EVENT_MAX_ADVANCES + 1,
+        maxLength: M10_NARRATIVE_EVENT_MAX_ADVANCES + 1,
+      }),
+      rows: fc.integer({ min: 1, max: 20 }),
+    });
+    await fc.assert(
+      fc.asyncProperty(narrativeCaseArb, async ({ eventMonth, delays, rows }) => {
+        const script = delays.map((delay, month) => {
+          const pending = Array.from({ length: delay }, () => chronicleProbe({ skeleton: true }));
+          const settled = month === eventMonth
+            ? chronicleProbe({ rows })
+            : chronicleProbe({ settledEmpty: true });
+          return [...pending, settled];
+        });
+        const expected = expectedNarrativeOutcome(eventMonth, delays, rows);
+        const run = await runNarrativePolicy(script);
+        expect(run.result).toEqual(expected);
+        expect(run.advances).toBe(expected.monthsAdvanced);
+        expect(run.openedRounds).toBe(expected.monthsAdvanced + 1);
+        expect(run.sleeps).toHaveLength(expected.probes - (expected.monthsAdvanced + 1));
+        expect(run.sleeps.every((ms: number) => ms === M10_CHRONICLE_SETTLE_POLL_MS)).toBe(true);
+      }),
+      { numRuns: 80 },
     );
   });
 });
