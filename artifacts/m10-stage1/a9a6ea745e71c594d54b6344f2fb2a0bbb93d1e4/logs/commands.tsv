@@ -1,0 +1,10 @@
+check	2026-12-27T06:14:41Z	2026-12-27T07:02:47Z	env CHROME_PATH=/Applications/Brave Browser.app/Contents/MacOS/Brave Browser npm run check	0
+targeted-vitest	2026-12-27T07:02:58Z	2026-12-27T07:04:21Z	npx vitest run tests/tools/docsInventory.test.ts tests/tools/m10BrowserSmoke.test.ts tests/unit/m9Contract.test.ts tests/workers/uiReadQueries.test.ts tests/workers/uiReadProperty.test.ts tests/ui tests/persistence/uiCatalog.test.ts tests/app --maxWorkers=1	0
+targeted-vitest-json	2026-12-27T07:04:31Z	2026-12-27T07:05:54Z	npx vitest run tests/tools/docsInventory.test.ts tests/tools/m10BrowserSmoke.test.ts tests/unit/m9Contract.test.ts tests/workers/uiReadQueries.test.ts tests/workers/uiReadProperty.test.ts tests/ui tests/persistence/uiCatalog.test.ts tests/app --maxWorkers=1 --reporter=json --outputFile=/Users/panyeung/Projects/ShinobiSim/.worktrees/t_1905b3ce/artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/logs/targeted-vitest.json	0
+smoke-m5	2026-12-27T07:06:14Z	2026-12-27T07:09:06Z	npm run smoke:m5	0
+smoke-m6	2026-12-27T07:09:06Z	2026-12-27T07:10:16Z	npm run smoke:m6	0
+smoke-m7	2026-12-27T07:10:16Z	2026-12-27T07:13:00Z	npm run smoke:m7	0
+smoke-m8	2026-12-27T07:13:00Z	2026-12-27T07:16:33Z	npm run smoke:m8	0
+smoke-m9	2026-12-27T07:16:33Z	2026-12-27T07:17:14Z	npm run smoke:m9	0
+smoke-browser	2026-12-27T07:17:14Z	2026-12-27T07:17:38Z	npm run smoke:browser	0
+smoke-m10	2026-12-27T07:17:38Z	2026-12-27T07:19:26Z	npm run smoke:m10 -- --out artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4	0

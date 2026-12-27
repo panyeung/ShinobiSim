@@ -1,0 +1,13 @@
+npm notice run shinobi-chronicles@0.1.0 npx
+npm notice run 'vitest' run tests/tools/docsInventory.test.ts tests/tools/m10BrowserSmoke.test.ts tests/unit/m9Contract.test.ts tests/workers/uiReadQueries.test.ts tests/workers/uiReadProperty.test.ts tests/ui tests/persistence/uiCatalog.test.ts tests/app --maxWorkers=1
+
+ RUN  v5.1.2 /Users/panyeung/Projects/ShinobiSim/.worktrees/t_1905b3ce
+
+(node:71696) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  64 passed (64)
+      Tests  648 passed (648)
+   Start at  21:02:59
+   Duration  82.18s (tests 94%, import 5%)
+

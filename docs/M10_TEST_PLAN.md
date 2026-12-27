@@ -92,3 +92,47 @@ C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 st
 - 需观察：初始JS/CSS gzip、worker块、加载时间、1月/12月进度、catalog/native写入结果与长档分页；记录真实数值与环境，不把软预算换成未经授权硬失败门。旧D33与M9性能门不改。
 - Safari/Firefox/屏幕阅读器/离线缓存/真实手机触摸/低内存峰值本设计未验证；若只执行Chromium桌面模拟390，报告必须这样写。不得把viewport截图说成真机测试。
 - M6/M7/M8/M9历史unverified按原文保留，不因新壳测试绿而追溯改passed。
+
+## 阶段 1 实测结果（a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4，2026-12-27 UTC）
+
+实测卡 `t_1905b3ce`（M10-C7）；measuredHead `a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4`；证据目录 `artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/`（[REPORT.md](../artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/REPORT.md)、[report.json](../artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/report.json)、[manifest.md](../artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/manifest.md)、`logs/`、`screenshots/` 70 PNG）。逐项判据与覆盖缺口见 [M10_QA_REPORT.md](M10_QA_REPORT.md)，实测记录见 [M10_PLAYTEST.md](M10_PLAYTEST.md)。**本节只追加阶段 1 终态，不改上文 planned 表格/判据，也不关闭阶段 2 或 M6–M9 历史 unverified。**
+
+三态汇总（整行合取，子项未测不计 passed）：§2 S1-01..S1-14 = 13 passed / 1 unverified（S1-13）/ 0 not applicable；§3 14 场景（矩阵实跑 `smoke:m10 PASS 14 FAIL 0`，断言 249/249，截图 70，N/A 子检查 14）= 14 passed（另 14 场景 20 项 §3 措辞子断言未直接断言，单列 unverified，见 QA_REPORT §4）；三代 playtest = not applicable（阶段 2 F34 覆盖）。
+
+| ID | 阶段 1 终态 | 证据（measuredHead 上的真实命令） |
+|---|---|---|
+| S1-01 | passed | `npm run docs:check`（check.log：`56 Markdown files, 55 decisions, local links, README scripts`）；`docsInventory.test.ts` passed |
+| S1-02 | passed | `m9Contract.test.ts` passed；`npm run check` exit 0；冻结 diff 空（tests/fixtures、src/simulation、src/workers/m9Protocol.ts、tests/app、docs/M9_DESIGN.md） |
+| S1-03 | passed | `uiReadQueries.test.ts`、`uiReadProperty.test.ts` passed |
+| S1-04 | passed | `session.test.ts`、`adapter.test.ts`、`catalogActions.test.ts` passed；浏览器场景 12/13/14 |
+| S1-05 | passed | `adapterParity.test.ts` passed（seed m10-ui-standard-1/2，0/1/3 月） |
+| S1-06 | passed（单测层；浏览器仅外壳/零写/4 类拒绝，见 QA_REPORT §4） | `portable.test.ts` passed；场景 07/08 |
+| S1-07 | passed（单测层；浏览器仅 catalog 读失败/配额，见 QA_REPORT §4） | `uiCatalog.test.ts`、`catalogActions.test.ts` passed；场景 14 |
+| S1-08 | passed（软预算偏差：boot 动态 adapter 块 ≈236.47 kB gzip） | build 输出：index.html 仅 main 48.37 kB gzip + preload-helper 1.15 + CSS 3.74；legacy.html → legacy-Cv7sAOSp.js 217.36 kB gzip；`smoke:m9` 走 legacy.html 348/348 |
+| S1-09 | passed | `routes.test.ts`、`errors.test.ts`、`bootstrap.test.ts`、`session.test.ts` passed；场景 14 render-error、场景 09 |
+| S1-10 | passed | `developer.test.ts`、`bootstrap.test.ts`、`catalogActions.test.ts` passed；场景 09/10 |
+| S1-11 | passed | `tests/app` 34 文件 310 用例 passed；冻结 diff 空（无 skip/削弱）；全量 326 文件 4022 用例 |
+| S1-12 | passed | check exit 0；smoke:m5 525/525、m6 478/478、m7 566/566、m8 764/764、m9 348/348、browser 15 PASS、m10 `PASS 14 FAIL 0` |
+| S1-13 | **unverified** | 缺项：本卡无 PR，未运行 `npm run gate:merge -- m10 <PR>`；architect 只读重跑 / master-reviewer / Manager 属 C8，未发生 |
+| S1-14 | passed | `contract.test.ts`、`reads.test.ts`、`home.test.ts`、`people.test.ts`、`person.test.ts`、`chronicle.test.ts` passed；场景 04/05/09/13/14；详情含「阶段2接入」文案 |
+
+| 编号/场景 | 阶段 1 终态 | 截图（`screenshots/` 下） |
+|---|---|---|
+| 01 首次开始 | passed | `s1-01-menu-empty-{1280x900,390x844,768x1024}.png` |
+| 02 新建 | passed | `s1-02-{new-invalid,new-ready,create-busy}-{1280x900,390x844}.png` |
+| 03 推进 | passed | `s1-03-{home-before,advance-busy,home-after}-{1280x900,390x844,768x1024}.png` |
+| 04 人物 | passed | `s1-04-{people,person-open,people-empty}-{1280x900,390x844}.png` |
+| 05 正常事件 | passed | `s1-05-{chronicle,chronicle-empty}-{1280x900,390x844,768x1024}.png` |
+| 06 保存与继续 | passed | `s1-06-{saved,menu-continue,reloaded}-{1280x900,390x844}.png` |
+| 07 新格式往返 | passed | `s1-07-{import-preview,import-done}-{1280x900,390x844,768x1024}.png` |
+| 08 导入拒绝 | passed | `s1-08-import-error-{1280x900,390x844}.png` |
+| 09 设置与开发者 | passed | `s1-09-{settings-off,developer-on}-{1280x900,390x844,768x1024}.png`、`s1-09-more-open-{390x844,768x1024}.png` |
+| 10 legacy 生命周期 | passed（`legacy-open` 七项新壳 presentation 检查 ×2 截图 = 14 项 **not applicable**，D55 / 裁定 `t_41b5c416` #889；不表示旧 UI 达标） | `s1-10-legacy-confirm-{1280x900,390x844}.png`、`s1-10-legacy-open-{1280x900,390x844}.png` |
+| 11 模态键盘 | passed | `s1-11-dialog-focused-{1280x900,390x844}.png` |
+| 12 长推进取消或中断 | passed（中断段 **staged**，非 natural） | `s1-12-{advance-cancelled,advance-interrupted}-{1280x900,390x844}.png` |
+| 13 锁竞争 | passed（**fixture**） | `s1-13-lock-conflict-{1280x900,390x844}.png` |
+| 14 存储与渲染错误 | passed（**fault-injection**） | `s1-14-{catalog-warning,save-error,render-error}-{1280x900,390x844}.png` |
+
+三代 playtest（M7 里程碑契约项）：**not applicable（阶段 2 F34 覆盖）**——阶段 1 新 UI 只从 0 月标准世界开始（`docs/M10_UI_UNIFY.md` §5.2 new 行 / D52），历史起点与三代传承属阶段 2；未伪造 staged 三代。
+
+保留缺口（不写 passed）：S1-13（C8 闸门/终审未发生）；§3 措辞子断言 14 场景 20 项未由矩阵直接断言（详见 QA_REPORT §4；本卡 owns 不含 tools，只报不改）；首屏 boot 动态 adapter 块 gzip 软预算偏差；Safari/Firefox/读屏/离线/真机触控/低内存/长档性能未验证；`npm run check` 首次因未设 `CHROME_PATH` 在 `smoke:m4` 失败 exit 1（环境原因，带 `CHROME_PATH` 重跑 exit 0；原件归档未改写）。
