@@ -3,7 +3,7 @@
 Date (UTC): 2026-12-27 · Card: `t_deed5a73` (M10-C7-DELTA, coder) · Branch: `wt/t_deed5a73`
 
 - **H** = `fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb` (被测代码 head = S)
-- **E** = 本证据提交的 git sha（见 `docs/M10_QA_REPORT.md` §9；回填后写入）
+- **E** = `d0c655e8b59289e8c7aba4920048292c495a2e64`（证据提交 sha；`git diff --name-status H E` 见 `docs/M10_QA_REPORT.md` §9；本文件随后回填该 sha，回填提交仅改本文档文字）
 - **N** = 待 M10-C7-DELTA-INT 回填（PR #23 合入后的 `wt/m10-integration` head）
 - 证据目录：`artifacts/m10-stage1-delta/fdc146a5/`
 

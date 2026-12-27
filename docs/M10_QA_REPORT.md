@@ -118,7 +118,7 @@ Date: **2026-12-27（UTC）** · Card: `t_deed5a73`（M10-C7-DELTA，coder）· 
 | 符号 | 值 | 说明 |
 |---|---|---|
 | **H** | `fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb` | 被测代码 head（= S，`wt/m10-integration` 现 head，PR #23 CI run 52143393837 success） |
-| **E** | `E_PLACEHOLDER` | 本卡证据提交 sha（提交后 `git rev-parse HEAD` 回填；见卡评论）。回填提交仅改本行/本节元数据，不改证据原件 |
+| **E** | `d0c655e8b59289e8c7aba4920048292c495a2e64` | 本卡证据提交 sha（= `git rev-parse HEAD` after the evidence commit；回填提交仅改本行/元数据，证据原件未改） |
 | **N** | **待 M10-C7-DELTA-INT 回填** | PR #23 合入后 `wt/m10-integration` 的最终承载 head |
 
 从 H 到 E 只有本卡的证据/文档文件变化（见下方 `git diff --name-status H E` 真实输出：`artifacts/m10-stage1-delta/**` 新增 + `docs/M10_QA_REPORT.md` 修改），没有 src/public/vite.config.ts/package.json/tools/tests/其它 docs 变更。因此被测代码树 == 最终承载 head 的代码树（除非 M10-C7-DELTA-INT 卡另有说明；N 仍待 INT 回填）。
