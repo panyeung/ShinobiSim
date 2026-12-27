@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import * as chromePath from '../../tools/chrome-path.mjs';
 import { requiredCheckIds } from '../../tools/v2-gate';
 
 // @ts-expect-error The M10 browser smoke CLI is a .mts module exporting pure helpers.
@@ -22,6 +25,7 @@ const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
 
 const {
   M10_ALLOWED_SCENARIO_IDS,
+  M10_BROWSER_ENV_HINT,
   M10_COMMON_CHECK_IDS,
   M10_DEFAULT_BROWSER_PATH,
   M10_DEFAULT_OUT_DIR,
@@ -32,6 +36,7 @@ const {
   M10_REQUIRED_VIEWPORT_KEYS,
   M10_SCENARIOS,
   M10_SEED,
+  M10_SMOKE_HELP,
   M10_TABLET_SCENARIO_IDS,
   M10_TAP_TARGET_MIN_PX,
   M10_TEXT_CONTRAST_MIN,
@@ -239,13 +244,13 @@ describe('M10 browser smoke tooling', () => {
   });
 
   it('[M10-C6A] parses CLI arguments: --out / --only / --headed / --help', () => {
-    expect(parseM10SmokeArgs([])).toEqual({ help: false, outDir: M10_DEFAULT_OUT_DIR, only: null, headed: false });
-    expect(parseM10SmokeArgs(['--help'])).toEqual({ help: true, outDir: M10_DEFAULT_OUT_DIR, only: null, headed: false });
+    expect(parseM10SmokeArgs([])).toEqual({ help: false, outDir: M10_DEFAULT_OUT_DIR, onlyIds: null, headed: false });
+    expect(parseM10SmokeArgs(['--help'])).toEqual({ help: true, outDir: M10_DEFAULT_OUT_DIR, onlyIds: null, headed: false });
     expect(parseM10SmokeArgs(['--headed']).headed).toBe(true);
     expect(parseM10SmokeArgs(['--out', '/tmp/x']).outDir).toBe('/tmp/x');
-    expect(parseM10SmokeArgs(['--only', '01,02,09']).only).toEqual(['01', '02', '09']);
-    expect(parseM10SmokeArgs(['--only', '1 9']).only).toEqual(['01', '09']);
-    expect(parseM10SmokeArgs(['--only', '03', '--only', '03,07']).only).toEqual(['03', '07']);
+    expect(parseM10SmokeArgs(['--only', '01,02,09']).onlyIds).toEqual(['01', '02', '09']);
+    expect(parseM10SmokeArgs(['--only', '1 9']).onlyIds).toEqual(['01', '09']);
+    expect(parseM10SmokeArgs(['--only', '03', '--only', '03,07']).onlyIds).toEqual(['03', '07']);
     expect(() => parseM10SmokeArgs(['--only', '15'])).toThrow(/未知场景编号/u);
     expect(() => parseM10SmokeArgs(['--only', 'abc'])).toThrow(/01\.\.14/u);
     expect(() => parseM10SmokeArgs(['--only'])).toThrow(/--only/u);
@@ -255,23 +260,124 @@ describe('M10 browser smoke tooling', () => {
     fc.assert(
       fc.property(fc.uniqueArray(fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS), { minLength: 1, maxLength: 14 }), (ids) => {
         const parsed = parseM10SmokeArgs(['--only', ids.join(',')]);
-        expect(parsed.only).toEqual(ids);
+        expect(parsed.onlyIds).toEqual(ids);
       }),
       { numRuns: 30 },
     );
   });
 
-  it('[M10-C6A] resolves CHROME_PATH first, then the default Brave bundle, and fails hard when absent', () => {
+  it('[M10-C6A] prefers an explicit existing CHROME_PATH over shared candidates and Brave, and fails hard when it is missing', () => {
     const brave = M10_DEFAULT_BROWSER_PATH;
     expect(brave).toBe('/Applications/Brave Browser.app/Contents/MacOS/Brave Browser');
-    expect(resolveBrowserPath({ CHROME_PATH: '/opt/chrome' }, (candidate: string) => candidate === '/opt/chrome' || candidate === brave)).toBe('/opt/chrome');
-    expect(resolveBrowserPath({}, (candidate: string) => candidate === brave)).toBe(brave);
-    expect(resolveBrowserPath({ CHROME_PATH: '   ' }, (candidate: string) => candidate === brave)).toBe(brave);
-    // An explicit CHROME_PATH that does not exist must fail — never silently fall back to Brave.
-    expect(() => resolveBrowserPath({ CHROME_PATH: '/definitely/missing/chrome' }, (candidate: string) => candidate === brave)).toThrow(/CHROME_PATH/u);
+    const sharedOrBraveExists = (candidate: string): boolean => candidate === brave
+      || chromePath.SHARED_BROWSER_CANDIDATES.includes(candidate);
+    // a. Explicit CHROME_PATH wins even when shared candidates and Brave all exist.
+    expect(resolveBrowserPath(
+      { CHROME_PATH: '/opt/chrome' },
+      (candidate: string) => candidate === '/opt/chrome' || sharedOrBraveExists(candidate),
+    )).toBe('/opt/chrome');
+    // b. An explicit CHROME_PATH that does not exist must fail hard — never silently fall back to shared candidates or Brave.
+    expect(() => resolveBrowserPath({ CHROME_PATH: '/definitely/missing/chrome' }, sharedOrBraveExists)).toThrow(/CHROME_PATH/u);
     expect(() => resolveBrowserPath({ CHROME_PATH: '/definitely/missing/chrome' }, () => false)).toThrow(/CHROME_PATH/u);
+  });
+
+  it('[M10-C6A] discovers shared Chromium candidates in order when CHROME_PATH is unset or blank, then Brave, then fails hard', () => {
+    const brave = M10_DEFAULT_BROWSER_PATH;
+    for (const env of [{}, { CHROME_PATH: '   ' }, { CHROME_PATH: '' }] as const) {
+      // c. Linux CI discovery: google-chrome outranks chromium; chromium is used when google-chrome is absent.
+      expect(resolveBrowserPath(
+        env,
+        (candidate: string) => candidate === '/usr/bin/google-chrome' || candidate === '/usr/bin/chromium',
+      )).toBe('/usr/bin/google-chrome');
+      expect(resolveBrowserPath(env, (candidate: string) => candidate === '/usr/bin/chromium')).toBe('/usr/bin/chromium');
+      expect(resolveBrowserPath(
+        env,
+        (candidate: string) => candidate === '/usr/bin/google-chrome-stable' || candidate === '/usr/bin/chromium',
+      )).toBe('/usr/bin/google-chrome-stable');
+      // d. Shared candidates all absent, only Brave exists → Brave fallback.
+      expect(resolveBrowserPath(env, (candidate: string) => candidate === brave)).toBe(brave);
+    }
+    // e. Everything missing → hard error with CHROME_PATH hint and no-mock wording.
     expect(() => resolveBrowserPath({}, () => false)).toThrow(/CHROME_PATH/u);
     expect(() => resolveBrowserPath({}, () => false)).toThrow(/不会回退为 mock/u);
+  });
+
+  it('[M10-C6A] resolution property: first present shared candidate → Brave → hard error, and any valid explicit CHROME_PATH always wins', () => {
+    const brave = M10_DEFAULT_BROWSER_PATH;
+    const candidates = chromePath.SHARED_BROWSER_CANDIDATES;
+    const explicitPathArb = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,15}$/u).map((suffix) => `/opt/m10-${suffix}`);
+    const envArb = fc.oneof(
+      fc.constant<Record<string, string | undefined>>({}),
+      fc.constant<Record<string, string | undefined>>({ CHROME_PATH: '   ' }),
+      explicitPathArb.map((path) => ({ CHROME_PATH: path }) as Record<string, string | undefined>),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(fc.boolean(), { minLength: candidates.length, maxLength: candidates.length }),
+        fc.boolean(),
+        envArb,
+        (present, bravePresent, env) => {
+          const explicit = typeof env.CHROME_PATH === 'string' ? env.CHROME_PATH.trim() : '';
+          const exists = (candidate: string): boolean => {
+            if (explicit.length > 0) return candidate === explicit;
+            const index = candidates.indexOf(candidate);
+            if (index >= 0) return present[index] === true;
+            return candidate === brave && bravePresent;
+          };
+          if (explicit.length > 0) {
+            // f. Any explicit existing CHROME_PATH always wins, never mock or skip.
+            expect(resolveBrowserPath(env, exists)).toBe(explicit);
+            return;
+          }
+          const expectedShared = candidates.find((_, index) => present[index] === true);
+          if (expectedShared !== undefined) {
+            expect(resolveBrowserPath(env, exists)).toBe(expectedShared);
+          } else if (bravePresent) {
+            expect(resolveBrowserPath(env, exists)).toBe(brave);
+          } else {
+            expect(() => resolveBrowserPath(env, exists)).toThrow(/CHROME_PATH/u);
+            expect(() => resolveBrowserPath(env, exists)).toThrow(/不会回退为 mock/u);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+
+  it('[M10-C6A] shared chrome-path findBrowser builds candidates from env at call time and keeps argless behaviour', () => {
+    const { findBrowser } = chromePath;
+    expect(findBrowser({ CHROME_PATH: '/opt/chrome' }, (candidate: string) => candidate === '/opt/chrome')).toBe('/opt/chrome');
+    expect(findBrowser({}, (candidate: string) => candidate === '/usr/bin/chromium')).toBe('/usr/bin/chromium');
+    expect(findBrowser({ CHROME_PATH: '   ' }, () => false)).toBeUndefined();
+    expect(findBrowser({}, () => false)).toBeUndefined();
+
+    const originalChromePath = process.env.CHROME_PATH;
+    const tempDir = mkdtempSync(join(tmpdir(), 'm10-chrome-path-'));
+    try {
+      const tempBrowser = join(tempDir, 'chrome');
+      writeFileSync(tempBrowser, '');
+      process.env.CHROME_PATH = tempBrowser;
+      // Argless call reads process.env at call time and defaults to existsSync.
+      expect(findBrowser()).toBe(tempBrowser);
+      delete process.env.CHROME_PATH;
+      const found: string | undefined = findBrowser();
+      expect(found === undefined || typeof found === 'string').toBe(true);
+    } finally {
+      if (originalChromePath === undefined) delete process.env.CHROME_PATH;
+      else process.env.CHROME_PATH = originalChromePath;
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('[M10-C6A] help and env hint disclose the browser resolution order', () => {
+    expect(M10_SMOKE_HELP).toContain(M10_DEFAULT_BROWSER_PATH);
+    expect(M10_SMOKE_HELP).toMatch(/CHROME_PATH/u);
+    expect(M10_SMOKE_HELP).toMatch(/shared candidates/u);
+    expect(M10_SMOKE_HELP).toMatch(/\/usr\/bin\/google-chrome/u);
+    expect(M10_SMOKE_HELP).toMatch(/hard error/u);
+    expect(M10_BROWSER_ENV_HINT).toMatch(/CHROME_PATH/u);
+    expect(M10_BROWSER_ENV_HINT).toMatch(/共享候选/u);
+    expect(M10_BROWSER_ENV_HINT).toMatch(/不会回退为 mock/u);
   });
 
   it('[M10-C6A] computes WCAG contrast ratios and design thresholds from measured colours', () => {
