@@ -34,7 +34,6 @@ import type {
   PersonDetailDto,
   PersonDetailOptions,
   Route,
-  RouteId,
   SessionScope,
   UiCatalogEntryV1,
   UiPrefs,
@@ -43,6 +42,7 @@ import type {
   UiStore,
 } from './model';
 import { DEFAULT_UI_PREFS } from './store';
+import { SESSION_ROUTE_IDS } from './route-policy';
 
 export interface PrefsStorage {
   read(): string | null;
@@ -65,10 +65,6 @@ export interface UiActionError {
   readonly message: string;
   readonly nextStep: string;
 }
-
-const SESSION_ROUTE_IDS: ReadonlySet<RouteId> = new Set([
-  'home', 'people', 'person', 'chronicle',
-]);
 
 const PERSON_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 
@@ -294,6 +290,15 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
   let operationSeq = 0;
   let activeWrite: Promise<void> | null = null;
   let sessionUnknown = false;
+  // Catalog invalidation generation (bumped at the start and end of every action that may
+  // register/remove catalog entries, plus dispose/openLegacy) and the latest-read sequence
+  // shared by refreshCatalog and init's catalog read.
+  let catalogGen = 0;
+  let catalogReadSeq = 0;
+
+  function bumpCatalogGen(): void {
+    catalogGen += 1;
+  }
 
   function snapshot(): UiSnapshot {
     return store.getSnapshot();
@@ -527,6 +532,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
     const previousSession = before.session;
     const epoch = currentEpoch + 1;
     currentEpoch = epoch;
+    bumpCatalogGen();
     setRunning(label, false);
     const holder: { current: Promise<void> | null } = { current: null };
     const promise: Promise<void> = (async () => {
@@ -593,6 +599,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
           });
         }
       } finally {
+        bumpCatalogGen();
         if (activeWrite === holder.current) activeWrite = null;
       }
     })();
@@ -818,6 +825,166 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
     }
   }
 
+  const CATALOG_READ_FAILED_CODE = 'CATALOG_READ_FAILED';
+
+  function failCatalogWrite(
+    code: string,
+    dataStatus: DataStatus,
+    what: string,
+    nextStep?: string,
+  ): ReadFailure {
+    const three = uiFailureThreePart({
+      what,
+      dataStatus,
+      code,
+      ...(nextStep === undefined ? {} : { nextStep }),
+    });
+    failOperation({
+      what,
+      code,
+      dataStatus,
+      ...(nextStep === undefined ? {} : { nextStep }),
+    });
+    return { ok: false, code: three.code, dataStatus: three.dataStatus, message: three.message, nextStep: three.nextStep };
+  }
+
+  function catalogBusyFailure(): ReadFailure {
+    const three = uiFailureThreePart({
+      what: '当前有其它写操作正在进行，请稍后再移除列表登记',
+      dataStatus: 'unchanged',
+      code: 'SESSION_BUSY',
+    });
+    return {
+      ok: false,
+      code: 'SESSION_BUSY',
+      dataStatus: three.dataStatus,
+      message: three.message,
+      nextStep: three.nextStep,
+    };
+  }
+
+  function staleCatalogWriteFailure(): ReadFailure {
+    return {
+      ok: false,
+      code: 'STALE_RESPONSE',
+      dataStatus: 'unchanged',
+      message: '目录操作结果已过期，请刷新列表确认；不会删除世界。原请求结果请以刷新后的列表为准。',
+      nextStep: '请刷新存档列表确认该条目是否仍在；目录操作结果已过期，请刷新列表确认；不会删除世界。',
+    };
+  }
+
+  function staleCatalogReadFailure(): ReadFailure {
+    return {
+      ok: false,
+      code: 'STALE_RESPONSE',
+      dataStatus: 'unchanged',
+      message: '目录读取结果已过期：会话或列表已变化，旧列表结果已丢弃。',
+      nextStep: '请重新刷新存档列表确认当前登记。',
+    };
+  }
+
+  function catalogWritePrecheck(): { readonly ok: true } | { readonly ok: false; readonly failure: UiActionError } {
+    const current = snapshot();
+    if (sessionUnknown) {
+      return {
+        ok: false,
+        failure: {
+          code: 'DATA_UNKNOWN',
+          dataStatus: 'unknown',
+          message: '上次操作的数据状态无法确认，已禁止继续写入。',
+          nextStep: '请重新打开该存档核验当前状态后再操作。',
+        },
+      };
+    }
+    if (current.session.kind !== 'none' && current.session.lock !== 'owned') {
+      const readOnly = current.session.lock === 'read-only';
+      const code = readOnly ? 'LOCKED' : 'LOCK_UNAVAILABLE';
+      return {
+        ok: false,
+        failure: {
+          code,
+          dataStatus: 'unchanged',
+          message: readOnly
+            ? '另一个标签页正在使用该世界：仅可查看读取，写操作已全部禁用。'
+            : '此浏览器不支持单写者锁：写操作已禁用（不会降级为多写者）。',
+          nextStep: uiFailureNextStep('unchanged', code),
+        },
+      };
+    }
+    return { ok: true };
+  }
+
+  function pushCatalogReadFailureNotice(message: string): void {
+    store.setState((current) => ({
+      ...current,
+      notices: [
+        ...current.notices.filter((notice) => notice.code !== CATALOG_READ_FAILED_CODE),
+        {
+          kind: 'error',
+          message,
+          persistent: true,
+          code: CATALOG_READ_FAILED_CODE,
+        },
+      ],
+    }));
+  }
+
+  function commitCatalogRead(entries: readonly UiCatalogEntryV1[]): void {
+    const sorted = sortCatalog(entries);
+    store.setState((current) => ({
+      ...current,
+      catalog: sorted,
+      notices: current.notices.filter((notice) => notice.code !== CATALOG_READ_FAILED_CODE),
+    }));
+  }
+
+  async function readCatalogList(): Promise<PortResult<void>> {
+    const seq = catalogReadSeq + 1;
+    catalogReadSeq = seq;
+    const epoch = currentEpoch;
+    const gen = catalogGen;
+    let listResult: PortResult<readonly UiCatalogEntryV1[]> | null = null;
+    let thrown: unknown = null;
+    let didThrow = false;
+    try {
+      listResult = await port.listCatalog();
+    } catch (error) {
+      didThrow = true;
+      thrown = error;
+    }
+    if (seq !== catalogReadSeq || epoch !== currentEpoch || gen !== catalogGen) {
+      return staleCatalogReadFailure();
+    }
+    if (!didThrow && listResult !== null && listResult.ok) {
+      commitCatalogRead(listResult.value);
+      return { ok: true, value: undefined };
+    }
+    if (didThrow) {
+      const what = `读取存档列表异常：${thrown instanceof Error ? thrown.message : String(thrown)}`;
+      const three = uiFailureThreePart({ what, dataStatus: 'unchanged', code: 'UI_UNEXPECTED' });
+      pushCatalogReadFailureNotice(three.message);
+      return { ok: false, code: three.code, dataStatus: three.dataStatus, message: three.message, nextStep: three.nextStep };
+    }
+    // Read failure keeps the original port code in the returned result but uses the
+    // action-level CATALOG_READ_FAILED notice code so removing/registering failures are not cleared.
+    const portFailure = listResult as ReadFailure;
+    const what = `读取存档列表失败：${portFailure.message.length > 0 ? portFailure.message : '操作失败'}`;
+    const three = uiFailureThreePart({
+      what,
+      dataStatus: portFailure.dataStatus,
+      code: portFailure.code,
+      nextStep: portFailure.nextStep,
+    });
+    pushCatalogReadFailureNotice(three.message);
+    return {
+      ok: false,
+      code: portFailure.code,
+      dataStatus: three.dataStatus,
+      message: three.message,
+      nextStep: three.nextStep,
+    };
+  }
+
   const actions: UiActions = {
     async init(): Promise<void> {
       sessionUnknown = false;
@@ -846,23 +1013,8 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         });
       }
 
-      const catalogResult = await port.listCatalog();
-      if (catalogResult.ok) {
-        store.setState((current) => ({ ...current, catalog: sortCatalog(catalogResult.value) }));
-      } else {
-        // A read failure must not masquerade as an empty list.
-        pushNotice({
-          kind: 'error',
-          message: uiFailureThreePart({
-            what: '读取存档列表失败',
-            dataStatus: catalogResult.dataStatus,
-            code: catalogResult.code,
-            nextStep: catalogResult.nextStep,
-          }).message,
-          persistent: true,
-          code: catalogResult.code,
-        });
-      }
+      // Shared catalog read helper: same CATALOG_READ_FAILED notice scope as refreshCatalog.
+      await readCatalogList();
 
       const current = snapshot();
       const hash = typeof deps.readHash === 'function' ? deps.readHash() : '';
@@ -1064,50 +1216,55 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         return;
       }
       return runWrite('保存世界', false, async (epoch) => {
-        const pre = precheckWrite();
-        if (!pre.ok) {
-          failOperation({
-            what: pre.failure.message,
-            code: pre.failure.code,
-            dataStatus: pre.failure.dataStatus,
-            nextStep: pre.failure.nextStep,
+        bumpCatalogGen();
+        try {
+          const pre = precheckWrite();
+          if (!pre.ok) {
+            failOperation({
+              what: pre.failure.message,
+              code: pre.failure.code,
+              dataStatus: pre.failure.dataStatus,
+              nextStep: pre.failure.nextStep,
+            });
+            return;
+          }
+          const saved = await port.saveWorld(pre.session.scope, trimmed);
+          if (epoch !== currentEpoch) return;
+          if (!saved.ok) {
+            failFromPort(saved, '保存世界失败');
+            return;
+          }
+          const registered = await port.registerCatalogEntry({
+            engine: 'm9',
+            worldId: pre.session.scope.worldId,
+            branchId: pre.session.scope.branchId,
+            label: trimmed,
+            lastOpenedAt: now(),
+            lastSavedAt: saved.value.savedAt,
           });
-          return;
-        }
-        const saved = await port.saveWorld(pre.session.scope, trimmed);
-        if (epoch !== currentEpoch) return;
-        if (!saved.ok) {
-          failFromPort(saved, '保存世界失败');
-          return;
-        }
-        const registered = await port.registerCatalogEntry({
-          engine: 'm9',
-          worldId: pre.session.scope.worldId,
-          branchId: pre.session.scope.branchId,
-          label: trimmed,
-          lastOpenedAt: now(),
-          lastSavedAt: saved.value.savedAt,
-        });
-        if (epoch !== currentEpoch) return;
-        if (registered.ok) {
-          upsertCatalog(registered.value);
-          setIdle();
-          const session = snapshot().session;
-          const month = session.kind === 'none' ? 0 : session.dashboard.month;
-          const revision = session.kind === 'none' ? 0 : session.revision;
-          pushNotice({
-            kind: 'success',
-            message: `已保存世界（第 ${month} 月，修订版 ${revision}）。`,
-            persistent: false,
-          });
-        } else {
-          // Explicit engine save succeeded: do not claim total failure or delete the world.
-          failOperation({
-            what: UI_CATALOG_WRITE_FAILED_MESSAGE,
-            code: 'CATALOG_REGISTER_FAILED',
-            dataStatus: 'saved',
-            nextStep: UI_CATALOG_WRITE_FAILED_NEXT,
-          });
+          if (epoch !== currentEpoch) return;
+          if (registered.ok) {
+            upsertCatalog(registered.value);
+            setIdle();
+            const session = snapshot().session;
+            const month = session.kind === 'none' ? 0 : session.dashboard.month;
+            const revision = session.kind === 'none' ? 0 : session.revision;
+            pushNotice({
+              kind: 'success',
+              message: `已保存世界（第 ${month} 月，修订版 ${revision}）。`,
+              persistent: false,
+            });
+          } else {
+            // Explicit engine save succeeded: do not claim total failure or delete the world.
+            failOperation({
+              what: UI_CATALOG_WRITE_FAILED_MESSAGE,
+              code: 'CATALOG_REGISTER_FAILED',
+              dataStatus: 'saved',
+              nextStep: UI_CATALOG_WRITE_FAILED_NEXT,
+            });
+          }
+        } finally {
+          bumpCatalogGen();
         }
       });
     },
@@ -1177,6 +1334,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
       setRunning('导入存档', false);
       const holder: { current: Promise<void> | null } = { current: null };
       const promise: Promise<void> = (async () => {
+        bumpCatalogGen();
         try {
           const preview = await port.preflightImport(jsonText);
           if (epochBefore !== currentEpoch) return;
@@ -1231,6 +1389,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
             });
           }
         } finally {
+          bumpCatalogGen();
           if (activeWrite === holder.current) activeWrite = null;
         }
       })();
@@ -1370,6 +1529,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         return;
       }
       currentEpoch += 1;
+      bumpCatalogGen();
       activeWrite = null;
       sessionUnknown = false;
       store.setState((state) => ({
@@ -1431,6 +1591,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
 
     async dispose(): Promise<void> {
       currentEpoch += 1;
+      bumpCatalogGen();
       activeWrite = null;
       sessionUnknown = false;
       try {
@@ -1459,6 +1620,87 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
 
     async readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>> {
       return runChronicleRead(query);
+    },
+
+    async removeCatalogEntry(key: string): Promise<PortResult<void>> {
+      // Busy check first (synchronously): never queue, never return the in-flight promise as
+      // this removal's result, never clobber the running operation.
+      if (activeWrite !== null) return catalogBusyFailure();
+      if (typeof key !== 'string' || key.length === 0) {
+        return failCatalogWrite('INVALID_INPUT', 'unchanged', '目录条目键必须为非空字符串。');
+      }
+      // Conservative default: if anything escapes the task, the outer fallback can never
+      // turn this removal into a success.
+      let outcome: PortResult<void> = {
+        ok: false,
+        code: 'UI_UNEXPECTED',
+        dataStatus: 'unknown',
+        message: '目录删除未完成；数据状态无法确认。',
+        nextStep: '请刷新存档列表确认该条目是否仍在；不会删除世界。',
+      };
+      await runWrite('移除列表登记', false, async (epoch) => {
+        bumpCatalogGen();
+        try {
+          const pre = catalogWritePrecheck();
+          if (!pre.ok) {
+            const failure = pre.failure;
+            outcome = failCatalogWrite(failure.code, failure.dataStatus, failure.message, failure.nextStep);
+            return;
+          }
+          let removed: PortResult<void>;
+          try {
+            removed = await port.removeCatalogEntry(key);
+          } catch (error) {
+            if (epoch !== currentEpoch) {
+              outcome = staleCatalogWriteFailure();
+              return;
+            }
+            const what = `移除列表登记异常：${error instanceof Error ? error.message : String(error)}`;
+            outcome = failCatalogWrite('UI_UNEXPECTED', 'unknown', what);
+            return;
+          }
+          if (epoch !== currentEpoch) {
+            outcome = staleCatalogWriteFailure();
+            return;
+          }
+          if (!removed.ok) {
+            const what = `移除列表登记失败：${removed.message.length > 0 ? removed.message : '操作失败'}`;
+            outcome = failCatalogWrite(removed.code, removed.dataStatus, what, removed.nextStep);
+            return;
+          }
+          // Only after the port confirmed removal: immutable filter, no listCatalog re-read.
+          store.setState((current) => ({
+            ...current,
+            catalog: current.catalog.filter((entry) => entry.key !== key),
+            operation: { status: 'idle' },
+            notices: [...current.notices, {
+              kind: 'success',
+              message: '已移除列表登记，未删除世界。',
+              persistent: false,
+            }],
+          }));
+          outcome = { ok: true, value: undefined };
+        } finally {
+          bumpCatalogGen();
+        }
+      });
+      return outcome;
+    },
+
+    async refreshCatalog(): Promise<PortResult<void>> {
+      // Wait for an active write to settle, then capture the current generation and read.
+      // If the epoch changes while waiting, never read across sessions.
+      const epochBeforeWait = currentEpoch;
+      const pendingWrite = activeWrite;
+      if (pendingWrite !== null) {
+        try {
+          await pendingWrite;
+        } catch {
+          // The write reports its own outcome; the refresh only waits for it to finish.
+        }
+        if (currentEpoch !== epochBeforeWait) return staleCatalogReadFailure();
+      }
+      return readCatalogList();
     },
   };
 

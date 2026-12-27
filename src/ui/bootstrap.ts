@@ -13,9 +13,6 @@ import type { UiActions, UiPort } from './adapters/port';
 import type { Notice, UiStore } from './model';
 import {
   guardRoute,
-  matchRoute,
-  matchRouteSpec,
-  ROUTE_REASON,
   routeHash,
   type GuardedRoute,
   type RouteGuardCode,
@@ -51,23 +48,17 @@ function normalizeHash(hash: string | undefined): string {
 }
 
 /**
- * Resolves a raw location hash to a safe stage-1 route using the C2 table and
- * guard. Invalid/stage-2 hashes → menu; any `#/game/**` without a session →
- * menu; the developer-only route while developer mode is off → settings with
- * the reason (D52 cold start always has developer off).
+ * Resolves a raw location hash to a safe stage-1 route: the empty hash
+ * normalizes to `#/menu` and everything else delegates to the C2 `guardRoute`
+ * (architect ruling A, `t_57b8680d` #858). Invalid/stage-2 hashes → menu;
+ * no session on the four session routes (home/people/person/chronicle) → menu
+ * while `menu`/`new`/`saves`/`settings` stay reachable; the developer-only
+ * route requires `developer === true` (D52 cold start always has developer off
+ * → settings). This replaces the old `#/game/` prefix block and its duplicate
+ * developer special case.
  */
 export function resolveHashRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedRoute {
-  const normalized = normalizeHash(hash);
-  if (matchRoute(normalized).id === 'developer' && snapshot.developer === false) {
-    return {
-      route: { id: 'settings', params: {} },
-      spec: matchRouteSpec(normalized),
-      fallback: 'developer-only',
-      reason: ROUTE_REASON.developerOnly,
-      redirected: true,
-    };
-  }
-  return guardRoute(normalized, snapshot);
+  return guardRoute(normalizeHash(hash), snapshot);
 }
 
 export function createUiApp(deps: UiAppDeps): UiApp {

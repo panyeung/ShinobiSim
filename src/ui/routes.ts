@@ -11,6 +11,7 @@
 import type { ComponentType } from 'preact';
 
 import type { CapabilityLabel, EngineId, PageProps, Route, RouteId } from './model';
+import { SESSION_ROUTE_IDS } from './route-policy';
 
 export type { PageProps, Route, RouteId } from './model';
 
@@ -171,8 +172,10 @@ export function routeHash(route: Route): string {
 
 /**
  * Guard order: invalid hash → menu; phase-2 hash → menu with `阶段 2 接入`;
- * no session on `#/game/**` → menu; developerOnly while `developer` is false
- * → settings. Returns the safe route plus the reason to surface.
+ * no session on a session-scoped route (`SESSION_ROUTE_IDS`: home/people/
+ * person/chronicle) → menu (`menu`/`new`/`saves`/`settings` stay reachable,
+ * and `developer` never requires a session); developerOnly while `developer`
+ * is false → settings. Returns the safe route plus the reason to surface.
  */
 export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedRoute {
   const spec = matchRouteSpec(hash);
@@ -186,7 +189,7 @@ export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedR
   if (resolved.id === 'menu' && spec.id !== 'menu') {
     return { route: menuRoute(), spec, fallback: 'invalid', reason: ROUTE_REASON.invalid, redirected: true };
   }
-  if (hash.startsWith('#/game/') && snapshot.session.kind === 'none') {
+  if (snapshot.session.kind === 'none' && SESSION_ROUTE_IDS.has(resolved.id)) {
     return { route: menuRoute(), spec, fallback: 'no-session', reason: ROUTE_REASON.noSession, redirected: true };
   }
   if (spec.developerOnly && snapshot.developer === false) {

@@ -334,10 +334,12 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     await ctx.actions.init();
     const snap = ctx.store.getSnapshot();
     expect(snap.catalog).toEqual([]);
-    const notice = snap.notices.find((item) => item.code === 'CATALOG_UNAVAILABLE');
+    const notice = snap.notices.find((item) => item.code === 'CATALOG_READ_FAILED');
     expect(notice).toBeDefined();
     expect(notice?.message).toContain('读取存档列表失败');
+    expect(notice?.message).toContain('catalog down');
     expect(notice?.persistent).toBe(true);
+    expect(snap.notices.some((item) => item.code === 'CATALOG_UNAVAILABLE')).toBe(false);
   });
 
   it('createWorld opens a session, registers the new world and lands on home', async () => {
@@ -952,6 +954,17 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     ctx.actions.navigate('#/new');
     expect(ctx.navigations.at(-1)).toBe('#/new');
     expect(ctx.store.getSnapshot().route).toEqual({ id: 'new', params: {} });
+
+    // Session-free routes stay reachable without a session (architect ruling A).
+    ctx.actions.navigate('#/game/settings');
+    expect(ctx.navigations.at(-1)).toBe('#/game/settings');
+    expect(ctx.store.getSnapshot().route).toEqual({ id: 'settings', params: {} });
+    ctx.actions.navigate('#/game/saves');
+    expect(ctx.navigations.at(-1)).toBe('#/game/saves');
+    expect(ctx.store.getSnapshot().route).toEqual({ id: 'saves', params: {} });
+    ctx.actions.navigate('#/game/home');
+    expect(ctx.navigations.at(-1)).toBe('#/menu');
+    expect(ctx.store.getSnapshot().route).toEqual({ id: 'menu', params: {} });
 
     await openWorld(ctx);
     ctx.actions.navigate('#/game/person/character_01');
