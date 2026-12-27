@@ -1097,6 +1097,71 @@ export async function runM10NarrativeEventPolicy(
 }
 
 /* ------------------------------------------------------------------------- */
+/* New-world create-button validation settle (race guard, pure, tested)      */
+/* ------------------------------------------------------------------------- */
+
+export const M10_NEW_CREATE_SETTLE_POLL_MS = 100;
+export const M10_NEW_CREATE_SETTLE_TIMEOUT_MS = 5_000;
+export const M10_NEW_CREATE_SETTLE_MAX_POLLS = Math.ceil(M10_NEW_CREATE_SETTLE_TIMEOUT_MS / M10_NEW_CREATE_SETTLE_POLL_MS);
+
+export interface M10NewCreateProbe {
+  readonly found: boolean;
+  readonly disabled: boolean;
+  readonly describedByIds: readonly string[];
+  readonly reasonText: string;
+}
+
+export type M10NewCreateExpectation = 'blocked-empty-seed' | 'ready-with-seed';
+
+/**
+ * The preact state update for `#new-seed` is flushed in a microtask after the
+ * `input` event, so a read right after `fill()` can still see the pre-render
+ * button. Keep the original assertion strength: a blocked empty seed needs
+ * disabled + aria-describedby + a visible seed reason; ready needs enabled.
+ */
+export function m10NewCreateProbeSatisfies(probe: M10NewCreateProbe, expectation: M10NewCreateExpectation): boolean {
+  if (!probe.found) return false;
+  if (expectation === 'ready-with-seed') return !probe.disabled;
+  return probe.disabled && probe.describedByIds.length > 0 && /种子|seed/u.test(probe.reasonText);
+}
+
+export type M10NewCreateSettleAction =
+  | { readonly kind: 'done' }
+  | { readonly kind: 'wait' }
+  | { readonly kind: 'timeout' };
+
+export function m10NextNewCreateSettleAction(
+  probe: M10NewCreateProbe,
+  expectation: M10NewCreateExpectation,
+  polls: number,
+): M10NewCreateSettleAction {
+  if (m10NewCreateProbeSatisfies(probe, expectation)) return { kind: 'done' };
+  return polls >= M10_NEW_CREATE_SETTLE_MAX_POLLS ? { kind: 'timeout' } : { kind: 'wait' };
+}
+
+export interface M10NewCreateSettleEffects {
+  readonly probe: () => Promise<M10NewCreateProbe>;
+  readonly sleep: (ms: number) => Promise<void>;
+}
+
+export type M10NewCreateSettleResult =
+  | { readonly status: 'done'; readonly probe: M10NewCreateProbe; readonly polls: number }
+  | { readonly status: 'timeout'; readonly probe: M10NewCreateProbe; readonly polls: number };
+
+export async function settleM10NewCreateProbe(
+  expectation: M10NewCreateExpectation,
+  effects: M10NewCreateSettleEffects,
+): Promise<M10NewCreateSettleResult> {
+  for (let polls = 1; ; polls += 1) {
+    const probe = await effects.probe();
+    const action = m10NextNewCreateSettleAction(probe, expectation, polls);
+    if (action.kind === 'done') return { status: 'done', probe, polls };
+    if (action.kind === 'timeout') return { status: 'timeout', probe, polls };
+    await effects.sleep(M10_NEW_CREATE_SETTLE_POLL_MS);
+  }
+}
+
+/* ------------------------------------------------------------------------- */
 /* Report model + builders (pure, contract-tested)                            */
 /* ------------------------------------------------------------------------- */
 
@@ -2365,13 +2430,25 @@ async function scenario02(ctx: ScenarioContext, context: BrowserContext): Promis
   await page.locator('#new-name').fill('冒烟世界');
   await page.locator('#new-seed').fill(M10_SEED);
   await page.locator('#new-seed').fill('');
-  const blocked = await buttonInfo(page, '#new-create');
-  recordAssertion(ctx, '02 空 seed 时创建禁用并显示可见原因（aria-describedby）', blocked.found && blocked.disabled && blocked.describedByIds.length > 0 && /种子|seed/u.test(blocked.reasonText), JSON.stringify(blocked));
+  const blockedSettle = await settleM10NewCreateProbe('blocked-empty-seed', {
+    probe: async () => await buttonInfo(page, '#new-create'),
+    sleep: async (ms) => {
+      await page.waitForTimeout(ms);
+    },
+  });
+  const blocked = blockedSettle.probe;
+  recordAssertion(ctx, '02 空 seed 时创建禁用并显示可见原因（aria-describedby）', m10NewCreateProbeSatisfies(blocked, 'blocked-empty-seed'), JSON.stringify(blocked));
   recordStep(ctx, '02 清空 seed → 创建禁用并显示原因');
   await captureScreen(ctx, page, 'new-invalid');
   await page.locator('#new-seed').fill(M10_SEED);
-  const ready = await buttonInfo(page, '#new-create');
-  recordAssertion(ctx, '02 恢复 seed 后创建可用', ready.found && !ready.disabled, JSON.stringify(ready));
+  const readySettle = await settleM10NewCreateProbe('ready-with-seed', {
+    probe: async () => await buttonInfo(page, '#new-create'),
+    sleep: async (ms) => {
+      await page.waitForTimeout(ms);
+    },
+  });
+  const ready = readySettle.probe;
+  recordAssertion(ctx, '02 恢复 seed 后创建可用', m10NewCreateProbeSatisfies(ready, 'ready-with-seed'), JSON.stringify(ready));
   recordStep(ctx, '02 恢复 seed（' + M10_SEED + '）→ 创建可用');
   await captureScreen(ctx, page, 'new-ready');
   await page.locator('#new-create').click({ noWaitAfter: true });
