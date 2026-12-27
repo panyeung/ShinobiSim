@@ -58,15 +58,36 @@ export interface UiPort {
 
 /**
  * Action-layer contract (implemented by C3 `src/ui/actions.ts`).
- * Every action is a serial entry point guarded by session epoch: stale
- * responses never land in the store; a pending operation is visible
- * synchronously (`operation.status === 'running'`); failures write
+ *
+ * Writes are serial entry points guarded by session epoch: stale responses
+ * never land in the store; a pending operation is visible synchronously
+ * (`operation.status === 'running'`); failures write
  * `operation.status === 'failed'` with `dataStatus: 'saved' | 'unchanged' |
  * 'unknown'` and three-part message/nextStep, never optimistic updates and
  * never a blanket "save unaffected" claim.
+ *
+ * Reads are concurrent, store-free facades: the three page reads
+ * (`readPeople` / `readPerson` / `readChronicle`) plus the catalog refresh
+ * (`refreshCatalog`, list-only and never touching `operation`/`sessionUnknown`
+ * /writes). The page reads capture the current non-none session scope, epoch,
+ * revision and actions epoch at call time and never enter the write lifecycle
+ * (no global busy/operation/notices/selection/session/catalog/prefs changes,
+ * no `runWrite`/`precheckWrite`, no sessionUnknown), revalidating the captured
+ * context after await so late successes and late failures both become `STALE`
+ * results instead of landing in a newer session. `refreshCatalog` is a
+ * latest-request-wins read: its commit is checked against the read sequence,
+ * actions epoch and the catalog invalidation generation, so a late list can
+ * never revive a removed entry or overwrite a newer registration.
  */
 export interface UiActions {
-  /** Read prefs + catalog and resolve the current hash; no-session game routes go to menu. */
+  /**
+   * Read prefs + catalog and resolve the current hash; only the four
+   * session routes (home/people/person/chronicle) redirect to menu without a
+   * session (`saves`/`settings` stay reachable). Bootstrap-only: calling
+   * `init` again re-applies cold-start prefs and forces `developer = false`;
+   * that reset is an intentional startup-interface limitation, not a retry
+   * API (retry catalog reads with `refreshCatalog`).
+   */
   init(): Promise<void>;
   /** Navigate only within the route hash whitelist. */
   navigate(hash: string): void;
@@ -86,4 +107,14 @@ export interface UiActions {
   openLegacy(): Promise<void>;
   retry(): Promise<void>;
   dispose(): Promise<void>;
+  /** Read-only people page facade over the current session scope; concurrent and store-free. */
+  readPeople(query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>;
+  /** Read-only person detail facade; `developer` is forced off unless options, snapshot and prefs all agree. */
+  readPerson(characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>;
+  /** Read-only chronicle page facade over the complete archive; concurrent and store-free. */
+  readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>;
+  /** Session-free catalog metadata write (never deletes a stored world); serialized with other writes. */
+  removeCatalogEntry(key: string): Promise<PortResult<void>>;
+  /** Read-only catalog list refresh; concurrent, never changes operation/session/prefs. */
+  refreshCatalog(): Promise<PortResult<void>>;
 }

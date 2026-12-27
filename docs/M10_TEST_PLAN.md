@@ -19,16 +19,21 @@
 | S1-01 | 文档断链/重复/D计数/README脚本绿；D51–55同步不改D01–50 | C0 `npm run docs:check`、`npx vitest run tests/tools/docsInventory.test.ts --maxWorkers=1` | planned |
 | S1-02 | 冻结引擎/M9契约不回归；未改golden/compat字节、命令/op/query表不变 | C1/C3/最终：`npx vitest run tests/unit/m9Contract.test.ts --maxWorkers=1`；最终 `npm run check`，`git diff --name-only 57fd593` | planned |
 | S1-03 | UI read零副作用、完整history而非rolling window，稳定排序、页边界/空/死者/过滤/缺档；旧query仍十一 | tests/workers/uiReadQueries.test.ts + uiReadProperty.test.ts；fast-check read前后state hash/event/RNG/storage计数一致 | planned |
-| S1-04 | 单会话/单写、双击只有一命令、写互斥、epoch抑制旧响应、错误三种数据状态、cancel保留已提交月、dispose释放 | tests/ui/session.test.ts / adapter.test.ts；fake client定向故障+真worker浏览器交叉核对 | planned |
+| S1-04 | 单会话/单写、双击只有一命令、写互斥、epoch抑制旧响应、错误三种数据状态、cancel保留已提交月、dispose释放；目录写互斥（`removeCatalogEntry` 遇 `activeWrite` 立即 `SESSION_BUSY/unchanged`、零 port、不覆盖 running）与迟到/乱序 `refreshCatalog` 失效（最新读取序号+epoch+目录失效代号，迟到读零 store/notice） | tests/ui/session.test.ts / adapter.test.ts / catalogActions.test.ts（含 fast-check 属性）；fake client定向故障+真worker浏览器交叉核对 | planned |
 | S1-05 | 每个新UI动作的原生命令参数与旧helper一致；相同seed/command序列的UI路径与直连M9 state hash/history checksum/event bytes相同 | tests/ui/adapterParity.test.ts，至少seed `m10-ui-standard-1`/`m10-ui-standard-2`，0/1/3月，命令id固定 | planned |
 | S1-06 | 新envelope严格格式/engine/version/字段/base64/大小；拒绝裸旧档，不调迁移；往返哈希及事件一致 | tests/ui/portable.test.ts；真实exporter/native importer；空白/截断/篡改/未知字段/超限等fast-check；16MiB/64MiB原界不放宽 | planned |
-| S1-07 | catalog只新档、继续排序/孤儿条目/空态/登记失败不删已存世界；prefs失败不阻断；不扫/删旧库 | tests/persistence/uiCatalog.test.ts（fake-indexeddb）；浏览器禁存储/配额注入独立行 | planned |
+| S1-07 | catalog只新档、继续排序/孤儿条目/空态/登记失败不删已存世界；prefs失败不阻断；不扫/删旧库；`removeCatalogEntry` 仅删 metadata（成功/失败/port throw/epoch stale/不触引擎与 dispose）、`refreshCatalog` 读失败保留旧列表且恢复只清自身 `CATALOG_READ_FAILED` notice | tests/persistence/uiCatalog.test.ts（fake-indexeddb）；tests/ui/catalogActions.test.ts（门面/恢复/竞态+fast-check）；浏览器禁存储/配额注入独立行 | planned |
 | S1-08 | 多入口build/worker相对路径有效；默认首屏不含legacy/three/editor；记录所有gzip块与软预算偏差 | `npm run build` + 构建依赖清单；legacy烟测仍走legacy.html；不改旧smoke语义 | planned |
-| S1-09 | 页面/组件错误边界不影响菜单，异步错误不落未处理promise；route/实体无效安全回退 | tests/ui/routes.test.ts / errors.test.ts + browser故障页 | planned |
-| S1-10 | developer默认关闭，直接hash不可越guard；原LOG不混正常事件；开legacy先关闭统一worker/锁 | tests/ui/developer.test.ts + S1浏览器09/10 | planned |
+| S1-09 | 页面/组件错误边界不影响菜单，异步错误不落未处理promise；route/实体无效安全回退；无会话路由矩阵仅 home/people/person/chronicle 回 menu（menu/new/saves/settings 无会话可达），developer 受开关守卫，`guardRoute`/`resolveHashRoute`/`actions.navigate` 结果一致且幂等 | tests/ui/routes.test.ts（矩阵+有效 hash fast-check）/ errors.test.ts / bootstrap.test.ts / session.test.ts + browser故障页 | planned |
+| S1-10 | developer默认关闭，直接hash不可越guard；原LOG不混正常事件；开legacy先关闭统一worker/锁；目录刷新/重试不关闭 developer（`refreshCatalog` 不改 developer/prefs/session，只有 bootstrap 专用 `init` 按冷启动重置） | tests/ui/developer.test.ts / bootstrap.test.ts / catalogActions.test.ts + S1浏览器09/10 | planned |
 | S1-11 | 34个旧app测试均保留、无skip/削弱；新的测试名单可审计 | `npx vitest run tests/app --maxWorkers=1`；完整check的测试文件/用例数原始输出 | planned |
 | S1-12 | lint/typecheck/完整check与旧smoke保持绿；新增smoke:m10真实执行 | `npm run typecheck`、`npm run lint`、`npm run check`、`npm run smoke:m9`、`npm run smoke:m10`（新）；最终按注册gate补其余历史smoke | planned |
 | S1-13 | exact-head机械门绿后才终审，保护路径双授权，不以手写报告代替 | C6注册审查后 `npm run gate:merge -- m10 <PR>`；architect只读重跑；master-reviewer与Manager链 | planned |
+| S1-14 | UiActions 三读门面（`readPeople/readPerson/readChronicle`）：参数校验拒绝不钳制、空页/null/死者透传、无会话 `NOT_OPENED` 且 port 调用 0、只读/无锁可读、零 store 通知与写 API 调用 0、端口三种 dataStatus 原样与 throw→`UI_UNEXPECTED/unknown`、并发读互不串写、换世界/同世界重开/dispose/revision 更新时 late 成功与失败均 `STALE`、developer 三与脱敏与 pending toggle→`STALE`；纯 view-model（`homeView`/`peopleView`/`personView`/`chronicleView`）与局部状态、阶段2接入文案 | `npx vitest run tests/ui/contract.test.ts tests/ui/reads.test.ts --maxWorkers=1`（补丁卡已交付，含 fast-check 输入不变/写调用 0 与会话转换后 late 均 STALE 两条属性）；页面与 view-model 用例目标 `tests/ui/{home,people,person,chronicle}.test.ts`（C5） | planned（三读门面测试已随补丁卡 `t_2833f189` 交付；页面/view-model 与浏览器 04/05/09/13/14 待 C5/C7） |
+
+三读门面 `tests/ui/reads.test.ts` 已由补丁卡 `t_2833f189` 交付并跑通定向 vitest（含两条 fast-check 属性：生成的 query/读序列不改输入对象且写调用数为 0；任意会话转换后 late 读结果均为 `STALE` 且不触碰 store）。阶段 1 字段受限（`PersonDetailDto` 不含普通玩家技能/关系摘要、`DashboardDto` 不含普通目标摘要）在页面文案中明写「阶段2接入」，浏览器 04/05 场景在 C7 核对不出现伪造空值或从 developer 数据偷投影。
+
+目录门面 `tests/ui/catalogActions.test.ts` 与无会话路由统一矩阵（`tests/ui/routes.test.ts`、`tests/ui/bootstrap.test.ts`、`tests/ui/contract.test.ts`、`tests/ui/session.test.ts`）已由补丁卡 `t_365e377c` 交付并跑通定向 vitest，含 fast-check 属性：remove 失败永不改 catalog、成功只删目标 key 且保序；任意 remove/refresh 序列永不触达引擎方法或 dispose；迟到/乱序 refresh 永不改 store/notice；有效 hash × 会话 kind × developer 矩阵幂等且与真实 `createUiActions.navigate`、`resolveHashRoute` 一致。本行状态仍为 planned：浏览器真实可达性（01/09/14）与页面接线由 C4/C7 验证。
 
 C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 state/history/scope，结构化拷贝且无共享可变引用；读请求的scope/revision不匹配拒绝或返回显式stale，不能拼半个月。测试读与advance/save/load交错、恢复checkpoint后完整history、未载世界、另一分支、UI request格式损坏。M9原client/worker回归仍走原入口。
 
@@ -40,7 +45,7 @@ C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 st
 
 | 编号/场景 | 真前置与操作 | 必需语义断言 | 截图点 |
 |---|---|---|---|
-| 01 首次开始 | 新profile访问默认入口 | 无旧诊断/LOG；新建/继续禁因/导入/设置；无档为空态非错误 | menu-empty（3尺寸） |
+| 01 首次开始 | 新 profile、**未创建世界**访问默认入口 → 直接进设置（无会话可达）→ 开/关 developer | 无旧诊断/LOG；新建/继续禁因/导入/设置可达；四会话页直接 hash 回 menu 并给原因，`saves`/`settings` 不被弹回 menu；无档为空态非错误 | menu-empty（3尺寸） |
 | 02 新建 | 点新世界、填名称/seed、故意清seed后恢复、创建 | 空seed禁因；pending立即可见；完成才入世界；schema/原生hash在技术工件 | new-invalid、new-ready、create-busy（2尺寸） |
 | 03 推进 | 新世界记month/revision→过一月 | busy无重复写；worker确认month+1、数据变更与直连一致；事件中文，无raw LOG | home-before、advance-busy、home-after（3尺寸） |
 | 04 人物 | 列表筛选→打开首个人物→关闭；搜索无匹配 | 人名/年龄/职业/健康与投影一致；关闭焦点回链接；无结果可清筛选 | people、person-open、people-empty（2尺寸） |
@@ -48,12 +53,12 @@ C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 st
 | 06 保存与继续 | 点击保存→回menu→刷新→继续 | 保存ack后显示成功；刷新后hash/history与保存点一致；继续选本UI最新档 | saved、menu-continue、reloaded（2尺寸） |
 | 07 新格式往返 | 导出下载文件；用全新profile选文件→预检→确认 | 外壳uiFormat1/engine=m9；确认前零写；导入后原生hash/checksum/events相等；source branch变main规则明确 | import-preview、import-done（3尺寸） |
 | 08 导入拒绝 | 截断JSON/未知版本/旧裸档/篡改payload；保留当前世界 | 错误三段完整；未替换session、原档hash与库记录不变；输入可重选 | import-error（2尺寸；其他变体日志可共截图） |
-| 09 设置与开发者 | 默认关→开→导航developer→关；冷启动；手机更多开关 | 默认隐藏诊断；直接hash不能绕过；冷启动重置关；菜单展开可键盘/触控关闭 | settings-off、developer-on、more-open（3尺寸） |
+| 09 设置与开发者 | 新 profile、**未创建世界**无会话进 settings → 开 developer → 导航 developer → 关；冷启动；手机更多开关 | 默认隐藏诊断；无会话可进设置且开 dev 后可进 developer；直接 hash 不能绕过开关；冷启动重置关；菜单展开可键盘/触控关闭 | settings-off、developer-on、more-open（3尺寸） |
 | 10 legacy生命周期 | 有统一会话时点开发者旧工具→取消→再确认进入 | 取消留会话；确认等待任务结束且close/release；legacy能用，退出不自动转同档 | legacy-confirm、legacy-open（2尺寸） |
 | 11 模态键盘 | import/退出确认，Tab/ShiftTab/Esc/确认/关闭后 | 焦点圈定、Esc不提交、回触发器；不存在触发器则合理落点；读屏label存在 | dialog-focused（2尺寸） |
 | 12 长推进取消/中断 | 12月或更多，进度后取消；另测真实受控死亡/中断fixture | 已提交月保留，cancel不是回滚；真实pauseReason、恢复不重复；fixture不得称natural | advance-cancelled、advance-interrupted（2尺寸） |
 | 13 锁竞争 | 两真tab打开同一引擎/世界/branch | 第二tab读模式，所有写禁因；第一关闭后可重试，旧tab迟到响应不覆盖新档 | lock-conflict（2尺寸） |
-| 14 存储与渲染错误 | 单独profile注入catalog fail/quota fail/worker crash/页渲染错误 | 已存/未变/unknown区别，输入保留，菜单可用；worker未知禁止续写；不是伪造「数据安全」 | catalog-warning、save-error、render-error（2尺寸；各独立日志） |
+| 14 存储与渲染错误 | 单独profile注入catalog fail/quota fail/worker crash/页渲染错误；catalog 读失败→重试恢复（旧列表保留、developer 不变、仅清 `CATALOG_READ_FAILED`）；移除列表项确认框取消/确认成功/失败保留 | 已存/未变/unknown区别，输入保留，菜单可用；目录读取失败用 `CATALOG_READ_FAILED` 且重试走 `refreshCatalog` 不清 dev/unknown；移除取消不删、成功标「未删除世界」、失败保留条目；worker未知禁止续写；不是伪造「数据安全」 | catalog-warning、save-error、render-error（2尺寸；各独立日志） |
 
 至少01–11必须从默认入口自然可达；12的死亡/13/14可专用场景但明确fixture/fault-injection。不能因没有死亡自然发生而伪造结果，保留natural与staged标签。14不会要求声称真实磁盘耗尽，用可复现实验注入限于故障路径。
 

@@ -237,6 +237,11 @@ function fakeActions(): UiActions {
     openLegacy: async () => undefined,
     retry: async () => undefined,
     dispose: async () => undefined,
+    readPeople: async () => ok(samplePeoplePage),
+    readPerson: async () => ok(null),
+    readChronicle: async () => ok(sampleChronicle),
+    removeCatalogEntry: async () => ok(undefined),
+    refreshCatalog: async () => ok(undefined),
   };
 }
 
@@ -294,7 +299,7 @@ describe('M10 UI contract: model DTOs and discriminated unions', () => {
     expect(samplePopulation.totalCharacters).toBeGreaterThanOrEqual(samplePopulation.livingCharacters);
   });
 
-  it('PageProps pairs snapshot and UiActions, and UiPort/UiActions expose the declared method surfaces', () => {
+  it('PageProps pairs snapshot and UiActions, and UiPort/UiActions expose the declared method surfaces', async () => {
     const port = fakePort();
     const actions = fakeActions();
     const props: PageProps = { snapshot: sampleSnapshot, actions };
@@ -338,8 +343,32 @@ describe('M10 UI contract: model DTOs and discriminated unions', () => {
       'openLegacy',
       'retry',
       'dispose',
+      'readPeople',
+      'readPerson',
+      'readChronicle',
+      'removeCatalogEntry',
+      'refreshCatalog',
     ];
     for (const method of actionMethods) expect(typeof actions[method]).toBe('function');
+
+    // Exact catalog-facade signatures: (key: string) / () → Promise<PortResult<void>>.
+    type AssertExact<Actual, Expected> = [Actual] extends [Expected]
+      ? [Expected] extends [Actual] ? true : never
+      : never;
+    const removeSignature: AssertExact<
+      UiActions['removeCatalogEntry'],
+      (key: string) => Promise<PortResult<void>>
+    > = true;
+    const refreshSignature: AssertExact<
+      UiActions['refreshCatalog'],
+      () => Promise<PortResult<void>>
+    > = true;
+    expect(removeSignature).toBe(true);
+    expect(refreshSignature).toBe(true);
+    const removeCatalogEntry: UiActions['removeCatalogEntry'] = actions.removeCatalogEntry;
+    const refreshCatalog: UiActions['refreshCatalog'] = actions.refreshCatalog;
+    expect(await removeCatalogEntry('m9/world_a/main')).toEqual({ ok: true, value: undefined });
+    expect(await refreshCatalog()).toEqual({ ok: true, value: undefined });
 
     const preview: ImportPreview = { engine: 'm9', label: '霜原纪事', sourceBranchLabel: '主线', bytes: 2048 };
     expect(preview.bytes).toBe(2048);
