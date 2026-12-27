@@ -157,6 +157,8 @@ describe('renderManifestMd', () => {
       'smoke:m6': 'M6 浏览器冒烟',
       'smoke:m7': 'M7 浏览器冒烟',
       'smoke:m8': 'M8 浏览器冒烟',
+      'smoke:m9': 'M9 浏览器冒烟',
+      'smoke:m10': 'M10 浏览器冒烟',
       'smoke:browser': 'M2 浏览器冒烟',
     });
 
@@ -258,7 +260,7 @@ describe('planManifestChecks', () => {
   it('[M7-P0] rejects unsupported milestones explicitly without falling back to the base set', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom('m9', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
+        fc.constantFrom('m11', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
         (milestone) => {
           const plan = planManifestChecks(milestone, [], repoScripts);
           expect(plan.ok).toBe(false);
@@ -376,6 +378,34 @@ describe('planManifestChecks', () => {
     if (refused.ok) return;
     expect(refused.code).toBe('missing-required-script');
     expect(refused.message).toContain('smoke:m8');
+  });
+
+  it('[M8-MAINT] plans m9 with thirteen checks from the repo scripts and refuses m10 while smoke:m10 is absent', () => {
+    const m9 = planManifestChecks('m9', [], repoScripts);
+    expect(m9.ok).toBe(true);
+    if (!m9.ok) return;
+    expect(m9.checks).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:browser',
+    ]);
+
+    expect(repoScripts['smoke:m10']).toBeUndefined();
+    const m10 = planManifestChecks('m10', [], repoScripts);
+    expect(m10.ok).toBe(false);
+    if (m10.ok) return;
+    expect(m10.code).toBe('missing-required-script');
+    expect(m10.message).toContain('smoke:m10');
   });
 
   it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {
