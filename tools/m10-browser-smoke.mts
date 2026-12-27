@@ -996,6 +996,107 @@ export function evaluateCommonAssertionA(input: M10CommonAssertionInput): M10Com
 }
 
 /* ------------------------------------------------------------------------- */
+/* Narrative-event sampling / advance policy (pure, contract-tested)         */
+/* ------------------------------------------------------------------------- */
+
+export const M10_NARRATIVE_EVENT_MAX_ADVANCES = 3;
+export const M10_CHRONICLE_SETTLE_POLL_MS = 200;
+export const M10_CHRONICLE_SETTLE_TIMEOUT_MS = 15_000;
+export const M10_CHRONICLE_SETTLE_MAX_POLLS = Math.ceil(M10_CHRONICLE_SETTLE_TIMEOUT_MS / M10_CHRONICLE_SETTLE_POLL_MS);
+
+export interface M10ChronicleProbe {
+  readonly rows: number;
+  readonly skeleton: boolean;
+  readonly settledEmpty: boolean;
+  readonly error: boolean;
+}
+
+export type M10NarrativeObservation =
+  | { readonly kind: 'rows'; readonly rows: number }
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'pending' }
+  | { readonly kind: 'error' };
+
+export interface M10NarrativeEventState {
+  /** 1-month advances already performed for this world (0 = first check at month 0). */
+  readonly monthsAdvanced: number;
+  /** Probes already spent on the current month's list. */
+  readonly polls: number;
+}
+
+export type M10NarrativeEventAction =
+  | { readonly kind: 'wait' }
+  | { readonly kind: 'done'; readonly rows: number }
+  | { readonly kind: 'advance'; readonly nextMonth: number }
+  | { readonly kind: 'fail'; readonly reason: 'exhausted' | 'settle-timeout' | 'read-error' };
+
+/** A skeleton or a list-state-none window is pending; only a settled empty view counts as zero rows. */
+export function m10ChronicleObservation(probe: M10ChronicleProbe): M10NarrativeObservation {
+  if (probe.rows > 0) return { kind: 'rows', rows: probe.rows };
+  if (probe.error) return { kind: 'error' };
+  if (probe.skeleton) return { kind: 'pending' };
+  if (probe.settledEmpty) return { kind: 'empty' };
+  return { kind: 'pending' };
+}
+
+export function m10NextNarrativeEventAction(
+  observation: M10NarrativeObservation,
+  state: M10NarrativeEventState,
+): M10NarrativeEventAction {
+  if (observation.kind === 'rows') return { kind: 'done', rows: observation.rows };
+  if (observation.kind === 'error') return { kind: 'fail', reason: 'read-error' };
+  if (observation.kind === 'pending') {
+    return state.polls >= M10_CHRONICLE_SETTLE_MAX_POLLS
+      ? { kind: 'fail', reason: 'settle-timeout' }
+      : { kind: 'wait' };
+  }
+  if (state.monthsAdvanced >= M10_NARRATIVE_EVENT_MAX_ADVANCES) return { kind: 'fail', reason: 'exhausted' };
+  return { kind: 'advance', nextMonth: state.monthsAdvanced + 1 };
+}
+
+export interface M10NarrativeEventPolicyEffects {
+  readonly openChronicle: () => Promise<void>;
+  readonly probe: () => Promise<M10ChronicleProbe>;
+  readonly advanceMonth: () => Promise<void>;
+  readonly sleep: (ms: number) => Promise<void>;
+}
+
+export type M10NarrativeEventPolicyResult =
+  | { readonly status: 'done'; readonly rows: number; readonly monthsAdvanced: number; readonly probes: number }
+  | {
+    readonly status: 'failed';
+    readonly reason: 'exhausted' | 'settle-timeout' | 'read-error';
+    readonly monthsAdvanced: number;
+    readonly probes: number;
+  };
+
+export async function runM10NarrativeEventPolicy(
+  effects: M10NarrativeEventPolicyEffects,
+): Promise<M10NarrativeEventPolicyResult> {
+  let monthsAdvanced = 0;
+  let probes = 0;
+  while (true) {
+    await effects.openChronicle();
+    let polls = 0;
+    for (;;) {
+      polls += 1;
+      probes += 1;
+      const observation = m10ChronicleObservation(await effects.probe());
+      const action = m10NextNarrativeEventAction(observation, { monthsAdvanced, polls });
+      if (action.kind === 'wait') {
+        await effects.sleep(M10_CHRONICLE_SETTLE_POLL_MS);
+        continue;
+      }
+      if (action.kind === 'done') return { status: 'done', rows: action.rows, monthsAdvanced, probes };
+      if (action.kind === 'fail') return { status: 'failed', reason: action.reason, monthsAdvanced, probes };
+      await effects.advanceMonth();
+      monthsAdvanced = action.nextMonth;
+      break;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------- */
 /* Report model + builders (pure, contract-tested)                            */
 /* ------------------------------------------------------------------------- */
 
@@ -1891,15 +1992,28 @@ async function advanceBy(ctx: ScenarioContext, page: Page, label: string, months
 }
 
 async function ensureNarrativeEvents(ctx: ScenarioContext, page: Page, label: string): Promise<void> {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await clickNav(ctx, page, '#/game/chronicle', `${label} 打开编年史`);
-    await assertPageWired(ctx, page, `${label} 编年史`);
-    const eventCount = await page.evaluate(() => document.querySelectorAll('.ui-page-body li, .ui-page-body article, .ui-page-body [data-event-id]').length);
-    if (eventCount > 0) return;
-    await clickNav(ctx, page, '#/game/home', `${label} 回到近况`);
-    await advanceBy(ctx, page, label, 1);
+  const result = await runM10NarrativeEventPolicy({
+    openChronicle: async () => {
+      await clickNav(ctx, page, '#/game/chronicle', `${label} 打开编年史`);
+      await assertPageWired(ctx, page, `${label} 编年史`);
+    },
+    probe: async () => await probeChronicle(page),
+    advanceMonth: async () => {
+      await clickNav(ctx, page, '#/game/home', `${label} 回到近况`);
+      await advanceBy(ctx, page, label, 1);
+    },
+    sleep: async (ms) => {
+      await page.waitForTimeout(ms);
+    },
+  });
+  if (result.status === 'done') return;
+  if (result.reason === 'exhausted') {
+    throw new ScenarioFailure(`${label}：推进 3 个月后编年史仍没有可验证的真实事件`);
   }
-  throw new ScenarioFailure(`${label}：推进 3 个月后编年史仍没有可验证的真实事件`);
+  if (result.reason === 'read-error') {
+    throw new ScenarioFailure(`${label}：编年史页读取失败，无法确认事件`);
+  }
+  throw new ScenarioFailure(`${label}：等待编年史列表稳定超时（${M10_CHRONICLE_SETTLE_TIMEOUT_MS}ms）`);
 }
 
 async function bootstrapWorld(ctx: ScenarioContext, page: Page, label: string, advanceMonths = 0): Promise<SessionState> {
@@ -2088,8 +2202,20 @@ async function clickBackToPeople(_ctx: ScenarioContext, page: Page): Promise<voi
   throw new ScenarioFailure('人物详情页找不到返回人物列表的控件');
 }
 
+async function probeChronicle(page: Page): Promise<M10ChronicleProbe> {
+  return await page.evaluate(() => {
+    const body = document.querySelector('.ui-page-body');
+    return {
+      rows: document.querySelectorAll('.ui-page-body li, .ui-page-body article, .ui-page-body [data-event-id]').length,
+      skeleton: body !== null && body.querySelector('.ui-page-skeleton') !== null,
+      settledEmpty: body !== null && body.querySelector('.ui-empty[data-state="empty"]') !== null,
+      error: body !== null && body.querySelector('.ui-error-panel') !== null,
+    };
+  });
+}
+
 async function chronicleRowCount(page: Page): Promise<number> {
-  return await page.evaluate(() => document.querySelectorAll('.ui-page-body li, .ui-page-body article, .ui-page-body [data-event-id]').length);
+  return (await probeChronicle(page)).rows;
 }
 
 async function waitForChronicleRows(page: Page, timeout: number, label: string): Promise<number> {
