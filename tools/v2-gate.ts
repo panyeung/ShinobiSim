@@ -105,6 +105,7 @@ export const MILESTONE_EXTRA_CHECK_IDS: ReadonlyMap<string, readonly string[]> =
   ['m6', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:browser'])],
   ['m7', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:browser'])],
   ['m8', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:browser'])],
+  ['m9', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:browser'])],
   ['m10', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:m10', 'smoke:browser'])],
 ]);
 

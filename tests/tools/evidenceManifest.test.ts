@@ -260,7 +260,7 @@ describe('planManifestChecks', () => {
   it('[M7-P0] rejects unsupported milestones explicitly without falling back to the base set', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom('m9', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
+        fc.constantFrom('m11', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
         (milestone) => {
           const plan = planManifestChecks(milestone, [], repoScripts);
           expect(plan.ok).toBe(false);
@@ -378,6 +378,28 @@ describe('planManifestChecks', () => {
     if (refused.ok) return;
     expect(refused.code).toBe('missing-required-script');
     expect(refused.message).toContain('smoke:m8');
+  });
+
+  it('[M8-MAINT] plans m9 with thirteen checks from the repo scripts', () => {
+    const plan = planManifestChecks('m9', [], repoScripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:browser',
+    ]);
+    expect(plan.checks).toHaveLength(13);
   });
 
   it('[M10-C6B] plans m10 with fourteen checks from fixture scripts and refuses a missing smoke:m10 script', () => {

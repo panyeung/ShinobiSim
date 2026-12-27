@@ -148,11 +148,11 @@ afterEach(() => {
 
 describe('merge-gate CLI target milestone wiring', () => {
   it('[M7-P0] passes the CLI target milestone to the evaluator and rejects unregistered milestones', () => {
-    const result = runGate(manifestWith('m9', [passingCheck('docs:check')]), ['m9', '7']);
+    const result = runGate(manifestWith('m11', [passingCheck('docs:check')]), ['m11', '7']);
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('GATE NOT GREEN');
-    expect(result.stdout).toContain('目标 milestone 不受支持: m9');
+    expect(result.stdout).toContain('目标 milestone 不受支持: m11');
     expect(result.stdout).toContain('- 请先把 requiredCheckIds 里程碑登记经预登记 PR 合入 origin/main（见 TESTING.md）');
   });
 
