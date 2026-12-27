@@ -21,6 +21,14 @@
  * focus, textual state indicators and measured contrast ratios against the design
  * thresholds (text ≥4.5:1, focus/non-text ≥3:1).
  *
+ * Applicability (architect ruling `t_41b5c416` #889, D55 legacy entry kept):
+ * ONLY `(scenario 10, state legacy-open, measured pathname /legacy.html)` marks
+ * the seven new-shell presentation checks `not applicable` with a non-empty
+ * reason. All raw measurements/failed elements/threshold verdicts are still
+ * sampled and kept (`ok` is never rewritten); `console-errors` and the whole
+ * lifecycle stay blocking. N/A is counted separately, never as passed, and is
+ * shown per check in both `report.json` and `manifest.md`.
+ *
  * Outputs (default `--out artifacts/m10-stage1/smoke`, never auto-committed):
  *   <out>/screenshots/s1-<id>-<state>-<width>x<height>.png
  *   <out>/report.json
@@ -754,6 +762,57 @@ export function auditErrorCounters(
   };
 }
 
+export type M10CommonCheckId =
+  | 'overflow' | 'tap-targets' | 'disabled-reasons' | 'visible-text'
+  | 'console-errors' | 'focus-visible' | 'state-text' | 'contrast';
+
+export const M10_COMMON_CHECK_IDS: readonly M10CommonCheckId[] = Object.freeze([
+  'overflow', 'tap-targets', 'disabled-reasons', 'visible-text', 'console-errors', 'focus-visible', 'state-text', 'contrast',
+] as const);
+
+/** New-shell presentation checks; the eighth check (`console-errors`) is never exemptible. */
+export const M10_PRESENTATION_CHECK_IDS: readonly M10CommonCheckId[] = Object.freeze([
+  'overflow', 'tap-targets', 'disabled-reasons', 'visible-text', 'focus-visible', 'state-text', 'contrast',
+] as const);
+
+export const M10_LEGACY_ENTRY_PATHNAME = '/legacy.html';
+
+/**
+ * Architect ruling `t_41b5c416` comment #889 (D55 legacy entry kept as-is): only
+ * scenario 10 `legacy-open` while the page is really `/legacy.html` marks the
+ * seven new-shell presentation checks not applicable. All measurements, failed
+ * elements and threshold observations are still sampled and kept; runtime error
+ * counters and the whole lifecycle stay blocking. N/A never counts as passed.
+ */
+export const M10_LEGACY_OPEN_NOT_APPLICABLE_REASON =
+  'D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS';
+
+export interface M10CommonApplicabilityContext {
+  readonly scenarioId: M10ScenarioId;
+  readonly state: string;
+  readonly pathname: string;
+}
+
+export interface M10CheckApplicability {
+  readonly applicable: boolean;
+  readonly reason: string | null;
+}
+
+/** Pure applicability decision; without a measured context every check is applicable. */
+export function m10CheckApplicability(
+  checkId: M10CommonCheckId,
+  context?: M10CommonApplicabilityContext,
+): M10CheckApplicability {
+  const notApplicable = context !== undefined
+    && context.scenarioId === '10'
+    && context.state === 'legacy-open'
+    && context.pathname === M10_LEGACY_ENTRY_PATHNAME
+    && M10_PRESENTATION_CHECK_IDS.includes(checkId);
+  return notApplicable
+    ? { applicable: false, reason: M10_LEGACY_OPEN_NOT_APPLICABLE_REASON }
+    : { applicable: true, reason: null };
+}
+
 export interface M10CommonAssertionInput {
   readonly overflow: { readonly scrollWidth: number; readonly clientWidth: number };
   readonly tapTargets: readonly M10TapTargetSample[];
@@ -765,12 +824,22 @@ export interface M10CommonAssertionInput {
   readonly counters: M10CounterSample;
   readonly errorMessages?: readonly string[];
   readonly errorWhitelist?: readonly string[];
+  readonly applicability?: M10CommonApplicabilityContext;
 }
 
 export interface M10CommonCheck {
-  readonly id: 'overflow' | 'tap-targets' | 'disabled-reasons' | 'visible-text' | 'console-errors' | 'focus-visible' | 'state-text' | 'contrast';
+  readonly id: M10CommonCheckId;
+  /** Observed result against the new-shell threshold; never rewritten by applicability. */
   readonly ok: boolean;
   readonly detail: string;
+  readonly applicable: boolean;
+  readonly reason: string | null;
+}
+
+export interface M10CommonCounts {
+  readonly passed: number;
+  readonly failed: number;
+  readonly notApplicable: number;
 }
 
 export interface M10CommonMetrics {
@@ -791,6 +860,9 @@ export interface M10CommonMetrics {
 
 export interface M10CommonResult {
   readonly ok: boolean;
+  /** All applicable checks pass (N/A presentation checks on legacy-open are reported in counts instead). */
+  readonly applicableOk: boolean;
+  readonly counts: M10CommonCounts;
   readonly checks: readonly M10CommonCheck[];
   readonly metrics: M10CommonMetrics;
   readonly contrast: M10ContrastAudit;
@@ -813,7 +885,7 @@ export function evaluateCommonAssertionA(input: M10CommonAssertionInput): M10Com
   const stateText = auditStateText(input.stateIndicators);
   const contrast = auditTextContrast(input.contrastSamples);
 
-  const checks: M10CommonCheck[] = [
+  const measuredChecks: readonly Omit<M10CommonCheck, 'applicable' | 'reason'>[] = [
     {
       id: 'overflow',
       ok: overflow.ok,
@@ -866,8 +938,21 @@ export function evaluateCommonAssertionA(input: M10CommonAssertionInput): M10Com
     },
   ];
 
+  const checks: readonly M10CommonCheck[] = measuredChecks.map((check) => ({
+    ...check,
+    ...m10CheckApplicability(check.id, input.applicability),
+  }));
+  const applicableChecks = checks.filter((check) => check.applicable);
+  const counts: M10CommonCounts = {
+    passed: applicableChecks.filter((check) => check.ok).length,
+    failed: applicableChecks.filter((check) => !check.ok).length,
+    notApplicable: checks.filter((check) => !check.applicable).length,
+  };
+
   return {
     ok: checks.every((check) => check.ok),
+    applicableOk: counts.failed === 0,
+    counts,
     checks,
     metrics: {
       scrollWidth: overflow.scrollWidth,
@@ -917,6 +1002,8 @@ export interface M10ScreenshotRecord {
   readonly height: number;
   /** Relative to the `--out` directory, e.g. `screenshots/s1-01-menu-empty-1280x900.png`. */
   readonly path: string;
+  /** Measured `location.pathname` when assertion A was sampled (N/A scope audit). */
+  readonly pathname: string;
   readonly common: M10CommonResult;
 }
 
@@ -932,6 +1019,8 @@ export interface M10ScenarioResult {
   readonly steps: readonly M10StepRecord[];
   readonly assertions: readonly M10AssertionRecord[];
   readonly screenshots: readonly M10ScreenshotRecord[];
+  /** Count of not-applicable common-A checks across this scenario's screenshots (never counted as passed). */
+  readonly notApplicableChecks: number;
   readonly consoleErrors: number;
   readonly pageErrors: number;
   readonly unhandledRejections: number;
@@ -945,7 +1034,12 @@ export interface M10SmokeReport {
   readonly seed: string;
   readonly browserPath: string;
   readonly outDir: string;
-  readonly summary: { readonly pass: number; readonly fail: number; readonly total: number };
+  readonly summary: {
+    readonly pass: number;
+    readonly fail: number;
+    readonly total: number;
+    readonly notApplicableChecks: number;
+  };
   readonly selected: readonly M10ScenarioId[];
   readonly scenarios: readonly M10ScenarioResult[];
   readonly unverified: readonly string[];
@@ -961,6 +1055,43 @@ export const M10_UNVERIFIED: readonly string[] = Object.freeze([
   '场景 14 为 fault-injection（独立 profile 注入 catalog 读失败 / 保存配额失败 / worker 崩溃 / 页面渲染错误），不用于自然可玩证据，不声称真实磁盘耗尽。',
 ]);
 
+export function countNotApplicableChecks(screenshots: readonly M10ScreenshotRecord[]): number {
+  return screenshots.reduce(
+    (total, shot) => total + shot.common.checks.filter((check) => !check.applicable).length,
+    0,
+  );
+}
+
+function validateScreenshotApplicability(scenarioId: M10ScenarioId, shot: M10ScreenshotRecord): void {
+  for (const check of shot.common.checks) {
+    if (!check.applicable) {
+      if (!M10_PRESENTATION_CHECK_IDS.includes(check.id)) {
+        throw new Error(`common check ${check.id} cannot be not applicable`);
+      }
+      if (scenarioId !== '10' || shot.state !== 'legacy-open' || shot.pathname !== M10_LEGACY_ENTRY_PATHNAME) {
+        throw new Error(
+          `not applicable common checks are only allowed for scenario 10 legacy-open at ${M10_LEGACY_ENTRY_PATHNAME}: got ${scenarioId}/${shot.state}/${shot.pathname}`,
+        );
+      }
+      if (typeof check.reason !== 'string' || check.reason.trim().length === 0) {
+        throw new Error(`not applicable check ${check.id} requires a non-empty reason`);
+      }
+    } else if (check.reason !== null) {
+      throw new Error(`applicable check ${check.id} must not carry a not-applicable reason`);
+    }
+  }
+  const applicable = shot.common.checks.filter((check) => check.applicable);
+  const passed = applicable.filter((check) => check.ok).length;
+  const failed = applicable.filter((check) => !check.ok).length;
+  const notApplicable = shot.common.checks.length - applicable.length;
+  if (shot.common.applicableOk !== (failed === 0)) {
+    throw new Error(`common applicableOk is inconsistent for ${scenarioId}/${shot.state}/${shot.viewport}`);
+  }
+  if (shot.common.counts.passed !== passed || shot.common.counts.failed !== failed || shot.common.counts.notApplicable !== notApplicable) {
+    throw new Error(`common counts are inconsistent for ${scenarioId}/${shot.state}/${shot.viewport}`);
+  }
+}
+
 export function buildM10Report(
   scenarios: readonly M10ScenarioResult[],
   meta: { readonly generatedAt: string; readonly browserPath: string; readonly outDir: string },
@@ -968,13 +1099,22 @@ export function buildM10Report(
 ): M10SmokeReport {
   const pass = scenarios.filter((scenario) => scenario.result === 'pass').length;
   const fail = scenarios.length - pass;
+  let notApplicableChecks = 0;
+  for (const scenario of scenarios) {
+    for (const shot of scenario.screenshots) validateScreenshotApplicability(scenario.id, shot);
+    const derived = countNotApplicableChecks(scenario.screenshots);
+    if (scenario.notApplicableChecks !== derived) {
+      throw new Error(`scenario ${scenario.id} notApplicableChecks=${scenario.notApplicableChecks} does not match screenshots=${derived}`);
+    }
+    notApplicableChecks += derived;
+  }
   return {
     kind: 'm10-browser-smoke-report',
     generatedAt: meta.generatedAt,
     seed: M10_SEED,
     browserPath: meta.browserPath,
     outDir: meta.outDir,
-    summary: { pass, fail, total: scenarios.length },
+    summary: { pass, fail, total: scenarios.length, notApplicableChecks },
     selected: [...selected],
     scenarios: [...scenarios],
     unverified: [...M10_UNVERIFIED],
@@ -1002,12 +1142,16 @@ export function renderM10ManifestMarkdown(report: M10SmokeReport): string {
   lines.push(`- 浏览器：\`${report.browserPath}\``);
   lines.push(`- 输出目录：\`${report.outDir}\``);
   lines.push(`- 汇总：\`${m10SummaryLine(report)}\``);
+  lines.push(`- 不适用检查（N/A，单列、不计入 PASS）：${report.summary.notApplicableChecks}`);
+  if (report.summary.notApplicableChecks > 0) {
+    lines.push('- N/A 范围：仅场景 10 legacy-open 实际位于 `/legacy.html` 的七项新壳 presentation 检查（D55 旧入口原样保留；architect 裁定 `t_41b5c416` 评论 #889）。原始实测值、失败元素与按新壳阈值算出的观测结果照常保留，console/pageerror/unhandled 与生命周期仍阻断。');
+  }
   lines.push('');
-  lines.push('| 编号 | 场景 | 入口 | 标签 | 结果 | 步骤 | 断言 (pass/total) | 截图 | console/pageerror/unhandled |');
-  lines.push('|---|---|---|---|---|---|---|---|---|');
+  lines.push('| 编号 | 场景 | 入口 | 标签 | 结果 | 步骤 | 断言 (pass/total) | 截图 | N/A 检查 | console/pageerror/unhandled |');
+  lines.push('|---|---|---|---|---|---|---|---|---|---|');
   for (const scenario of report.scenarios) {
     const passedAssertions = scenario.assertions.filter((item) => item.ok).length;
-    lines.push(`| ${scenario.id} | ${markdownCell(scenario.title)} | ${scenario.entry} | ${scenario.tags.join(', ')} | ${scenario.result.toUpperCase()} | ${scenario.steps.length} | ${passedAssertions}/${scenario.assertions.length} | ${scenario.screenshots.length} | ${scenario.consoleErrors}/${scenario.pageErrors}/${scenario.unhandledRejections} |`);
+    lines.push(`| ${scenario.id} | ${markdownCell(scenario.title)} | ${scenario.entry} | ${scenario.tags.join(', ')} | ${scenario.result.toUpperCase()} | ${scenario.steps.length} | ${passedAssertions}/${scenario.assertions.length} | ${scenario.screenshots.length} | ${scenario.notApplicableChecks} | ${scenario.consoleErrors}/${scenario.pageErrors}/${scenario.unhandledRejections} |`);
   }
   lines.push('');
   for (const scenario of report.scenarios) {
@@ -1015,6 +1159,9 @@ export function renderM10ManifestMarkdown(report: M10SmokeReport): string {
     lines.push('');
     lines.push(`- 标签：${scenario.tags.join(', ') || '—'}；入口：${scenario.entry}`);
     lines.push(`- 视口：${scenario.viewports.join(', ')}`);
+    if (scenario.notApplicableChecks > 0) {
+      lines.push(`- 不适用检查（not applicable，单列、不计入 PASS）：${scenario.notApplicableChecks} 项（D55 旧入口保留；原始观测值与阈值判定照常保留）`);
+    }
     if (scenario.error !== null) lines.push(`- 失败原因：${markdownCell(scenario.error)}`);
     if (scenario.errorWhitelist.length > 0) lines.push(`- 预期错误白名单（fault-injection）：${scenario.errorWhitelist.map((item) => `\`${item}\``).join(', ')}`);
     lines.push('');
@@ -1024,13 +1171,26 @@ export function renderM10ManifestMarkdown(report: M10SmokeReport): string {
       lines.push('');
     }
     if (scenario.screenshots.length > 0) {
-      lines.push('| 状态 | 视口 | 截图（相对 out） | 溢出 | 最小点击 | 对比度最小 | console/pageerror/unhandled |');
-      lines.push('|---|---|---|---|---|---|---|');
+      lines.push('| 状态 | 视口 | 截图（相对 out） | 适用通过/适用 | N/A | 溢出 | 最小点击 | 对比度最小 | console/pageerror/unhandled |');
+      lines.push('|---|---|---|---|---|---|---|---|---|');
       for (const shot of scenario.screenshots) {
         const m = shot.common.metrics;
-        lines.push(`| ${shot.state} | ${shot.width}x${shot.height} | \`${shot.path}\` | ${m.scrollWidth}<=${m.clientWidth} ${m.scrollWidth <= m.clientWidth ? 'OK' : 'FAIL'} | ${m.minTapWidth}x${m.minTapHeight}${m.tapTargetsChecked > 0 ? '' : ' (0 targets)'} | ${m.minContrastRatio === null ? 'n/a' : `${m.minContrastRatio}:1`} | ${m.consoleErrors}/${m.pageErrors}/${m.unhandledRejections} |`);
+        const applicableChecks = shot.common.checks.filter((check) => check.applicable);
+        const passedApplicable = applicableChecks.filter((check) => check.ok).length;
+        lines.push(`| ${shot.state} | ${shot.width}x${shot.height} | \`${shot.path}\` | ${passedApplicable}/${applicableChecks.length} | ${shot.common.counts.notApplicable} | ${m.scrollWidth}<=${m.clientWidth} ${m.scrollWidth <= m.clientWidth ? 'OK' : 'FAIL'} | ${m.minTapWidth}x${m.minTapHeight}${m.tapTargetsChecked > 0 ? '' : ' (0 targets)'} | ${m.minContrastRatio === null ? 'n/a' : `${m.minContrastRatio}:1`} | ${m.consoleErrors}/${m.pageErrors}/${m.unhandledRejections} |`);
       }
       lines.push('');
+      for (const shot of scenario.screenshots.filter((candidate) => candidate.common.counts.notApplicable > 0)) {
+        lines.push(`#### ${shot.state} ${shot.width}x${shot.height} 逐项检查适用性（pathname=${shot.pathname}）`);
+        lines.push('');
+        lines.push('| 检查 | 适用性 | 观测 ok | 观测值/原因 |');
+        lines.push('|---|---|---|---|');
+        for (const check of shot.common.checks) {
+          const reason = check.reason === null ? '' : ` — 原因：${check.reason}`;
+          lines.push(`| ${check.id} | ${check.applicable ? 'applicable' : 'not applicable'} | ${String(check.ok)} | ${markdownCell(`${check.detail}${reason}`)} |`);
+        }
+        lines.push('');
+      }
     }
     const failedAssertions = scenario.assertions.filter((item) => !item.ok);
     if (failedAssertions.length > 0) {
@@ -1465,6 +1625,7 @@ async function captureScreen(ctx: ScenarioContext, page: Page, state: string, op
       for (const message of dom.unhandled) {
         if (!ctx.unhandledRejections.includes(message)) ctx.unhandledRejections.push(message);
       }
+      const pathname = new URL(page.url()).pathname;
       const common = evaluateCommonAssertionA({
         overflow: { scrollWidth: dom.scrollWidth, clientWidth: dom.clientWidth },
         tapTargets: dom.tapTargets,
@@ -1480,19 +1641,24 @@ async function captureScreen(ctx: ScenarioContext, page: Page, state: string, op
         },
         errorMessages: [...ctx.consoleErrors, ...ctx.pageErrors, ...ctx.unhandledRejections],
         errorWhitelist: whitelist,
+        applicability: { scenarioId: ctx.spec.id, state, pathname },
       });
-      ctx.screenshots.push({ state, viewport, width: size.width, height: size.height, path: relative, common });
+      ctx.screenshots.push({ state, viewport, width: size.width, height: size.height, path: relative, pathname, common });
       for (const sample of common.contrast.samples.slice(0, 2)) {
         if (!ctx.contrastSamples.some((existing) => existing.label === sample.label)) ctx.contrastSamples.push(sample);
       }
       const metrics = common.metrics;
       const summary = `overflow ${metrics.scrollWidth}<=${metrics.clientWidth}; tap ${metrics.tapTargetsChecked} 个最小 ${metrics.minTapWidth}x${metrics.minTapHeight}; 对比 ${metrics.contrastChecked} 个最小 ${String(metrics.minContrastRatio)}:1; console/pageerror/unhandled ${metrics.consoleErrors}/${metrics.pageErrors}/${metrics.unhandledRejections}`;
-      const failed = common.checks.filter((check) => !check.ok);
+      const failed = common.checks.filter((check) => check.applicable && !check.ok);
+      const notApplicable = common.checks.filter((check) => !check.applicable);
+      const notApplicableDetail = notApplicable.length === 0
+        ? ''
+        : ` | not applicable ${notApplicable.length} 项（原始观测与阈值判定保留，不计入 PASS）：${notApplicable.map((check) => `${check.id}(ok=${String(check.ok)}; ${check.detail}; 原因=${check.reason ?? ''})`).join('; ')}`;
       recordAssertion(
         ctx,
         `截图点 ${state} ${size.width}x${size.height} 共同断言 A`,
         failed.length === 0,
-        failed.length === 0 ? summary : `${failed.map((check) => `${check.id}(${check.detail})`).join('; ')} | ${summary}`,
+        `${failed.length === 0 ? summary : `${failed.map((check) => `${check.id}(${check.detail})`).join('; ')} | ${summary}`}${notApplicableDetail}`,
       );
     }
   } finally {
@@ -1529,6 +1695,11 @@ async function readHash(page: Page): Promise<string> {
   return await page.evaluate(() => window.location.hash);
 }
 
+/** Landing on `/` with no hash keeps the URL hash empty while the route table normalizes to the menu. */
+export function isM10DefaultEntryHash(hash: string): boolean {
+  return hash === '' || hash === '#/menu';
+}
+
 /**
  * Landing on `/` with no hash keeps the URL hash empty while the route table
  * normalizes to the menu; both `''` and `#/menu` are the default entry.
@@ -1538,7 +1709,7 @@ async function waitForLanding(page: Page, timeout = 30_000): Promise<void> {
   let last = '';
   while (Date.now() < deadline) {
     last = await readHash(page).catch(() => last);
-    if (last === '' || last === '#/menu') return;
+    if (isM10DefaultEntryHash(last)) return;
     await page.waitForTimeout(150);
   }
   throw new ScenarioFailure(`加载默认入口后未停留在开始页（hash=${JSON.stringify(last)}）`);
@@ -2318,7 +2489,8 @@ async function scenario07(ctx: ScenarioContext, context: BrowserContext): Promis
     }
     recordAssertion(ctx, '07 全新 profile 预检显示外壳信息（能力/名称/体积/来源分支）', previewText.includes('玩法能力') && previewText.includes('标准与传承') && previewText.includes('往返回存档') && previewText.includes('来源分支'), previewText.slice(0, 240));
     const freshBefore = await sessionInfo(fresh);
-    recordAssertion(ctx, '07 确认前不替换会话（仍为无会话、仍在开始页）', freshBefore.kind === 'none' && (await readHash(fresh)) === '#/menu', JSON.stringify({ session: freshBefore.text, hash: await readHash(fresh) }));
+    const freshHashAfterPreflight = await readHash(fresh);
+    recordAssertion(ctx, '07 确认前不替换会话（仍为无会话、仍在开始页）', freshBefore.kind === 'none' && isM10DefaultEntryHash(freshHashAfterPreflight), JSON.stringify({ session: freshBefore.text, hash: freshHashAfterPreflight }));
     await captureScreen(ctx, fresh, 'import-preview');
     await clickSelector(ctx, fresh, '#menu-import-confirm', '07 点击确认导入打开对话框');
     await fresh.waitForFunction(() => document.querySelector('#menu-import-dialog[open]') !== null, undefined, { timeout: 10_000 });
@@ -2575,6 +2747,9 @@ async function scenario10(ctx: ScenarioContext, context: BrowserContext): Promis
   await waitForApp(page);
   await waitForLanding(page);
   await assertPageWired(ctx, page, '10 返回默认入口开始页');
+  // The menu renders before its catalog read finishes; wait for the registered
+  // world to make 继续 usable so the retention assertion reads the settled DOM.
+  await waitForContinueEnabled(page);
   const back = await sessionInfo(page);
   const menuText = cleanText(await page.evaluate(() => document.body.innerText));
   recordAssertion(ctx, '10 返回默认入口不自动转同档（无自动打开会话）', back.kind === 'none' && /尚无打开的会话/u.test(back.text), `session=${back.text} hash=${await readHash(page)}`);
@@ -2975,14 +3150,27 @@ function createScenarioContext(
   };
 }
 
-function verifyScenarioScreens(ctx: ScenarioContext): void {
-  for (const screen of ctx.spec.screens) {
-    const viewports = screen.viewports ?? m10ViewportsForScenario(ctx.spec.id).map((viewport) => viewport.key);
+/** Required screen×viewport keys that were not actually measured/screenshotted. */
+export function missingM10ScreenshotKeys(
+  id: M10ScenarioId,
+  screenshots: readonly { readonly state: string; readonly viewport: M10ViewportKey }[],
+): readonly string[] {
+  const missing: string[] = [];
+  for (const screen of m10ScreensFor(id)) {
+    const viewports = screen.viewports ?? m10ViewportsForScenario(id).map((viewport) => viewport.key);
     for (const viewport of viewports) {
-      if (!ctx.screenshots.some((shot) => shot.state === screen.state && shot.viewport === viewport)) {
-        recordSoftAssertion(ctx, `截图点 ${screen.state} ${viewport} 已产出`, false, '场景结束时缺少该截图点');
+      if (!screenshots.some((shot) => shot.state === screen.state && shot.viewport === viewport)) {
+        missing.push(`${screen.state}@${viewport}`);
       }
     }
+  }
+  return missing;
+}
+
+function verifyScenarioScreens(ctx: ScenarioContext): void {
+  for (const key of missingM10ScreenshotKeys(ctx.spec.id, ctx.screenshots)) {
+    const [state = key, viewport = ''] = key.split('@');
+    recordSoftAssertion(ctx, `截图点 ${state} ${viewport} 已产出`, false, `场景结束时缺少该截图点（${key}）`);
   }
 }
 
@@ -3036,6 +3224,7 @@ function toScenarioResult(ctx: ScenarioContext): M10ScenarioResult {
     steps: [...ctx.steps],
     assertions: [...ctx.assertions],
     screenshots: [...ctx.screenshots],
+    notApplicableChecks: countNotApplicableChecks(ctx.screenshots),
     consoleErrors: ctx.consoleErrors.length,
     pageErrors: ctx.pageErrors.length,
     unhandledRejections: ctx.unhandledRejections.length,

@@ -12,12 +12,23 @@ type M10ScenarioResult = Parameters<typeof m10Smoke.buildM10Report>[0][number];
 type M10CommonInput = Parameters<typeof m10Smoke.evaluateCommonAssertionA>[0];
 type M10ScreenshotRecord = M10ScenarioResult['screenshots'][number];
 type M10SmokeReport = ReturnType<typeof m10Smoke.buildM10Report>;
+type M10ApplicabilityContext = NonNullable<Parameters<typeof m10Smoke.m10CheckApplicability>[1]>;
+
+const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
+  scenarioId: '10',
+  state: 'legacy-open',
+  pathname: '/legacy.html',
+};
 
 const {
   M10_ALLOWED_SCENARIO_IDS,
+  M10_COMMON_CHECK_IDS,
   M10_DEFAULT_BROWSER_PATH,
   M10_DEFAULT_OUT_DIR,
+  M10_LEGACY_ENTRY_PATHNAME,
+  M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
   M10_NON_TEXT_CONTRAST_MIN,
+  M10_PRESENTATION_CHECK_IDS,
   M10_REQUIRED_VIEWPORT_KEYS,
   M10_SCENARIOS,
   M10_SEED,
@@ -35,16 +46,20 @@ const {
   buildM10Report,
   contrastRatio,
   contrastVerdict,
+  countNotApplicableChecks,
   effectiveTapTargetSize,
   evaluateCommonAssertionA,
   findVisibleLeaks,
   isAdvanceTriggerLabel,
+  isM10DefaultEntryHash,
+  m10CheckApplicability,
   m10ScenarioById,
   m10ScreenshotName,
   m10ScreenshotRelativePath,
   m10ScreensFor,
   m10SummaryLine,
   m10ViewportsForScenario,
+  missingM10ScreenshotKeys,
   parseCssColor,
   parseM10SmokeArgs,
   relativeLuminance,
@@ -107,6 +122,7 @@ function validScenarioResult(id: string, overrides: Partial<M10ScenarioResult> =
         width: size.width,
         height: size.height,
         path: m10ScreenshotRelativePath(spec.id, screen.state, key as never),
+        pathname: screen.state === 'legacy-open' ? '/legacy.html' : '/',
         common,
       } as M10ScreenshotRecord;
     });
@@ -123,6 +139,7 @@ function validScenarioResult(id: string, overrides: Partial<M10ScenarioResult> =
     steps: [{ name: 'step', ok: true, detail: null }],
     assertions: [{ name: 'assertion', ok: true, detail: null }],
     screenshots,
+    notApplicableChecks: countNotApplicableChecks(screenshots),
     consoleErrors: 0,
     pageErrors: 0,
     unhandledRejections: 0,
@@ -298,8 +315,9 @@ describe('M10 browser smoke tooling', () => {
           expect(ab).toBeLessThanOrEqual(21 + 1e-9);
           expect(ab).toBeCloseTo(ba, 10);
           const verdict = contrastVerdict(`rgb(${a.r}, ${a.g}, ${a.b})`, `rgb(${b.r}, ${b.g}, ${b.b})`, 'text');
-          expect(verdict.ratio).not.toBeNull();
-          expect(verdict.ok).toBe((verdict.ratio ?? 0) >= 4.5 - 1e-9);
+          expect(verdict.ratio).toBe(Math.round(ab * 100) / 100);
+          // ok is measured against the raw ratio (+1e-9); displayed ratio is rounded to 2 decimals.
+          expect(verdict.ok).toBe(ab + 1e-9 >= 4.5);
         },
       ),
       { numRuns: 60 },
@@ -480,7 +498,7 @@ describe('M10 browser smoke tooling', () => {
     const passed = M10_ALLOWED_SCENARIO_IDS.map((id: string) => validScenarioResult(id));
     const allPass = reportWith(passed);
     expect(allPass.kind).toBe('m10-browser-smoke-report');
-    expect(allPass.summary).toEqual({ pass: 14, fail: 0, total: 14 });
+    expect(allPass.summary).toEqual({ pass: 14, fail: 0, total: 14, notApplicableChecks: 0 });
     expect(m10SummaryLine(allPass)).toBe('smoke:m10 PASS 14 FAIL 0');
     expect(reportExitCode(allPass)).toBe(0);
     const manifest = renderM10ManifestMarkdown(allPass);
@@ -499,7 +517,7 @@ describe('M10 browser smoke tooling', () => {
       assertions: [{ name: '导出触发真实浏览器下载', ok: false, detail: '未触发下载' }],
     });
     const mixed = reportWith([validScenarioResult('01'), failing, validScenarioResult('14')]);
-    expect(mixed.summary).toEqual({ pass: 2, fail: 1, total: 3 });
+    expect(mixed.summary).toEqual({ pass: 2, fail: 1, total: 3, notApplicableChecks: 0 });
     expect(m10SummaryLine(mixed)).toBe('smoke:m10 PASS 2 FAIL 1');
     expect(reportExitCode(mixed)).toBe(1);
     const mixedManifest = renderM10ManifestMarkdown(mixed);
@@ -513,11 +531,343 @@ describe('M10 browser smoke tooling', () => {
         const results = flags.map((ok, index) => validScenarioResult(M10_ALLOWED_SCENARIO_IDS[index]!, ok ? {} : { result: 'fail', error: 'failed' }));
         const report = reportWith(results);
         const failCount = flags.filter((ok) => !ok).length;
-        expect(report.summary).toEqual({ pass: flags.length - failCount, fail: failCount, total: flags.length });
+        expect(report.summary).toEqual({ pass: flags.length - failCount, fail: failCount, total: flags.length, notApplicableChecks: 0 });
         expect(m10SummaryLine(report)).toBe(`smoke:m10 PASS ${flags.length - failCount} FAIL ${failCount}`);
         expect(reportExitCode(report)).toBe(failCount === 0 ? 0 : 1);
       }),
       { numRuns: 40 },
+    );
+  });
+
+  it('[M10-C6A] F4 applies N/A only to the exact (10, legacy-open, /legacy.html) presentation-check tuple', () => {
+    expect(M10_LEGACY_ENTRY_PATHNAME).toBe('/legacy.html');
+    expect(M10_COMMON_CHECK_IDS).toHaveLength(8);
+    expect(M10_PRESENTATION_CHECK_IDS).toHaveLength(7);
+    expect(M10_PRESENTATION_CHECK_IDS).not.toContain('console-errors');
+    expect(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON.trim().length).toBeGreaterThan(10);
+
+    for (const id of M10_PRESENTATION_CHECK_IDS) {
+      expect(m10CheckApplicability(id, LEGACY_OPEN_NOT_APPLICABLE_CONTEXT)).toEqual({
+        applicable: false,
+        reason: M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
+      });
+    }
+    expect(m10CheckApplicability('console-errors', LEGACY_OPEN_NOT_APPLICABLE_CONTEXT)).toEqual({ applicable: true, reason: null });
+
+    const notExact: readonly M10ApplicabilityContext[] = [
+      { scenarioId: '10', state: 'legacy-confirm', pathname: '/legacy.html' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/legacy.html/' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/sub/legacy.html' },
+      { scenarioId: '10', state: 'failed', pathname: '/legacy.html' },
+      { scenarioId: '09', state: 'legacy-open', pathname: '/legacy.html' },
+      { scenarioId: '11', state: 'legacy-open', pathname: '/legacy.html' },
+    ];
+    for (const context of notExact) {
+      for (const id of M10_COMMON_CHECK_IDS) {
+        expect(m10CheckApplicability(id, context), `${context.scenarioId}/${context.state}/${context.pathname}/${id}`)
+          .toEqual({ applicable: true, reason: null });
+      }
+    }
+    // Without a measured context nothing is ever N/A.
+    for (const id of M10_COMMON_CHECK_IDS) {
+      expect(m10CheckApplicability(id, undefined)).toEqual({ applicable: true, reason: null });
+    }
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS),
+        fc.constantFrom('legacy-open', 'legacy-confirm', 'menu-empty', 'failed'),
+        fc.constantFrom('/legacy.html', '/', '/legacy.html/', '/other.html'),
+        fc.constantFrom(...M10_COMMON_CHECK_IDS),
+        (scenarioId, state, pathname, checkId) => {
+          const decision = m10CheckApplicability(checkId, { scenarioId, state, pathname });
+          const expectedNotApplicable = scenarioId === '10'
+            && state === 'legacy-open'
+            && pathname === M10_LEGACY_ENTRY_PATHNAME
+            && M10_PRESENTATION_CHECK_IDS.includes(checkId);
+          expect(decision.applicable).toBe(!expectedNotApplicable);
+          expect(decision.reason).toBe(expectedNotApplicable ? M10_LEGACY_OPEN_NOT_APPLICABLE_REASON : null);
+        },
+      ),
+      { numRuns: 120 },
+    );
+  });
+
+  it('[M10-C6A] F4 keeps failing observations and never counts N/A checks as passed', () => {
+    const failedObservations = commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      disabledTargets: [{ label: '继续', describedByIds: [], reasonText: '' }],
+      visibleText: '忍者编年史 world_1aa11ed7c0de 已保存',
+      focusSamples: [],
+      stateIndicators: [{ label: 'x', text: '' }],
+      contrastSamples: [{ label: 'bad', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+      counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 },
+      errorMessages: [],
+      errorWhitelist: [],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    });
+    const result = evaluateCommonAssertionA(failedObservations);
+    expect(result.checks).toHaveLength(8);
+    // Raw observed result stays failed; only the applicable console gate is green.
+    expect(result.ok).toBe(false);
+    expect(result.applicableOk).toBe(true);
+    expect(result.counts).toEqual({ passed: 1, failed: 0, notApplicable: 7 });
+    for (const check of result.checks) {
+      if (check.id === 'console-errors') {
+        expect(check).toMatchObject({ applicable: true, reason: null, ok: true });
+      } else {
+        expect(check.applicable, check.id).toBe(false);
+        expect(check.reason, check.id).toBe(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+        expect(check.ok, check.id).toBe(false);
+        expect(check.detail.length, check.id).toBeGreaterThan(0);
+      }
+    }
+    expect(result.checks.find((check: { id: string }) => check.id === 'overflow')?.detail)
+      .toContain('scrollWidth=1300 clientWidth=1280');
+    expect(result.checks.find((check: { id: string }) => check.id === 'tap-targets')?.detail).toContain('40');
+    expect(result.checks.find((check: { id: string }) => check.id === 'contrast')?.detail).toContain('minRatio');
+
+    // The same measured failures on the new-shell legacy-confirm screen remain fully blocking.
+    const confirm = evaluateCommonAssertionA({
+      ...failedObservations,
+      applicability: { scenarioId: '10', state: 'legacy-confirm', pathname: '/' },
+    });
+    expect(confirm.ok).toBe(false);
+    expect(confirm.applicableOk).toBe(false);
+    expect(confirm.counts).toEqual({ passed: 1, failed: 7, notApplicable: 0 });
+
+    // Unwhitelisted console / pageerror / unhandledrejection stays blocking even in the N/A tuple.
+    for (const counter of [
+      { counters: { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }, errorMessages: ['boom'] },
+      { counters: { consoleErrors: 0, pageErrors: 1, unhandledRejections: 0 }, errorMessages: ['page boom'] },
+      { counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 1 }, errorMessages: ['rejected'] },
+    ]) {
+      const blocked = evaluateCommonAssertionA(commonInput({ ...counter, applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT }));
+      expect(blocked.ok).toBe(false);
+      expect(blocked.applicableOk).toBe(false);
+      expect(blocked.counts).toEqual({ passed: 0, failed: 1, notApplicable: 7 });
+      expect(blocked.checks.find((check: { id: string }) => check.id === 'console-errors'))
+        .toMatchObject({ applicable: true, ok: false });
+    }
+
+    fc.assert(
+      fc.property(
+        fc.record({
+          overflow: fc.boolean(),
+          tapTargets: fc.boolean(),
+          disabled: fc.boolean(),
+          leaks: fc.boolean(),
+          focus: fc.boolean(),
+          stateText: fc.boolean(),
+          contrast: fc.boolean(),
+          consoleFail: fc.boolean(),
+        }),
+        (flags) => {
+          const observedPassed = [flags.overflow, flags.tapTargets, flags.disabled, flags.leaks, flags.focus, flags.stateText, flags.contrast];
+          const evaluated = evaluateCommonAssertionA(commonInput({
+            overflow: flags.overflow ? { scrollWidth: 1280, clientWidth: 1280 } : { scrollWidth: 1300, clientWidth: 1280 },
+            tapTargets: flags.tapTargets ? [{ label: 'ok', width: 44, height: 44 }] : [{ label: 'tiny', width: 40, height: 44 }],
+            disabledTargets: flags.disabled
+              ? [{ label: '继续', describedByIds: ['why'], reasonText: '尚无存档，请先新建' }]
+              : [{ label: '继续', describedByIds: [], reasonText: '' }],
+            visibleText: flags.leaks ? '忍者编年史 正常' : '忍者编年史 world_1aa11ed7c0de',
+            focusSamples: flags.focus
+              ? [{ label: 'skip', focusVisible: true, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' }]
+              : [],
+            stateIndicators: flags.stateText ? [{ label: 's', text: '尚无打开的会话' }] : [{ label: 's', text: '' }],
+            contrastSamples: flags.contrast
+              ? [{ label: 'c', fg: 'rgb(24, 32, 46)', bg: 'rgb(248, 250, 249)' }]
+              : [{ label: 'c', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+            counters: flags.consoleFail
+              ? { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }
+              : { consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 },
+            errorMessages: flags.consoleFail ? ['boom'] : [],
+            applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+          }));
+          expect(evaluated.counts.notApplicable).toBe(7);
+          expect(evaluated.counts.failed).toBe(flags.consoleFail ? 1 : 0);
+          expect(evaluated.applicableOk).toBe(!flags.consoleFail);
+          expect(evaluated.ok).toBe(!flags.consoleFail && observedPassed.every(Boolean));
+          expect(evaluated.checks.filter((check: { applicable: boolean; reason: string | null }) => !check.applicable && check.reason === M10_LEGACY_OPEN_NOT_APPLICABLE_REASON)).toHaveLength(7);
+          // Observed ok is never rewritten: overflow ok mirrors the measured overflow decision.
+          expect(evaluated.checks.find((check: { id: string }) => check.id === 'overflow')?.ok).toBe(flags.overflow);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('[M10-C6A] F4 reports N/A in JSON and Markdown with reasons and observed values without inflating PASS', () => {
+    const legacyCommon = evaluateCommonAssertionA(commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      disabledTargets: [{ label: '继续', describedByIds: [], reasonText: '' }],
+      visibleText: '忍者编年史 world_1aa11ed7c0de',
+      focusSamples: [],
+      stateIndicators: [{ label: 'x', text: '' }],
+      contrastSamples: [{ label: 'bad', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    }));
+    const base10 = validScenarioResult('10');
+    const legacyScreenshots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    const scenario10: M10ScenarioResult = {
+      ...base10,
+      screenshots: legacyScreenshots,
+      notApplicableChecks: countNotApplicableChecks(legacyScreenshots),
+    };
+    expect(scenario10.notApplicableChecks).toBe(14);
+    expect(scenario10.screenshots.filter((shot: M10ScreenshotRecord) => shot.state === 'legacy-open').map((shot: M10ScreenshotRecord) => shot.viewport))
+      .toEqual(['desktop', 'mobile']);
+
+    const report = reportWith(M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '10' ? scenario10 : validScenarioResult(id))));
+    expect(report.summary).toEqual({ pass: 14, fail: 0, total: 14, notApplicableChecks: 14 });
+    expect(m10SummaryLine(report)).toBe('smoke:m10 PASS 14 FAIL 0');
+    expect(reportExitCode(report)).toBe(0);
+
+    const json = JSON.parse(JSON.stringify(report)) as M10SmokeReport;
+    const json10 = json.scenarios.find((scenario: M10ScenarioResult) => scenario.id === '10')!;
+    expect(json10.notApplicableChecks).toBe(14);
+    const jsonLegacy = json10.screenshots.filter((shot: M10ScreenshotRecord) => shot.state === 'legacy-open');
+    expect(jsonLegacy).toHaveLength(2);
+    for (const shot of jsonLegacy) {
+      expect(shot.pathname).toBe('/legacy.html');
+      expect(shot.common.ok).toBe(false);
+      expect(shot.common.applicableOk).toBe(true);
+      expect(shot.common.counts).toEqual({ passed: 1, failed: 0, notApplicable: 7 });
+      expect(shot.common.checks).toHaveLength(8);
+      for (const check of shot.common.checks) {
+        if (check.id === 'console-errors') {
+          expect(check).toMatchObject({ applicable: true, reason: null, ok: true });
+        } else {
+          expect(check.applicable, check.id).toBe(false);
+          expect(check.reason, check.id).toBe(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+          expect(check.ok, check.id).toBe(false);
+        }
+      }
+      expect(shot.common.checks.find((check: { id: string }) => check.id === 'overflow')?.detail).toContain('scrollWidth=1300');
+    }
+
+    const manifest = renderM10ManifestMarkdown(report);
+    expect(manifest).toContain('smoke:m10 PASS 14 FAIL 0');
+    expect(manifest).toContain('不适用检查（N/A，单列、不计入 PASS）：14');
+    expect(manifest).toContain('legacy-open 1280x900 逐项检查适用性');
+    expect(manifest).toContain('legacy-open 390x844 逐项检查适用性');
+    expect(manifest).toContain('| overflow | not applicable | false |');
+    expect(manifest).toContain(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+    expect(manifest).toContain('scrollWidth=1300 clientWidth=1280');
+    expect(manifest).toContain('| console-errors | applicable | true |');
+    // New-shell legacy-confirm stays 8/8 applicable and passed; scenario 10 row counts only real assertions.
+    expect(manifest).toContain('| legacy-confirm | 1280x900 | `screenshots/s1-10-legacy-confirm-1280x900.png` | 8/8 | 0 |');
+    const row10 = manifest.split('\n').find((line) => line.startsWith('| 10 |'))!;
+    expect(row10).toContain('| PASS |');
+    expect(row10).toContain('| 14 |');
+    expect(row10).toContain('| 1/1 |');
+    expect(m10SummaryLine(report)).not.toContain('PASS 14+');
+  });
+
+  it('[M10-C6A] F4 refuses forged or unexplained N/A records and missing screenshots', () => {
+    const legacyCommon = evaluateCommonAssertionA(commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    }));
+    const base10 = validScenarioResult('10');
+    const withScenario10 = (scenario: M10ScenarioResult): M10SmokeReport => reportWith(
+      M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '10' ? scenario : validScenarioResult(id))),
+    );
+
+    // N/A observations on the new-shell legacy-confirm screen are refused.
+    const forgedConfirmShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-confirm'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: forgedConfirmShots,
+      notApplicableChecks: countNotApplicableChecks(forgedConfirmShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A on legacy-open with a non-legacy pathname is refused.
+    const forgedPathShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: '/', common: legacyCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: forgedPathShots,
+      notApplicableChecks: countNotApplicableChecks(forgedPathShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A data placed on another scenario is refused.
+    const base11 = validScenarioResult('11');
+    const forged11Shots = base11.screenshots.map((shot: M10ScreenshotRecord, index: number) => (index === 0
+      ? { ...shot, state: 'legacy-open', pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    expect(() => reportWith(M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '11'
+      ? { ...base11, screenshots: forged11Shots, notApplicableChecks: countNotApplicableChecks(forged11Shots) }
+      : validScenarioResult(id))))).toThrow(/not applicable/iu);
+
+    // console-errors can never be marked not applicable.
+    const allowedCommon = evaluateCommonAssertionA(commonInput());
+    const consoleNaCommon = {
+      ...allowedCommon,
+      checks: allowedCommon.checks.map((check: { id: string; applicable: boolean; reason: string | null }) => (check.id === 'console-errors'
+        ? { ...check, applicable: false, reason: M10_LEGACY_OPEN_NOT_APPLICABLE_REASON }
+        : check)),
+      counts: { passed: 7, failed: 0, notApplicable: 1 },
+    } as unknown as ReturnType<typeof evaluateCommonAssertionA>;
+    const consoleNaShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: consoleNaCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: consoleNaShots,
+      notApplicableChecks: countNotApplicableChecks(consoleNaShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A without a non-empty reason is refused (never a silent skip).
+    const unreasonedCommon = {
+      ...legacyCommon,
+      checks: legacyCommon.checks.map((check: { applicable: boolean }) => (check.applicable ? check : { ...check, reason: '   ' })),
+    } as unknown as ReturnType<typeof evaluateCommonAssertionA>;
+    const unreasonedShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: unreasonedCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: unreasonedShots,
+      notApplicableChecks: countNotApplicableChecks(unreasonedShots),
+    })).toThrow(/not applicable/iu);
+
+    // A missing screenshot can never be hidden behind N/A counts; it is reported as missing.
+    const partial = base10.screenshots.filter((shot: M10ScreenshotRecord) => !(shot.state === 'legacy-open' && shot.viewport === 'mobile'));
+    expect(missingM10ScreenshotKeys('10', partial)).toEqual(['legacy-open@mobile']);
+    expect(missingM10ScreenshotKeys('10', base10.screenshots)).toEqual([]);
+    expect(missingM10ScreenshotKeys('01', base10.screenshots)).toContain('menu-empty@desktop');
+    expect(missingM10ScreenshotKeys('09', base10.screenshots)).toContain('more-open@tablet');
+    fc.assert(
+      fc.property(fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS), (id) => {
+        const full = validScenarioResult(id).screenshots.map((shot: M10ScreenshotRecord) => ({ state: shot.state, viewport: shot.viewport }));
+        expect(missingM10ScreenshotKeys(id, full)).toEqual([]);
+        expect(missingM10ScreenshotKeys(id, full.slice(1)).length).toBeGreaterThan(0);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('[M10-C6A] accepts only empty or #/menu as the default entry hash (fresh-profile preflight stays on the start page)', () => {
+    expect(isM10DefaultEntryHash('')).toBe(true);
+    expect(isM10DefaultEntryHash('#/menu')).toBe(true);
+    for (const other of ['#/game/home', '#/game/settings', '#/new', '#/menu/', '#/menu?x=1', '#', 'menu']) {
+      expect(isM10DefaultEntryHash(other), other).toBe(false);
+    }
+    fc.assert(
+      fc.property(fc.string({ maxLength: 32 }), (hash) => {
+        expect(isM10DefaultEntryHash(hash)).toBe(hash === '' || hash === '#/menu');
+      }),
+      { numRuns: 60 },
     );
   });
 });
