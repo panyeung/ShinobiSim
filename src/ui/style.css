@@ -90,10 +90,15 @@ a {
   outline-offset: 2px;
 }
 
-.ui-sidebar :focus-visible,
-.ui-bottom-nav :focus-visible,
+/* Light surfaces (topbar, more sheet) use the dark nav outline: 12.67:1 on paper. */
 .ui-topbar :focus-visible,
 .ui-more-sheet :focus-visible {
+  outline-color: var(--ui-color-nav);
+}
+
+/* Dark surfaces (sidebar, bottom nav) keep the gold outline: 8.18:1 on nav-deep. */
+.ui-sidebar :focus-visible,
+.ui-bottom-nav :focus-visible {
   outline-color: var(--ui-color-gold);
 }
 
