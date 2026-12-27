@@ -46,11 +46,11 @@ describe('evidence-manifest CLI fail-closed planning', () => {
   it('[M7-P0] rejects an unregistered milestone with exit 2 and writes no artifact', () => {
     const cwd = makeTempProject(repoPackage.scripts);
 
-    const result = runCli(cwd, ['m9']);
+    const result = runCli(cwd, ['m11']);
 
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('未知或不支持的里程碑');
-    expect(result.stderr).toContain('m9');
+    expect(result.stderr).toContain('m11');
     expect(existsSync(path.join(cwd, 'artifacts'))).toBe(false);
   });
 
