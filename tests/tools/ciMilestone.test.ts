@@ -25,6 +25,16 @@ const V2_GATE_SOURCE_WITH_M8 = [
 
 const V2_GATE_SOURCE_WITHOUT_M8 = V2_GATE_SOURCE_WITH_M8.replace(/^ {2}\['m8'.*\n/mu, '');
 
+const V2_GATE_SOURCE_WITH_M8_AND_M9 = V2_GATE_SOURCE_WITH_M8.replace(
+  /\n\]\);\n$/u,
+  "\n  ['m9', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:browser'])],\n]);\n",
+);
+
+const V2_GATE_SOURCE_WITH_M9_AND_M10 = V2_GATE_SOURCE_WITH_M8_AND_M9.replace(
+  /\n\]\);\n$/u,
+  "\n  ['m10', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:m10', 'smoke:browser'])],\n]);\n",
+);
+
 function makeTempDir(prefix: string): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
@@ -237,6 +247,46 @@ describe('ci-milestone origin/main registration check', () => {
     expect(preland.status).toBe(0);
     expect(preland.stdout).toBe('m7\n');
     expect(preland.stderr).toBe('');
+  });
+
+  it('[M8-MAINT] accepts registered m9 and m10 PR-title milestones when origin/main has their rows', () => {
+    const repo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M9_AND_M10);
+
+    const m9 = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: { PR_TITLE: 'M9: pre-register m10 in v2-gate (#15)' },
+    });
+    expect(m9.status).toBe(0);
+    expect(m9.stdout).toBe('m9\n');
+    expect(m9.stderr).toBe('');
+
+    const m10 = runCli(['--from-pr-title'], {
+      cwd: repo,
+      env: { PR_TITLE: 'M10: unified stage 1 UI (#23)' },
+    });
+    expect(m10.status).toBe(0);
+    expect(m10.stdout).toBe('m10\n');
+    expect(m10.stderr).toBe('');
+  });
+
+  it('[M8-MAINT] rejects m9 without an m9 row and m10 without an m10 row on origin/main', () => {
+    const onlyM8 = initRegistrationRepo(V2_GATE_SOURCE_WITH_M8);
+    const m9Missing = runCli(['--from-pr-title'], {
+      cwd: onlyM8,
+      env: { PR_TITLE: 'M9: pre-register m10 in v2-gate (#15)' },
+    });
+    expect(m9Missing.status).toBe(1);
+    expect(m9Missing.stdout).toBe('');
+    expect(m9Missing.stderr).toContain('::error::里程碑 m9 未在 origin/main 登记，gate 无法评估；请先合入预登记 PR');
+
+    const onlyM9 = initRegistrationRepo(V2_GATE_SOURCE_WITH_M8_AND_M9);
+    const m10Missing = runCli(['--from-pr-title'], {
+      cwd: onlyM9,
+      env: { PR_TITLE: 'M10: unified stage 1 UI (#23)' },
+    });
+    expect(m10Missing.status).toBe(1);
+    expect(m10Missing.stdout).toBe('');
+    expect(m10Missing.stderr).toContain('::error::里程碑 m10 未在 origin/main 登记，gate 无法评估；请先合入预登记 PR');
   });
 
   it('[M8-C12a] skips the registration check for --from-git', () => {

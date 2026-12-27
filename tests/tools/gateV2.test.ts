@@ -174,17 +174,17 @@ describe('requiredCheckIds m7 registration', () => {
     expect(new Set(requiredCheckIds('m7')).size).toBe(11);
   });
 
-  it('[M7-P1] still rejects any milestone outside m5.5, m6, m7 and m8', () => {
+  it('[M7-P1] still rejects any milestone outside m5.5, m6, m7, m8, m9 and m10', () => {
     fc.assert(
       fc.property(
-        fc.string().filter((milestone) => !['m5.5', 'm6', 'm7', 'm8'].includes(milestone)),
+        fc.string().filter((milestone) => !['m5.5', 'm6', 'm7', 'm8', 'm9', 'm10'].includes(milestone)),
         (milestone) => {
           expect(() => requiredCheckIds(milestone)).toThrow(/里程碑/u);
         },
       ),
       OPTIONS,
     );
-    for (const unknown of ['m9', 'm5', 'M7', 'm7 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    for (const unknown of ['m11', 'm5', 'M7', 'm7 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
       expect(() => requiredCheckIds(unknown)).toThrow(/里程碑/u);
     }
   });
@@ -208,6 +208,51 @@ describe('requiredCheckIds m8 registration', () => {
     ]);
     expect(requiredCheckIds('m8')).toHaveLength(12);
     expect(new Set(requiredCheckIds('m8')).size).toBe(12);
+  });
+});
+
+describe('requiredCheckIds m9 registration', () => {
+  it('[M8-MAINT] registers m9 with the thirteen approved checks in canonical order', () => {
+    expect([...requiredCheckIds('m9')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m9')).toHaveLength(13);
+    expect(new Set(requiredCheckIds('m9')).size).toBe(13);
+  });
+});
+
+describe('requiredCheckIds m10 registration', () => {
+  it('[M8-MAINT] registers m10 with the fourteen approved checks in canonical order', () => {
+    expect([...requiredCheckIds('m10')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m10')).toHaveLength(14);
+    expect(new Set(requiredCheckIds('m10')).size).toBe(14);
   });
 });
 
@@ -1350,11 +1395,11 @@ describe('evaluateGateV2', () => {
       expect(result.reasons.join('\n')).toContain('PR diff');
     }
     const unknown = evaluateGateV2(v2Input({
-      milestone: 'm9',
+      milestone: 'm11',
       manifest: passingManifest('m7'),
     }));
     expect(unknown.green).toBe(false);
-    expect(unknown.reasons.join('\n')).toContain('目标 milestone 不受支持: m9');
+    expect(unknown.reasons.join('\n')).toContain('目标 milestone 不受支持: m11');
   });
 
   it('[M8-P1] accepts an m8 manifest with the twelve required checks and rejects one missing smoke:m8', () => {
