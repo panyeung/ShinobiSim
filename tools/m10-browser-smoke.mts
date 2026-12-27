@@ -2,8 +2,9 @@
  * M10 stage-1 real-browser matrix (docs/M10_TEST_PLAN.md §3, S1-12; M10-C6A).
  *
  * Drives the production build (`vite preview`) through playwright-core and a real
- * installed Chromium-family binary (`CHROME_PATH`, default local Brave bundle;
- * never mocks or skips the browser). 14 scenarios run against the default entry
+ * installed Chromium-family binary (`CHROME_PATH` if set, else the shared Chromium
+ * candidates from tools/chrome-path.mjs, else the local Brave bundle; never mocks
+ * or skips the browser). 14 scenarios run against the default entry
  * `/` (the unified Preact shell) with an independent browser context per scenario
  * (fresh storage/locks; the user's real profile is never touched):
  *
@@ -47,12 +48,14 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium, type Browser, type BrowserContext, type Locator, type Page, type Worker } from 'playwright-core';
 
+import { findBrowser } from './chrome-path.mjs';
+
 export const M10_PRODUCT_TITLE = '忍者编年史';
 export const M10_SEED = 'm10-ui-standard-1';
 export const M10_DEFAULT_OUT_DIR = 'artifacts/m10-stage1/smoke';
 export const M10_DEFAULT_BROWSER_PATH = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
 export const M10_BROWSER_ENV_HINT =
-  '请设置 CHROME_PATH 指向可执行的 Chromium/Brave 浏览器路径；本工具不会回退为 mock、跳过或静默换浏览器。';
+  '请设置 CHROME_PATH 指向可执行的 Chromium/Brave 浏览器路径（显式设置时必须存在）；未设置或空白时依次共享候选自动发现（google-chrome / chromium 等）、默认 Brave 路径 fallback；仍无则硬失败，不会回退为 mock、跳过或静默换浏览器。';
 export const M10_TAP_TARGET_MIN_PX = 44;
 export const M10_TEXT_CONTRAST_MIN = 4.5;
 export const M10_NON_TEXT_CONTRAST_MIN = 3;
@@ -228,7 +231,7 @@ export function m10ScreenshotRelativePath(id: M10ScenarioId, state: string, view
 export interface M10SmokeArgs {
   readonly help: boolean;
   readonly outDir: string;
-  readonly only: readonly M10ScenarioId[] | null;
+  readonly onlyIds: readonly M10ScenarioId[] | null;
   readonly headed: boolean;
 }
 
@@ -237,7 +240,7 @@ export const M10_SMOKE_HELP = `M10 stage-1 real-browser matrix (M10_TEST_PLAN.md
 Usage: tsx tools/m10-browser-smoke.mts [options]
 
 Drives dist/ through vite preview with playwright-core and a real Chromium-family
-binary (CHROME_PATH, default ${M10_DEFAULT_BROWSER_PATH}).
+binary (CHROME_PATH if set; otherwise shared Chromium candidates, then ${M10_DEFAULT_BROWSER_PATH}).
 Runs 14 scenarios against the default entry / with an independent browser context
 per scenario and writes s1-<id>-<state>-<w>x<h>.png screenshots, report.json and
 manifest.md under --out (default ${M10_DEFAULT_OUT_DIR}; never auto-committed).
@@ -249,8 +252,14 @@ Options:
   --headed            Run the browser headed (default headless).
 
 Environment:
-  CHROME_PATH         Required when the default Brave bundle is absent; missing
-                      browser is a hard error (no mock, no skip).
+  CHROME_PATH         Optional explicit browser binary. When set and non-blank it
+                      must exist (a missing path is a hard error and never falls
+                      back to another browser). When unset or blank, resolution
+                      tries the shared candidates in order (/usr/bin/google-chrome,
+                      /usr/bin/google-chrome-stable, /usr/bin/chromium,
+                      /usr/bin/chromium-browser, Windows Chrome/Edge, macOS Google
+                      Chrome), then the default Brave path above, then fails hard
+                      with a CHROME_PATH hint (no mock, no skip).
 
 Summary line: smoke:m10 PASS <n> FAIL <m>; any FAIL exits non-zero.`;
 
@@ -302,25 +311,32 @@ export function parseM10SmokeArgs(argv: readonly string[]): M10SmokeArgs {
     }
     throw new Error(`unknown argument: ${arg}`);
   }
-  return { help, outDir, only: onlyProvided ? only : null, headed };
+  return { help, outDir, onlyIds: onlyProvided ? only : null, headed };
 }
 
 /**
- * CHROME_PATH wins; otherwise the local convention Brave bundle is used. If the
- * selected executable does not exist the run fails hard with a CHROME_PATH hint —
- * there is no fallback to a mock, to another browser, or to skipping scenarios.
+ * Resolution order: an explicit non-blank CHROME_PATH (must exist — a missing
+ * path is a hard error and never silently switches browsers) → shared candidates
+ * from tools/chrome-path.mjs → the local convention Brave bundle → hard error.
+ * There is no fallback to a mock, to another browser, or to skipping scenarios.
  */
 export function resolveBrowserPath(
   env: Readonly<Record<string, string | undefined>> = process.env,
   pathExists: (candidate: string) => boolean = existsSync,
 ): string {
   const override = typeof env.CHROME_PATH === 'string' ? env.CHROME_PATH.trim() : '';
-  const candidate = override.length > 0 ? override : M10_DEFAULT_BROWSER_PATH;
-  if (!pathExists(candidate)) {
-    const origin = override.length > 0 ? 'CHROME_PATH' : '默认 Brave 路径';
-    throw new Error(`M10 浏览器不存在（${origin}）：${candidate}。${M10_BROWSER_ENV_HINT}`);
+  if (override.length > 0) {
+    if (!pathExists(override)) {
+      throw new Error(`M10 浏览器不存在（CHROME_PATH）：${override}。${M10_BROWSER_ENV_HINT}`);
+    }
+    return override;
   }
-  return candidate;
+  const shared = findBrowser(env, pathExists);
+  if (shared !== undefined) return shared;
+  if (pathExists(M10_DEFAULT_BROWSER_PATH)) return M10_DEFAULT_BROWSER_PATH;
+  throw new Error(
+    `M10 浏览器不存在（共享候选与默认 Brave 路径）：${M10_DEFAULT_BROWSER_PATH}。${M10_BROWSER_ENV_HINT}`,
+  );
 }
 
 /* ------------------------------------------------------------------------- */
@@ -3283,7 +3299,7 @@ async function main(args: M10SmokeArgs): Promise<number> {
   await mkdir(join(outDir, 'screenshots'), { recursive: true });
   const inputDir = await mkdtemp(join(tmpdir(), 'm10-smoke-inputs-'));
   const browserPath = resolveBrowserPath();
-  const selected: readonly M10ScenarioId[] = args.only ?? M10_ALLOWED_SCENARIO_IDS;
+  const selected: readonly M10ScenarioId[] = args.onlyIds ?? M10_ALLOWED_SCENARIO_IDS;
   const port = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const server = spawn(process.execPath, [
