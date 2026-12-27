@@ -5,11 +5,18 @@
  * node tests assert each G state without a DOM. The component never imports
  * workers, persistence, simulation, the legacy app or the action
  * implementation; it renders from `PageProps` (`snapshot` + `actions`).
+ *
+ * Catalog read failures use the action-level `CATALOG_READ_FAILED` notice and
+ * retry through `actions.refreshCatalog()` (never `init()`, which replays
+ * cold-start prefs and resets `developer`). 「移除列表项」calls the typed
+ * `actions.removeCatalogEntry(key)` (metadata only, never deletes a world) and
+ * checks `result.ok`: a failed removal stays a visible three-part failure in
+ * the Dialog and on the card, never a success.
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
-import type { DataStatus, ImportPreview, UiActions } from '../adapters/port';
+import type { DataStatus, ImportPreview, PortResult, UiActions } from '../adapters/port';
 import type { Notice, PageProps, UiCatalogEntryV1, UiSnapshot } from '../model';
 import { Button, type ButtonVariant } from '../parts/button';
 import { Card } from '../parts/card';
@@ -19,8 +26,8 @@ import { ErrorPanel } from '../parts/error-panel';
 
 export const MENU_NEW_WORLD_HASH = '#/new';
 export const MENU_SETTINGS_HASH = '#/game/settings';
-/** Catalog read failures are surfaced as `CATALOG_UNAVAILABLE` by the C3 catalog adapter. */
-export const MENU_CATALOG_READ_ERROR_CODE = 'CATALOG_UNAVAILABLE';
+/** Action-level notice code written by `actions.refreshCatalog` (and `init`) for list read failures. */
+export const MENU_CATALOG_READ_ERROR_CODE = 'CATALOG_READ_FAILED';
 /** `shinobi-ui-save` v1 text limit (design §4.2); checked before reading the chosen file. */
 export const MENU_IMPORT_MAX_FILE_BYTES = 24 * 1024 * 1024;
 /** G4-adjacent focus order: main operations → registered list → settings. */
@@ -30,27 +37,35 @@ const STAGE1_ENGINE_LABEL = '标准与传承';
 const UNSUPPORTED_ENGINE_LABEL = '阶段 1 不支持的能力';
 const UNNAMED_SAVE_LABEL = '未命名存档';
 
+/** Three-part failure returned by `actions.removeCatalogEntry`; never collapsed into success. */
+export interface MenuRemovalFailure {
+  readonly key: string;
+  readonly code: string;
+  readonly message: string;
+  readonly dataStatus: DataStatus;
+  readonly nextStep: string;
+}
+
+export type MenuRemovalOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly failure: MenuRemovalFailure };
+
 /**
- * C1 `UiActions` has no catalog-entry removal entry yet (reported on
- * t_fccd62a7). The page detects the optional method so the「移除列表项」control
- * enables as soon as the action layer adds it, and otherwise renders a visible
- * disabled reason instead of a dead button.
+ * Only `ok: true` from `actions.removeCatalogEntry` counts as removed (metadata only,
+ * never deletes a world); failures keep their code/message/dataStatus/nextStep.
  */
-export interface CatalogRemovalActions {
-  readonly removeCatalogEntry?: (key: string) => Promise<void>;
-}
-
-export function menuRemovalAvailable(actions: UiActions): boolean {
-  const candidate = actions as UiActions & CatalogRemovalActions;
-  return typeof candidate.removeCatalogEntry === 'function';
-}
-
-/** Removes catalog metadata only; returns false when the action layer has no such entry. */
-export async function menuRemoveCatalogEntry(actions: UiActions, key: string): Promise<boolean> {
-  const candidate = actions as UiActions & CatalogRemovalActions;
-  if (typeof candidate.removeCatalogEntry !== 'function') return false;
-  await candidate.removeCatalogEntry(key);
-  return true;
+export function menuRemovalOutcome(key: string, result: PortResult<void>): MenuRemovalOutcome {
+  if (result.ok) return { ok: true };
+  return {
+    ok: false,
+    failure: {
+      key,
+      code: result.code,
+      message: result.message,
+      dataStatus: result.dataStatus,
+      nextStep: result.nextStep,
+    },
+  };
 }
 
 export interface MenuLocalState {
@@ -62,7 +77,10 @@ export interface MenuLocalState {
   /** Raw file text is present and retained across failures (G2). */
   readonly hasImportText?: boolean;
   readonly importInputError?: string | null;
-  readonly removalSupported?: boolean;
+  /** Catalog key whose `actions.removeCatalogEntry` call is in flight. */
+  readonly removingKey?: string | null;
+  /** Three-part failure of the latest `actions.removeCatalogEntry` call (kept, never shown as success). */
+  readonly removalFailure?: MenuRemovalFailure | null;
 }
 
 export interface MenuCatalogItemView {
@@ -87,6 +105,13 @@ export interface MenuCatalogItemView {
   readonly removeLabel: string | null;
   readonly removeDisabledReason: string | null;
   readonly removeWarning: string | null;
+  readonly removePending: boolean;
+  readonly removeFailed: boolean;
+  readonly removeFailureTitle: string | null;
+  readonly removeFailureMessage: string | null;
+  readonly removeFailureDataStatus: string | null;
+  readonly removeFailureNextStep: string | null;
+  readonly removeFailureCode: string | null;
 }
 
 export interface MenuReadErrorView {
@@ -216,8 +241,9 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
   const pending = operation.status === 'running';
   const lockReason = lockBlockedReason(snapshot);
   const busyReason = pendingReason(snapshot);
-  const removalSupported = local.removalSupported === true;
   const attemptedKey = local.attemptedKey ?? null;
+  const removingKey = local.removingKey ?? null;
+  const removalFailure = local.removalFailure ?? null;
 
   const items: MenuCatalogItemView[] = entries.map((entry, index) => {
     const label = entry.label.trim().length > 0 ? entry.label.trim() : UNNAMED_SAVE_LABEL;
@@ -226,6 +252,8 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
       ? '阶段 1 仅支持「标准与传承」世界，无法打开这个存档。'
       : (lockReason ?? busyReason);
     const loadFailed = failed && attemptedKey === entry.key;
+    const removePending = removingKey === entry.key;
+    const removeFailed = removalFailure !== null && removalFailure.key === entry.key;
     return {
       index,
       key: entry.key,
@@ -242,12 +270,21 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
       failureDataStatus: loadFailed ? dataStatusText(operation.dataStatus) : null,
       failureNextStep: loadFailed ? operation.nextStep : null,
       failureCode: loadFailed ? operation.code : null,
-      canRemove: loadFailed && removalSupported,
+      canRemove: loadFailed,
       removeLabel: loadFailed ? '移除列表项' : null,
-      removeDisabledReason: loadFailed && !removalSupported
-        ? '当前版本暂不能移除列表项：操作层没有提供移除登记入口，条目会保留在列表中。'
+      removeDisabledReason: loadFailed
+        ? removePending
+          ? '正在移除列表项，请稍候。'
+          : busyReason
         : null,
       removeWarning: loadFailed ? '只移除列表登记（元数据），不会删除世界本身。' : null,
+      removePending: loadFailed && removePending,
+      removeFailed,
+      removeFailureTitle: removeFailed ? '移除列表项失败' : null,
+      removeFailureMessage: removeFailed ? removalFailure.message : null,
+      removeFailureDataStatus: removeFailed ? dataStatusText(removalFailure.dataStatus) : null,
+      removeFailureNextStep: removeFailed ? removalFailure.nextStep : null,
+      removeFailureCode: removeFailed ? removalFailure.code : null,
     };
   });
 
@@ -345,6 +382,8 @@ interface ReasonButtonProps {
   readonly variant?: ButtonVariant;
   readonly reason: string | null;
   readonly onClick?: () => void;
+  readonly busy?: boolean;
+  readonly busyLabel?: string;
   readonly children?: ComponentChildren;
 }
 
@@ -354,6 +393,8 @@ function ReasonButton(props: ReasonButtonProps): ComponentChildren {
     id: props.id,
     variant: props.variant,
     onClick: props.onClick,
+    busy: props.busy === true,
+    busyLabel: props.busyLabel,
   };
   return props.reason === null
     ? <Button {...shared}>{props.children}</Button>
@@ -375,15 +416,17 @@ export default function MenuPage(props: PageProps): ComponentChildren {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [removalTarget, setRemovalTarget] = useState<UiCatalogEntryV1 | null>(null);
+  const [removingKey, setRemovingKey] = useState<string | null>(null);
+  const [removalFailure, setRemovalFailure] = useState<MenuRemovalFailure | null>(null);
 
-  const removalSupported = menuRemovalAvailable(actions);
   const view = menuView(snapshot, {
     attemptedKey,
     importPreview: preview,
     importFileName,
     hasImportText: importText !== null,
     importInputError,
-    removalSupported,
+    removingKey,
+    removalFailure,
   });
 
   const onChooseFile = async (file: File | null): Promise<void> => {
@@ -421,11 +464,20 @@ export default function MenuPage(props: PageProps): ComponentChildren {
     void actions.confirmImport(importText);
   };
 
-  const onConfirmRemove = (): void => {
+  const onConfirmRemove = async (): Promise<void> => {
     const target = removalTarget;
-    setRemovalTarget(null);
-    if (target === null) return;
-    void menuRemoveCatalogEntry(actions, target.key);
+    if (target === null || removingKey !== null) return;
+    setRemovalFailure(null);
+    setRemovingKey(target.key);
+    const result = await actions.removeCatalogEntry(target.key);
+    setRemovingKey(null);
+    const outcome = menuRemovalOutcome(target.key, result);
+    if (outcome.ok) {
+      // The action layer only drops the entry after the port confirmed removal.
+      setRemovalTarget(null);
+      return;
+    }
+    setRemovalFailure(outcome.failure);
   };
 
   return (
@@ -535,7 +587,7 @@ export default function MenuPage(props: PageProps): ComponentChildren {
             nextStep={view.readError.nextStep}
             code={view.readError.code}
             actions={
-              <Button variant="secondary" onClick={() => { void actions.init(); }}>
+              <Button variant="secondary" onClick={() => { void actions.refreshCatalog(); }}>
                 {view.readError.retryLabel}
               </Button>
             }
@@ -586,7 +638,16 @@ export default function MenuPage(props: PageProps): ComponentChildren {
                   >
                     {item.openLabel}
                   </ReasonButton>
-                  {item.loadFailed ? (
+                  {item.removeFailed ? (
+                    <ErrorPanel
+                      title={item.removeFailureTitle ?? '移除列表项失败'}
+                      message={item.removeFailureMessage ?? '移除列表项失败。'}
+                      dataStatus={item.removeFailureDataStatus ?? undefined}
+                      nextStep={item.removeFailureNextStep ?? undefined}
+                      code={item.removeFailureCode ?? undefined}
+                    />
+                  ) : null}
+                  {item.loadFailed && !item.removeFailed ? (
                     <ErrorPanel
                       title={item.failureTitle ?? '无法打开该存档'}
                       message={item.failureMessage ?? '打开该存档失败。'}
@@ -602,8 +663,13 @@ export default function MenuPage(props: PageProps): ComponentChildren {
                         id={`menu-remove-${item.index}`}
                         variant="danger"
                         reason={item.removeDisabledReason}
+                        busy={item.removePending}
+                        busyLabel="正在…"
                         onClick={() => {
-                          if (entry !== undefined) setRemovalTarget(entry);
+                          if (entry !== undefined) {
+                            setRemovalFailure(null);
+                            setRemovalTarget(entry);
+                          }
                         }}
                       >
                         {item.removeLabel ?? '移除列表项'}
@@ -659,13 +725,26 @@ export default function MenuPage(props: PageProps): ComponentChildren {
       <Dialog
         id="menu-remove-dialog"
         open={removalTarget !== null}
-        title="移除列表项？"
-        description="只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。"
-        cancelLabel="取消"
-        confirmLabel="移除列表项"
+        title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
+        description={removalFailure === null
+          ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
+          : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
+        cancelLabel={removalFailure === null ? '取消' : '关闭'}
+        confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
+        busy={removingKey !== null}
         onCancel={() => setRemovalTarget(null)}
-        onConfirm={onConfirmRemove}
-      />
+        onConfirm={() => { void onConfirmRemove(); }}
+      >
+        {removalFailure !== null ? (
+          <ErrorPanel
+            title="移除列表项失败"
+            message={removalFailure.message}
+            dataStatus={dataStatusText(removalFailure.dataStatus)}
+            nextStep={removalFailure.nextStep}
+            code={removalFailure.code}
+          />
+        ) : null}
+      </Dialog>
     </div>
   );
 }

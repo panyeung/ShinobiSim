@@ -18,6 +18,7 @@ import SavesPage, {
   registerSaveDownloadHandler,
   saveFileNameFor,
   savesDownloadWired,
+  savesRemovalOutcome,
   savesView,
   validateSaveLabel,
 } from '../../src/ui/pages/saves';
@@ -198,7 +199,9 @@ describe('M10 saves page: three-part quota / corrupt / lock errors', () => {
     const noSession = savesView(snapshotOf({ session: { kind: 'none' } }), { label: '备份' });
     expect(noSession.hasSession).toBe(false);
     expect(noSession.saveForm.saveDisabledReason).toContain('尚未打开世界');
+    expect(noSession.saveForm.saveDisabledReason).toContain('创建');
     expect(noSession.saveForm.exportDisabledReason).toContain('尚未打开世界');
+    expect(noSession.saveForm.exportDisabledReason).toContain('导入世界');
   });
 });
 
@@ -251,6 +254,30 @@ describe('M10 saves page: no world deletion, sorting, current badge and timestam
 });
 
 describe('M10 saves page: catalog read failure vs empty guide, import and export text', () => {
+  it('uses the action-level CATALOG_READ_FAILED code and ignores other catalog notices', () => {
+    expect(SAVES_CATALOG_READ_ERROR_CODE).toBe('CATALOG_READ_FAILED');
+    const otherNotice = {
+      kind: 'error' as const,
+      message: '移除列表登记失败：存储不可用；未写入、未改变任何数据。',
+      persistent: true,
+      code: 'CATALOG_UNAVAILABLE',
+    };
+    const unrelated = savesView(snapshotOf({ notices: [otherNotice] }), { label: '备份' });
+    expect(unrelated.catalogReadError).toBeNull();
+    expect(unrelated.emptyGuide).not.toBeNull();
+
+    const readNotice = {
+      kind: 'error' as const,
+      message: '读取存档列表失败：读取失败。',
+      persistent: true,
+      code: SAVES_CATALOG_READ_ERROR_CODE,
+    };
+    const read = savesView(snapshotOf({ notices: [otherNotice, readNotice] }), { label: '备份' });
+    expect(read.catalogReadError?.code).toBe('CATALOG_READ_FAILED');
+    expect(read.catalogReadError?.message).toContain('读取存档列表失败');
+    expect(read.emptyGuide).toBeNull();
+  });
+
   it('never shows the empty guide when the catalog read failed (G2 keeps old projection)', () => {
     const notice = {
       kind: 'error' as const,
@@ -314,6 +341,106 @@ describe('M10 saves page: catalog read failure vs empty guide, import and export
     registerSaveDownloadHandler(null);
     expect(savesDownloadWired()).toBe(false);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('M10 saves page: load failure keeps the entry with a typed removal (metadata only)', () => {
+  const failedLoad: OperationState = {
+    status: 'failed',
+    code: 'NOT_FOUND',
+    dataStatus: 'unchanged',
+    message: '打开世界失败：存档记录缺失；未写入、未改变任何数据。',
+    nextStep: '未发生持久变更；修正后重试即可。',
+  };
+
+  it('keeps the failed entry and offers metadata-only removal', () => {
+    const broken = entryOf('损坏档', { key: 'm9/world_broken/main', worldId: 'world_broken', lastOpenedAt: 1_700_000_010_000 });
+    const healthy = entryOf('正常档', { key: 'm9/world_ok/main', worldId: 'world_ok', lastOpenedAt: 1_700_000_020_000 });
+    const view = savesView(snapshotOf({ catalog: [broken, healthy], operation: failedLoad }), {
+      label: '备份',
+      attemptedKey: broken.key,
+    });
+    const brokenView = view.catalog.find((item) => item.key === broken.key);
+    const healthyView = view.catalog.find((item) => item.key === healthy.key);
+    expect(brokenView?.loadFailed).toBe(true);
+    expect(brokenView?.failureMessage).toBe(failedLoad.message);
+    expect(brokenView?.failureNextStep).toBe(failedLoad.nextStep);
+    expect(brokenView?.failureCode).toBe('NOT_FOUND');
+    expect(brokenView?.canRemove).toBe(true);
+    expect(brokenView?.removeLabel).toBe('移除列表项');
+    expect(brokenView?.removeWarning).toContain('不会删除世界');
+    expect(brokenView?.removeDisabledReason).toBeNull();
+    expect(brokenView?.removePending).toBe(false);
+    expect(healthyView?.loadFailed).toBe(false);
+    expect(healthyView?.canRemove).toBe(false);
+    expect(healthyView?.removeLabel).toBeNull();
+    expect(view.canDeleteWorld).toBe(false);
+    expect(view.deleteWorldLabel).toBeNull();
+  });
+
+  it('keeps the entry and explains pending/failed removal (never claims success)', () => {
+    const broken = entryOf('损坏档', { key: 'm9/world_broken/main', worldId: 'world_broken' });
+    const pending = savesView(snapshotOf({ catalog: [broken], operation: failedLoad }), {
+      label: '备份',
+      attemptedKey: broken.key,
+      removingKey: broken.key,
+    });
+    expect(pending.catalog).toHaveLength(1);
+    expect(pending.catalog[0]?.removePending).toBe(true);
+    expect(pending.catalog[0]?.removeDisabledReason).toContain('正在移除列表项');
+
+    const failure = {
+      key: broken.key,
+      code: 'CATALOG_UNAVAILABLE',
+      message: '移除列表登记失败：存储不可用；未写入、未改变任何数据。',
+      dataStatus: 'unchanged' as const,
+      nextStep: '请重新读取存档列表核验；不会删除世界。',
+    };
+    const failed = savesView(snapshotOf({ catalog: [broken], operation: failedLoad }), {
+      label: '备份',
+      attemptedKey: broken.key,
+      removalFailure: failure,
+    });
+    const item = failed.catalog[0]!;
+    expect(failed.catalog).toHaveLength(1);
+    expect(item.removeFailed).toBe(true);
+    expect(item.removeFailureTitle).toBe('移除列表项失败');
+    expect(item.removeFailureMessage).toBe(failure.message);
+    expect(item.removeFailureDataStatus).toBe('数据未改变：本次操作没有写入，现有世界与存档保持不变。');
+    expect(item.removeFailureNextStep).toBe(failure.nextStep);
+    expect(item.removeFailureCode).toBe('CATALOG_UNAVAILABLE');
+    expect(item.canRemove).toBe(true);
+    expect(item.removeDisabledReason).toBeNull();
+  });
+
+  it('maps removeCatalogEntry results: only ok:true means removed; failures carry the three parts (fast-check)', () => {
+    const codes = fc.constantFrom('CATALOG_UNAVAILABLE', 'INVALID_INPUT', 'SESSION_BUSY', 'UI_UNEXPECTED', 'STALE_RESPONSE', 'LOCKED');
+    const statuses = fc.constantFrom('saved' as const, 'unchanged' as const, 'unknown' as const);
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 24 }),
+        codes,
+        statuses,
+        fc.boolean(),
+        fc.string(),
+        fc.string(),
+        (key, code, dataStatus, ok, message, nextStep) => {
+          const result = ok
+            ? { ok: true as const, value: undefined }
+            : { ok: false as const, code, dataStatus, message, nextStep };
+          const outcome = savesRemovalOutcome(key, result);
+          expect(outcome.ok).toBe(ok);
+          if (ok) {
+            expect('failure' in outcome).toBe(false);
+          } else {
+            if (outcome.ok) throw new Error('a failed removal must never map to ok:true');
+            expect(outcome.failure).toEqual({ key, code, dataStatus, message, nextStep });
+            expect(outcome.failure.key).toBe(key);
+          }
+        },
+      ),
+      { seed: 20261226, numRuns: 120 },
+    );
   });
 });
 

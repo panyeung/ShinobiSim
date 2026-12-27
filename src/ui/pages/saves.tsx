@@ -9,11 +9,16 @@
  * to an injected download handler (C2B registers one via
  * `registerSaveDownloadHandler`); without a handler the page only reports that
  * the export text was produced.
+ *
+ * Catalog read failures use the action-level `CATALOG_READ_FAILED` notice and
+ * retry through `actions.refreshCatalog()` (never `init()`). 「移除列表项」
+ * calls the typed `actions.removeCatalogEntry(key)` (metadata only) and checks
+ * `result.ok`; failures stay visible three-part failures.
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
-import type { DataStatus, ImportPreview } from '../adapters/port';
+import type { DataStatus, ImportPreview, PortResult } from '../adapters/port';
 import type { Notice, PageProps, UiCatalogEntryV1, UiSnapshot } from '../model';
 import { Button, type ButtonVariant } from '../parts/button';
 import { Card } from '../parts/card';
@@ -23,7 +28,8 @@ import { ErrorPanel } from '../parts/error-panel';
 import { Field } from '../parts/field';
 
 export const SAVES_LABEL_MAX_LENGTH = 40;
-export const SAVES_CATALOG_READ_ERROR_CODE = 'CATALOG_UNAVAILABLE';
+/** Action-level notice code written by `actions.refreshCatalog` (and `init`) for list read failures. */
+export const SAVES_CATALOG_READ_ERROR_CODE = 'CATALOG_READ_FAILED';
 /** `shinobi-ui-save` v1 text limit (design §4.2); checked before reading the chosen file. */
 export const SAVES_IMPORT_MAX_FILE_BYTES = 24 * 1024 * 1024;
 export const SAVES_SUFFIX = '.shinobi-ui.json';
@@ -56,6 +62,38 @@ export interface SavesLocalState {
   readonly importInputError?: string | null;
   readonly exportedChars?: number | null;
   readonly downloadWired?: boolean;
+  /** Catalog key whose `actions.removeCatalogEntry` call is in flight. */
+  readonly removingKey?: string | null;
+  /** Three-part failure of the latest `actions.removeCatalogEntry` call (never shown as success). */
+  readonly removalFailure?: SavesRemovalFailure | null;
+}
+
+/** Three-part failure returned by `actions.removeCatalogEntry`; never collapsed into success. */
+export interface SavesRemovalFailure {
+  readonly key: string;
+  readonly code: string;
+  readonly message: string;
+  readonly dataStatus: DataStatus;
+  readonly nextStep: string;
+}
+
+export type SavesRemovalOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly failure: SavesRemovalFailure };
+
+/** Only `ok: true` from `actions.removeCatalogEntry` counts as removed (metadata only). */
+export function savesRemovalOutcome(key: string, result: PortResult<void>): SavesRemovalOutcome {
+  if (result.ok) return { ok: true };
+  return {
+    ok: false,
+    failure: {
+      key,
+      code: result.code,
+      message: result.message,
+      dataStatus: result.dataStatus,
+      nextStep: result.nextStep,
+    },
+  };
 }
 
 export interface SavesCatalogItemView {
@@ -75,6 +113,17 @@ export interface SavesCatalogItemView {
   readonly failureDataStatus: string | null;
   readonly failureNextStep: string | null;
   readonly failureCode: string | null;
+  readonly canRemove: boolean;
+  readonly removeLabel: string | null;
+  readonly removeDisabledReason: string | null;
+  readonly removeWarning: string | null;
+  readonly removePending: boolean;
+  readonly removeFailed: boolean;
+  readonly removeFailureTitle: string | null;
+  readonly removeFailureMessage: string | null;
+  readonly removeFailureDataStatus: string | null;
+  readonly removeFailureNextStep: string | null;
+  readonly removeFailureCode: string | null;
 }
 
 export interface SavesReadErrorView {
@@ -347,7 +396,7 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
   const lockReason = lockBlockedReason(snapshot);
 
   const saveDisabledReason: string | null = !hasSession
-    ? '尚未打开世界，无法保存。'
+    ? '尚未打开世界，无法保存。请先创建、继续或导入世界。'
     : lockReason !== null
       ? lockReason
       : busyReason !== null
@@ -356,7 +405,7 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
 
   // Export reads the open world: it stays available in read-only mode.
   const exportDisabledReason: string | null = !hasSession
-    ? '尚未打开世界，无法导出。'
+    ? '尚未打开世界，无法导出。请先创建、继续或导入世界。'
     : busyReason !== null
       ? busyReason
       : labelError;
@@ -364,6 +413,8 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
   const currentScope = session.kind === 'none' ? null : session.scope;
   const failed = operation.status === 'failed';
   const attemptedKey = local.attemptedKey ?? null;
+  const removingKey = local.removingKey ?? null;
+  const removalFailure = local.removalFailure ?? null;
 
   const catalog: SavesCatalogItemView[] = entries.map((entry, index) => {
     const entryLabel = entry.label.trim().length > 0 ? entry.label.trim() : UNNAMED_SAVE_LABEL;
@@ -378,6 +429,8 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
     else if (lockReason !== null) openReason = lockReason;
     else if (busyReason !== null) openReason = busyReason;
     const loadFailed = failed && attemptedKey === entry.key;
+    const removePending = removingKey === entry.key;
+    const removeFailed = removalFailure !== null && removalFailure.key === entry.key;
     return {
       index,
       key: entry.key,
@@ -395,6 +448,21 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
       failureDataStatus: loadFailed ? dataStatusPhrase(operation.dataStatus, 'other') : null,
       failureNextStep: loadFailed ? operation.nextStep : null,
       failureCode: loadFailed ? operation.code : null,
+      canRemove: loadFailed,
+      removeLabel: loadFailed ? '移除列表项' : null,
+      removeDisabledReason: loadFailed
+        ? removePending
+          ? '正在移除列表项，请稍候。'
+          : busyReason
+        : null,
+      removeWarning: loadFailed ? '只移除列表登记（元数据），不会删除世界本身。' : null,
+      removePending: loadFailed && removePending,
+      removeFailed,
+      removeFailureTitle: removeFailed ? '移除列表项失败' : null,
+      removeFailureMessage: removeFailed ? removalFailure.message : null,
+      removeFailureDataStatus: removeFailed ? dataStatusPhrase(removalFailure.dataStatus, 'other') : null,
+      removeFailureNextStep: removeFailed ? removalFailure.nextStep : null,
+      removeFailureCode: removeFailed ? removalFailure.code : null,
     };
   });
 
@@ -547,6 +615,9 @@ export default function SavesPage(props: PageProps): ComponentChildren {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exportedChars, setExportedChars] = useState<number | null>(null);
+  const [removalTarget, setRemovalTarget] = useState<UiCatalogEntryV1 | null>(null);
+  const [removingKey, setRemovingKey] = useState<string | null>(null);
+  const [removalFailure, setRemovalFailure] = useState<SavesRemovalFailure | null>(null);
 
   const view = savesView(snapshot, {
     label,
@@ -557,6 +628,8 @@ export default function SavesPage(props: PageProps): ComponentChildren {
     importInputError,
     exportedChars,
     downloadWired: savesDownloadWired(),
+    removingKey,
+    removalFailure,
   });
 
   const onSave = (): void => {
@@ -603,6 +676,22 @@ export default function SavesPage(props: PageProps): ComponentChildren {
     setConfirmOpen(false);
     if (importText === null) return;
     void actions.confirmImport(importText);
+  };
+
+  const onConfirmRemove = async (): Promise<void> => {
+    const target = removalTarget;
+    if (target === null || removingKey !== null) return;
+    setRemovalFailure(null);
+    setRemovingKey(target.key);
+    const result = await actions.removeCatalogEntry(target.key);
+    setRemovingKey(null);
+    const outcome = savesRemovalOutcome(target.key, result);
+    if (outcome.ok) {
+      // The action layer only drops the entry after the port confirmed removal.
+      setRemovalTarget(null);
+      return;
+    }
+    setRemovalFailure(outcome.failure);
   };
 
   return (
@@ -663,7 +752,7 @@ export default function SavesPage(props: PageProps): ComponentChildren {
             nextStep={view.catalogReadError.nextStep}
             code={view.catalogReadError.code}
             actions={
-              <Button variant="secondary" onClick={() => { void actions.init(); }}>
+              <Button variant="secondary" onClick={() => { void actions.refreshCatalog(); }}>
                 {view.catalogReadError.retryLabel}
               </Button>
             }
@@ -713,7 +802,16 @@ export default function SavesPage(props: PageProps): ComponentChildren {
                   >
                     {item.openLabel}
                   </ReasonButton>
-                  {item.loadFailed ? (
+                  {item.removeFailed ? (
+                    <ErrorPanel
+                      title={item.removeFailureTitle ?? '移除列表项失败'}
+                      message={item.removeFailureMessage ?? '移除列表项失败。'}
+                      dataStatus={item.removeFailureDataStatus ?? undefined}
+                      nextStep={item.removeFailureNextStep ?? undefined}
+                      code={item.removeFailureCode ?? undefined}
+                    />
+                  ) : null}
+                  {item.loadFailed && !item.removeFailed ? (
                     <ErrorPanel
                       title={item.failureTitle ?? '无法打开该存档'}
                       message={item.failureMessage ?? '打开该存档失败。'}
@@ -721,6 +819,26 @@ export default function SavesPage(props: PageProps): ComponentChildren {
                       nextStep={item.failureNextStep ?? undefined}
                       code={item.failureCode ?? undefined}
                     />
+                  ) : null}
+                  {item.loadFailed ? (
+                    <div class="ui-saves-remove">
+                      <p>{item.removeWarning}</p>
+                      <ReasonButton
+                        id={`saves-remove-${item.index}`}
+                        variant="danger"
+                        reason={item.removeDisabledReason}
+                        busy={item.removePending}
+                        busyLabel="正在…"
+                        onClick={() => {
+                          if (entry !== undefined) {
+                            setRemovalFailure(null);
+                            setRemovalTarget(entry);
+                          }
+                        }}
+                      >
+                        {item.removeLabel ?? '移除列表项'}
+                      </ReasonButton>
+                    </div>
                   ) : null}
                 </Card>
               );
@@ -838,6 +956,30 @@ export default function SavesPage(props: PageProps): ComponentChildren {
             <dt>来源分支</dt>
             <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
           </dl>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        id="saves-remove-dialog"
+        open={removalTarget !== null}
+        title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
+        description={removalFailure === null
+          ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
+          : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
+        cancelLabel={removalFailure === null ? '取消' : '关闭'}
+        confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
+        busy={removingKey !== null}
+        onCancel={() => setRemovalTarget(null)}
+        onConfirm={() => { void onConfirmRemove(); }}
+      >
+        {removalFailure !== null ? (
+          <ErrorPanel
+            title="移除列表项失败"
+            message={removalFailure.message}
+            dataStatus={dataStatusPhrase(removalFailure.dataStatus, 'other')}
+            nextStep={removalFailure.nextStep}
+            code={removalFailure.code}
+          />
         ) : null}
       </Dialog>
     </div>

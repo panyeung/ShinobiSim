@@ -14,6 +14,7 @@ import MenuPage, {
   MENU_FOCUS_ORDER,
   MENU_SETTINGS_HASH,
   formatMenuTimestamp,
+  menuRemovalOutcome,
   menuView,
   sortCatalogEntries,
 } from '../../src/ui/pages/menu';
@@ -90,10 +91,30 @@ function readErrorNotice(): UiSnapshot['notices'][number] {
 describe('M10 menu page: empty state vs read failure', () => {
   it('exports a page component and a pure view-model callable with only the snapshot', () => {
     expect(typeof MenuPage).toBe('function');
+    expect(MENU_CATALOG_READ_ERROR_CODE).toBe('CATALOG_READ_FAILED');
     const view = menuView(snapshotOf());
     expect(view.items).toEqual([]);
     expect(view.empty).not.toBeNull();
     expect(view.readError).toBeNull();
+  });
+
+  it('only treats the action-level CATALOG_READ_FAILED notice as a list read failure', () => {
+    const otherNotice = {
+      kind: 'error' as const,
+      message: '移除列表登记失败：存储不可用；未写入、未改变任何数据。',
+      persistent: true,
+      code: 'CATALOG_UNAVAILABLE',
+    };
+    const unrelated = menuView(snapshotOf({ notices: [otherNotice] }));
+    expect(unrelated.readError).toBeNull();
+    expect(unrelated.empty).not.toBeNull();
+
+    const read = menuView(snapshotOf({
+      notices: [otherNotice, { ...otherNotice, code: MENU_CATALOG_READ_ERROR_CODE, message: '读取存档列表失败：读取失败。' }],
+    }));
+    expect(read.readError?.code).toBe('CATALOG_READ_FAILED');
+    expect(read.readError?.message).toContain('读取存档列表失败');
+    expect(read.empty).toBeNull();
   });
 
   it('treats "no saves" as an empty state that points to creating a world (not an error)', () => {
@@ -137,7 +158,7 @@ describe('M10 menu page: empty state vs read failure', () => {
   });
 });
 
-describe('M10 menu page: load failure keeps the entry, reason and removal', () => {
+describe('M10 menu page: load failure keeps the entry, reason and typed removal', () => {
   const failedLoad: OperationState = {
     status: 'failed',
     code: 'NOT_FOUND',
@@ -146,12 +167,12 @@ describe('M10 menu page: load failure keeps the entry, reason and removal', () =
     nextStep: '未发生持久变更；修正后重试即可。',
   };
 
-  it('keeps the failed entry in the list with its reason and offers removal when supported', () => {
+  it('keeps the failed entry in the list with its reason and offers removal (typed action)', () => {
     const broken = entryOf('损坏的存档', { lastOpenedAt: 1_700_000_030_000 });
     const healthy = entryOf('正常存档', { lastOpenedAt: 1_700_000_040_000 });
     const view = menuView(
       snapshotOf({ catalog: [broken, healthy], operation: failedLoad }),
-      { attemptedKey: broken.key, removalSupported: true },
+      { attemptedKey: broken.key },
     );
     expect(view.items).toHaveLength(2);
     const brokenView = view.items.find((item) => item.key === broken.key);
@@ -164,20 +185,94 @@ describe('M10 menu page: load failure keeps the entry, reason and removal', () =
     expect(brokenView?.canRemove).toBe(true);
     expect(brokenView?.removeLabel).toBe('移除列表项');
     expect(brokenView?.removeDisabledReason).toBeNull();
+    expect(brokenView?.removePending).toBe(false);
+    expect(brokenView?.removeFailed).toBe(false);
     expect(brokenView?.removeWarning).toContain('不会删除世界');
     expect(healthyView?.loadFailed).toBe(false);
     expect(healthyView?.canRemove).toBe(false);
+    expect(healthyView?.removeLabel).toBeNull();
     expect(healthyView?.failureMessage).toBeNull();
   });
 
-  it('reports the missing removal action honestly instead of a dead enabled control', () => {
+  it('keeps the entry and a visible reason while the removal is pending or another write runs', () => {
     const broken = entryOf('损坏的存档');
-    const view = menuView(snapshotOf({ catalog: [broken], operation: failedLoad }), { attemptedKey: broken.key });
+    const pending = menuView(snapshotOf({ catalog: [broken], operation: failedLoad }), {
+      attemptedKey: broken.key,
+      removingKey: broken.key,
+    });
+    expect(pending.items[0]?.canRemove).toBe(true);
+    expect(pending.items[0]?.removePending).toBe(true);
+    expect(pending.items[0]?.removeDisabledReason).toContain('正在移除列表项');
+
+    const removing: OperationState = {
+      status: 'running',
+      id: 'ui-op-10',
+      label: '移除列表登记',
+      cancelSupported: false,
+    };
+    const running = menuView(snapshotOf({ catalog: [broken], operation: removing }), {
+      attemptedKey: broken.key,
+      removingKey: broken.key,
+    });
+    expect(running.pending).toBe(true);
+    expect(running.pendingText).toContain('正在移除列表登记');
+    expect(running.items[0]?.removePending).toBe(false);
+  });
+
+  it('surfaces a failed removal as three-part info and keeps the entry (never claims success)', () => {
+    const broken = entryOf('损坏的存档');
+    const failure = {
+      key: broken.key,
+      code: 'CATALOG_UNAVAILABLE',
+      message: '移除列表登记失败：存储不可用；未写入、未改变任何数据。',
+      dataStatus: 'unchanged' as const,
+      nextStep: '请重新读取存档列表核验；不会删除世界。',
+    };
+    const view = menuView(snapshotOf({ catalog: [broken], operation: failedLoad }), {
+      attemptedKey: broken.key,
+      removalFailure: failure,
+    });
     const item = view.items[0]!;
     expect(item.loadFailed).toBe(true);
-    expect(item.canRemove).toBe(false);
-    expect(item.removeDisabledReason).not.toBeNull();
-    expect(item.removeDisabledReason).toContain('移除列表项');
+    expect(item.removeFailed).toBe(true);
+    expect(item.removeFailureTitle).toBe('移除列表项失败');
+    expect(item.removeFailureMessage).toBe(failure.message);
+    expect(item.removeFailureDataStatus).toBe('数据未改变：本次操作没有写入，现有世界与存档保持不变。');
+    expect(item.removeFailureNextStep).toBe(failure.nextStep);
+    expect(item.removeFailureCode).toBe('CATALOG_UNAVAILABLE');
+    // Retry stays available after a failure; the entry is only removed after port success.
+    expect(item.canRemove).toBe(true);
+    expect(item.removeDisabledReason).toBeNull();
+  });
+
+  it('maps removeCatalogEntry results: only ok:true means removed; failures carry the three parts (fast-check)', () => {
+    const codes = fc.constantFrom('CATALOG_UNAVAILABLE', 'INVALID_INPUT', 'SESSION_BUSY', 'UI_UNEXPECTED', 'STALE_RESPONSE', 'LOCKED');
+    const statuses = fc.constantFrom('saved' as const, 'unchanged' as const, 'unknown' as const);
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 24 }),
+        codes,
+        statuses,
+        fc.boolean(),
+        fc.string(),
+        fc.string(),
+        (key, code, dataStatus, ok, message, nextStep) => {
+          const result = ok
+            ? { ok: true as const, value: undefined }
+            : { ok: false as const, code, dataStatus, message, nextStep };
+          const outcome = menuRemovalOutcome(key, result);
+          expect(outcome.ok).toBe(ok);
+          if (ok) {
+            expect('failure' in outcome).toBe(false);
+          } else {
+            if (outcome.ok) throw new Error('a failed removal must never map to ok:true');
+            expect(outcome.failure).toEqual({ key, code, dataStatus, message, nextStep });
+            expect(outcome.failure.key).toBe(key);
+          }
+        },
+      ),
+      { seed: 20261226, numRuns: 120 },
+    );
   });
 
   it('does not attribute a failure to entries that were not attempted', () => {
@@ -185,11 +280,11 @@ describe('M10 menu page: load failure keeps the entry, reason and removal', () =
     const other = entryOf('其它存档');
     const view = menuView(snapshotOf({ catalog: [target, other], operation: failedLoad }), {
       attemptedKey: other.key,
-      removalSupported: true,
     });
     const targetView = view.items.find((item) => item.key === target.key);
     expect(targetView?.loadFailed).toBe(false);
     expect(targetView?.canRemove).toBe(false);
+    expect(targetView?.removeDisabledReason).toBeNull();
   });
 });
 
@@ -332,7 +427,7 @@ describe('M10 menu page: property checks across generated catalogs (fast-check)'
         ),
         fc.option(fc.string(), { nil: null }),
         fc.boolean(),
-        (rows, attemptedKey, removalSupported) => {
+        (rows, attemptedKey, removalPending) => {
           const catalog: UiCatalogEntryV1[] = rows.map((row, index) => ({
             key: `m9/world_${index}/branch_${index}`,
             engine: 'm9',
@@ -355,7 +450,7 @@ describe('M10 menu page: property checks across generated catalogs (fast-check)'
           };
           const view = menuView(snapshotOf({ catalog, operation: failed }), {
             attemptedKey: matchedAttempt,
-            removalSupported,
+            removingKey: removalPending ? matchedAttempt : null,
           });
           expect(view.items).toHaveLength(rows.length);
           for (let index = 0; index < view.items.length; index += 1) {
@@ -373,10 +468,16 @@ describe('M10 menu page: property checks across generated catalogs (fast-check)'
             const savedStamp = item.lastSavedText.replace('保存于 ', '');
             expect(savedStamp === '时间未知' || /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(savedStamp)).toBe(true);
             const loadFailed = matchedAttempt === item.key;
+            const removePending = loadFailed && removalPending;
             expect(item.loadFailed).toBe(loadFailed);
-            expect(item.canRemove).toBe(loadFailed && removalSupported);
-            if (loadFailed && removalSupported) expect(item.removeDisabledReason).toBeNull();
-            if (loadFailed && !removalSupported) expect(item.removeDisabledReason).not.toBeNull();
+            expect(item.canRemove).toBe(loadFailed);
+            expect(item.removePending).toBe(removePending);
+            if (removePending) {
+              expect(item.removeDisabledReason).toContain('正在移除');
+            } else {
+              expect(item.removeDisabledReason).toBeNull();
+            }
+            if (!loadFailed) expect(item.removeFailureMessage).toBeNull();
             observed.value = true;
           }
           if (rows.length === 0) {
