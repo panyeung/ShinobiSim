@@ -43,6 +43,8 @@ C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 st
 
 所有截图点共同断言 A：document.scrollWidth≤clientWidth；交互目标bounding box宽高≥44（隐藏/不可见元素不计，可见文字链接本身也需触控区域）；按钮disabled/aria-disabled有可见原因且关联；visible text无内部ID/英文错误码（技术details未展开不计；不能简单用全英文正则误杀用户seed）；console/pageerror/unhandledrejection为0（故障注入预期错单列白名单）；焦点可见；状态有文字非仅色；前景对比测量达设计标准。截图之外输出A每项数值/失败元素，不只人工一句「响应式OK」。
 
+**共同断言 A 的适用范围（architect 裁定 `t_41b5c416` 评论 #889，D55 旧入口保留）**：所有新壳截图点（含场景 10 `legacy-confirm` 与返回默认入口段）继续执行完整 A。**仅**当 `(场景=10, state=legacy-open, 实测 pathname=/legacy.html)` 时，A 的七项新壳 presentation 检查（`overflow`、`tap-targets`、`disabled-reasons`、`visible-text`、`focus-visible`、`state-text`、`contrast`）标 **not applicable** 并记录非空原因（D55 旧 UI 原样保留，不要求旧 UI 达新壳无障碍标准）；原始实测值、失败元素与按新壳阈值算出的观测结果全部保留，**不得把失败观测改写成 ok=true / PASS**，不删截图点、不静默跳过。第八项 `console-errors`（console / pageerror / unhandledrejection 及非白名单错误）**不豁免**；导航失败、页面未加载、采样/截图异常不得 catch 转 N/A。场景 10 整体不豁免（生命周期语义断言照常执行）。N/A 单列计数、不计入 PASS 分子，`report.json` 与 `manifest.md` 逐项显示适用性/原因/观测值；汇总行 `smoke:m10 PASS n FAIL m` 格式不变。其它场景/状态/意外 URL 一律不适用本裁定，不做「页面像 legacy」兜底。
+
 | 编号/场景 | 真前置与操作 | 必需语义断言 | 截图点 |
 |---|---|---|---|
 | 01 首次开始 | 新 profile、**未创建世界**访问默认入口 → 直接进设置（无会话可达）→ 开/关 developer | 无旧诊断/LOG；新建/继续禁因/导入/设置可达；四会话页直接 hash 回 menu 并给原因，`saves`/`settings` 不被弹回 menu；无档为空态非错误 | menu-empty（3尺寸） |
@@ -54,7 +56,7 @@ C1读source getter必须在 mutationTail 已排空后同一同步片段拿到 st
 | 07 新格式往返 | 导出下载文件；用全新profile选文件→预检→确认 | 外壳uiFormat1/engine=m9；确认前零写；导入后原生hash/checksum/events相等；source branch变main规则明确 | import-preview、import-done（3尺寸） |
 | 08 导入拒绝 | 截断JSON/未知版本/旧裸档/篡改payload；保留当前世界 | 错误三段完整；未替换session、原档hash与库记录不变；输入可重选 | import-error（2尺寸；其他变体日志可共截图） |
 | 09 设置与开发者 | 新 profile、**未创建世界**无会话进 settings → 开 developer → 导航 developer → 关；冷启动；手机更多开关 | 默认隐藏诊断；无会话可进设置且开 dev 后可进 developer；直接 hash 不能绕过开关；冷启动重置关；菜单展开可键盘/触控关闭 | settings-off、developer-on、more-open（3尺寸） |
-| 10 legacy生命周期 | 有统一会话时点开发者旧工具→取消→再确认进入 | 取消留会话；确认等待任务结束且close/release；legacy能用，退出不自动转同档 | legacy-confirm、legacy-open（2尺寸） |
+| 10 legacy生命周期 | 有统一会话时点开发者旧工具→取消→再确认进入 | 取消留会话；确认等待任务结束且close/release；legacy能用，退出不自动转同档。`legacy-open` 实际位于 `/legacy.html` 时七项新壳 presentation 检查按上段裁定标 not applicable（实测值与失败元素保留，console/pageerror/unhandledrejection 与生命周期仍阻断）；`legacy-confirm` 与返回新壳段仍完整 A | legacy-confirm、legacy-open（2尺寸） |
 | 11 模态键盘 | import/退出确认，Tab/ShiftTab/Esc/确认/关闭后 | 焦点圈定、Esc不提交、回触发器；不存在触发器则合理落点；读屏label存在 | dialog-focused（2尺寸） |
 | 12 长推进取消/中断 | 12月或更多，进度后取消；另测真实受控死亡/中断fixture | 已提交月保留，cancel不是回滚；真实pauseReason、恢复不重复；fixture不得称natural | advance-cancelled、advance-interrupted（2尺寸） |
 | 13 锁竞争 | 两真tab打开同一引擎/世界/branch | 第二tab读模式，所有写禁因；第一关闭后可重试，旧tab迟到响应不覆盖新档 | lock-conflict（2尺寸） |

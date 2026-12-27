@@ -273,6 +273,8 @@ tokens 固定：背景 `#e6ebee`、纸面 `#f8faf9`、墨 `#18202e`、次墨 `#5
 
 ## 9. 两阶段实施卡规格（交 orchestrator，当前只开阶段1）
 
+**旧 UI 边界澄清（architect 裁定 `t_41b5c416` 评论 #889；D55 既有边界，不新增 D 行）**：`legacy.html` 旧入口与旧 `src/app` UI 在阶段 1/2 验收前原样保留，**不表示旧 UI 已达到新壳 D55 的 presentation 标准**。阶段 1 浏览器矩阵仅对场景 10 `legacy-open` 且实测 `pathname=/legacy.html` 的共同断言 A 七项新壳 presentation 检查（overflow / 44px 触控 / disabled 原因、可见文本、焦点可见、状态文字、对比度）标 `not applicable` 并记录原因；原始实测值、失败元素与按新壳阈值的观测结果照常保留且不得改写为通过。`console`/`pageerror`/`unhandledrejection` 不豁免；场景 10 的 `legacy-confirm`、返回新壳截图点及全部生命周期语义断言仍执行完整 A/语义验收。N/A 单列计数、不计入 PASS 分子。详见 [测试计划 §3](M10_TEST_PLAN.md) 与 [DECISIONS.md](../DECISIONS.md) 表外裁定引用（D01–D55 表文与 55 计数不变，文档状态仍 planned）。
+
 每卡必须独立reviewer→INT单合并队列。公共类型先合，owns不重叠最多3 lane、全局5；parent只写 code_dep，file_note不造假串行。下表编号不是已创建卡ID。
 
 | 卡 | owns / forbidden | code_dep | 交付/检查 |
