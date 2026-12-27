@@ -713,6 +713,7 @@ a {
 .ui-person-link {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: var(--ui-touch-target);
   padding: 0 var(--ui-space-1);
   color: var(--ui-color-nav-deep);

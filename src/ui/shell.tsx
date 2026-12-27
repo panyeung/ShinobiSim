@@ -35,6 +35,23 @@ import { useUiStore } from './useStore';
 
 export const RETURN_TO_MENU_HASH = '#/menu';
 export const UNAVAILABLE_PAGE_TITLE = '尚未接入';
+export const MORE_SHEET_ID = 'ui-more-sheet';
+
+export type MoreSheetKeyOutcome = 'close' | 'ignore';
+
+/** Only Escape (exact key) dismisses the mobile more-sheet; all other keys pass through. */
+export function moreSheetKeyOutcome(key: string): MoreSheetKeyOutcome {
+  return key === 'Escape' ? 'close' : 'ignore';
+}
+
+const MORE_SHEET_FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 export interface ThreePartError {
   readonly happened: string;
@@ -252,6 +269,13 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
   const { snapshot, actions } = props;
   const [moreOpen, setMoreOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const moreToggleRef = useRef<HTMLButtonElement>(null);
+  const moreSheetRef = useRef<HTMLDivElement>(null);
+
+  const closeMoreSheet = (): void => {
+    setMoreOpen(false);
+    moreToggleRef.current?.focus();
+  };
 
   const requestedHash = routeHash(snapshot.route);
   const guarded = guardRoute(requestedHash, snapshot);
@@ -269,6 +293,32 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
     setMoreOpen(false);
     titleRef.current?.focus();
   }, [routeKey]);
+
+  // Opening the more sheet moves focus into it (first focusable control, or
+  // the dialog container itself) so keyboard/Enter users land inside the
+  // dialog instead of on the trigger or the page behind it.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const sheet = moreSheetRef.current;
+    if (sheet === null) return;
+    const initial = sheet.querySelector<HTMLElement>(MORE_SHEET_FOCUSABLE_SELECTOR) ?? sheet;
+    initial.focus();
+  }, [moreOpen]);
+
+  // Esc dismisses the more sheet from anywhere in the document while open and
+  // returns focus to its trigger button.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (moreSheetKeyOutcome(event.key) !== 'close') return;
+      event.preventDefault();
+      closeMoreSheet();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreOpen]);
 
   const navigate = (hash: string): void => {
     actions.navigate(hash);
@@ -439,10 +489,11 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
           <NavLink key={item.routeId} item={item} currentRoute={route} onNavigate={navigate} />
         ))}
         <button
+          ref={moreToggleRef}
           type="button"
           class="ui-nav-item ui-more-toggle"
           aria-expanded={moreOpen ? 'true' : 'false'}
-          aria-controls="ui-more-sheet"
+          aria-controls={MORE_SHEET_ID}
           onClick={() => setMoreOpen((open) => !open)}
         >
           <span class="ui-nav-label">更多</span>
@@ -451,18 +502,17 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
 
       {moreOpen ? (
         <div
-          id="ui-more-sheet"
+          ref={moreSheetRef}
+          id={MORE_SHEET_ID}
           class="ui-more-sheet"
           role="dialog"
           aria-modal="true"
           aria-label="更多导航"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setMoreOpen(false);
-          }}
+          tabIndex={-1}
         >
           <div class="ui-more-sheet-head">
             <p class="ui-more-sheet-title">更多导航</p>
-            <button type="button" class="ui-button ui-button-quiet" onClick={() => setMoreOpen(false)}>
+            <button type="button" class="ui-button ui-button-quiet" onClick={closeMoreSheet}>
               关闭
             </button>
           </div>
