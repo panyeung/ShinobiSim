@@ -20,6 +20,10 @@ type M10ChronicleProbe = Parameters<typeof m10Smoke.m10ChronicleObservation>[0];
 type M10NarrativeObservation = Parameters<typeof m10Smoke.m10NextNarrativeEventAction>[0];
 type M10NarrativePolicyEffects = Parameters<typeof m10Smoke.runM10NarrativeEventPolicy>[0];
 type M10NarrativePolicyResult = Awaited<ReturnType<typeof m10Smoke.runM10NarrativeEventPolicy>>;
+type M10NewCreateProbe = Parameters<typeof m10Smoke.m10NewCreateProbeSatisfies>[0];
+type M10NewCreateExpectation = Parameters<typeof m10Smoke.m10NewCreateProbeSatisfies>[1];
+type M10NewCreateSettleEffects = Parameters<typeof m10Smoke.settleM10NewCreateProbe>[1];
+type M10NewCreateSettleResult = Awaited<ReturnType<typeof m10Smoke.settleM10NewCreateProbe>>;
 
 const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
   scenarioId: '10',
@@ -39,6 +43,9 @@ const {
   M10_LEGACY_ENTRY_PATHNAME,
   M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
   M10_NARRATIVE_EVENT_MAX_ADVANCES,
+  M10_NEW_CREATE_SETTLE_MAX_POLLS,
+  M10_NEW_CREATE_SETTLE_POLL_MS,
+  M10_NEW_CREATE_SETTLE_TIMEOUT_MS,
   M10_NON_TEXT_CONTRAST_MIN,
   M10_PRESENTATION_CHECK_IDS,
   M10_REQUIRED_VIEWPORT_KEYS,
@@ -67,7 +74,9 @@ const {
   isM10DefaultEntryHash,
   m10CheckApplicability,
   m10ChronicleObservation,
+  m10NewCreateProbeSatisfies,
   m10NextNarrativeEventAction,
+  m10NextNewCreateSettleAction,
   m10ScenarioById,
   m10ScreenshotName,
   m10ScreenshotRelativePath,
@@ -84,6 +93,7 @@ const {
   requiredContrast,
   resolveBrowserPath,
   runM10NarrativeEventPolicy,
+  settleM10NewCreateProbe,
 } = m10Smoke;
 
 const viewportsByKey = M10_VIEWPORTS as Readonly<Record<string, { readonly width: number; readonly height: number }>>;
@@ -177,6 +187,50 @@ function reportWith(results: readonly M10ScenarioResult[]): M10SmokeReport {
 
 function chronicleProbe(overrides: Partial<M10ChronicleProbe> = {}): M10ChronicleProbe {
   return { rows: 0, skeleton: false, settledEmpty: false, error: false, ...overrides };
+}
+
+function newCreateProbe(overrides: Partial<M10NewCreateProbe> = {}): M10NewCreateProbe {
+  return { found: true, disabled: false, describedByIds: [], reasonText: '', ...overrides };
+}
+
+const BLOCKED_EMPTY_SEED_PROBE: M10NewCreateProbe = newCreateProbe({
+  disabled: true,
+  describedByIds: ['new-create-reason'],
+  reasonText: '请填写世界种子（1..128 个字符）。',
+});
+
+/** The pre-render DOM state read right after fill(): not yet what the scenario asserts. */
+function staleNewCreateProbe(expectation: M10NewCreateExpectation): M10NewCreateProbe {
+  return expectation === 'blocked-empty-seed' ? newCreateProbe({ disabled: false }) : BLOCKED_EMPTY_SEED_PROBE;
+}
+
+function satisfiedNewCreateProbe(expectation: M10NewCreateExpectation): M10NewCreateProbe {
+  return expectation === 'blocked-empty-seed' ? BLOCKED_EMPTY_SEED_PROBE : newCreateProbe({ disabled: false });
+}
+
+interface NewCreateSettleRun {
+  readonly result: M10NewCreateSettleResult;
+  readonly sleeps: readonly number[];
+}
+
+async function runNewCreateSettle(
+  expectation: M10NewCreateExpectation,
+  script: readonly M10NewCreateProbe[],
+): Promise<NewCreateSettleRun> {
+  let index = 0;
+  const sleeps: number[] = [];
+  const effects: M10NewCreateSettleEffects = {
+    probe: async () => {
+      const probe = script[Math.min(index, script.length - 1)]!;
+      index += 1;
+      return probe;
+    },
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+  };
+  const result = await settleM10NewCreateProbe(expectation, effects);
+  return { result, sleeps };
 }
 
 interface NarrativePolicyRun {
@@ -1219,6 +1273,104 @@ describe('M10 browser smoke tooling', () => {
         expect(run.openedRounds).toBe(expected.monthsAdvanced + 1);
         expect(run.sleeps).toHaveLength(expected.probes - (expected.monthsAdvanced + 1));
         expect(run.sleeps.every((ms: number) => ms === M10_CHRONICLE_SETTLE_POLL_MS)).toBe(true);
+      }),
+      { numRuns: 80 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-02] treats a stale enabled button as pending and re-reads until the empty-seed state lands (race)', async () => {
+    expect(M10_NEW_CREATE_SETTLE_POLL_MS).toBe(100);
+    expect(M10_NEW_CREATE_SETTLE_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
+    expect(M10_NEW_CREATE_SETTLE_MAX_POLLS).toBe(Math.ceil(M10_NEW_CREATE_SETTLE_TIMEOUT_MS / M10_NEW_CREATE_SETTLE_POLL_MS));
+
+    const blocked = satisfiedNewCreateProbe('blocked-empty-seed');
+    const stale = staleNewCreateProbe('blocked-empty-seed');
+
+    // Race: right after #new-seed is cleared the first two reads still show the pre-render enabled button.
+    const race = await runNewCreateSettle('blocked-empty-seed', [stale, stale, blocked]);
+    expect(race.result).toEqual({ status: 'done', probe: blocked, polls: 3 });
+    expect(race.sleeps).toEqual([M10_NEW_CREATE_SETTLE_POLL_MS, M10_NEW_CREATE_SETTLE_POLL_MS]);
+
+    // The same guard covers restoring the seed (the enabled button arrives one render later).
+    const ready = satisfiedNewCreateProbe('ready-with-seed');
+    const readyRun = await runNewCreateSettle('ready-with-seed', [staleNewCreateProbe('ready-with-seed'), ready]);
+    expect(readyRun.result).toEqual({ status: 'done', probe: ready, polls: 2 });
+    expect(readyRun.sleeps).toEqual([M10_NEW_CREATE_SETTLE_POLL_MS]);
+
+    // Never re-rendered: bounded wait, never an unbounded loop, and the stale state is returned for the failing assertion.
+    const never = await runNewCreateSettle('blocked-empty-seed', [stale]);
+    expect(never.result).toEqual({ status: 'timeout', probe: stale, polls: M10_NEW_CREATE_SETTLE_MAX_POLLS });
+    expect(never.sleeps).toHaveLength(M10_NEW_CREATE_SETTLE_MAX_POLLS - 1);
+    expect(never.sleeps.every((ms: number) => ms === M10_NEW_CREATE_SETTLE_POLL_MS)).toBe(true);
+
+    expect(m10NextNewCreateSettleAction(blocked, 'blocked-empty-seed', 1)).toEqual({ kind: 'done' });
+    expect(m10NextNewCreateSettleAction(stale, 'blocked-empty-seed', 1)).toEqual({ kind: 'wait' });
+    expect(m10NextNewCreateSettleAction(stale, 'blocked-empty-seed', M10_NEW_CREATE_SETTLE_MAX_POLLS - 1)).toEqual({ kind: 'wait' });
+    expect(m10NextNewCreateSettleAction(stale, 'blocked-empty-seed', M10_NEW_CREATE_SETTLE_MAX_POLLS)).toEqual({ kind: 'timeout' });
+
+    // The original assertion strength is kept: enabled / missing aria-describedby / non-seed reason all fail.
+    expect(m10NewCreateProbeSatisfies(blocked, 'blocked-empty-seed')).toBe(true);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ disabled: false }), 'blocked-empty-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ disabled: true }), 'blocked-empty-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ disabled: true, describedByIds: ['new-create-reason'], reasonText: '' }), 'blocked-empty-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ disabled: true, describedByIds: ['new-create-reason'], reasonText: '请填写世界名称（1..40 个字符）。' }), 'blocked-empty-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(blocked, 'ready-with-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(ready, 'ready-with-seed')).toBe(true);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ found: false }), 'ready-with-seed')).toBe(false);
+    expect(m10NewCreateProbeSatisfies(newCreateProbe({ found: false }), 'blocked-empty-seed')).toBe(false);
+  });
+
+  it('[M10-SMOKE-FIX-02] predicate property: a stale (enabled or reason-less) button never satisfies the empty-seed guard', () => {
+    const probeArb: fc.Arbitrary<M10NewCreateProbe> = fc.record({
+      found: fc.boolean(),
+      disabled: fc.boolean(),
+      describedByIds: fc.array(fc.constantFrom('new-create-reason', 'new-seed-error'), { maxLength: 3 }),
+      reasonText: fc.oneof(
+        fc.string({ maxLength: 24 }),
+        fc.string({ maxLength: 12 }).map((text) => `请填写${text}种子（1..128 个字符）。`),
+        fc.constant('world seed missing'),
+      ),
+    });
+    fc.assert(
+      fc.property(
+        probeArb,
+        fc.constantFrom<M10NewCreateExpectation>('blocked-empty-seed', 'ready-with-seed'),
+        (probe, expectation) => {
+          const expected = expectation === 'ready-with-seed'
+            ? probe.found && !probe.disabled
+            : probe.found && probe.disabled && probe.describedByIds.length > 0 && /种子|seed/u.test(probe.reasonText);
+          expect(m10NewCreateProbeSatisfies(probe, expectation)).toBe(expected);
+          if (expectation === 'blocked-empty-seed' && probe.disabled
+            && (probe.describedByIds.length === 0 || !/种子|seed/u.test(probe.reasonText))) {
+            expect(m10NewCreateProbeSatisfies(probe, expectation)).toBe(false);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-02] settle property: for any number of stale reads, the wait stays bounded and never satisfies early', async () => {
+    const expectationArb = fc.constantFrom<M10NewCreateExpectation>('blocked-empty-seed', 'ready-with-seed');
+    const delayArb = fc.oneof(
+      fc.constant(0),
+      fc.integer({ min: 1, max: 4 }),
+      fc.integer({ min: M10_NEW_CREATE_SETTLE_MAX_POLLS - 2, max: M10_NEW_CREATE_SETTLE_MAX_POLLS + 2 }),
+    );
+    await fc.assert(
+      fc.asyncProperty(expectationArb, delayArb, async (expectation, delay) => {
+        const stale = staleNewCreateProbe(expectation);
+        const satisfied = satisfiedNewCreateProbe(expectation);
+        const script = [...Array.from({ length: delay }, () => stale), satisfied];
+        const run = await runNewCreateSettle(expectation, script);
+        if (delay >= M10_NEW_CREATE_SETTLE_MAX_POLLS) {
+          expect(run.result).toEqual({ status: 'timeout', probe: stale, polls: M10_NEW_CREATE_SETTLE_MAX_POLLS });
+          expect(run.sleeps).toHaveLength(M10_NEW_CREATE_SETTLE_MAX_POLLS - 1);
+        } else {
+          expect(run.result).toEqual({ status: 'done', probe: satisfied, polls: delay + 1 });
+          expect(run.sleeps).toHaveLength(delay);
+        }
+        expect(run.sleeps.every((ms: number) => ms === M10_NEW_CREATE_SETTLE_POLL_MS)).toBe(true);
       }),
       { numRuns: 80 },
     );
