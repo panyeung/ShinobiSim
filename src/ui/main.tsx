@@ -3,7 +3,8 @@
  *
  * The only UI module allowed to touch DOM globals: mounts the shell, mirrors
  * `location.hash` into the store through the C2 route guards, injects a
- * whitelist-only `navigate`, wraps `localStorage` prefs under the C1 key, and
+ * whitelist-only `navigate`, wraps `localStorage` prefs under the C1 key,
+ * registers the `saves.tsx` browser download handler for the boot lifetime, and
  * reports uncaught errors as store notices. It never statically imports the
  * legacy views (`src/app/**`) or simulation code, so the first screen carries
  * no editor/three/legacy-view chunk.
@@ -18,10 +19,63 @@ import {
   resolveHashRoute,
 } from './bootstrap';
 import type { Notice, RouteId, UiStore } from './model';
+import { registerSaveDownloadHandler, type SaveDownloadHandler } from './pages/saves';
 import { matchRouteSpec, routeHash } from './routes';
 import { GameShell } from './shell';
 import { UI_PREFS_STORAGE_KEY } from './store';
 import './style.css';
+
+/** Browser download boundary injected into saves so the page never touches anchor/Blob APIs. */
+export interface BrowserDownloadEnv {
+  readonly createObjectURL: (blob: Blob) => string;
+  readonly revokeObjectURL: (url: string) => void;
+  readonly createAnchor: () => HTMLAnchorElement;
+  readonly mountAnchor: (anchor: HTMLAnchorElement) => void;
+  readonly unmountAnchor: (anchor: HTMLAnchorElement) => void;
+}
+
+/** Creates the browser download handler for `saves.tsx` (`.shinobi-ui.json` JSON blob). */
+export function createBrowserSaveDownloadHandler(env: BrowserDownloadEnv): SaveDownloadHandler {
+  return (fileName, text) => {
+    const url = env.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const anchor = env.createAnchor();
+    anchor.href = url;
+    anchor.download = fileName;
+    try {
+      env.mountAnchor(anchor);
+      anchor.click();
+    } finally {
+      env.unmountAnchor(anchor);
+      env.revokeObjectURL(url);
+    }
+  };
+}
+
+/** Default DOM/URL implementation of the browser download boundary. */
+export function defaultBrowserDownloadEnv(): BrowserDownloadEnv {
+  return {
+    createObjectURL: (blob) => URL.createObjectURL(blob),
+    revokeObjectURL: (url) => URL.revokeObjectURL(url),
+    createAnchor: () => document.createElement('a'),
+    mountAnchor: (anchor) => {
+      document.body.appendChild(anchor);
+    },
+    unmountAnchor: (anchor) => {
+      anchor.remove();
+    },
+  };
+}
+
+/** Registers the download handler for this app instance; returns the cleanup. */
+export function installSaveDownloadHandler(
+  register: (handler: SaveDownloadHandler | null) => void,
+  env: BrowserDownloadEnv,
+): () => void {
+  register(createBrowserSaveDownloadHandler(env));
+  return () => {
+    register(null);
+  };
+}
 
 const UNCAUGHT_DETAIL_MAX = 200;
 
@@ -132,6 +186,17 @@ function boot(): Promise<void> {
     store = app.store;
     const { actions } = app;
 
+    // Browser export/import transfer: saves.tsx owns the handler slot; this
+    // entry owns the DOM/Blob implementation and clears it when the document
+    // leaves (bfcache restores keep the handler registered).
+    const uninstallDownload = installSaveDownloadHandler(
+      registerSaveDownloadHandler,
+      defaultBrowserDownloadEnv(),
+    );
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) uninstallDownload();
+    });
+
     window.addEventListener('hashchange', () => {
       syncRouteFromHash(app.store);
     });
@@ -159,11 +224,15 @@ function boot(): Promise<void> {
   });
 }
 
-void boot().catch((error: unknown) => {
-  // Adapter chunk failed to load before the store existed: show a static
-  // message instead of leaving a blank page or an uncaught rejection.
-  const container = document.getElementById('app');
-  if (container !== null) {
-    container.textContent = uncaughtMessage('启动错误', error);
-  }
-});
+// Browser entry bootstrap; guarded so node tests can import the download helper
+// without touching DOM globals (adapters chunk still loads only in the browser).
+if (typeof document !== 'undefined') {
+  void boot().catch((error: unknown) => {
+    // Adapter chunk failed to load before the store existed: show a static
+    // message instead of leaving a blank page or an uncaught rejection.
+    const container = document.getElementById('app');
+    if (container !== null) {
+      container.textContent = uncaughtMessage('启动错误', error);
+    }
+  });
+}
