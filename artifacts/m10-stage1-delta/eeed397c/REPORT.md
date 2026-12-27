@@ -3,7 +3,7 @@
 Date (UTC): 2026-12-27 · Card: `t_deed5a73` (M10-C7-DELTA, coder) · Branch: `wt/t_deed5a73`
 
 - **H** = `eeed397cdeafd241fd995c096c649321f44649e6`（被测代码 head H2 = `wt/m10-integration` head，`Merge M10-SMOKE-FIX-02`；父提交 `fdc146a5…` + `274bba9…`）
-- **E** = 见 `docs/M10_QA_REPORT.md` §9（证据提交 sha；本文件随后回填该 sha，回填提交仅改本文档文字）
+- **E** = `17db6a29e07edf5a1892f674497faec6982cb344`（证据提交 sha；`git diff --name-status H2 E` 见 `docs/M10_QA_REPORT.md` §9.1；本文件随后回填该 sha，回填提交仅改本文档文字）
 - **N** = 待 M10-C7-DELTA-INT 回填（PR #23 合入后的 `wt/m10-integration` head）
 - 证据目录：`artifacts/m10-stage1-delta/eeed397c/`
 - 旧 head `fdc146a5` 的失败证据目录 `artifacts/m10-stage1-delta/fdc146a5/` **原样保留未动**（其中 `smoke:m10 PASS 13 FAIL 1`，场景 02 时序竞态；该竞态已由 M10-SMOKE-FIX-02 合入 H2 修复）。
