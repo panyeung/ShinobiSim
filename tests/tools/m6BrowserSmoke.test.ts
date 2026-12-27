@@ -80,6 +80,11 @@ describe('M6 browser smoke tooling', () => {
     'baseline:m9': 'tsx tools/m9-performance-baseline.ts',
     'm9:package-check': 'tsx tools/m9-package-check.mts',
   };
+  // M10 additions land on their own card (M10-C6A registers smoke:m10); each key is
+  // whitelisted with its exact expected value and unknown keys still fail.
+  const M10_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
+    'smoke:m10': 'npm run build && tsx tools/m10-browser-smoke.mts',
+  };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
     build: 'npm run typecheck && vite build',
@@ -125,12 +130,18 @@ describe('M6 browser smoke tooling', () => {
         expect(scripts[key], `M9 script ${key} must keep its exact value`).toBe(value);
       }
     }
-    // Any extra key must come from the explicit M7/M8/M9 whitelist (unknown keys fail).
+    for (const [key, value] of Object.entries(M10_ALLOWED_SCRIPT_KEYS)) {
+      if (key in scripts) {
+        expect(scripts[key], `M10 script ${key} must keep its exact value`).toBe(value);
+      }
+    }
+    // Any extra key must come from the explicit M7/M8/M9/M10 whitelist (unknown keys fail).
     const allowed = new Set<string>([
       ...Object.keys(M6_BASELINE_SCRIPTS),
       ...M7_ALLOWED_SCRIPT_KEYS,
       ...Object.keys(M8_ALLOWED_SCRIPT_KEYS),
       ...Object.keys(M9_ALLOWED_SCRIPT_KEYS),
+      ...Object.keys(M10_ALLOWED_SCRIPT_KEYS),
     ]);
     expect(Object.keys(scripts).filter((key) => !allowed.has(key))).toEqual([]);
   });

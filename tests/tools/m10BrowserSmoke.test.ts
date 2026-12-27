@@ -1,0 +1,873 @@
+import { readFileSync } from 'node:fs';
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { requiredCheckIds } from '../../tools/v2-gate';
+
+// @ts-expect-error The M10 browser smoke CLI is a .mts module exporting pure helpers.
+import * as m10Smoke from '../../tools/m10-browser-smoke.mts';
+
+type M10ScenarioResult = Parameters<typeof m10Smoke.buildM10Report>[0][number];
+type M10CommonInput = Parameters<typeof m10Smoke.evaluateCommonAssertionA>[0];
+type M10ScreenshotRecord = M10ScenarioResult['screenshots'][number];
+type M10SmokeReport = ReturnType<typeof m10Smoke.buildM10Report>;
+type M10ApplicabilityContext = NonNullable<Parameters<typeof m10Smoke.m10CheckApplicability>[1]>;
+
+const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
+  scenarioId: '10',
+  state: 'legacy-open',
+  pathname: '/legacy.html',
+};
+
+const {
+  M10_ALLOWED_SCENARIO_IDS,
+  M10_COMMON_CHECK_IDS,
+  M10_DEFAULT_BROWSER_PATH,
+  M10_DEFAULT_OUT_DIR,
+  M10_LEGACY_ENTRY_PATHNAME,
+  M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
+  M10_NON_TEXT_CONTRAST_MIN,
+  M10_PRESENTATION_CHECK_IDS,
+  M10_REQUIRED_VIEWPORT_KEYS,
+  M10_SCENARIOS,
+  M10_SEED,
+  M10_TABLET_SCENARIO_IDS,
+  M10_TAP_TARGET_MIN_PX,
+  M10_TEXT_CONTRAST_MIN,
+  M10_VIEWPORTS,
+  auditDisabledReasons,
+  auditErrorCounters,
+  auditFocusIndicator,
+  auditOverflow,
+  auditStateText,
+  auditTapTargets,
+  auditTextContrast,
+  buildM10Report,
+  contrastRatio,
+  contrastVerdict,
+  countNotApplicableChecks,
+  effectiveTapTargetSize,
+  evaluateCommonAssertionA,
+  findVisibleLeaks,
+  isAdvanceTriggerLabel,
+  isM10DefaultEntryHash,
+  m10CheckApplicability,
+  m10ScenarioById,
+  m10ScreenshotName,
+  m10ScreenshotRelativePath,
+  m10ScreensFor,
+  m10SummaryLine,
+  m10ViewportsForScenario,
+  missingM10ScreenshotKeys,
+  parseCssColor,
+  parseM10SmokeArgs,
+  relativeLuminance,
+  renderErrorPanelHasThreeParts,
+  renderM10ManifestMarkdown,
+  reportExitCode,
+  requiredContrast,
+  resolveBrowserPath,
+} = m10Smoke;
+
+const viewportsByKey = M10_VIEWPORTS as Readonly<Record<string, { readonly width: number; readonly height: number }>>;
+
+function readScripts(): Record<string, string> {
+  const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  return packageJson.scripts;
+}
+
+function commonInput(overrides: Partial<M10CommonInput> = {}): M10CommonInput {
+  return {
+    overflow: { scrollWidth: 1280, clientWidth: 1280 },
+    tapTargets: [
+      { label: '新建世界', width: 96, height: 44 },
+      { label: '设置', width: 64, height: 48 },
+    ],
+    disabledTargets: [
+      { label: '继续', describedByIds: ['menu-continue-reason'], reasonText: '还没有已登记的存档，请先新建或导入世界。' },
+    ],
+    visibleText: '忍者编年史 开始 新建世界 继续 设置 世界种子 m10-ui-standard-1',
+    focusSamples: [
+      { label: '跳到主要内容', focusVisible: true, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' },
+    ],
+    stateIndicators: [
+      { label: '尚无打开的会话', text: '尚无打开的会话' },
+      { label: '还没有已登记的存档', text: '还没有已登记的存档' },
+    ],
+    contrastSamples: [
+      { label: 'h1', fg: 'rgb(24, 32, 46)', bg: 'rgb(248, 250, 249)' },
+      { label: 'p', fg: 'rgb(80, 92, 110)', bg: 'rgb(248, 250, 249)' },
+    ],
+    counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 },
+    errorMessages: [],
+    errorWhitelist: [],
+    ...overrides,
+  };
+}
+
+function validScenarioResult(id: string, overrides: Partial<M10ScenarioResult> = {}): M10ScenarioResult {
+  const spec = m10ScenarioById(id);
+  const viewports = m10ViewportsForScenario(spec.id);
+  const screenshots = spec.screens.flatMap((screen: { state: string; viewports?: readonly string[] }) => {
+    const keys = screen.viewports ?? viewports.map((viewport: { key: string }) => viewport.key);
+    return keys.map((key: string) => {
+      const size = viewportsByKey[key]!;
+      const common = evaluateCommonAssertionA(commonInput());
+      return {
+        state: screen.state,
+        viewport: key,
+        width: size.width,
+        height: size.height,
+        path: m10ScreenshotRelativePath(spec.id, screen.state, key as never),
+        pathname: screen.state === 'legacy-open' ? '/legacy.html' : '/',
+        common,
+      } as M10ScreenshotRecord;
+    });
+  });
+  return {
+    id: spec.id,
+    slug: spec.slug,
+    title: spec.title,
+    entry: spec.entry,
+    tags: [...spec.tags],
+    result: 'pass',
+    error: null,
+    viewports: viewports.map((viewport: { width: number; height: number }) => `${viewport.width}x${viewport.height}`),
+    steps: [{ name: 'step', ok: true, detail: null }],
+    assertions: [{ name: 'assertion', ok: true, detail: null }],
+    screenshots,
+    notApplicableChecks: countNotApplicableChecks(screenshots),
+    consoleErrors: 0,
+    pageErrors: 0,
+    unhandledRejections: 0,
+    errorWhitelist: [],
+    contrastSamples: [
+      { label: 'h1', fg: 'rgb(24, 32, 46)', bg: 'rgb(248, 250, 249)', ratio: 12.5, required: 4.5, ok: true },
+    ],
+    ...overrides,
+  };
+}
+
+function reportWith(results: readonly M10ScenarioResult[]): M10SmokeReport {
+  return buildM10Report(results, {
+    generatedAt: '2026-12-26T00:00:00.000Z',
+    browserPath: M10_DEFAULT_BROWSER_PATH,
+    outDir: '/tmp/m10-smoke',
+  });
+}
+
+describe('M10 browser smoke tooling', () => {
+  it('[M10-C6A] registers only the exact smoke:m10 script value and gate registration', () => {
+    const scripts = readScripts();
+    expect(scripts['smoke:m10']).toBe('npm run build && tsx tools/m10-browser-smoke.mts');
+    expect(M10_DEFAULT_OUT_DIR).toBe('artifacts/m10-stage1/smoke');
+    expect(requiredCheckIds('m10')).toContain('smoke:m10');
+    expect([...requiredCheckIds('m10')]).toHaveLength(14);
+  });
+
+  it('[M10-C6A] names screenshots s1-<nn>-<state>-<width>x<height>.png', () => {
+    expect(m10ScreenshotName('01', 'menu-empty', 'desktop')).toBe('s1-01-menu-empty-1280x900.png');
+    expect(m10ScreenshotName('03', 'advance-busy', 'mobile')).toBe('s1-03-advance-busy-390x844.png');
+    expect(m10ScreenshotName('09', 'more-open', 'tablet')).toBe('s1-09-more-open-768x1024.png');
+    expect(m10ScreenshotRelativePath('07', 'import-done', 'tablet')).toBe('screenshots/s1-07-import-done-768x1024.png');
+    expect(() => m10ScreenshotName('15' as never, 'state', 'desktop')).toThrow(/scenario id/iu);
+    expect(() => m10ScreenshotName('01', 'Bad_State', 'desktop')).toThrow(/state/iu);
+    expect(() => m10ScreenshotName('01', 'ok', 'watch' as never)).toThrow(/viewport/iu);
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS),
+        fc.stringMatching(/^[a-z][a-z0-9-]{0,24}$/),
+        fc.constantFrom('desktop', 'mobile', 'tablet'),
+        (id, state, viewport) => {
+          const name = m10ScreenshotName(id, state, viewport);
+          const size = M10_VIEWPORTS[viewport];
+          expect(name).toBe(`s1-${id}-${state}-${size.width}x${size.height}.png`);
+          expect(m10ScreenshotRelativePath(id, state, viewport)).toBe(`screenshots/${name}`);
+          expect(name).not.toMatch(/[\\/]/u);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('[M10-C6A] covers the viewport matrix: 1280x900 + 390x844 for all, 768x1024 for 01/03/05/07/09', () => {
+    expect(M10_VIEWPORTS.desktop).toEqual({ key: 'desktop', width: 1280, height: 900 });
+    expect(M10_VIEWPORTS.mobile).toEqual({ key: 'mobile', width: 390, height: 844 });
+    expect(M10_VIEWPORTS.tablet).toEqual({ key: 'tablet', width: 768, height: 1024 });
+    expect([...M10_REQUIRED_VIEWPORT_KEYS]).toEqual(['desktop', 'mobile']);
+    expect([...M10_TABLET_SCENARIO_IDS]).toEqual(['01', '03', '05', '07', '09']);
+    for (const id of M10_ALLOWED_SCENARIO_IDS) {
+      const keys = m10ViewportsForScenario(id).map((viewport: { key: string }) => viewport.key);
+      expect(keys.slice(0, 2)).toEqual(['desktop', 'mobile']);
+      expect(keys.includes('tablet')).toBe(M10_TABLET_SCENARIO_IDS.includes(id));
+    }
+    expect(M10_TABLET_SCENARIO_IDS).toHaveLength(5);
+  });
+
+  it('[M10-C6A] lists exactly 14 scenarios: 01–11 from the default entry, 12–14 marked staged/fixture/fault-injection', () => {
+    expect(M10_ALLOWED_SCENARIO_IDS).toHaveLength(14);
+    expect(M10_SCENARIOS).toHaveLength(14);
+    expect(M10_SCENARIOS.map((scenario: { id: string }) => scenario.id)).toEqual([...M10_ALLOWED_SCENARIO_IDS]);
+    expect(new Set(M10_SCENARIOS.map((scenario: { id: string }) => scenario.id)).size).toBe(14);
+    for (const scenario of M10_SCENARIOS) {
+      expect(scenario.title.length).toBeGreaterThan(0);
+      expect(scenario.slug).toMatch(/^[a-z][a-z0-9-]+$/u);
+      expect(scenario.screens.length).toBeGreaterThan(0);
+      const ids = scenario.id.slice(0, 2);
+      if (Number(ids) <= 11) {
+        expect(scenario.entry, `${scenario.id} must be reachable from the default entry`).toBe('default');
+        expect(scenario.tags).toContain('default-entry');
+      }
+    }
+    expect(m10ScenarioById('12').tags).toContain('staged');
+    expect(m10ScenarioById('12').stagedFixture).not.toBeNull();
+    expect(m10ScenarioById('13').tags).toContain('fixture');
+    expect(m10ScenarioById('14').tags).toContain('fault-injection');
+    expect(m10ScenarioById('14').tags).not.toContain('default-entry');
+    expect(m10ScenarioById('12').entry).toBe('default');
+    expect(M10_SEED).toBe('m10-ui-standard-1');
+    // every screenshot state referenced by the catalogue is a valid screenshot name
+    for (const scenario of M10_SCENARIOS) {
+      for (const screen of m10ScreensFor(scenario.id)) {
+        expect(() => m10ScreenshotName(scenario.id, screen.state, 'desktop')).not.toThrow();
+      }
+    }
+  });
+
+  it('[M10-C6A] parses CLI arguments: --out / --only / --headed / --help', () => {
+    expect(parseM10SmokeArgs([])).toEqual({ help: false, outDir: M10_DEFAULT_OUT_DIR, only: null, headed: false });
+    expect(parseM10SmokeArgs(['--help'])).toEqual({ help: true, outDir: M10_DEFAULT_OUT_DIR, only: null, headed: false });
+    expect(parseM10SmokeArgs(['--headed']).headed).toBe(true);
+    expect(parseM10SmokeArgs(['--out', '/tmp/x']).outDir).toBe('/tmp/x');
+    expect(parseM10SmokeArgs(['--only', '01,02,09']).only).toEqual(['01', '02', '09']);
+    expect(parseM10SmokeArgs(['--only', '1 9']).only).toEqual(['01', '09']);
+    expect(parseM10SmokeArgs(['--only', '03', '--only', '03,07']).only).toEqual(['03', '07']);
+    expect(() => parseM10SmokeArgs(['--only', '15'])).toThrow(/未知场景编号/u);
+    expect(() => parseM10SmokeArgs(['--only', 'abc'])).toThrow(/01\.\.14/u);
+    expect(() => parseM10SmokeArgs(['--only'])).toThrow(/--only/u);
+    expect(() => parseM10SmokeArgs(['--out'])).toThrow(/--out/u);
+    expect(() => parseM10SmokeArgs(['--unknown'])).toThrow(/unknown argument/u);
+
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS), { minLength: 1, maxLength: 14 }), (ids) => {
+        const parsed = parseM10SmokeArgs(['--only', ids.join(',')]);
+        expect(parsed.only).toEqual(ids);
+      }),
+      { numRuns: 30 },
+    );
+  });
+
+  it('[M10-C6A] resolves CHROME_PATH first, then the default Brave bundle, and fails hard when absent', () => {
+    const brave = M10_DEFAULT_BROWSER_PATH;
+    expect(brave).toBe('/Applications/Brave Browser.app/Contents/MacOS/Brave Browser');
+    expect(resolveBrowserPath({ CHROME_PATH: '/opt/chrome' }, (candidate: string) => candidate === '/opt/chrome' || candidate === brave)).toBe('/opt/chrome');
+    expect(resolveBrowserPath({}, (candidate: string) => candidate === brave)).toBe(brave);
+    expect(resolveBrowserPath({ CHROME_PATH: '   ' }, (candidate: string) => candidate === brave)).toBe(brave);
+    // An explicit CHROME_PATH that does not exist must fail — never silently fall back to Brave.
+    expect(() => resolveBrowserPath({ CHROME_PATH: '/definitely/missing/chrome' }, (candidate: string) => candidate === brave)).toThrow(/CHROME_PATH/u);
+    expect(() => resolveBrowserPath({ CHROME_PATH: '/definitely/missing/chrome' }, () => false)).toThrow(/CHROME_PATH/u);
+    expect(() => resolveBrowserPath({}, () => false)).toThrow(/CHROME_PATH/u);
+    expect(() => resolveBrowserPath({}, () => false)).toThrow(/不会回退为 mock/u);
+  });
+
+  it('[M10-C6A] computes WCAG contrast ratios and design thresholds from measured colours', () => {
+    expect(parseCssColor('#18202e')).toEqual({ r: 24, g: 32, b: 46, a: 1 });
+    expect(parseCssColor('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(parseCssColor('rgb(248, 250, 249)')).toEqual({ r: 248, g: 250, b: 249, a: 1 });
+    expect(parseCssColor('rgba(29, 47, 82, 0.5)')).toEqual({ r: 29, g: 47, b: 82, a: 0.5 });
+    expect(parseCssColor('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    expect(parseCssColor('not-a-colour')).toBeNull();
+    expect(parseCssColor('')).toBeNull();
+
+    expect(relativeLuminance({ r: 0, g: 0, b: 0, a: 1 })).toBe(0);
+    expect(relativeLuminance({ r: 255, g: 255, b: 255, a: 1 })).toBeCloseTo(1, 10);
+    expect(contrastRatio(parseCssColor('#000000')!, parseCssColor('#ffffff')!)).toBeCloseTo(21, 5);
+    expect(requiredContrast('text')).toBe(M10_TEXT_CONTRAST_MIN);
+    expect(requiredContrast('non-text')).toBe(M10_NON_TEXT_CONTRAST_MIN);
+
+    const inkOnPaper = contrastVerdict('#18202e', '#f8faf9', 'text');
+    expect(inkOnPaper.ok).toBe(true);
+    expect(inkOnPaper.ratio).toBeGreaterThanOrEqual(4.5);
+    const mutedOnPaper = contrastVerdict('#505c6e', '#f8faf9', 'text');
+    expect(mutedOnPaper.ok).toBe(true);
+    expect(mutedOnPaper.ratio).toBeGreaterThanOrEqual(4.5);
+    // Focus ring gold on the dark indigo sidebar passes non-text; gold on light paper does not.
+    expect(contrastVerdict('#edb02e', '#1d2f52', 'non-text').ok).toBe(true);
+    expect(contrastVerdict('#edb02e', '#f8faf9', 'non-text').ok).toBe(false);
+    // Transparent or unparseable colours are reported as not measured, never as passing.
+    expect(contrastVerdict('rgba(0, 0, 0, 0.5)', '#ffffff', 'text')).toMatchObject({ ok: false, ratio: null });
+    expect(contrastVerdict('bogus', '#ffffff', 'text')).toMatchObject({ ok: false, ratio: null });
+
+    fc.assert(
+      fc.property(
+        fc.tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
+        fc.tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
+        (first, second) => {
+          const a = { r: first[0], g: first[1], b: first[2], a: 1 };
+          const b = { r: second[0], g: second[1], b: second[2], a: 1 };
+          const ab = contrastRatio(a, b);
+          const ba = contrastRatio(b, a);
+          expect(ab).toBeGreaterThanOrEqual(1);
+          expect(ab).toBeLessThanOrEqual(21 + 1e-9);
+          expect(ab).toBeCloseTo(ba, 10);
+          const verdict = contrastVerdict(`rgb(${a.r}, ${a.g}, ${a.b})`, `rgb(${b.r}, ${b.g}, ${b.b})`, 'text');
+          expect(verdict.ratio).toBe(Math.round(ab * 100) / 100);
+          // ok is measured against the raw ratio (+1e-9); displayed ratio is rounded to 2 decimals.
+          expect(verdict.ok).toBe(ab + 1e-9 >= 4.5);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('[M10-C6A] audits overflow, ≥44px tap targets, disabled reasons, leaks, focus, state text and counters', () => {
+    expect(auditOverflow(1280, 1280)).toEqual({ scrollWidth: 1280, clientWidth: 1280, ok: true });
+    expect(auditOverflow(391, 390).ok).toBe(false);
+
+    expect(auditTapTargets([{ label: 'a', width: 44, height: 44 }])).toMatchObject({ checked: 1, ok: true, minWidth: 44, minHeight: 44 });
+    expect(auditTapTargets([{ label: 'a', width: 43.9, height: 44 }])).toMatchObject({ ok: false });
+    expect(auditTapTargets([{ label: 'a', width: 44, height: 20 }]).failures).toHaveLength(1);
+    expect(auditTapTargets([])).toMatchObject({ checked: 0, ok: true });
+    expect(M10_TAP_TARGET_MIN_PX).toBe(44);
+
+    expect(auditDisabledReasons([])).toMatchObject({ checked: 0, ok: true });
+    expect(auditDisabledReasons([{ label: '继续', describedByIds: ['why'], reasonText: '缺少存档' }])).toMatchObject({ ok: true });
+    const noDescribedBy = auditDisabledReasons([{ label: '继续', describedByIds: [], reasonText: '缺少存档' }]);
+    expect(noDescribedBy.ok).toBe(false);
+    expect(noDescribedBy.failures[0]?.problem).toContain('aria-describedby');
+    const emptyReason = auditDisabledReasons([{ label: '继续', describedByIds: ['why'], reasonText: '   ' }]);
+    expect(emptyReason.ok).toBe(false);
+    const englishReason = auditDisabledReasons([{ label: '继续', describedByIds: ['why'], reasonText: 'NO_SAVE_FOUND' }]);
+    expect(englishReason.ok).toBe(false);
+
+    expect(findVisibleLeaks('忍者编年史 开始 世界种子 m10-ui-standard-1 第 0 月')).toEqual({ internalIds: [], errorCodes: [], matches: [], ok: true });
+    const ids = findVisibleLeaks('world_1aa11ed7c0de 和 snapshot_abc123');
+    expect(ids.ok).toBe(false);
+    expect(ids.internalIds).toContain('world_1aa11ed7c0de');
+    expect(findVisibleLeaks('m9.world.summary').internalIds).toEqual(['m9.world.summary']);
+    expect(findVisibleLeaks('错误码 ROUTE_NO_SESSION 与 MOD_INVALID_JSON').errorCodes).toEqual(['ROUTE_NO_SESSION', 'MOD_INVALID_JSON']);
+    expect(findVisibleLeaks('ROUTE_NO_SESSION').ok).toBe(false);
+    // A plain English word or user seed is never flagged.
+    expect(findVisibleLeaks('OK seed=my-seed_01 正常').ok).toBe(true);
+
+    expect(auditFocusIndicator([{ label: 'skip', focusVisible: true, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' }])).toMatchObject({ ok: true, visibleChecks: 1 });
+    expect(auditFocusIndicator([{ label: 'x', focusVisible: true, outlineStyle: 'none', outlineWidth: 0, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' }]).ok).toBe(false);
+    expect(auditFocusIndicator([{ label: 'x', focusVisible: true, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(237, 176, 46)', backgroundColor: 'rgb(248, 250, 249)' }]).ok).toBe(false);
+    expect(auditFocusIndicator([{ label: 'x', focusVisible: false, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' }]).ok).toBe(false);
+
+    expect(auditStateText([{ label: 'lock', text: '只读模式：写操作已禁用' }]).ok).toBe(true);
+    expect(auditStateText([{ label: 'lock', text: '' }]).ok).toBe(false);
+    expect(auditStateText([{ label: 'lock', text: 'LOCKED' }]).ok).toBe(false);
+
+    const contrast = auditTextContrast([
+      { label: 'h1', fg: 'rgb(24, 32, 46)', bg: 'rgb(248, 250, 249)' },
+      { label: 'low', fg: 'rgb(237, 176, 46)', bg: 'rgb(248, 250, 249)' },
+    ]);
+    expect(contrast.ok).toBe(false);
+    expect(contrast.failures.join(' ')).toContain('low');
+    expect(contrast.samples[0]?.label).toBe('low');
+    expect(contrast.minRatio).not.toBeNull();
+
+    expect(auditErrorCounters({ consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 })).toMatchObject({ ok: true });
+    expect(auditErrorCounters({ consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }, ['boom'], [])).toMatchObject({ ok: false });
+    expect(auditErrorCounters({ consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }, ['injected quota fault-injection'], ['fault-injection'])).toMatchObject({ ok: true });
+    expect(auditErrorCounters({ consoleErrors: 0, pageErrors: 0, unhandledRejections: 1 }, [], [])).toMatchObject({ ok: false });
+
+    fc.assert(
+      fc.property(fc.array(fc.tuple(fc.string({ maxLength: 8 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 })), { maxLength: 12 }), (raw) => {
+        const targets = raw.map(([label, width, height]) => ({ label, width, height }));
+        const audit = auditTapTargets(targets);
+        const anySmall = targets.some((target) => target.width < 44 || target.height < 44);
+        expect(audit.ok).toBe(!anySmall);
+        expect(audit.failures.length).toBe(targets.filter((target) => target.width < 44 || target.height < 44).length);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('[M10-C6A] resolves effective tap targets, busy advance triggers and render-error wording', () => {
+    // A checkbox inside a ≥44px <label> has a clickable hit area equal to the label, not the bare 24px input.
+    expect(effectiveTapTargetSize({ width: 24, height: 24 }, { width: 148, height: 44 })).toEqual({ width: 148, height: 44 });
+    expect(effectiveTapTargetSize({ width: 24, height: 24 }, null)).toEqual({ width: 24, height: 24 });
+    expect(effectiveTapTargetSize({ width: 60, height: 48 }, { width: 40, height: 44 })).toEqual({ width: 60, height: 48 });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        (w, h, lw, lh) => {
+          const merged = effectiveTapTargetSize({ width: w, height: h }, { width: lw, height: lh });
+          expect(merged.width).toBe(Math.max(w, lw));
+          expect(merged.height).toBe(Math.max(h, lh));
+          expect(merged.width).toBeGreaterThanOrEqual(w);
+          expect(merged.height).toBeGreaterThanOrEqual(h);
+        },
+      ),
+      { numRuns: 60 },
+    );
+
+    // During busy, 取消推进 stays enabled on purpose; only advance-trigger controls must be disabled or 「正在…」.
+    expect(isAdvanceTriggerLabel('取消推进')).toBe(false);
+    expect(isAdvanceTriggerLabel('停止')).toBe(false);
+    expect(isAdvanceTriggerLabel('推进 1 月')).toBe(true);
+    expect(isAdvanceTriggerLabel('推进 12 月')).toBe(true);
+    expect(isAdvanceTriggerLabel('推进指定月数')).toBe(true);
+    expect(isAdvanceTriggerLabel('更多')).toBe(true);
+    expect(isAdvanceTriggerLabel('继续')).toBe(false);
+    fc.assert(
+      fc.property(fc.string({ maxLength: 24 }), (prefix) => {
+        if (/取消|停止/u.test(prefix)) return;
+        expect(isAdvanceTriggerLabel(`${prefix}推进 1 月`)).toBe(true);
+        expect(isAdvanceTriggerLabel(`${prefix}取消推进`)).toBe(false);
+      }),
+      { numRuns: 60 },
+    );
+
+    // Observed render-error boundary copy from the real shell run (M10-C6A): three parts must all be recognised.
+    const observed = '页面出错页面渲染或组件运行出错，当前内容无法显示。页面错误本身不会写入存档；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。可返回开始页（菜单）继续操作，或重试当前页；技术信息见折叠详情。返回开始页技术信息Error: injected render error (fault-injection)';
+    expect(renderErrorPanelHasThreeParts(observed)).toBe(true);
+    expect(renderErrorPanelHasThreeParts('页面出错')).toBe(false);
+    expect(renderErrorPanelHasThreeParts('页面出错；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。')).toBe(false);
+    expect(renderErrorPanelHasThreeParts('页面错误本身不会写入存档。可返回开始页。')).toBe(false);
+    fc.assert(
+      fc.property(
+        fc.constantFrom('页面出错', '发生未知错误'),
+        fc.constantFrom('页面错误本身不会写入存档', '未改动任何数据', '数据状态无法确认', ''),
+        fc.constantFrom('可返回开始页', '请重试', ''),
+        (title, dataState, nextStep) => {
+          const text = `${title}。${dataState}。${nextStep}。`;
+          expect(renderErrorPanelHasThreeParts(text)).toBe(title.includes('页面出错') && dataState.length > 0 && nextStep.length > 0);
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('[M10-C6A] aggregate common assertion A passes on valid DOM data and fails on every violated invariant', () => {
+    const valid = evaluateCommonAssertionA(commonInput());
+    expect(valid.ok).toBe(true);
+    expect(valid.checks.map((check: { id: string }) => check.id)).toEqual([
+      'overflow', 'tap-targets', 'disabled-reasons', 'visible-text', 'console-errors', 'focus-visible', 'state-text', 'contrast',
+    ]);
+    expect(valid.metrics).toMatchObject({
+      scrollWidth: 1280,
+      clientWidth: 1280,
+      tapTargetsChecked: 2,
+      minTapWidth: 64,
+      minTapHeight: 44,
+      disabledChecked: 1,
+      contrastChecked: 2,
+      consoleErrors: 0,
+      pageErrors: 0,
+      unhandledRejections: 0,
+    });
+
+    const cases: readonly { name: string; input: M10CommonInput; check: string }[] = [
+      { name: 'overflow', input: commonInput({ overflow: { scrollWidth: 1290, clientWidth: 1280 } }), check: 'overflow' },
+      { name: 'tap target', input: commonInput({ tapTargets: [{ label: 'tiny', width: 40, height: 44 }] }), check: 'tap-targets' },
+      { name: 'disabled reason', input: commonInput({ disabledTargets: [{ label: '继续', describedByIds: [], reasonText: '' }] }), check: 'disabled-reasons' },
+      { name: 'visible leak', input: commonInput({ visibleText: '世界 world_1aa11ed7c0de 已保存' }), check: 'visible-text' },
+      { name: 'console error', input: commonInput({ counters: { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }, errorMessages: ['boom'] }), check: 'console-errors' },
+      { name: 'page error', input: commonInput({ counters: { consoleErrors: 0, pageErrors: 1, unhandledRejections: 0 }, errorMessages: ['page boom'] }), check: 'console-errors' },
+      { name: 'unhandled rejection', input: commonInput({ counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 1 }, errorMessages: ['rejected'] }), check: 'console-errors' },
+      { name: 'focus', input: commonInput({ focusSamples: [] }), check: 'focus-visible' },
+      { name: 'state text', input: commonInput({ stateIndicators: [{ label: 'x', text: '' }] }), check: 'state-text' },
+      { name: 'contrast', input: commonInput({ contrastSamples: [{ label: 'bad', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }] }), check: 'contrast' },
+    ];
+    for (const testCase of cases) {
+      const result = evaluateCommonAssertionA(testCase.input);
+      expect(result.ok, `${testCase.name} must fail common A`).toBe(false);
+      expect(result.checks.find((check: { id: string }) => check.id === testCase.check)?.ok, testCase.name).toBe(false);
+    }
+
+    const whitelisted = evaluateCommonAssertionA(commonInput({
+      counters: { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 },
+      errorMessages: ['[14-quota] console.error: injected fault-injection quota'],
+      errorWhitelist: ['fault-injection', 'injected'],
+    }));
+    expect(whitelisted.ok).toBe(true);
+    expect(whitelisted.counters.allowed).toHaveLength(1);
+  });
+
+  it('[M10-C6A] builds report.json facts, summary line, exit code and manifest.md', () => {
+    const passed = M10_ALLOWED_SCENARIO_IDS.map((id: string) => validScenarioResult(id));
+    const allPass = reportWith(passed);
+    expect(allPass.kind).toBe('m10-browser-smoke-report');
+    expect(allPass.summary).toEqual({ pass: 14, fail: 0, total: 14, notApplicableChecks: 0 });
+    expect(m10SummaryLine(allPass)).toBe('smoke:m10 PASS 14 FAIL 0');
+    expect(reportExitCode(allPass)).toBe(0);
+    const manifest = renderM10ManifestMarkdown(allPass);
+    expect(manifest).toContain('smoke:m10 PASS 14 FAIL 0');
+    expect(manifest).toContain('screenshots/s1-01-menu-empty-1280x900.png');
+    expect(manifest).toContain('| 01 | 首次开始 |');
+    expect(manifest).toContain('fault-injection');
+    expect(manifest).toContain('未验证 (unverified)');
+    for (const scenario of allPass.scenarios) {
+      expect(manifest).toContain(`## ${scenario.id} ${scenario.title}`);
+    }
+
+    const failing = validScenarioResult('07', {
+      result: 'fail',
+      error: '导出未触发下载',
+      assertions: [{ name: '导出触发真实浏览器下载', ok: false, detail: '未触发下载' }],
+    });
+    const mixed = reportWith([validScenarioResult('01'), failing, validScenarioResult('14')]);
+    expect(mixed.summary).toEqual({ pass: 2, fail: 1, total: 3, notApplicableChecks: 0 });
+    expect(m10SummaryLine(mixed)).toBe('smoke:m10 PASS 2 FAIL 1');
+    expect(reportExitCode(mixed)).toBe(1);
+    const mixedManifest = renderM10ManifestMarkdown(mixed);
+    expect(mixedManifest).toContain('失败原因：导出未触发下载');
+    expect(mixedManifest).toContain('导出未触发下载');
+    expect(mixedManifest).toContain('## 07 新格式往返 — FAIL');
+    expect(reportExitCode(reportWith([]))).toBe(1);
+
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 14 }), (flags) => {
+        const results = flags.map((ok, index) => validScenarioResult(M10_ALLOWED_SCENARIO_IDS[index]!, ok ? {} : { result: 'fail', error: 'failed' }));
+        const report = reportWith(results);
+        const failCount = flags.filter((ok) => !ok).length;
+        expect(report.summary).toEqual({ pass: flags.length - failCount, fail: failCount, total: flags.length, notApplicableChecks: 0 });
+        expect(m10SummaryLine(report)).toBe(`smoke:m10 PASS ${flags.length - failCount} FAIL ${failCount}`);
+        expect(reportExitCode(report)).toBe(failCount === 0 ? 0 : 1);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('[M10-C6A] F4 applies N/A only to the exact (10, legacy-open, /legacy.html) presentation-check tuple', () => {
+    expect(M10_LEGACY_ENTRY_PATHNAME).toBe('/legacy.html');
+    expect(M10_COMMON_CHECK_IDS).toHaveLength(8);
+    expect(M10_PRESENTATION_CHECK_IDS).toHaveLength(7);
+    expect(M10_PRESENTATION_CHECK_IDS).not.toContain('console-errors');
+    expect(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON.trim().length).toBeGreaterThan(10);
+
+    for (const id of M10_PRESENTATION_CHECK_IDS) {
+      expect(m10CheckApplicability(id, LEGACY_OPEN_NOT_APPLICABLE_CONTEXT)).toEqual({
+        applicable: false,
+        reason: M10_LEGACY_OPEN_NOT_APPLICABLE_REASON,
+      });
+    }
+    expect(m10CheckApplicability('console-errors', LEGACY_OPEN_NOT_APPLICABLE_CONTEXT)).toEqual({ applicable: true, reason: null });
+
+    const notExact: readonly M10ApplicabilityContext[] = [
+      { scenarioId: '10', state: 'legacy-confirm', pathname: '/legacy.html' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/legacy.html/' },
+      { scenarioId: '10', state: 'legacy-open', pathname: '/sub/legacy.html' },
+      { scenarioId: '10', state: 'failed', pathname: '/legacy.html' },
+      { scenarioId: '09', state: 'legacy-open', pathname: '/legacy.html' },
+      { scenarioId: '11', state: 'legacy-open', pathname: '/legacy.html' },
+    ];
+    for (const context of notExact) {
+      for (const id of M10_COMMON_CHECK_IDS) {
+        expect(m10CheckApplicability(id, context), `${context.scenarioId}/${context.state}/${context.pathname}/${id}`)
+          .toEqual({ applicable: true, reason: null });
+      }
+    }
+    // Without a measured context nothing is ever N/A.
+    for (const id of M10_COMMON_CHECK_IDS) {
+      expect(m10CheckApplicability(id, undefined)).toEqual({ applicable: true, reason: null });
+    }
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS),
+        fc.constantFrom('legacy-open', 'legacy-confirm', 'menu-empty', 'failed'),
+        fc.constantFrom('/legacy.html', '/', '/legacy.html/', '/other.html'),
+        fc.constantFrom(...M10_COMMON_CHECK_IDS),
+        (scenarioId, state, pathname, checkId) => {
+          const decision = m10CheckApplicability(checkId, { scenarioId, state, pathname });
+          const expectedNotApplicable = scenarioId === '10'
+            && state === 'legacy-open'
+            && pathname === M10_LEGACY_ENTRY_PATHNAME
+            && M10_PRESENTATION_CHECK_IDS.includes(checkId);
+          expect(decision.applicable).toBe(!expectedNotApplicable);
+          expect(decision.reason).toBe(expectedNotApplicable ? M10_LEGACY_OPEN_NOT_APPLICABLE_REASON : null);
+        },
+      ),
+      { numRuns: 120 },
+    );
+  });
+
+  it('[M10-C6A] F4 keeps failing observations and never counts N/A checks as passed', () => {
+    const failedObservations = commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      disabledTargets: [{ label: '继续', describedByIds: [], reasonText: '' }],
+      visibleText: '忍者编年史 world_1aa11ed7c0de 已保存',
+      focusSamples: [],
+      stateIndicators: [{ label: 'x', text: '' }],
+      contrastSamples: [{ label: 'bad', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+      counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 },
+      errorMessages: [],
+      errorWhitelist: [],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    });
+    const result = evaluateCommonAssertionA(failedObservations);
+    expect(result.checks).toHaveLength(8);
+    // Raw observed result stays failed; only the applicable console gate is green.
+    expect(result.ok).toBe(false);
+    expect(result.applicableOk).toBe(true);
+    expect(result.counts).toEqual({ passed: 1, failed: 0, notApplicable: 7 });
+    for (const check of result.checks) {
+      if (check.id === 'console-errors') {
+        expect(check).toMatchObject({ applicable: true, reason: null, ok: true });
+      } else {
+        expect(check.applicable, check.id).toBe(false);
+        expect(check.reason, check.id).toBe(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+        expect(check.ok, check.id).toBe(false);
+        expect(check.detail.length, check.id).toBeGreaterThan(0);
+      }
+    }
+    expect(result.checks.find((check: { id: string }) => check.id === 'overflow')?.detail)
+      .toContain('scrollWidth=1300 clientWidth=1280');
+    expect(result.checks.find((check: { id: string }) => check.id === 'tap-targets')?.detail).toContain('40');
+    expect(result.checks.find((check: { id: string }) => check.id === 'contrast')?.detail).toContain('minRatio');
+
+    // The same measured failures on the new-shell legacy-confirm screen remain fully blocking.
+    const confirm = evaluateCommonAssertionA({
+      ...failedObservations,
+      applicability: { scenarioId: '10', state: 'legacy-confirm', pathname: '/' },
+    });
+    expect(confirm.ok).toBe(false);
+    expect(confirm.applicableOk).toBe(false);
+    expect(confirm.counts).toEqual({ passed: 1, failed: 7, notApplicable: 0 });
+
+    // Unwhitelisted console / pageerror / unhandledrejection stays blocking even in the N/A tuple.
+    for (const counter of [
+      { counters: { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }, errorMessages: ['boom'] },
+      { counters: { consoleErrors: 0, pageErrors: 1, unhandledRejections: 0 }, errorMessages: ['page boom'] },
+      { counters: { consoleErrors: 0, pageErrors: 0, unhandledRejections: 1 }, errorMessages: ['rejected'] },
+    ]) {
+      const blocked = evaluateCommonAssertionA(commonInput({ ...counter, applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT }));
+      expect(blocked.ok).toBe(false);
+      expect(blocked.applicableOk).toBe(false);
+      expect(blocked.counts).toEqual({ passed: 0, failed: 1, notApplicable: 7 });
+      expect(blocked.checks.find((check: { id: string }) => check.id === 'console-errors'))
+        .toMatchObject({ applicable: true, ok: false });
+    }
+
+    fc.assert(
+      fc.property(
+        fc.record({
+          overflow: fc.boolean(),
+          tapTargets: fc.boolean(),
+          disabled: fc.boolean(),
+          leaks: fc.boolean(),
+          focus: fc.boolean(),
+          stateText: fc.boolean(),
+          contrast: fc.boolean(),
+          consoleFail: fc.boolean(),
+        }),
+        (flags) => {
+          const observedPassed = [flags.overflow, flags.tapTargets, flags.disabled, flags.leaks, flags.focus, flags.stateText, flags.contrast];
+          const evaluated = evaluateCommonAssertionA(commonInput({
+            overflow: flags.overflow ? { scrollWidth: 1280, clientWidth: 1280 } : { scrollWidth: 1300, clientWidth: 1280 },
+            tapTargets: flags.tapTargets ? [{ label: 'ok', width: 44, height: 44 }] : [{ label: 'tiny', width: 40, height: 44 }],
+            disabledTargets: flags.disabled
+              ? [{ label: '继续', describedByIds: ['why'], reasonText: '尚无存档，请先新建' }]
+              : [{ label: '继续', describedByIds: [], reasonText: '' }],
+            visibleText: flags.leaks ? '忍者编年史 正常' : '忍者编年史 world_1aa11ed7c0de',
+            focusSamples: flags.focus
+              ? [{ label: 'skip', focusVisible: true, outlineStyle: 'solid', outlineWidth: 3, outlineColor: 'rgb(29, 47, 82)', backgroundColor: 'rgb(248, 250, 249)' }]
+              : [],
+            stateIndicators: flags.stateText ? [{ label: 's', text: '尚无打开的会话' }] : [{ label: 's', text: '' }],
+            contrastSamples: flags.contrast
+              ? [{ label: 'c', fg: 'rgb(24, 32, 46)', bg: 'rgb(248, 250, 249)' }]
+              : [{ label: 'c', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+            counters: flags.consoleFail
+              ? { consoleErrors: 1, pageErrors: 0, unhandledRejections: 0 }
+              : { consoleErrors: 0, pageErrors: 0, unhandledRejections: 0 },
+            errorMessages: flags.consoleFail ? ['boom'] : [],
+            applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+          }));
+          expect(evaluated.counts.notApplicable).toBe(7);
+          expect(evaluated.counts.failed).toBe(flags.consoleFail ? 1 : 0);
+          expect(evaluated.applicableOk).toBe(!flags.consoleFail);
+          expect(evaluated.ok).toBe(!flags.consoleFail && observedPassed.every(Boolean));
+          expect(evaluated.checks.filter((check: { applicable: boolean; reason: string | null }) => !check.applicable && check.reason === M10_LEGACY_OPEN_NOT_APPLICABLE_REASON)).toHaveLength(7);
+          // Observed ok is never rewritten: overflow ok mirrors the measured overflow decision.
+          expect(evaluated.checks.find((check: { id: string }) => check.id === 'overflow')?.ok).toBe(flags.overflow);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('[M10-C6A] F4 reports N/A in JSON and Markdown with reasons and observed values without inflating PASS', () => {
+    const legacyCommon = evaluateCommonAssertionA(commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      disabledTargets: [{ label: '继续', describedByIds: [], reasonText: '' }],
+      visibleText: '忍者编年史 world_1aa11ed7c0de',
+      focusSamples: [],
+      stateIndicators: [{ label: 'x', text: '' }],
+      contrastSamples: [{ label: 'bad', fg: 'rgb(200, 200, 200)', bg: 'rgb(248, 250, 249)' }],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    }));
+    const base10 = validScenarioResult('10');
+    const legacyScreenshots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    const scenario10: M10ScenarioResult = {
+      ...base10,
+      screenshots: legacyScreenshots,
+      notApplicableChecks: countNotApplicableChecks(legacyScreenshots),
+    };
+    expect(scenario10.notApplicableChecks).toBe(14);
+    expect(scenario10.screenshots.filter((shot: M10ScreenshotRecord) => shot.state === 'legacy-open').map((shot: M10ScreenshotRecord) => shot.viewport))
+      .toEqual(['desktop', 'mobile']);
+
+    const report = reportWith(M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '10' ? scenario10 : validScenarioResult(id))));
+    expect(report.summary).toEqual({ pass: 14, fail: 0, total: 14, notApplicableChecks: 14 });
+    expect(m10SummaryLine(report)).toBe('smoke:m10 PASS 14 FAIL 0');
+    expect(reportExitCode(report)).toBe(0);
+
+    const json = JSON.parse(JSON.stringify(report)) as M10SmokeReport;
+    const json10 = json.scenarios.find((scenario: M10ScenarioResult) => scenario.id === '10')!;
+    expect(json10.notApplicableChecks).toBe(14);
+    const jsonLegacy = json10.screenshots.filter((shot: M10ScreenshotRecord) => shot.state === 'legacy-open');
+    expect(jsonLegacy).toHaveLength(2);
+    for (const shot of jsonLegacy) {
+      expect(shot.pathname).toBe('/legacy.html');
+      expect(shot.common.ok).toBe(false);
+      expect(shot.common.applicableOk).toBe(true);
+      expect(shot.common.counts).toEqual({ passed: 1, failed: 0, notApplicable: 7 });
+      expect(shot.common.checks).toHaveLength(8);
+      for (const check of shot.common.checks) {
+        if (check.id === 'console-errors') {
+          expect(check).toMatchObject({ applicable: true, reason: null, ok: true });
+        } else {
+          expect(check.applicable, check.id).toBe(false);
+          expect(check.reason, check.id).toBe(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+          expect(check.ok, check.id).toBe(false);
+        }
+      }
+      expect(shot.common.checks.find((check: { id: string }) => check.id === 'overflow')?.detail).toContain('scrollWidth=1300');
+    }
+
+    const manifest = renderM10ManifestMarkdown(report);
+    expect(manifest).toContain('smoke:m10 PASS 14 FAIL 0');
+    expect(manifest).toContain('不适用检查（N/A，单列、不计入 PASS）：14');
+    expect(manifest).toContain('legacy-open 1280x900 逐项检查适用性');
+    expect(manifest).toContain('legacy-open 390x844 逐项检查适用性');
+    expect(manifest).toContain('| overflow | not applicable | false |');
+    expect(manifest).toContain(M10_LEGACY_OPEN_NOT_APPLICABLE_REASON);
+    expect(manifest).toContain('scrollWidth=1300 clientWidth=1280');
+    expect(manifest).toContain('| console-errors | applicable | true |');
+    // New-shell legacy-confirm stays 8/8 applicable and passed; scenario 10 row counts only real assertions.
+    expect(manifest).toContain('| legacy-confirm | 1280x900 | `screenshots/s1-10-legacy-confirm-1280x900.png` | 8/8 | 0 |');
+    const row10 = manifest.split('\n').find((line) => line.startsWith('| 10 |'))!;
+    expect(row10).toContain('| PASS |');
+    expect(row10).toContain('| 14 |');
+    expect(row10).toContain('| 1/1 |');
+    expect(m10SummaryLine(report)).not.toContain('PASS 14+');
+  });
+
+  it('[M10-C6A] F4 refuses forged or unexplained N/A records and missing screenshots', () => {
+    const legacyCommon = evaluateCommonAssertionA(commonInput({
+      overflow: { scrollWidth: 1300, clientWidth: 1280 },
+      tapTargets: [{ label: 'tiny', width: 40, height: 44 }],
+      applicability: LEGACY_OPEN_NOT_APPLICABLE_CONTEXT,
+    }));
+    const base10 = validScenarioResult('10');
+    const withScenario10 = (scenario: M10ScenarioResult): M10SmokeReport => reportWith(
+      M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '10' ? scenario : validScenarioResult(id))),
+    );
+
+    // N/A observations on the new-shell legacy-confirm screen are refused.
+    const forgedConfirmShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-confirm'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: forgedConfirmShots,
+      notApplicableChecks: countNotApplicableChecks(forgedConfirmShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A on legacy-open with a non-legacy pathname is refused.
+    const forgedPathShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: '/', common: legacyCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: forgedPathShots,
+      notApplicableChecks: countNotApplicableChecks(forgedPathShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A data placed on another scenario is refused.
+    const base11 = validScenarioResult('11');
+    const forged11Shots = base11.screenshots.map((shot: M10ScreenshotRecord, index: number) => (index === 0
+      ? { ...shot, state: 'legacy-open', pathname: M10_LEGACY_ENTRY_PATHNAME, common: legacyCommon }
+      : shot));
+    expect(() => reportWith(M10_ALLOWED_SCENARIO_IDS.map((id: string) => (id === '11'
+      ? { ...base11, screenshots: forged11Shots, notApplicableChecks: countNotApplicableChecks(forged11Shots) }
+      : validScenarioResult(id))))).toThrow(/not applicable/iu);
+
+    // console-errors can never be marked not applicable.
+    const allowedCommon = evaluateCommonAssertionA(commonInput());
+    const consoleNaCommon = {
+      ...allowedCommon,
+      checks: allowedCommon.checks.map((check: { id: string; applicable: boolean; reason: string | null }) => (check.id === 'console-errors'
+        ? { ...check, applicable: false, reason: M10_LEGACY_OPEN_NOT_APPLICABLE_REASON }
+        : check)),
+      counts: { passed: 7, failed: 0, notApplicable: 1 },
+    } as unknown as ReturnType<typeof evaluateCommonAssertionA>;
+    const consoleNaShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: consoleNaCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: consoleNaShots,
+      notApplicableChecks: countNotApplicableChecks(consoleNaShots),
+    })).toThrow(/not applicable/iu);
+
+    // N/A without a non-empty reason is refused (never a silent skip).
+    const unreasonedCommon = {
+      ...legacyCommon,
+      checks: legacyCommon.checks.map((check: { applicable: boolean }) => (check.applicable ? check : { ...check, reason: '   ' })),
+    } as unknown as ReturnType<typeof evaluateCommonAssertionA>;
+    const unreasonedShots = base10.screenshots.map((shot: M10ScreenshotRecord) => (shot.state === 'legacy-open'
+      ? { ...shot, pathname: M10_LEGACY_ENTRY_PATHNAME, common: unreasonedCommon }
+      : shot));
+    expect(() => withScenario10({
+      ...base10,
+      screenshots: unreasonedShots,
+      notApplicableChecks: countNotApplicableChecks(unreasonedShots),
+    })).toThrow(/not applicable/iu);
+
+    // A missing screenshot can never be hidden behind N/A counts; it is reported as missing.
+    const partial = base10.screenshots.filter((shot: M10ScreenshotRecord) => !(shot.state === 'legacy-open' && shot.viewport === 'mobile'));
+    expect(missingM10ScreenshotKeys('10', partial)).toEqual(['legacy-open@mobile']);
+    expect(missingM10ScreenshotKeys('10', base10.screenshots)).toEqual([]);
+    expect(missingM10ScreenshotKeys('01', base10.screenshots)).toContain('menu-empty@desktop');
+    expect(missingM10ScreenshotKeys('09', base10.screenshots)).toContain('more-open@tablet');
+    fc.assert(
+      fc.property(fc.constantFrom(...M10_ALLOWED_SCENARIO_IDS), (id) => {
+        const full = validScenarioResult(id).screenshots.map((shot: M10ScreenshotRecord) => ({ state: shot.state, viewport: shot.viewport }));
+        expect(missingM10ScreenshotKeys(id, full)).toEqual([]);
+        expect(missingM10ScreenshotKeys(id, full.slice(1)).length).toBeGreaterThan(0);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('[M10-C6A] accepts only empty or #/menu as the default entry hash (fresh-profile preflight stays on the start page)', () => {
+    expect(isM10DefaultEntryHash('')).toBe(true);
+    expect(isM10DefaultEntryHash('#/menu')).toBe(true);
+    for (const other of ['#/game/home', '#/game/settings', '#/new', '#/menu/', '#/menu?x=1', '#', 'menu']) {
+      expect(isM10DefaultEntryHash(other), other).toBe(false);
+    }
+    fc.assert(
+      fc.property(fc.string({ maxLength: 32 }), (hash) => {
+        expect(isM10DefaultEntryHash(hash)).toBe(hash === '' || hash === '#/menu');
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
