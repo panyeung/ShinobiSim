@@ -35,8 +35,10 @@ const {
   buildM10Report,
   contrastRatio,
   contrastVerdict,
+  effectiveTapTargetSize,
   evaluateCommonAssertionA,
   findVisibleLeaks,
+  isAdvanceTriggerLabel,
   m10ScenarioById,
   m10ScreenshotName,
   m10ScreenshotRelativePath,
@@ -46,6 +48,7 @@ const {
   parseCssColor,
   parseM10SmokeArgs,
   relativeLuminance,
+  renderErrorPanelHasThreeParts,
   renderM10ManifestMarkdown,
   reportExitCode,
   requiredContrast,
@@ -365,6 +368,65 @@ describe('M10 browser smoke tooling', () => {
         expect(audit.failures.length).toBe(targets.filter((target) => target.width < 44 || target.height < 44).length);
       }),
       { numRuns: 60 },
+    );
+  });
+
+  it('[M10-C6A] resolves effective tap targets, busy advance triggers and render-error wording', () => {
+    // A checkbox inside a ≥44px <label> has a clickable hit area equal to the label, not the bare 24px input.
+    expect(effectiveTapTargetSize({ width: 24, height: 24 }, { width: 148, height: 44 })).toEqual({ width: 148, height: 44 });
+    expect(effectiveTapTargetSize({ width: 24, height: 24 }, null)).toEqual({ width: 24, height: 24 });
+    expect(effectiveTapTargetSize({ width: 60, height: 48 }, { width: 40, height: 44 })).toEqual({ width: 60, height: 48 });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 400 }),
+        (w, h, lw, lh) => {
+          const merged = effectiveTapTargetSize({ width: w, height: h }, { width: lw, height: lh });
+          expect(merged.width).toBe(Math.max(w, lw));
+          expect(merged.height).toBe(Math.max(h, lh));
+          expect(merged.width).toBeGreaterThanOrEqual(w);
+          expect(merged.height).toBeGreaterThanOrEqual(h);
+        },
+      ),
+      { numRuns: 60 },
+    );
+
+    // During busy, 取消推进 stays enabled on purpose; only advance-trigger controls must be disabled or 「正在…」.
+    expect(isAdvanceTriggerLabel('取消推进')).toBe(false);
+    expect(isAdvanceTriggerLabel('停止')).toBe(false);
+    expect(isAdvanceTriggerLabel('推进 1 月')).toBe(true);
+    expect(isAdvanceTriggerLabel('推进 12 月')).toBe(true);
+    expect(isAdvanceTriggerLabel('推进指定月数')).toBe(true);
+    expect(isAdvanceTriggerLabel('更多')).toBe(true);
+    expect(isAdvanceTriggerLabel('继续')).toBe(false);
+    fc.assert(
+      fc.property(fc.string({ maxLength: 24 }), (prefix) => {
+        if (/取消|停止/u.test(prefix)) return;
+        expect(isAdvanceTriggerLabel(`${prefix}推进 1 月`)).toBe(true);
+        expect(isAdvanceTriggerLabel(`${prefix}取消推进`)).toBe(false);
+      }),
+      { numRuns: 60 },
+    );
+
+    // Observed render-error boundary copy from the real shell run (M10-C6A): three parts must all be recognised.
+    const observed = '页面出错页面渲染或组件运行出错，当前内容无法显示。页面错误本身不会写入存档；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。可返回开始页（菜单）继续操作，或重试当前页；技术信息见折叠详情。返回开始页技术信息Error: injected render error (fault-injection)';
+    expect(renderErrorPanelHasThreeParts(observed)).toBe(true);
+    expect(renderErrorPanelHasThreeParts('页面出错')).toBe(false);
+    expect(renderErrorPanelHasThreeParts('页面出错；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。')).toBe(false);
+    expect(renderErrorPanelHasThreeParts('页面错误本身不会写入存档。可返回开始页。')).toBe(false);
+    fc.assert(
+      fc.property(
+        fc.constantFrom('页面出错', '发生未知错误'),
+        fc.constantFrom('页面错误本身不会写入存档', '未改动任何数据', '数据状态无法确认', ''),
+        fc.constantFrom('可返回开始页', '请重试', ''),
+        (title, dataState, nextStep) => {
+          const text = `${title}。${dataState}。${nextStep}。`;
+          expect(renderErrorPanelHasThreeParts(text)).toBe(title.includes('页面出错') && dataState.length > 0 && nextStep.length > 0);
+        },
+      ),
+      { numRuns: 40 },
     );
   });
 

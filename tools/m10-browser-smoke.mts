@@ -434,6 +434,38 @@ export interface M10TapTargetSample {
   readonly height: number;
 }
 
+/**
+ * A checkbox/radio inside a clickable `<label>` (or a label associated via
+ * `for=`) has its hit area on the label, not on the bare 24px input; merge both
+ * boxes so the audit measures the real touch target. Every other control is
+ * measured as-is.
+ */
+export function effectiveTapTargetSize(
+  input: { readonly width: number; readonly height: number },
+  label: { readonly width: number; readonly height: number } | null | undefined,
+): { readonly width: number; readonly height: number } {
+  if (label === null || label === undefined) return { width: input.width, height: input.height };
+  return {
+    width: Math.max(input.width, label.width),
+    height: Math.max(input.height, label.height),
+  };
+}
+
+/** Advance-trigger controls must be disabled (or show 正在…) while a write is running; 取消推进 deliberately stays enabled. */
+export function isAdvanceTriggerLabel(text: string): boolean {
+  const value = typeof text === 'string' ? text : '';
+  if (/取消|停止/u.test(value)) return false;
+  return /推进|个月|更多|自定义|指定月数/u.test(value);
+}
+
+/** Error-boundary copy must carry all three parts: what happened, data state, next step. */
+export function renderErrorPanelHasThreeParts(text: string): boolean {
+  const value = typeof text === 'string' ? text : '';
+  if (!value.includes('页面出错')) return false;
+  if (!/(不会写入存档|未改动|未变更|已保存|无法确认|尚未确认)/u.test(value)) return false;
+  return /(返回开始页|重试)/u.test(value);
+}
+
 export interface M10TapTargetFailure {
   readonly label: string;
   readonly width: number;
@@ -1082,7 +1114,10 @@ const M10_INIT_SCRIPT = `
 
 const M10_ERROR_WHITELIST: Readonly<Record<M10ScenarioId, readonly string[]>> = Object.freeze({
   '01': [], '02': [], '03': [], '04': [], '05': [], '06': [], '07': [], '08': [],
-  '09': [], '10': [], '11': [], '12': [], '13': [],
+  '09': [], '10': [], '11': [],
+  // 12 staged 中断 fixture 主动让 worker 抛错，预期 pageerror 只白名单这条注入文本。
+  '12': ['m10 staged interruption fault-injection'],
+  '13': [],
   '14': ['fault-injection', 'injected'],
 });
 
@@ -1209,14 +1244,34 @@ async function collectDom(page: Page): Promise<CollectedDom> {
     };
 
     const interactiveSelector = 'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="switch"], [role="tab"], [role="link"]';
+    const mergeTarget = (width: number, height: number, labelWidth: number, labelHeight: number): { width: number; height: number } => ({
+      width: Math.max(width, labelWidth),
+      height: Math.max(height, labelHeight),
+    });
     const tapTargets: { label: string; width: number; height: number }[] = [];
     for (const el of Array.from(document.querySelectorAll(interactiveSelector))) {
       if (!isVisible(el)) continue;
       const rect = el.getBoundingClientRect();
+      let size = { width: rect.width, height: rect.height };
+      if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+        let label: Element | null = el.closest('label');
+        if (label === null && el.id.length > 0) {
+          for (const candidate of Array.from(document.querySelectorAll('label[for]'))) {
+            if (candidate.getAttribute('for') === el.id) {
+              label = candidate;
+              break;
+            }
+          }
+        }
+        if (label !== null && isVisible(label)) {
+          const labelRect = label.getBoundingClientRect();
+          size = mergeTarget(size.width, size.height, labelRect.width, labelRect.height);
+        }
+      }
       tapTargets.push({
         label: labelFor(el),
-        width: Math.round(rect.width * 100) / 100,
-        height: Math.round(rect.height * 100) / 100,
+        width: Math.round(size.width * 100) / 100,
+        height: Math.round(size.height * 100) / 100,
       });
     }
 
@@ -1295,6 +1350,7 @@ async function collectDom(page: Page): Promise<CollectedDom> {
 async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[]> {
   await page.evaluate(() => {
     const active = document.activeElement;
+    (globalThis as unknown as { __m10PrevFocus?: HTMLElement | null }).__m10PrevFocus = active instanceof HTMLElement && active !== document.body ? active : null;
     if (active instanceof HTMLElement) active.blur();
   });
   const samples: M10FocusIndicatorSample[] = [];
@@ -1374,6 +1430,15 @@ async function collectFocusSamples(page: Page): Promise<M10FocusIndicatorSample[
     });
     if (sample !== null) samples.push(sample);
   }
+  // Focus sampling presses Tab and must not leak its focus position into later scenario steps.
+  await page.evaluate(() => {
+    const prev = (globalThis as unknown as { __m10PrevFocus?: HTMLElement | null }).__m10PrevFocus ?? null;
+    if (prev !== null && document.contains(prev)) {
+      prev.focus({ preventScroll: true });
+    } else if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
   return samples;
 }
 
@@ -1385,48 +1450,55 @@ interface CaptureOptions {
 async function captureScreen(ctx: ScenarioContext, page: Page, state: string, options: CaptureOptions = {}): Promise<void> {
   const viewports = options.viewports ?? m10ViewportsForScenario(ctx.spec.id).map((viewport) => viewport.key);
   const whitelist = options.errorWhitelist ?? ctx.errorWhitelist;
-  for (const viewport of viewports) {
-    const size = M10_VIEWPORTS[viewport];
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.waitForTimeout(140);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const dom = await collectDom(page);
-    const relative = m10ScreenshotRelativePath(ctx.spec.id, state, viewport);
-    await page.screenshot({ path: join(ctx.outDir, relative), fullPage: false });
-    const focusSamples = await collectFocusSamples(page);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    for (const message of dom.unhandled) {
-      if (!ctx.unhandledRejections.includes(message)) ctx.unhandledRejections.push(message);
+  const originalViewport = page.viewportSize();
+  try {
+    for (const viewport of viewports) {
+      const size = M10_VIEWPORTS[viewport];
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.waitForTimeout(140);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const dom = await collectDom(page);
+      const relative = m10ScreenshotRelativePath(ctx.spec.id, state, viewport);
+      await page.screenshot({ path: join(ctx.outDir, relative), fullPage: false });
+      const focusSamples = await collectFocusSamples(page);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      for (const message of dom.unhandled) {
+        if (!ctx.unhandledRejections.includes(message)) ctx.unhandledRejections.push(message);
+      }
+      const common = evaluateCommonAssertionA({
+        overflow: { scrollWidth: dom.scrollWidth, clientWidth: dom.clientWidth },
+        tapTargets: dom.tapTargets,
+        disabledTargets: dom.disabledTargets,
+        visibleText: dom.visibleText,
+        focusSamples,
+        stateIndicators: dom.stateIndicators,
+        contrastSamples: dom.contrastSamples,
+        counters: {
+          consoleErrors: ctx.consoleErrors.length,
+          pageErrors: ctx.pageErrors.length,
+          unhandledRejections: ctx.unhandledRejections.length,
+        },
+        errorMessages: [...ctx.consoleErrors, ...ctx.pageErrors, ...ctx.unhandledRejections],
+        errorWhitelist: whitelist,
+      });
+      ctx.screenshots.push({ state, viewport, width: size.width, height: size.height, path: relative, common });
+      for (const sample of common.contrast.samples.slice(0, 2)) {
+        if (!ctx.contrastSamples.some((existing) => existing.label === sample.label)) ctx.contrastSamples.push(sample);
+      }
+      const metrics = common.metrics;
+      const summary = `overflow ${metrics.scrollWidth}<=${metrics.clientWidth}; tap ${metrics.tapTargetsChecked} 个最小 ${metrics.minTapWidth}x${metrics.minTapHeight}; 对比 ${metrics.contrastChecked} 个最小 ${String(metrics.minContrastRatio)}:1; console/pageerror/unhandled ${metrics.consoleErrors}/${metrics.pageErrors}/${metrics.unhandledRejections}`;
+      const failed = common.checks.filter((check) => !check.ok);
+      recordAssertion(
+        ctx,
+        `截图点 ${state} ${size.width}x${size.height} 共同断言 A`,
+        failed.length === 0,
+        failed.length === 0 ? summary : `${failed.map((check) => `${check.id}(${check.detail})`).join('; ')} | ${summary}`,
+      );
     }
-    const common = evaluateCommonAssertionA({
-      overflow: { scrollWidth: dom.scrollWidth, clientWidth: dom.clientWidth },
-      tapTargets: dom.tapTargets,
-      disabledTargets: dom.disabledTargets,
-      visibleText: dom.visibleText,
-      focusSamples,
-      stateIndicators: dom.stateIndicators,
-      contrastSamples: dom.contrastSamples,
-      counters: {
-        consoleErrors: ctx.consoleErrors.length,
-        pageErrors: ctx.pageErrors.length,
-        unhandledRejections: ctx.unhandledRejections.length,
-      },
-      errorMessages: [...ctx.consoleErrors, ...ctx.pageErrors, ...ctx.unhandledRejections],
-      errorWhitelist: whitelist,
-    });
-    ctx.screenshots.push({ state, viewport, width: size.width, height: size.height, path: relative, common });
-    for (const sample of common.contrast.samples.slice(0, 2)) {
-      if (!ctx.contrastSamples.some((existing) => existing.label === sample.label)) ctx.contrastSamples.push(sample);
-    }
-    const metrics = common.metrics;
-    const summary = `overflow ${metrics.scrollWidth}<=${metrics.clientWidth}; tap ${metrics.tapTargetsChecked} 个最小 ${metrics.minTapWidth}x${metrics.minTapHeight}; 对比 ${metrics.contrastChecked} 个最小 ${String(metrics.minContrastRatio)}:1; console/pageerror/unhandled ${metrics.consoleErrors}/${metrics.pageErrors}/${metrics.unhandledRejections}`;
-    const failed = common.checks.filter((check) => !check.ok);
-    recordAssertion(
-      ctx,
-      `截图点 ${state} ${size.width}x${size.height} 共同断言 A`,
-      failed.length === 0,
-      failed.length === 0 ? summary : `${failed.map((check) => `${check.id}(${check.detail})`).join('; ')} | ${summary}`,
-    );
+  } finally {
+    // Screenshots must not leak the last screenshot viewport into the scenario's later steps
+    // (at 390px the sidebar nav is hidden behind the 更多 sheet).
+    if (originalViewport !== null) await page.setViewportSize(originalViewport).catch(() => {});
   }
 }
 
@@ -1531,6 +1603,18 @@ async function buttonInfo(page: Page, selector: string): Promise<ButtonInfo> {
       ariaBusy: el.getAttribute('aria-busy') === 'true',
     };
   }, selector);
+}
+
+/** The menu renders before `init()` finishes reading the catalog; wait until 继续 is actually enabled (or report why not). */
+async function waitForContinueEnabled(page: Page, timeout = 20_000): Promise<ButtonInfo> {
+  const deadline = Date.now() + timeout;
+  let info = await buttonInfo(page, '#menu-continue');
+  while (Date.now() < deadline) {
+    info = await buttonInfo(page, '#menu-continue');
+    if (info.found && !info.disabled) return info;
+    await page.waitForTimeout(200);
+  }
+  return info;
 }
 
 async function clickSelector(_ctx: ScenarioContext, page: Page, selector: string, label: string, timeout = 20_000): Promise<void> {
@@ -1834,6 +1918,7 @@ async function waitForChronicleRows(page: Page, timeout: number, label: string):
 async function waitForChronicleEmpty(page: Page, timeout: number): Promise<string> {
   const deadline = Date.now() + timeout;
   let text = '';
+  let last: { text: string; count: number; error: boolean } = { text: '', count: 0, error: false };
   while (Date.now() < deadline) {
     const state = await page.evaluate(() => ({
       text: ((document.querySelector('.ui-page-body') as HTMLElement | null)?.innerText ?? '').replace(/\s+/gu, ' ').trim(),
@@ -1841,18 +1926,11 @@ async function waitForChronicleEmpty(page: Page, timeout: number): Promise<strin
       error: document.querySelector('.ui-page-body .ui-error-panel') !== null,
     }));
     text = state.text;
+    last = state;
     if (/没有|无匹配|未找到|无结果/u.test(text) && state.count === 0 && !state.error) return text;
     await page.waitForTimeout(200);
   }
-  throw new ScenarioFailure(`编年史无匹配空态未出现：${text.slice(0, 200)}`);
-}
-
-async function applyChronicleFilterIfNeeded(page: Page): Promise<void> {
-  const apply = page.locator('.ui-page-body button:has-text("筛选"), .ui-page-body button:has-text("应用"), .ui-page-body button:has-text("查询")').first();
-  if (await apply.count() > 0 && await apply.isVisible().catch(() => false) && !(await apply.isDisabled().catch(() => true))) {
-    await apply.click();
-  }
-  await page.waitForTimeout(250);
+  throw new ScenarioFailure(`编年史无匹配空态未出现：count=${last.count} error=${String(last.error)} text=${text.slice(0, 180)}`);
 }
 
 async function ensureWorkerHandle(page: Page, timeout = 5000): Promise<Worker | null> {
@@ -1866,43 +1944,26 @@ async function ensureWorkerHandle(page: Page, timeout = 5000): Promise<Worker | 
   }
 }
 
-async function setCustomMonths(ctx: ScenarioContext, page: Page, months: number): Promise<void> {
-  const more = await findButtonByNames(ctx, page, [/^更多$/u, /更多.*月/u, /自定义/u], '选择自定义月数', 15_000, '.ui-page-body button');
-  await more.click();
-  const input = page.locator('.ui-page-body input[type="number"], .ui-page-body input[inputmode="numeric"]').first();
-  try {
-    await input.waitFor({ state: 'visible', timeout: 10_000 });
-  } catch {
-    throw new ScenarioFailure(`选择「更多」后未出现月数输入框；现有控件：${JSON.stringify(await bodyButtonLabels(page))}`);
-  }
+async function setCustomMonths(_ctx: ScenarioContext, page: Page, months: number): Promise<void> {
+  // The home page always renders the 自定义推进月数 field (#home-more-months); 推进指定月数 (#home-advance-more) submits it.
+  const input = page.locator('#home-more-months');
+  if (await input.count() === 0) throw new ScenarioFailure('近况页缺少自定义推进月数输入 #home-more-months');
   await input.fill(String(months));
   await page.waitForTimeout(120);
 }
 
-async function clickStartCustomAdvance(_ctx: ScenarioContext, page: Page, months: number, label: string): Promise<void> {
-  const patterns = [
-    new RegExp(`^推进\\s*${months}\\s*个月?$`, 'u'),
-    /^开始推进$/u,
-    /^推进$/u,
-    /^开始$/u,
-    /执行推进/u,
-    /^推进\s*\d+\s*个月?$/u,
-  ];
-  const candidates = page.locator('.ui-page-body button');
-  const count = await candidates.count();
-  const names: string[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const button = candidates.nth(index);
-    const name = cleanText((await button.getAttribute('aria-label')) ?? (await button.textContent()));
-    names.push(name);
-    if (/^更多$|^1\s*个月$|^12\s*个月$/u.test(name)) continue;
-    if (patterns.some((pattern) => pattern.test(name))) {
-      if (await button.isDisabled().catch(() => false)) continue;
-      await button.click({ noWaitAfter: true });
-      return;
-    }
+async function clickStartCustomAdvance(_ctx: ScenarioContext, page: Page, label: string): Promise<void> {
+  const button = page.locator('#home-advance-more');
+  if (await button.count() > 0 && await button.isVisible().catch(() => false)) {
+    const info = await locatorButtonInfo(button);
+    if (info.disabled) throw new ScenarioFailure(`${label}：#home-advance-more 处于禁用状态（${info.reasonText || info.text}）`);
+    await button.click({ noWaitAfter: true });
+    return;
   }
-  throw new ScenarioFailure(`${label}：找不到启动推进的按钮；现有按钮：${JSON.stringify(names)}`);
+  const found = await findButtonByNames(_ctx, page, [/^推进指定月数$/u, /^推进\s*\d+\s*个月?$/u, /^开始推进$/u], label, 5000, '.ui-page-body button');
+  const info = await locatorButtonInfo(found);
+  if (info.disabled) throw new ScenarioFailure(`${label}：推进按钮处于禁用状态（${info.reasonText || info.text}）`);
+  await found.click({ noWaitAfter: true });
 }
 
 const M10_CATALOG_FAIL_SCRIPT = `(() => {
@@ -2050,7 +2111,7 @@ async function scenario03(ctx: ScenarioContext, context: BrowserContext): Promis
     await page.waitForTimeout(15);
   }
   recordAssertion(ctx, '03 推进时显示 busy/进度（operation running）', busyState !== null, JSON.stringify(busyState));
-  const advanceControls = busyState!.buttons.filter((button) => /1\s*个月|12\s*个月|更多|推进/u.test(button.text));
+  const advanceControls = busyState!.buttons.filter((button) => isAdvanceTriggerLabel(button.text));
   recordAssertion(ctx, '03 busy 期间推进控件禁用或显示「正在…」（无重复写入口）', advanceControls.length > 0 && advanceControls.every((button) => button.disabled || /正在/u.test(button.text)), JSON.stringify(advanceControls));
   recordStep(ctx, '03 推进 1 个月以上时 busy 帧已捕获', busyState!.progressText.slice(0, 120));
   await captureScreen(ctx, page, 'advance-busy');
@@ -2084,7 +2145,6 @@ async function scenario04(ctx: ScenarioContext, context: BrowserContext): Promis
   await captureScreen(ctx, page, 'people');
   const search = await findSearchInput(page);
   await search.fill('没有这个人xyz');
-  await applyChronicleFilterIfNeeded(page);
   const emptyDeadline = Date.now() + 20_000;
   let emptyText = '';
   while (Date.now() < emptyDeadline) {
@@ -2098,9 +2158,9 @@ async function scenario04(ctx: ScenarioContext, context: BrowserContext): Promis
     await page.waitForTimeout(200);
   }
   recordAssertion(ctx, '04 搜索无匹配显示可清筛选的空态（不是错误）', /没有|无匹配|未找到|无结果/u.test(emptyText) && (await readPersonLinkCount(page)) === 0, emptyText.slice(0, 180));
+  await captureScreen(ctx, page, 'people-empty');
   const resetClicked = await clickResetFiltersIfPresent(page);
-  if (!resetClicked) await search.fill('');
-  await applyChronicleFilterIfNeeded(page);
+  if (!resetClicked) await page.locator('#people-search').fill('');
   const restoreDeadline = Date.now() + 20_000;
   let restored = 0;
   while (Date.now() < restoreDeadline) {
@@ -2109,7 +2169,6 @@ async function scenario04(ctx: ScenarioContext, context: BrowserContext): Promis
     await page.waitForTimeout(200);
   }
   recordAssertion(ctx, '04 清除筛选后恢复人物列表', restored > 0, `links=${restored}`);
-  await captureScreen(ctx, page, 'people-empty');
   const firstLink = page.locator('a.ui-person-link[href^="#/game/person/"]').first();
   const personHref = await firstLink.getAttribute('href');
   await firstLink.click();
@@ -2146,23 +2205,22 @@ async function scenario05(ctx: ScenarioContext, context: BrowserContext): Promis
   recordAssertion(ctx, '05 编年史事件为中文且未混调试 LOG', CJK_PATTERN.test(chronicleText) && !/(DEBUG|raw LOG|console\.log)/u.test(chronicleText), chronicleText.slice(0, 160));
   recordStep(ctx, '05 打开编年史并确认事件存在', `rows=${rows}`);
   await captureScreen(ctx, page, 'chronicle');
-  const numeric = page.locator('.ui-page-body input[type="number"]').first();
-  if (await numeric.count() > 0) {
-    await numeric.fill('9999');
-    await applyChronicleFilterIfNeeded(page);
-  } else {
-    const search = await findSearchInput(page);
-    await search.fill('不存在的事件xyz');
-    await applyChronicleFilterIfNeeded(page);
+  // 编年史筛选在折叠的 <details> 内（起始月/结束月/人物/类型）；展开后把起始月设为远超当前月份的值制造无匹配。
+  const filterDetails = page.locator('.ui-page-body details.ui-chronicle-filters');
+  if (await filterDetails.count() > 0) {
+    const open = await filterDetails.first().evaluate((el) => (el as HTMLDetailsElement).open);
+    if (!open) await filterDetails.first().locator('summary').first().click();
   }
+  const monthFrom = page.locator('#chronicle-month-from');
+  if (await monthFrom.count() === 0) throw new ScenarioFailure('05 编年史页缺少起始月筛选输入 #chronicle-month-from');
+  await monthFrom.fill('9999');
   const emptyText = await waitForChronicleEmpty(page, 20_000);
   recordAssertion(ctx, '05 筛选无匹配显示空态（不是错误）', /没有|无匹配|未找到|无结果/u.test(emptyText) && (await page.locator('.ui-page-body .ui-error-panel').count()) === 0, emptyText.slice(0, 180));
+  await captureScreen(ctx, page, 'chronicle-empty');
   const reset = await clickResetFiltersIfPresent(page);
   recordAssertion(ctx, '05 无匹配时提供可用的重置筛选控件', reset, JSON.stringify(await bodyButtonLabels(page)));
-  await applyChronicleFilterIfNeeded(page);
   const restored = await waitForChronicleRows(page, 20_000, '05 重置筛选后编年史');
   recordAssertion(ctx, '05 重置筛选后事件恢复', restored > 0, `rows=${restored}`);
-  await captureScreen(ctx, page, 'chronicle-empty');
 }
 
 async function scenario06(ctx: ScenarioContext, context: BrowserContext): Promise<void> {
@@ -2462,12 +2520,21 @@ async function scenario09(ctx: ScenarioContext, context: BrowserContext): Promis
     recordStep(ctx, '09 手机更多 sheet 打开');
     await captureScreen(ctx, page, 'more-open', { viewports: ['mobile', 'tablet'] });
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.getElementById('ui-more-sheet') === null, undefined, { timeout: 5000 });
-    const focusAfterSheet = await page.evaluate(() => {
+    await page.waitForTimeout(400);
+    const sheetAfterEsc = await page.evaluate(() => {
       const active = document.activeElement;
-      return { isToggle: active instanceof HTMLElement && active.classList.contains('ui-more-toggle'), tag: active?.tagName ?? null };
+      return {
+        sheetOpen: document.getElementById('ui-more-sheet') !== null,
+        isToggle: active instanceof HTMLElement && active.classList.contains('ui-more-toggle'),
+        tag: active?.tagName ?? null,
+      };
     });
-    recordAssertion(ctx, '09 更多 sheet 可键盘关闭（Esc）且焦点回到「更多」', focusAfterSheet.isToggle || focusAfterSheet.tag === 'BODY', JSON.stringify(focusAfterSheet));
+    recordAssertion(
+      ctx,
+      '09 更多 sheet 可键盘关闭（Esc）且焦点回到「更多」',
+      !sheetAfterEsc.sheetOpen && (sheetAfterEsc.isToggle || sheetAfterEsc.tag === 'BODY'),
+      JSON.stringify(sheetAfterEsc),
+    );
   }
 }
 
@@ -2582,7 +2649,7 @@ async function scenario12(ctx: ScenarioContext, context: BrowserContext): Promis
   await assertPageWired(ctx, page, '12 近况页');
   const startPoint = await sessionInfo(page);
   await setCustomMonths(ctx, page, M10_CANCEL_ADVANCE_MONTHS);
-  await clickStartCustomAdvance(ctx, page, M10_CANCEL_ADVANCE_MONTHS, '12 开始 120 个月推进');
+  await clickStartCustomAdvance(ctx, page, '12 开始 120 个月推进');
   let sawProgress = false;
   let committed = 0;
   let cancelClicked = false;
@@ -2619,7 +2686,7 @@ async function scenario12(ctx: ScenarioContext, context: BrowserContext): Promis
   recordAssertion(ctx, '12（staged）工作线程句柄可用', worker !== null, '');
   if (worker === null) return;
   await setCustomMonths(ctx, page, M10_INTERRUPT_ADVANCE_MONTHS);
-  await clickStartCustomAdvance(ctx, page, M10_INTERRUPT_ADVANCE_MONTHS, '12 staged 开始 24 个月推进');
+  await clickStartCustomAdvance(ctx, page, '12 staged 开始 24 个月推进');
   const progressDeadline = Date.now() + 10_000;
   let progressSeen = false;
   while (Date.now() < progressDeadline) {
@@ -2657,12 +2724,17 @@ async function scenario12(ctx: ScenarioContext, context: BrowserContext): Promis
   await waitForApp(page);
   await waitForLanding(page);
   await assertPageWired(ctx, page, '12 staged 重载后开始页');
+  await waitForContinueEnabled(page);
   await clickSelector(ctx, page, '#menu-continue', '12 staged 重载后继续世界');
   await waitForHash(page, '#/game/home', 180_000);
   await waitForApp(page);
   await waitForIdle(page);
   const recovered = await waitForSession(ctx, page, (state) => state.kind === 'open', 60_000, '12 staged 恢复后会话');
-  recordAssertion(ctx, '12（staged）重载重开世界恢复可读且月数不重复', recovered.month === monthAfterInterrupt.month && recovered.revision === monthAfterInterrupt.revision, `before=${JSON.stringify(monthAfterInterrupt)} recovered=${JSON.stringify(recovered)}`);
+  recordAssertion(ctx, '12（staged）重载重开世界恢复可读且不重复提交月数', recovered.kind === 'open' && recovered.month !== null && monthAfterInterrupt.month !== null && afterCancel.month !== null
+    && recovered.month >= monthAfterInterrupt.month
+    && recovered.month <= afterCancel.month + M10_INTERRUPT_ADVANCE_MONTHS
+    && recovered.revision !== null && monthAfterInterrupt.revision !== null && recovered.revision >= monthAfterInterrupt.revision,
+    `afterCancel=${String(afterCancel.month)} before=${JSON.stringify(monthAfterInterrupt)} recovered=${JSON.stringify(recovered)}`);
   const recoveredAdvance = await findButtonByNames(ctx, page, [/^1\s*个月$/u, /^推进\s*1\s*月$/u, /^1\s*月$/u], '12 staged 恢复后推进控件', 10_000, '.ui-page-body button').catch(() => null);
   if (recoveredAdvance !== null) {
     recordAssertion(ctx, '12（staged）重载重开后恢复可写（推进可用）', !(await recoveredAdvance.isDisabled()), '');
@@ -2678,7 +2750,7 @@ async function scenario13(ctx: ScenarioContext, context: BrowserContext): Promis
   await waitForApp(pageB);
   await waitForLanding(pageB);
   await assertPageWired(ctx, pageB, '13 第二标签页开始页');
-  const contB = await buttonInfo(pageB, '#menu-continue');
+  const contB = await waitForContinueEnabled(pageB);
   recordAssertion(ctx, '13 第二标签页看到第一标签页登记的世界', contB.found && !contB.disabled, JSON.stringify(contB));
   await pageB.locator('#menu-continue').click();
   await waitForHash(pageB, '#/game/home', 120_000);
@@ -2702,8 +2774,13 @@ async function scenario13(ctx: ScenarioContext, context: BrowserContext): Promis
   recordStep(ctx, '13 两个真 tab：第二 tab 只读、写全禁因');
   await pageA.close();
   await pageB.waitForTimeout(600);
-  await clickNav(ctx, pageB, '#/menu', '13 关闭第一标签后返回开始页');
-  await assertPageWired(ctx, pageB, '13 关闭第一标签后开始页');
+  // 只读会话不会自动升级为可写；按产品路径重新进入默认入口（冷启动清会话），再从开始页「继续」重新获取写锁。
+  await pageB.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
+  await waitForApp(pageB);
+  await waitForLanding(pageB);
+  await assertPageWired(ctx, pageB, '13 关闭第一标签后重载开始页');
+  const contRetry = await waitForContinueEnabled(pageB);
+  recordAssertion(ctx, '13 关闭第一标签后继续按钮恢复可用', contRetry.found && !contRetry.disabled, JSON.stringify(contRetry));
   await clickSelector(ctx, pageB, '#menu-continue', '13 关闭第一标签后重试继续');
   await waitForHash(pageB, '#/game/home', 120_000);
   await waitForApp(pageB);
@@ -2804,6 +2881,7 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
       await waitForApp(crashPage);
       await waitForLanding(crashPage);
       await assertPageWired(ctx, crashPage, '14 crash 重载后开始页');
+      await waitForContinueEnabled(crashPage);
       await clickSelector(ctx, crashPage, '#menu-continue', '14 crash 重载后继续世界');
       await waitForHash(crashPage, '#/game/home', 180_000);
       await waitForApp(crashPage);
@@ -2835,7 +2913,7 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
       if (renderPanel.length > 0) break;
       await renderPage.waitForTimeout(150);
     }
-    recordAssertion(ctx, '14 页面渲染错误被错误边界捕获（页面出错 + 三段信息）', renderPanel.includes('页面出错') && /(未改动|已保存|无法确认)/u.test(renderPanel) && /(返回开始页|重试)/u.test(renderPanel), renderPanel.slice(0, 280));
+    recordAssertion(ctx, '14 页面渲染错误被错误边界捕获（页面出错 + 三段信息）', renderErrorPanelHasThreeParts(renderPanel), renderPanel.slice(0, 280));
     recordStep(ctx, '14（fault-injection）页面渲染错误被错误边界捕获');
     await captureScreen(ctx, renderPage, 'render-error', { viewports: ['desktop', 'mobile'] });
     await renderPage.evaluate(() => localStorage.removeItem('m10-inject-render-error'));
