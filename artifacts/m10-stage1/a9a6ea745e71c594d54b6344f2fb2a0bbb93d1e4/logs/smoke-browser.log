@@ -1,0 +1,71 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:browser
+npm notice run npm run build && node tools/browser-smoke.mjs
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 310 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               0.81 kB │ gzip:   0.53 kB
+dist/legacy.html                              0.90 kB │ gzip:   0.55 kB
+dist/assets/engineWorker-BsyUmvGt.js        262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js            389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js            475.85 kB
+dist/assets/m5Worker-g4EoNBWu.js            659.08 kB
+dist/assets/m6EngineWorker-B2PU2XiZ.js      883.15 kB
+dist/assets/m7EngineWorker-vJoDiO-Q.js    1,012.43 kB
+dist/assets/m8EngineWorker-BCJspuQM.js    1,106.09 kB
+dist/assets/m9EngineWorker-EaKCQ7P0.js    1,296.43 kB
+dist/assets/uiM9EngineWorker-dlRbq_Y4.js  1,316.65 kB
+dist/assets/legacy-CdRjRmeq.css              13.78 kB │ gzip:   3.08 kB
+dist/assets/main-Dv2yvZBV.css                20.19 kB │ gzip:   3.74 kB
+dist/assets/m4EngineClient-XWaxnUEO.js        1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/preload-helper-DRvfxHwN.js        2.40 kB │ gzip:   1.15 kB
+dist/assets/m6EngineClient-3neJAn4B.js        2.42 kB │ gzip:   1.04 kB │ map:     8.64 kB
+dist/assets/m8EngineClient-CZpANg5V.js        3.02 kB │ gzip:   1.16 kB │ map:    11.34 kB
+dist/assets/m9EngineClient-DGAlxeRE.js        3.53 kB │ gzip:   1.29 kB │ map:    13.28 kB
+dist/assets/m7EngineClient-6Z30Tcjm.js        3.81 kB │ gzip:   1.43 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-yI-z59Ox.js        4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Content-DlUYdDSX.js             8.38 kB │ gzip:   2.78 kB │ map:    27.48 kB
+dist/assets/m7Content-BRc7Y1rX.js            13.16 kB │ gzip:   3.59 kB │ map:    45.80 kB
+dist/assets/m4Playtest-D0NhjW5q.js           17.65 kB │ gzip:   6.10 kB │ map:    52.99 kB
+dist/assets/m5App-BNeQ8-NC.js                17.71 kB │ gzip:   4.88 kB │ map:    64.33 kB
+dist/assets/m8State-D538kU3N.js              18.23 kB │ gzip:   5.18 kB │ map:    82.28 kB
+dist/assets/m6App-BaPCft-m.js                20.42 kB │ gzip:   5.83 kB │ map:    75.88 kB
+dist/assets/m6View-Cw5WWQHg.js               25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/pathfinding-DQdJiWig.js          34.78 kB │ gzip:   8.89 kB │ map:   112.51 kB
+dist/assets/m8View-DCJ9WcUn.js               35.98 kB │ gzip:   9.02 kB │ map:   126.20 kB
+dist/assets/m7View-U1BkplBJ.js               49.20 kB │ gzip:  12.59 kB │ map:   179.94 kB
+dist/assets/m9View-BXO0Yf_U.js               61.46 kB │ gzip:  16.33 kB │ map:   240.60 kB
+dist/assets/m5View-y8i_ZepS.js               67.06 kB │ gzip:  17.92 kB │ map:   229.45 kB
+dist/assets/m9-C-EL1jXJ.js                   88.97 kB │ gzip:  20.42 kB │ map:   917.53 kB
+dist/assets/main-C-KNuOuB.js                158.68 kB │ gzip:  48.37 kB │ map:   516.70 kB
+dist/assets/m9Protocol--BDkLhPY.js          364.86 kB │ gzip:  93.21 kB │ map: 1,556.90 kB
+dist/assets/m9WorldCreation-BMZeLz-D.js     408.51 kB │ gzip: 102.40 kB │ map: 2,041.14 kB
+dist/assets/legacy-Cv7sAOSp.js              829.57 kB │ gzip: 217.36 kB │ map: 3,570.42 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 561ms
+PASS create world=world_00e405ddef8b (keyboard)
+PASS advance revision=12 hash=sha256:a30e3069c551ddcbdebc1bcd6d61bf9fb7d77b1773606f2e1717cdf267109445 (Ctrl+Enter)
+PASS save revision=12
+PASS export bytes=68609
+PASS busy controls disable conflicting actions
+PASS cancel 已取消：完成 60 个月中的 4 个月。 revision=16
+PASS controls reset after cancellation
+PASS save revision=16
+PASS import restores hash=sha256:a30e3069c551ddcbdebc1bcd6d61bf9fb7d77b1773606f2e1717cdf267109445 in a fresh storage partition
+PASS load restores hash=sha256:60f4e487ee04c70d17b5ec605f6154d396643de0c15e85e486eced6afbee8df1
+PASS second tab remains read-only for the active timeline
+PASS missing Web Locks support stays read-only
+PASS M2 family, focus, teaching and keyboard inspector
+PASS M2 focused-death pause and explicit resume
+PASS M2-DET-02 dual-context determinism world=world_4f798f316e71 hash=sha256:907ff13a97364b73b9b33363815e95181d3efb3ebf134ecef3ec82265f96e612 archive=sha256:43807e7a4663e74704da09bdf51ff5959f89494ab9a05c77ece89eea703809d4 savedAt=1700000000000/1600000000000
+M2 browser smoke PASS

@@ -198,7 +198,7 @@ async function main(): Promise<void> {
   const artifactDirectory = join(root, 'artifacts/m4-playtest-2026-12-07');
   await mkdir(artifactDirectory, { recursive: true });
   const port = Number(process.env.SMOKE_PORT ?? await freePort());
-  const url = `${baseUrl}:${port}/`;
+  const url = `${baseUrl}:${port}/legacy.html`;
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], {
     cwd: root,
     stdio: 'ignore',

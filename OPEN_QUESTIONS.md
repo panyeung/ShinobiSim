@@ -50,6 +50,7 @@ OpenCode2 implements. These approvals do not amend the 31 binding decisions:
 | Total conversion of frozen content | Replacing frozen M0–M8 content packs or engine mechanics inside a total conversion is out of M9: total conversions replace the M9 supported content and rule surface only, because frozen validators and every M8 save pin those pack hashes | Backlog (architect, M9 design; would need a new content-generation contract) |
 | Package scripting | Mod packages are declarative only; there is no script escape hatch, no network and no filesystem access by design (M9 design D47/D48) | Not planned |
 | Cloud | Provider, privacy, sync conflicts and cost not selected | Optional later |
+| Unified world with all M1–M9 commands | If a future requirement asks for one world that has every M1–M9 command, it belongs to a new engine-integration milestone: Manager sets scope/budget and architect defines the contract. It does not block the two-stage M10 UI and does not reopen M9 Mods (architect, M10 design D52) | Backlog (future new engine-integration milestone; not M10 scope) |
 
 M2 numeric and dependency approvals are recorded above; later-stage questions remain open.
 

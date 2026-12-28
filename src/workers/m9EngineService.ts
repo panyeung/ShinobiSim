@@ -135,6 +135,48 @@ export interface M9EngineServiceOptions {
   readonly now?: () => number;
 }
 
+/** Scope echoed by `readPresentationSource()` (M10 design §4.1, M9-only sidecar). */
+export interface M9PresentationScope {
+  readonly engine: 'm9';
+  readonly worldId: string;
+  readonly branchId: string;
+}
+
+/** Authoritative read-only snapshot of the loaded world: complete history plus state copy. */
+export interface M9PresentationSourceLoaded {
+  readonly status: 'ok';
+  readonly scope: M9PresentationScope;
+  readonly revision: number;
+  readonly state: M9WorldState;
+  readonly history: readonly M9ArchiveEvent[];
+}
+
+export interface M9PresentationSourceNoWorld {
+  readonly status: 'no-world';
+}
+
+/** Scope differed between call time and the drained capture point; no data is returned. */
+export interface M9PresentationSourceStale {
+  readonly status: 'stale';
+  readonly requestedScope: M9PresentationScope | null;
+  readonly currentScope: M9PresentationScope | null;
+}
+
+export type M9PresentationSourceResult =
+  | M9PresentationSourceLoaded
+  | M9PresentationSourceNoWorld
+  | M9PresentationSourceStale;
+
+function samePresentationScope(
+  left: M9PresentationScope | null,
+  right: M9PresentationScope | null,
+): boolean {
+  return left !== null
+    && right !== null
+    && left.worldId === right.worldId
+    && left.branchId === right.branchId;
+}
+
 interface AdvanceLogEntry {
   readonly fingerprint: string;
   readonly monthsRequested: number;
@@ -927,6 +969,37 @@ export class M9EngineService {
     });
   }
 
+  /**
+   * Read-only presentation source getter (M10 design §4.1; the only authorized
+   * worker boundary exception). Awaits the mutations that were already queued
+   * when this call was made, then captures scope + state + the complete archive
+   * history in one synchronous fragment and returns structured read-only copies.
+   * Scope changes during the wait yield explicit `stale`; no loaded world yields
+   * explicit `no-world`. Reading never mutates state, history or storage.
+   */
+  async readPresentationSource(): Promise<M9PresentationSourceResult> {
+    const queuedTail = this.mutationTail;
+    const requestedScope = this.presentationScope();
+    await queuedTail;
+    const currentScope = this.presentationScope();
+    if (currentScope === null) return { status: 'no-world' };
+    if (!samePresentationScope(requestedScope, currentScope)) {
+      return { status: 'stale', requestedScope, currentScope };
+    }
+    const state = this.state;
+    const history = this.historyEvents;
+    if (state === null) return { status: 'no-world' };
+    // Synchronous capture: state and history are read and cloned together with no
+    // interleaving await, so a state can never be paired with another history.
+    return {
+      status: 'ok',
+      scope: currentScope,
+      revision: state.revision,
+      state: structuredClone(state),
+      history: structuredClone(history),
+    };
+  }
+
   createBranch(input: M9CreateBranchInput): Promise<M9BranchRecord> {
     return this.run(() => this.serializeMutation(() => this.store.createBranch(input)));
   }
@@ -1287,6 +1360,13 @@ export class M9EngineService {
     } catch (error) {
       throw mapServiceError(error);
     }
+  }
+
+  private presentationScope(): M9PresentationScope | null {
+    if (this.state === null || this.currentWorldId === null || this.currentBranchId === null) {
+      return null;
+    }
+    return { engine: 'm9', worldId: this.currentWorldId, branchId: this.currentBranchId };
   }
 
   private requireWorld(): M9WorldState {

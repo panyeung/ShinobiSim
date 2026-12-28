@@ -1,0 +1,406 @@
+npm notice run shinobi-chronicles@0.1.0 smoke:m10
+npm notice run npm run build && tsx tools/m10-browser-smoke.mts --out artifacts/m10-stage1-delta/0a8cf9ab/smoke
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 310 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               0.81 kB │ gzip:   0.53 kB
+dist/legacy.html                              0.90 kB │ gzip:   0.55 kB
+dist/assets/engineWorker-BsyUmvGt.js        262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js            389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js            475.85 kB
+dist/assets/m5Worker-g4EoNBWu.js            659.08 kB
+dist/assets/m6EngineWorker-B2PU2XiZ.js      883.15 kB
+dist/assets/m7EngineWorker-vJoDiO-Q.js    1,012.43 kB
+dist/assets/m8EngineWorker-BCJspuQM.js    1,106.09 kB
+dist/assets/m9EngineWorker-EaKCQ7P0.js    1,296.43 kB
+dist/assets/uiM9EngineWorker-dlRbq_Y4.js  1,316.65 kB
+dist/assets/legacy-CdRjRmeq.css              13.78 kB │ gzip:   3.08 kB
+dist/assets/main-Dv2yvZBV.css                20.19 kB │ gzip:   3.74 kB
+dist/assets/m4EngineClient-XWaxnUEO.js        1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/preload-helper-DRvfxHwN.js        2.40 kB │ gzip:   1.15 kB
+dist/assets/m6EngineClient-3neJAn4B.js        2.42 kB │ gzip:   1.04 kB │ map:     8.64 kB
+dist/assets/m8EngineClient-CZpANg5V.js        3.02 kB │ gzip:   1.16 kB │ map:    11.34 kB
+dist/assets/m9EngineClient-DGAlxeRE.js        3.53 kB │ gzip:   1.29 kB │ map:    13.28 kB
+dist/assets/m7EngineClient-6Z30Tcjm.js        3.81 kB │ gzip:   1.43 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-yI-z59Ox.js        4.91 kB │ gzip:   1.83 kB │ map:    28.75 kB
+dist/assets/m4Content-DlUYdDSX.js             8.38 kB │ gzip:   2.78 kB │ map:    27.48 kB
+dist/assets/m7Content-BRc7Y1rX.js            13.16 kB │ gzip:   3.59 kB │ map:    45.80 kB
+dist/assets/m4Playtest-D0NhjW5q.js           17.65 kB │ gzip:   6.10 kB │ map:    52.99 kB
+dist/assets/m5App-BNeQ8-NC.js                17.71 kB │ gzip:   4.88 kB │ map:    64.33 kB
+dist/assets/m8State-D538kU3N.js              18.23 kB │ gzip:   5.18 kB │ map:    82.28 kB
+dist/assets/m6App-BaPCft-m.js                20.42 kB │ gzip:   5.83 kB │ map:    75.88 kB
+dist/assets/m6View-Cw5WWQHg.js               25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/pathfinding-DQdJiWig.js          34.78 kB │ gzip:   8.89 kB │ map:   112.51 kB
+dist/assets/m8View-DCJ9WcUn.js               35.98 kB │ gzip:   9.02 kB │ map:   126.20 kB
+dist/assets/m7View-U1BkplBJ.js               49.20 kB │ gzip:  12.59 kB │ map:   179.94 kB
+dist/assets/m9View-BXO0Yf_U.js               61.46 kB │ gzip:  16.33 kB │ map:   240.60 kB
+dist/assets/m5View-y8i_ZepS.js               67.06 kB │ gzip:  17.92 kB │ map:   229.45 kB
+dist/assets/m9-C-EL1jXJ.js                   88.97 kB │ gzip:  20.42 kB │ map:   917.53 kB
+dist/assets/main-C-KNuOuB.js                158.68 kB │ gzip:  48.37 kB │ map:   516.70 kB
+dist/assets/m9Protocol--BDkLhPY.js          364.86 kB │ gzip:  93.21 kB │ map: 1,556.90 kB
+dist/assets/m9WorldCreation-BMZeLz-D.js     408.51 kB │ gzip: 102.40 kB │ map: 2,041.14 kB
+dist/assets/legacy-Cv7sAOSp.js              829.57 kB │ gzip: 217.36 kB │ map: 3,570.42 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 577ms
+M10 smoke browser: /Applications/Brave Browser.app/Contents/MacOS/Brave Browser
+
+=== M10 01 首次开始 [default-entry] ===
+PASS: 01 01 默认入口标题为「开始」 — actual="开始" expected="开始"
+PASS: 01 01 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 01 01 默认入口不显示旧诊断/调试 LOG — 跳到主要内容 忍者编年史 尚无打开的会话 自己 近况 天下 人物 编年史 管理 存档 设置 开始 忍者编年史 标准与传承 · 阶段 1 · 统一界面 开始 新建世界 继续 还没有已登记的存档，请先新建或导入世界。 选择 .shinobi-ui.json 存档文件后先预检；预检只读
+PASS: 01 01 无档时显示空态而不是错误 — errorPanels=0 empty=1
+PASS: 01 01 空态说明没有存档并给出下一步 — 还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个世界开始吧。新建世界
+PASS: 01 01 继续按钮禁用并带可见原因（aria-describedby） — {"found":true,"text":"继续","disabled":true,"describedByIds":["menu-continue-reason"],"reasonText":"还没有已登记的存档，请先新建或导入世界。","ariaBusy":false}
+PASS: 01 01 新建世界按钮可用 — {"found":true,"text":"新建世界","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 01 01 导入文件控件存在 — 
+PASS: 01 01 设置入口指向设置页 — #/game/settings
+[M10 01] 步骤：01 首次打开默认入口：空档空态、新建/导入/设置可用
+PASS: 01 截图点 menu-empty 1280x900 共同断言 A — overflow 1280<=1280; tap 12 个最小 68x44; 对比 23 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 01 截图点 menu-empty 390x844 共同断言 A — overflow 390<=390; tap 10 个最小 68x44; 对比 18 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 01 截图点 menu-empty 768x1024 共同断言 A — overflow 768<=768; tap 10 个最小 68x44; 对比 18 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+[M10 01] PASS
+
+=== M10 02 新建 [default-entry] ===
+PASS: 02 02 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 02 02 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+PASS: 02 02 新游戏页标题 — actual="新游戏" expected="新游戏"
+PASS: 02 02 空 seed 时创建禁用并显示可见原因（aria-describedby） — {"found":true,"text":"创建世界","disabled":true,"describedByIds":["new-create-reason"],"reasonText":"请填写世界种子（1..128 个字符）。","ariaBusy":false}
+[M10 02] 步骤：02 清空 seed → 创建禁用并显示原因
+PASS: 02 截图点 new-invalid 1280x900 共同断言 A — overflow 1280<=1280; tap 10 个最小 100x44; 对比 26 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 截图点 new-invalid 390x844 共同断言 A — overflow 390<=390; tap 8 个最小 78x44; 对比 21 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 02 恢复 seed 后创建可用 — {"found":true,"text":"创建世界","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+[M10 02] 步骤：02 恢复 seed（m10-ui-standard-1）→ 创建可用
+PASS: 02 截图点 new-ready 1280x900 共同断言 A — overflow 1280<=1280; tap 10 个最小 100x44; 对比 25 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 截图点 new-ready 390x844 共同断言 A — overflow 390<=390; tap 8 个最小 78x44; 对比 20 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 02 点击创建后 pending 同步可见 — {"statusText":"正在创建世界，请稍候…","busy":false,"disabled":true,"progress":true}
+[M10 02] 步骤：02 点击创建世界，pending 可见
+PASS: 02 截图点 create-busy 1280x900 共同断言 A — overflow 1280<=1280; tap 10 个最小 100x44; 对比 28 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 截图点 create-busy 390x844 共同断言 A — overflow 390<=390; tap 46 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 02 02 创建完成才进入世界（第 0 月 · 修订 0） — 第 0 月 · 修订 0
+[M10 02] 步骤：02 创建完成后进入世界 — 第 0 月 · 修订 0
+[M10 02] PASS
+
+=== M10 03 推进 [default-entry] ===
+PASS: 03 03 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 03 03 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 03] 步骤：03 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 03 03 近况页：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月推进 12 月自定义推进月数输入 1 到 600 的整数；超出范围不会自动调整。推进
+PASS: 03 03 近况页标题 — actual="近况" expected="近况"
+PASS: 03 03 新世界起点为第 0 月 / 修订 0 — 第 0 月 · 修订 0
+[M10 03] 步骤：03 记录新世界 month/revision — 第 0 月 · 修订 0
+PASS: 03 截图点 home-before 1280x900 共同断言 A — overflow 1280<=1280; tap 48 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 home-before 390x844 共同断言 A — overflow 390<=390; tap 46 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 home-before 768x1024 共同断言 A — overflow 768<=768; tap 46 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 03 推进一月后 month+1、revision+1 — 第 1 月 · 修订 1
+[M10 03] 步骤：03 推进一月完成 — 第 1 月 · 修订 1
+PASS: 03 03 推进时显示 busy/进度（operation running） — {"progress":true,"progressText":"进度进行中（范围未知，不显示百分比）已提交 1 个月支持取消取消推进","buttons":[{"text":"推进 1 月","disabled":true},{"text":"推进 12 月","disabled":true},{"text":"推进指定月数","disabled":true},{"text":"取消推进","disabled":false}],"failed":null}
+PASS: 03 03 busy 期间推进控件禁用或显示「正在…」（无重复写入口） — [{"text":"推进 1 月","disabled":true},{"text":"推进 12 月","disabled":true},{"text":"推进指定月数","disabled":true}]
+[M10 03] 步骤：03 推进 1 个月以上时 busy 帧已捕获 — 进度进行中（范围未知，不显示百分比）已提交 1 个月支持取消取消推进
+PASS: 03 截图点 advance-busy 1280x900 共同断言 A — overflow 1280<=1280; tap 65 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 advance-busy 390x844 共同断言 A — overflow 390<=390; tap 63 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 advance-busy 768x1024 共同断言 A — overflow 768<=768; tap 63 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 03 12 个月推进后 month=13 / revision=13 — 第 13 月 · 修订 13
+PASS: 03 03 推进后近况有中文摘要与事件文字 — 月历第 13 月 · 修订 13在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄23 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要
+PASS: 03 截图点 home-after 1280x900 共同断言 A — overflow 1280<=1280; tap 61 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 home-after 390x844 共同断言 A — overflow 390<=390; tap 59 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 03 截图点 home-after 768x1024 共同断言 A — overflow 768<=768; tap 59 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+[M10 03] PASS
+
+=== M10 04 人物 [default-entry] ===
+PASS: 04 04 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 04 04 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 04] 步骤：04 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 04 04 近况页：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月推进 12 月自定义推进月数输入 1 到 600 的整数；超出范围不会自动调整。推进
+[M10 04] 步骤：04 推进 1 个月 — month 0 → 1
+PASS: 04 04 人物页：页面已接入（非「尚未接入」占位） — 筛选人物搜索姓名按姓名搜索，最多 128 个字符。仅显示在世人物每页条数10 条25 条50 条当前筛选：未设置筛选清除筛选严霜在世年龄23 岁地点隐叶村职业忍者健康体力 1000 · 精力 1000 · 伤势 0云舒在世年龄32 岁地点第7省职业匠人健康体力 1000 · 精力 1000 · 伤势 0何墨在世年龄20 岁地点训练场职业匠人健康体力 1000
+PASS: 04 04 人物页标题 — actual="人物" expected="人物"
+PASS: 04 04 人物列表有至少一个人物链接 — links=25
+PASS: 04 04 人物列表显示中文人物信息 — 筛选人物 搜索姓名 按姓名搜索，最多 128 个字符。 仅显示在世人物 每页条数 10 条 25 条 50 条 当前筛选：未设置筛选 清除筛选 严霜 在世 年龄 23 岁 地点 隐叶村 职业 忍者 健康 体力 1000 · 精力 1000 · 伤势 0 云舒 在世 年龄 32 岁
+[M10 04] 步骤：04 打开人物列表 — links=25
+PASS: 04 截图点 people 1280x900 共同断言 A — overflow 1280<=1280; tap 39 个最小 44x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 04 截图点 people 390x844 共同断言 A — overflow 390<=390; tap 37 个最小 44x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 04 04 搜索无匹配显示可清筛选的空态（不是错误） — 筛选人物 搜索姓名 按姓名搜索，最多 128 个字符。 仅显示在世人物 每页条数 10 条 25 条 50 条 当前筛选：搜索：没有这个人xyz 清除筛选 正在读取人物列表…
+PASS: 04 截图点 people-empty 1280x900 共同断言 A — overflow 1280<=1280; tap 15 个最小 81.33x44; 对比 28 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 04 截图点 people-empty 390x844 共同断言 A — overflow 390<=390; tap 13 个最小 78x44; 对比 23 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 04 04 清除筛选后恢复人物列表 — links=25
+PASS: 04 04 人物详情页：页面已接入（非「尚未接入」占位） — 返回人物列表正在读取人物详情…
+PASS: 04 04 人物详情显示姓名/年龄/地点等文字 — 返回人物列表 严霜 在世 年龄 23 岁 地点 隐叶村 职业 忍者 当前行动 训练 健康 体力 1000 · 精力 1000 · 伤势 0 状态 在世 技能摘要 技能摘要：阶段2接入 关系摘要 关系摘要：阶段2接入
+[M10 04] 步骤：04 打开第一个人物详情 — #/game/person/character_fc3a7dbed951
+PASS: 04 截图点 person-open 1280x900 共同断言 A — overflow 1280<=1280; tap 10 个最小 56x44; 对比 34 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 04 截图点 person-open 390x844 共同断言 A — overflow 390<=390; tap 8 个最小 56x44; 对比 29 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 04 04 关闭人物后焦点不在 body（落回列表或标题） — {"tag":"H1","inList":false,"isPersonLink":false}
+[M10 04] 步骤：04 关闭人物详情返回列表 — {"tag":"H1","inList":false,"isPersonLink":false}
+[M10 04] PASS
+
+=== M10 05 正常事件 [default-entry] ===
+PASS: 05 05 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 05 05 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 05] 步骤：05 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 05 05 近况页：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月推进 12 月自定义推进月数输入 1 到 600 的整数；超出范围不会自动调整。推进
+PASS: 05 05 编年史：页面已接入（非「尚未接入」占位） — 编年史筛选筛选条件：未设置筛选起始月非负整数月份；留空表示不限。结束月非负整数月份；留空表示不限。人物全部人物第1席位持有者未记录人物（第 1 位）未记录人物（第 2 位）未记录人物（第 3 位）未记录人物（第 4 位）未记录人物（第 5 位）未记录人物（第 6 位）未记录人物（第 7 位）未记录人物（第 8 位）未记录人物（第 9 位）未记录人物（第 10
+PASS: 05 05 编年史页标题 — actual="编年史" expected="编年史"
+PASS: 05 05 编年史显示真实事件行（非空） — rows=25
+PASS: 05 05 编年史事件为中文且未混调试 LOG — 编年史筛选 筛选条件：未设置筛选 档案范围 档案覆盖：自第 1 月起可查；未记录缺档范围。 可查档案起点：第 1 月 第 0 月 · 角色初始化 查看详情 第 0 月 · 角色初始化 查看详情 第 0 月 · 角色初始化 查看详情 第 0 月 · 角色初始化 查看详情 第 0 月 · 角色初始化 查看详情 第 0 月 
+[M10 05] 步骤：05 打开编年史并确认事件存在 — rows=25
+PASS: 05 截图点 chronicle 1280x900 共同断言 A — overflow 1280<=1280; tap 14 个最小 81.33x44; 对比 45 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 截图点 chronicle 390x844 共同断言 A — overflow 390<=390; tap 12 个最小 78x44; 对比 40 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 截图点 chronicle 768x1024 共同断言 A — overflow 768<=768; tap 12 个最小 81.33x44; 对比 40 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 05 筛选无匹配显示空态（不是错误） — 编年史筛选 筛选条件：月份：第 9999 月 至 最新 起始月 非负整数月份；留空表示不限。 结束月 非负整数月份；留空表示不限。 人物 全部人物 第1席位持有者 类型 全部类型 月份推进 角色初始化 目标选择 活动开始 技能进展 行程抵达 活动完成 目标周期完成 世界迁移 世界升级 角色诞生 亲属关系建立 关系变化 关系效果跳过 教育开始 教育进展 教育完
+PASS: 05 截图点 chronicle-empty 1280x900 共同断言 A — overflow 1280<=1280; tap 15 个最小 81.33x44; 对比 31 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 截图点 chronicle-empty 390x844 共同断言 A — overflow 390<=390; tap 13 个最小 78x44; 对比 26 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 截图点 chronicle-empty 768x1024 共同断言 A — overflow 768<=768; tap 13 个最小 81.33x44; 对比 26 个最小 5.64:1; console/pageerror/unhandled 0/0/0
+PASS: 05 05 无匹配时提供可用的重置筛选控件 — ["重置筛选"]
+PASS: 05 05 重置筛选后事件恢复 — rows=25
+[M10 05] PASS
+
+=== M10 06 保存与继续 [default-entry] ===
+PASS: 06 06 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 06 06 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 06] 步骤：06 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+[M10 06] 步骤：06 推进 1 个月 — month 0 → 1
+PASS: 06 06 待保存世界处于第 1 月 / 修订 1 — 第 1 月 · 修订 1
+PASS: 06 06 存档页：页面已接入（非「尚未接入」占位） — 保存与导出第 1 月 · 修订 1存档名称1..40 个字符，显示在存档卡片上。请填写存档名称（1..40 个字符）。保存世界请填写存档名称（1..40 个字符）。 导出存档请填写存档名称（1..40 个字符）。导出为 .shinobi-ui.json 文件；可用于备份或迁移到新配置。冒烟世界当前世界保存于 2026-12-27 15:22 · 上次打开 2
+PASS: 06 06 存档页标题 — actual="存档" expected="存档"
+PASS: 06 06 保存 ack 后显示成功文字（含月/修订） — 已保存世界（第 1 月，修订版 1）
+[M10 06] 步骤：06 保存世界「冒烟存档一」并收到成功提示
+PASS: 06 截图点 saved 1280x900 共同断言 A — overflow 1280<=1280; tap 15 个最小 81.33x44; 对比 38 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 06 截图点 saved 390x844 共同断言 A — overflow 390<=390; tap 13 个最小 78x44; 对比 33 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 06 06 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟存档一选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟存档一保存于 时间未知 · 上次打开 2026-12-27 15:22玩法：标准与传承继续此存档设置确认导
+PASS: 06 06 返回开始页后登记列表显示该存档卡片 — 冒烟存档一保存于 时间未知 · 上次打开 2026-12-27 15:22玩法：标准与传承继续此存档 || 冒烟存档一
+PASS: 06 06 继续按钮指向最新档并可用 — {"found":true,"text":"继续：冒烟存档一","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 06 截图点 menu-continue 1280x900 共同断言 A — overflow 1280<=1280; tap 15 个最小 68x44; 对比 30 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 06 截图点 menu-continue 390x844 共同断言 A — overflow 390<=390; tap 13 个最小 68x44; 对比 25 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 06 06 刷新后开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟存档一选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟存档一保存于 时间未知 · 上次打开 2026-12-27 15:22玩法：标准与传承继续此存档设置确认导
+PASS: 06 06 刷新后登记列表仍显示该存档 — 
+PASS: 06 06 刷新后继续可用 — {"found":true,"text":"继续：冒烟存档一","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 06 06 刷新后继续回到保存点（月/修订一致） — saved=第 1 月 · 修订 1 reloaded=第 1 月 · 修订 1
+[M10 06] 步骤：06 刷新后继续世界，月/修订与保存点一致 — 第 1 月 · 修订 1
+PASS: 06 截图点 reloaded 1280x900 共同断言 A — overflow 1280<=1280; tap 62 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 06 截图点 reloaded 390x844 共同断言 A — overflow 390<=390; tap 60 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+[M10 06] PASS
+
+=== M10 07 新格式往返 [default-entry] ===
+PASS: 07 07 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 07 07 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 07] 步骤：07 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+[M10 07] 步骤：07 推进 1 个月 — month 0 → 1
+PASS: 07 07 存档页：页面已接入（非「尚未接入」占位） — 保存与导出第 1 月 · 修订 1存档名称1..40 个字符，显示在存档卡片上。请填写存档名称（1..40 个字符）。保存世界请填写存档名称（1..40 个字符）。 导出存档请填写存档名称（1..40 个字符）。导出为 .shinobi-ui.json 文件；可用于备份或迁移到新配置。冒烟世界当前世界保存于 2026-12-27 15:22 · 上次打开 2
+PASS: 07 07 导出触发真实浏览器下载（.shinobi-ui.json） — suggested=往返回存档.shinobi-ui.json
+PASS: 07 07 导出文件为 shinobi-ui-save v1 外壳（uiFormat1 / engine=m9 / base64） — {"format":"shinobi-ui-save","formatVersion":1,"engine":"m9","payloadEncoding":"base64","label":"往返回存档","sourceBranchLabel":"主线"}
+[M10 07] 步骤：07 导出存档文件并解析外壳 — 64487 字节
+PASS: 07 07 全新 profile 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 07 07 全新 profile 预检显示外壳信息（能力/名称/体积/来源分支） — 导入预检结果玩法能力标准与传承存档名称往返回存档文件体积47.1 KiB（48249 字节）来源分支主线确认前不会替换当前会话；确认后才会导入并切换到导入的世界。确认导入并打开
+PASS: 07 07 确认前不替换会话（仍为无会话、仍在开始页） — {"session":"尚无打开的会话","hash":""}
+PASS: 07 截图点 import-preview 1280x900 共同断言 A — overflow 1280<=1280; tap 13 个最小 68x44; 对比 35 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 07 截图点 import-preview 390x844 共同断言 A — overflow 390<=390; tap 11 个最小 68x44; 对比 30 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 07 截图点 import-preview 768x1024 共同断言 A — overflow 768<=768; tap 11 个最小 68x44; 对比 30 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 07 07 导入后世界月/修订与导出点一致 — exported=第 1 月 · 修订 1 imported=第 1 月 · 修订 1
+[M10 07] 步骤：07 全新 profile 导入世界成功 — 第 1 月 · 修订 1
+PASS: 07 截图点 import-done 1280x900 共同断言 A — overflow 1280<=1280; tap 62 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 07 截图点 import-done 390x844 共同断言 A — overflow 390<=390; tap 60 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 07 截图点 import-done 768x1024 共同断言 A — overflow 768<=768; tap 60 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+[M10 07] PASS
+
+=== M10 08 导入拒绝 [default-entry] ===
+PASS: 08 08 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 08 08 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 08] 步骤：08 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+[M10 08] 步骤：08 推进 1 个月 — month 0 → 1
+PASS: 08 08 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:22 · 上次打开 2026-12-27 15:22玩法：标准与传承
+PASS: 08 08 拒绝变体前当前世界与登记条目已就绪 — session=第 1 月 · 修订 1 catalog=2
+PASS: 08 08 截断 JSON：预检被拒绝并显示三段错误（发生什么/数据是否已变/下一步） — 操作失败导入预检失败：存档不是有效的 JSON；未写入、未改变任何数据。数据未改变。仅支持新的 shinobi-ui-save 外层文件（阶段 1 仅 M9）；旧裸档不受支持，且未写入任何数据。重试技术信息INVALID_JSON
+PASS: 08 08 截断 JSON：未替换会话且原世界未变 — before=第 1 月 · 修订 1 after=第 1 月 · 修订 1
+PASS: 08 截图点 import-error 1280x900 共同断言 A — overflow 1280<=1280; tap 16 个最小 68x44; 对比 36 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 08 截图点 import-error 390x844 共同断言 A — overflow 390<=390; tap 14 个最小 68x44; 对比 31 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 08 08 截断 JSON：文件输入可重选、登记列表未变 — disabled=false catalog 2->2
+[M10 08] 步骤：08 拒绝变体：截断 JSON — 预检拒绝
+PASS: 08 08 未知版本：预检被拒绝并显示三段错误（发生什么/数据是否已变/下一步） — 操作失败导入预检失败：不支持的存档版本 99（仅支持 1）；未写入、未改变任何数据。数据未改变。仅支持新的 shinobi-ui-save 外层文件（阶段 1 仅 M9）；旧裸档不受支持，且未写入任何数据。重试技术信息UNSUPPORTED_VERSION
+PASS: 08 08 未知版本：未替换会话且原世界未变 — before=第 1 月 · 修订 1 after=第 1 月 · 修订 1
+PASS: 08 08 未知版本：文件输入可重选、登记列表未变 — disabled=false catalog 2->2
+[M10 08] 步骤：08 拒绝变体：未知版本 — 预检拒绝
+PASS: 08 08 旧裸档：预检被拒绝并显示三段错误（发生什么/数据是否已变/下一步） — 操作失败导入预检失败：不支持的旧格式 shinobi-m9-portable；新 UI 不导入旧裸档；未写入、未改变任何数据。数据未改变。仅支持新的 shinobi-ui-save 外层文件（阶段 1 仅 M9）；旧裸档不受支持，且未写入任何数据。重试技术信息LEGACY_ARCHIVE_REJECTED
+PASS: 08 08 旧裸档：未替换会话且原世界未变 — before=第 1 月 · 修订 1 after=第 1 月 · 修订 1
+PASS: 08 08 旧裸档：文件输入可重选、登记列表未变 — disabled=false catalog 2->2
+[M10 08] 步骤：08 拒绝变体：旧裸档 — 预检拒绝
+PASS: 08 08 篡改 payload：预检被拒绝并显示三段错误（发生什么/数据是否已变/下一步） — 操作失败导入预检失败：导入预检失败：M9 portable archive is not valid JSON；未写入、未改变任何数据。数据未改变。文件未通过原生校验；未写入任何数据。重试技术信息IMPORT_INVALID_JSON
+PASS: 08 08 篡改 payload：未替换会话且原世界未变 — before=第 1 月 · 修订 1 after=第 1 月 · 修订 1
+PASS: 08 08 篡改 payload：文件输入可重选、登记列表未变 — disabled=false catalog 2->2
+[M10 08] 步骤：08 拒绝变体：篡改 payload — 预检拒绝
+PASS: 08 08 导入拒绝截图点已产出（import-error） — 
+[M10 08] PASS
+
+=== M10 09 设置与开发者 [default-entry] ===
+PASS: 09 09 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 09 09 无会话时从开始页可进入设置（hash 保持 #/game/settings） — hash=#/game/settings body=跳到主要内容 忍者编年史 尚无打开的会话 自己 近况 天下 人物 编年史 管理 存档 设置 设置 动效 选择界面动效强度；「减少动效」会尽量关闭过渡与动画。 跟随系统减少动效 跟随系统：按系统设置自动决定动效强度。 减少动效：尽量关闭过渡与动画，适合对动效敏感的使用者。 开发者模式 开发者模式默认关闭，每次冷启动都会重
+PASS: 09 09 设置页：页面已接入（非「尚未接入」占位） — 动效选择界面动效强度；「减少动效」会尽量关闭过渡与动画。跟随系统减少动效跟随系统：按系统设置自动决定动效强度。减少动效：尽量关闭过渡与动画，适合对动效敏感的使用者。开发者模式开发者模式默认关闭，每次冷启动都会重置为关闭；开启后可访问开发者页面与旧版独立入口。开启开发者模式开发者模式：已关闭说明这里只影响界面显示与开发者可见性，不改变世界规则或存档数据。偏好保
+PASS: 09 09 设置页标题 — actual="设置" expected="设置"
+PASS: 09 09 开发者模式默认关闭（role=switch, aria-checked=false） — {"checked":"false","role":"switch","text":"开启开发者模式"}
+PASS: 09 09 开发者状态以文字显示「已关闭」 — 开发者模式：已关闭
+PASS: 09 09 开发者关闭时导航不显示开发者入口 — 
+[M10 09] 步骤：09 设置页默认开发者关闭
+PASS: 09 截图点 settings-off 1280x900 共同断言 A — overflow 1280<=1280; tap 10 个最小 100x44; 对比 26 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 截图点 settings-off 390x844 共同断言 A — overflow 390<=390; tap 8 个最小 78x44; 对比 21 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 截图点 settings-off 768x1024 共同断言 A — overflow 768<=768; tap 8 个最小 100x44; 对比 21 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 09 直接 hash 不能绕过开发者 guard（回到设置并给出原因） — hash=#/game/settings text=跳到主要内容 忍者编年史 尚无打开的会话 自己 近况 天下 人物 编年史 管理 存档 设置 设置 开发者模式未开启，已返回设置 技术信息 关闭提示 动效 选择界面动效强度；「减少动效」会尽量关闭过渡与动画。 跟随系统减少动效 跟随系统：按系统设置自动决定动效强度。 减少动效：尽量关闭过渡与动画，适合对动效敏感的使用者。
+PASS: 09 09 开启开发者后状态文字变为「已开启」 — 开发者模式：已开启
+PASS: 09 09 开启开发者显示全知/独立档风险说明 — 开发者模式已开启：可看到全知信息与独立旧版入口；旧版入口会先结束当前统一会话并释放锁，旧版独立存档与当前存档不互通。
+PASS: 09 09 开启后出现开发者页面入口 — #/game/developer
+[M10 09] 步骤：09 开启开发者模式（默认关 → 开）
+PASS: 09 截图点 developer-on 1280x900 共同断言 A — overflow 1280<=1280; tap 13 个最小 81.33x44; 对比 31 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 截图点 developer-on 390x844 共同断言 A — overflow 390<=390; tap 10 个最小 78x44; 对比 25 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 截图点 developer-on 768x1024 共同断言 A — overflow 768<=768; tap 10 个最小 81.33x44; 对比 25 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 09 开发者页面：页面已接入（非「尚未接入」占位） — 全知标记开发者模式显示全知信息与内部技术标识；这些内容不代表普通玩家视角，也不会写入世界状态。当前会话：尚未打开世界锁状态：无会话技术信息技术信息（默认折叠）当前地址#/game/developer世界作用域（尚未打开世界）当前修订无会话能力无锁状态无会话开发者开关开启旧版入口旧版入口是阶段 1 唯一的 legacy 入口；进入后不会回到当前统一会话，也不会
+PASS: 09 09 开发者页面标题 — actual="开发者" expected="开发者"
+PASS: 09 09 开发者页显示全知标记与旧版入口 — 全知标记 开发者模式显示全知信息与内部技术标识；这些内容不代表普通玩家视角，也不会写入世界状态。 当前会话：尚未打开世界 锁状态：无会话 技术信息 技术信息（默认折叠） 旧版入口 旧版入口是阶段 1 唯一的 legacy 入口；进入后不会回到当前统一会话，也不会自动转换当前存档。
+[M10 09] 步骤：09 导航到开发者页面
+PASS: 09 09 冷启动后回到设置可观察（不直接进开发者页） — hash=#/game/settings
+PASS: 09 09 冷启动后开发者模式重置为关闭 — checked=false state=开发者模式：已关闭
+PASS: 09 09 手机视口显示「更多」导航入口 — 
+PASS: 09 09 更多 sheet 为可关闭导航对话框（含菜单项） — 更多导航关闭开始页新游戏编年史存档设置
+[M10 09] 步骤：09 手机更多 sheet 打开
+PASS: 09 截图点 more-open 390x844 共同断言 A — overflow 390<=390; tap 15 个最小 68x44; 对比 30 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 截图点 more-open 768x1024 共同断言 A — overflow 768<=768; tap 15 个最小 68x44; 对比 30 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 09 09 更多 sheet 可键盘关闭（Esc）且焦点回到「更多」 — {"sheetOpen":false,"isToggle":true,"tag":"BUTTON"}
+[M10 09] PASS
+
+=== M10 10 legacy 生命周期 [default-entry] ===
+PASS: 10 10 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 10 10 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 10] 步骤：10 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 10 10 设置页：页面已接入（非「尚未接入」占位） — 动效选择界面动效强度；「减少动效」会尽量关闭过渡与动画。跟随系统减少动效跟随系统：按系统设置自动决定动效强度。减少动效：尽量关闭过渡与动画，适合对动效敏感的使用者。开发者模式开发者模式默认关闭，每次冷启动都会重置为关闭；开启后可访问开发者页面与旧版独立入口。开启开发者模式开发者模式：已关闭说明这里只影响界面显示与开发者可见性，不改变世界规则或存档数据。偏好保
+PASS: 10 10 开发者页面：页面已接入（非「尚未接入」占位） — 全知标记开发者模式显示全知信息与内部技术标识；这些内容不代表普通玩家视角，也不会写入世界状态。当前会话：第 0 月 · 修订 0锁状态：可写玩法能力：标准与传承技术信息技术信息（默认折叠）当前地址#/game/developer世界作用域m9/world_cad2917aadfc/main当前修订0会话能力standard-legacy锁状态可写开发者开关开
+PASS: 10 10 进入 legacy 前存在统一会话 — 第 0 月 · 修订 0
+PASS: 10 10 旧版入口先弹出确认对话框（说明结束会话并释放锁） — 打开旧版入口？将先结束当前统一会话并释放锁，然后跳转到旧版独立入口。旧版入口使用独立存档，不与当前统一会话共享；取消则留在本页，当前会话不受影响。取消结束会话并打开旧版
+PASS: 10 截图点 legacy-confirm 1280x900 共同断言 A — overflow 1280<=1280; tap 12 个最小 68x44; 对比 29 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 10 截图点 legacy-confirm 390x844 共同断言 A — overflow 390<=390; tap 9 个最小 68x44; 对比 23 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 10 10 取消进入 legacy：留在开发者页且会话保留 — hash=#/game/developer before=第 0 月 · 修订 0 after=第 0 月 · 修订 0
+[M10 10] 步骤：10 取消 legacy 确认：会话保留
+PASS: 10 10 确认后进入 legacy.html 旧入口且可用 — title=忍者编年史 text=忍者编年史 M1 自主角色模拟 · 调试/全知视角 种子 创建世界 月数 推进 继续 取消 保存 导出 导入 选择存档文件 尚未选择文件 已就绪。创建一个世界开始游戏。 尚未选择时间线。 空闲 世界 世界 ID 未加载 种子 未加载 修订版
+[M10 10] 步骤：10 确认进入 legacy 独立入口
+PASS: 10 截图点 legacy-open 1280x900 共同断言 A — overflow 1280<=1280; tap 57 个最小 50.97x19; 对比 60 个最小 6.37:1; console/pageerror/unhandled 0/0/0 | not applicable 7 项（原始观测与阈值判定保留，不计入 PASS）：overflow(ok=true; scrollWidth=1280 clientWidth=1280; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); tap-targets(ok=false; checked=57 过小=[{"label":"input#seed","width":420,"height":33},{"label":"创建世界","width":75.92,"height":35},{"label":"input#months","width":65.78,"height":33},{"label":"推进","width":50.97,"height":35},{"label":"继续暂停的推进","width":50.97,"height":35},{"label":"取消","width":50.97,"height":35}]; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); disabled-reasons(ok=false; [{"label":"推进","problem":"缺少 aria-describedby 关联"},{"label":"继续暂停的推进","problem":"缺少 aria-describedby 关联"},{"label":"取消","problem":"缺少 aria-describedby 关联"},{"label":"保存","problem":"缺少 aria-describedby 关联"},{"label":"导出","problem":"缺少 aria-describedby 关联"},{"label":"加载最新存档","problem":"缺少 aria-describedby 关联"}]; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); visible-text(ok=true; 无内部 ID / 英文错误码 / 本地化键泄漏; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); focus-visible(ok=false; 选择角色以查看目标调试信息。: 焦点轮廓不可见（style=auto, width=1px）; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); state-text(ok=true; checked=9（全部有文字说明）; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); contrast(ok=true; checked=60 minRatio=6.37 (需 ≥4.5:1); 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS)
+PASS: 10 截图点 legacy-open 390x844 共同断言 A — overflow 390<=390; tap 57 个最小 50.97x19; 对比 60 个最小 6.37:1; console/pageerror/unhandled 0/0/0 | not applicable 7 项（原始观测与阈值判定保留，不计入 PASS）：overflow(ok=true; scrollWidth=390 clientWidth=390; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); tap-targets(ok=false; checked=57 过小=[{"label":"input#seed","width":278.75,"height":33},{"label":"创建世界","width":75.92,"height":35},{"label":"input#months","width":65.78,"height":33},{"label":"推进","width":50.97,"height":35},{"label":"继续暂停的推进","width":50.97,"height":35},{"label":"取消","width":50.97,"height":35}]; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); disabled-reasons(ok=false; [{"label":"推进","problem":"缺少 aria-describedby 关联"},{"label":"继续暂停的推进","problem":"缺少 aria-describedby 关联"},{"label":"取消","problem":"缺少 aria-describedby 关联"},{"label":"保存","problem":"缺少 aria-describedby 关联"},{"label":"导出","problem":"缺少 aria-describedby 关联"},{"label":"加载最新存档","problem":"缺少 aria-describedby 关联"}]; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); visible-text(ok=true; 无内部 ID / 英文错误码 / 本地化键泄漏; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); focus-visible(ok=true; samples=5 focusVisible=5 bestRatio=10.02; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); state-text(ok=true; checked=9（全部有文字说明）; 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS); contrast(ok=true; checked=60 minRatio=6.37 (需 ≥4.5:1); 原因=D55 旧入口原样保留：仅场景 10 legacy-open 实际位于 /legacy.html 时七项新壳 presentation 检查不适用（architect 裁定 t_41b5c416 评论 #889）；实测值与失败元素照常保留，console/pageerror/unhandled 与生命周期仍阻断，不计入 PASS)
+PASS: 10 10 返回默认入口开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:22 · 上次打开 2026-12-27 15:22玩法：标准与传承
+PASS: 10 10 返回默认入口不自动转同档（无自动打开会话） — session=尚无打开的会话 hash=
+PASS: 10 10 统一入口仍登记原世界条目（legacy 未改写新档） — 跳到主要内容 忍者编年史 尚无打开的会话 自己 近况 天下 人物 编年史 管理 存档 设置 开始 忍者编年史 标准与传承 · 阶段 1 · 统一界面 开始 新建世界 继续：冒烟世界 选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。 导入存档文件 预检导入 请先选择 .shinobi-ui.json 存档文件。 冒烟世界 保存于 2026-12-27
+[M10 10] 步骤：10 退出 legacy 后回默认入口：不自动转同档
+[M10 10] PASS
+
+=== M10 11 模态键盘 [default-entry] ===
+PASS: 11 11 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 11 11 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 11] 步骤：11 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 11 11 设置页：页面已接入（非「尚未接入」占位） — 动效选择界面动效强度；「减少动效」会尽量关闭过渡与动画。跟随系统减少动效跟随系统：按系统设置自动决定动效强度。减少动效：尽量关闭过渡与动画，适合对动效敏感的使用者。开发者模式开发者模式默认关闭，每次冷启动都会重置为关闭；开启后可访问开发者页面与旧版独立入口。开启开发者模式开发者模式：已关闭说明这里只影响界面显示与开发者可见性，不改变世界规则或存档数据。偏好保
+PASS: 11 11 开发者页面：页面已接入（非「尚未接入」占位） — 全知标记开发者模式显示全知信息与内部技术标识；这些内容不代表普通玩家视角，也不会写入世界状态。当前会话：第 0 月 · 修订 0锁状态：可写玩法能力：标准与传承技术信息技术信息（默认折叠）当前地址#/game/developer世界作用域m9/world_cad2917aadfc/main当前修订0会话能力standard-legacy锁状态可写开发者开关开
+PASS: 11 11 打开模态后焦点进入对话框首个安全操作 — {"inDialog":true,"tag":"BUTTON","text":"取消"}
+PASS: 11 11 Tab 焦点圈定在对话框内（含回绕） — ["in:结束会话并打开旧版","in:取消","in:结束会话并打开旧版","in:取消","in:结束会话并打开旧版","in:取消"]
+PASS: 11 11 Shift+Tab 焦点圈定在对话框内 — ["in:结束会话并打开旧版","in:取消","in:结束会话并打开旧版","in:取消"]
+[M10 11] 步骤：11 模态键盘：Tab/Shift+Tab 圈定
+PASS: 11 截图点 dialog-focused 1280x900 共同断言 A — overflow 1280<=1280; tap 12 个最小 68x44; 对比 29 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 11 截图点 dialog-focused 390x844 共同断言 A — overflow 390<=390; tap 9 个最小 68x44; 对比 23 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 11 11 Esc 关闭对话框且不提交（仍在开发者页） — {"hash":"#/game/developer","triggerFocused":true,"activeId":"developer-legacy-open","dialogOpen":false}
+PASS: 11 11 关闭后焦点回到触发按钮 — {"hash":"#/game/developer","triggerFocused":true,"activeId":"developer-legacy-open","dialogOpen":false}
+[M10 11] 步骤：11 Esc 关闭且焦点回触发器
+[M10 11] PASS
+
+=== M10 12 长推进取消或中断 [default-entry, staged] ===
+PASS: 12 12 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 12 12 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 12] 步骤：12 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 12 12 近况页：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月推进 12 月自定义推进月数输入 1 到 600 的整数；超出范围不会自动调整。推进
+PASS: 12 12 长推进出现进度并可取消 — {"sawProgress":true,"cancelClicked":true,"committed":0}
+PASS: 12 12 取消后退回已提交月份（非回滚、非清零） — start=0 committed=0 finalMonth=1 total=120
+PASS: 12 12 取消推进有可见中文提示（已提交月份保留） — 跳到主要内容 忍者编年史 第 1 月 · 修订 1 自己 近况 天下 人物 编年史 管理 存档 设置 近况 已创建世界「冒烟世界」。 关闭提示 已取消推进；已提交月份保留。 关闭提示 已推进 120 个月（当前第 1 月）。 关闭提示 月历 第 1 月 · 修订 1 在世 72 人 · 人物共 72 人 · 聚落人口 6000 主角摘要 第1席位持有者 年龄 22 岁 地点 隐叶村 职业 未记录职
+[M10 12] 步骤：12 取消长推进：已提交月保留 — month=1 committed=0
+PASS: 12 截图点 advance-cancelled 1280x900 共同断言 A — overflow 1280<=1280; tap 64 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 12 截图点 advance-cancelled 390x844 共同断言 A — overflow 390<=390; tap 62 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+[M10 12] 步骤：12（staged）受控中断：非 natural 死亡 fixture，强制终止工作线程
+PASS: 12 12（staged）工作线程句柄可用 — 
+PASS: 12 12（staged）推进进行中 — 
+PASS: 12 12（staged）中断后显示三段错误并标注数据状态无法确认 — 操作失败推进月份失败：推进月份失败：Uncaught Error: m10 staged interruption fault-injection: worker crash；数据状态无法确认。数据状态无法确认，请先导出或重载核验。请重新打开该存档核验当前状态；在确认前不要继续写入。重试技术信息WORKER_FAILED || 操作未完成推进月份失败：推进月份失败：Uncaught Error: m10 staged interruption fault-injection:
+PASS: 12 截图点 advance-interrupted 1280x900 共同断言 A — overflow 1280<=1280; tap 69 个最小 68x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/1/0
+PASS: 12 截图点 advance-interrupted 390x844 共同断言 A — overflow 390<=390; tap 67 个最小 68x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/1/0
+PASS: 12 12（staged）数据状态无法确认后推进被禁用并给出原因 — {"found":true,"text":"推进 1 月","disabled":true,"describedByIds":["home-advance-1-reason"],"reasonText":"上一次操作的数据状态无法确认，已禁止推进；请先重试校验或导出/重新载入后再操作。","ariaBusy":false}
+PASS: 12 12（staged）未知数据状态禁止续写（月数不再前进） — {"kind":"open","month":1,"revision":1,"text":"第 1 月 · 修订 1"} 按钮=["重试","推进 1 月","推进 12 月","推进指定月数"]
+PASS: 12 12 staged 重载后开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:23 · 上次打开 2026-12-27 15:23玩法：标准与传承
+PASS: 12 12（staged）重载重开世界恢复可读且不重复提交月数 — afterCancel=1 before={"kind":"open","month":1,"revision":1,"text":"第 1 月 · 修订 1"} recovered={"kind":"open","month":2,"revision":2,"text":"第 2 月 · 修订 2"}
+PASS: 12 12（staged）重载重开后恢复可写（推进可用） — 
+[M10 12] PASS
+
+=== M10 13 锁竞争 [fixture] ===
+PASS: 13 13 tabA 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 13 13 tabA 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 13] 步骤：13 tabA 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 13 13 第一标签页近况：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月推进 12 月自定义推进月数输入 1 到 600 的整数；超出范围不会自动调整。推进
+PASS: 13 13 第二标签页开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:23 · 上次打开 2026-12-27 15:23玩法：标准与传承
+PASS: 13 13 第二标签页看到第一标签页登记的世界 — {"found":true,"text":"继续：冒烟世界","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 13 13 第二标签页打开同一世界（只读） — 第 0 月 · 修订 0
+PASS: 13 13 第二标签页显示只读模式提示 — 跳到主要内容 忍者编年史 第 0 月 · 修订 0 自己 近况 天下 人物 编年史 管理 存档 设置 近况 当前为只读模式：另一个标签正在写入，写操作已禁用。 已打开世界「冒烟世界」。 关闭提示 月历 第 0 月 · 修订 0 在世 72 人 · 人物共 72 人 · 聚落人口 6000 主角摘要 第1席位持有者 年龄 22 岁 地点 隐叶村 职业 未记录职业 当前行动 未记录当前行动 健康 体力
+PASS: 13 13 第二标签页近况：页面已接入（非「尚未接入」占位） — 月历第 0 月 · 修订 0在世 72 人 · 人物共 72 人 · 聚落人口 6000主角摘要第1席位持有者年龄22 岁地点隐叶村职业未记录职业当前行动未记录当前行动健康体力 1000 · 精力 1000 · 伤势 0状态在世目标摘要普通目标摘要：阶段2接入推进推进 1 月当前为只读模式：另一个标签正在写入，不能推进月份。推进 12 月当前为只读模式：另一
+PASS: 13 13 只读标签页推进按钮禁用并关联可见原因 — {"found":true,"text":"推进 1 月","disabled":true,"describedByIds":["home-advance-1-reason"],"reasonText":"当前为只读模式：另一个标签正在写入，不能推进月份。","ariaBusy":false}
+PASS: 13 截图点 lock-conflict 1280x900 共同断言 A — overflow 1280<=1280; tap 48 个最小 81.33x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 13 截图点 lock-conflict 390x844 共同断言 A — overflow 390<=390; tap 46 个最小 78x44; 对比 60 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 13 13 第二标签页存档页：页面已接入（非「尚未接入」占位） — 保存与导出第 0 月 · 修订 0当前为只读模式：另一个标签页正在写入，保存等写操作已禁用，仍可导出备份。存档名称1..40 个字符，显示在存档卡片上。请填写存档名称（1..40 个字符）。保存世界当前为只读模式（另一个标签页正在写入）：保存等写操作已禁用，仍可导出备份。 导出存档请填写存档名称（1..40 个字符）。导出为 .shinobi-ui.json
+PASS: 13 13 只读标签页保存按钮禁用并带可见原因（写全禁） — {"found":true,"text":"保存世界","disabled":true,"describedByIds":["saves-save-button-reason"],"reasonText":"当前为只读模式（另一个标签页正在写入）：保存等写操作已禁用，仍可导出备份。","ariaBusy":false}
+PASS: 13 13 只读标签页存档页显示只读说明且仍可导出备份 — 保存与导出 第 0 月 · 修订 0 当前为只读模式：另一个标签页正在写入，保存等写操作已禁用，仍可导出备份。 存档名称 1..40 个字符，显示在存档卡片上。 请填写存档名称（1..40 个字符）。 保存世界 当前为只读模式（另一个标签页正在写入）：保存等写操作已禁用，仍可导出备份。 导出存档 请填写存档名称（1..
+[M10 13] 步骤：13 两个真 tab：第二 tab 只读、写全禁因
+PASS: 13 13 关闭第一标签后重载开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 13 13 关闭第一标签后继续按钮恢复可用 — {"found":true,"text":"继续：冒烟世界","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 13 13 关闭第一标签后可重试并重新打开世界（月数未变、无旧档覆盖） — 第 0 月 · 修订 0
+PASS: 13 13 关闭第一标签后恢复写权限（推进可用） — {"found":true,"text":"推进 1 月","disabled":false,"describedByIds":[],"reasonText":"","ariaBusy":false}
+PASS: 13 13 重试后不再显示只读模式 — 跳到主要内容 忍者编年史 第 0 月 · 修订 0 自己 近况 天下 人物 编年史 管理 存档 设置 近况 已打开世界「冒烟世界」。 关闭提示 月历 第 0 月 · 修订 0 在世 72 人 · 人物共 72 人 · 聚落人口 6000 主角摘要 第1席位持有者 年龄 22 岁 地点 隐叶村 职业 未记录职业 当前行动
+[M10 13] 步骤：13 第一标签关闭后第二标签重试恢复写权限
+[M10 13] PASS
+
+=== M10 14 存储与渲染错误 [fault-injection] ===
+PASS: 14 14 catalog-fault 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 14 14 catalog 读取失败显示错误面板（不是「无档」空态） — 读取存档列表失败读取存档列表失败：读取存档列表失败：注入的 catalog 读取失败（fault-injection）；未写入、未改变任何数据。读取失败没有改动任何存档或世界数据；这不代表「没有存档」。可点「重新读取存档列表」重试；现有列表按上次读取结果显示，仍可新建世界。重新读取存档列表技术信息CATALOG_READ_FAILED
+PASS: 14 14 catalog 读取失败时新建世界仍可用 — 
+[M10 14] 步骤：14（fault-injection）catalog 读取失败
+PASS: 14 截图点 catalog-warning 1280x900 共同断言 A — overflow 1280<=1280; tap 13 个最小 68x44; 对比 27 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 14 截图点 catalog-warning 390x844 共同断言 A — overflow 390<=390; tap 11 个最小 68x44; 对比 22 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 14 14 quota 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 14 14 quota 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 14] 步骤：14 quota 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 14 14 quota fault 注入前工作线程存在 — 
+PASS: 14 14 quota 存档页：页面已接入（非「尚未接入」占位） — 保存与导出第 0 月 · 修订 0存档名称1..40 个字符，显示在存档卡片上。请填写存档名称（1..40 个字符）。保存世界请填写存档名称（1..40 个字符）。 导出存档请填写存档名称（1..40 个字符）。导出为 .shinobi-ui.json 文件；可用于备份或迁移到新配置。冒烟世界当前世界保存于 2026-12-27 15:23 · 上次打开 2
+PASS: 14 14 quota 保存失败显示三段错误（发生什么/数据是否已变/下一步） — 操作失败保存世界失败：保存世界失败：注入的存储配额不足（fault-injection）；未写入、未改变任何数据。数据未改变。未发生持久变更；修正后重试即可。重试技术信息ENGINE_ERROR || 操作失败保存世界失败：保存世界失败：注入的存储配额不足（fault-injection）；未写入、未改变任何数据。数据未改变：本次操作没有写入，现有世界与存档保持不变。未发生持久变更；修正后重试即可。重试技术信息ENGINE_ERROR
+PASS: 14 14 quota 失败后保留输入 — 配额故障存档
+[M10 14] 步骤：14（fault-injection）保存配额失败
+PASS: 14 截图点 save-error 1280x900 共同断言 A — overflow 1280<=1280; tap 16 个最小 68x44; 对比 46 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 14 截图点 save-error 390x844 共同断言 A — overflow 390<=390; tap 14 个最小 68x44; 对比 41 个最小 6.47:1; console/pageerror/unhandled 0/0/0
+PASS: 14 14 quota 返回后开始页仍可用：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:23 · 上次打开 2026-12-27 15:23玩法：标准与传承
+PASS: 14 14 crash 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 14 14 crash 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 14] 步骤：14 crash 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 14 14 worker crash 注入前工作线程存在 — 
+PASS: 14 14 worker 崩溃后写操作失败并标明数据状态无法确认 — 操作失败推进月份失败：推进月份失败：UI worker is no longer available；数据状态无法确认。数据状态无法确认，请先导出或重载核验。请重新打开该存档核验当前状态；在确认前不要继续写入。重试技术信息WORKER_FAILED || 操作未完成推进月份失败：推进月份失败：UI worker is no longer available；数据状态无法确认。数据状态无法确认，请先重试校验或重新打开存档核验。请重新打开该存档核验当前状态；在确认前不要继续写入。
+PASS: 14 14 crash 重载后开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 14 14 worker 崩溃后重载重开世界恢复可读且月数不重复 — 第 0 月 · 修订 0
+[M10 14] 步骤：14（fault-injection）worker 崩溃 → 禁止续写 → 重载恢复
+PASS: 14 14 render 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续还没有已登记的存档，请先新建或导入世界。选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。还没有已登记的存档新界面只登记新建或导入的世界，旧版存档不会出现在这里。先新建一个
+PASS: 14 14 render 新游戏页：页面已接入（非「尚未接入」占位） — 新游戏阶段 1 只开放「标准与传承」玩法世界名称（必填）1..40 个字符，显示在存档列表中。请填写世界名称（1..40 个字符）。世界种子（必填）1..128 个字符；相同种子生成相同的世界。请填写世界种子（1..128 个字符）。玩法：标准与传承场景：标准场景起点：第 0 月（阶段 1 固定起点）「职业与交锋」「文明与治理」以及历史起点、模组将在阶段 2
+[M10 14] 步骤：14 render 从默认入口新建世界（seed=m10-ui-standard-1） — 第 0 月 · 修订 0
+PASS: 14 14 render 开始页：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:23 · 上次打开 2026-12-27 15:23玩法：标准与传承
+PASS: 14 14 页面渲染错误被错误边界捕获（页面出错 + 三段信息） — 页面出错页面渲染或组件运行出错，当前内容无法显示。页面错误本身不会写入存档；若刚提交过操作而结果尚未确认，请先导出或重载后再继续。可返回开始页（菜单）继续操作，或重试当前页；技术信息见折叠详情。返回开始页技术信息ErrorError: injected render error (fault-injection)
+[M10 14] 步骤：14（fault-injection）页面渲染错误被错误边界捕获
+PASS: 14 截图点 render-error 1280x900 共同断言 A — overflow 1280<=1280; tap 7 个最小 116x44; 对比 16 个最小 6.47:1; console/pageerror/unhandled 0/1/0
+PASS: 14 截图点 render-error 390x844 共同断言 A — overflow 390<=390; tap 5 个最小 78x44; 对比 11 个最小 6.47:1; console/pageerror/unhandled 0/1/0
+PASS: 14 14 render 故障清除后开始页恢复可用：页面已接入（非「尚未接入」占位） — 忍者编年史标准与传承 · 阶段 1 · 统一界面开始新建世界 继续：冒烟世界选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。导入存档文件预检导入请先选择 .shinobi-ui.json 存档文件。冒烟世界保存于 2026-12-27 15:23 · 上次打开 2026-12-27 15:23玩法：标准与传承
+PASS: 14 14 渲染错误清除后菜单恢复可用 — 跳到主要内容 忍者编年史 尚无打开的会话 自己 近况 天下 人物 编年史 管理 存档 设置 开始 忍者编年史 标准与传承 · 阶段 1 · 统一界面 开始 新建世界 继续：冒烟世界 选择 .shinobi-ui.json 存档文件后先预检；预检只读取信息，确认前不会替换当前会话。 导入存档文件 预检导入 请先选择 .shinobi-ui.json 存档文件。
+[M10 14] PASS
+
+截图目录：/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a35ba83e/artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots
+报告：/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a35ba83e/artifacts/m10-stage1-delta/0a8cf9ab/smoke/report.json
+清单：/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a35ba83e/artifacts/m10-stage1-delta/0a8cf9ab/smoke/manifest.md
+smoke:m10 PASS 14 FAIL 0

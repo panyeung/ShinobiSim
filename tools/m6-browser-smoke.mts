@@ -768,7 +768,7 @@ async function main(args: M6SmokeArgs): Promise<void> {
   const artifactDirectory = join(root, 'artifacts', dateDirectory, SMOKE_SUBDIRECTORY);
   await mkdir(artifactDirectory, { recursive: true });
   const port = args.port ?? Number(process.env.SMOKE_PORT ?? await freePort());
-  const url = `${baseUrl}:${port}/`;
+  const url = `${baseUrl}:${port}/legacy.html`;
   const server = spawn(process.execPath, [
     'node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1',
     '--port', String(port), '--strictPort', '--bypass-lock',

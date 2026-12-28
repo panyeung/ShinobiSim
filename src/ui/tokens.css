@@ -1,0 +1,53 @@
+/*
+ * M10 unified UI design tokens (docs/M10_UI_UNIFY.md §6).
+ * Fixed palette: no network fonts or images; cover art is original CSS.
+ */
+:root {
+  /* Palette */
+  --ui-color-bg: #e6ebee;
+  --ui-color-paper: #f8faf9;
+  --ui-color-ink: #18202e;
+  --ui-color-ink-muted: #505c6e;
+  --ui-color-line: #c3ccd4;
+  --ui-color-nav: #1d2f52;
+  --ui-color-nav-deep: #14223d;
+  --ui-color-gold: #edb02e;
+  --ui-color-danger: #9c2747;
+  --ui-color-success: #245c49;
+
+  /* Typography */
+  --ui-font-body: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ui-font-heading: "Kaiti SC", "STKaiti", "Kaiti TC", "KaiTi", serif;
+  --ui-text-body: 16px;
+  --ui-leading-body: 1.65;
+  --ui-text-aux: 14px;
+  --ui-text-h1: 28px;
+  --ui-text-h2: 24px;
+  --ui-text-input: 16px;
+
+  /* Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+
+  /* Shape and layout */
+  --ui-radius-sm: 4px;
+  --ui-radius-md: 8px;
+  --ui-content-max: 1120px;
+  --ui-sidebar-width: 176px;
+  --ui-narrow-max: 720px;
+  --ui-touch-target: 44px;
+
+  /* Breakpoints (used by style.css media queries):
+   *   mobile      <= 767px
+   *   tablet      768px - 1023px
+   *   desktop     >= 1024px
+   */
+  --ui-breakpoint-mobile: 767px;
+  --ui-breakpoint-tablet-min: 768px;
+  --ui-breakpoint-tablet-max: 1023px;
+  --ui-breakpoint-desktop: 1024px;
+}

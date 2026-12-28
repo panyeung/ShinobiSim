@@ -380,11 +380,11 @@ describe('planManifestChecks', () => {
     expect(refused.message).toContain('smoke:m8');
   });
 
-  it('[M8-MAINT] plans m9 with thirteen checks from the repo scripts and refuses m10 while smoke:m10 is absent', () => {
-    const m9 = planManifestChecks('m9', [], repoScripts);
-    expect(m9.ok).toBe(true);
-    if (!m9.ok) return;
-    expect(m9.checks).toEqual([
+  it('[M8-MAINT] plans m9 with thirteen checks from the repo scripts', () => {
+    const plan = planManifestChecks('m9', [], repoScripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toEqual([
       'docs:check',
       'typecheck',
       'lint',
@@ -399,13 +399,42 @@ describe('planManifestChecks', () => {
       'smoke:m9',
       'smoke:browser',
     ]);
+    expect(plan.checks).toHaveLength(13);
+  });
 
-    expect(repoScripts['smoke:m10']).toBeUndefined();
-    const m10 = planManifestChecks('m10', [], repoScripts);
-    expect(m10.ok).toBe(false);
-    if (m10.ok) return;
-    expect(m10.code).toBe('missing-required-script');
-    expect(m10.message).toContain('smoke:m10');
+  it('[M10-C6B] plans m10 with fourteen checks from fixture scripts and refuses a missing smoke:m10 script', () => {
+    const scripts: Record<string, unknown> = {
+      ...repoScripts,
+      'smoke:m10': 'npm run build && tsx tools/m10-browser-smoke.mts',
+    };
+    const plan = planManifestChecks('m10', [], scripts);
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
+      'smoke:browser',
+    ]);
+    expect(plan.checks).toHaveLength(14);
+
+    const missing = { ...scripts };
+    delete missing['smoke:m10'];
+    const refused = planManifestChecks('m10', [], missing);
+    expect(refused.ok).toBe(false);
+    if (refused.ok) return;
+    expect(refused.code).toBe('missing-required-script');
+    expect(refused.message).toContain('smoke:m10');
   });
 
   it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {

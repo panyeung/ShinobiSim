@@ -94,6 +94,7 @@ describe('resolveMilestoneFromSubject', () => {
     ['M5.5 v2 mechanical layer', 'm5.5'],
     ['M7', 'm7'],
     ['M8: timeline branches, snapshots, legends and sharing (#13)', 'm8'],
+    ['M10: unified UI (#15)', 'm10'],
     ['2026-M6 integration', 'm6'],
     ['m6', null],
     ['M6abc', null],
@@ -247,6 +248,26 @@ describe('ci-milestone origin/main registration check', () => {
     expect(preland.status).toBe(0);
     expect(preland.stdout).toBe('m7\n');
     expect(preland.stderr).toBe('');
+  });
+
+  it('[M10-C6B] accepts a registered m10 PR-title milestone and rejects it when origin/main lacks m10', () => {
+    const registeredRepo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M9_AND_M10);
+    const accepted = runCli(['--from-pr-title'], {
+      cwd: registeredRepo,
+      env: { PR_TITLE: 'M10: unified UI (#15)' },
+    });
+    expect(accepted.status).toBe(0);
+    expect(accepted.stdout).toBe('m10\n');
+    expect(accepted.stderr).toBe('');
+
+    const missingRepo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M8);
+    const rejected = runCli(['--from-pr-title'], {
+      cwd: missingRepo,
+      env: { PR_TITLE: 'M10: unified UI (#15)' },
+    });
+    expect(rejected.status).toBe(1);
+    expect(rejected.stdout).toBe('');
+    expect(rejected.stderr).toContain('::error::里程碑 m10 未在 origin/main 登记');
   });
 
   it('[M8-MAINT] accepts registered m9 and m10 PR-title milestones when origin/main has their rows', () => {

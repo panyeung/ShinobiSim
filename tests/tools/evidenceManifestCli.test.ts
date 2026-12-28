@@ -67,9 +67,10 @@ describe('evidence-manifest CLI fail-closed planning', () => {
     expect(existsSync(path.join(cwd, 'artifacts'))).toBe(false);
   });
 
-  it('[M8-MAINT] refuses to run and writes no artifact when m10 is missing the smoke:m10 script', () => {
-    expect(repoPackage.scripts['smoke:m10']).toBeUndefined();
-    const cwd = makeTempProject(repoPackage.scripts);
+  it('[M10-C6B] refuses to run and writes no artifact when m10 is missing the smoke:m10 script', () => {
+    const scripts = { ...repoPackage.scripts };
+    delete scripts['smoke:m10'];
+    const cwd = makeTempProject(scripts);
 
     const result = runCli(cwd, ['m10']);
 
