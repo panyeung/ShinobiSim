@@ -174,17 +174,17 @@ describe('requiredCheckIds m7 registration', () => {
     expect(new Set(requiredCheckIds('m7')).size).toBe(11);
   });
 
-  it('[M7-P1] still rejects any milestone outside m5.5, m6, m7, m8, m9 and m10', () => {
+  it('[M7-P1] still rejects any milestone outside m5.5, m6, m7, m8, m9, m10 and m11', () => {
     fc.assert(
       fc.property(
-        fc.string().filter((milestone) => !['m5.5', 'm6', 'm7', 'm8', 'm9', 'm10'].includes(milestone)),
+        fc.string().filter((milestone) => !['m5.5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'].includes(milestone)),
         (milestone) => {
           expect(() => requiredCheckIds(milestone)).toThrow(/里程碑/u);
         },
       ),
       OPTIONS,
     );
-    for (const unknown of ['m11', 'm5', 'M7', 'm7 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    for (const unknown of ['m12', 'm5', 'M7', 'm7 ', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
       expect(() => requiredCheckIds(unknown)).toThrow(/里程碑/u);
     }
   });
@@ -253,6 +253,31 @@ describe('requiredCheckIds m10 registration', () => {
     ]);
     expect(requiredCheckIds('m10')).toHaveLength(14);
     expect(new Set(requiredCheckIds('m10')).size).toBe(14);
+  });
+});
+
+describe('requiredCheckIds m11 registration', () => {
+  it('[M11-P0] registers m11 with the m10 fourteen checks plus smoke:m11 in canonical order', () => {
+    expect([...requiredCheckIds('m11')]).toEqual([
+      'docs:check',
+      'typecheck',
+      'lint',
+      'test',
+      'build',
+      'smoke:headless',
+      'smoke:m4',
+      'smoke:m5',
+      'smoke:m6',
+      'smoke:m7',
+      'smoke:m8',
+      'smoke:m9',
+      'smoke:m10',
+      'smoke:m11',
+      'smoke:browser',
+    ]);
+    expect(requiredCheckIds('m11')).toHaveLength(15);
+    expect(new Set(requiredCheckIds('m11')).size).toBe(15);
+    expect([...requiredCheckIds('m11')].filter((id) => id !== 'smoke:m11')).toEqual([...requiredCheckIds('m10')]);
   });
 });
 
@@ -1395,11 +1420,24 @@ describe('evaluateGateV2', () => {
       expect(result.reasons.join('\n')).toContain('PR diff');
     }
     const unknown = evaluateGateV2(v2Input({
-      milestone: 'm11',
+      milestone: 'm12',
       manifest: passingManifest('m7'),
     }));
     expect(unknown.green).toBe(false);
-    expect(unknown.reasons.join('\n')).toContain('目标 milestone 不受支持: m11');
+    expect(unknown.reasons.join('\n')).toContain('目标 milestone 不受支持: m12');
+  });
+
+  it('[M11-P0] accepts an m11 manifest with the fifteen required checks and rejects one missing smoke:m11', () => {
+    const accepted = evaluateGateV2(v2Input({ milestone: 'm11' }));
+    expect(accepted).toEqual({ green: true, reasons: [] });
+
+    const base = passingManifest('m11');
+    const missing = evaluateGateV2(v2Input({
+      milestone: 'm11',
+      manifest: { ...base, checks: base.checks.filter((check) => check.id !== 'smoke:m11') },
+    }));
+    expect(missing.green).toBe(false);
+    expect(missing.reasons.join('\n')).toContain('缺少必跑项: smoke:m11');
   });
 
   it('[M8-P1] accepts an m8 manifest with the twelve required checks and rejects one missing smoke:m8', () => {
