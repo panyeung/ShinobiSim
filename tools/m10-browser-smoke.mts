@@ -1162,6 +1162,53 @@ export async function settleM10NewCreateProbe(
 }
 
 /* ------------------------------------------------------------------------- */
+/* Restored-menu settle after render error cleared (race guard, tested)      */
+/* ------------------------------------------------------------------------- */
+
+export const M10_RESTORED_MENU_SETTLE_POLL_MS = 100;
+export const M10_RESTORED_MENU_SETTLE_TIMEOUT_MS = 5_000;
+export const M10_RESTORED_MENU_SETTLE_MAX_POLLS = Math.ceil(M10_RESTORED_MENU_SETTLE_TIMEOUT_MS / M10_RESTORED_MENU_SETTLE_POLL_MS);
+
+/**
+ * After the render-error flag is cleared and the page reloads, the landing is
+ * already mounted while the saved-world catalog may still be loading, so the
+ * first body-text read can lack the saved world. Keep the original assertion
+ * strength: the restored menu must contain the full world name.
+ */
+export function m10RestoredMenuSatisfies(restoredMenu: string): boolean {
+  return restoredMenu.includes('冒烟世界');
+}
+
+export type M10RestoredMenuSettleAction =
+  | { readonly kind: 'done' }
+  | { readonly kind: 'wait' }
+  | { readonly kind: 'timeout' };
+
+export function m10NextRestoredMenuSettleAction(restoredMenu: string, polls: number): M10RestoredMenuSettleAction {
+  if (m10RestoredMenuSatisfies(restoredMenu)) return { kind: 'done' };
+  return polls >= M10_RESTORED_MENU_SETTLE_MAX_POLLS ? { kind: 'timeout' } : { kind: 'wait' };
+}
+
+export interface M10RestoredMenuSettleEffects {
+  readonly probe: () => Promise<string>;
+  readonly sleep: (ms: number) => Promise<void>;
+}
+
+export type M10RestoredMenuSettleResult =
+  | { readonly status: 'done'; readonly menu: string; readonly polls: number }
+  | { readonly status: 'timeout'; readonly menu: string; readonly polls: number };
+
+export async function settleM10RestoredMenu(effects: M10RestoredMenuSettleEffects): Promise<M10RestoredMenuSettleResult> {
+  for (let polls = 1; ; polls += 1) {
+    const menu = await effects.probe();
+    const action = m10NextRestoredMenuSettleAction(menu, polls);
+    if (action.kind === 'done') return { status: 'done', menu, polls };
+    if (action.kind === 'timeout') return { status: 'timeout', menu, polls };
+    await effects.sleep(M10_RESTORED_MENU_SETTLE_POLL_MS);
+  }
+}
+
+/* ------------------------------------------------------------------------- */
 /* Report model + builders (pure, contract-tested)                            */
 /* ------------------------------------------------------------------------- */
 
@@ -3315,8 +3362,19 @@ async function scenario14(ctx: ScenarioContext, context: BrowserContext): Promis
     await waitForApp(renderPage);
     await waitForLanding(renderPage);
     await assertPageWired(ctx, renderPage, '14 render 故障清除后开始页恢复可用');
-    const restoredMenu = cleanText(await renderPage.evaluate(() => document.body.innerText));
-    recordAssertion(ctx, '14 渲染错误清除后菜单恢复可用', restoredMenu.includes('冒烟世界'), restoredMenu.slice(0, 180));
+    const restored = await settleM10RestoredMenu({
+      probe: async () => cleanText(await renderPage.evaluate(() => document.body.innerText)),
+      sleep: async (ms) => {
+        await renderPage.waitForTimeout(ms);
+      },
+    });
+    const restoredMenu = restored.menu;
+    recordAssertion(
+      ctx,
+      '14 渲染错误清除后菜单恢复可用',
+      restored.status === 'done' && m10RestoredMenuSatisfies(restoredMenu),
+      restoredMenu.slice(0, 180),
+    );
   } finally {
     await renderContext.close().catch(() => {});
   }

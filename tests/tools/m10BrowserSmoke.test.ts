@@ -24,6 +24,8 @@ type M10NewCreateProbe = Parameters<typeof m10Smoke.m10NewCreateProbeSatisfies>[
 type M10NewCreateExpectation = Parameters<typeof m10Smoke.m10NewCreateProbeSatisfies>[1];
 type M10NewCreateSettleEffects = Parameters<typeof m10Smoke.settleM10NewCreateProbe>[1];
 type M10NewCreateSettleResult = Awaited<ReturnType<typeof m10Smoke.settleM10NewCreateProbe>>;
+type M10RestoredMenuSettleEffects = Parameters<typeof m10Smoke.settleM10RestoredMenu>[0];
+type M10RestoredMenuSettleResult = Awaited<ReturnType<typeof m10Smoke.settleM10RestoredMenu>>;
 
 const LEGACY_OPEN_NOT_APPLICABLE_CONTEXT: M10ApplicabilityContext = {
   scenarioId: '10',
@@ -49,6 +51,9 @@ const {
   M10_NON_TEXT_CONTRAST_MIN,
   M10_PRESENTATION_CHECK_IDS,
   M10_REQUIRED_VIEWPORT_KEYS,
+  M10_RESTORED_MENU_SETTLE_MAX_POLLS,
+  M10_RESTORED_MENU_SETTLE_POLL_MS,
+  M10_RESTORED_MENU_SETTLE_TIMEOUT_MS,
   M10_SCENARIOS,
   M10_SEED,
   M10_SMOKE_HELP,
@@ -77,6 +82,8 @@ const {
   m10NewCreateProbeSatisfies,
   m10NextNarrativeEventAction,
   m10NextNewCreateSettleAction,
+  m10NextRestoredMenuSettleAction,
+  m10RestoredMenuSatisfies,
   m10ScenarioById,
   m10ScreenshotName,
   m10ScreenshotRelativePath,
@@ -94,6 +101,7 @@ const {
   resolveBrowserPath,
   runM10NarrativeEventPolicy,
   settleM10NewCreateProbe,
+  settleM10RestoredMenu,
 } = m10Smoke;
 
 const viewportsByKey = M10_VIEWPORTS as Readonly<Record<string, { readonly width: number; readonly height: number }>>;
@@ -238,6 +246,31 @@ interface NarrativePolicyRun {
   readonly openedRounds: number;
   readonly advances: number;
   readonly sleeps: readonly number[];
+}
+
+const RESTORED_MENU_STALE_TEXT = '开始 新建世界 继续 设置 还没有已登记的存档';
+const RESTORED_MENU_SATISFIED_TEXT = '开始 继续 冒烟世界 第 0 月 新建世界';
+
+interface RestoredMenuSettleRun {
+  readonly result: M10RestoredMenuSettleResult;
+  readonly sleeps: readonly number[];
+}
+
+async function runRestoredMenuSettle(script: readonly string[]): Promise<RestoredMenuSettleRun> {
+  let index = 0;
+  const sleeps: number[] = [];
+  const effects: M10RestoredMenuSettleEffects = {
+    probe: async () => {
+      const menu = script[Math.min(index, script.length - 1)]!;
+      index += 1;
+      return menu;
+    },
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+  };
+  const result = await settleM10RestoredMenu(effects);
+  return { result, sleeps };
 }
 
 async function runNarrativePolicy(script: readonly (readonly M10ChronicleProbe[])[]): Promise<NarrativePolicyRun> {
@@ -1371,6 +1404,77 @@ describe('M10 browser smoke tooling', () => {
           expect(run.sleeps).toHaveLength(delay);
         }
         expect(run.sleeps.every((ms: number) => ms === M10_NEW_CREATE_SETTLE_POLL_MS)).toBe(true);
+      }),
+      { numRuns: 80 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-14] re-reads the restored menu until the saved world is back instead of failing on the first stale read (race)', async () => {
+    expect(M10_RESTORED_MENU_SETTLE_POLL_MS).toBe(100);
+    expect(M10_RESTORED_MENU_SETTLE_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
+    expect(M10_RESTORED_MENU_SETTLE_MAX_POLLS).toBe(Math.ceil(M10_RESTORED_MENU_SETTLE_TIMEOUT_MS / M10_RESTORED_MENU_SETTLE_POLL_MS));
+
+    // The old single read right after reload could still see the pre-catalog landing text.
+    expect(m10RestoredMenuSatisfies(RESTORED_MENU_STALE_TEXT)).toBe(false);
+    const race = await runRestoredMenuSettle([RESTORED_MENU_STALE_TEXT, RESTORED_MENU_STALE_TEXT, RESTORED_MENU_SATISFIED_TEXT]);
+    expect(race.result).toEqual({ status: 'done', menu: RESTORED_MENU_SATISFIED_TEXT, polls: 3 });
+    expect(race.sleeps).toEqual([M10_RESTORED_MENU_SETTLE_POLL_MS, M10_RESTORED_MENU_SETTLE_POLL_MS]);
+
+    // Never restored: bounded wait and the failing menu is returned for the failing assertion.
+    const never = await runRestoredMenuSettle([RESTORED_MENU_STALE_TEXT]);
+    expect(never.result).toEqual({ status: 'timeout', menu: RESTORED_MENU_STALE_TEXT, polls: M10_RESTORED_MENU_SETTLE_MAX_POLLS });
+    expect(never.sleeps).toHaveLength(M10_RESTORED_MENU_SETTLE_MAX_POLLS - 1);
+    expect(never.sleeps.every((ms: number) => ms === M10_RESTORED_MENU_SETTLE_POLL_MS)).toBe(true);
+
+    // Original assertion strength kept: the restored menu must include the full saved world name.
+    expect(m10RestoredMenuSatisfies(RESTORED_MENU_SATISFIED_TEXT)).toBe(true);
+    expect(m10RestoredMenuSatisfies('')).toBe(false);
+    expect(m10RestoredMenuSatisfies('冒烟')).toBe(false);
+    expect(m10RestoredMenuSatisfies('世界')).toBe(false);
+    expect(m10RestoredMenuSatisfies('页面出错 冒烟')).toBe(false);
+
+    expect(m10NextRestoredMenuSettleAction(RESTORED_MENU_SATISFIED_TEXT, 1)).toEqual({ kind: 'done' });
+    expect(m10NextRestoredMenuSettleAction(RESTORED_MENU_STALE_TEXT, 1)).toEqual({ kind: 'wait' });
+    expect(m10NextRestoredMenuSettleAction(RESTORED_MENU_STALE_TEXT, M10_RESTORED_MENU_SETTLE_MAX_POLLS - 1)).toEqual({ kind: 'wait' });
+    expect(m10NextRestoredMenuSettleAction(RESTORED_MENU_STALE_TEXT, M10_RESTORED_MENU_SETTLE_MAX_POLLS)).toEqual({ kind: 'timeout' });
+  });
+
+  it('[M10-SMOKE-FIX-14] predicate property: restored menu satisfies iff it contains the saved world name 冒烟世界', () => {
+    const textArb = fc.oneof(
+      fc.string({ maxLength: 40 }).map((text) => text.replaceAll('冒烟世界', '冒烟')),
+      fc.string({ maxLength: 20 }).map((text) => `${text}冒烟${text}`),
+      fc.string({ maxLength: 20 }).map((text) => `${text}世界冒烟${text}`),
+      fc.string({ maxLength: 20 }).map((text) => `${text}冒烟世界${text}`),
+    );
+    fc.assert(
+      fc.property(textArb, (text) => {
+        expect(m10RestoredMenuSatisfies(text)).toBe(text.includes('冒烟世界'));
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it('[M10-SMOKE-FIX-14] settle property: delayed restoration converges, missing restoration stays bounded', async () => {
+    const delayArb = fc.oneof(
+      fc.constant(0),
+      fc.integer({ min: 1, max: 5 }),
+      fc.integer({ min: M10_RESTORED_MENU_SETTLE_MAX_POLLS - 2, max: M10_RESTORED_MENU_SETTLE_MAX_POLLS + 2 }),
+    );
+    const staleArb = fc.string({ maxLength: 30 }).map((text) => text.replaceAll('冒烟世界', '冒烟'));
+    await fc.assert(
+      fc.asyncProperty(delayArb, staleArb, fc.string({ maxLength: 30 }), async (delay, stale, suffix) => {
+        const satisfied = `${suffix}冒烟世界${suffix}`;
+        const script = [...Array.from({ length: delay }, () => stale), satisfied];
+        const run = await runRestoredMenuSettle(script);
+        if (delay >= M10_RESTORED_MENU_SETTLE_MAX_POLLS) {
+          expect(run.result).toEqual({ status: 'timeout', menu: stale, polls: M10_RESTORED_MENU_SETTLE_MAX_POLLS });
+          expect(run.sleeps).toHaveLength(M10_RESTORED_MENU_SETTLE_MAX_POLLS - 1);
+        } else {
+          expect(run.result).toEqual({ status: 'done', menu: satisfied, polls: delay + 1 });
+          expect(run.sleeps).toHaveLength(delay);
+        }
+        expect(run.sleeps.every((ms: number) => ms === M10_RESTORED_MENU_SETTLE_POLL_MS)).toBe(true);
+        expect(m10RestoredMenuSatisfies(run.result.menu)).toBe(run.result.status === 'done');
       }),
       { numRuns: 80 },
     );
