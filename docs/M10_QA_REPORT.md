@@ -109,21 +109,126 @@ Date: **2026-12-27（UTC）** · Card: `t_1905b3ce`（M10-C7，coder）· measur
 | 命令清单 | 见 [REPORT.md](../artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/REPORT.md) §2（每条含 UTC 起止、exit、摘要原文；原始输出 `logs/`） |
 | 失败原件 | `logs/check-attempt1-no-CHROME_PATH.log`：`smoke:m4` 报 `Chrome or Edge was not found; set CHROME_PATH to its executable.`（环境变量未设）；带 `CHROME_PATH` 重跑 attempt2 全绿，未把失败写成 passed |
 
-## 9. Delta 重跑（M10-C7-DELTA）
+## 9. Delta 重跑（M10-C7-DELTA-R3）
 
-Date: **2026-12-27（UTC）** · Card: `t_deed5a73`（M10-C7-DELTA，coder）· 当前证据目录：`artifacts/m10-stage1-delta/eeed397c/`（[REPORT.md](../artifacts/m10-stage1-delta/eeed397c/REPORT.md)、[logs/](../artifacts/m10-stage1-delta/eeed397c/logs/env.txt)、[smoke/report.json](../artifacts/m10-stage1-delta/eeed397c/smoke/report.json)、[smoke/manifest.md](../artifacts/m10-stage1-delta/eeed397c/smoke/manifest.md)、`smoke/screenshots/`）
+Date: **2026-12-28（UTC）** · Card: `t_a35ba83e`（M10-C7-DELTA-R3，coder）· 当前证据目录：`artifacts/m10-stage1-delta/0a8cf9ab/`（[REPORT.md](../artifacts/m10-stage1-delta/0a8cf9ab/REPORT.md)、[logs/env.txt](../artifacts/m10-stage1-delta/0a8cf9ab/logs/env.txt)、[logs/commands.tsv](../artifacts/m10-stage1-delta/0a8cf9ab/logs/commands.tsv)、[smoke/report.json](../artifacts/m10-stage1-delta/0a8cf9ab/smoke/report.json)、[smoke/manifest.md](../artifacts/m10-stage1-delta/0a8cf9ab/smoke/manifest.md)、`smoke/screenshots/`）
 
-本节不改变上文 §1–§8 在 measuredHead `a9a6ea74…` 上的记录；它记录新代码 head 上的 delta 重跑。旧 head `fdc146a5` 的失败证据目录 `artifacts/m10-stage1-delta/fdc146a5/` **原样保留未动**（见 §9.4）。
+本节不改变上文 §1–§8 在 measuredHead `a9a6ea74…` 上的记录；它记录新代码 head（H3）上的 delta 重跑。旧失败证据目录 `artifacts/m10-stage1-delta/fdc146a5/`（旧 H）与 `artifacts/m10-stage1-delta/eeed397c/`（H2）**原样保留未动**（见 §9.4）。
 
-### 9.1 H / E / N 映射（H = H2）
+### 9.1 H / E / N 映射（H = H3）
 
 | 符号 | 值 | 说明 |
 |---|---|---|
-| **H** | `eeed397cdeafd241fd995c096c649321f44649e6` | 被测代码 head（**H2** = `wt/m10-integration` head，`Merge M10-SMOKE-FIX-02`；父提交 `fdc146a5…` + `274bba9…`；已 push） |
-| **E** | `17db6a29e07edf5a1892f674497faec6982cb344` | 本卡证据提交 sha（= `git rev-parse HEAD` after the evidence commit；随后仅有一次回填提交把本 sha 写入本行/证据 `REPORT.md`，不改证据原件） |
+| **H** | `0a8cf9aba11094acf31b059be245cbd368c823db` | 被测代码 head（**H3** = `wt/m10-integration` head，`Merge M10-SMOKE-FIX-14`；父提交 `eeed397c…` + `eea45a4f…`；已 push） |
+| **E** | `<<E_SHA>>` | 本卡证据提交 sha（= `git rev-parse HEAD` after the evidence commit；随后仅有一次回填提交把本 sha 写入本行/证据 `REPORT.md`，不改证据原件） |
 | **N** | **待 M10-C7-DELTA-INT 回填** | PR #23 合入后 `wt/m10-integration` 的最终承载 head |
 
-沿革：本卡首次执行的被测 head 是旧 H = `fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb`（= S）。该轮 `smoke:m10` 为 `PASS 13 FAIL 1`（场景 02「空 seed 时创建禁用并显示可见原因（aria-describedby）」时序竞态，证据留在 `artifacts/m10-stage1-delta/fdc146a5/`）。Manager 确认竞态并开修复链：M10-SMOKE-FIX-02（coder `t_adc1765d` → reviewer `t_73c5821b` APPROVE → INT `t_256bf830`），reviewed_commit `274bba9315542f2e330322758056cf4175552ebb` 以 `--no-ff` 合入 `wt/m10-integration`，得到新 head H2 = `eeed397c…`。Manager/orchestrator 于 2026-12-27 指示以 H2 重跑 delta 证据、旧 H 证据原样保留；本节 H/E/N 以 H2 为准。
+沿革（H → H2 → H3）：R1 首次执行的被测 head 是旧 H = `fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb`，该轮 `smoke:m10` 为 `PASS 13 FAIL 1`（场景 02「空 seed 时创建禁用并显示可见原因（aria-describedby）」时序竞态，证据留在 `artifacts/m10-stage1-delta/fdc146a5/`）；M10-SMOKE-FIX-02（coder `t_adc1765d` → reviewer `t_73c5821b` APPROVE → INT `t_256bf830`，reviewed_commit `274bba9315542f2e330322758056cf4175552ebb`）`--no-ff` 合入得 H2 = `eeed397c…`，R2 在 H2 重跑，`smoke:m10` 仍 `PASS 13 FAIL 1`（场景 14「渲染错误清除后菜单恢复可用」时序竞态，证据留在 `artifacts/m10-stage1-delta/eeed397c/`）。随后 M10-SMOKE-FIX-14（coder `t_63935109` → reviewer `t_7ab353b5` APPROVE → INT `t_97fdb5a5`，reviewed_commit `eea45a4fe0307f7a50dec801af77ef14647817b5`）`--no-ff` 合入 `wt/m10-integration`，得新 head **H3 = `0a8cf9aba11094acf31b059be245cbd368c823db`**（已 push，ls-remote 回读一致）。本卡 `t_a35ba83e` 以 H3 重跑 delta 证据（新目录 `artifacts/m10-stage1-delta/0a8cf9ab/`），旧 H/H2 失败原件原样保留；本节 H/E/N 以 H3 为准。
+
+`git diff --name-status eeed397cdeafd241fd995c096c649321f44649e6 0a8cf9aba11094acf31b059be245cbd368c823db` 实测（H3 相对 H2 恰 2 个工具/测试文件，场景 14 等待策略修复）：
+
+```text
+M	tests/tools/m10BrowserSmoke.test.ts
+M	tools/m10-browser-smoke.mts
+```
+
+同一区间 `git diff --name-only eeed397cdeafd241fd995c096c649321f44649e6 0a8cf9aba11094acf31b059be245cbd368c823db -- src public vite.config.ts package.json` 输出为**空**（无 `src/**` 产品/构建/依赖改动）。
+
+从 H3 到 E 只有证据/文档文件变化：`git diff --name-status H3 E` 实测共 235 行 = 234 个 `A` + 1 个 `M`，全在 `artifacts/m10-stage1-delta/**` 与 `docs/M10_QA_REPORT.md` 之内 —— 其中本轮（R3）新增 `artifacts/m10-stage1-delta/0a8cf9ab/**` 80 个 `A` + `docs/M10_QA_REPORT.md` `M`（下列清单），另将 R1/R2 旧证据目录 `artifacts/m10-stage1-delta/fdc146a5/**`（74 个 `A`）与 `artifacts/m10-stage1-delta/eeed397c/**`（80 个 `A`）在 H3 之上原样重放（旧目录逐字节未改：`git diff --name-status fbe718a502a8bd1ec60d3204cb98d3b00f816c6d -- artifacts/m10-stage1-delta/fdc146a5 artifacts/m10-stage1-delta/eeed397c` 为空，`fbe718a` = R2 分支末提交）。
+
+本轮（R3）新增证据/文档文件清单（80 个 `A` + 1 个 `M`）：
+
+```text
+A	artifacts/m10-stage1-delta/0a8cf9ab/REPORT.md
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/check.log
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/check.log.cmd
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/commands.tsv
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/env.txt
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/smoke-m10.log
+A	artifacts/m10-stage1-delta/0a8cf9ab/logs/smoke-m10.log.cmd
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/manifest.json
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/manifest.md
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/report.json
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-01-menu-empty-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-01-menu-empty-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-01-menu-empty-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-create-busy-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-create-busy-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-new-invalid-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-new-invalid-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-new-ready-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-02-new-ready-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-advance-busy-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-advance-busy-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-advance-busy-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-after-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-after-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-after-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-before-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-before-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-03-home-before-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-people-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-people-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-people-empty-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-people-empty-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-person-open-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-04-person-open-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-empty-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-empty-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-05-chronicle-empty-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-menu-continue-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-menu-continue-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-reloaded-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-reloaded-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-saved-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-06-saved-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-done-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-done-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-done-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-preview-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-preview-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-07-import-preview-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-08-import-error-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-08-import-error-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-developer-on-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-developer-on-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-developer-on-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-more-open-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-more-open-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-settings-off-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-settings-off-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-09-settings-off-768x1024.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-10-legacy-confirm-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-10-legacy-confirm-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-10-legacy-open-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-10-legacy-open-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-11-dialog-focused-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-11-dialog-focused-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-12-advance-cancelled-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-12-advance-cancelled-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-12-advance-interrupted-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-12-advance-interrupted-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-13-lock-conflict-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-13-lock-conflict-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-catalog-warning-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-catalog-warning-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-render-error-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-render-error-390x844.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-save-error-1280x900.png
+A	artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/s1-14-save-error-390x844.png
+M	docs/M10_QA_REPORT.md
+```
+
+其中没有 `src/**`、`public/**`、`vite.config.ts`、`package.json`、`tests/**`、`tools/**`、`.github/**`、`DECISIONS.md`、`docs/M10_PLAYTEST.md`、`docs/M10_TEST_PLAN.md`、`TESTING.md`。因此被测代码树 == 最终承载 head 的代码树（除非 M10-C7-DELTA-INT 卡另有说明；N 仍待 INT 回填）。
+
+运行时的分支 HEAD 是 `abe55977b5a153380184b185d94165cf6cee0f6a`（在 H3 之上携带 R1/R2 旧证据 + 回填 4 个历史提交）：`git diff --name-status H3 abe5597` 只含 `artifacts/m10-stage1-delta/fdc146a5/**`、`artifacts/m10-stage1-delta/eeed397c/**`（A）与 `docs/M10_QA_REPORT.md`（M）；`git diff --name-only H3 abe5597 -- src tests tools public vite.config.ts package.json .github DECISIONS.md TESTING.md` 为空（`logs/env.txt` 的 `diff_H3_to_HEAD_code_paths:` 段为空），故实测运行面就是 H3 的代码树。
+
+### 9.1.1 历史轮次（R1 旧 H / R2 H2）记录保留
+
+以下为 R1（旧 H `fdc146a5`）与 R2（H2 `eeed397c`）轮次在本分支保留的历史映射与 diff 原件，未改写。
 
 `git diff --name-status fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb eeed397cdeafd241fd995c096c649321f44649e6` 实测（H2 相对旧 H 恰 2 个工具/测试文件）：
 
@@ -134,7 +239,7 @@ M	tools/m10-browser-smoke.mts
 
 同一区间 `git diff --name-only fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb eeed397cdeafd241fd995c096c649321f44649e6 -- src public vite.config.ts package.json` 输出为**空**（无 `src/**` 产品/构建/依赖改动）。
 
-从 H2 到 E 只有本卡的证据/文档文件变化：`git diff --name-status H2 E`（实测）：
+R2 轮从 H2 到其证据提交 `17db6a2` 只有证据/文档文件变化：`git diff --name-status eeed397c 17db6a2`（实测，含 R1 旧证据 `fdc146a5/**` 的重放 + R2 证据 `eeed397c/**` + `docs/M10_QA_REPORT.md`）：
 
 ```text
 A	artifacts/m10-stage1-delta/eeed397c/REPORT.md
@@ -294,48 +399,49 @@ A	artifacts/m10-stage1-delta/fdc146a5/smoke/screenshots/s1-14-save-error-390x844
 M	docs/M10_QA_REPORT.md
 ```
 
-其中没有 `src/**`、`public/**`、`vite.config.ts`、`package.json`、`tests/**`、`tools/**`、`.github/**`、`DECISIONS.md`、`docs/M10_PLAYTEST.md`、`docs/M10_TEST_PLAN.md`、`TESTING.md`。因此被测代码树 == 最终承载 head 的代码树（除非 M10-C7-DELTA-INT 卡另有说明；N 仍待 INT 回填）。
+其中没有 `src/**`、`public/**`、`vite.config.ts`、`package.json`、`tests/**`、`tools/**`、`.github/**`、`DECISIONS.md`、`docs/M10_PLAYTEST.md`、`docs/M10_TEST_PLAN.md`、`TESTING.md`。R2 轮运行时分支 HEAD 是 `4144aeae7703b0daccffec32e270757a6241e7ae`（在 H2 之上携带旧 H 证据 + 回填两次提交）：`git diff --name-status H2 4144aea` 只含 `artifacts/m10-stage1-delta/fdc146a5/**`（A）与 `docs/M10_QA_REPORT.md`（M）；`git diff --name-only H2 4144aea -- src tests tools public vite.config.ts package.json .github DECISIONS.md` 为空（其 `logs/env.txt` 的 `diff_H2_to_HEAD_code_paths:` 段为空），故 R2 实测运行面就是 H2 的代码树。
 
-运行时的分支 HEAD 是 `4144aeae7703b0daccffec32e270757a6241e7ae`（在 H2 之上携带旧 H 证据 + 回填两次提交）：`git diff --name-status H2 4144aea` 只含 `artifacts/m10-stage1-delta/fdc146a5/**`（A）与 `docs/M10_QA_REPORT.md`（M）；`git diff --name-only H2 4144aea -- src tests tools public vite.config.ts package.json .github DECISIONS.md` 为空（`logs/env.txt` 的 `diff_H2_to_HEAD_code_paths:` 段为空），故实测运行面就是 H2 的代码树。
+### 9.2 a9a6ea74 → H3 的代码/测试/工具 delta（runnable-face 等价）
 
-### 9.2 a9a6ea74 → H2 的代码/测试/工具 delta
-
-`git diff --name-status a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4 eeed397cdeafd241fd995c096c649321f44649e6` 实测，排除 `artifacts/**` 与 `docs/**`，为 **12 个文件**（卡面背景写「恰好 14 个」为计数误差；路径清单与卡面背景一致）：
+`git diff --name-status a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4 0a8cf9aba11094acf31b059be245cbd368c823db` 实测，排除 `artifacts/**` 与 `docs/**`，为 **12 个文件**（与 R2 在 H2 实测的清单相同；卡面背景写「恰好 14 个」为计数误差）：
 
 - Q2/Q3 + smoke 修复（4 个）：`tools/chrome-path.d.mts`、`tools/chrome-path.mjs`、`tools/m10-browser-smoke.mts`、`tests/tools/m10BrowserSmoke.test.ts`
 - m9/m10 登记同步（8 个）：`tools/v2-gate.ts`、`tests/tools/gateV2.test.ts`、`tests/tools/ciMilestone.test.ts`、`tests/tools/evidenceManifest.test.ts`、`tests/tools/evidenceManifestCli.test.ts`、`tests/tools/mergeGate.test.ts`、`tests/tools/mergeGateCli.test.ts`、`TESTING.md`
 - 同区间另有证据/文档：`docs/M10_QA_REPORT.md`、`docs/M10_PLAYTEST.md`、`docs/M10_TEST_PLAN.md`（docs 路径不计入上述 12 个）、`artifacts/m10-stage1/a9a6ea74…/**`。`package.json` 的 `smoke:m10` 脚本在 a9a6ea74 之前已存在，不在本 delta 内。
 
-**运行面等价依据**：`git diff --name-only a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4 eeed397cdeafd241fd995c096c649321f44649e6 -- src public vite.config.ts package.json` 实测输出为**空**（无产品代码 / 构建配置 / 依赖变更）。12 个文件全部只影响工具、测试或文档：
+**runnable-face 等价依据**：`git diff --name-only a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4 0a8cf9aba11094acf31b059be245cbd368c823db -- src public vite.config.ts package.json` 实测输出为**空**（无产品代码 / 构建配置 / 依赖变更）。12 个文件全部只影响工具、测试或文档：
 
 - `tools/chrome-path.{mjs,d.mts}`：共享浏览器候选路径解析（`findBrowser(env, pathExists)`）与导出签名，仅影响 smoke 工具如何定位浏览器。
-- `tools/m10-browser-smoke.mts`：smoke 工具的等待/断言（场景 05 编年史事件 settle 轮询、场景 02 空 seed 创建按钮重读轮询，以及等待 helper；断言谓词不变）。
-- `tests/tools/*`：工具与闸门测试（m10 smoke 等待策略、gate/evidence/merge 登记同步测试）。
+- `tools/m10-browser-smoke.mts`：smoke 工具的等待/断言（场景 05 编年史事件 settle 轮询、场景 02 空 seed 创建按钮重读轮询、场景 14 渲染错误清除后菜单恢复的有界轮询 100ms×≤50，以及等待 helper；断言谓词不变）。
+- `tests/tools/*`：工具与闸门测试（m10 smoke 等待策略与场景 14 属性测试、gate/evidence/merge 登记同步测试）。
 - `tools/v2-gate.ts`：里程碑登记表（m9/m10 行与 label）。
 - `TESTING.md`：文档。
 
-H2 相对旧 H（`git diff --name-status fdc146a5 H2`）也只触及 `tools/m10-browser-smoke.mts` 与 `tests/tools/m10BrowserSmoke.test.ts` 两个文件（无 `src/**`）。故本次 delta 不改变 `src/**` 产品运行时行为。
+H2 → H3（`git diff --name-status eeed397c 0a8cf9ab`）也只触及 `tools/m10-browser-smoke.mts` 与 `tests/tools/m10BrowserSmoke.test.ts` 两个文件（无 `src/**`）。故本次 delta 不改变 `src/**` 产品运行时行为。
 
-### 9.3 真实运行结果（H2，失败如实记录）
+### 9.3 真实运行结果（H3，PASS 14 FAIL 0）
 
-[logs/commands.tsv](../artifacts/m10-stage1-delta/eeed397c/logs/commands.tsv)（UTC 起止 + exit），完整原始输出在同目录 `logs/`（`check.log` 935 行、`smoke-m10.log` 406 行）：
+[logs/commands.tsv](../artifacts/m10-stage1-delta/0a8cf9ab/logs/commands.tsv)（UTC 起止 + exit），完整原始输出在同目录 `logs/`（`check.log` 935 行、`smoke-m10.log` 406 行）：
 
 | name | start (UTC) | end (UTC) | exit | command |
 |---|---|---|---|---|
-| check | 2026-12-27T22:01:52Z | 2026-12-27T22:50:00Z | **0** | `CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run check` |
-| smoke:m10 | 2026-12-27T22:56:43Z | 2026-12-27T22:58:30Z | **1** | `CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run smoke:m10 -- --out artifacts/m10-stage1-delta/eeed397c/smoke` |
-| docs:check | 见 `logs/commands.tsv` | 见 `logs/commands.tsv` | **0** | `npm run docs:check`（本卡 docs 改完后重跑；最终文本上再跑一次 `docs:check-final`，同样 exit 0） |
+| check | 2026-12-28T00:33:19Z | 2026-12-28T01:21:15Z | **0** | `CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run check` |
+| smoke:m10 | 2026-12-28T01:21:32Z | 2026-12-28T01:23:20Z | **0** | `CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run smoke:m10 -- --out artifacts/m10-stage1-delta/0a8cf9ab/smoke` |
+| docs:check | 见 `logs/commands.tsv` | 见 `logs/commands.tsv` | **0** | `npm run docs:check`（本卡 docs/证据写成后运行；回填提交后在最终文本上再跑一次，同样 exit 0） |
 
-- `check`（[logs/check.log](../artifacts/m10-stage1-delta/eeed397c/logs/check.log)）exit 0，关键行原文：`docs:check passed (58 Markdown files, 55 decisions, local links, README scripts)`；`Test Files  326 passed (326)`；`Tests  4039 passed (4039)`；`Duration  2821.21s (tests 99%, import 1%)`；`dead-code: 0 dead, 1 allowlisted, 774 redundant-export warnings, 63 type-only unused (info)`；`✓ built in 610ms`；`M0 headless smoke PASS`；`M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)`。与 a9a6ea74 的差异：Markdown 58 vs 56（a9 证据包 `REPORT.md`/`manifest.md` 已进树）；Tests 4039 vs 4022（delta 内 `tests/tools/*` 新增用例，含 SMOKE-FIX-02 的等待策略测试；fdc146a5 上为 4036）；文件数同为 326；`check` 脚本本身未改。
-- `smoke:m10`（[logs/smoke-m10.log](../artifacts/m10-stage1-delta/eeed397c/logs/smoke-m10.log)）**exit 1**，汇总行原文 `smoke:m10 PASS 13 FAIL 1`；`report.json.summary = {pass:13, fail:1, total:14, notApplicableChecks:14}`（[smoke/report.json](../artifacts/m10-stage1-delta/eeed397c/smoke/report.json)、`smoke/manifest.json` 为其逐字节副本、[smoke/manifest.md](../artifacts/m10-stage1-delta/eeed397c/smoke/manifest.md)）。本次重跑执行了全部 **14 个场景**（场景数与断言数 249 条与 a9a6ea74 相同：12/13/19/18/16/19/15/19/27/15/11/18/19/28），其中 13 PASS、1 FAIL，断言 248/249 `ok:true`。
-- 失败场景：**14 存储与渲染错误**（`fault-injection`），断言 `14 渲染错误清除后菜单恢复可用` FAIL（场景 14 断言 27/28、步骤 7/7、`result:"fail"`）。该断言在 `tools/m10-browser-smoke.mts:3319` 为 `restoredMenu.includes('冒烟世界')`，即清除 render-error 注入后重载并等落地页后立即读取 `document.body.innerText`；实测正文为「还没有已登记的存档，请先新建或导入世界。」（catalog 条目尚未加载完成时读取）。原文见 [logs/smoke-m10.log:400](../artifacts/m10-stage1-delta/eeed397c/logs/smoke-m10.log)。该断言与场景 14 代码在 `a9a6ea74` 已存在（`git show a9a6ea74:tools/m10-browser-smoke.mts:3100` 同一断言），delta 未修改场景 14。诊断性只跑 `--only 14` 一次通过（exit 0，`smoke:m10 PASS 1 FAIL 0`；输出留在 scratch，未写入/替换本证据目录）。判定为 smoke 工具在该断言处缺少等待/轮询的时序竞态（与 fdc146a5 上场景 02 同类），不是 `src/**` 产品回归；本卡 owns 不含 `tools/**`，未改工具代码，按「失败如实记录」保留 FAIL 1。
-- 截图 70 张（与 a9a6ea74 同数），路径均为相对仓库根：`artifacts/m10-stage1-delta/eeed397c/smoke/screenshots/`。场景 14 覆盖 `s1-14-catalog-warning-{1280x900,390x844}.png`、`s1-14-save-error-{1280x900,390x844}.png`、`s1-14-render-error-{1280x900,390x844}.png`；场景 02 本次 PASS，截图 `s1-02-{new-invalid,new-ready,create-busy}-{1280x900,390x844}.png`（6 张）。图未人工修改。
+- `check`（[logs/check.log](../artifacts/m10-stage1-delta/0a8cf9ab/logs/check.log)）exit 0，关键行原文：`docs:check passed (58 Markdown files, 55 decisions, local links, README scripts)`；`Test Files  326 passed (326)`；`Tests  4042 passed (4042)`；`Duration  2810.60s (tests 99%, import 1%)`；`dead-code: 0 dead, 1 allowlisted, 774 redundant-export warnings, 63 type-only unused (info)`；`✓ built in 589ms`；`M0 headless smoke PASS`；`M4 browser smoke PASS (fresh duel and natural 2v2; staged portable duel/3v3 fixtures; imported 3v3 reopened)`。与 a9a6ea74 的差异：Markdown 58 vs 56（证据包 `REPORT.md`/`manifest.md` 已进树）；Tests 4042 vs 4022（delta 内 `tests/tools/*` 新增用例，含 SMOKE-FIX-02 与 SMOKE-FIX-14 的等待策略/属性测试；H2 上为 4039、旧 H 上为 4036）；文件数同为 326；`check` 脚本本身未改。
+- `smoke:m10`（[logs/smoke-m10.log](../artifacts/m10-stage1-delta/0a8cf9ab/logs/smoke-m10.log)）**exit 0**，正式全量执行全部 **14 个场景**（未用 `--only`），汇总行原文 `smoke:m10 PASS 14 FAIL 0`；`report.json.summary = {pass:14, fail:0, total:14, notApplicableChecks:14}`（[smoke/report.json](../artifacts/m10-stage1-delta/0a8cf9ab/smoke/report.json)、`smoke/manifest.json` 为其逐字节副本、[smoke/manifest.md](../artifacts/m10-stage1-delta/0a8cf9ab/smoke/manifest.md)）。断言合计 249 条、**249/249 `ok:true`**（每场景 12/13/19/18/16/19/15/19/27/15/11/18/19/28，与 a9a6ea74 同数）。
+- 场景 14 断言 `14 渲染错误清除后菜单恢复可用`（`restoredMenu.includes('冒烟世界')`）本次 **PASS**（H3 的 M10-SMOKE-FIX-14 有界轮询生效）；场景 02 断言 `02 空 seed 时创建禁用并显示可见原因（aria-describedby）` 亦 **PASS**（H2 的 M10-SMOKE-FIX-02 修复保持）。其余 01–13 全 PASS。
+- 截图 70 张（与 a9a6ea74 同数），路径均为相对仓库根：`artifacts/m10-stage1-delta/0a8cf9ab/smoke/screenshots/`。场景 14 覆盖 `s1-14-catalog-warning-{1280x900,390x844}.png`、`s1-14-save-error-{1280x900,390x844}.png`、`s1-14-render-error-{1280x900,390x844}.png`；场景 02 覆盖 `s1-02-{new-invalid,new-ready,create-busy}-{1280x900,390x844}.png`（6 张）。图未人工修改。
 - 场景 10 `legacy-open` 的 14 项 N/A 子检查保持 `notApplicableChecks=14`（D55 / 裁定 `t_41b5c416` #889），未升级为 passed。
 
-### 9.4 旧 H（fdc146a5）证据保留说明
+### 9.4 旧 H2（eeed397c）与旧 H（fdc146a5）失败记录保留说明
 
-`artifacts/m10-stage1-delta/fdc146a5/` 完全保留未改（`git diff --name-status eeed397cdeafd241fd995c096c649321f44649e6 HEAD -- artifacts/m10-stage1-delta/fdc146a5` 为空）：该轮 `check` exit 0（`Tests 4036 passed`）、`smoke:m10` **exit 1**（`PASS 13 FAIL 1`，场景 02 空 seed 断言时序竞态，66 张截图），其原始日志/报告/截图原样保留，不因 H2 重跑而删除或改写。
+两轮失败原件均**原样保留、未删除、未改写**（`git diff --name-status H3 HEAD -- artifacts/m10-stage1-delta/fdc146a5 artifacts/m10-stage1-delta/eeed397c artifacts/m10-stage1/` 为空已核对）。
+
+- **H2 = `eeed397c…`（R2，证据 `artifacts/m10-stage1-delta/eeed397c/`）**：`check` exit 0（`Test Files  326 passed (326)`、`Tests  4039 passed (4039)`、`Duration  2821.21s`）；`smoke:m10` **exit 1**，汇总行原文 `smoke:m10 PASS 13 FAIL 1`，`report.json.summary = {pass:13, fail:1, total:14, notApplicableChecks:14}`，14 场景全跑、断言 248/249 `ok:true`。失败场景：**14 存储与渲染错误**（`fault-injection`），断言 `14 渲染错误清除后菜单恢复可用` FAIL（场景 14 断言 27/28、步骤 7/7、`result:"fail"`）。该断言当时在 `tools/m10-browser-smoke.mts:3319` 为 `restoredMenu.includes('冒烟世界')`，即清除 render-error 注入后重载并等落地页后立即读取 `document.body.innerText`；实测正文为「还没有已登记的存档，请先新建或导入世界。」（catalog 条目尚未加载完成时读取）。原文见 R2 [logs/smoke-m10.log:400](../artifacts/m10-stage1-delta/eeed397c/logs/smoke-m10.log)。诊断性 `--only 14` 单跑一次通过（exit 0，输出留 scratch，未写入正式证据目录）；判定为 smoke 工具缺少等待/轮询的时序竞态，不是 `src/**` 产品回归；该轮未改 `tools/**`，保留 FAIL 1。随后 M10-SMOKE-FIX-14 合入 H3（见 §9.1 沿革）。该目录 70 张截图与全部日志/报告保留未改。
+- **旧 H = `fdc146a5…`（R1，证据 `artifacts/m10-stage1-delta/fdc146a5/`）**：`check` exit 0（`Tests 4036 passed`）、`smoke:m10` **exit 1**（`PASS 13 FAIL 1`，场景 02 空 seed 断言时序竞态，66 张截图），其原始日志/报告/截图原样保留，不因 H2/H3 重跑而删除或改写。
 
 ### 9.5 未升级项与待终审
 
-本轮 delta 重跑**不**把以下任一项升级为 passed：S1-13（仍 unverified：C8 PR 闸门/architect 只读重跑/master-reviewer/Manager 未发生）、§3 的 20 项措辞子断言（仍 unverified 子项，见 §4）、三代 playtest（仍 not applicable，阶段 2 F34 覆盖）。本轮 `smoke:m10` 正式证据为 FAIL 1（场景 14 时序竞态，见 §9.3），不记「全过」；§3 场景 14 需在工具修复（或裁定）后重跑。阶段 1 验收内容仍待终审；本卡不写批准行、不代表 checkpoint PASS。原证据 `artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/` 保持完全未动。
+本轮 H3 delta 重跑**不**把以下任一项升级为 passed：S1-13（仍 unverified：C8 PR 闸门/architect 只读重跑/master-reviewer/Manager 未发生）、§3 的 20 项措辞子断言（仍 unverified 子项，见 §4）、三代 playtest（仍 not applicable，阶段 2 F34 覆盖）。H3 上 `smoke:m10` 正式证据为 PASS 14 FAIL 0（249/249 断言、`notApplicableChecks=14` 仍为 N/A 不计 passed）；旧 R1/R2 的 FAIL 1 记录保留不改、不覆盖为通过。阶段 1 验收内容仍待终审；本卡不写批准行、不代表 checkpoint PASS。原证据 `artifacts/m10-stage1/a9a6ea745e71c594d54b6344f2fb2a0bbb93d1e4/` 保持完全未动。
