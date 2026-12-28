@@ -120,7 +120,7 @@ Date: **2026-12-28（UTC）** · Card: `t_a35ba83e`（M10-C7-DELTA-R3，coder）
 | 符号 | 值 | 说明 |
 |---|---|---|
 | **H** | `0a8cf9aba11094acf31b059be245cbd368c823db` | 被测代码 head（**H3** = `wt/m10-integration` head，`Merge M10-SMOKE-FIX-14`；父提交 `eeed397c…` + `eea45a4f…`；已 push） |
-| **E** | `<<E_SHA>>` | 本卡证据提交 sha（= `git rev-parse HEAD` after the evidence commit；随后仅有一次回填提交把本 sha 写入本行/证据 `REPORT.md`，不改证据原件） |
+| **E** | `1e1c6e134e47aab73a8c9565721b58b81f66b986` | 本卡证据提交 sha（= `git rev-parse HEAD` after the evidence commit；随后仅有一次回填提交把本 sha 写入本行/证据 `REPORT.md`，不改证据原件） |
 | **N** | **待 M10-C7-DELTA-INT 回填** | PR #23 合入后 `wt/m10-integration` 的最终承载 head |
 
 沿革（H → H2 → H3）：R1 首次执行的被测 head 是旧 H = `fdc146a5a0318eaff4cdd3166cecaf1eb2a99ecb`，该轮 `smoke:m10` 为 `PASS 13 FAIL 1`（场景 02「空 seed 时创建禁用并显示可见原因（aria-describedby）」时序竞态，证据留在 `artifacts/m10-stage1-delta/fdc146a5/`）；M10-SMOKE-FIX-02（coder `t_adc1765d` → reviewer `t_73c5821b` APPROVE → INT `t_256bf830`，reviewed_commit `274bba9315542f2e330322758056cf4175552ebb`）`--no-ff` 合入得 H2 = `eeed397c…`，R2 在 H2 重跑，`smoke:m10` 仍 `PASS 13 FAIL 1`（场景 14「渲染错误清除后菜单恢复可用」时序竞态，证据留在 `artifacts/m10-stage1-delta/eeed397c/`）。随后 M10-SMOKE-FIX-14（coder `t_63935109` → reviewer `t_7ab353b5` APPROVE → INT `t_97fdb5a5`，reviewed_commit `eea45a4fe0307f7a50dec801af77ef14647817b5`）`--no-ff` 合入 `wt/m10-integration`，得新 head **H3 = `0a8cf9aba11094acf31b059be245cbd368c823db`**（已 push，ls-remote 回读一致）。本卡 `t_a35ba83e` 以 H3 重跑 delta 证据（新目录 `artifacts/m10-stage1-delta/0a8cf9ab/`），旧 H/H2 失败原件原样保留；本节 H/E/N 以 H3 为准。

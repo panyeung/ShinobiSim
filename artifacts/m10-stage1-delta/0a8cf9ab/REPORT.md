@@ -3,7 +3,7 @@
 Date (UTC): 2026-12-28 · Card: `t_a35ba83e` (M10-C7-DELTA-R3, coder) · Branch: `wt/t_a35ba83e`
 
 - **H** = `0a8cf9aba11094acf31b059be245cbd368c823db`（被测代码 head H3 = `wt/m10-integration` head，`Merge M10-SMOKE-FIX-14`；父提交 `eeed397c…` + `eea45a4f…`；已 push）
-- **E** = 见 `docs/M10_QA_REPORT.md` §9（证据提交 sha；本文件随后回填该 sha，回填提交仅改本文档文字）
+- **E** = `1e1c6e134e47aab73a8c9565721b58b81f66b986`（证据提交 sha；`git diff --name-status H3 E` 见 `docs/M10_QA_REPORT.md` §9.1；本文件随后回填该 sha，回填提交仅改本文档文字）
 - **N** = 待 M10-C7-DELTA-INT 回填（PR #23 合入后的 `wt/m10-integration` head）
 - 证据目录：`artifacts/m10-stage1-delta/0a8cf9ab/`
 - 旧失败证据目录 `artifacts/m10-stage1-delta/fdc146a5/`（R1，旧 H：场景 02 时序竞态 FAIL 1）与 `artifacts/m10-stage1-delta/eeed397c/`（R2，H2：场景 14 时序竞态 FAIL 1）**原样保留未动**（本分支在 H3 之上携带 R1/R2 旧证据与回填提交，不改写其原件）。
