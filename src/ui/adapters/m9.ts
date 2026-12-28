@@ -28,18 +28,26 @@ import {
   type UiCatalogStore,
 } from '../../persistence/uiCatalog';
 import type {
+  AdvanceOutcome,
   CapabilityLabel,
   ChroniclePageDto,
   ChroniclePageQuery,
+  CreateWorldInput,
   DashboardDto,
+  IntentOutcome,
   LockState,
+  ManageOp,
+  ManageOutcome,
   PeoplePageDto,
   PeoplePageQuery,
   PersonDetailDto,
   PersonDetailOptions,
+  PreflightResult,
   SessionScope,
   UiCatalogEntryV1,
 } from '../model';
+import type { DomainDto, DomainKind, DomainQuery } from '../domains';
+import type { UiIntent } from '../intents';
 import type { UiPort } from './port';
 import { createCatalogAdapter } from './catalog';
 import {
@@ -145,6 +153,17 @@ function portFailure<T>(
     message,
     nextStep: nextStep ?? uiFailureNextStep(dataStatus, code),
   };
+}
+
+// C1 compile seam: A1/A2 replace these with real M9 intent/domain/manage
+// implementations. Each rejects explicitly with zero client calls.
+function adapterNotImplemented<T>(what: string): PortResult<T> {
+  return portFailure<T>(
+    'NOT_IMPLEMENTED',
+    'unchanged',
+    `${what}：M11 适配器契约接线尚未实现（待 A1/A2 接入）。`,
+    '未调用引擎客户端，未写入任何数据。',
+  );
 }
 
 function portFailureFromClient<T>(
@@ -348,11 +367,23 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
 
     lockState,
 
-    createWorld(input: { name: string; seed: string }): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>> {
+    createWorld(input: CreateWorldInput): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>> {
       return enqueueWrite(async () => {
         const blocked = currentWriteBlocked<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>();
         if (blocked !== null) return blocked;
-        const seed = isRecord(input) && typeof input.seed === 'string' ? input.seed : '';
+        if (!isRecord(input) || input.engine !== 'm9') {
+          return portFailure('UNSUPPORTED_ENGINE', 'unchanged', 'M9 适配器仅支持创建 M9（标准与传承）世界。');
+        }
+        // C1 compile seam: the M9 worker client is extended by W1/A2 to pass
+        // profession/historical-start/scenario options; until then those
+        // options are rejected explicitly instead of being silently dropped.
+        if (input.professionId !== null) {
+          return portFailure('NOT_IMPLEMENTED', 'unchanged', 'M9 职业选择尚未接入（待 W1/A2 接线）。');
+        }
+        if (input.historicalStartMonths !== undefined || input.scenarioId !== undefined) {
+          return portFailure('NOT_IMPLEMENTED', 'unchanged', 'M9 历史起点/场景创建尚未接入（待 W1/A2 接线）。');
+        }
+        const seed = typeof input.seed === 'string' ? input.seed : '';
         if (seed.length < 1 || seed.length > 128) {
           return portFailure('INVALID_REQUEST', 'unchanged', '世界种子必须为 1..128 个字符。');
         }
@@ -417,7 +448,7 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
       });
     },
 
-    advance(scope: SessionScope, months: number): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>> {
+    advance(scope: SessionScope, months: number): Promise<PortResult<AdvanceOutcome>> {
       if (!Number.isInteger(months) || months < 1 || months > UI_M9_ADVANCE_MAX_MONTHS) {
         return Promise.resolve(portFailure(
           'INVALID_REQUEST',
@@ -426,7 +457,7 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
         ));
       }
       return enqueueWrite(async () => {
-        const blocked = currentWriteBlocked<{ revision: number; dashboard: DashboardDto }>();
+        const blocked = currentWriteBlocked<AdvanceOutcome>();
         if (blocked !== null) return blocked;
         if (current === null || !sameScope(current.scope, scope)) {
           return portFailure('NO_WORLD', 'unchanged', '尚未打开该世界，无法推进月份。');
@@ -460,6 +491,15 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
           const expectedRevision = typeof (outcome as { revision?: unknown }).revision === 'number'
             ? (outcome as { revision: number }).revision
             : (current?.revision ?? 0);
+          // C1 compile seam: W1/A1 wire exact progress/resume and `important-events`;
+          // the kind/pause reason below maps the existing engine result faithfully.
+          const outcomeKind: AdvanceOutcome['outcome'] = outcome.status === 'interrupted'
+            ? 'interrupted'
+            : outcome.status === 'cancelled'
+              ? 'cancelled'
+              : 'completed';
+          const pauseReason = outcome.status === 'interrupted' ? outcome.pauseReason : null;
+          const beforeMonth = typeof current.dashboard?.month === 'number' ? current.dashboard.month : null;
           const dash = await readDashboardFor(scope, expectedRevision, readEpoch);
           if (!dash.ok) {
             const dataStatus: DataStatus = dash.dataStatus === 'unknown' ? 'unknown' : 'saved';
@@ -469,7 +509,23 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
               `推进已提交（已提交月份保留），但读取权威投影失败：${dash.message}`,
             );
           }
-          return { ok: true, value: { revision: dash.value.revision, dashboard: dash.value.dashboard } };
+          // Interrupted advances stop mid-request: derive the completed month count
+          // from the authoritative dashboard delta rather than assuming all months ran.
+          const completedMonths = outcome.status === 'cancelled'
+            ? outcome.monthsCompleted
+            : outcome.status === 'interrupted' && beforeMonth !== null
+              ? Math.max(0, dash.value.dashboard.month - beforeMonth)
+              : months;
+          return {
+            ok: true,
+            value: {
+              revision: dash.value.revision,
+              dashboard: dash.value.dashboard,
+              outcome: outcomeKind,
+              completedMonths,
+              pauseReason,
+            },
+          };
         } finally {
           if (activeAdvance?.promise === advancePromise) activeAdvance = null;
         }
@@ -665,6 +721,25 @@ export function createM9UiPort(options: M9UiPortOptions = {}): M9UiPort {
 
     readChronicle(scope: SessionScope, query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>> {
       return readKind<ChroniclePageDto>('chronicle', scope, query);
+    },
+
+    async execute(_scope: SessionScope, _intent: UiIntent): Promise<PortResult<IntentOutcome>> {
+      return adapterNotImplemented<IntentOutcome>('执行意图');
+    },
+
+    async preflight(_scope: SessionScope, _intent: UiIntent): Promise<PortResult<PreflightResult>> {
+      return adapterNotImplemented<PreflightResult>('预检意图');
+    },
+
+    async readDomain<K extends DomainKind>(
+      _scope: SessionScope | null,
+      query: DomainQuery<K>,
+    ): Promise<PortResult<DomainDto<K>>> {
+      return adapterNotImplemented<DomainDto<K>>(`读取领域「${query.kind}」`);
+    },
+
+    async manage(_scope: SessionScope | null, _op: ManageOp): Promise<PortResult<ManageOutcome>> {
+      return adapterNotImplemented<ManageOutcome>('管理操作');
     },
 
     async listCatalog(): Promise<PortResult<readonly UiCatalogEntryV1[]>> {

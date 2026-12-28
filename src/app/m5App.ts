@@ -15,7 +15,6 @@ import {
   M5_LIFESPAN_SCALE_BP_MAX,
   M5_LIFESPAN_SCALE_BP_MIN,
   M5_PROVINCE_IDS,
-  type M5ArchiveEvent,
   type M5WorldState,
 } from '../simulation/core/m5Types';
 import type { M5SaveOutcome, M5WorldListItem } from '../persistence/m5Store';
@@ -56,6 +55,16 @@ export const M5_TEACHER_MIN_XP = M2_RULES_BASELINE.teacherMinXp;
 export const M5_ADVANCE_MONTH_OPTIONS = [1, 12, 60] as const;
 export const M5_STANDARD_LIFESPAN_SCALE_BP = M5_DEFAULT_LIFESPAN_SCALE_BP;
 export const M5_ADULT_AGE_MONTHS = 12;
+
+/** D59 structural widening: the M5/M6 helpers only read this event slice. */
+type M5ArchiveEventLike = {
+  readonly id: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly type: string;
+  readonly payload?: unknown;
+  readonly participants?: readonly unknown[];
+};
 
 export interface M5ClientPort {
   create(seed: string, professionId?: string | null): Promise<M5WorldState>;
@@ -657,7 +666,7 @@ export interface M5ContractView {
   readonly rewardQuantity: number;
 }
 
-function recordPayload(event: M5ArchiveEvent): Record<string, unknown> {
+function recordPayload(event: M5ArchiveEventLike): Record<string, unknown> {
   const payload = (event as { readonly payload?: unknown }).payload;
   return typeof payload === 'object' && payload !== null && !Array.isArray(payload)
     ? payload as Record<string, unknown>
@@ -674,7 +683,7 @@ function payloadNumber(record: Record<string, unknown>, key: string): number | n
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-export function m5ContractsFromEvents(events: readonly M5ArchiveEvent[]): M5ContractView[] {
+export function m5ContractsFromEvents(events: readonly M5ArchiveEventLike[]): M5ContractView[] {
   const order: string[] = [];
   const byId = new Map<string, M5ContractView>();
   const sorted = [...events].sort((left, right) => left.sequence - right.sequence);
@@ -818,7 +827,7 @@ function valueMentions(value: unknown, target: string): boolean {
   return false;
 }
 
-export function m5EventMentionsCharacter(event: M5ArchiveEvent, characterId: string): boolean {
+export function m5EventMentionsCharacter(event: M5ArchiveEventLike, characterId: string): boolean {
   if ('participants' in event && Array.isArray(event.participants)) {
     const matched = event.participants.some((participant) => {
       if (typeof participant === 'string') return participant === characterId;
@@ -832,12 +841,12 @@ export function m5EventMentionsCharacter(event: M5ArchiveEvent, characterId: str
   return valueMentions(recordPayload(event), characterId);
 }
 
-export function m5RelevantEvents(
-  events: readonly M5ArchiveEvent[],
+export function m5RelevantEvents<T extends M5ArchiveEventLike>(
+  events: readonly T[],
   controlledCharacterId: string | null,
   limit = 40,
-): M5ArchiveEvent[] {
-  const deduped = new Map<string, M5ArchiveEvent>();
+): T[] {
+  const deduped = new Map<string, T>();
   for (const event of events) deduped.set(event.id, event);
   return [...deduped.values()]
     .sort((left, right) => left.sequence - right.sequence)
@@ -852,7 +861,7 @@ export interface M5EventNaming {
   readonly clanName: (clanId: string) => string;
 }
 
-export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): string {
+export function m5DescribeEvent(event: M5ArchiveEventLike, naming: M5EventNaming): string {
   const payload = recordPayload(event);
   if (event.type === 'character_died') {
     const cause = payloadString(payload, 'cause');
@@ -948,7 +957,7 @@ export function m5DescribeEvent(event: M5ArchiveEvent, naming: M5EventNaming): s
   return '';
 }
 
-export function m5EventTypeLabel(event: M5ArchiveEvent): string {
+export function m5EventTypeLabel(event: M5ArchiveEventLike): string {
   if (event.type === 'world_upgraded' && recordPayload(event).targetOrigin === 'new') {
     return localizeM5Text('m5.events.typeWorldCreated');
   }
@@ -956,7 +965,7 @@ export function m5EventTypeLabel(event: M5ArchiveEvent): string {
 }
 
 export function m5EventLine(
-  event: M5ArchiveEvent,
+  event: M5ArchiveEventLike,
   naming: M5EventNaming,
 ): string {
   const typeLabel = m5EventTypeLabel(event);
@@ -976,20 +985,20 @@ export function m5EventLine(
   });
 }
 
-export function m5SandboxEvents(events: readonly M5ArchiveEvent[]): M5ArchiveEvent[] {
+export function m5SandboxEvents<T extends M5ArchiveEventLike>(events: readonly T[]): T[] {
   return [...events]
     .filter((event) => event.type === 'sandbox_settings_changed')
     .sort((left, right) => left.sequence - right.sequence);
 }
 
-export function m5LeadershipEvents(events: readonly M5ArchiveEvent[]): M5ArchiveEvent[] {
+export function m5LeadershipEvents<T extends M5ArchiveEventLike>(events: readonly T[]): T[] {
   return [...events]
     .filter((event) => event.type === 'clan_leader_changed')
     .sort((left, right) => left.sequence - right.sequence);
 }
 
 export function m5SandboxChangeSummary(
-  event: M5ArchiveEvent,
+  event: M5ArchiveEventLike,
   naming: M5EventNaming,
 ): string | null {
   if (event.type !== 'sandbox_settings_changed') return null;
@@ -1008,7 +1017,7 @@ export function m5SandboxChangeSummary(
 }
 
 export function m5LeadershipLine(
-  event: M5ArchiveEvent,
+  event: M5ArchiveEventLike,
   naming: M5EventNaming,
 ): string | null {
   if (event.type !== 'clan_leader_changed') return null;

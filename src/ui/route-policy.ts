@@ -11,4 +11,5 @@ import type { RouteId } from './model';
 
 export const SESSION_ROUTE_IDS: ReadonlySet<RouteId> = new Set<RouteId>([
   'home', 'people', 'person', 'chronicle',
+  'map', 'skills', 'contracts', 'combat', 'family', 'nations', 'mystery', 'intel', 'lore', 'legacy',
 ]);

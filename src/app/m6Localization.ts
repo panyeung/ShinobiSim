@@ -1,5 +1,3 @@
-import type { M5RejectionCode } from '../simulation/core/m5Commands';
-import type { M6RejectionCode } from '../simulation/core/m6Commands';
 import { M6_ONLY_REJECTION_CODES } from '../simulation/core/m6Commands';
 import type { M6WorkerErrorCode } from '../workers/m6Protocol';
 import { localizeClanId, localizeContentKey, localizeEventType, localizeProvinceId, localizeRejection, localizeSettlementId } from './localization';
@@ -444,7 +442,7 @@ const M6_WORKER_ERROR_KEYS: Readonly<Record<M6WorkerErrorCode, M6UiTextKey>> = {
 };
 
 export function localizeM6Text(
-  key: M6UiTextKey,
+  key: string,
   params?: Readonly<Record<string, string | number>>,
 ): string {
   const template: string = ownLabel(M6_UI_TEXT, key) ?? key;
@@ -455,12 +453,12 @@ export function localizeM6Text(
 
 const M6_ONLY_REJECTION_SET: ReadonlySet<string> = new Set(M6_ONLY_REJECTION_CODES);
 
-export function localizeM6Rejection(code: M6RejectionCode): string {
+export function localizeM6Rejection(code: string): string {
   if (M6_ONLY_REJECTION_SET.has(code)) {
     const label = ownLabel(M6_UI_TEXT, `rejection.m6.${code}`) ?? localizeM6Text('m6.error.generic');
     return `${label}（${code}）`;
   }
-  return localizeRejection(code as M5RejectionCode);
+  return localizeRejection(code);
 }
 
 function decodeSequenceId(id: string, prefix: string): number | null {

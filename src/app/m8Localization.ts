@@ -367,7 +367,7 @@ export type M8UiTextKey = keyof typeof M8_UI_TEXT;
 export const M8_UI_TEXT_KEYS = Object.keys(M8_UI_TEXT) as readonly M8UiTextKey[];
 
 export function localizeM8Text(
-  key: M8UiTextKey,
+  key: string,
   params?: Readonly<Record<string, string | number>>,
 ): string {
   const template: string = ownLabel(M8_UI_TEXT, key) ?? key;

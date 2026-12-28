@@ -19,18 +19,21 @@ describe('M10 errors: invalid route fallback and menu reachability', () => {
     const active = { session: { kind: 'm9' as const }, developer: false };
     const noSession = { session: { kind: 'none' as const }, developer: false };
     const invalid = guardRoute('#/bogus', active);
-    const phase2 = guardRoute('#/game/map', active);
+    const activeMap = guardRoute('#/game/map', active);
     const noSessionGame = guardRoute('#/game/home', noSession);
     const developerOnly = guardRoute('#/game/developer', active);
 
     expect(invalid.fallback).toBe('invalid');
-    expect(phase2.fallback).toBe('phase2');
+    // M11 activates previously stage-2 routes: map resolves directly under an active session.
+    expect(activeMap.fallback).toBeNull();
+    expect(activeMap.redirected).toBe(false);
+    expect(activeMap.route).toEqual({ id: 'map', params: {} });
     expect(noSessionGame.fallback).toBe('no-session');
     expect(developerOnly.fallback).toBe('developer-only');
     expect(guardRoute('#/bogus', active).reason).toBe(ROUTE_REASON.invalid);
 
     expect(routeHash(invalid.route)).toBe(RETURN_TO_MENU_HASH);
-    expect(routeHash(phase2.route)).toBe(RETURN_TO_MENU_HASH);
+    expect(routeHash(activeMap.route)).toBe('#/game/map');
     expect(routeHash(noSessionGame.route)).toBe(RETURN_TO_MENU_HASH);
     expect(routeHash(developerOnly.route)).toBe('#/game/settings');
     expect(RETURN_TO_MENU_HASH).toBe('#/menu');

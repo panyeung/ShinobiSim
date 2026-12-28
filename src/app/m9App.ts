@@ -220,8 +220,8 @@ export const M9_FALLBACK_LABEL_RESOLVER: M9LabelResolver = createLabelResolver([
 /* Extensions data (mods list, scenario list, label resolver)               */
 /* ------------------------------------------------------------------------- */
 
-export function m9ModModeLabel(mode: M9ModMode | 'standard'): string {
-  return localizeM9Text(`m9.mods.mode.${mode}` as M9UiTextKey);
+export function m9ModModeLabel(mode: string): string {
+  return localizeM9Text(`m9.mods.mode.${mode}`);
 }
 
 export function m9BaseRulesLabel(baseRules: 'include' | 'exclude'): string {
@@ -347,8 +347,18 @@ export function m9ScenarioCreateAvailability(
   return ALLOWED;
 }
 
+/** D59 structural widening: only the fields these helpers read. */
+type M9CharacterLike = {
+  readonly characterId: string;
+  readonly templateId: string;
+  readonly status: string;
+};
+type M9CharacterState = { readonly characters: readonly M9CharacterLike[] };
+
 export function m9WorldAdvanceAvailability(
-  state: M9WorldState | null,
+  state: (M9CharacterState & {
+    readonly politics: { readonly controlledCharacterId: string | null };
+  }) | null,
   months: number,
   flags: M9ActionFlags,
 ): M9Availability {
@@ -365,13 +375,13 @@ export function m9WorldAdvanceAvailability(
   return ALLOWED;
 }
 
-export function m9WorldSaveAvailability(state: M9WorldState | null, flags: M9ActionFlags): M9Availability {
+export function m9WorldSaveAvailability(state: object | null, flags: M9ActionFlags): M9Availability {
   if (flags.busy) return blocked('m9.reason.busy');
   if (state === null) return blocked('m9.world.reason.noWorld');
   return ALLOWED;
 }
 
-export function m9WorldExportAvailability(state: M9WorldState | null, flags: M9ActionFlags): M9Availability {
+export function m9WorldExportAvailability(state: object | null, flags: M9ActionFlags): M9Availability {
   if (flags.busy) return blocked('m9.reason.busy');
   if (state === null) return blocked('m9.world.reason.noWorld');
   return ALLOWED;
@@ -432,7 +442,7 @@ export interface M9CharacterOption {
   readonly name: string;
 }
 
-export function m9CharacterDisplayName(state: M9WorldState, characterId: string | null | undefined): string {
+export function m9CharacterDisplayName(state: M9CharacterState, characterId: string | null | undefined): string {
   if (characterId === null || characterId === undefined) return localizeM9Text('m9.character.none');
   const character = state.characters.find((entry) => String(entry.characterId) === characterId);
   if (!character) return localizeM9Text('m9.character.unknown');
@@ -445,7 +455,7 @@ export function m9CharacterDisplayName(state: M9WorldState, characterId: string 
   return localizeM9Text('m9.character.nameDisambiguated', { name: base, index });
 }
 
-export function m9CharacterOptions(state: M9WorldState): readonly M9CharacterOption[] {
+export function m9CharacterOptions(state: M9CharacterState): readonly M9CharacterOption[] {
   return state.characters
     .filter((character) => character.status === 'living')
     .slice()

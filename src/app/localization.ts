@@ -56,7 +56,7 @@ const rejectionLabels: Record<M5RejectionCode, string> = {
   ALREADY_AT_DESTINATION: '已经位于目的地',
 };
 
-export function localizeRejection(code: M5RejectionCode): string {
+export function localizeRejection(code: string): string {
   return `${ownLabel(rejectionLabels, code) ?? code}（${code}）`;
 }
 
@@ -613,7 +613,7 @@ export function localizeInjuryArea(area: string): string {
   return ownLabel(injuryAreaLabels, area) ?? '未知部位';
 }
 
-export function localizeInjury(area: InjuryArea, level: number, remainingMonths: number): string {
+export function localizeInjury(area: string, level: number, remainingMonths: number): string {
   return `${localizeInjuryArea(area)} ${level}级（剩余${remainingMonths}个月）`;
 }
 
@@ -1259,7 +1259,7 @@ const M5_WORKER_ERROR_KEYS: Readonly<Record<M5WorkerErrorCode, M5UiTextKey>> = {
 };
 
 export function localizeM5Text(
-  key: M5UiTextKey,
+  key: string,
   params?: Readonly<Record<string, string | number>>,
 ): string {
   const template: string = ownLabel(M5_UI_TEXT, key) ?? key;

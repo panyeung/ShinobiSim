@@ -56,6 +56,16 @@ const NOT_UI = ban(['**/ui', '**/ui/**'], m('v2/layer', 'Lower layers (simulatio
 // M10 design §3.1: UI pages/components consume typed ports only; only adapters/actions talk to workers/persistence.
 const NOT_UI_SIMULATION = ban(['**/simulation', '**/simulation/**'], m('v2/layer', 'src/ui must not import src/simulation; consume typed DTOs through adapters.'));
 const NOT_UI_APP = ban(['**/app', '**/app/**'], m('v2/layer', 'src/ui must not import legacy src/app views.'));
+// D59: src/ui/adapters may import only these DOM-free src/app modules. Views,
+// main, diagnosticApp, m4Playtest, mapRenderer and m9Editor stay banned.
+const UI_ADAPTER_APP_ALLOWLIST = [
+  'localization', 'm5App', 'm5History', 'm6App', 'm6Localization', 'm7App',
+  'm7Localization', 'm8App', 'm8Localization', 'm9App', 'm9Localization',
+];
+const NOT_UI_APP_ADAPTER = {
+  regex: `(?:^|/)app$|(?:^|/)app/(?!(?:${UI_ADAPTER_APP_ALLOWLIST.join('|')})$)`,
+  message: m('v2/layer', 'src/ui/adapters may import only the D59 allowlist of DOM-free src/app modules; views/main/diagnosticApp/m4Playtest/mapRenderer/m9Editor stay banned.'),
+};
 const NOT_UI_WORKERS = ban(['**/workers', '**/workers/**'], m('v2/layer', 'Only src/ui/adapters and src/ui/actions may import src/workers.'));
 const NOT_UI_PERSISTENCE = ban(['**/persistence', '**/persistence/**'], m('v2/layer', 'Only src/ui/adapters and src/ui/actions may import src/persistence.'));
 const NOT_UI_TOOLS = ban(['**/tools/**', '**/tests/**'], m('v2/layer', 'src/ui must not import tools or tests.'));
@@ -225,7 +235,7 @@ export const v2Rules = [
   { files: ['src/ui/**/*.{ts,tsx}'], ignores: ['src/ui/adapters/**', 'src/ui/actions.ts'],
     rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_WORKERS, NOT_UI_PERSISTENCE, NOT_UI_TOOLS]) },
   { files: ['src/ui/adapters/**/*.{ts,tsx}'],
-    rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_TOOLS]) },
+    rules: imports([NOT_UI_SIMULATION, NOT_UI_APP_ADAPTER, NOT_UI_TOOLS]) },
   { files: ['src/ui/actions.ts'],
     rules: imports([NOT_UI_SIMULATION, NOT_UI_APP, NOT_UI_TOOLS]) },
   { files: ['tools/**/*.{ts,mts,mjs}', 'tests/**/*.ts'], ignores: ['tests/integration/determinism.test.ts'],

@@ -203,7 +203,23 @@ export function m8CreateCommandId(seed: string, months: number, sequence: number
   return deriveStableId('cmd', `m8-ui-create|${seed}|${months}|${sequence}`);
 }
 
-export function m8CharacterDisplayName(state: M8WorldState, characterId: string | null | undefined): string {
+/** D59 structural widening: only the fields these helpers read. */
+type M8CharacterLike = {
+  readonly characterId: string;
+  readonly templateId: string;
+  readonly status: string;
+};
+
+type M8CharacterState = { readonly characters: readonly M8CharacterLike[] };
+type M8SnapshotLike = { readonly snapshotId: string };
+type M8BranchLike = {
+  readonly branchId: string;
+  readonly label: string;
+  readonly parentBranchId: string | null;
+  readonly compatibility: string;
+};
+
+export function m8CharacterDisplayName(state: M8CharacterState, characterId: string | null | undefined): string {
   if (characterId === null || characterId === undefined) return localizeM8Text('m8.text.none');
   const character = state.characters.find((entry) => String(entry.characterId) === characterId);
   if (!character) return localizeM8Text('m8.character.unknown');
@@ -216,7 +232,7 @@ export function m8CharacterDisplayName(state: M8WorldState, characterId: string 
   return localizeM8Text('m8.character.nameDisambiguated', { name: base, index });
 }
 
-export function m8CharacterOptions(state: M8WorldState): readonly M8OptionSpec[] {
+export function m8CharacterOptions(state: M8CharacterState): readonly M8OptionSpec[] {
   return state.characters
     .filter((character) => character.status === 'living')
     .slice()
@@ -227,7 +243,7 @@ export function m8CharacterOptions(state: M8WorldState): readonly M8OptionSpec[]
     }));
 }
 
-export function m8BranchLabel(branches: readonly M8BranchListItem[], branchId: string | null): string {
+export function m8BranchLabel(branches: readonly M8BranchLike[], branchId: string | null): string {
   if (branchId === null) return localizeM8Text('m8.text.none');
   const branch = branches.find((entry) => entry.branchId === branchId);
   return branch === undefined ? localizeM8Text('m8.branches.unknown') : branch.label;
@@ -270,7 +286,7 @@ function labelIsValid(label: string): boolean {
 }
 
 function branchLabelTaken(
-  branches: readonly M8BranchListItem[],
+  branches: readonly M8BranchLike[],
   label: string,
   exceptBranchId?: string,
 ): boolean {
@@ -297,7 +313,9 @@ export function m8CreateCancelAvailability(creating: boolean): M8Availability {
 }
 
 export function m8AdvanceAvailability(
-  state: M8WorldState | null,
+  state: (M8CharacterState & {
+    readonly politics: { readonly controlledCharacterId: string | null };
+  }) | null,
   months: number,
   flags: M8ActionFlags,
 ): M8Availability {
@@ -314,7 +332,11 @@ export function m8AdvanceAvailability(
 }
 
 export function m8SelectStartCharacterAvailability(
-  state: M8WorldState | null,
+  state: (M8CharacterState & {
+    readonly origin: string;
+    readonly clock: { readonly monthIndex: number };
+    readonly events: readonly { readonly type: string }[];
+  }) | null,
   selectedCharacterId: string,
   isMainBranch: boolean,
   flags: M8ActionFlags,
@@ -335,7 +357,7 @@ export function m8SelectStartCharacterAvailability(
 }
 
 export function m8SnapshotCreateAvailability(
-  snapshots: readonly M8SnapshotSummary[],
+  snapshots: readonly M8SnapshotLike[],
   label: string,
   flags: M8ActionFlags,
 ): M8Availability {
@@ -347,7 +369,7 @@ export function m8SnapshotCreateAvailability(
 }
 
 export function m8SnapshotDeleteAvailability(
-  snapshots: readonly M8SnapshotSummary[],
+  snapshots: readonly M8SnapshotLike[],
   snapshotId: string,
   flags: M8ActionFlags,
 ): M8Availability {
@@ -360,8 +382,8 @@ export function m8SnapshotDeleteAvailability(
 }
 
 export function m8SnapshotRestoreAvailability(
-  branches: readonly M8BranchListItem[],
-  snapshots: readonly M8SnapshotSummary[],
+  branches: readonly M8BranchLike[],
+  snapshots: readonly M8SnapshotLike[],
   snapshotId: string,
   label: string,
   flags: M8ActionFlags,
@@ -379,10 +401,10 @@ export function m8SnapshotRestoreAvailability(
 }
 
 export function m8BranchCreateAvailability(
-  branches: readonly M8BranchListItem[],
+  branches: readonly M8BranchLike[],
   label: string,
   fromSnapshotId: string | null,
-  snapshots: readonly M8SnapshotSummary[],
+  snapshots: readonly M8SnapshotLike[],
   flags: M8ActionFlags,
 ): M8Availability {
   const gate = writeGate(flags);
@@ -397,7 +419,7 @@ export function m8BranchCreateAvailability(
 }
 
 export function m8BranchRenameAvailability(
-  branches: readonly M8BranchListItem[],
+  branches: readonly M8BranchLike[],
   branchId: string,
   label: string,
   flags: M8ActionFlags,
@@ -411,7 +433,7 @@ export function m8BranchRenameAvailability(
 }
 
 export function m8BranchDeleteAvailability(
-  branches: readonly M8BranchListItem[],
+  branches: readonly M8BranchLike[],
   branchId: string,
   flags: M8ActionFlags,
 ): M8Availability {
@@ -424,7 +446,7 @@ export function m8BranchDeleteAvailability(
 }
 
 export function m8BranchSwitchAvailability(
-  branches: readonly M8BranchListItem[],
+  branches: readonly M8BranchLike[],
   branchId: string,
   currentBranchId: string,
   flags: M8ActionFlags,
@@ -437,7 +459,7 @@ export function m8BranchSwitchAvailability(
   return ALLOWED;
 }
 
-export function m8ExportAvailability(state: M8WorldState | null, flags: M8ActionFlags): M8Availability {
+export function m8ExportAvailability(state: object | null, flags: M8ActionFlags): M8Availability {
   const gate = busyGate(flags);
   if (gate) return gate;
   if (state === null) return blocked('m8.reason.noWorld');
