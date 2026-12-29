@@ -1,16 +1,21 @@
 /**
- * M10 person sheet (人物详情) — design §5.2, §6, D53/D55.
+ * M11 person biography sheet (人物详情) — design §6, D57; card M11-U1.
  *
  * The character id comes only from `snapshot.route.params.characterId`.
  * `personView` is pure; the component keeps read state local and re-reads on
  * scope/epoch/character/revision/developer changes with a monotonic request
- * sequence so late responses are dropped. Developer internals are rendered
- * only when `snapshot.developer === true` and collapse inside `<details>`.
+ * sequence so late responses are dropped. The biography is categorized
+ * (基本档案 / 技能 / 关系 / 生平与结局): skills and relationships come from the
+ * `skills` and `family` domain DTOs for the controlled character only; other
+ * people honestly state the missing archive instead of fabricating empties or
+ * borrowing developer-only data. Developer internals render only when
+ * `snapshot.developer === true` and collapse inside `<details>`.
  */
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { DataStatus, PortResult } from '../adapters/port';
+import type { FamilyDomainDto, SkillsDomainDto } from '../domains';
 import type {
   PageProps,
   PersonDetailDto,
@@ -25,10 +30,38 @@ import { PersonLink } from '../parts/person-link';
 import { isValidCharacterId } from '../routes';
 import './person.css';
 
-export const PERSON_STAGE2_SKILLS_NOTICE = '技能摘要：阶段2接入';
-export const PERSON_STAGE2_RELATIONSHIPS_NOTICE = '关系摘要：阶段2接入';
+export const PERSON_NON_CONTROLLED_GAP =
+  '缺档说明：当前人物详情只提供当前受控主角的技能与关系投影；该人物不是受控主角，因此未显示其技能与关系（这不代表该人物没有技能或关系）。';
+export const PERSON_BIO_IDLE_NOTE = '尚未读取技能与关系投影。';
+export const PERSON_BIO_LOADING_NOTE = '正在读取受控主角的技能与关系投影…';
 
 export type PersonViewState = 'no-session' | 'missing-id' | 'no-detail' | 'not-found' | 'rejected' | 'ready';
+
+export type PersonBioPhase = 'idle' | 'loading' | 'ready' | 'error';
+
+export interface PersonBioLocalState {
+  readonly skillsPhase: PersonBioPhase;
+  readonly skills: SkillsDomainDto | null;
+  readonly skillsError: string | null;
+  readonly familyPhase: PersonBioPhase;
+  readonly family: FamilyDomainDto | null;
+  readonly familyError: string | null;
+}
+
+export interface PersonLocalState {
+  readonly bio?: PersonBioLocalState;
+}
+
+export function initialPersonBioState(): PersonBioLocalState {
+  return {
+    skillsPhase: 'idle',
+    skills: null,
+    skillsError: null,
+    familyPhase: 'idle',
+    family: null,
+    familyError: null,
+  };
+}
 
 export interface PersonDeathView {
   readonly deceased: boolean;
@@ -47,8 +80,20 @@ export interface PersonDetailView {
   readonly activityText: string;
   readonly lifeStatusLabel: string;
   readonly deathText: string | null;
-  readonly skillsNotice: string;
-  readonly relationshipsNotice: string;
+}
+
+export interface PersonBiographyEntryView {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface PersonBiographyCategoryView {
+  readonly id: 'basic' | 'skills' | 'relations' | 'life';
+  readonly title: string;
+  readonly entries: readonly PersonBiographyEntryView[];
+  readonly note: string | null;
+  readonly emptyText: string | null;
+  readonly canRetry: boolean;
 }
 
 export interface PersonDeveloperView {
@@ -74,6 +119,8 @@ export interface PersonView {
   readonly returnLabel: string;
   readonly person: PersonDetailView | null;
   readonly death: PersonDeathView | null;
+  readonly isControlled: boolean;
+  readonly biography: readonly PersonBiographyCategoryView[];
   readonly developer: PersonDeveloperView | null;
   readonly developerVisible: boolean;
 }
@@ -171,9 +218,140 @@ function emptyPersonView(
     returnLabel,
     person: null,
     death: null,
+    isControlled: false,
+    biography: [],
     developer: null,
     developerVisible: false,
   };
+}
+
+function skillsCategoryOf(
+  isControlled: boolean,
+  bio: PersonBioLocalState | undefined,
+): PersonBiographyCategoryView {
+  const empty = (note: string, canRetry: boolean): PersonBiographyCategoryView => ({
+    id: 'skills',
+    title: '技能',
+    entries: [],
+    note,
+    emptyText: null,
+    canRetry,
+  });
+  if (!isControlled) return empty(PERSON_NON_CONTROLLED_GAP, false);
+  const phase = bio?.skillsPhase ?? 'idle';
+  if (phase === 'ready' && bio?.skills !== null && bio?.skills !== undefined) {
+    const skills = bio.skills;
+    const entries: PersonBiographyEntryView[] = [];
+    if (skills.profession !== null) {
+      entries.push({ label: '职业', value: skills.profession.label });
+    }
+    for (const skill of skills.skills) {
+      entries.push({
+        label: skill.label,
+        value: `${skill.xp} 经验${skill.known ? '' : '（未掌握）'}`,
+      });
+    }
+    return {
+      id: 'skills',
+      title: '技能',
+      entries,
+      note: null,
+      emptyText: skills.skills.length === 0 ? '技能投影没有条目。' : null,
+      canRetry: false,
+    };
+  }
+  if (phase === 'error') {
+    return empty(`读取技能摘要失败：${bio?.skillsError ?? '未知错误'}；未写入任何数据，可重试。`, true);
+  }
+  if (phase === 'loading') return empty(PERSON_BIO_LOADING_NOTE, false);
+  return empty(PERSON_BIO_IDLE_NOTE, false);
+}
+
+function relationsCategoryOf(
+  isControlled: boolean,
+  bio: PersonBioLocalState | undefined,
+): PersonBiographyCategoryView {
+  const empty = (note: string, canRetry: boolean): PersonBiographyCategoryView => ({
+    id: 'relations',
+    title: '关系',
+    entries: [],
+    note,
+    emptyText: null,
+    canRetry,
+  });
+  if (!isControlled) return empty(PERSON_NON_CONTROLLED_GAP, false);
+  const phase = bio?.familyPhase ?? 'idle';
+  if (phase === 'ready' && bio?.family !== null && bio?.family !== undefined) {
+    const family = bio.family;
+    const entries: PersonBiographyEntryView[] = [];
+    for (const kin of family.kin) {
+      entries.push({
+        label: kin.label,
+        value: `${kin.relation} · ${kin.status === 'deceased' ? '已故' : '在世'}`,
+      });
+    }
+    for (const heir of family.succession) {
+      entries.push({
+        label: heir.label,
+        value: `第 ${heir.order} 顺位 · ${heir.tier}`,
+      });
+    }
+    return {
+      id: 'relations',
+      title: '关系',
+      entries,
+      note: null,
+      emptyText: entries.length === 0 ? '关系投影没有条目。' : null,
+      canRetry: false,
+    };
+  }
+  if (phase === 'error') {
+    return empty(`读取关系摘要失败：${bio?.familyError ?? '未知错误'}；未写入任何数据，可重试。`, true);
+  }
+  if (phase === 'loading') return empty('正在读取受控主角的关系摘要…', false);
+  return empty(PERSON_BIO_IDLE_NOTE, false);
+}
+
+function biographyOf(
+  detail: PersonDetailDto,
+  person: PersonDetailView,
+  isControlled: boolean,
+  local: PersonLocalState,
+): readonly PersonBiographyCategoryView[] {
+  const basic: PersonBiographyCategoryView = {
+    id: 'basic',
+    title: '基本档案',
+    entries: [
+      { label: '年龄', value: person.ageText },
+      { label: '地点', value: person.locationName },
+      { label: '职业', value: person.professionText },
+      { label: '当前行动', value: person.activityText },
+      { label: '健康', value: person.healthText },
+      { label: '状态', value: person.lifeStatusLabel },
+    ],
+    note: null,
+    emptyText: null,
+    canRetry: false,
+  };
+  const lifeEntries: PersonBiographyEntryView[] = [{ label: '状态', value: person.lifeStatusLabel }];
+  if (person.deathText !== null) lifeEntries.push({ label: '去世', value: person.deathText });
+  if (detail.lifeStatus === 'living') {
+    lifeEntries.push({ label: '当前行动', value: person.activityText });
+  }
+  const life: PersonBiographyCategoryView = {
+    id: 'life',
+    title: '生平与结局',
+    entries: lifeEntries,
+    note: null,
+    emptyText: null,
+    canRetry: false,
+  };
+  return [
+    basic,
+    skillsCategoryOf(isControlled, local.bio),
+    relationsCategoryOf(isControlled, local.bio),
+    life,
+  ];
 }
 
 export function personEntityKey(snapshot: UiSnapshot, characterId: string | null | undefined): string | null {
@@ -244,7 +422,11 @@ export function acceptPersonRead(state: PersonReadState, outcome: PersonReadOutc
   };
 }
 
-export function personView(snapshot: UiSnapshot, detail: PersonDetailDto | null | undefined): PersonView {
+export function personView(
+  snapshot: UiSnapshot,
+  detail: PersonDetailDto | null | undefined,
+  local: PersonLocalState = {},
+): PersonView {
   const session = snapshot.session;
   if (session.kind === 'none') {
     return emptyPersonView('no-session', '尚未打开世界，无法查看人物详情。', MENU_HASH, '返回开始页');
@@ -254,7 +436,7 @@ export function personView(snapshot: UiSnapshot, detail: PersonDetailDto | null 
     return emptyPersonView('missing-id', '地址缺少人物编号，无法显示人物详情。', PEOPLE_HASH, '返回人物列表');
   }
   if (detail === undefined) {
-    return emptyPersonView('no-detail', '暂无可显示的人物详情（正在读取或尚未读取）。', PEOPLE_HASH, '返回人物列表');
+    return emptyPersonView('no-detail', '暂无可显示的人物详情（正在读取中）。', PEOPLE_HASH, '返回人物列表');
   }
   if (detail === null) {
     return emptyPersonView('not-found', '对象已不在：该人物可能已不存在于当前世界。', PEOPLE_HASH, '返回人物列表');
@@ -279,9 +461,9 @@ export function personView(snapshot: UiSnapshot, detail: PersonDetailDto | null 
     activityText: detail.activityLabel ?? '未记录当前行动',
     lifeStatusLabel,
     deathText,
-    skillsNotice: PERSON_STAGE2_SKILLS_NOTICE,
-    relationshipsNotice: PERSON_STAGE2_RELATIONSHIPS_NOTICE,
   };
+  const controlledId = session.dashboard.controlledCharacterId;
+  const isControlled = controlledId !== null && controlledId === detail.characterId;
   const developerVisible = snapshot.developer === true && detail.developer !== null && detail.developer !== undefined;
   return {
     state: 'ready',
@@ -290,6 +472,8 @@ export function personView(snapshot: UiSnapshot, detail: PersonDetailDto | null 
     returnLabel: '返回人物列表',
     person,
     death: { deceased, label: lifeStatusLabel, detailText: deathText },
+    isControlled,
+    biography: biographyOf(detail, person, isControlled, local),
     developer: developerVisible ? mapDeveloper(detail.developer) : null,
     developerVisible,
   };
@@ -314,15 +498,23 @@ function ReadSkeleton(props: { readonly label: string }): ComponentChildren {
   );
 }
 
-export default function PersonPage({ snapshot, actions }: PageProps): ComponentChildren {
+export default function PersonPage(props: PageProps): ComponentChildren {
+  const { snapshot, actions } = props;
   const characterId = typeof snapshot.route.params.characterId === 'string'
     ? snapshot.route.params.characterId
     : null;
   const entityKey = personEntityKey(snapshot, characterId);
   const developerFlag = snapshot.developer === true;
-  const revision = snapshot.session.kind === 'none' ? 0 : snapshot.session.revision;
+  const session = snapshot.session;
+  const revision = session.kind === 'none' ? 0 : session.revision;
+  const controlledId = session.kind === 'none' ? null : session.dashboard.controlledCharacterId;
+  const sessionKey = session.kind === 'none'
+    ? ''
+    : `${session.kind}:${session.epoch}:${session.scope.engine}:${session.scope.worldId}:${session.scope.branchId}:${session.revision}`;
   const [readState, setReadState] = useState<PersonReadState>(() => initialPersonReadState());
+  const [bio, setBio] = useState<PersonBioLocalState>(() => initialPersonBioState());
   const [retryTick, setRetryTick] = useState(0);
+  const [bioRetry, setBioRetry] = useState(0);
   const requestSeq = useRef(0);
 
   useEffect(() => {
@@ -341,7 +533,45 @@ export default function PersonPage({ snapshot, actions }: PageProps): ComponentC
 
   const sameEntity = entityKey !== null && readState.queryKey === entityKey;
   const detailForView = sameEntity ? readState.detail : undefined;
-  const view = personView(snapshot, detailForView);
+  const controlledMatch = detailForView !== undefined
+    && detailForView !== null
+    && controlledId !== null
+    && detailForView.characterId === controlledId;
+
+  useEffect(() => {
+    if (!controlledMatch) return;
+    let active = true;
+    setBio((current) => ({
+      ...current,
+      skillsPhase: 'loading',
+      skills: null,
+      skillsError: null,
+      familyPhase: 'loading',
+      family: null,
+      familyError: null,
+    }));
+    void actions.readDomain({ kind: 'skills' }).then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setBio((current) => ({ ...current, skillsPhase: 'error', skills: null, skillsError: result.message }));
+        return;
+      }
+      setBio((current) => ({ ...current, skillsPhase: 'ready', skills: result.value, skillsError: null }));
+    });
+    void actions.readDomain({ kind: 'family' }).then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setBio((current) => ({ ...current, familyPhase: 'error', family: null, familyError: result.message }));
+        return;
+      }
+      setBio((current) => ({ ...current, familyPhase: 'ready', family: result.value, familyError: null }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [controlledMatch, controlledId, sessionKey, actions, bioRetry]);
+
+  const view = personView(snapshot, detailForView, { bio });
   const loadingInitial = entityKey !== null && (!sameEntity || (readState.phase === 'loading' && detailForView === undefined));
   const refreshing = sameEntity && readState.phase === 'loading' && detailForView !== undefined;
   const readError = sameEntity ? readState.error : null;
@@ -441,7 +671,7 @@ export default function PersonPage({ snapshot, actions }: PageProps): ComponentC
       ) : null}
 
       {view.person !== null ? (
-        <section class="ui-card ui-person-sheet" aria-label="人物详情">
+        <section class="ui-card ui-person-sheet" aria-label="人物传记">
           <h2 class="ui-person-name">
             <PersonLink characterId={view.person.characterId} name={view.person.name} />
             <span class="ui-person-status">{view.person.lifeStatusLabel}</span>
@@ -451,30 +681,40 @@ export default function PersonPage({ snapshot, actions }: PageProps): ComponentC
               {`该人物已故：${view.death.detailText ?? '去世信息未记录'}。`}
             </p>
           ) : null}
-          <dl class="ui-person-fields">
-            <dt>年龄</dt>
-            <dd>{view.person.ageText}</dd>
-            <dt>地点</dt>
-            <dd>{view.person.locationName}</dd>
-            <dt>职业</dt>
-            <dd>{view.person.professionText}</dd>
-            <dt>当前行动</dt>
-            <dd>{view.person.activityText}</dd>
-            <dt>健康</dt>
-            <dd>{view.person.healthText}</dd>
-            <dt>状态</dt>
-            <dd>{view.person.lifeStatusLabel}</dd>
-            {view.person.deathText !== null ? (
-              <>
-                <dt>去世</dt>
-                <dd>{view.person.deathText}</dd>
-              </>
-            ) : null}
-            <dt>技能摘要</dt>
-            <dd>{view.person.skillsNotice}</dd>
-            <dt>关系摘要</dt>
-            <dd>{view.person.relationshipsNotice}</dd>
-          </dl>
+          {view.biography.map((category) => (
+            <section
+              key={category.id}
+              class="ui-person-bio-section"
+              aria-labelledby={`person-bio-${category.id}-title`}
+            >
+              <h3 id={`person-bio-${category.id}-title`} class="ui-person-bio-title">
+                {category.title}
+              </h3>
+              {category.entries.length > 0 ? (
+                <dl class="ui-person-fields">
+                  {category.entries.map((entry, index) => (
+                    <Fragment key={`${category.id}-${entry.label}-${index}`}>
+                      <dt>{entry.label}</dt>
+                      <dd>{entry.value}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              ) : null}
+              {category.emptyText !== null ? (
+                <p class="ui-person-bio-empty">{category.emptyText}</p>
+              ) : null}
+              {category.note !== null ? (
+                <p class="ui-person-bio-note" role="note">
+                  {category.note}
+                </p>
+              ) : null}
+              {category.canRetry ? (
+                <Button variant="secondary" onClick={() => setBioRetry((tick) => tick + 1)}>
+                  重试读取技能与关系
+                </Button>
+              ) : null}
+            </section>
+          ))}
           {view.developer !== null ? (
             <details class="ui-person-developer">
               <summary>开发者详情（内部目标 / 基因 / 效用）</summary>

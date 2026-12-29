@@ -15,13 +15,17 @@ import ChroniclePage, {
   CHRONICLE_DEFAULT_PAGE_SIZE,
   CHRONICLE_EVENT_TYPE_OPTIONS,
   CHRONICLE_MAX_PAGE_SIZE,
+  CHRONICLE_PAGE_SIZE_OPTIONS,
   acceptChronicleRead,
+  applyChronicleFilter,
   beginChronicleRead,
   buildChronicleQuery,
   chronicleQueryKey,
   chronicleView,
   defaultChronicleControls,
   initialChronicleReadState,
+  nextChroniclePage,
+  prevChroniclePage,
   resetChronicleFilters,
   type ChronicleControls,
   type ChronicleReadState,
@@ -540,5 +544,148 @@ describe('M10 chronicle view: query keys, read race handling and state adoption'
       }),
       { seed: 20261226, numRuns: 60 },
     );
+  });
+});
+
+describe('M11 chronicle view: complete filtering and pagination without duplicates or omissions', () => {
+  it('exposes page size options including the default 25 and maximum 50', () => {
+    expect(CHRONICLE_PAGE_SIZE_OPTIONS).toContain(CHRONICLE_DEFAULT_PAGE_SIZE);
+    expect(CHRONICLE_PAGE_SIZE_OPTIONS).toContain(CHRONICLE_MAX_PAGE_SIZE);
+    expect([...CHRONICLE_PAGE_SIZE_OPTIONS].every((size) => size >= 1 && size <= CHRONICLE_MAX_PAGE_SIZE)).toBe(true);
+  });
+
+  it('applying a filter resets page 0 and preserves the other filters', () => {
+    const current = controlsOf({ page: 3, monthFrom: '2', type: 'character_died', characterId: 'character_000001' });
+    const next = applyChronicleFilter(current, { monthTo: '12' });
+    expect(next.page).toBe(0);
+    expect(next.monthFrom).toBe('2');
+    expect(next.characterId).toBe('character_000001');
+    expect(next.type).toBe('character_died');
+    expect(next.monthTo).toBe('12');
+    expect(applyChronicleFilter(current, { pageSize: 50 }).page).toBe(0);
+    expect(applyChronicleFilter(current, { pageSize: 50 }).pageSize).toBe(50);
+    expect(nextChroniclePage(controlsOf({ page: 0 })).page).toBe(1);
+    expect(nextChroniclePage(controlsOf({ page: 2 })).page).toBe(3);
+    expect(prevChroniclePage(controlsOf({ page: 2 })).page).toBe(1);
+    expect(prevChroniclePage(controlsOf({ page: 0 })).page).toBe(0);
+  });
+
+  it('property: walking pages with the page helpers yields every event exactly once (fast-check)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 120 }),
+        fc.constantFrom(10, 25, 50),
+        (count, pageSize) => {
+          const full: NarrativeEventDto[] = Array.from({ length: count }, (_, index) => eventOf({
+            eventId: `event_${String(index).padStart(4, '0')}`,
+            sequence: index,
+            month: Math.floor(index / 3),
+          }));
+          const totalPages = Math.max(1, Math.ceil(count / pageSize));
+          let controls: ChronicleControls = controlsOf({ pageSize, page: 0 });
+          const seen: string[] = [];
+          let visited = 0;
+          for (;;) {
+            const start = controls.page * controls.pageSize;
+            const items = full.slice(start, start + controls.pageSize);
+            const hasNext = start + controls.pageSize < count;
+            const dto = pageOf({
+              page: controls.page,
+              pageSize: controls.pageSize,
+              total: count,
+              hasNext,
+              items,
+            });
+            const view = chronicleView(snapshotOf(), dto);
+            expect(view.page).toBe(controls.page);
+            expect(view.pageSize).toBe(controls.pageSize);
+            expect(view.hasNext).toBe(hasNext);
+            expect(view.hasPrev).toBe(controls.page > 0);
+            expect(view.total).toBe(count);
+            if (items.length > 0) {
+              expect(view.rangeText).not.toBeNull();
+              expect(view.rangeText).toContain(`共 ${count} 条`);
+            }
+            // Diagnostic events are filtered from display; generated events are ordinary.
+            for (const event of view.events) seen.push(event.key);
+            visited += 1;
+            if (!hasNext) break;
+            controls = nextChroniclePage(controls);
+            expect(visited).toBeLessThanOrEqual(totalPages + 1);
+          }
+          expect(seen).toHaveLength(count);
+          expect(new Set(seen).size).toBe(count);
+          expect(seen).toEqual(full.map((event) => event.eventId));
+          expect(controls.page).toBe(totalPages - 1);
+        },
+      ),
+      { seed: 20261229, numRuns: 80 },
+    );
+  });
+
+  it('range text describes the visible window and archive gaps stay honest (B22)', () => {
+    const view = chronicleView(snapshotOf(), pageOf({ page: 1, pageSize: 25, total: 60, hasNext: true, archiveFloor: 7, legacyUnavailable: 2 }));
+    expect(view.rangeText).toBe('第 26–50 条 / 共 60 条');
+    expect(view.filters?.active).toBe(false);
+    expect(view.archiveGap?.noticeText).toContain('第 6 月');
+    expect(view.archiveGap?.noticeText).toContain('第 7 月');
+    expect(view.archiveGap?.noticeText).toContain('2');
+    expect(view.archiveGap?.hasGap).toBe(true);
+  });
+
+  it('filters are applied through the query (server-side), not only the current page', () => {
+    const query = buildChronicleQuery(applyChronicleFilter(
+      controlsOf({ page: 4, pageSize: 25 }),
+      { monthFrom: '3', monthTo: '9', characterId: 'character_000001', type: 'character_died' },
+    ));
+    expect(query).toEqual({
+      ok: true,
+      query: {
+        page: 0,
+        pageSize: 25,
+        monthFrom: 3,
+        monthTo: 9,
+        characterId: 'character_000001',
+        type: 'character_died',
+      },
+    });
+  });
+});
+
+describe('M11 chronicle view: five states and N/A confirmation focus', () => {
+  it('normal: ready events expose title/detail and Chinese month labels without raw type tokens', () => {
+    const view = chronicleView(snapshotOf(), pageOf({ items: [eventOf()] }));
+    expect(view.listState).toBe('ready');
+    expect(view.events[0]?.monthText).toBe('第 12 月');
+    expect(JSON.stringify(view.events)).not.toContain('character_born');
+  });
+
+  it('empty/disabled: no matching events shows a reset-able empty state and disabled pagination reasons exist', () => {
+    const filtered = chronicleView(snapshotOf(), pageOf({ monthFrom: 3, monthTo: 12, total: 0, items: [] }));
+    expect(filtered.listState).toBe('empty');
+    expect(filtered.canResetFilters).toBe(true);
+    const initial = chronicleView(snapshotOf(), pageOf({ total: 0, items: [] }));
+    expect(initial.canResetFilters).toBe(false);
+  });
+
+  it('error: rejects mismatched scope DTOs explicitly', () => {
+    const view = chronicleView(snapshotOf(), pageOf({ scope: { engine: 'm6', worldId: 'other', branchId: 'main' } }));
+    expect(view.scopeRejected).toBe(true);
+    expect(view.listState).toBe('none');
+  });
+
+  it('pending: a null page is no projection yet, not an empty archive', () => {
+    const view = chronicleView(snapshotOf(), null);
+    expect(view.listState).toBe('none');
+    expect(view.events).toEqual([]);
+    expect(view.rangeText).toBeNull();
+  });
+
+  it('confirmation focus is N/A on this read page: no write or confirm controls exist', () => {
+    const view = chronicleView(snapshotOf(), pageOf());
+    const serialized = JSON.stringify(view);
+    expect(serialized).not.toContain('confirmRequired');
+    expect(serialized).not.toContain('onConfirm');
+    expect(serialized).not.toContain('确认执行');
   });
 });

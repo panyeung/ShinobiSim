@@ -477,3 +477,56 @@ describe('M10 people view: read race handling and state adoption', () => {
     );
   });
 });
+
+describe('M11 people view: biography entry point and five states', () => {
+  it('links the controlled character biography without exposing raw ids in display text', () => {
+    const view = peopleView(snapshotOf(), pageOf());
+    expect(view.controlledLink).not.toBeNull();
+    expect(view.controlledLink?.characterId).toBe('character_000001');
+    expect(view.controlledLink?.name).toBe('沈青');
+    expect(view.controlledLink?.label).toContain('分类传记');
+    expect(view.controlledLink?.label).toContain('技能与关系');
+    expect(view.controlledLink?.hint).toContain('基础档案');
+    expect(view.controlledLink?.hint).not.toContain('character_000001');
+    expect(JSON.stringify(view)).not.toContain('阶段2');
+    expect(JSON.stringify(view)).not.toContain('阶段 2');
+  });
+
+  it('normal: ready list rows plus pagination controls', () => {
+    const view = peopleView(snapshotOf(), pageOf({ page: 1, total: 57, hasNext: true }));
+    expect(view.listState).toBe('ready');
+    expect(view.hasNext).toBe(true);
+    expect(view.hasPrev).toBe(true);
+    expect(view.pageText).toContain('第 2 页');
+  });
+
+  it('empty/disabled: no matches offers clearing filters; empty filter state is explicit', () => {
+    const view = peopleView(snapshotOf(), pageOf({ total: 0, items: [], hasNext: false }));
+    expect(view.listState).toBe('empty');
+    expect(view.canResetFilters).toBe(true);
+    expect(view.emptyTitle.length).toBeGreaterThan(0);
+  });
+
+  it('error: rejects another scope and invalid DTOs with explicit errors', () => {
+    const other = peopleView(snapshotOf(), pageOf({ scope: { engine: 'm9', worldId: 'world_b', branchId: 'main' } }));
+    expect(other.scopeRejected).toBe(true);
+    expect(other.listState).toBe('none');
+    const invalid = peopleView(snapshotOf(), pageOf({ pageSize: 0 }));
+    expect(invalid.invalidDto).not.toBeNull();
+  });
+
+  it('pending: null page is a loading/no-projection state, not an empty success list', () => {
+    const view = peopleView(snapshotOf(), null);
+    expect(view.listState).toBe('none');
+    expect(view.rows).toEqual([]);
+    expect(view.pageText).toBeNull();
+  });
+
+  it('confirmation focus is N/A on this read page: no write or confirm controls exist', () => {
+    const view = peopleView(snapshotOf(), pageOf());
+    const serialized = JSON.stringify(view);
+    expect(serialized).not.toContain('confirmRequired');
+    expect(serialized).not.toContain('onConfirm');
+    expect(serialized).not.toContain('确认执行');
+  });
+});

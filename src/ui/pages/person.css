@@ -106,3 +106,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ui-person-bio-section {
+  margin: var(--ui-space-3) 0;
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-color-line);
+  overflow-wrap: anywhere;
+}
+
+.ui-person-bio-title {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-text-body, 1rem);
+}
+
+.ui-person-bio-note,
+.ui-person-bio-empty {
+  margin: var(--ui-space-2) 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-left: 4px solid var(--ui-color-line);
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}

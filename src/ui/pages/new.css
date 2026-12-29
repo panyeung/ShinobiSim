@@ -1,0 +1,109 @@
+/* New game page layout (design §6; M11 U1): profile cards, M9 start options, pre-submit summary. */
+
+.ui-new-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--ui-space-3);
+  margin: 0 0 var(--ui-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.ui-new-profiles legend {
+  margin-bottom: var(--ui-space-2);
+}
+
+.ui-new-profile {
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-color-line);
+  border-radius: var(--ui-radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.ui-new-profile-selected {
+  border-color: var(--ui-color-accent, currentColor);
+}
+
+.ui-new-profile-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-touch-target);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ui-new-profile-radio input {
+  width: 24px;
+  height: 24px;
+}
+
+.ui-new-profile-caps,
+.ui-new-profile-can-title,
+.ui-new-profile-cannot-title {
+  margin: var(--ui-space-2) 0 var(--ui-space-1);
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-new-profile-can,
+.ui-new-profile-cannot {
+  margin: 0;
+  padding-left: var(--ui-space-4);
+}
+
+.ui-new-m9-options,
+.ui-new-summary {
+  margin: var(--ui-space-4) 0;
+}
+
+.ui-new-start-summary {
+  margin: var(--ui-space-2) 0;
+  font-weight: 600;
+}
+
+.ui-new-summary-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0;
+}
+
+.ui-new-summary-fields dt {
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-new-summary-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-new-creation-status,
+.ui-new-creation-error {
+  margin: var(--ui-space-3) 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-left: 4px solid var(--ui-color-line);
+  overflow-wrap: anywhere;
+}
+
+.ui-new-creation-error {
+  border-left-color: var(--ui-color-danger);
+}
+
+.ui-new-pending {
+  margin: var(--ui-space-2) 0;
+}
+
+@media (max-width: 767px) {
+  .ui-new-profiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-new-summary-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-new-summary-fields dt {
+    margin-top: var(--ui-space-2);
+  }
+}
