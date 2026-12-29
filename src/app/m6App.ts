@@ -40,6 +40,8 @@ import type {
 import { M5_PROVINCE_IDS } from '../simulation/core/m5Types';
 import { MAX_GOALS_PER_CHARACTER } from '../simulation/core/types';
 import { compareStableIds, deriveStableId } from '../simulation/core/ids';
+import { officeScopedPermissions } from '../simulation/politics/authority';
+import { rankPoliticsSuccessionHeirs, type PoliticsSuccessionTier } from '../simulation/politics/succession';
 import { findRoute } from '../simulation/travel/pathfinding';
 import {
   localizeM6BlueprintName,
@@ -605,6 +607,61 @@ export function m6FoundVillageAvailability(
     return blocked('m6.reason.insufficientStock');
   }
   return allowed();
+}
+
+/* ------------------------------------------------------------------------- */
+/* D62 additive read-only exports (expose existing content/results only)      */
+/* ------------------------------------------------------------------------- */
+
+/** Blueprint role slots and required knowledge id from the pinned M6 content. */
+export function m6BlueprintRequirement(blueprintId: string): {
+  readonly roleSlots: readonly string[];
+  readonly requiredKnowledgeId: string | null;
+} | null {
+  const record = BLUEPRINTS_BY_ID.get(blueprintId);
+  if (record === undefined) return null;
+  return { roleSlots: [...record.roleSlots], requiredKnowledgeId: record.requiredKnowledgeId };
+}
+
+/** Knowledge research points, monthly materials and prerequisite ids from the pinned M6 content. */
+export function m6KnowledgeResearchRequirement(knowledgeId: string): {
+  readonly researchPoints: number | null;
+  readonly materialsPerMonth: number | null;
+  readonly prerequisiteIds: readonly string[];
+} | null {
+  const record = knowledgeRecord(knowledgeId);
+  if (record === null) return null;
+  return {
+    researchPoints: record.researchPoints,
+    materialsPerMonth: record.materialsPerMonth,
+    prerequisiteIds: [...record.prerequisiteIds],
+  };
+}
+
+/** The existing office-scoped permission ids for one settlement office. */
+export function m6OfficeScopedPermissions(office: { readonly settlementId: string }): readonly string[] {
+  return officeScopedPermissions(office);
+}
+
+/** The existing engine succession ranking relative to `relativeToId`, in engine order. */
+export function m6RankSuccessionHeirs(
+  state: Pick<M6WorldState, 'characters' | 'parentage' | 'completedTeachings'>,
+  relativeToId: M6WorldState['characters'][number]['characterId'],
+): readonly {
+  readonly characterId: M6WorldState['characters'][number]['characterId'];
+  readonly tier: PoliticsSuccessionTier;
+}[] {
+  return rankPoliticsSuccessionHeirs({
+    characters: state.characters.map(({ characterId, status, birthMonthIndex }) => ({
+      characterId,
+      status,
+      birthMonthIndex,
+    })),
+    parentage: state.parentage,
+    completedTeachings: state.completedTeachings,
+    relativeToId,
+    excludedCharacterIds: new Set<M6WorldState['characters'][number]['characterId']>(),
+  }).map((candidate) => ({ characterId: candidate.characterId, tier: candidate.tier }));
 }
 
 /* ------------------------------------------------------------------------- */

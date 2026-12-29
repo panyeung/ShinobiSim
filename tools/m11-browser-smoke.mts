@@ -478,7 +478,7 @@ async function gotoRoute(ctx: ScenarioContext, page: Page, route: M11RouteId): P
 }
 
 async function waitDialog(page: Page, timeoutMs = 12000): Promise<Locator> {
-  const dialog = page.locator('[role="dialog"]').last();
+  const dialog = page.getByRole('dialog').last();
   try {
     await dialog.waitFor({ state: 'visible', timeout: timeoutMs });
   } catch {
@@ -522,7 +522,7 @@ async function fillByLabel(page: Page, label: string, value: string): Promise<vo
 }
 
 async function fillDialogInputs(page: Page, value: string): Promise<void> {
-  const dialog = page.locator('[role="dialog"]').last();
+  const dialog = page.getByRole('dialog').last();
   const inputs = dialog.locator('input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea');
   for (let index = 0; index < await inputs.count(); index += 1) {
     const input = inputs.nth(index);

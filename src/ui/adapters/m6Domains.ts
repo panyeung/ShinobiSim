@@ -9,12 +9,21 @@
  * confirmation dialog's engine preflight (never re-derived here).
  */
 import {
+  m6ActiveAcademies,
   m6AdjacentProvinces,
   m6BlueprintChoices,
+  m6BlueprintRequirement,
   m6BlueprintUpkeepText,
   m6CharacterDisplayName,
   m6DeclareWarAvailability,
+  m6EligibleGovernors,
+  m6FoundInstitutionAvailability,
+  m6FoundVillageAvailability,
+  m6KnowledgeResearchRequirement,
+  m6OfficeScopedPermissions,
   m6ProposePeaceAvailability,
+  m6RankSuccessionHeirs,
+  m6StartResearchAvailability,
   m6TrainingAvailability,
   m6TrainingSkillOptions,
   m6TravelAvailability,
@@ -34,16 +43,17 @@ import {
   localizeM6SettlementId,
   localizeM6Text,
   localizeM6WarName,
+  type M6UiTextKey,
 } from '../../app/m6Localization';
 import {
   M5_STANDARD_LIFESPAN_SCALE_BP,
   M5_TEACHER_MIN_XP,
+  m5ArenaIdForProvince,
   m5ContractObjectiveLabel,
   m5ContractRewardLabel,
   m5ContractStatusLabel,
 } from '../../app/m5App';
 import {
-  localizeOfficeId,
   localizeProfessionId,
   localizeResourceId,
   localizeSkillId,
@@ -52,6 +62,7 @@ import type {
   DomainActionDto,
   DomainDto,
   DomainKind,
+  DomainOptionDto,
   DomainQuery,
   DomainTargetDto,
 } from '../domains';
@@ -73,6 +84,8 @@ export interface M6DomainSource {
   };
 }
 
+const M6_COMBAT_STRIKE_TECHNIQUE_ID = 'shinobi-m4:technique-basic-strike';
+
 const M6_PROFESSION_IDS = [
   'shinobi-m5:profession-1',
   'shinobi-m5:profession-2',
@@ -84,6 +97,91 @@ const M6_SESSION_FREE_REASON_MODS = '当前是「生涯与天下」M6 会话：�
 
 function action(kind: string, enabled: boolean, reason: string | null): DomainActionDto {
   return { kind, enabled, reason: enabled ? null : (reason ?? '当前无法执行该行动。') };
+}
+
+function option(
+  id: string,
+  label: string,
+  availability: { readonly enabled: boolean; readonly reason: string },
+): DomainOptionDto {
+  return {
+    id,
+    label,
+    enabled: availability.enabled,
+    reason: availability.enabled
+      ? null
+      : (availability.reason.length > 0 ? availability.reason : '当前无法选择该项。'),
+  };
+}
+
+function optionAction(options: readonly DomainOptionDto[]): { readonly enabled: boolean; readonly reason: string | null } {
+  if (options.some((entry) => entry.enabled)) return { enabled: true, reason: null };
+  const firstReason = options.find((entry) => entry.reason !== null)?.reason;
+  return { enabled: false, reason: firstReason ?? '当前无法执行该行动。' };
+}
+
+function availabilityAction(
+  entries: readonly { readonly enabled: boolean; readonly reason: string | null }[],
+): { readonly enabled: boolean; readonly reason: string | null } {
+  if (entries.some((entry) => entry.enabled)) return { enabled: true, reason: null };
+  const firstReason = entries.find((entry) => entry.reason !== null && entry.reason.length > 0)?.reason;
+  return { enabled: false, reason: firstReason ?? '当前无法执行该行动。' };
+}
+
+const M6_KNOWLEDGE_STATUS_KEYS: Readonly<Record<string, M6UiTextKey>> = {
+  known: 'm6.knowledge.statusKnown',
+  unknown: 'm6.knowledge.statusUnknown',
+  lost: 'm6.knowledge.statusLost',
+};
+
+const M6_INSTITUTION_STATUS_KEYS: Readonly<Record<string, M6UiTextKey>> = {
+  active: 'm6.institutions.statusActive',
+  declining: 'm6.institutions.statusDeclining',
+};
+
+const M6_SUCCESSION_TIER_LABELS: Readonly<Record<'descendant' | 'blood' | 'social' | 'disciple', string>> = {
+  descendant: '直属后代',
+  blood: '血亲',
+  social: '社会子女',
+  disciple: '弟子',
+};
+
+function statusLabelOf(keys: Readonly<Record<string, M6UiTextKey>>, status: string): string {
+  const key = keys[status];
+  return key === undefined ? '未知状态' : localizeM6Text(key);
+}
+
+function permissionLabel(permissionId: string): string {
+  const separator = permissionId.indexOf(':');
+  const kind = separator < 0 ? permissionId : permissionId.slice(0, separator);
+  const scopeId = separator < 0 ? '' : permissionId.slice(separator + 1);
+  if (kind === 'account.spend') return `动用资金（${localizeM6SettlementId(scopeId)}）`;
+  if (kind === 'contract.issue') return `发布合约（${localizeM6SettlementId(scopeId)}）`;
+  if (kind === 'combat.command') return `指挥交锋（${localizeM6ProvinceId(scopeId)}）`;
+  return '聚落权限';
+}
+
+function officeLabelOf(state: M6DomainState, officeId: string): string {
+  const office = state.politics.offices.find((entry) => entry.officeId === officeId);
+  return office === undefined ? '未知职权' : `${localizeM6SettlementId(office.settlementId)}职权`;
+}
+
+function holdsSettlementOffice(state: M6DomainState, controlledId: string | null, settlementId: string): boolean {
+  return controlledId !== null
+    && state.politics.offices.some((office) =>
+      office.settlementId === settlementId && office.holderId === controlledId);
+}
+
+interface M6SiteSortKey {
+  readonly settlementId: string;
+  readonly enabledAny: boolean;
+  readonly holdsOffice: boolean;
+}
+
+function compareSites(left: M6SiteSortKey, right: M6SiteSortKey): number {
+  if (left.enabledAny !== right.enabledAny) return left.enabledAny ? -1 : 1;
+  if (left.holdsOffice !== right.holdsOffice) return left.holdsOffice ? -1 : 1;
+  return left.settlementId < right.settlementId ? -1 : left.settlementId > right.settlementId ? 1 : 0;
 }
 
 function viewOf(source: M6DomainSource): M6ViewData {
@@ -314,22 +412,42 @@ function contractsDto(source: M6DomainSource) {
   };
 }
 
+function isFightable(
+  state: M6DomainState,
+  character: M6DomainState['characters'][number],
+): boolean {
+  const health = state.healthByCharacterId[character.characterId];
+  return character.status === 'living'
+    && character.activeActivityId === null
+    && (health?.captivity ?? null) === null
+    && (health?.vitality ?? 0) >= 1;
+}
+
 function combatDto(source: M6DomainSource) {
   const state = source.state;
   const controlled = controlledOf(state);
   const monthIndex = state.clock.monthIndex;
+  const controlledHealth = controlled === null
+    ? null
+    : state.healthByCharacterId[controlled.characterId] ?? null;
+  const controlledCaptive = controlled !== null && (controlledHealth?.captivity ?? null) !== null;
+  const controlledVitality = controlledHealth?.vitality ?? 0;
+  const arenaId = controlled === null ? null : m5ArenaIdForProvince(controlled.locationId);
   const atControlledLocation = controlled === null
     ? []
     : state.characters.filter((character) =>
       character.status === 'living'
       && character.characterId !== controlled.characterId
       && character.locationId === controlled.locationId);
-  const candidates = atControlledLocation.map((character) => ({
+  const fightable = atControlledLocation.filter((character) => isFightable(state, character));
+  const candidateOf = (character: M6DomainState['characters'][number]) => ({
     characterId: character.characterId,
     label: characterLabel(state, character.characterId),
-    status: character.status === 'living' ? 'living' as const : 'deceased' as const,
+    status: 'living' as const,
     locationId: character.locationId,
-  }));
+  });
+  const candidates = atControlledLocation.map(candidateOf);
+  const fighters = fightable.map(candidateOf);
   const captives = state.characters
     .filter((character) => (state.healthByCharacterId[character.characterId]?.captivity ?? null) !== null)
     .map((character) => {
@@ -342,15 +460,26 @@ function combatDto(source: M6DomainSource) {
         canRelease: controlled !== null && captivity?.captorCharacterId === controlled.characterId,
       };
     });
-  const controlledCaptive = controlled !== null
-    && (state.healthByCharacterId[controlled.characterId]?.captivity ?? null) !== null;
-  const startCombat = monthIndex === 0
-    ? { enabled: false, reason: '第 0 月还不能交锋，请先推进月份。' }
-    : controlled === null
-      ? { enabled: false, reason: localizeM6Text('m6.reason.noActor') }
-      : candidates.length === 0
-        ? { enabled: false, reason: '附近没有可交锋的对手（对手可能正在修行中）。' }
-        : { enabled: true, reason: null };
+  let startCombat: { readonly enabled: boolean; readonly reason: string | null };
+  if (monthIndex === 0) {
+    startCombat = { enabled: false, reason: '第 0 月还不能交锋，请先推进月份。' };
+  } else if (controlled === null) {
+    startCombat = { enabled: false, reason: localizeM6Text('m6.reason.noActor') };
+  } else if (controlledCaptive) {
+    startCombat = { enabled: false, reason: '受控角色是俘虏，不能发起交锋。' };
+  } else if (controlledVitality < 1) {
+    startCombat = { enabled: false, reason: '受控角色体力为零，不能发起交锋。' };
+  } else if (controlled.activeActivityId !== null) {
+    startCombat = { enabled: false, reason: localizeM6Text('m6.reason.actorBusy') };
+  } else if (arenaId === null) {
+    startCombat = { enabled: false, reason: '当地无可用竞技场' };
+  } else if (atControlledLocation.length > 0 && fighters.length === 0) {
+    startCombat = { enabled: false, reason: '附近有人但都无法参战，请推进月份后再看。' };
+  } else if (atControlledLocation.length === 0) {
+    startCombat = { enabled: false, reason: '附近没有可交锋的对手。' };
+  } else {
+    startCombat = { enabled: true, reason: null };
+  }
   return {
     ...base(source, 'combat' as const),
     targets: candidates.map((candidate) => ({
@@ -366,9 +495,10 @@ function combatDto(source: M6DomainSource) {
       action('release_captive', captives.some((captive) => captive.canRelease), '当前没有可由受控角色释放的俘虏。'),
     ],
     monthIndex,
-    arenaId: controlled === null ? null : controlled.locationId,
-    allies: candidates,
-    opponents: candidates,
+    arenaId,
+    strikeTechniqueId: M6_COMBAT_STRIKE_TECHNIQUE_ID,
+    allies: fighters,
+    opponents: fighters,
     captives,
   };
 }
@@ -396,13 +526,13 @@ function familyDto(source: M6DomainSource) {
           status: character?.status === 'living' ? 'living' as const : 'deceased' as const,
         };
       });
-  const succession = kin
-    .filter((entry) => entry.status === 'living')
-    .map((entry, index) => ({
-      characterId: entry.characterId,
-      label: entry.label,
+  const succession = controlledId === null
+    ? []
+    : m6RankSuccessionHeirs(state, controlledId).map((candidate, index) => ({
+      characterId: candidate.characterId,
+      label: characterLabel(state, candidate.characterId),
       order: index + 1,
-      tier: '宗族成员',
+      tier: M6_SUCCESSION_TIER_LABELS[candidate.tier],
     }));
   const clans = state.politics.clans.map((clan) => ({
     clanId: clan.clanId,
@@ -412,15 +542,44 @@ function familyDto(source: M6DomainSource) {
     activeMemberCount: state.politics.clanMemberships.filter((membership) =>
       membership.clanId === clan.clanId && membership.status === 'active').length,
   }));
-  const delegations = state.politics.delegations.map((delegation) => ({
-    delegationId: delegation.delegationId,
-    officeId: delegation.officeId,
-    officeLabel: localizeOfficeId(delegation.officeId),
-    delegateCharacterId: delegation.delegateId,
-    delegateLabel: characterLabel(state, delegation.delegateId),
-    permissions: [...delegation.permissions],
-    expiresMonthIndex: delegation.expiresMonthIndex,
-  }));
+  const delegations = state.politics.delegations.map((delegation) => {
+    const office = state.politics.offices.find((candidate) => candidate.officeId === delegation.officeId);
+    return {
+      delegationId: delegation.delegationId,
+      officeId: delegation.officeId,
+      officeLabel: officeLabelOf(state, delegation.officeId),
+      delegateCharacterId: delegation.delegateId,
+      delegateLabel: characterLabel(state, delegation.delegateId),
+      permissions: [...delegation.permissions],
+      permissionLabels: delegation.permissions.map(permissionLabel),
+      canRevoke: controlledId !== null
+        && delegation.grantorId === controlledId
+        && office !== undefined
+        && office.holderId === delegation.grantorId,
+      expiresMonthIndex: delegation.expiresMonthIndex,
+    };
+  });
+  const delegationOptions = {
+    minExpiresMonthIndex: state.clock.monthIndex,
+    offices: state.politics.offices
+      .filter((office) => controlledId !== null && office.holderId === controlledId)
+      .map((office) => ({
+        officeId: office.officeId,
+        label: officeLabelOf(state, office.officeId),
+        permissions: m6OfficeScopedPermissions(office)
+          .map((id) => ({ id, label: permissionLabel(id) }))
+          .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)),
+      }))
+      .sort((left, right) => (left.officeId < right.officeId ? -1 : left.officeId > right.officeId ? 1 : 0)),
+    delegates: state.characters
+      .filter((character) => character.status === 'living' && character.characterId !== controlledId)
+      .sort((left, right) => (left.characterId < right.characterId ? -1 : left.characterId > right.characterId ? 1 : 0))
+      .map((character) => ({
+        kind: 'character',
+        id: character.characterId,
+        label: characterLabel(state, character.characterId),
+      } satisfies DomainTargetDto)),
+  };
   const holdsOffice = controlledId !== null
     && state.politics.offices.some((office) => office.holderId === controlledId);
   const grantedDelegations = controlledId !== null
@@ -443,10 +602,11 @@ function familyDto(source: M6DomainSource) {
     succession,
     clans,
     delegations,
+    delegationOptions,
   };
 }
 
-function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
+function nationsDto(source: M6DomainSource) {
   const state = source.state;
   const view = viewOf(source);
   const controlledId = state.politics.controlledCharacterId;
@@ -484,7 +644,7 @@ function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
     settlementId: institution.settlementId,
     settlementLabel: localizeM6SettlementId(institution.settlementId),
     status: institution.status,
-    statusLabel: institution.status,
+    statusLabel: statusLabelOf(M6_INSTITUTION_STATUS_KEYS, institution.status),
     roles: institution.roles.map((role) => ({
       slotId: role.slotId,
       slotLabel: localizeM6RoleSlot(role.slotId),
@@ -495,14 +655,24 @@ function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
     vacantMonths: institution.vacantMonths,
     decliningMonths: institution.decliningMonths,
   }));
-  const knowledge = source.queries.knowledge.map((entry) => ({
-    knowledgeId: entry.knowledgeId,
-    label: entry.name ?? localizeM6KnowledgeName(entry.knowledgeId),
-    status: entry.status,
-    statusLabel: entry.status,
-    carrierCount: entry.carrierCount,
-    archivedInInstitutionId: entry.archivedInInstitutionId,
-  }));
+  const knowledge = source.queries.knowledge.map((entry) => {
+    const record = m6KnowledgeResearchRequirement(entry.knowledgeId);
+    const researchable = record !== null
+      && record.researchPoints !== null
+      && record.materialsPerMonth !== null;
+    return {
+      knowledgeId: entry.knowledgeId,
+      label: localizeM6KnowledgeName(entry.knowledgeId),
+      status: entry.status,
+      statusLabel: statusLabelOf(M6_KNOWLEDGE_STATUS_KEYS, entry.status),
+      carrierCount: entry.carrierCount,
+      archivedInInstitutionId: entry.archivedInInstitutionId,
+      researchCostText: researchable
+        ? `研究成本：${record.researchPoints} 点、每月材料 ${record.materialsPerMonth}`
+        : null,
+      prerequisiteLabels: (record?.prerequisiteIds ?? []).map(localizeM6KnowledgeName),
+    };
+  });
   const research = source.queries.research.map((project) => ({
     projectId: project.projectId,
     label: localizeM6ProjectName(project.projectId),
@@ -533,16 +703,120 @@ function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
       totalMaterials: war.totalMaterials,
       totalCasualties: war.totalCasualties,
       truceUntilMonthIndex: truce?.untilMonthIndex ?? null,
+      peace: (() => {
+        const availability = m6ProposePeaceAvailability(view, war.warId);
+        return { enabled: availability.enabled, reason: availability.enabled ? null : availability.reason };
+      })(),
     };
   });
-  const targetId = query.targetId ?? null;
-  const hasActor = controlledId !== null;
-  const declareWar = targetId === null
-    ? { enabled: hasActor, reason: localizeM6Text('m6.reason.noActor') }
-    : m6DeclareWarAvailability(view, targetId);
-  const proposePeace = targetId === null
-    ? { enabled: hasActor, reason: localizeM6Text('m6.reason.noActor') }
-    : m6ProposePeaceAvailability(view, targetId);
+  const blueprints = m6BlueprintChoices().map((choice) => {
+    const requirement = m6BlueprintRequirement(choice.blueprintId);
+    const requiredKnowledgeId = requirement?.requiredKnowledgeId ?? null;
+    return {
+      blueprintId: choice.blueprintId,
+      label: localizeM6BlueprintName(choice.blueprintId),
+      costText: `建造成本：食物 ${choice.food}、材料 ${choice.materials}`,
+      upkeepText: m6BlueprintUpkeepText(choice.blueprintId),
+      slotLabels: (requirement?.roleSlots ?? []).map(localizeM6RoleSlot),
+      requiredKnowledge: requiredKnowledgeId === null
+        ? null
+        : {
+          label: localizeM6KnowledgeName(requiredKnowledgeId),
+          known: source.queries.knowledge.find((entry) => entry.knowledgeId === requiredKnowledgeId)?.status === 'known',
+        },
+    };
+  });
+  const institutionSites = source.queries.settlementsCivics
+    .map((settlement) => {
+      const options = m6BlueprintChoices().map((choice) =>
+        option(
+          choice.blueprintId,
+          localizeM6BlueprintName(choice.blueprintId),
+          m6FoundInstitutionAvailability(view, settlement.settlementId, choice.blueprintId),
+        ));
+      return {
+        settlementId: settlement.settlementId,
+        label: localizeM6SettlementId(settlement.settlementId),
+        blueprints: options,
+        enabledAny: options.some((entry) => entry.enabled),
+        holdsOffice: holdsSettlementOffice(state, controlledId, settlement.settlementId),
+      };
+    })
+    .sort(compareSites)
+    .map(({ settlementId, label, blueprints: options }) => ({ settlementId, label, blueprints: options }));
+  const villageSites = source.queries.settlementsCivics
+    .map((settlement) => {
+      const provinces = m6AdjacentProvinces(settlement.provinceId).map((provinceId) => {
+        const governors = m6EligibleGovernors(view, settlement.settlementId, provinceId);
+        const availability = m6FoundVillageAvailability(view, settlement.settlementId, provinceId, governors[0] ?? null);
+        const built = option(provinceId, localizeM6ProvinceId(provinceId), availability);
+        return {
+          ...built,
+          governors: governors.map((characterId) => ({
+            kind: 'character',
+            id: characterId,
+            label: characterLabel(state, characterId),
+          } satisfies DomainTargetDto)),
+        };
+      });
+      return {
+        settlementId: settlement.settlementId,
+        label: localizeM6SettlementId(settlement.settlementId),
+        provinces,
+        enabledAny: provinces.some((entry) => entry.enabled),
+        holdsOffice: holdsSettlementOffice(state, controlledId, settlement.settlementId),
+      };
+    })
+    .sort(compareSites)
+    .map(({ settlementId, label, provinces }) => ({ settlementId, label, provinces }));
+  const researchSites = m6ActiveAcademies(view)
+    .slice()
+    .sort((left, right) => (left.institutionId < right.institutionId ? -1 : left.institutionId > right.institutionId ? 1 : 0))
+    .map((academy) => ({
+      institutionId: academy.institutionId,
+      label: localizeM6InstitutionName(academy.institutionId),
+      knowledge: source.queries.knowledge.map((entry) =>
+        option(
+          entry.knowledgeId,
+          localizeM6KnowledgeName(entry.knowledgeId),
+          m6StartResearchAvailability(view, academy.institutionId, entry.knowledgeId),
+        )),
+    }));
+  const ownNationIds = new Set(
+    controlledId === null
+      ? []
+      : source.queries.nations
+        .filter((nation) => nation.rulerCharacterId === controlledId)
+        .map((nation) => nation.nationId),
+  );
+  const warTargets = source.queries.nations
+    .filter((nation) => !ownNationIds.has(nation.nationId))
+    .slice()
+    .sort((left, right) => (left.nationId < right.nationId ? -1 : left.nationId > right.nationId ? 1 : 0))
+    .map((nation) =>
+      option(
+        nation.nationId,
+        localizeM6NationName(nation.nationId),
+        m6DeclareWarAvailability(view, nation.nationId),
+      ));
+  const institutionOptions = institutionSites.flatMap((site) => site.blueprints);
+  const villageOptions = villageSites.flatMap((site) => site.provinces);
+  const researchOptions = researchSites.flatMap((site) => site.knowledge);
+  const foundInstitution = institutionOptions.length === 0
+    ? { enabled: false, reason: localizeM6Text('m6.reason.foundingSiteInvalid') }
+    : optionAction(institutionOptions);
+  const foundVillage = villageOptions.length === 0
+    ? { enabled: false, reason: localizeM6Text('m6.settlements.provinceNone') }
+    : optionAction(villageOptions);
+  const startResearch = researchOptions.length === 0
+    ? { enabled: false, reason: localizeM6Text('m6.reason.noAcademy') }
+    : optionAction(researchOptions);
+  const declareWar = warTargets.length === 0
+    ? { enabled: false, reason: localizeM6Text('m6.wars.targetNone') }
+    : optionAction(warTargets);
+  const proposePeace = wars.length === 0
+    ? { enabled: false, reason: localizeM6Text('m6.wars.empty') }
+    : availabilityAction(wars.map((war) => war.peace));
   return {
     ...base(source, 'nations' as const),
     targets: [
@@ -550,9 +824,9 @@ function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
       ...settlements.map((settlement) => ({ kind: 'settlement', id: settlement.settlementId, label: settlement.label } satisfies DomainTargetDto)),
     ],
     actions: [
-      action('found_village', controlledId !== null, localizeM6Text('m6.reason.noActor')),
-      action('found_institution', controlledId !== null, localizeM6Text('m6.reason.noActor')),
-      action('start_research', controlledId !== null, localizeM6Text('m6.reason.noActor')),
+      action('found_village', foundVillage.enabled, foundVillage.reason),
+      action('found_institution', foundInstitution.enabled, foundInstitution.reason),
+      action('start_research', startResearch.enabled, startResearch.reason),
       action('declare_war', declareWar.enabled, declareWar.reason),
       action('propose_peace', proposePeace.enabled, proposePeace.reason),
     ],
@@ -562,6 +836,12 @@ function nationsDto(source: M6DomainSource, query: DomainQuery<'nations'>) {
     knowledge,
     research,
     wars,
+    blueprints,
+    institutionSites,
+    villageCostText: localizeM6Text('m6.settlements.cost'),
+    villageSites,
+    researchSites,
+    warTargets,
   };
 }
 
@@ -724,8 +1004,8 @@ function loreDto(source: M6DomainSource) {
       id: entry.knowledgeId,
       kind: 'knowledge',
       kindLabel: '知识',
-      label: entry.name ?? localizeM6KnowledgeName(entry.knowledgeId),
-      detail: entry.status,
+      label: localizeM6KnowledgeName(entry.knowledgeId),
+      detail: statusLabelOf(M6_KNOWLEDGE_STATUS_KEYS, entry.status),
       source: 'm6',
     })),
   ];
@@ -814,7 +1094,7 @@ export function buildM6Domain<K extends DomainKind>(
     case 'family':
       return familyDto(source) as unknown as DomainDto<K>;
     case 'nations':
-      return nationsDto(source, query as DomainQuery<'nations'>) as unknown as DomainDto<K>;
+      return nationsDto(source) as unknown as DomainDto<K>;
     case 'mystery':
       return mysteryDto(source) as unknown as DomainDto<K>;
     case 'legacy':
