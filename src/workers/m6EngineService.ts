@@ -64,6 +64,7 @@ import {
   type M6MigrationResult,
 } from '../persistence/m6Migration';
 import { parseM2PortableSource } from '../persistence/m3Source';
+import type { WireCaution, WireOdds } from './uiReadQueries';
 import {
   M6_WORKER_ERROR_CODES,
   errorMessage,
@@ -122,14 +123,49 @@ export type M6PresentationSourceResult =
   | M6PresentationSourceStale;
 
 /**
- * Acceptance verdict of `preflight()`. Carries only acceptance or the
- * rejection code — never state, events, a rolled outcome or the roll.
+ * Acceptance verdict of `preflight()` (D61 wire). Carries only acceptance or
+ * the rejection code plus the state-derived caution/odds — never state,
+ * events, a rolled outcome or the roll.
  */
 export interface M6PreflightResult {
   readonly scope: M6PresentationScope;
   readonly revision: number;
   readonly status: 'allowed' | 'rejected';
   readonly code: M6RejectionCode | null;
+  readonly caution: WireCaution | null;
+  readonly odds: WireOdds;
+}
+
+/**
+ * Same-source odds extraction from the preflight engine result (D61).
+ * `attempt_escape` keeps only the preflight event `chanceBP` (drops `rollBP`
+ * and the rolled success/failure); an allowed escape without that event is a
+ * fail-closed error. `start_combat` is multi-step and never gets a win rate.
+ */
+function m6PreflightOdds(
+  input: unknown,
+  result: M6CommandResult,
+): { readonly caution: WireCaution | null; readonly odds: WireOdds } {
+  const parsed = m6CommandSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new M6ServiceError('ENGINE_ERROR', 'M6 preflight odds require a valid M6 command');
+  }
+  const command = parsed.data;
+  if (command.kind === 'start_combat') {
+    return { caution: null, odds: { kind: 'multi-step' } };
+  }
+  if (command.kind !== 'attempt_escape') {
+    return { caution: null, odds: { kind: 'none' } };
+  }
+  const events = result.status === 'applied' || result.status === 'interrupted' ? result.events : [];
+  const event = events.find((entry) =>
+    entry.type === 'captive_escape_succeeded' || entry.type === 'captive_escape_failed');
+  const payload = event === undefined ? null : (event as { readonly payload?: unknown }).payload;
+  const chanceBP = isRecord(payload) ? payload.chanceBP : undefined;
+  if (typeof chanceBP !== 'number' || !Number.isInteger(chanceBP) || chanceBP < 0 || chanceBP > 10_000) {
+    throw new M6ServiceError('ENGINE_ERROR', 'M6 escape preflight is missing the same-source escape chance');
+  }
+  return { caution: null, odds: { kind: 'chance', chanceBP } };
 }
 
 function samePresentationScope(
@@ -640,9 +676,10 @@ export class M6EngineService {
 
   /**
    * Evaluates a command with the same pure engine call and archive context as
-   * `executeNow`, discards the resulting state/events, and returns only the
-   * acceptance or rejection code. Zero writes, zero RNG consumption and zero
-   * storage side effects (property-tested).
+   * `executeNow`, discards the resulting state/events, and returns the D61
+   * verdict: acceptance/rejection code plus the state-derived caution and
+   * same-source odds. Zero writes, zero RNG consumption and zero storage side
+   * effects (property-tested).
    */
   preflight(input: unknown): Promise<M6PreflightResult> {
     return this.run(() => this.serializeRead(async () => {
@@ -659,9 +696,24 @@ export class M6EngineService {
         branchId: M6_UI_BRANCH_ID,
       };
       if (outcome.result.status === 'rejected') {
-        return { scope, revision: state.revision, status: 'rejected' as const, code: outcome.result.code };
+        return {
+          scope,
+          revision: state.revision,
+          status: 'rejected' as const,
+          code: outcome.result.code,
+          caution: null,
+          odds: { kind: 'none' as const },
+        };
       }
-      return { scope, revision: state.revision, status: 'allowed' as const, code: null };
+      const derived = m6PreflightOdds(input, outcome.result);
+      return {
+        scope,
+        revision: state.revision,
+        status: 'allowed' as const,
+        code: null,
+        caution: derived.caution,
+        odds: derived.odds,
+      };
     }));
   }
 

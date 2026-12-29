@@ -26,6 +26,7 @@ import {
   type UiReadRequest,
   type UiReadScope,
 } from './uiReadProtocol';
+import type { UiReadPreflightDto } from './uiReadQueries';
 
 export const UI_ENGINE_DEFAULT_TIMEOUT_MS = 120_000;
 
@@ -64,11 +65,12 @@ export interface UiEngineReadValue {
   readonly value: unknown;
 }
 
-export interface UiEnginePreflightValue {
-  readonly revision: number;
-  readonly status: 'allowed' | 'rejected';
-  readonly code: string | null;
-}
+/**
+ * D61: `ui.read.v1` preflight value is defined once in `uiReadQueries.ts`
+ * (`UiReadPreflightDto`); this alias keeps the transport-facing name without
+ * duplicating the shape.
+ */
+export type UiEnginePreflightValue = UiReadPreflightDto;
 
 /** Worker-like surface used by the transport (tests supply a fake). */
 export interface UiEngineWorkerLike {

@@ -8,6 +8,8 @@ import { MAX_COMMAND_LOG, MAX_MONTHS_PER_COMMAND, type CommandId } from '../simu
 import {
   advanceM9Month,
   executeM9Command,
+  m9ExecutionBudgetFloor,
+  m9PreflightOdds,
   validateM9WorldState,
   type M9ArchiveBudgetContext,
   type M9CommandResult,
@@ -98,6 +100,7 @@ import {
   resolveM9Scenario,
   type M9InstalledMod,
 } from '../modding/m9ModResolution';
+import type { WireCaution, WireOdds } from './uiReadQueries';
 import {
   M9_WORKER_ERROR_CODES,
   base64DecodedByteLength,
@@ -166,6 +169,20 @@ export type M9PresentationSourceResult =
   | M9PresentationSourceLoaded
   | M9PresentationSourceNoWorld
   | M9PresentationSourceStale;
+
+/**
+ * Acceptance verdict of `preflight()` (D61 wire). Carries only acceptance or
+ * the rejection code plus the state-derived caution and same-source odds —
+ * never state, events, a rolled outcome or the roll.
+ */
+export interface M9PreflightResult {
+  readonly scope: M9PresentationScope;
+  readonly revision: number;
+  readonly status: 'allowed' | 'rejected';
+  readonly code: M9RejectionCode | null;
+  readonly caution: WireCaution | null;
+  readonly odds: WireOdds;
+}
 
 function samePresentationScope(
   left: M9PresentationScope | null,
@@ -998,6 +1015,79 @@ export class M9EngineService {
       state: structuredClone(state),
       history: structuredClone(history),
     };
+  }
+
+  /**
+   * Evaluates a command with the same pure engine call and archive context as
+   * `executeNow`, discards the resulting state/events, and returns the D61
+   * verdict: acceptance/rejection code plus the state-derived caution and
+   * same-source odds. Zero writes, zero RNG consumption and zero storage side
+   * effects (property-tested).
+   *
+   * D61-d: the engine's `ARTIFACT_HOLDER_CAP` rejection for `explore_ruin` is
+   * roll-dependent (only when the loot roll hits while the holder is full), so
+   * it maps to `allowed` + the fixed caution; the caution itself is derived
+   * from state, never from that rejection. `transfer_artifact`'s deterministic
+   * holder cap stays `rejected`.
+   *
+   * D61-e: for `explore_ruin` the deterministic budget floor (one synthetic
+   * `public_command` emission through the same guard as `finishM9Command`)
+   * outranks that roll-dependent mapping. Engine plan/schema rejections still
+   * run first so deterministic state errors keep the engine's first code.
+   */
+  async preflight(input: unknown): Promise<M9PreflightResult> {
+    return this.run(async () => {
+      await this.mutationTail;
+      const state = this.requireWorld();
+      const worldId = this.requireWorldId();
+      const branchId = this.requireBranchId();
+      const archive = currentArchive(state, this.historyEvents);
+      // `executeM9Command` may mutate nested state arrays in place before
+      // returning its draft; preflight discards the outcome, so it runs
+      // against a private clone to keep the loaded state strictly untouched.
+      const outcome = executeM9Command(structuredClone(state), input, archive);
+      const scope: M9PresentationScope = { engine: 'm9', worldId, branchId };
+      const rejected = outcome.result.status === 'rejected' ? outcome.result : null;
+      const commandKind = isRecord(input) ? input.kind : null;
+      const rollDependentHolderCap = rejected !== null
+        && rejected.code === 'ARTIFACT_HOLDER_CAP'
+        && commandKind === 'explore_ruin';
+      if (rejected !== null && !rollDependentHolderCap) {
+        return {
+          scope,
+          revision: state.revision,
+          status: 'rejected' as const,
+          code: rejected.code,
+          caution: null,
+          odds: { kind: 'none' as const },
+        };
+      }
+      const commandId = isRecord(input) && typeof input.commandId === 'string' && input.commandId.length > 0
+        ? input.commandId
+        : null;
+      const budgetCode = commandKind === 'explore_ruin' && commandId !== null
+        ? m9ExecutionBudgetFloor(state, commandId, archive)
+        : null;
+      if (budgetCode !== null) {
+        return {
+          scope,
+          revision: state.revision,
+          status: 'rejected' as const,
+          code: budgetCode,
+          caution: null,
+          odds: { kind: 'none' as const },
+        };
+      }
+      const derived = m9PreflightOdds(state, input);
+      return {
+        scope,
+        revision: state.revision,
+        status: 'allowed' as const,
+        code: null,
+        caution: derived.caution,
+        odds: derived.odds,
+      };
+    });
   }
 
   createBranch(input: M9CreateBranchInput): Promise<M9BranchRecord> {

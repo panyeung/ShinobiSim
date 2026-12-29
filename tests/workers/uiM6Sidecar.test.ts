@@ -402,7 +402,7 @@ describe('ui.read.v1 M6 sidecar: world read, common projections and preflight', 
     world.backing.close();
   });
 
-  it('preflight returns only acceptance or rejection code, writes nothing, and rejects scope mismatches', { timeout: 60_000 }, async () => {
+  it('preflight returns the D61 verdict wire shape (code + caution + odds), writes nothing, and rejects scope mismatches', { timeout: 60_000 }, async () => {
     const world = await createService('m11-m6-sidecar-preflight');
     const actor = world.created.politics.controlledCharacterId ?? world.created.characters[0]!.characterId;
     const scope = { engine: 'm6' as const, worldId: world.created.worldId, branchId: M6_UI_BRANCH_ID };
@@ -421,8 +421,8 @@ describe('ui.read.v1 M6 sidecar: world read, common projections and preflight', 
         payload: { characterId: otherCharacterId },
       },
     }));
-    const allowed = responseValue(allowedResponse) as { revision: number; status: string; code: string | null };
-    expect(allowed).toEqual({ revision: 0, status: 'allowed', code: null });
+    const allowed = responseValue(allowedResponse) as Record<string, unknown>;
+    expect(allowed).toEqual({ revision: 0, status: 'allowed', code: null, caution: null, odds: { kind: 'none' } });
     expect(validateUiReadValue('preflight', allowed)).toEqual({ ok: true });
     expect('events' in allowed).toBe(false);
     expect('state' in allowed).toBe(false);
@@ -436,16 +436,15 @@ describe('ui.read.v1 M6 sidecar: world read, common projections and preflight', 
         payload: { characterId: null },
       },
     }));
-    const rejected = responseValue(rejectedResponse) as { revision: number; status: string; code: string | null };
-    expect(rejected.status).toBe('rejected');
-    expect(rejected.code).toBe('FOCUS_ALREADY_SET');
+    const rejected = responseValue(rejectedResponse) as Record<string, unknown>;
+    expect(rejected).toEqual({ revision: 0, status: 'rejected', code: 'FOCUS_ALREADY_SET', caution: null, odds: { kind: 'none' } });
     expect(validateUiReadValue('preflight', rejected)).toEqual({ ok: true });
 
     const invalidResponse = await world.uiService.handleUiRead(readRequest(scope, 'preflight', {
       command: { kind: 'bogus_command_kind', commandId: 'cmd-m6-sidecar-pf-3', actorId: actor, expectedRevision: 0 },
     }));
-    const invalid = responseValue(invalidResponse) as { status: string; code: string | null };
-    expect(invalid).toMatchObject({ status: 'rejected', code: 'INVALID_COMMAND' });
+    const invalid = responseValue(invalidResponse) as Record<string, unknown>;
+    expect(invalid).toEqual({ revision: 0, status: 'rejected', code: 'INVALID_COMMAND', caution: null, odds: { kind: 'none' } });
 
     expect(world.writes.length).toBe(writesBefore);
     const after = loadedOf(await world.backing.loadM6(world.created.worldId, REGISTRY));

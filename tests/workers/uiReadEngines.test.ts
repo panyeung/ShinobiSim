@@ -244,12 +244,12 @@ describe('ui.read.v1 world kind covers both engines and stays sanitized', () => 
     expect(validateUiReadValue('world', { ...goodWorld, queries: {} }).ok).toBe(false);
     expect(validateUiReadValue('world', { ...goodWorld, revision: -1 }).ok).toBe(false);
 
-    expect(validateUiReadValue('preflight', { revision: 2, status: 'allowed', code: null })).toEqual({ ok: true });
-    expect(validateUiReadValue('preflight', { revision: 2, status: 'rejected', code: 'INVALID_COMMAND' })).toEqual({ ok: true });
-    expect(validateUiReadValue('preflight', { revision: 2, status: 'allowed', code: 'NOPE' }).ok).toBe(false);
-    expect(validateUiReadValue('preflight', { revision: 2, status: 'rejected', code: null }).ok).toBe(false);
-    expect(validateUiReadValue('preflight', { revision: 2, status: 'maybe', code: null }).ok).toBe(false);
-    expect(validateUiReadValue('preflight', { revision: -1, status: 'allowed', code: null }).ok).toBe(false);
+    expect(validateUiReadValue('preflight', { revision: 2, status: 'allowed', code: null, caution: null, odds: { kind: 'none' } })).toEqual({ ok: true });
+    expect(validateUiReadValue('preflight', { revision: 2, status: 'rejected', code: 'INVALID_COMMAND', caution: null, odds: { kind: 'none' } })).toEqual({ ok: true });
+    expect(validateUiReadValue('preflight', { revision: 2, status: 'allowed', code: 'NOPE', caution: null, odds: { kind: 'none' } }).ok).toBe(false);
+    expect(validateUiReadValue('preflight', { revision: 2, status: 'rejected', code: null, caution: null, odds: { kind: 'none' } }).ok).toBe(false);
+    expect(validateUiReadValue('preflight', { revision: 2, status: 'maybe', code: null, caution: null, odds: { kind: 'none' } }).ok).toBe(false);
+    expect(validateUiReadValue('preflight', { revision: -1, status: 'allowed', code: null, caution: null, odds: { kind: 'none' } }).ok).toBe(false);
     expect(state).toBeDefined();
   });
 });

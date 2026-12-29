@@ -242,11 +242,33 @@ export interface UiReadWorldDto {
   readonly queries: UiReadWorldQueries;
 }
 
-/** Acceptance verdict of one preflight evaluation; never carries rolled data. */
+/** Closed caution vocabulary of D61: additive only, never renamed. */
+export const WIRE_CAUTIONS = ['ARTIFACT_HOLDER_CAP'] as const;
+export type WireCaution = (typeof WIRE_CAUTIONS)[number];
+
+export interface WireOddsOutcome {
+  readonly outcome: string;
+  readonly chanceBP: number;
+}
+
+/** D61 odds wire (mirrors C1 `PreflightOdds`, without `label`). */
+export type WireOdds =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'chance'; readonly chanceBP: number }
+  | { readonly kind: 'outcomes'; readonly outcomes: readonly WireOddsOutcome[] }
+  | { readonly kind: 'multi-step' };
+
+/**
+ * Acceptance verdict of one preflight evaluation (D61 wire): never carries
+ * rolled data or presentation labels; `caution` is a closed code, odds are
+ * same-source state-derived probabilities in basis points (0..10000).
+ */
 export interface UiReadPreflightDto {
   readonly revision: number;
   readonly status: 'allowed' | 'rejected';
   readonly code: string | null;
+  readonly caution: WireCaution | null;
+  readonly odds: WireOdds;
 }
 
 /** Raised for malformed read queries (never for empty results); fail-closed. */
@@ -850,6 +872,36 @@ function validateWorldQueries(value: unknown): string | null {
   return null;
 }
 
+function isWireChanceBP(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 10_000;
+}
+
+function validateWireOdds(value: unknown): string | null {
+  if (!isRecord(value)) return 'preflight.odds must be an object';
+  if (value.kind === 'none' || value.kind === 'multi-step') return null;
+  if (value.kind === 'chance') {
+    if (!isWireChanceBP(value.chanceBP)) return 'preflight.odds.chanceBP must be an integer in 0..10000';
+    return null;
+  }
+  if (value.kind === 'outcomes') {
+    if (!Array.isArray(value.outcomes) || value.outcomes.length === 0) {
+      return 'preflight.odds.outcomes must be a non-empty array';
+    }
+    const seen = new Set<string>();
+    for (const entry of value.outcomes) {
+      if (!isRecord(entry)) return 'preflight.odds.outcomes entries must be objects';
+      if (typeof entry.outcome !== 'string' || entry.outcome.length === 0) {
+        return 'preflight.odds.outcomes[].outcome must be a non-empty string';
+      }
+      if (!isWireChanceBP(entry.chanceBP)) return 'preflight.odds.outcomes[].chanceBP must be an integer in 0..10000';
+      if (seen.has(entry.outcome)) return 'preflight.odds.outcomes[].outcome must be unique';
+      seen.add(entry.outcome);
+    }
+    return null;
+  }
+  return 'preflight.odds.kind is invalid';
+}
+
 function validatePreflight(value: Record<string, unknown>): string | null {
   if (!isNonNegativeInt(value.revision)) return 'preflight.revision is invalid';
   if (value.status !== 'allowed' && value.status !== 'rejected') return 'preflight.status is invalid';
@@ -858,6 +910,18 @@ function validatePreflight(value: Record<string, unknown>): string | null {
   }
   if (value.status === 'allowed' && value.code !== null) return 'preflight allowed verdict must have a null code';
   if (value.status === 'rejected' && typeof value.code !== 'string') return 'preflight rejected verdict must have a code';
+  if (!('caution' in value)) return 'preflight.caution is required';
+  if (value.caution !== null && !(WIRE_CAUTIONS as readonly unknown[]).includes(value.caution)) {
+    return 'preflight.caution is invalid';
+  }
+  const oddsIssue = validateWireOdds(value.odds);
+  if (oddsIssue !== null) return oddsIssue;
+  if (value.status === 'rejected' && value.caution !== null) {
+    return 'preflight rejected verdict must have a null caution';
+  }
+  if (value.status === 'rejected' && (value.odds as WireOdds).kind !== 'none') {
+    return 'preflight rejected verdict must have no odds';
+  }
   return null;
 }
 

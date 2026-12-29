@@ -33,6 +33,7 @@ import {
   type UiEngineWorkerLike,
 } from './uiEngineTransport';
 import type { UiReadKind, UiReadScope } from './uiReadProtocol';
+import type { UiReadPreflightDto } from './uiReadQueries';
 
 export const UI_M9_CLIENT_DEFAULT_TIMEOUT_MS = UI_ENGINE_DEFAULT_TIMEOUT_MS;
 
@@ -62,6 +63,15 @@ export interface UiM9ClientPort {
     payload: unknown,
     context: UiM9ReadContext,
   ): Promise<UiM9Result<UiM9ReadValue>>;
+  /**
+   * Optional on the port so existing in-process `UiM9ClientPort` doubles keep
+   * type-checking; `UiM9EngineClient` always implements it (D61 preflight).
+   */
+  preflight?(
+    command: unknown,
+    scope: UiReadScope,
+    context: UiM9ReadContext,
+  ): Promise<UiM9Result<UiReadPreflightDto>>;
   dispose(): void;
 }
 
@@ -157,6 +167,14 @@ export class UiM9EngineClient implements UiM9ClientPort {
     context: UiM9ReadContext,
   ): Promise<UiM9Result<UiM9ReadValue>> {
     return this.transport.read(kind, scope, payload, context);
+  }
+
+  preflight(
+    command: unknown,
+    scope: UiReadScope,
+    context: UiM9ReadContext,
+  ): Promise<UiM9Result<UiReadPreflightDto>> {
+    return this.transport.preflight(command, scope, context);
   }
 
   dispose(): void {

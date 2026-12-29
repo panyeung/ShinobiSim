@@ -18,6 +18,7 @@ import { derivePoliticsAuthority } from '../politics/authority';
 import { selectPoliticsSuccessionHeir } from '../politics/succession';
 import { evaluateHistoricalSelection, historicalStartMonthOf, isPrehistoryInProgress } from '../history/selection';
 import {
+  countIntactArtifacts,
   resolveArtifactGift,
   type M7ArtifactBlueprintRule,
   type M7ArtifactCharacterView,
@@ -27,6 +28,7 @@ import {
 } from '../supernatural/artifacts';
 import {
   checkConfrontCreaturePrecondition,
+  creatureConfrontSuccessBP,
   resolveCreatureConfrontation,
 } from '../supernatural/creatures';
 import {
@@ -53,6 +55,7 @@ import {
 import {
   M7_RUIN_FORMULA_BP,
   resolveRuinExploration,
+  thresholdsFor,
   type M7RuinEventDraft,
   type M7RuinRuleConfig,
 } from '../supernatural/ruins';
@@ -81,6 +84,7 @@ import {
   currentMonthBudgetCounts,
   type M9BudgetClass,
   type M9BudgetEmission,
+  type M9BudgetFailure,
   type M9BudgetSource,
 } from './m9Budget';
 import { runM9RuleStage } from '../rules/monthly';
@@ -1276,6 +1280,23 @@ function budgetEmissionsFromArchive(archive: M9ArchiveBudgetContext): M9BudgetEm
   }));
 }
 
+/** Shared `checkM9EventBudget` input construction (finish guard + D61-e budget floor). */
+function m9EventBudgetGuardInput(
+  state: M9WorldState,
+  archive: M9ArchiveBudgetContext,
+  emissions: readonly M9BudgetEmission[],
+): Parameters<typeof checkM9EventBudget>[0] {
+  return {
+    monthIndex: state.clock.monthIndex,
+    historyComplete: true,
+    unclassifiedLegacyEvents: archive.budget.unclassifiedLegacyEvents,
+    ...(archive.budget.migrationSourceMonthEventCount === undefined
+      ? {}
+      : { migrationSourceMonthEventCount: archive.budget.migrationSourceMonthEventCount }),
+    emissions,
+  };
+}
+
 function finishM9Command(
   state: M9WorldState,
   command: M9PublicCommand,
@@ -1298,15 +1319,7 @@ function finishM9Command(
       settlementId: null,
     })),
   ];
-  const guard = checkM9EventBudget({
-    monthIndex: state.clock.monthIndex,
-    historyComplete: true,
-    unclassifiedLegacyEvents: archive.budget.unclassifiedLegacyEvents,
-    ...(archive.budget.migrationSourceMonthEventCount === undefined
-      ? {}
-      : { migrationSourceMonthEventCount: archive.budget.migrationSourceMonthEventCount }),
-    emissions,
-  });
+  const guard = checkM9EventBudget(m9EventBudgetGuardInput(state, archive, emissions));
   if (!guard.ok) {
     return rejectM9(state, command.commandId, guard.code, `The ${command.kind} command exceeds the M9 event budget`);
   }
@@ -2001,4 +2014,170 @@ export function executeM9Command(
     return rejectM9(state, command.commandId, planResult.code, planResult.message);
   }
   return finishM9Command(state, command, fingerprint, planResult.plan, archive);
+}
+
+// ---------------------------------------------------------------------------
+// M11 preflight odds (M11 design §5.5; D61): additive pure export only.
+// Reads the same rule configs, content pin and state projections as the
+// command plans above so preflight odds cannot drift from execution. It never
+// clones history, touches storage or draws from the RNG streams.
+// ---------------------------------------------------------------------------
+
+export interface M9PreflightOddsOutcome {
+  readonly outcome: 'loot' | 'lore' | 'open' | 'ward_strike' | 'realm_trapped' | 'realm_trial_passed';
+  readonly chanceBP: number;
+}
+
+export type M9PreflightOdds =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'chance'; readonly chanceBP: number }
+  | { readonly kind: 'outcomes'; readonly outcomes: readonly M9PreflightOddsOutcome[] };
+
+export interface M9PreflightOddsResult {
+  readonly caution: 'ARTIFACT_HOLDER_CAP' | null;
+  readonly odds: M9PreflightOdds;
+}
+
+/**
+ * Derives D61 preflight odds/caution for an M9 command from `state` alone.
+ * Throws when a command that carries odds cannot be derived (fail-closed; the
+ * caller must not substitute `{kind:'none'}`).
+ */
+export function m9PreflightOdds(state: M9WorldState, input: unknown): M9PreflightOddsResult {
+  const parsed = m9CommandSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new RangeError('M9 preflight odds require a valid M9 command');
+  }
+  const command = parsed.data;
+  switch (command.kind) {
+    case 'explore_ruin': {
+      const actorId = command.payload.actingCharacterId;
+      const ruin = state.supernatural.ruins.find((candidate) => candidate.ruinId === command.payload.ruinId);
+      if (ruin === undefined) {
+        throw new RangeError(`M9 preflight odds require ruin ${command.payload.ruinId}`);
+      }
+      const registry = findContentRegistry(state.content.hash);
+      if (registry === undefined) {
+        throw new RangeError(`M9 preflight odds require pinned content ${state.content.hash}`);
+      }
+      const content = m7Content(registry);
+      const blueprint = content.ruinBlueprint(ruin.blueprintId);
+      const thresholds = thresholdsFor(
+        ruin,
+        { blueprintId: blueprint.blueprintId, wardBP: blueprint.wardBP, realmBlueprintId: blueprint.realmBlueprintId },
+        state.supernatural.creatures.map((creature) => ({
+          creatureId: creature.creatureId,
+          provinceId: creature.provinceId,
+          status: creature.status,
+          goals: creature.goals.map((goal) => ({ kind: goal.kind, targetRef: goal.targetRef })),
+        })),
+        command.payload.approach,
+        RUIN_RULES,
+      );
+      const scale = RUIN_RULES.rollScaleBP;
+      const lootThresholdBP = thresholds.lootThresholdBP;
+      const openThresholdBP = thresholds.openThresholdBP;
+      const remainingBlueprintId = ruin.remainingRelicBlueprintId;
+      const lootable = remainingBlueprintId !== null
+        && !state.supernatural.artifacts.some((artifact) => artifact.blueprintId === remainingBlueprintId);
+      const loot = lootable ? lootThresholdBP : 0;
+      const lore = (lootable ? 0 : lootThresholdBP) + (ruin.wardBroken ? openThresholdBP - lootThresholdBP : 0);
+      const open = ruin.wardBroken ? 0 : openThresholdBP - lootThresholdBP;
+      const wardStrike = scale - openThresholdBP;
+      const holderFull = countIntactArtifacts(state.supernatural.artifacts, { kind: 'character', id: actorId })
+        >= ARTIFACT_RULES.maxHeldPerCharacter;
+      return {
+        caution: holderFull ? 'ARTIFACT_HOLDER_CAP' : null,
+        odds: {
+          kind: 'outcomes',
+          outcomes: [
+            { outcome: 'loot', chanceBP: loot },
+            { outcome: 'lore', chanceBP: lore },
+            { outcome: 'open', chanceBP: open },
+            { outcome: 'ward_strike', chanceBP: wardStrike },
+          ],
+        },
+      };
+    }
+    case 'confront_creature': {
+      const actorId = command.payload.actingCharacterId;
+      const creature = state.supernatural.creatures.find((candidate) => candidate.creatureId === command.payload.creatureId);
+      if (creature === undefined) {
+        throw new RangeError(`M9 preflight odds require creature ${command.payload.creatureId}`);
+      }
+      const registry = findContentRegistry(state.content.hash);
+      if (registry === undefined) {
+        throw new RangeError(`M9 preflight odds require pinned content ${state.content.hash}`);
+      }
+      const content = m7Content(registry);
+      const species = content.creatureSpeciesRecord(creature.speciesId);
+      const actorBandBP = escalationTotalBP(state, actorId, {
+        rules: POWER_RULES,
+        artifactBlueprints: content.artifactBlueprints.map((blueprint) => ({
+          blueprintId: blueprint.blueprintId,
+          bandBP: blueprint.bandBP,
+        })),
+      });
+      return {
+        caution: null,
+        odds: {
+          kind: 'chance',
+          chanceBP: creatureConfrontSuccessBP(actorBandBP, species.mightBP, CREATURE_RULES),
+        },
+      };
+    }
+    case 'enter_realm': {
+      const trapBP = REALM_RULES.trapBP;
+      const trialPassBP = REALM_RULES.trialBP + 1;
+      if (!Number.isInteger(trapBP) || trapBP < 0 || trapBP > 10_000
+        || !Number.isInteger(trialPassBP) || trialPassBP < 0 || trialPassBP > 10_000) {
+        throw new RangeError('M9 realm preflight odds are outside the 0..10000 probability scale');
+      }
+      return {
+        caution: null,
+        odds: {
+          kind: 'outcomes',
+          outcomes: [
+            { outcome: 'realm_trapped', chanceBP: trapBP },
+            { outcome: 'realm_trial_passed', chanceBP: trialPassBP },
+          ],
+        },
+      };
+    }
+    default:
+      return { caution: null, odds: { kind: 'none' } };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// M11 W2-R-FIX D61-e deterministic execution-budget floor (additive pure
+// export). Reads only `state.clock` and the archive budget context: no RNG,
+// no writes, no state clone. A successful explore_ruin emits at least one
+// `public_command` event, and the guard is monotone in event count, so when
+// even one synthetic ordinary-command emission is over budget no roll can
+// succeed and preflight may reject without depending on the RNG.
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the event-budget failure code for adding exactly one
+ * `public_command` / `ordinary_command` emission to the current month, or
+ * `null` when that minimum fits. Uses the same guard input as
+ * `finishM9Command`.
+ */
+export function m9ExecutionBudgetFloor(
+  state: M9WorldState,
+  commandId: string,
+  archive: M9ArchiveBudgetContext,
+): M9BudgetFailure | null {
+  const guard = checkM9EventBudget(m9EventBudgetGuardInput(state, archive, [
+    ...budgetEmissionsFromArchive(archive),
+    {
+      budgetClass: 'public_command',
+      source: 'ordinary_command',
+      commandExecutionId: commandId,
+      contractId: null,
+      settlementId: null,
+    },
+  ]));
+  return guard.ok ? null : guard.code;
 }

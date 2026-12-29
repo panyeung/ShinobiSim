@@ -10,7 +10,9 @@
  */
 import {
   M9EngineService,
+  M9ServiceError,
   type M9PresentationSourceLoaded,
+  type M9PreflightResult,
 } from './m9EngineService';
 import type {
   M9ProgressListener,
@@ -22,6 +24,7 @@ import {
   parseUiReadRequest,
   UI_READ_PROTOCOL,
   type UiReadErrorCode,
+  type UiReadRequest,
   type UiReadResponse,
 } from './uiReadProtocol';
 import {
@@ -32,6 +35,7 @@ import {
   projectWorld,
   UiReadQueryError,
   validateUiReadValue,
+  type UiReadPreflightDto,
   type UiReadValueKind,
 } from './uiReadQueries';
 
@@ -132,6 +136,11 @@ export class UiM9EngineService {
     return this.service.readPresentationSource();
   }
 
+  /** Side-effect-free preflight passthrough (D61 verdict: code + caution + odds). */
+  preflight(input: unknown): Promise<M9PreflightResult> {
+    return this.service.preflight(input);
+  }
+
   /** Handles one `ui.read.v1` request; always resolves to a schema-valid response. */
   async handleUiRead(input: unknown): Promise<UiReadResponse> {
     const parsed = parseUiReadRequest(input);
@@ -139,11 +148,7 @@ export class UiM9EngineService {
       return errorResponse(safeRequestId(input), 'INVALID_REQUEST', parsed.error.message);
     }
     const request = parsed.value;
-    // M11-W2 adds M9 preflight (m9EngineService.preflight + odds); until then
-    // the M9 sidecar fails closed for the additive preflight kind.
-    if (request.kind === 'preflight') {
-      return errorResponse(request.requestId, 'INVALID_REQUEST', 'M9 worker 预检尚未接入。');
-    }
+    if (request.kind === 'preflight') return this.handlePreflight(request);
     let source: Awaited<ReturnType<M9EngineService['readPresentationSource']>>;
     try {
       source = await this.service.readPresentationSource();
@@ -191,6 +196,52 @@ export class UiM9EngineService {
         branchId: source.scope.branchId,
       },
       revision: source.revision,
+      value,
+    };
+  }
+
+  private async handlePreflight(request: Extract<UiReadRequest, { readonly kind: 'preflight' }>): Promise<UiReadResponse> {
+    let outcome: M9PreflightResult;
+    try {
+      outcome = await this.service.preflight(request.payload.command);
+    } catch (error) {
+      if (error instanceof M9ServiceError && error.code === 'NO_WORLD') {
+        return errorResponse(request.requestId, 'NO_WORLD', '尚未打开世界，无法预检。');
+      }
+      if (error instanceof M9ServiceError && error.code === 'STALE_HEAD') {
+        return errorResponse(request.requestId, 'STALE', '世界在预检前已变化，请重试。');
+      }
+      return errorResponse(
+        request.requestId,
+        'ENGINE_ERROR',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    if (!sameScope(request.scope, outcome.scope)) {
+      return errorResponse(request.requestId, 'STALE', '预检请求的作用域与当前世界不一致，已拒绝。');
+    }
+    const value: UiReadPreflightDto = {
+      revision: outcome.revision,
+      status: outcome.status,
+      code: outcome.code,
+      caution: outcome.caution,
+      odds: outcome.odds,
+    };
+    const validation = validateUiReadValue('preflight', value);
+    if (!validation.ok) {
+      return errorResponse(request.requestId, 'ENGINE_ERROR', `预检结果无效：${validation.message}`);
+    }
+    return {
+      protocol: UI_READ_PROTOCOL,
+      requestId: request.requestId,
+      ok: true,
+      kind: 'preflight',
+      scope: {
+        engine: 'm9',
+        worldId: outcome.scope.worldId,
+        branchId: outcome.scope.branchId,
+      },
+      revision: outcome.revision,
       value,
     };
   }
