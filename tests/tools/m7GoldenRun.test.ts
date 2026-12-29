@@ -197,5 +197,18 @@ describe('M7 golden scenario registration (M7-T-28, M7-T-29)', () => {
       .filter((key) => !Object.hasOwn(M7_ALLOWED_SCRIPTS, key));
     expect(otherM7Keys).toEqual([]);
     expect(scripts.check).not.toContain('golden:run');
+
+    // M11-T1: baseline values stay exact; the only allowed M11 script key is the
+    // frozen smoke:m11 value. Missing/changed keys and unknown M11 keys fail.
+    const M11_ALLOWED_SCRIPTS: Readonly<Record<string, string>> = {
+      'smoke:m11': 'npm run build && tsx tools/m11-browser-smoke.mts',
+    };
+    for (const [key, value] of Object.entries(M11_ALLOWED_SCRIPTS)) {
+      expect(scripts[key], `M11 script ${key} must exist with its exact value`).toBe(value);
+    }
+    const otherM11Keys = Object.keys(scripts)
+      .filter((key) => /(^|:)m11($|:)/u.test(key))
+      .filter((key) => !Object.hasOwn(M11_ALLOWED_SCRIPTS, key));
+    expect(otherM11Keys).toEqual([]);
   });
 });
