@@ -2,15 +2,20 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type {
+  AdvanceOutcome,
   ArchiveGapDto,
   CapabilityLabel,
   CharacterLifeStatus,
   ChroniclePageDto,
   ChroniclePageQuery,
+  CreateWorldInput,
   DashboardDto,
   EngineId,
   HealthSummaryDto,
+  IntentOutcome,
   LockState,
+  ManageOp,
+  ManageOutcome,
   NarrativeEventDto,
   Notice,
   OperationState,
@@ -23,6 +28,8 @@ import type {
   PersonSummaryDto,
   PersonUtilityDto,
   PopulationSummaryDto,
+  PreflightOdds,
+  PreflightResult,
   Route,
   RouteId,
   SessionScope,
@@ -33,6 +40,21 @@ import type {
   UiSnapshot,
   UiStore,
 } from '../../src/ui/model';
+import { DOMAIN_KINDS } from '../../src/ui/domains';
+import type {
+  DomainActionDto,
+  DomainDto,
+  DomainKind,
+  DomainQuery,
+} from '../../src/ui/domains';
+import type {
+  INTENT_CAPABILITY_TABLE,
+  DeveloperIntent,
+  IntentCapabilityEntry,
+  IntentKind,
+  OrdinaryIntent,
+  UiIntent,
+} from '../../src/ui/intents';
 import type { DataStatus, ImportPreview, PortResult, UiActions, UiPort } from '../../src/ui/adapters/port';
 import {
   createUiStore,
@@ -192,13 +214,54 @@ function ok<T>(value: T): PortResult<T> {
   return { ok: true, value };
 }
 
+const sampleIntentOutcome: IntentOutcome = {
+  revision: 4,
+  dashboard: { ...sampleDashboard, revision: 4 },
+  events: [sampleEvent],
+};
+const sampleAdvanceOutcome: AdvanceOutcome = {
+  revision: 4,
+  dashboard: { ...sampleDashboard, revision: 4 },
+  outcome: 'interrupted',
+  completedMonths: 3,
+  pauseReason: 'CONTROLLED_CHARACTER_DIED',
+};
+const samplePreflight: PreflightResult = {
+  revision: 3,
+  allowed: false,
+  reason: '当前无法行动',
+  caution: '此行动可能中断',
+  odds: { kind: 'chance', chanceBP: 6_250 },
+};
+const sampleManageOp: ManageOp = { kind: 'snapshot.create', label: '快照一' };
+const sampleManageOutcome: ManageOutcome = {
+  op: 'snapshot.create',
+  switched: false,
+  scope: sampleScope,
+  revision: null,
+  dashboard: null,
+  label: '快照一',
+  export: null,
+};
+const sampleMapQuery: DomainQuery<'map'> = { kind: 'map' };
+const sampleMapDto: DomainDto<'map'> = {
+  domain: 'map',
+  scope: sampleScope,
+  revision: 3,
+  targets: [{ kind: 'province', id: 'province_01', label: '霜原' }],
+  actions: [{ kind: 'start_free_travel', enabled: false, reason: '请选择一个省份。' }],
+  provinces: [],
+  controlledProvinceId: 'province_01',
+  activeTravel: null,
+};
+
 function fakePort(): UiPort {
   const preview: ImportPreview = { engine: 'm9', label: '霜原纪事', sourceBranchLabel: '主线', bytes: 1024 };
   return {
     capabilities: () => ['standard-legacy'],
     createWorld: async () => ok({ scope: sampleScope, revision: 0, dashboard: sampleDashboard }),
     loadWorld: async () => ok({ revision: sampleDashboard.revision, dashboard: sampleDashboard }),
-    advance: async () => ok({ revision: sampleDashboard.revision, dashboard: sampleDashboard }),
+    advance: async () => ok(sampleAdvanceOutcome),
     cancelAdvance: async () => ok({ revision: sampleDashboard.revision, dashboard: sampleDashboard }),
     saveWorld: async () => ok({ savedAt: 1_700_000_000_000 }),
     exportWorld: async () => ok({ fileName: 'world.shinobi-ui.json', json: '{}' }),
@@ -207,6 +270,10 @@ function fakePort(): UiPort {
     readPeople: async () => ok(samplePeoplePage),
     readPerson: async () => ok(null),
     readChronicle: async () => ok(sampleChronicle),
+    execute: async () => ok(sampleIntentOutcome),
+    preflight: async () => ok(samplePreflight),
+    readDomain: async <K extends DomainKind>() => ok(sampleMapDto as DomainDto<K>),
+    manage: async () => ok(sampleManageOutcome),
     listCatalog: async () => ok([sampleCatalogEntry]),
     registerCatalogEntry: async (entry) => ok({
       key: `${entry.engine}/${entry.worldId}/${entry.branchId}`,
@@ -240,6 +307,10 @@ function fakeActions(): UiActions {
     readPeople: async () => ok(samplePeoplePage),
     readPerson: async () => ok(null),
     readChronicle: async () => ok(sampleChronicle),
+    execute: async () => ok(sampleIntentOutcome),
+    preflight: async () => ok(samplePreflight),
+    readDomain: async <K extends DomainKind>() => ok(sampleMapDto as DomainDto<K>),
+    manage: async () => ok(sampleManageOutcome),
     removeCatalogEntry: async () => ok(undefined),
     refreshCatalog: async () => ok(undefined),
   };
@@ -319,6 +390,10 @@ describe('M10 UI contract: model DTOs and discriminated unions', () => {
       'readPeople',
       'readPerson',
       'readChronicle',
+      'execute',
+      'preflight',
+      'readDomain',
+      'manage',
       'listCatalog',
       'registerCatalogEntry',
       'removeCatalogEntry',
@@ -346,6 +421,10 @@ describe('M10 UI contract: model DTOs and discriminated unions', () => {
       'readPeople',
       'readPerson',
       'readChronicle',
+      'execute',
+      'preflight',
+      'readDomain',
+      'manage',
       'removeCatalogEntry',
       'refreshCatalog',
     ];
@@ -499,5 +578,164 @@ describe('M10 UI store: immutable external store container', () => {
       }),
       { numRuns: 25 },
     );
+  });
+});
+
+describe('M11 C1 contract: frozen port, intents, domains and outcomes', () => {
+  type AssertExact<Actual, Expected> = [Actual] extends [Expected]
+    ? [Expected] extends [Actual] ? true : never
+    : never;
+  type AssertAssignable<From, To> = From extends To ? true : never;
+
+  type IntentTableEntry = (typeof INTENT_CAPABILITY_TABLE)[number];
+  type IntentTableKind = IntentTableEntry['kind'];
+  type IntentTableOrdinaryKind = Extract<IntentTableEntry, { readonly developer: false }>['kind'];
+  type IntentTableDeveloperKind = Extract<IntentTableEntry, { readonly developer: true }>['kind'];
+  // Compile-time bidirectional union ↔ table kind equality (no casts): adding a
+  // kind to only one side turns the assertion into `never` and fails tsc.
+  const ordinaryUnionExact: AssertExact<OrdinaryIntent['kind'], IntentTableOrdinaryKind> = true;
+  const developerUnionExact: AssertExact<DeveloperIntent['kind'], IntentTableDeveloperKind> = true;
+  const uiUnionExact: AssertExact<UiIntent['kind'], IntentTableKind> = true;
+  const intentKindExact: AssertExact<IntentKind, IntentTableKind> = true;
+
+  type M6Input = Extract<CreateWorldInput, { engine: 'm6' }>;
+  type M9Input = Extract<CreateWorldInput, { engine: 'm9' }>;
+  const m6Assignable: AssertAssignable<
+    { engine: 'm6'; name: string; seed: string; professionId: string },
+    M6Input
+  > = true;
+  const m9Historical: AssertAssignable<
+    { engine: 'm9'; name: string; seed: string; professionId: null; historicalStartMonths: 60 },
+    M9Input
+  > = true;
+  const m9Scenario: AssertAssignable<
+    { engine: 'm9'; name: string; seed: string; professionId: null; scenarioId: 'standard' },
+    M9Input
+  > = true;
+  type M9RejectsHistoricalAndScenario = {
+    engine: 'm9'; name: string; seed: string; professionId: null;
+    historicalStartMonths: 60; scenarioId: 'standard';
+  } extends CreateWorldInput ? never : true;
+  const m9RejectsBoth: M9RejectsHistoricalAndScenario = true;
+  type M6NeedsProfession = {
+    engine: 'm6'; name: string; seed: string;
+  } extends CreateWorldInput ? never : true;
+  const m6NeedsProfession: M6NeedsProfession = true;
+
+  type ManageKinds = ManageOp['kind'];
+  type ExpectedManageKinds =
+    | 'snapshot.create' | 'snapshot.delete' | 'snapshot.restore'
+    | 'branch.create' | 'branch.rename' | 'branch.delete' | 'branch.open'
+    | 'mod.install' | 'mod.enable' | 'mod.disable' | 'mod.remove' | 'mod.export';
+  const manageKindsExact: AssertExact<ManageKinds, ExpectedManageKinds> = true;
+  const snapshotOps: readonly ManageOp[] = [
+    { kind: 'snapshot.create', label: '快照一' },
+    { kind: 'snapshot.delete', snapshotId: 'snap_1' },
+    { kind: 'snapshot.restore', snapshotId: 'snap_1', label: '恢复分支' },
+  ];
+  const branchOps: readonly ManageOp[] = [
+    { kind: 'branch.create', label: '新分支', from: { kind: 'head' } },
+    { kind: 'branch.create', label: '新分支', from: { kind: 'snapshot', snapshotId: 'snap_1' } },
+    { kind: 'branch.rename', branchId: 'branch_1', label: '改名' },
+    { kind: 'branch.delete', branchId: 'branch_1' },
+    { kind: 'branch.open', branchId: 'branch_1' },
+  ];
+  const modOps: readonly ManageOp[] = [
+    { kind: 'mod.install', base64: 'bW9k', fileName: 'mod.zip' },
+    { kind: 'mod.enable', modId: 'mod_1' },
+    { kind: 'mod.disable', modId: 'mod_1' },
+    { kind: 'mod.remove', modId: 'mod_1' },
+    { kind: 'mod.export', modId: 'mod_1' },
+  ];
+
+  const advanceOutcomeExact: AssertExact<AdvanceOutcome['outcome'], 'completed' | 'cancelled' | 'interrupted'> = true;
+  const pauseReasonExact: AssertExact<AdvanceOutcome['pauseReason'], 'CONTROLLED_CHARACTER_DIED' | 'FOCUSED_CHARACTER_DIED' | null> = true;
+  const outcomeKeysExact: AssertExact<
+    keyof AdvanceOutcome,
+    'revision' | 'dashboard' | 'outcome' | 'completedMonths' | 'pauseReason'
+  > = true;
+  const intentOutcomeKeysExact: AssertExact<keyof IntentOutcome, 'revision' | 'dashboard' | 'events'> = true;
+  const preflightKeysExact: AssertExact<
+    keyof PreflightResult,
+    'revision' | 'allowed' | 'reason' | 'caution' | 'odds'
+  > = true;
+  const oddsKinds: readonly PreflightOdds['kind'][] = ['none', 'chance', 'outcomes', 'multi-step'];
+  const oddsSamples: readonly PreflightOdds[] = [
+    { kind: 'none' },
+    { kind: 'chance', chanceBP: 5_000 },
+    { kind: 'outcomes', outcomes: [{ outcome: 'success', label: '成功', chanceBP: 6_000 }] },
+    { kind: 'multi-step' },
+  ];
+  const manageOutcomeKeysExact: AssertExact<
+    keyof ManageOutcome,
+    'op' | 'switched' | 'scope' | 'revision' | 'dashboard' | 'label' | 'export'
+  > = true;
+
+  const ordinary: OrdinaryIntent = { kind: 'start_free_travel', destinationProvinceId: 'province_01' };
+  const developer: DeveloperIntent = { kind: 'set_focus', characterId: null };
+  const uiIntent: UiIntent = developer;
+  const intentKind: IntentKind = uiIntent.kind;
+  const capabilityEntry: IntentCapabilityEntry = {
+    kind: 'explore_ruin', commandKind: 'explore_ruin', engines: ['m9'], developer: false,
+  };
+  const action: DomainActionDto = { kind: 'start_free_travel', enabled: true, reason: null };
+  type DomainCovers = { [K in DomainKind]: DomainDto<K>['domain'] } extends Record<DomainKind, DomainKind> ? true : never;
+  const domainCovers: DomainCovers = true;
+  const domainKinds: readonly DomainKind[] = DOMAIN_KINDS;
+
+  it('freezes engine-discriminated creation input and D49 mutual exclusion', () => {
+    expect([m6Assignable, m9Historical, m9Scenario, m9RejectsBoth, m6NeedsProfession]).toEqual([
+      true, true, true, true, true,
+    ]);
+    const m6: CreateWorldInput = { engine: 'm6', name: '天下', seed: 's', professionId: 'profession_swordsman' };
+    const m9: CreateWorldInput = {
+      engine: 'm9', name: '传承', seed: 's', professionId: null, historicalStartMonths: 120,
+    };
+    expect(m6.engine).toBe('m6');
+    expect(m9.engine).toBe('m9');
+  });
+
+  it('freezes advance/intent/preflight/manage result shapes', () => {
+    expect(sampleAdvanceOutcome.outcome).toBe('interrupted');
+    expect(sampleAdvanceOutcome.pauseReason).toBe('CONTROLLED_CHARACTER_DIED');
+    expect(sampleIntentOutcome.events).toEqual([sampleEvent]);
+    expect(samplePreflight.odds).toEqual({ kind: 'chance', chanceBP: 6_250 });
+    expect(sampleManageOp.kind).toBe('snapshot.create');
+    expect(sampleManageOutcome.switched).toBe(false);
+    expect([
+      advanceOutcomeExact, pauseReasonExact, outcomeKeysExact, intentOutcomeKeysExact,
+      preflightKeysExact, manageOutcomeKeysExact, manageKindsExact,
+    ]).toEqual(Array(7).fill(true));
+    expect(oddsKinds).toEqual(['none', 'chance', 'outcomes', 'multi-step']);
+    expect(oddsSamples.map((odds) => odds.kind)).toEqual(oddsKinds);
+    expect(snapshotOps.map((op) => op.kind)).toEqual(['snapshot.create', 'snapshot.delete', 'snapshot.restore']);
+    expect(branchOps.map((op) => op.kind)).toEqual([
+      'branch.create', 'branch.create', 'branch.rename', 'branch.delete', 'branch.open',
+    ]);
+    expect(modOps.map((op) => op.kind)).toEqual([
+      'mod.install', 'mod.enable', 'mod.disable', 'mod.remove', 'mod.export',
+    ]);
+  });
+
+  it('freezes intent union membership and domain DTO targets/actions shape', () => {
+    expect([ordinaryUnionExact, developerUnionExact, uiUnionExact, intentKindExact]).toEqual([
+      true, true, true, true,
+    ]);
+    expect(ordinary.kind).toBe('start_free_travel');
+    expect(developer.kind).toBe('set_focus');
+    expect(intentKind).toBe('set_focus');
+    expect(capabilityEntry.engines).toEqual(['m9']);
+    expect(action).toEqual({ kind: 'start_free_travel', enabled: true, reason: null });
+    expect(domainCovers).toBe(true);
+    expect(domainKinds).toEqual([
+      'creation', 'map', 'skills', 'contracts', 'combat', 'family', 'nations',
+      'mystery', 'legacy', 'mods', 'intel', 'lore', 'developer',
+    ]);
+    expect(sampleMapQuery.kind).toBe('map');
+    expect(sampleMapDto.domain).toBe('map');
+    expect(sampleMapDto.targets?.map((target) => target.id)).toEqual(['province_01']);
+    expect(sampleMapDto.actions[0]).toEqual({
+      kind: 'start_free_travel', enabled: false, reason: '请选择一个省份。',
+    });
   });
 });

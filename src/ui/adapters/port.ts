@@ -4,18 +4,28 @@
  * `UiActions` is implemented by C3 `src/ui/actions.ts`.
  */
 import type {
+  AdvanceOutcome,
+  AdvanceProgress,
   CapabilityLabel,
   ChroniclePageDto,
   ChroniclePageQuery,
+  CreateWorldInput,
   DashboardDto,
   EngineId,
+  IntentOutcome,
+  LegacyCreateWorldInput,
+  ManageOp,
+  ManageOutcome,
   PeoplePageDto,
   PeoplePageQuery,
   PersonDetailDto,
   PersonDetailOptions,
+  PreflightResult,
   SessionScope,
   UiCatalogEntryV1,
 } from '../model';
+import type { DomainDto, DomainKind, DomainQuery } from '../domains';
+import type { UiIntent } from '../intents';
 
 export type DataStatus = 'saved' | 'unchanged' | 'unknown';
 
@@ -39,9 +49,13 @@ export interface ImportPreview {
 /** Worker/client-level read-write port; only adapters may talk to workers through it. */
 export interface UiPort {
   capabilities(): readonly CapabilityLabel[];
-  createWorld(input: { name: string; seed: string }): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>>;
+  createWorld(input: CreateWorldInput): Promise<PortResult<{ scope: SessionScope; revision: number; dashboard: DashboardDto }>>;
   loadWorld(scope: SessionScope): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
-  advance(scope: SessionScope, months: number): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
+  advance(
+    scope: SessionScope,
+    months: number,
+    onProgress?: (progress: AdvanceProgress) => void,
+  ): Promise<PortResult<AdvanceOutcome>>;
   cancelAdvance(scope: SessionScope): Promise<PortResult<{ revision: number; dashboard: DashboardDto }>>;
   saveWorld(scope: SessionScope, label: string): Promise<PortResult<{ savedAt: number }>>;
   exportWorld(scope: SessionScope, label: string): Promise<PortResult<{ fileName: string; json: string }>>;
@@ -50,6 +64,13 @@ export interface UiPort {
   readPeople(scope: SessionScope, query: PeoplePageQuery): Promise<PortResult<PeoplePageDto>>;
   readPerson(scope: SessionScope, characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>;
   readChronicle(scope: SessionScope, query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>;
+  execute(scope: SessionScope, intent: UiIntent): Promise<PortResult<IntentOutcome>>;
+  preflight(scope: SessionScope, intent: UiIntent): Promise<PortResult<PreflightResult>>;
+  readDomain<K extends DomainKind>(
+    scope: SessionScope | null,
+    query: DomainQuery<K>,
+  ): Promise<PortResult<DomainDto<K>>>;
+  manage(scope: SessionScope | null, op: ManageOp): Promise<PortResult<ManageOutcome>>;
   listCatalog(): Promise<PortResult<readonly UiCatalogEntryV1[]>>;
   registerCatalogEntry(entry: Pick<UiCatalogEntryV1, 'engine' | 'worldId' | 'branchId' | 'label' | 'lastOpenedAt' | 'lastSavedAt'>): Promise<PortResult<UiCatalogEntryV1>>;
   removeCatalogEntry(key: string): Promise<PortResult<void>>;
@@ -91,7 +112,13 @@ export interface UiActions {
   init(): Promise<void>;
   /** Navigate only within the route hash whitelist. */
   navigate(hash: string): void;
-  createWorld(input: { name: string; seed: string }): Promise<void>;
+  /**
+   * Canonical input is `CreateWorldInput` (engine-discriminated union).
+   * `LegacyCreateWorldInput` is only a C1 compile seam for the untouched
+   * `pages/new.tsx` call site until U1 updates it; the action rejects it
+   * explicitly and never treats it as a success.
+   */
+  createWorld(input: CreateWorldInput | LegacyCreateWorldInput): Promise<void>;
   continueWorld(entry: UiCatalogEntryV1): Promise<void>;
   advance(months: number): Promise<void>;
   cancelAdvance(): Promise<void>;
@@ -113,6 +140,14 @@ export interface UiActions {
   readPerson(characterId: string, options: PersonDetailOptions): Promise<PortResult<PersonDetailDto | null>>;
   /** Read-only chronicle page facade over the complete archive; concurrent and store-free. */
   readChronicle(query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>>;
+  /** Execute one typed intent in the current session (serialized write lifecycle). */
+  execute(intent: UiIntent): Promise<PortResult<IntentOutcome>>;
+  /** Preflight one typed intent without writing state, history, RNG or storage. */
+  preflight(intent: UiIntent): Promise<PortResult<PreflightResult>>;
+  /** Read one domain DTO in the current session (session-free kinds use `null` scope). */
+  readDomain<K extends DomainKind>(query: DomainQuery<K>): Promise<PortResult<DomainDto<K>>>;
+  /** Manage snapshots/branches (M9 session) or mods (session-free allowed). */
+  manage(op: ManageOp): Promise<PortResult<ManageOutcome>>;
   /** Session-free catalog metadata write (never deletes a stored world); serialized with other writes. */
   removeCatalogEntry(key: string): Promise<PortResult<void>>;
   /** Read-only catalog list refresh; concurrent, never changes operation/session/prefs. */

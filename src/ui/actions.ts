@@ -25,14 +25,21 @@ import type {
   CapabilityLabel,
   ChroniclePageDto,
   ChroniclePageQuery,
+  CreateWorldInput,
   DashboardDto,
+  EngineId,
+  IntentOutcome,
+  LegacyCreateWorldInput,
   LockState,
+  ManageOp,
+  ManageOutcome,
   Notice,
   OperationState,
   PeoplePageDto,
   PeoplePageQuery,
   PersonDetailDto,
   PersonDetailOptions,
+  PreflightResult,
   Route,
   SessionScope,
   UiCatalogEntryV1,
@@ -41,6 +48,8 @@ import type {
   UiSnapshot,
   UiStore,
 } from './model';
+import type { DomainDto, DomainKind, DomainQuery } from './domains';
+import type { UiIntent } from './intents';
 import { DEFAULT_UI_PREFS } from './store';
 import { SESSION_ROUTE_IDS } from './route-policy';
 
@@ -270,6 +279,20 @@ function routeHashOf(route: Route): string {
     case 'saves': return '#/game/saves';
     case 'settings': return '#/game/settings';
     case 'developer': return '#/game/developer';
+    case 'map': return '#/game/map';
+    case 'skills': return '#/game/skills';
+    case 'contracts': return '#/game/contracts';
+    case 'combat': return '#/game/combat';
+    case 'family': return '#/game/family';
+    case 'nations': return '#/game/nations';
+    case 'mystery': return '#/game/mystery';
+    case 'intel': return '#/game/intel';
+    case 'lore': return '#/game/lore';
+    case 'legacy': return '#/game/legacy';
+    case 'mods': return '#/game/mods';
+    case 'editor': return '#/game/editor';
+    case 'share': return '#/game/share';
+    default: return '#/menu';
   }
 }
 
@@ -373,6 +396,16 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
     });
   }
 
+  function intentNotImplemented<T>(what: string): PortResult<T> {
+    return {
+      ok: false,
+      code: 'NOT_IMPLEMENTED',
+      dataStatus: 'unchanged',
+      message: `${what}：M11 契约接线尚未实现（待 A1/A2 接入）。`,
+      nextStep: '未调用端口、未写入任何数据；A1/A2 接入后可用。',
+    };
+  }
+
   function upsertCatalog(entry: UiCatalogEntryV1): void {
     store.setState((current) => ({
       ...current,
@@ -406,7 +439,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
   ): void {
     sessionUnknown = false;
     const session: UiSession = {
-      kind: 'm9',
+      kind: scope.engine,
       epoch,
       scope,
       capabilities: capabilities(),
@@ -610,11 +643,11 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
 
   async function registerCatalogAndFinish(
     epoch: number,
-    entry: { worldId: string; branchId: string; label: string; lastSavedAt: number },
+    entry: { engine: EngineId; worldId: string; branchId: string; label: string; lastSavedAt: number },
     successLabel: string,
   ): Promise<void> {
     const registered = await port.registerCatalogEntry({
-      engine: 'm9',
+      engine: entry.engine,
       worldId: entry.worldId,
       branchId: entry.branchId,
       label: entry.label,
@@ -986,6 +1019,24 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
   }
 
   const actions: UiActions = {
+    // C1 compile seam (A1/A2 replace these with the real serialized write /
+    // read facades): explicit zero-call rejection; never a placeholder success.
+    async execute(_intent: UiIntent): Promise<PortResult<IntentOutcome>> {
+      return intentNotImplemented<IntentOutcome>('执行行动');
+    },
+
+    async preflight(_intent: UiIntent): Promise<PortResult<PreflightResult>> {
+      return intentNotImplemented<PreflightResult>('预检行动');
+    },
+
+    async readDomain<K extends DomainKind>(query: DomainQuery<K>): Promise<PortResult<DomainDto<K>>> {
+      return intentNotImplemented<DomainDto<K>>(`读取领域「${query.kind}」`);
+    },
+
+    async manage(_op: ManageOp): Promise<PortResult<ManageOutcome>> {
+      return intentNotImplemented<ManageOutcome>('管理操作');
+    },
+
     async init(): Promise<void> {
       sessionUnknown = false;
       let rawPrefs: string | null;
@@ -1047,9 +1098,16 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
       navigateWithGuard(hash);
     },
 
-    async createWorld(input: { name: string; seed: string }): Promise<void> {
+    async createWorld(input: CreateWorldInput | LegacyCreateWorldInput): Promise<void> {
       const name = typeof input?.name === 'string' ? input.name.trim() : '';
       const seed = typeof input?.seed === 'string' ? input.seed : '';
+      if (!('engine' in input) || (input.engine !== 'm6' && input.engine !== 'm9')) {
+        // C1 compile seam: the untouched `pages/new.tsx` still sends the legacy
+        // shape; reject explicitly until U1 sends the engine-discriminated input.
+        failLocal('INVALID_INPUT', 'unchanged', '创建世界需要按引擎选择的输入（引擎、名称、种子、职业）。');
+        return;
+      }
+      const createInput = input as CreateWorldInput;
       if (name.length < 1 || name.length > 40) {
         failLocal('INVALID_INPUT', 'unchanged', '世界名称必须为 1..40 个字符。');
         return;
@@ -1059,7 +1117,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         return;
       }
       return runSessionOpener('创建世界', async (epoch) => {
-        const created = await port.createWorld({ name, seed });
+        const created = await port.createWorld({ ...createInput, name, seed });
         if (epoch !== currentEpoch) return;
         if (!created.ok) {
           failFromPort(created, '创建世界失败');
@@ -1069,7 +1127,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         activateSession(epoch, scope, revision, dashboard);
         await registerCatalogAndFinish(
           epoch,
-          { worldId: scope.worldId, branchId: scope.branchId, label: name, lastSavedAt: now() },
+          { engine: scope.engine, worldId: scope.worldId, branchId: scope.branchId, label: name, lastSavedAt: now() },
           `已创建世界「${name}」。`,
         );
         if (epoch !== currentEpoch) return;
@@ -1369,6 +1427,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
           await registerCatalogAndFinish(
             newEpoch,
             {
+              engine: scope.engine,
               worldId: scope.worldId,
               branchId: scope.branchId,
               label: preview.value.label,

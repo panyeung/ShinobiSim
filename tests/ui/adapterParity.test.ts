@@ -211,7 +211,7 @@ async function runUi(seed: string, months: number) {
     },
     now: () => 1_000,
   });
-  await actions.createWorld({ name: '对等测试', seed });
+  await actions.createWorld({ engine: 'm9', name: '对等测试', seed, professionId: null });
   const createdSession = uiStore.getSnapshot().session;
   expect(createdSession.kind).toBe('m9');
   if (months > 0) {

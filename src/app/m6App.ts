@@ -15,10 +15,9 @@ import {
   M6_MAX_WARS,
   M6_MAX_VILLAGES,
   M6_RESOURCE_IDS,
-  type M6ArchiveEvent,
   type M6WorldState,
 } from '../simulation/core/m6Types';
-import { m6CommandSchema, type M6RejectionCode } from '../simulation/core/m6Commands';
+import { m6CommandSchema } from '../simulation/core/m6Commands';
 import { createM6ContentRegistry, m6Content, type M6BlueprintRecord, type M6KnowledgeRecord } from '../simulation/core/m6Content';
 import type {
   M6InstitutionQueryRow,
@@ -63,6 +62,21 @@ import {
 /* ------------------------------------------------------------------------- */
 /* Client port and view data                                                 */
 /* ------------------------------------------------------------------------- */
+
+/** D59 structural widening: only the fields these helpers read. */
+type M6ArchiveEventLike = {
+  readonly type: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly payload?: unknown;
+};
+
+type M6CharacterNameSource = {
+  readonly characters: readonly {
+    readonly characterId: string;
+    readonly templateId: string;
+  }[];
+};
 
 export interface M6ClientPort {
   create(seed: string, professionId?: string | null): Promise<M6WorldState>;
@@ -598,7 +612,7 @@ export function m6FoundVillageAvailability(
 /* ------------------------------------------------------------------------- */
 
 export function m6CharacterDisplayName(
-  state: M6WorldState,
+  state: M6CharacterNameSource,
   characterId: string | null | undefined,
 ): string {
   if (characterId === null || characterId === undefined) return localizeM6Text('m6.text.none');
@@ -825,7 +839,7 @@ export interface M6EventNaming {
   readonly clanName: (clanId: string) => string;
 }
 
-export function m6EventNamingFor(state: M6WorldState): M6EventNaming {
+export function m6EventNamingFor(state: M6CharacterNameSource): M6EventNaming {
   return {
     characterName: (characterId) => m6CharacterDisplayName(state, characterId),
     clanName: (clanId) => localizeM6ClanId(clanId),
@@ -836,18 +850,18 @@ const M6_ONLY_EVENT_TYPES: ReadonlySet<string> = new Set(
   M6_EVENT_TYPES.filter((type) => type !== 'world_upgraded'),
 );
 
-function isM6DedicatedEvent(event: M6ArchiveEvent): boolean {
+function isM6DedicatedEvent(event: M6ArchiveEventLike): boolean {
   if (M6_ONLY_EVENT_TYPES.has(event.type)) return true;
   if (event.type !== 'world_upgraded') return false;
   return recordPayload(event).targetEngineVersion === M6_ENGINE_VERSION;
 }
 
-export function m6EventTypeLabel(event: M6ArchiveEvent): string {
+export function m6EventTypeLabel(event: M6ArchiveEventLike): string {
   if (isM6DedicatedEvent(event)) return localizeM6EventType(event.type);
   return m5EventTypeLabel(event as unknown as M5ArchiveEvent);
 }
 
-function recordPayload(event: M6ArchiveEvent): Record<string, unknown> {
+function recordPayload(event: M6ArchiveEventLike): Record<string, unknown> {
   const payload = (event as { readonly payload?: unknown }).payload;
   return typeof payload === 'object' && payload !== null && !Array.isArray(payload)
     ? payload as Record<string, unknown>
@@ -953,7 +967,7 @@ const WAR_OUTCOME_KEYS: Readonly<Record<string, M6UiTextKey>> = {
   annexed: 'm6.events.outcomeAnnexed',
 };
 
-function m6DedicatedEventDetail(event: M6ArchiveEvent, naming: M6EventNaming): string {
+function m6DedicatedEventDetail(event: M6ArchiveEventLike, naming: M6EventNaming): string {
   const payload = recordPayload(event);
   switch (event.type) {
     case 'world_upgraded':
@@ -1097,12 +1111,12 @@ function m6DedicatedEventDetail(event: M6ArchiveEvent, naming: M6EventNaming): s
   }
 }
 
-function m6EventDetail(event: M6ArchiveEvent, naming: M6EventNaming): string {
+function m6EventDetail(event: M6ArchiveEventLike, naming: M6EventNaming): string {
   if (isM6DedicatedEvent(event)) return m6DedicatedEventDetail(event, naming);
   return m5DescribeEvent(event as unknown as M5ArchiveEvent, naming);
 }
 
-export function m6EventLine(event: M6ArchiveEvent, naming: M6EventNaming): string {
+export function m6EventLine(event: M6ArchiveEventLike, naming: M6EventNaming): string {
   const type = m6EventTypeLabel(event);
   const detail = m6EventDetail(event, naming);
   if (detail.length === 0) {
@@ -1116,13 +1130,13 @@ export function m6EventLine(event: M6ArchiveEvent, naming: M6EventNaming): strin
   });
 }
 
-export function m6EventSummary(event: M6ArchiveEvent, naming: M6EventNaming): string {
+export function m6EventSummary(event: M6ArchiveEventLike, naming: M6EventNaming): string {
   const type = m6EventTypeLabel(event);
   const detail = m6EventDetail(event, naming);
   if (detail.length === 0) return type;
   return localizeM6Text('m6.events.typeAndDetail', { type, detail });
 }
 
-export function m6RejectionText(code: M6RejectionCode): string {
+export function m6RejectionText(code: string): string {
   return localizeM6Rejection(code);
 }

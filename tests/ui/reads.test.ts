@@ -173,7 +173,7 @@ function makeFakePort() {
   const worlds = new Map<string, { month: number; revision: number }>();
   let seq = 0;
   const handlers: {
-    createWorld?: (input: { name: string; seed: string }) => Promise<OpenResult>;
+    createWorld?: (input: Parameters<UiPort['createWorld']>[0]) => Promise<OpenResult>;
     loadWorld?: (scope: SessionScope) => Promise<LoadResult>;
     advance?: (scope: SessionScope, months: number) => Promise<LoadResult>;
     readPeople?: (scope: SessionScope, query: PeoplePageQuery) => Promise<PortResult<PeoplePageDto>>;
@@ -207,11 +207,20 @@ function makeFakePort() {
     },
     async advance(scope, months) {
       calls.push({ name: 'advance', args: { scope, months } });
-      if (handlers.advance !== undefined) return handlers.advance(scope, months);
-      const current = worldOf(scope);
-      const next = { month: current.month + months, revision: current.revision + 1 };
-      worlds.set(scope.worldId, next);
-      return { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      let result: LoadResult;
+      if (handlers.advance !== undefined) {
+        result = await handlers.advance(scope, months);
+      } else {
+        const current = worldOf(scope);
+        const next = { month: current.month + months, revision: current.revision + 1 };
+        worlds.set(scope.worldId, next);
+        result = { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      }
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        value: { ...result.value, outcome: 'completed' as const, completedMonths: months, pauseReason: null },
+      };
     },
     async cancelAdvance(scope) {
       calls.push({ name: 'cancelAdvance', args: scope });
@@ -250,6 +259,18 @@ function makeFakePort() {
       calls.push({ name: 'readChronicle', args: { scope, query } });
       if (handlers.readChronicle !== undefined) return handlers.readChronicle(scope, query);
       return { ok: true, value: chroniclePageOf(scope, worldOf(scope).revision) };
+    },
+    async execute() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async preflight() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async readDomain() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async manage() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async listCatalog() {
       calls.push({ name: 'listCatalog' });
@@ -315,7 +336,7 @@ function setup() {
 }
 
 async function openWorld(ctx: ReturnType<typeof setup>, name = '测试世界', seed = 'seed-1') {
-  await ctx.actions.createWorld({ name, seed });
+  await ctx.actions.createWorld({ engine: 'm9', name, seed, professionId: null });
   const session = ctx.store.getSnapshot().session;
   if (session.kind === 'none') throw new Error('expected active session');
   return session.scope;

@@ -71,6 +71,22 @@ function makeFakePort() {
       calls.push('readChronicle');
       return fail();
     },
+    async execute() {
+      calls.push('execute');
+      return fail();
+    },
+    async preflight() {
+      calls.push('preflight');
+      return fail();
+    },
+    async readDomain() {
+      calls.push('readDomain');
+      return fail();
+    },
+    async manage() {
+      calls.push('manage');
+      return fail();
+    },
     async listCatalog() {
       calls.push('listCatalog');
       return { ok: true, value: [] };
@@ -176,7 +192,7 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     const stage2 = createApp('#/game/map');
     expect(stage2.store.getSnapshot().route).toEqual({ id: 'menu', params: {} });
     expect(stage2.store.getSnapshot().notices.some(
-      (notice) => notice.code === 'ROUTE_PHASE_2' && notice.message === ROUTE_REASON.phase2,
+      (notice) => notice.code === 'ROUTE_NO_SESSION' && notice.message === ROUTE_REASON.noSession,
     )).toBe(true);
     expect(stage2.navigations).toEqual(['#/menu']);
 
@@ -186,7 +202,10 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     expect(reachable.navigations).toEqual([]);
 
     // Session-free routes are reachable on a cold start with no session.
-    for (const [hash, id] of [['#/game/saves', 'saves'], ['#/game/settings', 'settings']] as const) {
+    for (const [hash, id] of [
+      ['#/game/saves', 'saves'], ['#/game/settings', 'settings'],
+      ['#/game/mods', 'mods'], ['#/game/share', 'share'],
+    ] as const) {
       const app = createApp(hash);
       expect(app.store.getSnapshot().route, hash).toEqual({ id, params: {} });
       expect(app.store.getSnapshot().notices, hash).toEqual([]);
@@ -210,17 +229,18 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     expect(resolveHashRoute('#/game/home', { session: { kind: 'm5' }, developer: false }))
       .toMatchObject({ route: { id: 'home' }, fallback: null, redirected: false });
     expect(resolveHashRoute('#/game/unknown', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'invalid', redirected: true });
-    expect(resolveHashRoute('#/game/map', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'phase2', redirected: true });
+    expect(resolveHashRoute('#/game/map', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'no-session', redirected: true });
+    expect(resolveHashRoute('#/game/mods', none)).toMatchObject({ route: { id: 'mods' }, fallback: null, redirected: false });
   });
 
-  it('property: arbitrary initial hashes never throw and always land on a safe stage-1 route with developer off (fast-check)', () => {
+  it('property: arbitrary initial hashes never throw and always land on a safe session-free route with developer off (fast-check)', () => {
     fc.assert(
       fc.property(fc.string(), (hash) => {
         const app = createApp(hash);
         const snap = app.store.getSnapshot();
         expect(snap.developer).toBe(false);
         expect(snap.prefs.developer).toBe(false);
-        expect(['menu', 'new', 'saves', 'settings']).toContain(snap.route.id);
+        expect(['menu', 'new', 'saves', 'settings', 'mods', 'share']).toContain(snap.route.id);
         if (snap.route.id === 'developer') throw new Error('developer route must never be the cold-start route');
         expect(snap.session).toEqual({ kind: 'none' });
       }),

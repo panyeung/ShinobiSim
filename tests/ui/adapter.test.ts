@@ -396,7 +396,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       worldLock: lock,
     });
 
-    const created = await portA.createWorld({ name: '对等世界', seed: 'm10-adapter-happy' });
+    const created = await portA.createWorld({ engine: 'm9', name: '对等世界', seed: 'm10-adapter-happy', professionId: null });
     expect(created.ok).toBe(true);
     if (!created.ok) throw new Error(created.message);
     const scope = created.value.scope;
@@ -487,7 +487,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       catalog,
       worldLock: new FakeLock('owned'),
     });
-    const created = await maker.createWorld({ name: '锁测试', seed: 'm10-adapter-lock' });
+    const created = await maker.createWorld({ engine: 'm9', name: '锁测试', seed: 'm10-adapter-lock', professionId: null });
     if (!created.ok) throw new Error(created.message);
     const scope = created.value.scope;
     await maker.dispose();
@@ -540,7 +540,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       catalog: new MemoryCatalog(),
       worldLock: new FakeLock('owned'),
     });
-    const created = await port.createWorld({ name: '串行', seed: 'serial' });
+    const created = await port.createWorld({ engine: 'm9', name: '串行', seed: 'serial', professionId: null });
     if (!created.ok) throw new Error(created.message);
     const scope = created.value.scope;
     const hold = fake.holdAdvance();
@@ -580,13 +580,13 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       catalog: new MemoryCatalog(),
       worldLock: lock,
     });
-    const created = await port.createWorld({ name: '释放', seed: 'dispose' });
+    const created = await port.createWorld({ engine: 'm9', name: '释放', seed: 'dispose', professionId: null });
     expect(created.ok).toBe(true);
     await port.dispose();
     expect(disposed).toEqual([1]);
     expect(lock.releases).toBe(1);
 
-    const createdAgain = await port.createWorld({ name: '新会话', seed: 'dispose-2' });
+    const createdAgain = await port.createWorld({ engine: 'm9', name: '新会话', seed: 'dispose-2', professionId: null });
     expect(createdAgain.ok).toBe(true);
     expect(made).toBe(2);
     await port.dispose();
@@ -600,7 +600,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       catalog: new MemoryCatalog(),
       worldLock: new FakeLock('owned'),
     });
-    const created = await port.createWorld({ name: '故障映射', seed: 'faults' });
+    const created = await port.createWorld({ engine: 'm9', name: '故障映射', seed: 'faults', professionId: null });
     if (!created.ok) throw new Error(created.message);
     const scope = created.value.scope;
 
@@ -642,7 +642,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
       catalog,
       worldLock: new FakeLock('owned'),
     });
-    const created = await port.createWorld({ name: '目录', seed: 'catalog' });
+    const created = await port.createWorld({ engine: 'm9', name: '目录', seed: 'catalog', professionId: null });
     if (!created.ok) throw new Error(created.message);
     const scope = created.value.scope;
     const reg = await port.registerCatalogEntry({

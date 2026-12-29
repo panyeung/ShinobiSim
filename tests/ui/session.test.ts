@@ -68,7 +68,7 @@ function makeFakePort() {
   const worlds = new Map<string, { month: number; revision: number }>();
   let seq = 0;
   const handlers: {
-    createWorld?: (input: { name: string; seed: string }) => Promise<OpenResult>;
+    createWorld?: (input: Parameters<UiPort['createWorld']>[0]) => Promise<OpenResult>;
     loadWorld?: (scope: SessionScope) => Promise<LoadResult>;
     advance?: (scope: SessionScope, months: number) => Promise<LoadResult>;
     cancelAdvance?: (scope: SessionScope) => Promise<LoadResult>;
@@ -108,11 +108,20 @@ function makeFakePort() {
     },
     async advance(scope, months) {
       calls.push({ name: 'advance', args: { scope, months } });
-      if (handlers.advance !== undefined) return handlers.advance(scope, months);
-      const current = worldOf(scope);
-      const next = { month: current.month + months, revision: current.revision + 1 };
-      worlds.set(scope.worldId, next);
-      return { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      let result: LoadResult;
+      if (handlers.advance !== undefined) {
+        result = await handlers.advance(scope, months);
+      } else {
+        const current = worldOf(scope);
+        const next = { month: current.month + months, revision: current.revision + 1 };
+        worlds.set(scope.worldId, next);
+        result = { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      }
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        value: { ...result.value, outcome: 'completed' as const, completedMonths: months, pauseReason: null },
+      };
     },
     async cancelAdvance(scope) {
       calls.push({ name: 'cancelAdvance', args: scope });
@@ -159,6 +168,18 @@ function makeFakePort() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async readChronicle(_scope: SessionScope, _query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async execute() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async preflight() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async readDomain() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async manage() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async listCatalog() {
@@ -262,7 +283,7 @@ function setup(options: { hash?: string; storage?: PrefsStorage } = {}) {
 }
 
 async function openWorld(ctx: ReturnType<typeof setup>, seed = 'seed-1', name = '测试世界') {
-  await ctx.actions.createWorld({ name, seed });
+  await ctx.actions.createWorld({ engine: 'm9', name, seed, professionId: null });
   const session = ctx.store.getSnapshot().session;
   if (session.kind === 'none') throw new Error('expected active session');
   return session.scope;
@@ -344,7 +365,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
 
   it('createWorld opens a session, registers the new world and lands on home', async () => {
     const ctx = setup();
-    await ctx.actions.createWorld({ name: ' 新世界 ', seed: 'seed-1' });
+    await ctx.actions.createWorld({ engine: 'm9', name: ' 新世界 ', seed: 'seed-1', professionId: null });
     const snap = ctx.store.getSnapshot();
     expect(snap.session.kind).toBe('m9');
     if (snap.session.kind === 'none') throw new Error('expected session');
@@ -357,12 +378,14 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     expect(ctx.navigations).toEqual(['#/game/home']);
     expect(snap.operation).toEqual({ status: 'idle' });
     expect(snap.notices.some((notice) => notice.kind === 'success' && notice.message.includes('已创建世界'))).toBe(true);
-    expect(ctx.fake.calls.find((call) => call.name === 'createWorld')?.args).toEqual({ name: '新世界', seed: 'seed-1' });
+    expect(ctx.fake.calls.find((call) => call.name === 'createWorld')?.args).toEqual({
+      engine: 'm9', name: '新世界', seed: 'seed-1', professionId: null,
+    });
   });
 
   it('createWorld validates inputs before touching the port and reports unchanged failures in three parts', async () => {
     const ctx = setup();
-    await ctx.actions.createWorld({ name: '   ', seed: 'seed' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '   ', seed: 'seed', professionId: null });
     let snap = ctx.store.getSnapshot();
     expect(snap.operation.status).toBe('failed');
     if (snap.operation.status === 'failed') {
@@ -379,7 +402,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
       message: '世界已存在',
       nextStep: '换一个种子',
     });
-    await ctx.actions.createWorld({ name: '冲突', seed: 'seed-x' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '冲突', seed: 'seed-x', professionId: null });
     snap = ctx.store.getSnapshot();
     expect(snap.session).toEqual({ kind: 'none' });
     expect(snap.operation.status).toBe('failed');
@@ -599,7 +622,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
   it('disables writes on read-only / unsupported locks while leaving the session readable', async () => {
     const readOnly = setup();
     readOnly.fake.locks.set('world_1:main', 'read-only');
-    await readOnly.actions.createWorld({ name: '只读', seed: 'lock' });
+    await readOnly.actions.createWorld({ engine: 'm9', name: '只读', seed: 'lock', professionId: null });
     let snap = readOnly.store.getSnapshot();
     expect(snap.session.kind !== 'none' && snap.session.lock).toBe('read-only');
     await readOnly.actions.advance(1);
@@ -616,7 +639,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
 
     const unsupported = setup();
     unsupported.fake.locks.set('world_1:main', 'unsupported');
-    await unsupported.actions.createWorld({ name: '无锁', seed: 'lock-2' });
+    await unsupported.actions.createWorld({ engine: 'm9', name: '无锁', seed: 'lock-2', professionId: null });
     await unsupported.actions.advance(1);
     snap = unsupported.store.getSnapshot();
     expect(unsupported.fake.countOf('advance')).toBe(0);
@@ -903,7 +926,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     expect(notice?.message).toContain('本次有效');
 
     // Play continues normally after a prefs write failure.
-    await ctx.actions.createWorld({ name: '仍可玩', seed: 'pref' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '仍可玩', seed: 'pref', professionId: null });
     snap = ctx.store.getSnapshot();
     expect(snap.session.kind).toBe('m9');
 

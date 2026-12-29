@@ -72,7 +72,7 @@ function makeFakePort() {
   const worlds = new Map<string, { month: number; revision: number }>();
   let seq = 0;
   const handlers: {
-    createWorld?: (input: { name: string; seed: string }) => Promise<OpenResult>;
+    createWorld?: (input: Parameters<UiPort['createWorld']>[0]) => Promise<OpenResult>;
     loadWorld?: (scope: SessionScope) => Promise<LoadResult>;
     advance?: (scope: SessionScope, months: number) => Promise<LoadResult>;
     saveWorld?: (scope: SessionScope, label: string) => Promise<PortResult<{ savedAt: number }>>;
@@ -110,11 +110,20 @@ function makeFakePort() {
     },
     async advance(scope, months) {
       calls.push({ name: 'advance', args: { scope, months } });
-      if (handlers.advance !== undefined) return handlers.advance(scope, months);
-      const current = worldOf(scope);
-      const next = { month: current.month + months, revision: current.revision + 1 };
-      worlds.set(scope.worldId, next);
-      return { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      let result: LoadResult;
+      if (handlers.advance !== undefined) {
+        result = await handlers.advance(scope, months);
+      } else {
+        const current = worldOf(scope);
+        const next = { month: current.month + months, revision: current.revision + 1 };
+        worlds.set(scope.worldId, next);
+        result = { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      }
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        value: { ...result.value, outcome: 'completed' as const, completedMonths: months, pauseReason: null },
+      };
     },
     async cancelAdvance(scope) {
       calls.push({ name: 'cancelAdvance', args: scope });
@@ -159,6 +168,18 @@ function makeFakePort() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async readChronicle(_scope: SessionScope, _query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async execute(): Promise<PortResult<never>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async preflight(): Promise<PortResult<never>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async readDomain(): Promise<PortResult<never>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async manage(): Promise<PortResult<never>> {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async listCatalog() {
@@ -257,7 +278,7 @@ function setup() {
 }
 
 async function openWorld(ctx: ReturnType<typeof setup>, seed = 'seed-1', name = '测试世界') {
-  await ctx.actions.createWorld({ name, seed });
+  await ctx.actions.createWorld({ engine: 'm9', name, seed, professionId: null });
   const session = ctx.store.getSnapshot().session;
   if (session.kind === 'none') throw new Error('expected active session');
   return session.scope;
@@ -461,7 +482,7 @@ describe('UiActions.removeCatalogEntry: session-free metadata removal', () => {
         started.resolve();
         return gate.promise;
       };
-      const pending = ctx.actions.createWorld({ name: '新世界', seed: 's' });
+      const pending = ctx.actions.createWorld({ engine: 'm9', name: '新世界', seed: 's', professionId: null });
       await started.promise;
       seedCatalog(ctx, [entryOf('a', 10)]);
       ctx.fake.clearCalls();
@@ -676,7 +697,7 @@ describe('UiActions.removeCatalogEntry: session-free metadata removal', () => {
       const pending = ctx.actions.removeCatalogEntry('m9/a/main');
       // Starting a session opener advances the epoch synchronously, so the in-flight
       // removal must become stale instead of filtering a newer session's list.
-      const opener = ctx.actions.createWorld({ name: '第二个世界', seed: 'seed-2' });
+      const opener = ctx.actions.createWorld({ engine: 'm9', name: '第二个世界', seed: 'seed-2', professionId: null });
 
       gate.resolve({ ok: true, value: undefined });
       const result = await pending;

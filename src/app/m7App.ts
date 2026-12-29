@@ -21,7 +21,6 @@ import {
   M7_MAX_PACTS_PER_CHARACTER,
   M7_MAX_PACTS_PER_CREATURE,
   M7_REALM_ENTRY_COST_MATERIALS,
-  type M7ArchiveEvent,
   type M7WorldState,
 } from '../simulation/core/m7Types';
 import type { M7AdvanceCommand, M7NonAdvanceCommand } from '../workers/m7Protocol';
@@ -76,6 +75,30 @@ import {
 /* ------------------------------------------------------------------------- */
 /* Client port and view data                                                 */
 /* ------------------------------------------------------------------------- */
+
+/** D59 structural widening: only the fields these helpers read. */
+type M7ArchiveEventLike = {
+  readonly type: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly payload?: unknown;
+};
+
+type M7CharacterNameSource = {
+  readonly characters: readonly {
+    readonly characterId: string;
+    readonly templateId: string;
+  }[];
+};
+
+type M7LabelState = M7CharacterNameSource & {
+  readonly supernatural: {
+    readonly ruins: readonly { readonly ruinId: string; readonly blueprintId: string }[];
+    readonly artifacts: readonly { readonly artifactId: string; readonly blueprintId: string }[];
+    readonly creatures: readonly { readonly creatureId: string; readonly speciesId: string }[];
+    readonly realms: readonly { readonly realmId: string; readonly blueprintId: string }[];
+  };
+};
 
 export interface M7ClientPort {
   create(seed: string, professionId?: string | null): Promise<M7WorldState>;
@@ -231,7 +254,7 @@ export function m7CommandId(worldId: string, revision: number, kind: string, seq
   return deriveStableId('cmd', `m7-ui|${worldId}|${revision}|${kind}|${sequence}`);
 }
 
-export function m7CharacterDisplayName(state: M7WorldState, characterId: string | null | undefined): string {
+export function m7CharacterDisplayName(state: M7CharacterNameSource, characterId: string | null | undefined): string {
   if (characterId === null || characterId === undefined) return localizeM7Text('m7.text.none');
   const character = state.characters.find((entry) => String(entry.characterId) === characterId);
   if (!character) return localizeM7Text('m7.character.unknown');
@@ -244,27 +267,27 @@ export function m7CharacterDisplayName(state: M7WorldState, characterId: string 
   return localizeM7Text('m7.character.nameDisambiguated', { name: base, index });
 }
 
-function ruinLabelOf(state: M7WorldState, ruinId: string): string {
+function ruinLabelOf(state: M7LabelState, ruinId: string): string {
   const ruin = state.supernatural.ruins.find((entry) => String(entry.ruinId) === ruinId);
   return ruin === undefined ? localizeM7Text('m7.ruin.unknown') : localizeM7RuinName(ruin.blueprintId);
 }
 
-function artifactLabelOf(state: M7WorldState, artifactId: string): string {
+function artifactLabelOf(state: M7LabelState, artifactId: string): string {
   const artifact = state.supernatural.artifacts.find((entry) => String(entry.artifactId) === artifactId);
   return artifact === undefined ? localizeM7Text('m7.artifact.unknown') : localizeM7ArtifactName(artifact.blueprintId);
 }
 
-function creatureLabelOf(state: M7WorldState, creatureId: string): string {
+function creatureLabelOf(state: M7LabelState, creatureId: string): string {
   const creature = state.supernatural.creatures.find((entry) => String(entry.creatureId) === creatureId);
   return creature === undefined ? localizeM7Text('m7.creature.unknown') : localizeM7CreatureName(creature.speciesId);
 }
 
-function realmLabelOf(state: M7WorldState, realmId: string): string {
+function realmLabelOf(state: M7LabelState, realmId: string): string {
   const realm = state.supernatural.realms.find((entry) => String(entry.realmId) === realmId);
   return realm === undefined ? localizeM7Text('m7.realm.unknown') : localizeM7RealmName(realm.blueprintId);
 }
 
-export function m7RefLabel(state: M7WorldState, ref: M7SupernaturalRefView): string {
+export function m7RefLabel(state: M7LabelState, ref: M7SupernaturalRefView): string {
   const id = ref.id === null ? null : String(ref.id);
   if (ref.kind === 'none' || id === null) return localizeM7RefKind('none');
   if (ref.kind === 'character') return m7CharacterDisplayName(state, id);
@@ -274,7 +297,7 @@ export function m7RefLabel(state: M7WorldState, ref: M7SupernaturalRefView): str
   return localizeM7Text('m7.unknown');
 }
 
-export function m7PatronLabel(state: M7WorldState, patronRef: { readonly kind: M7PatronKind; readonly id: string }): string {
+export function m7PatronLabel(state: M7LabelState, patronRef: { readonly kind: M7PatronKind; readonly id: string }): string {
   const id = String(patronRef.id);
   if (patronRef.kind === 'creature') return creatureLabelOf(state, id);
   if (patronRef.kind === 'ruin') return ruinLabelOf(state, id);
@@ -817,7 +840,7 @@ export interface M7EventNaming {
   readonly patronLabel: (ref: { readonly kind: string; readonly id: string }) => string;
 }
 
-export function m7EventNamingFor(state: M7WorldState): M7EventNaming {
+export function m7EventNamingFor(state: M7LabelState): M7EventNaming {
   return {
     characterName: (characterId) => m7CharacterDisplayName(state, characterId),
     clanName: (clanId) => localizeM6ClanId(clanId),
@@ -840,7 +863,7 @@ export function m7EventNamingFor(state: M7WorldState): M7EventNaming {
   };
 }
 
-function recordPayload(event: M7ArchiveEvent): Record<string, unknown> {
+function recordPayload(event: M7ArchiveEventLike): Record<string, unknown> {
   const payload = (event as { readonly payload?: unknown }).payload;
   return typeof payload === 'object' && payload !== null && !Array.isArray(payload)
     ? payload as Record<string, unknown>
@@ -866,21 +889,21 @@ function payloadRecord(record: Record<string, unknown>, key: string): Record<str
 
 const M7_EVENT_TYPE_SET: ReadonlySet<string> = new Set(M7_EVENT_TYPES);
 
-function isM7DedicatedEvent(event: M7ArchiveEvent): boolean {
+function isM7DedicatedEvent(event: M7ArchiveEventLike): boolean {
   if (M7_EVENT_TYPE_SET.has(event.type)) return true;
   if (event.type !== 'world_upgraded') return false;
   return payloadString(recordPayload(event), 'targetEngineVersion') === M7_ENGINE_VERSION;
 }
 
-export function m7EventTypeLabel(event: M7ArchiveEvent): string {
+export function m7EventTypeLabel(event: M7ArchiveEventLike): string {
   return localizeM7EventType(event.type);
 }
 
-function m7DetailEnabled(event: M7ArchiveEvent): boolean {
+function m7DetailEnabled(event: M7ArchiveEventLike): boolean {
   return isM7DedicatedEvent(event);
 }
 
-function m7EventDetail(event: M7ArchiveEvent, naming: M7EventNaming): string {
+function m7EventDetail(event: M7ArchiveEventLike, naming: M7EventNaming): string {
   const payload = recordPayload(event);
   const str = (key: string): string => payloadString(payload, key) ?? '';
   switch (event.type) {
@@ -1062,7 +1085,7 @@ function m7EventDetail(event: M7ArchiveEvent, naming: M7EventNaming): string {
   }
 }
 
-export function m7EventSummary(event: M7ArchiveEvent, naming: M7EventNaming): string {
+export function m7EventSummary(event: M7ArchiveEventLike, naming: M7EventNaming): string {
   if (!m7DetailEnabled(event)) {
     return m6EventSummary(event as unknown as M6ArchiveEvent, naming);
   }
@@ -1072,7 +1095,7 @@ export function m7EventSummary(event: M7ArchiveEvent, naming: M7EventNaming): st
   return localizeM7Text('m7.events.typeAndDetail', { type, detail });
 }
 
-export function m7EventLine(event: M7ArchiveEvent, naming: M7EventNaming): string {
+export function m7EventLine(event: M7ArchiveEventLike, naming: M7EventNaming): string {
   const type = m7EventTypeLabel(event);
   const detail = m7DetailEnabled(event) ? m7EventDetail(event, naming) : '';
   if (detail.length === 0) {
@@ -1090,7 +1113,7 @@ export function m7EventLine(event: M7ArchiveEvent, naming: M7EventNaming): strin
   });
 }
 
-export function m7RejectionText(code: M7RejectionCode): string {
+export function m7RejectionText(code: string): string {
   return localizeM7Rejection(code);
 }
 

@@ -551,13 +551,27 @@ const UI_LAYER_CASES: readonly LayerCase[] = [
   // --- src/ui/adapters/** and src/ui/actions.ts: workers/persistence allowed, engine/app/tools still banned ---
   { filePath: 'src/ui/adapters/m9.ts', code: "import { createM9EngineClient } from '../../workers/m9EngineClient'; import { openSaveStore } from '../../persistence/store';", restricted: false },
   { filePath: 'src/ui/adapters/m9.ts', code: "import type { UiPort } from './port'; import type { SessionScope } from '../model';", restricted: false },
+  // --- D59/A15: only the 11 DOM-free src/app helpers are importable from src/ui/adapters/** ---
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { localizeM9Text } from '../../app/localization'; import { m5CharacterName } from '../../app/m5App'; import { m5HistoryNewestFirst } from '../../app/m5History'; import { m6CharacterDisplayName } from '../../app/m6App'; import { localizeM6Text } from '../../app/m6Localization'; import { m7CharacterDisplayName } from '../../app/m7App'; import { localizeM7Text } from '../../app/m7Localization'; import { m8CharacterDisplayName } from '../../app/m8App'; import { localizeM8Text } from '../../app/m8Localization'; import { m9CharacterDisplayName } from '../../app/m9App'; import { localizeM9Text as l9 } from '../../app/m9Localization';", restricted: false },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import type { M9UiTextKey } from '../../app/m9Localization';", restricted: false },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m9View';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/main';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/diagnosticApp';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m4Playtest';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/mapRenderer';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m9Editor';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/';", restricted: true },
+  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m9App/nested';", restricted: true },
   { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../simulation/core/m9Engine';", restricted: true },
-  { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../app/m9App';", restricted: true },
   { filePath: 'src/ui/adapters/m9.ts', code: "import { x } from '../../../tools/x';", restricted: true },
   { filePath: 'src/ui/actions.ts', code: "import { createM9EngineClient } from '../workers/m9EngineClient'; import { openUiCatalog } from '../persistence/uiCatalog';", restricted: false },
   { filePath: 'src/ui/actions.ts', code: "import { x } from '../simulation/core/m9Engine';", restricted: true },
   { filePath: 'src/ui/actions.ts', code: "import { x } from '../app/m9App';", restricted: true },
   { filePath: 'src/ui/actions.ts', code: "import { x } from '../tests/ui/contract.test';", restricted: true },
+  // --- D59/A15: non-adapter src/ui/** stays banned from every src/app module ---
+  { filePath: 'src/ui/pages/home.tsx', code: "import { x } from '../../app/m9Localization';", restricted: true },
+  { filePath: 'src/ui/shell.tsx', code: "import { x } from '../app/m9App';", restricted: true },
   // --- lower layers must not import src/ui/** (reverse NOT_UI) ---
   { filePath: 'src/simulation/core/x.ts', code: "import type { UiSnapshot } from '../../ui/model';", restricted: true },
   { filePath: 'src/simulation/rules/evaluate.ts', code: "import type { UiSnapshot } from '../../ui/model';", restricted: true },

@@ -1,5 +1,4 @@
-import type { M6RejectionCode } from '../simulation/core/m6Commands';
-import { M7_ONLY_REJECTION_CODES, type M7RejectionCode } from '../simulation/core/m7Commands';
+import { M7_ONLY_REJECTION_CODES } from '../simulation/core/m7Commands';
 import type { M7EventType } from '../simulation/core/m7Types';
 import type {
   M7ArtifactCapability,
@@ -487,7 +486,7 @@ export type M7UiTextKey = keyof typeof M7_UI_TEXT;
 export const M7_UI_TEXT_KEYS = Object.keys(M7_UI_TEXT) as readonly M7UiTextKey[];
 
 export function localizeM7Text(
-  key: M7UiTextKey,
+  key: string,
   params?: Readonly<Record<string, string | number>>,
 ): string {
   const template: string = ownLabel(M7_UI_TEXT, key) ?? key;
@@ -567,13 +566,13 @@ const M7_REJECTION_KEYS: Readonly<Record<M7OnlyRejectionCode, M7UiTextKey>> = {
 
 const M7_ONLY_REJECTION_SET: ReadonlySet<string> = new Set(M7_ONLY_REJECTION_CODES);
 
-export function localizeM7Rejection(code: M7RejectionCode): string {
+export function localizeM7Rejection(code: string): string {
   if (M7_ONLY_REJECTION_SET.has(code)) {
     const key = ownLabel(M7_REJECTION_KEYS, code);
     const label = key === undefined ? localizeM7Text('m7.error.generic') : localizeM7Text(key);
     return `${label}（${code}）`;
   }
-  return localizeM6Rejection(code as M6RejectionCode);
+  return localizeM6Rejection(code);
 }
 
 /* ------------------------------------------------------------------------- */
