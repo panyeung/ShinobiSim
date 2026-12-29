@@ -370,4 +370,41 @@ describe('merge-gate CLI v2 trusted tools source', () => {
     expect(missing.stdout).toContain('GATE NOT GREEN');
     expect(missing.stdout).toContain('缺少必跑项: smoke:m10');
   });
+
+  it('[M11-P0] evaluates an m11 manifest with fifteen required checks and names a missing smoke:m11', () => {
+    expect(requiredCheckIds('m10')).toHaveLength(14);
+    expect(requiredCheckIds('m11')).toHaveLength(15);
+    expect(new Set(requiredCheckIds('m11')).size).toBe(15);
+
+    const checks: ManifestCheck[] = requiredCheckIds('m11').map((id, index) => ({
+      id,
+      command: `npm run ${id}`,
+      exitCode: 0,
+      durationMs: index + 1,
+      status: 'pass',
+    }));
+    const manifest = {
+      milestone: 'm11',
+      head: HEAD,
+      dirty: false,
+      generatedAt: '2026-12-28T00:00:00.000Z',
+      finishedAt: '2026-12-28T00:01:00.000Z',
+      node: 'v26.12.1',
+      checks,
+    };
+    const approvals = [{ body: ARCHITECT_LINE }, { body: MANAGER_LINE }];
+
+    const accepted = runGate({ mainTools: PRE_V2_TOOLS, manifest, comments: approvals }, ['m11', '7']);
+    expect(accepted.status).toBe(0);
+    expect(accepted.stdout).toContain('GATE GREEN');
+
+    const missing = runGate({
+      mainTools: PRE_V2_TOOLS,
+      manifest: { ...manifest, checks: checks.filter((check) => check.id !== 'smoke:m11') },
+      comments: approvals,
+    }, ['m11', '7']);
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('GATE NOT GREEN');
+    expect(missing.stdout).toContain('缺少必跑项: smoke:m11');
+  });
 });
