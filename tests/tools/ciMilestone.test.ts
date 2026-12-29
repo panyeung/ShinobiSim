@@ -35,6 +35,11 @@ const V2_GATE_SOURCE_WITH_M9_AND_M10 = V2_GATE_SOURCE_WITH_M8_AND_M9.replace(
   "\n  ['m10', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:m10', 'smoke:browser'])],\n]);\n",
 );
 
+const V2_GATE_SOURCE_WITH_M10_AND_M11 = V2_GATE_SOURCE_WITH_M9_AND_M10.replace(
+  /\n\]\);\n$/u,
+  "\n  ['m11', Object.freeze(['smoke:m5', 'smoke:m6', 'smoke:m7', 'smoke:m8', 'smoke:m9', 'smoke:m10', 'smoke:m11', 'smoke:browser'])],\n]);\n",
+);
+
 function makeTempDir(prefix: string): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
@@ -95,6 +100,8 @@ describe('resolveMilestoneFromSubject', () => {
     ['M7', 'm7'],
     ['M8: timeline branches, snapshots, legends and sharing (#13)', 'm8'],
     ['M10: unified UI (#15)', 'm10'],
+    ['M11: player-facing UI (#31)', 'm11'],
+    ['M10: gate maintenance — pre-register m11 (#31)', 'm10'],
     ['2026-M6 integration', 'm6'],
     ['m6', null],
     ['M6abc', null],
@@ -308,6 +315,34 @@ describe('ci-milestone origin/main registration check', () => {
     expect(m10Missing.status).toBe(1);
     expect(m10Missing.stdout).toBe('');
     expect(m10Missing.stderr).toContain('::error::里程碑 m10 未在 origin/main 登记，gate 无法评估；请先合入预登记 PR');
+  });
+
+  it('[M11-P0] accepts a registered m11 PR-title milestone and the M10 pre-registration title, and rejects m11 when origin/main lacks the m11 row', () => {
+    const registeredRepo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M10_AND_M11);
+    const accepted = runCli(['--from-pr-title'], {
+      cwd: registeredRepo,
+      env: { PR_TITLE: 'M11: player-facing UI (#31)' },
+    });
+    expect(accepted.status).toBe(0);
+    expect(accepted.stdout).toBe('m11\n');
+    expect(accepted.stderr).toBe('');
+
+    const maintenance = runCli(['--from-pr-title'], {
+      cwd: registeredRepo,
+      env: { PR_TITLE: 'M10: gate maintenance — pre-register m11 (#31)' },
+    });
+    expect(maintenance.status).toBe(0);
+    expect(maintenance.stdout).toBe('m10\n');
+    expect(maintenance.stderr).toBe('');
+
+    const missingRepo = initRegistrationRepo(V2_GATE_SOURCE_WITH_M9_AND_M10);
+    const rejected = runCli(['--from-pr-title'], {
+      cwd: missingRepo,
+      env: { PR_TITLE: 'M11: player-facing UI (#31)' },
+    });
+    expect(rejected.status).toBe(1);
+    expect(rejected.stdout).toBe('');
+    expect(rejected.stderr).toContain('::error::里程碑 m11 未在 origin/main 登记，gate 无法评估；请先合入预登记 PR');
   });
 
   it('[M8-C12a] skips the registration check for --from-git', () => {
