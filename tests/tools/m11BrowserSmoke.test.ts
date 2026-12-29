@@ -1,0 +1,389 @@
+import { readFileSync } from 'node:fs';
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import * as chromePath from '../../tools/chrome-path.mjs';
+import * as scenarios from '../../tools/m11-smoke/scenarios';
+// @ts-expect-error The M11 browser smoke CLI is a .mts module exporting pure helpers.
+import * as m11Smoke from '../../tools/m11-browser-smoke.mts';
+
+type M11ScenarioResult = ReturnType<typeof m11Smoke.buildM11Report>['scenarios'][number];
+type M11ScreenshotRecord = M11ScenarioResult['screenshots'][number];
+
+const ALL_SCENARIO_IDS = scenarios.M11_ALLOWED_SCENARIO_IDS;
+const WAVE1_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).wave === 1);
+const PLANNED_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).driverStatus === 'planned');
+
+const EXPECTED_SOURCES: Readonly<Record<string, readonly string[]>> = {
+  B01: ['natural'], B02: ['natural'], B03: ['natural'], B04: ['natural'], B05: ['natural'],
+  B06: ['natural'], B07: ['natural', 'staged'], B08: ['natural'], B09: ['sandbox', 'staged'],
+  B10: ['natural', 'staged'], B11: ['natural'], B12: ['natural'], B13: ['natural', 'staged'],
+  B14: ['natural'], B15: ['natural', 'staged'], B16: ['natural'], B17: ['natural'], B18: ['natural'],
+  B19: ['staged'], B20: ['staged'], B21: ['natural'], B22: ['natural'], B23: ['natural'],
+  B24: ['natural'], B25: ['fault-injection'], B26: ['staged'],
+};
+
+const EXPECTED_TABLET_IDS = ['B01', 'B03', 'B08', 'B12'];
+
+function readScripts(): Record<string, string> {
+  const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  return packageJson.scripts;
+}
+
+function screenshotsFor(id: scenarios.M11ScenarioId): M11ScreenshotRecord[] {
+  const records: M11ScreenshotRecord[] = [];
+  for (const screen of scenarios.m11ScreensFor(id)) {
+    const viewports = screen.viewports ?? scenarios.m11ViewportsForScenario(id).map((viewport) => viewport.key);
+    for (const viewport of viewports) {
+      const size = scenarios.M11_VIEWPORTS[viewport];
+      records.push({
+        state: screen.state,
+        viewport,
+        path: scenarios.m11ScreenshotRelativePath(id, screen.state, viewport),
+        width: size.width,
+        height: size.height,
+      });
+    }
+  }
+  return records;
+}
+
+function passResult(id: scenarios.M11ScenarioId): M11ScenarioResult {
+  const spec = scenarios.m11ScenarioById(id);
+  return {
+    id,
+    slug: spec.slug,
+    title: spec.title,
+    wave: spec.wave,
+    sources: spec.sources,
+    sourceNote: spec.sourceNote,
+    driverStatus: spec.driverStatus,
+    result: 'pass',
+    error: null,
+    viewports: scenarios.m11ViewportsForScenario(id).map((viewport) => `${viewport.width}x${viewport.height}`),
+    assertions: [{ name: '断言通过', ok: true, detail: null }],
+    steps: [{ step: '01', name: 'step', ok: true, detail: null }],
+    screenshots: screenshotsFor(id),
+    expectedScreens: spec.screens,
+  };
+}
+
+function failResult(id: scenarios.M11ScenarioId): M11ScenarioResult {
+  return {
+    ...passResult(id),
+    result: 'fail',
+    error: 'boom',
+    assertions: [{ name: '断言失败', ok: false, detail: 'boom' }],
+    screenshots: [],
+  };
+}
+
+const reportMeta = {
+  generatedAt: '2026-12-28T00:00:00.000Z',
+  browserPath: '/usr/bin/chromium',
+  outDir: 'artifacts/m11/test',
+};
+
+describe('M11 browser smoke tooling (T1)', () => {
+  it('registers the exact smoke:m11 script value outside npm run check', () => {
+    const scripts = readScripts();
+    expect(scripts['smoke:m11']).toBe('npm run build && tsx tools/m11-browser-smoke.mts');
+    expect(scripts.check).not.toContain('smoke:m11');
+  });
+
+  it('registers every scenario id B01-B26 with its source, wave and driver status', () => {
+    expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toHaveLength(26);
+    expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toEqual(
+      Array.from({ length: 26 }, (_, index) => `B${String(index + 1).padStart(2, '0')}`),
+    );
+    expect(scenarios.M11_SCENARIOS.map((spec) => spec.id)).toEqual([...ALL_SCENARIO_IDS]);
+    expect(new Set(scenarios.M11_SCENARIOS.map((spec) => spec.slug)).size).toBe(26);
+    for (const spec of scenarios.M11_SCENARIOS) {
+      expect(spec.sources.length).toBeGreaterThan(0);
+      expect(spec.sources).toEqual(EXPECTED_SOURCES[spec.id]);
+      for (const source of spec.sources) {
+        expect(scenarios.M11_EVIDENCE_SOURCES).toContain(source);
+      }
+      if (spec.id <= 'B09') {
+        expect(spec.wave).toBe(1);
+        expect(spec.driverStatus).toBe('implemented');
+        expect(spec.screens.length).toBeGreaterThan(0);
+      } else {
+        expect(spec.wave).toBe(2);
+        expect(spec.driverStatus).toBe('planned');
+      }
+      for (const screen of spec.screens) {
+        expect(screen.state).toMatch(/^[a-z][a-z0-9-]{0,47}$/u);
+      }
+      expect(spec.routes.length).toBeGreaterThan(0);
+    }
+    expect(() => scenarios.m11ScenarioById('B27')).toThrow(/unknown M11 smoke scenario/u);
+  });
+
+  it('registers the viewport matrix: 1280x900 + 390x844 for all, 768x1024 for B01/B03/B08/B12', () => {
+    expect(scenarios.M11_REQUIRED_VIEWPORT_KEYS).toEqual(['desktop', 'mobile']);
+    expect([...scenarios.M11_TABLET_SCENARIO_IDS]).toEqual(EXPECTED_TABLET_IDS);
+    expect(scenarios.M11_VIEWPORTS.desktop).toMatchObject({ width: 1280, height: 900 });
+    expect(scenarios.M11_VIEWPORTS.mobile).toMatchObject({ width: 390, height: 844 });
+    expect(scenarios.M11_VIEWPORTS.tablet).toMatchObject({ width: 768, height: 1024 });
+    for (const id of ALL_SCENARIO_IDS) {
+      const keys = scenarios.m11ViewportsForScenario(id).map((viewport) => viewport.key);
+      expect(keys).toEqual(EXPECTED_TABLET_IDS.includes(id) ? ['desktop', 'mobile', 'tablet'] : ['desktop', 'mobile']);
+    }
+  });
+
+  it('names screenshots b<nn>-<state>-<width>x<height>.png and detects missing screenshot points', () => {
+    expect(scenarios.m11ScreenshotName('B01', 'new-choice', 'desktop')).toBe('b01-new-choice-1280x900.png');
+    expect(scenarios.m11ScreenshotName('B12', 'civic-found', 'tablet')).toBe('b12-civic-found-768x1024.png');
+    expect(scenarios.m11ScreenshotRelativePath('B01', 'new-choice', 'mobile'))
+      .toBe('screenshots/b01-new-choice-390x844.png');
+    expect(() => scenarios.m11ScreenshotName('B01', 'Bad State', 'desktop')).toThrow(/state/u);
+    expect(() => scenarios.m11ScreenshotName('B01', 'ok', 'wide' as scenarios.M11ViewportKey)).toThrow(/viewport/u);
+    expect(scenarios.m11MissingScreenshotKeys('B01', [])).toEqual([
+      'new-choice@desktop', 'new-choice@mobile', 'new-choice@tablet',
+      'world-created@desktop', 'world-created@mobile', 'world-created@tablet',
+    ]);
+    const complete = screenshotsFor('B01').map((shot) => ({ state: shot.state, viewport: shot.viewport }));
+    expect(scenarios.m11MissingScreenshotKeys('B01', complete)).toEqual([]);
+    const missingMobile = complete.filter((shot) => !(shot.state === 'world-created' && shot.viewport === 'mobile'));
+    expect(scenarios.m11MissingScreenshotKeys('B01', missingMobile)).toEqual(['world-created@mobile']);
+  });
+
+  it('fast-check: screenshot names are deterministic, unique per state/viewport and always carry the size suffix', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom<scenarios.M11ScenarioId>(...ALL_SCENARIO_IDS),
+        fc.stringMatching(/^[a-z][a-z0-9-]{1,24}$/),
+        fc.constantFrom<scenarios.M11ViewportKey>('desktop', 'mobile', 'tablet'),
+        (id, state, viewport) => {
+          const size = scenarios.M11_VIEWPORTS[viewport];
+          const name = scenarios.m11ScreenshotName(id, state, viewport);
+          expect(name).toBe(`b${id.slice(1)}-${state}-${size.width}x${size.height}.png`);
+          expect(scenarios.m11ScreenshotRelativePath(id, state, viewport)).toBe(`screenshots/${name}`);
+          expect(name).not.toContain('/');
+          expect(name).not.toContain('..');
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('parses CLI arguments: --only / --out / --headed / --help with unknown and duplicate scenarios failing', () => {
+    expect(m11Smoke.parseM11SmokeArgs([])).toEqual({
+      help: false,
+      outDir: m11Smoke.M11_DEFAULT_OUT_DIR,
+      onlyIds: null,
+      headed: false,
+    });
+    expect(m11Smoke.parseM11SmokeArgs(['--help'])).toEqual({
+      help: true,
+      outDir: m11Smoke.M11_DEFAULT_OUT_DIR,
+      onlyIds: null,
+      headed: false,
+    });
+    expect(m11Smoke.parseM11SmokeArgs(['--headed']).headed).toBe(true);
+    expect(m11Smoke.parseM11SmokeArgs(['--out', 'artifacts/m11/h1/q1']).outDir).toBe('artifacts/m11/h1/q1');
+    expect(m11Smoke.parseM11SmokeArgs(['--only', 'B01,B02,B09']).onlyIds).toEqual(['B01', 'B02', 'B09']);
+    expect(m11Smoke.parseM11SmokeArgs(['--only', 'b01 b3']).onlyIds).toEqual(['B01', 'B03']);
+    expect(m11Smoke.parseM11SmokeArgs(['--only', 'B01', '--only', 'B02,B03']).onlyIds).toEqual(['B01', 'B02', 'B03']);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only', 'B27'])).toThrow(/未知场景编号/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only', 'B00'])).toThrow(/未知场景编号/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only', 'abc'])).toThrow(/B01\.\.B26/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only', 'B01,B01'])).toThrow(/重复场景编号/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only', 'B02', '--only', 'B02'])).toThrow(/重复场景编号/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--only'])).toThrow(/--only/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--out'])).toThrow(/--out/u);
+    expect(() => m11Smoke.parseM11SmokeArgs(['--unknown'])).toThrow(/unknown argument/u);
+  });
+
+  it('fast-check: any valid duplicate-free scenario subset parses, duplicates and unknown ids always fail', () => {
+    const duplicateArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...ALL_SCENARIO_IDS), {
+      minLength: 1,
+      maxLength: 10,
+    });
+    fc.assert(
+      fc.property(duplicateArb, (ids) => {
+        const parsed = m11Smoke.parseM11SmokeArgs(['--only', ids.join(',')]);
+        expect(parsed.onlyIds).toEqual(ids);
+        const repeated = [...ids, ids[0]!];
+        expect(() => m11Smoke.parseM11SmokeArgs(['--only', repeated.join(',')])).toThrow(/重复场景编号/u);
+      }),
+      { numRuns: 60 },
+    );
+    const unknownArb = fc.integer({ min: 27, max: 99 }).map((value) => `B${String(value).padStart(2, '0')}`);
+    fc.assert(
+      fc.property(unknownArb, (unknown) => {
+        expect(() => m11Smoke.parseM11SmokeArgs(['--only', unknown])).toThrow(/未知场景编号/u);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('resolves the browser from CHROME_PATH first, then tools/chrome-path.mjs candidates, else fails hard', () => {
+    expect(m11Smoke.resolveBrowserPath({ CHROME_PATH: '/opt/chrome' }, (candidate) => candidate === '/opt/chrome')).toBe('/opt/chrome');
+    expect(() => m11Smoke.resolveBrowserPath({ CHROME_PATH: '/opt/missing' }, () => false)).toThrow(/CHROME_PATH/u);
+    expect(m11Smoke.resolveBrowserPath({ CHROME_PATH: '/opt/missing' }, () => true)).toBe('/opt/missing');
+    expect(() => m11Smoke.resolveBrowserPath({ CHROME_PATH: '   ' }, () => false)).toThrow(/未找到可用的 Chromium/u);
+
+    const candidates = chromePath.SHARED_BROWSER_CANDIDATES;
+    expect(() => m11Smoke.resolveBrowserPath({}, () => false)).toThrow(/CHROME_PATH/u);
+    const second = candidates[1]!;
+    expect(m11Smoke.resolveBrowserPath({}, (candidate) => candidate === second)).toBe(second);
+    // Blank CHROME_PATH is ignored and falls back to shared candidate discovery.
+    expect(m11Smoke.resolveBrowserPath({ CHROME_PATH: '  ' }, (candidate) => candidate === candidates[0]))
+      .toBe(candidates[0]);
+  });
+
+  it('fast-check: shared candidate discovery picks the first existing candidate, any explicit CHROME_PATH wins', () => {
+    const candidates = chromePath.SHARED_BROWSER_CANDIDATES;
+    fc.assert(
+      fc.property(
+        fc.array(fc.boolean(), { minLength: candidates.length, maxLength: candidates.length }),
+        (presence) => {
+          const exists = (candidate: string): boolean => presence[candidates.indexOf(candidate)] ?? false;
+          const firstPresent = candidates.find((candidate) => exists(candidate));
+          if (firstPresent === undefined) {
+            expect(() => m11Smoke.resolveBrowserPath({}, exists)).toThrow(/未找到可用的 Chromium/u);
+          } else {
+            expect(m11Smoke.resolveBrowserPath({}, exists)).toBe(firstPresent);
+            expect(m11Smoke.resolveBrowserPath(
+              { CHROME_PATH: '/explicit/chrome' },
+              (candidate) => candidate === '/explicit/chrome' || exists(candidate),
+            )).toBe('/explicit/chrome');
+          }
+        },
+      ),
+      { numRuns: 60 },
+    );
+    // No hardcoded macOS browser path in the M11 tool; it must use tools/chrome-path.mjs.
+    const source = readFileSync(new URL('../../tools/m11-browser-smoke.mts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/\/Applications\//u);
+    expect(source).toContain("from './chrome-path.mjs'");
+    expect(source).toContain('findBrowser');
+  });
+
+  it('help and env hint disclose the CLI options and browser resolution order', () => {
+    expect(m11Smoke.M11_SMOKE_HELP).toContain('--only');
+    expect(m11Smoke.M11_SMOKE_HELP).toContain('--out');
+    expect(m11Smoke.M11_SMOKE_HELP).toContain('--headed');
+    expect(m11Smoke.M11_SMOKE_HELP).toContain('CHROME_PATH');
+    expect(m11Smoke.M11_SMOKE_HELP).toContain('B01..B26');
+    expect(m11Smoke.M11_BROWSER_ENV_HINT).toContain('CHROME_PATH');
+    expect(m11Smoke.M11_BROWSER_ENV_HINT).toContain('chrome-path.mjs');
+  });
+
+  it('full runs refuse to silently skip planned scenarios; --only subsets of registered ids are allowed', () => {
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual(
+      PLANNED_IDS.map((id) => `全量运行包含未实现驱动的场景：${id}（plan 于第二波 T2，不允许静默跳过）`),
+    );
+    expect(m11Smoke.fullRunCoverageErrors(['B01', 'B02'])).toEqual([]);
+    expect(m11Smoke.fullRunCoverageErrors([...WAVE1_IDS])).toEqual([]);
+    expect(PLANNED_IDS.length).toBeGreaterThan(0);
+    expect(PLANNED_IDS.every((id) => id >= 'B10')).toBe(true);
+  });
+
+  it('fast-check: any --only subset of implemented scenarios has no full-run coverage error; the full run reports every planned scenario', () => {
+    const subsetArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...WAVE1_IDS), {
+      minLength: 0,
+      maxLength: WAVE1_IDS.length,
+    });
+    fc.assert(
+      fc.property(subsetArb, (subset) => {
+        expect(m11Smoke.fullRunCoverageErrors(subset)).toEqual([]);
+      }),
+      { numRuns: 50 },
+    );
+    expect(m11Smoke.fullRunCoverageErrors(null)).toHaveLength(PLANNED_IDS.length);
+  });
+
+  it('planned second-wave scenarios fail explicitly instead of passing or skipping', () => {
+    for (const id of PLANNED_IDS) {
+      const result = m11Smoke.buildPlannedScenarioResult(scenarios.m11ScenarioById(id));
+      expect(result.id).toBe(id);
+      expect(result.driverStatus).toBe('planned');
+      expect(result.result).toBe('fail');
+      expect(result.error).toMatch(/T2|不静默跳过|未实现/u);
+      expect(result.assertions.length).toBeGreaterThan(0);
+      expect(result.assertions.every((assertion) => !assertion.ok)).toBe(true);
+      expect(result.screenshots).toEqual([]);
+    }
+  });
+
+  it('builds report.json facts, summary line, exit code and manifest.md', () => {
+    const pass = passResult('B01');
+    const fail = failResult('B06');
+    const report = m11Smoke.buildM11Report([pass, fail], reportMeta, ['B01', 'B06']);
+    expect(report.kind).toBe('m11-browser-smoke-report');
+    expect(report.milestone).toBe('m11');
+    expect(report.summary).toMatchObject({ total: 2, passed: 1, failed: 1 });
+    expect(report.summary.failures.map((item) => item.id)).toEqual(['B06']);
+    expect(report.ledger).toMatchObject({
+      intentActions: 30,
+      ordinaryIntents: 27,
+      developerIntents: 3,
+      manageOps: 12,
+    });
+    expect(m11Smoke.m11SummaryLine(report)).toBe('smoke:m11 PASS 1 FAIL 1');
+    expect(m11Smoke.m11ReportExitCode(report)).toBe(1);
+
+    const allPass = m11Smoke.buildM11Report([passResult('B01')], reportMeta, ['B01']);
+    expect(m11Smoke.m11SummaryLine(allPass)).toBe('smoke:m11 PASS 1 FAIL 0');
+    expect(m11Smoke.m11ReportExitCode(allPass)).toBe(0);
+
+    const manifest = m11Smoke.renderM11ManifestMarkdown(report);
+    expect(manifest).toContain('# M11 smoke');
+    expect(manifest).toContain('| B01 |');
+    expect(manifest).toContain('| B06 |');
+    expect(manifest).toContain('smoke:m11 PASS 1 FAIL 1');
+    expect(manifest).toContain(passMetaBrowser(report));
+  });
+
+  it('validates reports: failed assertions, missing screenshots, duplicate ids and planned passes are rejected', () => {
+    const pass = passResult('B01');
+    const valid = m11Smoke.buildM11Report([pass], reportMeta, ['B01']);
+    expect(m11Smoke.validateM11Report(valid)).toEqual([]);
+
+    const noScreenshots = { ...pass, screenshots: [] };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([noScreenshots], reportMeta, ['B01'])).join(' | '))
+      .toContain('screenshot');
+
+    const passWithFailedAssertion = {
+      ...pass,
+      assertions: [{ name: 'x', ok: false, detail: 'nope' }],
+    };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([passWithFailedAssertion], reportMeta, ['B01'])).join(' | '))
+      .toContain('failed assertion');
+
+    const failWithoutAssertion = { ...pass, result: 'fail' as const, error: 'boom' };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([failWithoutAssertion], reportMeta, ['B01'])).join(' | '))
+      .toContain('failed assertion');
+
+    const duplicate = m11Smoke.buildM11Report([pass, pass], reportMeta, ['B01', 'B01']);
+    expect(m11Smoke.validateM11Report(duplicate).join(' | ')).toContain('duplicate');
+
+    const missingSelected = m11Smoke.buildM11Report([pass], reportMeta, ['B01', 'B02']);
+    expect(m11Smoke.validateM11Report(missingSelected).join(' | ')).toContain('selected');
+
+    const plannedPass = { ...pass, id: 'B10' as const, slug: 'teaching-escape-release', title: '传授', wave: 2 as const, driverStatus: 'planned' as const };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([plannedPass], reportMeta, ['B10'])).join(' | '))
+      .toContain('planned');
+
+    const failedAssertion = { ...pass, result: 'fail' as const, error: 'boom', assertions: [{ name: 'x', ok: false, detail: 'boom' }] };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([failedAssertion], reportMeta, ['B01'])).join(' | ')).toBe('');
+  });
+
+  it('fixes the product document title without milestone or version markers', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const title = /<title>([^<]*)<\/title>/u.exec(html)?.[1] ?? '';
+    expect(m11Smoke.M11_PRODUCT_TITLE).toBe('忍者编年史');
+    expect(title).toBe(m11Smoke.M11_PRODUCT_TITLE);
+    expect(title).not.toMatch(/M\d|版本|v\d/iu);
+  });
+});
+
+function passMetaBrowser(report: ReturnType<typeof m11Smoke.buildM11Report>): string {
+  return report.browserPath;
+}

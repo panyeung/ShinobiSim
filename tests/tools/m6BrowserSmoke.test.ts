@@ -85,6 +85,11 @@ describe('M6 browser smoke tooling', () => {
   const M10_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
     'smoke:m10': 'npm run build && tsx tools/m10-browser-smoke.mts',
   };
+  // M11-T1 registers the exact incremental smoke entry; the value is frozen and
+  // any other M11 script key still fails the unknown-key check below.
+  const M11_ALLOWED_SCRIPT_KEYS: Readonly<Record<string, string>> = {
+    'smoke:m11': 'npm run build && tsx tools/m11-browser-smoke.mts',
+  };
   const M6_BASELINE_SCRIPTS: Readonly<Record<string, string>> = {
     dev: 'vite',
     build: 'npm run typecheck && vite build',
@@ -135,13 +140,18 @@ describe('M6 browser smoke tooling', () => {
         expect(scripts[key], `M10 script ${key} must keep its exact value`).toBe(value);
       }
     }
-    // Any extra key must come from the explicit M7/M8/M9/M10 whitelist (unknown keys fail).
+    // M11-T1: the smoke:m11 key is required and must keep its exact value.
+    for (const [key, value] of Object.entries(M11_ALLOWED_SCRIPT_KEYS)) {
+      expect(scripts[key], `M11 script ${key} must exist with its exact value`).toBe(value);
+    }
+    // Any extra key must come from the explicit M7/M8/M9/M10/M11 whitelist (unknown keys fail).
     const allowed = new Set<string>([
       ...Object.keys(M6_BASELINE_SCRIPTS),
       ...M7_ALLOWED_SCRIPT_KEYS,
       ...Object.keys(M8_ALLOWED_SCRIPT_KEYS),
       ...Object.keys(M9_ALLOWED_SCRIPT_KEYS),
       ...Object.keys(M10_ALLOWED_SCRIPT_KEYS),
+      ...Object.keys(M11_ALLOWED_SCRIPT_KEYS),
     ]);
     expect(Object.keys(scripts).filter((key) => !allowed.has(key))).toEqual([]);
   });
