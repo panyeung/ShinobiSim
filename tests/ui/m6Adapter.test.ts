@@ -20,6 +20,7 @@ import type {
   UiM6Result,
 } from '../../src/workers/uiM6EngineClient';
 import type { M6AdvanceCommand, M6NonAdvanceCommand } from '../../src/workers/m6Protocol';
+import type { UiReadPreflightDto } from '../../src/workers/uiReadQueries';
 import { INTENT_CAPABILITY_TABLE, type UiIntent } from '../../src/ui/intents';
 import { DOMAIN_KINDS } from '../../src/ui/domains';
 import {
@@ -159,11 +160,7 @@ function makeHarness(): Harness {
       if (!result.ok) return result;
       return {
         ok: true,
-        value: result.value.value as {
-          readonly revision: number;
-          readonly status: 'allowed' | 'rejected';
-          readonly code: string | null;
-        },
+        value: result.value.value as UiReadPreflightDto,
       };
     },
     dispose() {
