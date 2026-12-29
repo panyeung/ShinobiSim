@@ -148,11 +148,11 @@ afterEach(() => {
 
 describe('merge-gate CLI target milestone wiring', () => {
   it('[M7-P0] passes the CLI target milestone to the evaluator and rejects unregistered milestones', () => {
-    const result = runGate(manifestWith('m12', [passingCheck('docs:check')]), ['m12', '7']);
+    const result = runGate(manifestWith('m11', [passingCheck('docs:check')]), ['m11', '7']);
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('GATE NOT GREEN');
-    expect(result.stdout).toContain('目标 milestone 不受支持: m12');
+    expect(result.stdout).toContain('目标 milestone 不受支持: m11');
     expect(result.stdout).toContain('- 请先把 requiredCheckIds 里程碑登记经预登记 PR 合入 origin/main（见 TESTING.md）');
   });
 
@@ -190,16 +190,5 @@ describe('merge-gate CLI target milestone wiring', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('GATE NOT GREEN');
     expect(result.stdout).toContain('缺少必跑项: smoke:m10');
-  });
-
-  it('[M11-P0] rejects an m11 manifest missing smoke:m11 through the CLI', () => {
-    const checks = requiredCheckIds('m11')
-      .filter((id) => id !== 'smoke:m11')
-      .map((id) => passingCheck(id));
-    const result = runGate(manifestWith('m11', checks), ['m11', '7']);
-
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('GATE NOT GREEN');
-    expect(result.stdout).toContain('缺少必跑项: smoke:m11');
   });
 });

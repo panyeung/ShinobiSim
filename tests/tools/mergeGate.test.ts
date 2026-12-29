@@ -13,7 +13,7 @@ import type { CiRun, GateInput, GateVerdict, Manifest, ManifestCheck, PrCheck } 
 const OPTIONS = { seed: 20261217, numRuns: 100 } as const;
 const ALLOWED_STATES = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 const FAILING_STATES = ['PENDING', 'FAILURE', 'QUEUED', 'IN_PROGRESS', 'ERROR', 'UNKNOWN', '', 'success'] as const;
-const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'] as const;
+const SUPPORTED_MILESTONES = ['m5.5', 'm6', 'm7', 'm8', 'm9', 'm10'] as const;
 const PROTOTYPE_KEYS = ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'] as const;
 
 const arbHead = fc.stringMatching(/^[0-9a-f]{7,40}$/u);
@@ -571,7 +571,7 @@ describe('evaluateGate', () => {
   });
 
   it('[M7-P0] rejects missing, unknown or mismatched target milestones without throwing', () => {
-    const unknownTargets = ['m12', 'm5', 'M6', 'm6 ', 'M7', 'm5.6', 'toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'];
+    const unknownTargets = ['m11', 'm5', 'M6', 'm6 ', 'M7', 'm5.6', 'toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'];
     for (const unknown of unknownTargets) {
       const manifest = validManifest('m6');
       const result = evaluateGate(gateInput(manifest, { milestone: unknown }));
@@ -930,36 +930,6 @@ describe('requiredCheckIds', () => {
     expect(result.reasons.join('\n')).toContain('缺少必跑项: smoke:m10');
   });
 
-  it('[M11-P0] pins the approved m11 fifteen-check set and fails closed when smoke:m11 is missing', () => {
-    expect([...requiredCheckIds('m11')]).toEqual([
-      'docs:check',
-      'typecheck',
-      'lint',
-      'test',
-      'build',
-      'smoke:headless',
-      'smoke:m4',
-      'smoke:m5',
-      'smoke:m6',
-      'smoke:m7',
-      'smoke:m8',
-      'smoke:m9',
-      'smoke:m10',
-      'smoke:m11',
-      'smoke:browser',
-    ]);
-    expect(requiredCheckIds('m11')).toHaveLength(15);
-    expect(new Set(requiredCheckIds('m11')).size).toBe(15);
-
-    const base = validManifest('m11');
-    expect(evaluateGate(gateInput(base, { milestone: 'm11' }))).toEqual({ green: true, reasons: [] });
-
-    const checks = base.checks.filter((check) => check.id !== 'smoke:m11');
-    const result = evaluateGate(gateInput({ ...base, checks }, { milestone: 'm11' }));
-    expect(result.green).toBe(false);
-    expect(result.reasons.join('\n')).toContain('缺少必跑项: smoke:m11');
-  });
-
   it('[M7-P0] exposes a frozen base and an explicit read-only milestone delta table without prototype fallback', () => {
     expect(Object.isFrozen(BASE_CHECK_IDS)).toBe(true);
     expect([...BASE_CHECK_IDS]).toEqual([
@@ -998,20 +968,10 @@ describe('requiredCheckIds', () => {
       'smoke:m10',
       'smoke:browser',
     ]);
-    expect(MILESTONE_EXTRA_CHECK_IDS.get('m11')).toEqual([
-      'smoke:m5',
-      'smoke:m6',
-      'smoke:m7',
-      'smoke:m8',
-      'smoke:m9',
-      'smoke:m10',
-      'smoke:m11',
-      'smoke:browser',
-    ]);
     expect(MILESTONE_EXTRA_CHECK_IDS.get('toString')).toBeUndefined();
     expect(MILESTONE_EXTRA_CHECK_IDS.get('constructor')).toBeUndefined();
     expect(MILESTONE_EXTRA_CHECK_IDS.get('__proto__')).toBeUndefined();
-    for (const unknown of ['m12', 'm5', 'M6', 'm6 ', 'M7', '', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    for (const unknown of ['m11', 'm5', 'M6', 'm6 ', 'M7', '', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
       expect(() => requiredCheckIds(unknown)).toThrow(/里程碑/u);
     }
   });

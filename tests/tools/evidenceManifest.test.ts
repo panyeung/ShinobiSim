@@ -159,7 +159,6 @@ describe('renderManifestMd', () => {
       'smoke:m8': 'M8 浏览器冒烟',
       'smoke:m9': 'M9 浏览器冒烟',
       'smoke:m10': 'M10 浏览器冒烟',
-      'smoke:m11': 'M11 浏览器冒烟',
       'smoke:browser': 'M2 浏览器冒烟',
     });
 
@@ -261,7 +260,7 @@ describe('planManifestChecks', () => {
   it('[M7-P0] rejects unsupported milestones explicitly without falling back to the base set', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom('m12', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
+        fc.constantFrom('m11', 'm5', 'M6', 'm6 ', 'M7', 'toString', 'constructor', '__proto__', 'hasOwnProperty'),
         (milestone) => {
           const plan = planManifestChecks(milestone, [], repoScripts);
           expect(plan.ok).toBe(false);
@@ -436,42 +435,6 @@ describe('planManifestChecks', () => {
     if (refused.ok) return;
     expect(refused.code).toBe('missing-required-script');
     expect(refused.message).toContain('smoke:m10');
-  });
-
-  it('[M11-P0] plans m11 with fifteen checks from fixture scripts and refuses a missing smoke:m11 script', () => {
-    const scripts: Record<string, unknown> = {
-      ...repoScripts,
-      'smoke:m11': 'npm run build && tsx tools/m11-browser-smoke.mts',
-    };
-    const plan = planManifestChecks('m11', [], scripts);
-    expect(plan.ok).toBe(true);
-    if (!plan.ok) return;
-    expect(plan.checks).toEqual([
-      'docs:check',
-      'typecheck',
-      'lint',
-      'test',
-      'build',
-      'smoke:headless',
-      'smoke:m4',
-      'smoke:m5',
-      'smoke:m6',
-      'smoke:m7',
-      'smoke:m8',
-      'smoke:m9',
-      'smoke:m10',
-      'smoke:m11',
-      'smoke:browser',
-    ]);
-    expect(plan.checks).toHaveLength(15);
-
-    const missing = { ...scripts };
-    delete missing['smoke:m11'];
-    const refused = planManifestChecks('m11', [], missing);
-    expect(refused.ok).toBe(false);
-    if (refused.ok) return;
-    expect(refused.code).toBe('missing-required-script');
-    expect(refused.message).toContain('smoke:m11');
   });
 
   it('[M7-P0] keeps legacy CI includes from re-running required checks and dedupes repeated includes', () => {
