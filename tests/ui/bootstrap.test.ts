@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -334,5 +336,66 @@ describe('M10 bootstrap: actions ↔ store wiring', () => {
     expect(noticesBefore).toBeGreaterThan(0);
     app.actions.dismissNotice(0);
     expect(app.store.getSnapshot().notices.length).toBe(noticesBefore - 1);
+  });
+});
+
+describe('M11 A17: first-screen static chunk carries no engine adapter, worker, three or legacy UI', () => {
+  const read = (relative: string): string => readFileSync(resolve(process.cwd(), relative), 'utf8');
+
+  it('main.tsx only dynamically imports the router and never statically imports adapters/workers/simulation/app/three', () => {
+    const main = read('src/ui/main.tsx');
+    expect(main).toContain("import('./adapters/router')");
+    for (const forbidden of [
+      "from './adapters/m6'", "from './adapters/m9'", "from './adapters/router'",
+      "from '../workers/", "from '../simulation/", "from '../persistence/",
+      "from '../app/", "from 'three'", "from './adapters/portable'",
+    ]) {
+      expect(main.includes(forbidden), forbidden).toBe(false);
+    }
+  });
+
+  it('shell.tsx stays presentational (no actions/workers/persistence/simulation/app imports)', () => {
+    const shell = read('src/ui/shell.tsx');
+    for (const forbidden of [
+      "from './actions'", "from '../workers/", "from '../simulation/",
+      "from '../persistence/", "from '../app/", "from 'three'",
+      'adapters/m6', 'adapters/m9', 'adapters/router', 'adapters/portable',
+      'adapters/catalog', 'adapters/m6Domains',
+    ]) {
+      expect(shell.includes(forbidden), forbidden).toBe(false);
+    }
+    // Lazy page wrapper ships a loading state and a retryable failure state.
+    expect(shell).toContain('正在加载页面');
+    expect(shell).toContain('重试加载');
+    expect(shell).toContain('页面加载失败');
+  });
+
+  it('routes.ts keeps stage-1 pages eager and excludes them from the lazy glob; no engine/worker imports', () => {
+    const routes = read('src/ui/routes.ts');
+    for (const forbidden of [
+      "from '../workers/", "from '../simulation/",
+      "from '../persistence/", "from '../app/", "from 'three'",
+      'adapters/m6', 'adapters/m9', 'adapters/router', 'adapters/portable',
+      'adapters/catalog', 'adapters/m6Domains',
+    ]) {
+      expect(routes.includes(forbidden), forbidden).toBe(false);
+    }
+    expect(routes).toContain("'./pages/menu.tsx'");
+    expect(routes).toContain("'./pages/developer.tsx'");
+    expect(routes).toContain("'!./pages/menu.tsx'");
+    expect(routes).toContain("'!./pages/developer.tsx'");
+    expect(routes).toContain("'./pages/*.tsx'");
+  });
+
+  it('router.ts lazy-loads both adapters via dynamic import and has no static adapter/worker imports', () => {
+    const router = read('src/ui/adapters/router.ts');
+    expect(router).toContain("import('./m6')");
+    expect(router).toContain("import('./m9')");
+    expect(router.includes("from './m6'")).toBe(false);
+    expect(router.includes("from './m9'")).toBe(false);
+    expect(router.includes("from '../../workers/")).toBe(false);
+    expect(router.includes("from '../../simulation/")).toBe(false);
+    expect(router.includes("from '../../app/")).toBe(false);
+    expect(router.includes("from 'three'")).toBe(false);
   });
 });

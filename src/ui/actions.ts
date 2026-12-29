@@ -10,10 +10,14 @@
 import {
   UI_CATALOG_WRITE_FAILED_MESSAGE,
   UI_CATALOG_WRITE_FAILED_NEXT,
+  UI_LEGACY_ENTRY_HINT,
   UI_PREFS_WRITE_FAILED_MESSAGE,
   uiFailureNextStep,
   uiFailureThreePart,
+  uiPauseReasonLabel,
 } from './adapters/labels';
+import { createIntentActions } from './intentActions';
+import { matchRoute, matchRouteSpec } from './routes';
 import type {
   DataStatus,
   ImportPreview,
@@ -252,20 +256,11 @@ function parsePrefs(raw: string | null): { prefs: UiPrefs; failed: boolean } {
 
 function parseWhitelistedHash(hash: string): Route | null {
   if (typeof hash !== 'string') return null;
-  if (hash === '#/menu') return { id: 'menu', params: {} };
-  if (hash === '#/new') return { id: 'new', params: {} };
-  if (hash === '#/game/home') return { id: 'home', params: {} };
-  if (hash === '#/game/people') return { id: 'people', params: {} };
-  if (hash === '#/game/chronicle') return { id: 'chronicle', params: {} };
-  if (hash === '#/game/saves') return { id: 'saves', params: {} };
-  if (hash === '#/game/settings') return { id: 'settings', params: {} };
-  if (hash === '#/game/developer') return { id: 'developer', params: {} };
-  if (hash.startsWith('#/game/person/')) {
-    const characterId = hash.slice('#/game/person/'.length);
-    if (!PERSON_ID_PATTERN.test(characterId)) return null;
-    return { id: 'person', params: { characterId } };
-  }
-  return null;
+  const spec = matchRouteSpec(hash);
+  if (spec === null) return null;
+  const route = matchRoute(hash);
+  if (route.id === 'menu' && spec.id !== 'menu') return null;
+  return route;
 }
 
 function routeHashOf(route: Route): string {
@@ -394,16 +389,6 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
       dataStatus,
       ...(nextStep === undefined ? {} : { nextStep }),
     });
-  }
-
-  function intentNotImplemented<T>(what: string): PortResult<T> {
-    return {
-      ok: false,
-      code: 'NOT_IMPLEMENTED',
-      dataStatus: 'unchanged',
-      message: `${what}：M11 契约接线尚未实现（待 A1/A2 接入）。`,
-      nextStep: '未调用端口、未写入任何数据；A1/A2 接入后可用。',
-    };
   }
 
   function upsertCatalog(entry: UiCatalogEntryV1): void {
@@ -1018,23 +1003,41 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
     };
   }
 
+  const intentActions = createIntentActions({
+    port,
+    store,
+    now,
+    getEpoch: () => currentEpoch,
+    bumpEpoch: () => {
+      currentEpoch += 1;
+      bumpCatalogGen();
+      return currentEpoch;
+    },
+    runWrite,
+    precheckWrite,
+    failOperation,
+    failFromPort,
+    pushNotice,
+    setIdle,
+    lockFor,
+    capabilities,
+  });
+
   const actions: UiActions = {
-    // C1 compile seam (A1/A2 replace these with the real serialized write /
-    // read facades): explicit zero-call rejection; never a placeholder success.
-    async execute(_intent: UiIntent): Promise<PortResult<IntentOutcome>> {
-      return intentNotImplemented<IntentOutcome>('执行行动');
+    execute(intent: UiIntent): Promise<PortResult<IntentOutcome>> {
+      return intentActions.execute(intent);
     },
 
-    async preflight(_intent: UiIntent): Promise<PortResult<PreflightResult>> {
-      return intentNotImplemented<PreflightResult>('预检行动');
+    preflight(intent: UiIntent): Promise<PortResult<PreflightResult>> {
+      return intentActions.preflight(intent);
     },
 
-    async readDomain<K extends DomainKind>(query: DomainQuery<K>): Promise<PortResult<DomainDto<K>>> {
-      return intentNotImplemented<DomainDto<K>>(`读取领域「${query.kind}」`);
+    readDomain<K extends DomainKind>(query: DomainQuery<K>): Promise<PortResult<DomainDto<K>>> {
+      return intentActions.readDomain(query);
     },
 
-    async manage(_op: ManageOp): Promise<PortResult<ManageOutcome>> {
-      return intentNotImplemented<ManageOutcome>('管理操作');
+    manage(op: ManageOp): Promise<PortResult<ManageOutcome>> {
+      return intentActions.manage(op);
     },
 
     async init(): Promise<void> {
@@ -1138,8 +1141,12 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
     },
 
     async continueWorld(entry: UiCatalogEntryV1): Promise<void> {
-      if (entry.engine !== 'm9') {
-        failLocal('UNSUPPORTED_ENGINE', 'unchanged', '阶段 1 仅支持打开「标准与传承」M9 世界。');
+      if (entry.engine !== 'm9' && entry.engine !== 'm6') {
+        failLocal(
+          'UNSUPPORTED_ENGINE',
+          'unchanged',
+          (entry.engine as string) === 'm5' ? UI_LEGACY_ENTRY_HINT : '仅支持打开 M6 与 M9 世界。',
+        );
         return;
       }
       if (typeof entry.worldId !== 'string' || entry.worldId.length < 1 || entry.worldId.length > 64
@@ -1148,7 +1155,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         return;
       }
       const scope: SessionScope = {
-        engine: 'm9',
+        engine: entry.engine,
         worldId: entry.worldId,
         branchId: entry.branchId,
       };
@@ -1162,7 +1169,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
         }
         activateSession(epoch, scope, loaded.value.revision, loaded.value.dashboard);
         const updated = await port.registerCatalogEntry({
-          engine: 'm9',
+          engine: scope.engine,
           worldId: scope.worldId,
           branchId: scope.branchId,
           label: entry.label,
@@ -1204,27 +1211,45 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
           });
           return;
         }
-        const result = await port.advance(pre.session.scope, months);
+        const result = await port.advance(pre.session.scope, months, (progress) => {
+          if (epoch !== currentEpoch) return;
+          store.setState((current) => {
+            if (current.operation.status !== 'running') return current;
+            return {
+              ...current,
+              operation: {
+                ...current.operation,
+                progress: { completed: progress.completed, total: progress.total },
+              },
+            };
+          });
+        });
         if (epoch !== currentEpoch) return;
         if (!result.ok) {
           failFromPort(result, '推进月份失败');
           return;
         }
         if (snapshot().session.kind === 'none') return;
+        const advanceValue = result.value;
+        const noticeMessage = advanceValue.outcome === 'interrupted'
+          ? `推进已暂停：${uiPauseReasonLabel(advanceValue.pauseReason)}（已完成 ${advanceValue.completedMonths}/${months} 个月，当前第 ${advanceValue.dashboard.month} 月，已提交月份保留）。`
+          : advanceValue.outcome === 'cancelled'
+            ? `已取消推进：已提交月份保留（已完成 ${advanceValue.completedMonths} 个月，当前第 ${advanceValue.dashboard.month} 月）。`
+            : `已推进 ${months} 个月（当前第 ${advanceValue.dashboard.month} 月）。`;
         store.setState((current) => {
           if (current.session.kind === 'none') return current;
           return {
             ...current,
             session: {
               ...current.session,
-              revision: result.value.revision,
-              dashboard: result.value.dashboard,
+              revision: advanceValue.revision,
+              dashboard: advanceValue.dashboard,
             },
             operation: { status: 'idle' },
             notices: [...current.notices, {
-              kind: 'success',
-              message: `已推进 ${months} 个月（当前第 ${result.value.dashboard.month} 月）。`,
-              persistent: false,
+              kind: advanceValue.outcome === 'interrupted' ? 'error' : 'success',
+              message: noticeMessage,
+              persistent: advanceValue.outcome === 'interrupted',
             }],
           };
         });
@@ -1293,7 +1318,7 @@ export function createUiActions(deps: UiActionsDeps): UiActions {
             return;
           }
           const registered = await port.registerCatalogEntry({
-            engine: 'm9',
+            engine: pre.session.scope.engine,
             worldId: pre.session.scope.worldId,
             branchId: pre.session.scope.branchId,
             label: trimmed,

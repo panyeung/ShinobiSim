@@ -226,10 +226,30 @@ export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedR
   return { route: resolved, spec, fallback: null, reason: null, redirected: false };
 }
 
-// D-M10-B-2: pages are discovered with a static eager glob (initial chunk, no lazy
-// chunks). C4/C5 only add files under ./pages/; a missing module renders the
-// explicit 尚未接入 fallback from shell.tsx.
-const pageModules = import.meta.glob('./pages/*.tsx', { eager: true }) as Record<string, unknown>;
+// M11 §5.6: the nine stage-1 pages stay static (initial chunk, no lazy
+// chunks); every additional page is code-split and lazy-loaded with a loading
+// state and a retryable failure state (shell.tsx). C4/C5 only add files under
+// ./pages/ without touching this module.
+const STATIC_PAGE_IDS = [
+  'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
+] as const;
+
+const staticPageModules = import.meta.glob([
+  './pages/menu.tsx', './pages/new.tsx', './pages/home.tsx', './pages/people.tsx', './pages/person.tsx',
+  './pages/chronicle.tsx', './pages/saves.tsx', './pages/settings.tsx', './pages/developer.tsx',
+], { eager: true }) as Record<string, unknown>;
+
+const lazyPageModules = import.meta.glob([
+  './pages/*.tsx',
+  '!./pages/menu.tsx', '!./pages/new.tsx', '!./pages/home.tsx', '!./pages/people.tsx', '!./pages/person.tsx',
+  '!./pages/chronicle.tsx', '!./pages/saves.tsx', '!./pages/settings.tsx', '!./pages/developer.tsx',
+]) as Record<string, () => Promise<unknown>>;
+
+export type PageLoadKind = 'static' | 'lazy' | 'missing';
+
+export function staticPageIds(): readonly RouteSpecId[] {
+  return STATIC_PAGE_IDS;
+}
 
 function extractPageModule(entry: unknown): PageModule | null {
   if (typeof entry !== 'object' || entry === null) return null;
@@ -237,14 +257,102 @@ function extractPageModule(entry: unknown): PageModule | null {
   return typeof candidate === 'function' ? { default: candidate as ComponentType<PageProps> } : null;
 }
 
+export function pageLoadKind(routeId: RouteSpecId): PageLoadKind {
+  if (typeof routeId !== 'string') return 'missing';
+  const key = `./pages/${routeId}.tsx`;
+  if (Object.hasOwn(staticPageModules, key)) return 'static';
+  if (Object.hasOwn(lazyPageModules, key)) return 'lazy';
+  return 'missing';
+}
+
+/** Static stage-1 page module (never triggers a chunk request). */
 export function pageModuleFor(routeId: RouteSpecId): PageModule | null {
   if (typeof routeId !== 'string') return null;
-  const entry = pageModules[`./pages/${routeId}.tsx`];
+  const entry = staticPageModules[`./pages/${routeId}.tsx`];
   return entry === undefined ? null : extractPageModule(entry);
 }
 
+/** Lazy stage-2 page loader, or null when the page is static/missing. */
+export function lazyPageLoaderFor(routeId: RouteSpecId): (() => Promise<PageModule | null>) | null {
+  if (typeof routeId !== 'string') return null;
+  const loader = lazyPageModules[`./pages/${routeId}.tsx`];
+  if (loader === undefined) return null;
+  return async () => extractPageModule(await loader());
+}
+
+/** Loads a page module by route id (static, lazy or missing → null). */
+export async function loadPageModule(routeId: RouteSpecId): Promise<PageModule | null> {
+  const staticModule = pageModuleFor(routeId);
+  if (staticModule !== null) return staticModule;
+  const lazyLoader = lazyPageLoaderFor(routeId);
+  if (lazyLoader === null) return null;
+  try {
+    return await lazyLoader();
+  } catch {
+    return null;
+  }
+}
+
 export function isPageAvailable(routeId: RouteSpecId): boolean {
-  return pageModuleFor(routeId) !== null;
+  return pageLoadKind(routeId) !== 'missing';
+}
+
+/* ------------------------------------------------------------------------- */
+/* Lazy page load state machine (loading / failed with retry / ready)        */
+/* ------------------------------------------------------------------------- */
+
+export type LazyLoadStatus =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'failed'; readonly code: string; readonly message: string }
+  | { readonly kind: 'ready'; readonly module: PageModule };
+
+export interface LazyPageController {
+  status(): LazyLoadStatus;
+  /** First load attempt. */
+  load(): Promise<LazyLoadStatus>;
+  /** Retry after a failure (same controller, explicit attempt counter). */
+  retry(): Promise<LazyLoadStatus>;
+  attempts(): number;
+}
+
+export function describeLazyLoadFailure(error: unknown): { readonly code: string; readonly message: string } {
+  const detail = error instanceof Error && error.message.length > 0 ? error.message : '无法下载页面代码';
+  return {
+    code: 'PAGE_LOAD_FAILED',
+    message: `页面加载失败：${detail}。未改动任何存档或世界数据；可重试。`,
+  };
+}
+
+export function createLazyPageController(
+  loader: () => Promise<PageModule | null>,
+): LazyPageController {
+  let state: LazyLoadStatus = { kind: 'loading' };
+  let attempts = 0;
+  const run = async (): Promise<LazyLoadStatus> => {
+    attempts += 1;
+    state = { kind: 'loading' };
+    try {
+      const module = await loader();
+      if (module === null) {
+        state = {
+          kind: 'failed',
+          code: 'PAGE_NOT_WIRED',
+          message: '页面模块不存在或尚未接入。未改动任何存档或世界数据。',
+        };
+      } else {
+        state = { kind: 'ready', module };
+      }
+    } catch (error) {
+      state = { kind: 'failed', ...describeLazyLoadFailure(error) };
+    }
+    return state;
+  };
+  return {
+    status: () => state,
+    load: run,
+    retry: run,
+    attempts: () => attempts,
+  };
 }
 
 export interface NavItem {

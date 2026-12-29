@@ -18,7 +18,10 @@ import { Button } from './parts/button';
 import { ErrorPanel } from './parts/error-panel';
 import { Progress } from './parts/progress';
 import {
+  createLazyPageController,
   guardRoute,
+  lazyPageLoaderFor,
+  pageLoadKind,
   pageModuleFor,
   PRIMARY_NAV,
   ROUTES,
@@ -26,6 +29,8 @@ import {
   routeHash,
   visibleMoreNavItems,
   visibleNavGroups,
+  type LazyLoadStatus,
+  type LazyPageController,
   type NavItem,
   type RouteGuardCode,
   type RouteSpec,
@@ -265,6 +270,66 @@ interface ShellLayoutProps {
   readonly actions: UiActions;
 }
 
+interface LazyPageProps {
+  readonly routeId: RouteSpecId;
+  readonly routeKey: string;
+  readonly snapshot: UiSnapshot;
+  readonly actions: UiActions;
+}
+
+/**
+ * Lazy stage-2 page wrapper: explicit loading state, retryable failure state
+ * with three-part copy, and a ready render. The controller keeps the retry
+ * counter so a failed chunk load can be retried without a reload.
+ */
+function LazyPage(props: LazyPageProps): ComponentChildren {
+  const controllerRef = useRef<LazyPageController | null>(null);
+  const [status, setStatus] = useState<LazyLoadStatus>({ kind: 'loading' });
+
+  useEffect(() => {
+    const loader = lazyPageLoaderFor(props.routeId);
+    const controller = createLazyPageController(loader ?? (async () => null));
+    controllerRef.current = controller;
+    let alive = true;
+    setStatus({ kind: 'loading' });
+    void controller.load().then((next) => {
+      if (alive) setStatus(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [props.routeId, props.routeKey]);
+
+  const retry = (): void => {
+    const controller = controllerRef.current;
+    if (controller === null) return;
+    setStatus({ kind: 'loading' });
+    void controller.retry().then(setStatus);
+  };
+
+  if (status.kind === 'loading') {
+    return (
+      <div class="ui-lazy-page" data-state="loading" role="status" aria-live="polite">
+        正在加载页面…
+      </div>
+    );
+  }
+  if (status.kind === 'failed') {
+    return (
+      <ErrorPanel
+        title="页面加载失败"
+        message={status.message}
+        dataStatus="未改动任何存档或世界数据。"
+        nextStep="可重试加载当前页面，或返回开始页（菜单）。"
+        code={status.code}
+        actions={<Button onClick={retry}>重试加载</Button>}
+      />
+    );
+  }
+  const Page = status.module.default;
+  return <Page snapshot={props.snapshot} actions={props.actions} />;
+}
+
 function ShellLayout(props: ShellLayoutProps): ComponentChildren {
   const { snapshot, actions } = props;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -287,7 +352,8 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
   const fallbackReport = guarded.fallback !== null && guarded.fallback !== 'phase2'
     ? describeRouteFallback(guarded.fallback)
     : null;
-  const pageModule = pageModuleFor(route.id);
+  const pageKind = pageLoadKind(route.id);
+  const pageModule = pageKind === 'static' ? pageModuleFor(route.id) : null;
 
   useEffect(() => {
     setMoreOpen(false);
@@ -375,6 +441,17 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
           nextStep={report.nextStep}
           code={report.code}
           actions={returnLink(report)}
+        />
+      );
+    }
+    if (pageKind === 'lazy') {
+      return (
+        <LazyPage
+          key={routeKey}
+          routeId={route.id}
+          routeKey={routeKey}
+          snapshot={snapshot}
+          actions={actions}
         />
       );
     }

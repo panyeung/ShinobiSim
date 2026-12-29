@@ -5,9 +5,9 @@
  * `location.hash` into the store through the C2 route guards, injects a
  * whitelist-only `navigate`, wraps `localStorage` prefs under the C1 key,
  * registers the `saves.tsx` browser download handler for the boot lifetime, and
- * reports uncaught errors as store notices. It never statically imports the
- * legacy views (`src/app/**`) or simulation code, so the first screen carries
- * no editor/three/legacy-view chunk.
+ * reports uncaught errors as store notices. It never statically imports an
+ * engine adapter, the legacy views (`src/app/**`), simulation code or three, so
+ * the first-screen static chunk carries none of them (A17).
  */
 import { render } from 'preact';
 
@@ -170,10 +170,11 @@ function syncRouteFromHash(store: UiStore): void {
 }
 
 function boot(): Promise<void> {
-  // Adapter code (worker client + persistence boundaries) loads as its own
-  // chunk so the stage-1 first screen (shell + routes + store) stays tiny.
-  return import('./adapters/m9').then(({ createM9UiPort }) => {
-    const port = createM9UiPort();
+  // M11 §5.1/§5.6: the router (catalog + single-session engine switching) loads
+  // as its own chunk; M6/M9 adapters are lazily imported inside the router, so
+  // the first screen carries no engine adapter, worker, three or legacy view.
+  return import('./adapters/router').then(({ createUiRouter }) => {
+    const port = createUiRouter();
     let store: UiStore | null = null;
     const prefsStorage = createPrefsStorage(() => store);
     const app = createUiApp({

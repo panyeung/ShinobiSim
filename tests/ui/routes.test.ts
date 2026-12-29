@@ -12,12 +12,17 @@ import type {
   UiSession,
 } from '../../src/ui/model';
 import {
+  createLazyPageController,
+  describeLazyLoadFailure,
   guardRoute,
   isPageAvailable,
+  lazyPageLoaderFor,
+  loadPageModule,
   matchRoute,
   matchRouteSpec,
   MORE_NAV_ITEMS,
   NAV_GROUPS,
+  pageLoadKind,
   pageModuleFor,
   PRIMARY_NAV,
   ROUTE_REASON,
@@ -25,6 +30,7 @@ import {
   routeCapabilityExplanation,
   routeCapabilityLabel,
   routeHash,
+  staticPageIds,
   visibleMoreNavItems,
   visibleNavGroups,
   type PageProps,
@@ -644,5 +650,75 @@ describe('M10/M11 routes: guards, developer mode and page modules', () => {
     expect(isPageAvailable('not-a-route' as RouteSpecId)).toBe(false);
     const pagePropsShape: PageProps | null = null;
     expect(pagePropsShape).toBeNull();
+  });
+});
+
+describe('M11 routes: static stage-1 pages vs lazy stage-2 pages with retryable load state', () => {
+  it('keeps the nine stage-1 pages static and never statically bundles stage-2 routes', async () => {
+    expect(staticPageIds()).toEqual([
+      'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
+    ]);
+    for (const routeId of staticPageIds()) {
+      expect(pageLoadKind(routeId)).toBe('static');
+      expect(pageModuleFor(routeId)).not.toBeNull();
+      expect(lazyPageLoaderFor(routeId)).toBeNull();
+      const loaded = await loadPageModule(routeId);
+      expect(loaded).not.toBeNull();
+    }
+    const stage2Ids = ROUTES.filter((route) => !staticPageIds().includes(route.id)).map((route) => route.id);
+    expect(stage2Ids.length).toBeGreaterThan(0);
+    for (const routeId of stage2Ids) {
+      // Stage-2 pages are never in the eager/static chunk: either lazy (file added) or missing (not wired yet).
+      expect(pageLoadKind(routeId)).not.toBe('static');
+      expect(pageModuleFor(routeId)).toBeNull();
+      const lazyLoader = lazyPageLoaderFor(routeId);
+      if (pageLoadKind(routeId) === 'lazy') {
+        expect(lazyLoader).not.toBeNull();
+        const loaded = await lazyLoader!();
+        expect(loaded).not.toBeNull();
+      } else {
+        expect(pageLoadKind(routeId)).toBe('missing');
+        expect(await loadPageModule(routeId)).toBeNull();
+      }
+    }
+    for (const routeId of stage2Ids) {
+      expect(typeof isPageAvailable(routeId)).toBe('boolean');
+    }
+  });
+
+  it('lazy load controller transitions loading -> failed -> retry -> ready and counts attempts', async () => {
+    let attempt = 0;
+    const module = { default: () => null };
+    const controller = createLazyPageController(async () => {
+      attempt += 1;
+      if (attempt === 1) throw new Error('chunk 404');
+      return module;
+    });
+    expect(controller.status()).toEqual({ kind: 'loading' });
+    const first = await controller.load();
+    expect(first.kind).toBe('failed');
+    if (first.kind === 'failed') {
+      expect(first.code).toBe('PAGE_LOAD_FAILED');
+      expect(first.message).toContain('页面加载失败');
+      expect(first.message).toContain('chunk 404');
+      expect(first.message).toContain('可重试');
+    }
+    expect(controller.attempts()).toBe(1);
+    const second = await controller.retry();
+    expect(second.kind).toBe('ready');
+    if (second.kind === 'ready') expect(second.module).toBe(module);
+    expect(controller.attempts()).toBe(2);
+    expect(controller.status().kind).toBe('ready');
+  });
+
+  it('reports a missing page module as explicit failure and formats non-Error failures', async () => {
+    const missing = createLazyPageController(async () => null);
+    const result = await missing.load();
+    expect(result.kind).toBe('failed');
+    if (result.kind === 'failed') expect(result.code).toBe('PAGE_NOT_WIRED');
+    const described = describeLazyLoadFailure('boom');
+    expect(described.code).toBe('PAGE_LOAD_FAILED');
+    expect(described.message).toContain('无法下载页面代码');
+    expect(described.message).toContain('未改动任何存档或世界数据');
   });
 });
