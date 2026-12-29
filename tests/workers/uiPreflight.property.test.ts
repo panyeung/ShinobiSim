@@ -722,3 +722,289 @@ describe('M11 W2 preflight wire (D61): fail-closed validation, roll independence
     transferLoaded.backing.close();
   });
 });
+
+// ---------------------------------------------------------------------------
+// M11 W2-R-FIX D61-e: explore_ruin deterministic public-command budget floor.
+// A full holder at an exhausted monthly public-command budget must always get
+// rejected/PUBLIC_COMMAND_BUDGET_EXCEEDED regardless of the RNG snapshot; the
+// engine's deterministic plan rejections still outrank the budget floor.
+// ---------------------------------------------------------------------------
+
+interface BudgetWorld {
+  readonly state: M9WorldState;
+  readonly events: readonly M9ArchiveEvent[];
+  readonly actorId: string;
+  readonly ruinId: string;
+}
+
+interface BudgetWorldOptions {
+  readonly pairs: number;
+  readonly select: boolean;
+  readonly fullHolder: boolean;
+  readonly worldSeed?: string;
+}
+
+const budgetWorldCache = new Map<string, Promise<BudgetWorld>>();
+
+function budgetWorld(cacheKey: string, options: BudgetWorldOptions): Promise<BudgetWorld> {
+  const cached = budgetWorldCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const pending = buildBudgetWorld(options);
+  budgetWorldCache.set(cacheKey, pending);
+  return pending;
+}
+
+async function buildBudgetWorld(options: BudgetWorldOptions): Promise<BudgetWorld> {
+  const base = await createM9Base(options.worldSeed ?? 'm11-preflight-budget-floor');
+  const actor = base.politics.controlledCharacterId!;
+  type Eligible = {
+    readonly realm: M9WorldState['supernatural']['realms'][number];
+    readonly gate: M9WorldState['supernatural']['ruins'][number];
+    readonly settlement: M9WorldState['economy']['settlements'][number];
+    readonly office: M9WorldState['politics']['offices'][number];
+  };
+  let eligible: Eligible | null = null;
+  for (const realm of base.supernatural.realms) {
+    const gate = base.supernatural.ruins.find((entry) => entry.ruinId === realm.gateRuinId);
+    if (gate === undefined || gate.remainingRelicBlueprintId === null) continue;
+    const settlements = base.economy.settlements.filter((entry) => entry.provinceId === gate.provinceId);
+    const settlement = [...settlements].sort(
+      (left, right) => right.population - left.population || compareStableIds(left.settlementId, right.settlementId),
+    )[0];
+    if (settlement === undefined) continue;
+    const office = base.politics.offices.find((entry) => entry.settlementId === settlement.settlementId);
+    if (office === undefined || office.holderId === null || office.holderId === actor) continue;
+    eligible = { realm, gate, settlement, office };
+    break;
+  }
+  if (eligible === null) throw new Error('no enterable realm whose gate ruin holds a remaining relic');
+  const target = eligible;
+  const loaded = await loadM9Variant({ state: base, events: base.events }, (draft) => {
+    const realm = draft.supernatural.realms.find((entry) => entry.realmId === target.realm.realmId)!;
+    realm.status = 'open';
+    const gate = draft.supernatural.ruins.find((entry) => entry.ruinId === target.gate.ruinId)!;
+    gate.wardBroken = true;
+    gate.status = 'open';
+    draft.characters.find((character) => character.characterId === actor)!.locationId = gate.provinceId;
+    draft.politics.delegations.push({
+      delegationId: 'delegation-m11-budget-floor-1',
+      officeId: target.office.officeId,
+      grantorId: target.office.holderId!,
+      delegateId: actor,
+      permissions: [`account.spend:${target.settlement.settlementId}`],
+      expiresMonthIndex: null,
+    } as never);
+    if (options.fullHolder) {
+      for (const artifact of draft.supernatural.artifacts.slice(0, 3)) {
+        artifact.holder = { kind: 'character', id: actor } as never;
+      }
+    }
+    const materials = draft.economy.accounts.find((account) =>
+      account.kind === 'settlement'
+      && account.settlementId === target.settlement.settlementId
+      && account.resourceId === 'shinobi-m3:resource-materials')!;
+    materials.balance += 1000;
+    draft.economy.ledgerCheckpoint.balancesByAccountId[materials.accountId] = materials.balance;
+  });
+  let revision = loaded.staged.revision;
+  const execute = async (kind: string, payload: Record<string, unknown>, commandId: string): Promise<void> => {
+    const result = await loaded.service.execute({ commandId, actorId: actor, expectedRevision: revision, kind, payload } as never);
+    if (result.status !== 'applied') {
+      throw new Error(`${kind} ${commandId} was not applied: ${JSON.stringify(result)}`);
+    }
+    revision += 1;
+  };
+  for (let index = 0; index < options.pairs; index += 1) {
+    await execute('enter_realm', { actingCharacterId: actor, realmId: target.realm.realmId }, `cmd-budget-enter-${index}`);
+    await execute('leave_realm', { actingCharacterId: actor, realmId: target.realm.realmId }, `cmd-budget-leave-${index}`);
+  }
+  if (options.select) {
+    const selection = await loaded.service.execute({
+      kind: 'select_start_character',
+      commandId: 'cmd-budget-select',
+      actorId: 'player',
+      characterId: actor,
+    } as never);
+    if (selection.status !== 'applied') {
+      throw new Error(`select_start_character was not applied: ${JSON.stringify(selection)}`);
+    }
+    revision += 1;
+  }
+  const source = await loaded.service.readPresentationSource();
+  if (source.status !== 'ok') throw new Error('expected ok presentation source');
+  if (source.state.revision !== revision) {
+    throw new Error(`expected revision ${revision}, got ${source.state.revision}`);
+  }
+  loaded.backing.close();
+  return { state: source.state, events: source.history, actorId: actor, ruinId: target.gate.ruinId };
+}
+
+interface BudgetVariant {
+  readonly value: Record<string, unknown>;
+  readonly loaded: StagedM9Load;
+  readonly command: Record<string, unknown>;
+}
+
+async function preflightBudgetVariant(
+  world: BudgetWorld,
+  rngSeed: string,
+  overrides: { readonly ruinId?: string } = {},
+): Promise<BudgetVariant> {
+  const loaded = await loadM9Variant({ state: world.state, events: world.events }, () => undefined, rngSeed);
+  const command = m9Command(loaded.staged, world.actorId, 'explore_ruin', {
+    actingCharacterId: world.actorId,
+    ruinId: overrides.ruinId ?? world.ruinId,
+    approach: 'cautious',
+  }, 'cmd-audit-explore');
+  const value = okPreflightValue(await loaded.uiService.handleUiRead(m9PreflightRequest(loaded.staged, command)));
+  return { value, loaded, command };
+}
+
+describe('M11 W2-R-FIX D61-e explore_ruin preflight budget floor', () => {
+  const EXHAUSTED_FULL = (): Promise<BudgetWorld> =>
+    budgetWorld('exhausted-full-holder', { pairs: 31, select: true, fullHolder: true });
+  const HEADROOM_FULL = (): Promise<BudgetWorld> =>
+    budgetWorld('headroom-1-full-holder', { pairs: 31, select: false, fullHolder: true });
+
+  it('full holder at exhausted public-command budget: fixed rejected/PUBLIC_COMMAND_BUDGET_EXCEEDED across loot and non-loot rolls', { timeout: 180_000 }, async () => {
+    const world = await EXHAUSTED_FULL();
+    expect(world.state.revision).toBe(63);
+    expect(world.state.clock.monthIndex).toBe(0);
+    const values: string[] = [];
+    const executedCodes: string[] = [];
+    for (const rngSeed of ['holder-cap-1', 'holder-cap-2']) {
+      const { value, loaded, command } = await preflightBudgetVariant(world, rngSeed);
+      expect(value).toEqual({
+        revision: 63,
+        status: 'rejected',
+        code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED',
+        caution: null,
+        odds: { kind: 'none' },
+      });
+      values.push(canonicalJson(value));
+      expect(loaded.saves).toEqual([]);
+      const executed = await loaded.service.execute(command);
+      expect(executed.status).toBe('rejected');
+      if (executed.status === 'rejected') executedCodes.push(executed.code);
+      loaded.backing.close();
+    }
+    expect(new Set(values).size).toBe(1);
+    // The two RNG snapshots really land on different engine branches:
+    // loot roll rejects ARTIFACT_HOLDER_CAP in plan; the other roll reaches finish.
+    expect(executedCodes).toContain('ARTIFACT_HOLDER_CAP');
+    expect(executedCodes).toContain('PUBLIC_COMMAND_BUDGET_EXCEEDED');
+  });
+
+  it('full holder with one public-command slot remaining keeps D61-d: allowed + ARTIFACT_HOLDER_CAP + outcomes', { timeout: 180_000 }, async () => {
+    const world = await HEADROOM_FULL();
+    expect(world.state.revision).toBe(62);
+    const values: string[] = [];
+    for (const rngSeed of ['holder-cap-1', 'holder-cap-2']) {
+      const { value, loaded } = await preflightBudgetVariant(world, rngSeed);
+      expect(value).toEqual({
+        revision: 62,
+        status: 'allowed',
+        code: null,
+        caution: 'ARTIFACT_HOLDER_CAP',
+        odds: { kind: 'outcomes', outcomes: expect.any(Array) },
+      });
+      const odds = value.odds as { kind: string; outcomes: { outcome: string; chanceBP: number }[] };
+      expect(odds.outcomes.map((entry) => entry.outcome)).toEqual(['loot', 'lore', 'open', 'ward_strike']);
+      expect(odds.outcomes.reduce((sum, entry) => sum + entry.chanceBP, 0)).toBe(10_000);
+      values.push(canonicalJson(value));
+      expect(loaded.saves).toEqual([]);
+      loaded.backing.close();
+    }
+    expect(new Set(values).size).toBe(1);
+  });
+
+  it('budget-floor property: preflight depends only on state across generated RNG snapshots at both boundaries', { timeout: 240_000 }, async () => {
+    const exhausted = await EXHAUSTED_FULL();
+    const headroom = await HEADROOM_FULL();
+    // The generator explicitly includes the verified loot-roll snapshot.
+    const rngSeedArb = fc.oneof(fc.constant('holder-cap-2'), fc.stringMatching(/^[a-z0-9-]{1,12}$/));
+    await fc.assert(
+      fc.asyncProperty(rngSeedArb, fc.stringMatching(/^[a-z0-9-]{1,12}$/), async (firstSeed, secondSeed) => {
+        const exhaustedValues: string[] = [];
+        const headroomValues: string[] = [];
+        for (const rngSeed of [firstSeed, secondSeed]) {
+          const exhaustedVariant = await preflightBudgetVariant(exhausted, rngSeed);
+          expect(exhaustedVariant.value).toEqual({
+            revision: 63,
+            status: 'rejected',
+            code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED',
+            caution: null,
+            odds: { kind: 'none' },
+          });
+          exhaustedValues.push(canonicalJson(exhaustedVariant.value));
+          exhaustedVariant.loaded.backing.close();
+
+          const headroomVariant = await preflightBudgetVariant(headroom, rngSeed);
+          expect(headroomVariant.value).toEqual({
+            revision: 62,
+            status: 'allowed',
+            code: null,
+            caution: 'ARTIFACT_HOLDER_CAP',
+            odds: { kind: 'outcomes', outcomes: expect.any(Array) },
+          });
+          headroomValues.push(canonicalJson(headroomVariant.value));
+          headroomVariant.loaded.backing.close();
+        }
+        expect(new Set(exhaustedValues).size).toBe(1);
+        expect(new Set(headroomValues).size).toBe(1);
+      }),
+      { numRuns: 20, seed: 20261229 },
+    );
+  });
+
+  it('the generated loot-roll snapshot really executes the ARTIFACT_HOLDER_CAP plan branch while preflight stays rejected', { timeout: 120_000 }, async () => {
+    const world = await EXHAUSTED_FULL();
+    const loot = await preflightBudgetVariant(world, 'holder-cap-2');
+    expect(loot.value).toEqual({
+      revision: 63,
+      status: 'rejected',
+      code: 'PUBLIC_COMMAND_BUDGET_EXCEEDED',
+      caution: null,
+      odds: { kind: 'none' },
+    });
+    const executedLoot = await loot.loaded.service.execute(loot.command);
+    expect(executedLoot.status).toBe('rejected');
+    if (executedLoot.status === 'rejected') expect(executedLoot.code).toBe('ARTIFACT_HOLDER_CAP');
+    loot.loaded.backing.close();
+
+    const miss = await preflightBudgetVariant(world, 'holder-cap-1');
+    expect(miss.value).toEqual(loot.value);
+    const executedMiss = await miss.loaded.service.execute(miss.command);
+    expect(executedMiss.status).toBe('rejected');
+    if (executedMiss.status === 'rejected') expect(executedMiss.code).toBe('PUBLIC_COMMAND_BUDGET_EXCEEDED');
+    miss.loaded.backing.close();
+  });
+
+  it('deterministic plan rejections outrank the budget floor at an exhausted budget (ordering a/c)', { timeout: 150_000 }, async () => {
+    const world = await EXHAUSTED_FULL();
+    const gateProvince = world.state.supernatural.ruins.find((entry) => entry.ruinId === world.ruinId)!.provinceId;
+    const otherRuin = world.state.supernatural.ruins.find((entry) => entry.provinceId !== gateProvince);
+    if (otherRuin === undefined) throw new Error('no ruin outside the gate province');
+    for (const rngSeed of ['holder-cap-1', 'holder-cap-2']) {
+      const missing = await preflightBudgetVariant(world, rngSeed, { ruinId: 'ruin_missing' });
+      expect(missing.value).toEqual({
+        revision: 63,
+        status: 'rejected',
+        code: 'RUIN_NOT_FOUND',
+        caution: null,
+        odds: { kind: 'none' },
+      });
+      missing.loaded.backing.close();
+
+      const away = await preflightBudgetVariant(world, rngSeed, { ruinId: otherRuin.ruinId });
+      expect(away.value).toEqual({
+        revision: 63,
+        status: 'rejected',
+        code: 'NOT_AT_RUIN_PROVINCE',
+        caution: null,
+        odds: { kind: 'none' },
+      });
+      away.loaded.backing.close();
+    }
+  });
+});

@@ -8,6 +8,7 @@ import { MAX_COMMAND_LOG, MAX_MONTHS_PER_COMMAND, type CommandId } from '../simu
 import {
   advanceM9Month,
   executeM9Command,
+  m9ExecutionBudgetFloor,
   m9PreflightOdds,
   validateM9WorldState,
   type M9ArchiveBudgetContext,
@@ -1028,6 +1029,11 @@ export class M9EngineService {
    * it maps to `allowed` + the fixed caution; the caution itself is derived
    * from state, never from that rejection. `transfer_artifact`'s deterministic
    * holder cap stays `rejected`.
+   *
+   * D61-e: for `explore_ruin` the deterministic budget floor (one synthetic
+   * `public_command` emission through the same guard as `finishM9Command`)
+   * outranks that roll-dependent mapping. Engine plan/schema rejections still
+   * run first so deterministic state errors keep the engine's first code.
    */
   async preflight(input: unknown): Promise<M9PreflightResult> {
     return this.run(async () => {
@@ -1052,6 +1058,22 @@ export class M9EngineService {
           revision: state.revision,
           status: 'rejected' as const,
           code: rejected.code,
+          caution: null,
+          odds: { kind: 'none' as const },
+        };
+      }
+      const commandId = isRecord(input) && typeof input.commandId === 'string' && input.commandId.length > 0
+        ? input.commandId
+        : null;
+      const budgetCode = commandKind === 'explore_ruin' && commandId !== null
+        ? m9ExecutionBudgetFloor(state, commandId, archive)
+        : null;
+      if (budgetCode !== null) {
+        return {
+          scope,
+          revision: state.revision,
+          status: 'rejected' as const,
+          code: budgetCode,
           caution: null,
           odds: { kind: 'none' as const },
         };

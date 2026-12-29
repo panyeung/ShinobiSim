@@ -84,6 +84,7 @@ import {
   currentMonthBudgetCounts,
   type M9BudgetClass,
   type M9BudgetEmission,
+  type M9BudgetFailure,
   type M9BudgetSource,
 } from './m9Budget';
 import { runM9RuleStage } from '../rules/monthly';
@@ -1279,6 +1280,23 @@ function budgetEmissionsFromArchive(archive: M9ArchiveBudgetContext): M9BudgetEm
   }));
 }
 
+/** Shared `checkM9EventBudget` input construction (finish guard + D61-e budget floor). */
+function m9EventBudgetGuardInput(
+  state: M9WorldState,
+  archive: M9ArchiveBudgetContext,
+  emissions: readonly M9BudgetEmission[],
+): Parameters<typeof checkM9EventBudget>[0] {
+  return {
+    monthIndex: state.clock.monthIndex,
+    historyComplete: true,
+    unclassifiedLegacyEvents: archive.budget.unclassifiedLegacyEvents,
+    ...(archive.budget.migrationSourceMonthEventCount === undefined
+      ? {}
+      : { migrationSourceMonthEventCount: archive.budget.migrationSourceMonthEventCount }),
+    emissions,
+  };
+}
+
 function finishM9Command(
   state: M9WorldState,
   command: M9PublicCommand,
@@ -1301,15 +1319,7 @@ function finishM9Command(
       settlementId: null,
     })),
   ];
-  const guard = checkM9EventBudget({
-    monthIndex: state.clock.monthIndex,
-    historyComplete: true,
-    unclassifiedLegacyEvents: archive.budget.unclassifiedLegacyEvents,
-    ...(archive.budget.migrationSourceMonthEventCount === undefined
-      ? {}
-      : { migrationSourceMonthEventCount: archive.budget.migrationSourceMonthEventCount }),
-    emissions,
-  });
+  const guard = checkM9EventBudget(m9EventBudgetGuardInput(state, archive, emissions));
   if (!guard.ok) {
     return rejectM9(state, command.commandId, guard.code, `The ${command.kind} command exceeds the M9 event budget`);
   }
@@ -2137,4 +2147,37 @@ export function m9PreflightOdds(state: M9WorldState, input: unknown): M9Prefligh
     default:
       return { caution: null, odds: { kind: 'none' } };
   }
+}
+
+// ---------------------------------------------------------------------------
+// M11 W2-R-FIX D61-e deterministic execution-budget floor (additive pure
+// export). Reads only `state.clock` and the archive budget context: no RNG,
+// no writes, no state clone. A successful explore_ruin emits at least one
+// `public_command` event, and the guard is monotone in event count, so when
+// even one synthetic ordinary-command emission is over budget no roll can
+// succeed and preflight may reject without depending on the RNG.
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the event-budget failure code for adding exactly one
+ * `public_command` / `ordinary_command` emission to the current month, or
+ * `null` when that minimum fits. Uses the same guard input as
+ * `finishM9Command`.
+ */
+export function m9ExecutionBudgetFloor(
+  state: M9WorldState,
+  commandId: string,
+  archive: M9ArchiveBudgetContext,
+): M9BudgetFailure | null {
+  const guard = checkM9EventBudget(m9EventBudgetGuardInput(state, archive, [
+    ...budgetEmissionsFromArchive(archive),
+    {
+      budgetClass: 'public_command',
+      source: 'ordinary_command',
+      commandExecutionId: commandId,
+      contractId: null,
+      settlementId: null,
+    },
+  ]));
+  return guard.ok ? null : guard.code;
 }
