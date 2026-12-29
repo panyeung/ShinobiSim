@@ -111,7 +111,7 @@
 | F06（出生、焦点、教学）、F18、F33 | 开发者页；教学按普通功能进「修行」 |
 | F04、F05 与 F07 余项、F41、F42 | 旧入口，见 §3.2 |
 
-## 4. 决策 D56–D60（待同步 DECISIONS）
+## 4. 决策 D56–D61（待同步 DECISIONS）
 
 以下五行由 C0 卡逐字写入 `DECISIONS.md` 表末；本卡不改该表和计数。
 
@@ -122,6 +122,7 @@
 | D58 | Intents, preflight and view reads | A | Pages send typed intents without command ids, actor ids or revisions; adapters build native commands. Before a confirmed action the worker may run the same pure engine command on the loaded state and discard the result, returning only acceptance or the rejection code, plus odds from engine-owned formulas; it never returns a rolled outcome, reports a roll-dependent rejection only as a fixed caution, and never writes state, history, RNG or storage. Allowed worker and engine additions are limited to: M6EngineService readPresentationSource and preflight, M9EngineService preflight, one additive odds export in m9Engine.ts, exporting thresholdsFor from ruins.ts, and additive ui.read.v1 kinds and engine scope. Existing command, query, protocol and archive tables stay frozen. |
 | D59 | Reuse of legacy pure helpers | A | Only src/ui/adapters may import an explicit allowlist of DOM-free src/app modules: localization, m5App, m5History, m6App, m6Localization, m7App, m7Localization, m8App, m8Localization, m9App and m9Localization. Views, main, diagnosticApp, m4Playtest, mapRenderer and m9Editor stay banned. Parameter types in those helpers may be widened structurally with no runtime change; adapters never cast one engine state to another. Files are not moved in M11. src/simulation stays banned in all of src/ui. |
 | D60 | M11 evidence and gate | A | requiredCheckIds('m11') is the fourteen m10 checks plus smoke:m11, fifteen in total, pre-registered on main by a separate M10-titled maintenance PR. smoke:m10 stays unchanged and green. A machine-checked action ledger maps every intent and management operation to a profile, route, control, unit case and browser case; missing, duplicate or orphan entries fail. Staged, sandbox and fault-injected evidence is labelled and never replaces natural evidence. Legacy removal requires a later reviewed milestone. |
+| D61 | Worker preflight wire and scope | A | Amends D58's preflight output additively without a ui.read.v1 version bump: the worker preflight value is unified to the required fields {revision, status:'allowed' or 'rejected', code:string or null, caution:WireCaution or null, odds:WireOdds}. WireCaution = 'ARTIFACT_HOLDER_CAP' is a closed set that may only be extended, never changed. WireOdds has the same four kinds verbatim as C1 PreflightOdds ({kind:'none'}, {kind:'chance',chanceBP}, {kind:'outcomes',outcomes:[{outcome,chanceBP}]}, {kind:'multi-step'}). The wire carries no label and no Chinese caution text; the adapter maps them per D59's DOM-free helper into OddsOutcome.label and one fixed caution sentence. A rejection always carries caution:null and odds:{kind:'none'}. validatePreflight is fail-closed: kind whitelist, integer chanceBP in 0..10000, non-empty outcomes with unique ids, and only allowed may carry non-none odds. When same-source odds cannot be computed the worker throws instead of returning none. A full holder returns status:'allowed' with caution:'ARTIFACT_HOLDER_CAP', decided directly from the state (countIntactArtifacts >= maxHeldPerCharacter) and never inferred from whether the engine returned ARTIFACT_HOLDER_CAP; that engine rejection code always maps to allowed/code:null in worker preflight while other rejection codes pass through unchanged. Realm entry is allowed; outcomes use realm_trapped = trapBP and realm_trial_passed = trialBP+1, two separate conditional probabilities per month while not trapped, not multiplied and not normalized, with values from REALM_RULES. Ruin exploration outcomes are fixed order loot, lore, open, ward_strike, zero probabilities kept and always summing to 10000, computed by the engine's actual mapping. confront_creature gives chance (creatureConfrontSuccessBP); attempt_escape gives chance from the preflight event's payload.chanceBP discarding rollBP; start_combat gives multi-step; all other commands give none. W2 owns is extended to src/workers/{m6EngineService,uiM6EngineService,uiM6EngineClient,uiReadQueries,uiEngineTransport}.ts and the preflight assertions in tests/workers/uiM6Sidecar.test.ts; the M6 protocol tables and D58's frozen existing command, query, protocol and archive tables stand, with this row authorizing only additive preflight return fields. |
 
 **否决的方案**
 
@@ -198,10 +199,10 @@ manage(scope | null, op: ManageOp): Promise<PortResult<ManageOutcome>>
 
 | 动作 | 显示 | 来源 |
 |---|---|---|
-| 遗迹探索 | 各结果概率 | `thresholdsFor` 导出，经 `m9Engine.ts` 新增的 odds 导出，与引擎共用规则常量 |
+| 遗迹探索 | 各结果概率（outcome id 固定顺序：loot、lore、open、ward_strike，零概率保留） | `thresholdsFor` 导出，经 `m9Engine.ts` 新增的 odds 导出，按引擎实际映射（含 lootable / wardBroken 分支的合并）计算，四条和 = `rollScaleBP`=10000，与引擎共用规则常量 |
 | 对抗异兽 | 成功率 | 已导出的 `creatureConfrontSuccessBP`，同上 |
-| 逃脱 | 成功率 | 预检所得事件的 `chanceBP`；其余字段丢弃 |
-| 进入灵域 | 入场确定；每月受困与试炼概率分列 | 引擎 `REALM_RULES`，同上 |
+| 逃脱 | 成功率 | 预检事件 `captive_escape_succeeded` / `captive_escape_failed` 的 `payload.chanceBP`；丢 `rollBP` 与整个 outcome；找不到事件则 worker 抛错 fail-closed |
+| 进入灵域 | 入场确定（`allowed`）；`realm_trapped` / `realm_trial_passed` 为每月、未受困时的两条分列条件概率 | 引擎 `REALM_RULES`（`trapBP` / `trialBP+1`），同上；不相乘不归一 |
 | 交锋 | 多步模拟，不给胜率 | — |
 | 其他 | 确定，不显示概率 | — |
 
