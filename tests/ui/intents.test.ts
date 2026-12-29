@@ -36,6 +36,26 @@ const machineByEngine: Readonly<Record<IntentEngine, readonly string[]>> = {
   m9: m9MachineKinds,
 };
 
+type AssertExact<Actual, Expected> = [Actual] extends [Expected]
+  ? [Expected] extends [Actual] ? true : never
+  : never;
+
+type TableEntry = (typeof INTENT_CAPABILITY_TABLE)[number];
+type TableKind = TableEntry['kind'];
+type TableOrdinaryKind = Extract<TableEntry, { readonly developer: false }>['kind'];
+type TableDeveloperKind = Extract<TableEntry, { readonly developer: true }>['kind'];
+
+/**
+ * Compile-time bidirectional set equality (no casts): every member of the
+ * union must have a table row and every table row's kind must be a union
+ * member. Adding a kind to only one side makes the assertion `never`, so
+ * `tsc --noEmit` fails instead of silently accepting an expanding union.
+ */
+const ordinaryUnionExact: AssertExact<OrdinaryIntent['kind'], TableOrdinaryKind> = true;
+const developerUnionExact: AssertExact<DeveloperIntent['kind'], TableDeveloperKind> = true;
+const uiUnionExact: AssertExact<UiIntent['kind'], TableKind> = true;
+const intentKindExact: AssertExact<IntentKind, TableKind> = true;
+
 function commandKindsForEngine(
   table: readonly IntentCapabilityEntry[],
   engine: IntentEngine,
@@ -54,6 +74,19 @@ function validateCapabilityTable(table: readonly IntentCapabilityEntry[]): strin
     if (entry.engines.length === 0) errors.push(`no engines for kind: ${entry.kind}`);
     if (new Set(entry.engines).size !== entry.engines.length) {
       errors.push(`duplicate engine tag for kind: ${entry.kind}`);
+    }
+    // Single-source per-row mapping (design §5.3: intents map one-to-one to
+    // native non-advance commands and are named after them): a row's
+    // commandKind must be its own kind, and every declared engine must own
+    // that native command. Row-by-row so swapping two mappings fails even
+    // when the per-engine command sets are unchanged.
+    if (entry.commandKind !== entry.kind) {
+      errors.push(`command kind ${entry.commandKind} does not match intent kind ${entry.kind}`);
+    }
+    for (const engine of entry.engines) {
+      if (!machineByEngine[engine].includes(entry.kind)) {
+        errors.push(`intent kind ${entry.kind} is not a ${engine} native command kind`);
+      }
     }
   }
   for (const engine of ['m6', 'm9'] as const) {
@@ -102,18 +135,74 @@ describe('M11 intents: frozen capability table matches both engines', () => {
     expect(Object.isFrozen(INTENT_CAPABILITY_TABLE)).toBe(true);
   });
 
-  it('type-checks exactly 27 ordinary and 3 developer intent kinds', () => {
-    const ordinaryKinds: readonly OrdinaryIntent['kind'][] = INTENT_CAPABILITY_TABLE
+  it('type-checks exactly 27 ordinary and 3 developer intent kinds via bidirectional union ↔ table equality', () => {
+    expect([ordinaryUnionExact, developerUnionExact, uiUnionExact, intentKindExact]).toEqual([
+      true, true, true, true,
+    ]);
+    const ordinaryKinds: readonly IntentKind[] = INTENT_CAPABILITY_TABLE
       .filter((entry) => !entry.developer)
-      .map((entry) => entry.kind as OrdinaryIntent['kind']);
-    const developerKinds: readonly DeveloperIntent['kind'][] = INTENT_CAPABILITY_TABLE
+      .map((entry) => entry.kind);
+    const developerKinds: readonly IntentKind[] = INTENT_CAPABILITY_TABLE
       .filter((entry) => entry.developer)
-      .map((entry) => entry.kind as DeveloperIntent['kind']);
+      .map((entry) => entry.kind);
     const uiIntent: UiIntent = { kind: 'set_focus', characterId: null };
     const kind: IntentKind = uiIntent.kind;
     expect(new Set(ordinaryKinds).size).toBe(27);
     expect(new Set(developerKinds).size).toBe(3);
     expect(kind).toBe('set_focus');
+  });
+
+  it('rejects swapping commandKind between two same-engine intents (row-by-row mapping)', () => {
+    const first = INTENT_CAPABILITY_TABLE.find((entry) => entry.kind === 'start_free_travel');
+    const second = INTENT_CAPABILITY_TABLE.find((entry) => entry.kind === 'start_travel');
+    if (first === undefined || second === undefined) throw new Error('sample intents missing');
+    expect(first.engines).toEqual(second.engines);
+    const swapped = INTENT_CAPABILITY_TABLE.map((entry) =>
+      entry.kind === first.kind
+        ? { ...entry, commandKind: second.commandKind }
+        : entry.kind === second.kind
+          ? { ...entry, commandKind: first.commandKind }
+          : entry,
+    );
+    const errors = validateCapabilityTable(swapped);
+    expect(errors.some((error) => error.includes('start_free_travel'))).toBe(true);
+    expect(errors.some((error) => error.includes('start_travel'))).toBe(true);
+  });
+
+  it('fast-check: swapping commandKind between any two same-engine rows fails validation', () => {
+    const engineGroups = new Map<string, IntentCapabilityEntry[]>();
+    for (const entry of INTENT_CAPABILITY_TABLE) {
+      const key = [...entry.engines].sort().join('+');
+      const group = engineGroups.get(key);
+      if (group === undefined) engineGroups.set(key, [entry]);
+      else group.push(entry);
+    }
+    const swappable = [...engineGroups.values()].filter((group) => group.length > 1);
+    expect(swappable.length).toBeGreaterThan(0);
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: swappable.length - 1 }),
+        fc.nat(),
+        fc.nat(),
+        (groupIndex, firstRaw, secondRaw) => {
+          const group = swappable[groupIndex]!;
+          const firstIndex = firstRaw % group.length;
+          const secondIndex = (firstIndex + 1 + (secondRaw % (group.length - 1))) % group.length;
+          const first = group[firstIndex]!;
+          const second = group[secondIndex]!;
+          expect(second.kind).not.toBe(first.kind);
+          const swapped = INTENT_CAPABILITY_TABLE.map((entry) =>
+            entry.kind === first.kind
+              ? { ...entry, commandKind: second.commandKind }
+              : entry.kind === second.kind
+                ? { ...entry, commandKind: first.commandKind }
+                : entry,
+          );
+          expect(validateCapabilityTable(swapped).length).toBeGreaterThan(0);
+        },
+      ),
+      { numRuns: 60 },
+    );
   });
 
   it('fast-check: dropping any entry fails capability validation', () => {
@@ -162,7 +251,7 @@ describe('M11 intents: frozen capability table matches both engines', () => {
         fc.integer({ min: 0, max: INTENT_CAPABILITY_TABLE.length - 1 }),
         fc.constantFrom<IntentEngine>('m6', 'm9'),
         (index, removedEngine) => {
-          const entry = INTENT_CAPABILITY_TABLE[index]!;
+          const entry: IntentCapabilityEntry = INTENT_CAPABILITY_TABLE[index]!;
           if (!entry.engines.includes(removedEngine)) return;
           const mutated = INTENT_CAPABILITY_TABLE.map((item, position) =>
             position === index

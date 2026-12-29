@@ -47,6 +47,7 @@ import type {
   DomainKind,
   DomainQuery,
 } from '../../src/ui/domains';
+import { INTENT_CAPABILITY_TABLE } from '../../src/ui/intents';
 import type {
   DeveloperIntent,
   IntentCapabilityEntry,
@@ -586,6 +587,17 @@ describe('M11 C1 contract: frozen port, intents, domains and outcomes', () => {
     : never;
   type AssertAssignable<From, To> = From extends To ? true : never;
 
+  type IntentTableEntry = (typeof INTENT_CAPABILITY_TABLE)[number];
+  type IntentTableKind = IntentTableEntry['kind'];
+  type IntentTableOrdinaryKind = Extract<IntentTableEntry, { readonly developer: false }>['kind'];
+  type IntentTableDeveloperKind = Extract<IntentTableEntry, { readonly developer: true }>['kind'];
+  // Compile-time bidirectional union ↔ table kind equality (no casts): adding a
+  // kind to only one side turns the assertion into `never` and fails tsc.
+  const ordinaryUnionExact: AssertExact<OrdinaryIntent['kind'], IntentTableOrdinaryKind> = true;
+  const developerUnionExact: AssertExact<DeveloperIntent['kind'], IntentTableDeveloperKind> = true;
+  const uiUnionExact: AssertExact<UiIntent['kind'], IntentTableKind> = true;
+  const intentKindExact: AssertExact<IntentKind, IntentTableKind> = true;
+
   type M6Input = Extract<CreateWorldInput, { engine: 'm6' }>;
   type M9Input = Extract<CreateWorldInput, { engine: 'm9' }>;
   const m6Assignable: AssertAssignable<
@@ -706,6 +718,9 @@ describe('M11 C1 contract: frozen port, intents, domains and outcomes', () => {
   });
 
   it('freezes intent union membership and domain DTO targets/actions shape', () => {
+    expect([ordinaryUnionExact, developerUnionExact, uiUnionExact, intentKindExact]).toEqual([
+      true, true, true, true,
+    ]);
     expect(ordinary.kind).toBe('start_free_travel');
     expect(developer.kind).toBe('set_focus');
     expect(intentKind).toBe('set_focus');
