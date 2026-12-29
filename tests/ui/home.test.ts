@@ -2,16 +2,21 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import HomePage, {
+  HOME_ADVANCE_CONTROL,
   HOME_ADVANCE_MAX_MONTHS,
   HOME_ADVANCE_MIN_MONTHS,
+  HOME_CANCEL_CONTROL,
   HOME_RECENT_EVENTS_LIMIT,
   homeView,
   parseAdvanceMonths,
+  type HomeActivityState,
 } from '../../src/ui/pages/home';
+import type { ControlledActivityDto } from '../../src/ui/domains';
 import type {
   ArchiveGapDto,
   DashboardDto,
   NarrativeEventDto,
+  Notice,
   OperationState,
   PersonSummaryDto,
   SessionScope,
@@ -81,17 +86,29 @@ function snapshotOf(options: {
   readonly session?: UiSession;
   readonly operation?: OperationState;
   readonly developer?: boolean;
+  readonly notices?: readonly Notice[];
 } = {}): UiSnapshot {
   return {
     route: { id: 'home', params: {} },
     session: options.session ?? sessionOf(),
     operation: options.operation ?? { status: 'idle' },
-    notices: [],
+    notices: options.notices ?? [],
     prefs: { schemaVersion: 1, developer: options.developer === true, motion: 'system', helpSeen: false },
     catalog: [],
     selection: { characterId: null },
     developer: options.developer === true,
   };
+}
+
+const ACTIVITY: ControlledActivityDto = {
+  kind: 'training',
+  label: '修行（剑术）',
+  skillId: 'skill_sword',
+  remainingMonths: 2,
+};
+
+function activityState(overrides: Partial<HomeActivityState> = {}): HomeActivityState {
+  return { phase: 'ready', activity: ACTIVITY, error: null, ...overrides };
 }
 
 function visibleStrings(value: unknown, out: string[] = []): string[] {
@@ -241,11 +258,13 @@ describe('M10 home view: advance gating, progress, cancel and errors', () => {
     expect(view.spectator).not.toBeNull();
     expect(view.spectator?.title).toContain('旁观');
     expect(`${view.spectator?.description}${view.spectator?.successionNote}`).toContain('自然继任');
+    expect(view.spectator?.description).toContain('继续推进');
     expect(view.sessionError).toBeNull();
     expect(view.operationError).toBeNull();
     expect(view.unknownDataStatus).toBe(false);
-    expect(view.advanceDisabledReason).not.toBeNull();
-    expect(view.advanceDisabledReason).toContain('受控');
+    // M11 A11/B09: a spectator (no controlled character) may still advance the world.
+    expect(view.advanceDisabledReason).toBeNull();
+    expect(view.advanceConfirmText).toContain('旁观');
     expect(view.events).toEqual([]);
     expect(view.eventsEmpty).not.toBeNull();
     expect(view.eventsEmpty?.title).toContain('还没有');
@@ -253,7 +272,7 @@ describe('M10 home view: advance gating, progress, cancel and errors', () => {
 });
 
 describe('M10 home view: calendar, controlled summary and narrative events', () => {
-  it('projects the calendar and controlled character summary with stage-2 goal notice', () => {
+  it('projects the calendar and controlled character summary without M10 stage-2 placeholders', () => {
     const view = homeView(snapshotOf());
     expect(view.hasSession).toBe(true);
     expect(view.sessionError).toBeNull();
@@ -270,10 +289,10 @@ describe('M10 home view: calendar, controlled summary and narrative events', () 
     expect(view.controlledCharacter?.healthText).toContain('700');
     expect(view.controlledCharacter?.healthText).toContain('伤势 2');
     expect(view.controlledCharacter?.lifeStatusLabel).toBe('在世');
-    expect(view.controlledCharacter?.goalSummaryText).toContain('阶段2接入');
-    expect(view.controlledCharacter?.goalSummaryText).not.toContain('无目标');
     expect(view.spectator).toBeNull();
     const strings = visibleStrings(view).join('\n');
+    expect(strings).not.toContain('阶段2');
+    expect(strings).not.toContain('阶段 2');
     expect(strings).not.toContain('无目标');
     expect(strings).not.toContain('无技能');
     expect(strings).not.toContain('无亲属');
@@ -387,5 +406,142 @@ describe('M10 home view: custom advance months validation', () => {
       }),
       { seed: 20261226, numRuns: 120 },
     );
+  });
+});
+
+function m6SessionOf(overrides: Partial<ActiveSession> = {}): ActiveSession {
+  return {
+    kind: 'm6',
+    epoch: 1,
+    scope: { engine: 'm6', worldId: 'world_m6', branchId: 'main' },
+    capabilities: ['career-combat', 'civilization'],
+    revision: 4,
+    dashboard: dashboardOf({
+      scope: { engine: 'm6', worldId: 'world_m6', branchId: 'main' },
+      revision: 4,
+      controlledActivityLabel: '修行（剑术）',
+    }),
+    lock: 'owned',
+    ...overrides,
+  };
+}
+
+function pauseNoticeOf(reason: string): Notice {
+  return {
+    kind: 'error',
+    message: `推进已暂停：${reason}（已完成 1/1 个月，当前第 13 月，已提交月份保留）。`,
+    persistent: true,
+  };
+}
+
+describe('M11 home view: actions, activity remaining months and death pause (A11)', () => {
+  it('shows profile capability labels and profile-specific action entries (M9 mystery entry, M6 actions)', () => {
+    const m9 = homeView(snapshotOf(), { activity: { phase: 'not-applicable', activity: null, error: null } });
+    expect(m9.profileLabel).toContain('标准与传承');
+    expect(m9.actionEntries.map((entry) => entry.hash)).toContain('#/game/mystery');
+    expect(m9.actionEntries.some((entry) => entry.label.includes('秘境'))).toBe(true);
+    expect(m9.activityNote).toContain('不适用');
+
+    const m6 = homeView(snapshotOf({ session: m6SessionOf() }), { activity: activityState() });
+    expect(m6.profileLabel).toContain('生涯与天下');
+    expect(m6.profileLabel).toContain('文明与治理');
+    expect(m6.actionEntries.map((entry) => entry.hash)).toEqual(expect.arrayContaining([
+      '#/game/map', '#/game/skills', '#/game/contracts', '#/game/combat', '#/game/family', '#/game/nations',
+    ]));
+    expect(m6.actionEntries.some((entry) => entry.hash === '#/game/mystery')).toBe(false);
+  });
+
+  it('shows the ongoing activity label and remaining months from the skills DTO, with loading/error/NA explanations', () => {
+    const ready = homeView(snapshotOf({ session: m6SessionOf() }), { activity: activityState() });
+    expect(ready.activity).not.toBeNull();
+    expect(ready.activity?.label).toBe('修行（剑术）');
+    expect(ready.activity?.remainingText).toBe('剩余 2 个月');
+    expect(ready.activity?.remainingMonths).toBe(2);
+
+    const none = homeView(snapshotOf({ session: m6SessionOf() }), {
+      activity: activityState({ activity: null }),
+    });
+    expect(none.activity?.remainingText).toContain('当前没有进行中的活动');
+
+    const loading = homeView(snapshotOf({ session: m6SessionOf() }), {
+      activity: { phase: 'loading', activity: null, error: null },
+    });
+    expect(loading.activityNote).toContain('正在读取');
+    expect(loading.activity?.label).toContain('修行');
+
+    const failed = homeView(snapshotOf({ session: m6SessionOf() }), {
+      activity: { phase: 'error', activity: null, error: '读取技能领域失败。' },
+    });
+    expect(failed.activityNote).toContain('读取技能领域失败');
+    expect(failed.activityNote).toContain('不会阻止推进');
+
+    const m9 = homeView(snapshotOf(), { activity: { phase: 'not-applicable', activity: null, error: null } });
+    expect(m9.activity).toBeNull();
+    expect(m9.activityNote).toContain('不适用');
+    expect(m9.activityNote).toContain('秘境');
+  });
+
+  it('property: generated remaining-month counts render exact non-negative text (fast-check)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -5, max: 600 }), (remaining) => {
+        const view = homeView(snapshotOf({ session: m6SessionOf() }), {
+          activity: activityState({ activity: { ...ACTIVITY, remainingMonths: remaining } }),
+        });
+        const text = view.activity?.remainingText ?? '';
+        if (remaining >= 0) expect(text).toContain(String(remaining));
+        else expect(text).toContain('未记录');
+      }),
+      { seed: 20261229, numRuns: 100 },
+    );
+  });
+
+  it('surfaces the death pause reason and successor/spectator options while keeping advance available (B09)', () => {
+    const withHeir = homeView(snapshotOf({ notices: [pauseNoticeOf('受控主角死亡，推进已暂停')] }), {});
+    expect(withHeir.deathPause).not.toBeNull();
+    expect(withHeir.deathPause?.title).toContain('推进已暂停');
+    expect(withHeir.deathPause?.reasonText).toBe('受控主角死亡，推进已暂停');
+    expect(withHeir.deathPause?.successorText).toContain('继任');
+    expect(withHeir.deathPause?.optionText).toMatch(/继任|旁观/);
+    expect(withHeir.advanceDisabledReason).toBeNull();
+
+    const spectatorDashboard = dashboardOf({
+      controlledCharacterId: null,
+      controlledCharacter: null,
+      controlledActivityLabel: null,
+      recentEvents: [],
+    });
+    const spectator = homeView(snapshotOf({
+      session: sessionOf({ dashboard: spectatorDashboard }),
+      notices: [pauseNoticeOf('受控主角死亡，推进已暂停')],
+    }), {});
+    expect(spectator.spectator).not.toBeNull();
+    expect(spectator.deathPause?.successorText).toContain('旁观');
+    expect(spectator.advanceDisabledReason).toBeNull();
+  });
+
+  it('property: the projected death pause reason matches the generated reason text (fast-check)', () => {
+    const reasonText = fc.array(
+      fc.constantFrom('死', '亡', '继', '任', '旁', '观', '战', '伤', '寿', '终', 'A', '1', ' '),
+      { minLength: 1, maxLength: 20 },
+    ).map((parts) => `受控主角${parts.join('')}原因`);
+    fc.assert(
+      fc.property(reasonText, (reason) => {
+        const view = homeView(snapshotOf({ notices: [pauseNoticeOf(reason)] }), {});
+        expect(view.deathPause?.reasonText).toBe(reason);
+      }),
+      { seed: 20261229, numRuns: 80 },
+    );
+  });
+
+  it('normal: exposes the advance confirmation summary and M11 control locators', () => {
+    const view = homeView(snapshotOf(), {});
+    expect(view.advanceControl).toBe(HOME_ADVANCE_CONTROL);
+    expect(view.cancelControl).toBe(HOME_CANCEL_CONTROL);
+    expect(HOME_ADVANCE_CONTROL).toBe('home.advance-submit');
+    expect(HOME_CANCEL_CONTROL).toBe('home.advance-cancel');
+    expect(view.advanceConfirmText).toContain('即将推进 1 月');
+    expect(view.advanceConfirmText).toContain('取消会保留已提交月份');
+    expect(view.focusOrder[0]).toBe('home-advance-1');
+    expect(view.focusOrder).toContain('home-actions');
   });
 });

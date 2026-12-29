@@ -1,0 +1,19 @@
+/* Menu page (M11 U1): dialog wrapper geometry only; shared tokens come from style.css. */
+
+/* Visible ARIA dialog wrapper around the shared native <dialog> (top-layer child is out of flow). */
+.ui-dialog-role-wrap {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ui-dialog-role-wrap:has(> dialog[open]) {
+  visibility: visible;
+}
+
+.ui-dialog-role-wrap > dialog {
+  pointer-events: auto;
+}

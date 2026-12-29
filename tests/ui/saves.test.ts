@@ -9,12 +9,23 @@ import type {
   UiSession,
   UiSnapshot,
 } from '../../src/ui/model';
+import { serializeUiSaveEnvelope } from '../../src/ui/adapters/portable';
 import SavesPage, {
   SAVES_CATALOG_READ_ERROR_CODE,
+  SAVES_EXPORT_CONTROL,
+  SAVES_EXPORT_WARN_RATIO,
+  SAVES_IMPORT_CONTROL,
   SAVES_LABEL_MAX_LENGTH,
+  SAVES_M6_PAYLOAD_LIMIT_BYTES,
+  SAVES_M9_PAYLOAD_LIMIT_BYTES,
+  SAVES_SAVE_CONTROL,
   SAVES_SUFFIX,
   classifySavesErrorCode,
+  defaultSaveLabel,
+  deliverSaveDownload,
+  estimateEnvelopePayloadBytes,
   formatSavesTimestamp,
+  quickImportPreview,
   registerSaveDownloadHandler,
   saveFileNameFor,
   savesDownloadWired,
@@ -514,6 +525,311 @@ describe('M10 saves page: property checks across generated inputs (fast-check)',
         },
       ),
       { seed: 20261226, numRuns: 80 },
+    );
+  });
+});
+
+function m6ActiveSession(lock: LockState = 'owned'): UiSession {
+  return {
+    kind: 'm6',
+    epoch: 1,
+    scope: { engine: 'm6', worldId: 'world_m6_saves', branchId: 'main' },
+    capabilities: ['career-combat', 'civilization'],
+    revision: 5,
+    dashboard: dash(),
+    lock,
+  };
+}
+
+describe('M11 saves page: engine limits, M6 export volume and M11 control locators', () => {
+  it('states the native 8 MiB (M6) and 16 MiB (M9) limits without widening them', () => {
+    expect(SAVES_M6_PAYLOAD_LIMIT_BYTES).toBe(8 * 1024 * 1024);
+    expect(SAVES_M9_PAYLOAD_LIMIT_BYTES).toBe(16 * 1024 * 1024);
+    expect(SAVES_EXPORT_WARN_RATIO).toBeGreaterThan(0);
+    expect(SAVES_EXPORT_WARN_RATIO).toBeLessThan(1);
+
+    const m6 = savesView(snapshotOf({ session: m6ActiveSession() }), { label: '备份' });
+    expect(m6.exportLimit.engine).toBe('m6');
+    expect(m6.exportLimit.limitText).toContain('8 MiB');
+    expect(m6.exportLimit.warnText).not.toBeNull();
+    expect(m6.exportLimit.warnText).toContain('8 MiB');
+    expect(m6.exportLimit.warnText).toContain('本地存档仍可保存');
+
+    const m9 = savesView(snapshotOf(), { label: '备份' });
+    expect(m9.exportLimit.engine).toBe('m9');
+    expect(m9.exportLimit.limitText).toContain('16 MiB');
+    expect(m9.exportLimit.warnText).toBeNull();
+
+    const noSession = savesView(snapshotOf({ session: { kind: 'none' } }), { label: '备份' });
+    expect(noSession.exportLimit.engine).toBeNull();
+    expect(noSession.exportLimit.limitText).toContain('16 MiB');
+    expect(noSession.exportLimit.limitText).toContain('8 MiB');
+  });
+
+  it('supports M6 saves in the catalog while M5 stays unsupported with the legacy hint', () => {
+    const m6Entry = entryOf('生涯档', {
+      key: 'm6/world_m6/main',
+      engine: 'm6',
+      worldId: 'world_m6',
+      branchId: 'main',
+      lastOpenedAt: 1_700_000_060_000,
+    });
+    const m5Entry = entryOf('旧档', { engine: 'm5', key: 'm5/world_m5/main', lastOpenedAt: 1_700_000_050_000 });
+    const view = savesView(snapshotOf({ catalog: [m6Entry, m5Entry] }), { label: '备份' });
+    const m6View = view.catalog.find((item) => item.engineLabel === '生涯与天下');
+    expect(m6View).toBeDefined();
+    expect(m6View?.openDisabledReason).toBeNull();
+    const m5View = view.catalog.find((item) => item.label === '旧档');
+    expect(m5View?.openDisabledReason).toContain('旧入口');
+    expect(m5View?.engineLabel).not.toContain('阶段 1');
+
+    const m6Preview = savesView(snapshotOf(), {
+      label: '备份',
+      importPreview: { engine: 'm6', label: '导入生涯世界', sourceBranchLabel: '主线', bytes: 2048 },
+      hasImportText: true,
+    });
+    expect(m6Preview.importFlow.preview?.engineLabel).toBe('生涯与天下');
+    expect(m6Preview.importFlow.preview?.limitText).toContain('8 MiB');
+  });
+
+  it('defaults the save label so 存档页 can save without retyping, using the current world label', () => {
+    const current = entryOf('当前世界', {
+      key: `m9/${SCOPE.worldId}/${SCOPE.branchId}`,
+      worldId: SCOPE.worldId,
+      branchId: SCOPE.branchId,
+    });
+    const withEntry = snapshotOf({ catalog: [current] });
+    expect(defaultSaveLabel(withEntry)).toBe('当前世界');
+    const saveView = savesView(withEntry, { label: defaultSaveLabel(withEntry) });
+    expect(saveView.saveForm.valid).toBe(true);
+    expect(saveView.saveForm.saveDisabledReason).toBeNull();
+    expect(saveView.saveForm.exportDisabledReason).toBeNull();
+
+    const noCatalog = defaultSaveLabel(snapshotOf());
+    expect(noCatalog.length).toBeGreaterThan(0);
+    expect(validateSaveLabel(noCatalog)).toBeNull();
+    expect(defaultSaveLabel(snapshotOf({ session: { kind: 'none' } })).length).toBeGreaterThan(0);
+  });
+
+  it('shows the last M6 export volume and warns before the 8 MiB limit is exceeded (B26 related)', () => {
+    const payloadBytes = Math.floor(SAVES_M6_PAYLOAD_LIMIT_BYTES * 0.9);
+    const view = savesView(snapshotOf({ session: m6ActiveSession() }), {
+      label: '备份',
+      exportedChars: 123456,
+      exportedPayloadBytes: payloadBytes,
+      exportedFileName: '备份.shinobi-ui.json',
+      downloadWired: true,
+    });
+    expect(view.lastExport).not.toBeNull();
+    expect(view.lastExport?.volumeText).toContain('最近导出体积');
+    expect(view.lastExport?.volumeText).toContain('MiB');
+    expect(view.lastExport?.overLimit).toBe(false);
+    expect(view.lastExport?.warning).not.toBeNull();
+    expect(view.lastExport?.warning).toContain('接近');
+    expect(view.lastExport?.warning).toContain('8 MiB');
+    expect(view.lastExport?.warning).toContain('本地存档仍可保存');
+
+    const small = savesView(snapshotOf({ session: m6ActiveSession() }), {
+      label: '备份',
+      exportedChars: 2048,
+      exportedPayloadBytes: 1024,
+      exportedFileName: '备份.shinobi-ui.json',
+      downloadWired: true,
+    });
+    expect(small.lastExport?.warning).toBeNull();
+    expect(small.lastExport?.overLimit).toBe(false);
+
+    // M9 uses the 16 MiB limit and never warns at the M6 threshold.
+    const m9NearM6 = savesView(snapshotOf(), {
+      label: '备份',
+      exportedChars: payloadBytes,
+      exportedPayloadBytes: payloadBytes,
+      downloadWired: true,
+    });
+    expect(m9NearM6.lastExport?.warning).toBeNull();
+  });
+
+  it('property: export volume warning triggers iff payload bytes are at/above the engine warn ratio (fast-check)', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom<'m6' | 'm9'>('m6', 'm9'),
+        fc.integer({ min: 0, max: 17 * 1024 * 1024 }),
+        (engine, payloadBytes) => {
+          const session = engine === 'm6' ? m6ActiveSession() : activeSession('owned');
+          const limit = engine === 'm6' ? SAVES_M6_PAYLOAD_LIMIT_BYTES : SAVES_M9_PAYLOAD_LIMIT_BYTES;
+          const overLimit = payloadBytes > limit;
+          const near = payloadBytes >= Math.floor(limit * SAVES_EXPORT_WARN_RATIO);
+          const view = savesView(snapshotOf({ session }), {
+            label: '备份',
+            exportedChars: payloadBytes,
+            exportedPayloadBytes: payloadBytes,
+            downloadWired: true,
+          });
+          expect(view.lastExport?.overLimit).toBe(overLimit);
+          if (overLimit) {
+            expect(view.lastExport?.warning).toContain('超过');
+            expect(view.lastExport?.warning).toContain('本地存档仍可保存');
+          } else if (near) {
+            expect(view.lastExport?.warning).not.toBeNull();
+            expect(view.lastExport?.warning).toContain('接近');
+          } else {
+            expect(view.lastExport?.warning).toBeNull();
+          }
+        },
+      ),
+      { seed: 20261229, numRuns: 100 },
+    );
+  });
+
+  it('estimates the native payload bytes of a UI save envelope for the volume display', () => {
+    const envelope = JSON.stringify({
+      format: 'shinobi-ui-save',
+      formatVersion: 1,
+      engine: 'm6',
+      label: '备份',
+      sourceBranchLabel: '主线',
+      payloadEncoding: 'base64',
+      payload: Buffer.from('{"hello":"world"}').toString('base64'),
+    });
+    expect(estimateEnvelopePayloadBytes(envelope)).toBe(Buffer.byteLength('{"hello":"world"}'));
+    expect(estimateEnvelopePayloadBytes('not json')).toBeNull();
+    expect(estimateEnvelopePayloadBytes(JSON.stringify({ payload: 42 }))).toBeNull();
+  });
+
+  it('hands export text to the injected download handler and reports the delivery result', () => {
+    const seen: { fileName: string; text: string }[] = [];
+    const delivery = deliverSaveDownload('{"envelope":true}', '第 3 月备份', (name, text) => seen.push({ fileName: name, text }));
+    expect(delivery.delivered).toBe(true);
+    expect(delivery.fileName).toBe('第 3 月备份.shinobi-ui.json');
+    expect(delivery.chars).toBe('{"envelope":true}'.length);
+    expect(seen).toEqual([{ fileName: '第 3 月备份.shinobi-ui.json', text: '{"envelope":true}' }]);
+    const noHandler = deliverSaveDownload('{"envelope":true}', '第 3 月备份', null);
+    expect(noHandler.delivered).toBe(false);
+    expect(noHandler.fileName).toBe('第 3 月备份.shinobi-ui.json');
+  });
+});
+
+describe('M11 saves page: five states (normal, disabled/empty, error, pending, confirmation focus)', () => {
+  it('normal: exposes M11 control locators for save/export/import and a valid default label', () => {
+    expect(SAVES_SAVE_CONTROL).toBe('saves.world-save-submit');
+    expect(SAVES_EXPORT_CONTROL).toBe('saves.world-export-submit');
+    expect(SAVES_IMPORT_CONTROL).toBe('saves.world-import-submit');
+    const label = defaultSaveLabel(snapshotOf());
+    const view = savesView(snapshotOf(), { label });
+    expect(view.saveControl).toBe(SAVES_SAVE_CONTROL);
+    expect(view.exportControl).toBe(SAVES_EXPORT_CONTROL);
+    expect(view.importFlow.importControl).toBe(SAVES_IMPORT_CONTROL);
+    expect(view.saveForm.saveDisabledReason).toBeNull();
+    expect(view.exportLimit.limitText.length).toBeGreaterThan(0);
+  });
+
+  it('disabled/empty: explains every disabled write and shows the empty catalog guide', () => {
+    const noSession = savesView(snapshotOf({ session: { kind: 'none' } }), { label: '备份' });
+    expect(noSession.saveForm.saveDisabledReason).toContain('尚未打开世界');
+    expect(noSession.emptyGuide).not.toBeNull();
+    const noFile = savesView(snapshotOf(), { label: '备份' });
+    expect(noFile.importFlow.preflightDisabledReason).toContain('请先选择');
+  });
+
+  it('error: surfaces the three-part operation error and keeps the form', () => {
+    const failure: OperationState = {
+      status: 'failed',
+      code: 'EXPORT_TOO_LARGE',
+      dataStatus: 'unchanged',
+      message: '导出内容超过原生 8 MiB 上限；本地存档仍可用。',
+      nextStep: '未发生持久变更；修正后重试即可。',
+    };
+    const view = savesView(snapshotOf({ session: m6ActiveSession(), operation: failure }), { label: '备份' });
+    expect(view.error).not.toBeNull();
+    expect(view.error?.code).toBe('EXPORT_TOO_LARGE');
+    expect(view.error?.dataStatus).toContain('未改变');
+    expect(view.saveForm.value).toBe('备份');
+  });
+
+  it('pending: shows pending text immediately while a write is running', () => {
+    const running: OperationState = { status: 'running', id: 'op', label: '保存世界', cancelSupported: false };
+    const view = savesView(snapshotOf({ operation: running }), { label: '备份' });
+    expect(view.saveForm.pendingText).toContain('正在保存世界');
+    expect(view.saveForm.saveDisabledReason).toContain('正在保存世界');
+    expect(view.saveForm.exportDisabledReason).toContain('正在保存世界');
+  });
+
+  it('confirmation focus: import preview requires confirmation and removal warns before acting', () => {
+    const preview = savesView(snapshotOf(), {
+      label: '备份',
+      importPreview: { engine: 'm6', label: '导入世界', sourceBranchLabel: '主线', bytes: 4096 },
+      hasImportText: true,
+    });
+    expect(preview.importFlow.sessionReplacement).toBe('confirm-required');
+    expect(preview.importFlow.sessionReplacedBeforeConfirm).toBe(false);
+    expect(preview.importFlow.preview?.confirmRequired).toBe(true);
+    expect(preview.importFlow.preview?.confirmLabel).toContain('确认');
+    expect(preview.importFlow.preview?.note).toContain('确认前不会替换当前会话');
+
+    const failedLoad: OperationState = {
+      status: 'failed',
+      code: 'NOT_FOUND',
+      dataStatus: 'unchanged',
+      message: '打开世界失败：存档记录缺失；未写入、未改变任何数据。',
+      nextStep: '未发生持久变更；修正后重试即可。',
+    };
+    const broken = entryOf('损坏档');
+    const removal = savesView(snapshotOf({ catalog: [broken], operation: failedLoad }), {
+      label: '备份',
+      attemptedKey: broken.key,
+    });
+    expect(removal.catalog[0]?.removeWarning).toContain('不会删除世界');
+    expect(removal.catalog[0]?.removeLabel).toBe('移除列表项');
+  });
+});
+
+describe('M11 saves page: synchronous envelope preview before native preflight', () => {
+  it('projects a valid m6/m9 envelope into the import dialog preview without native work', () => {
+    const m6 = serializeUiSaveEnvelope({
+      engine: 'm6',
+      label: '生涯预览',
+      sourceBranchLabel: '主线',
+      payloadBytes: new Uint8Array([1, 2, 3, 4, 5]),
+    });
+    expect(quickImportPreview(m6)).toEqual({
+      engine: 'm6',
+      label: '生涯预览',
+      sourceBranchLabel: '主线',
+      bytes: 5,
+    });
+    const m9 = serializeUiSaveEnvelope({
+      engine: 'm9',
+      label: '标准预览',
+      sourceBranchLabel: '主线',
+      payloadBytes: new Uint8Array([9]),
+    });
+    expect(quickImportPreview(m9)?.engine).toBe('m9');
+    expect(quickImportPreview(m9)?.bytes).toBe(1);
+  });
+
+  it('returns null for malformed, unsupported or over-limit envelopes so the action layer reports the failure', () => {
+    expect(quickImportPreview('not json')).toBeNull();
+    expect(quickImportPreview('{"format":"shinobi-ui-save","formatVersion":1,"engine":"m5"}')).toBeNull();
+    const overLimit = `{"format":"shinobi-ui-save","formatVersion":1,"engine":"m6","label":"大","sourceBranchLabel":"主线","payloadEncoding":"base64","payload":"${'AAAA'.repeat(((SAVES_M6_PAYLOAD_LIMIT_BYTES / 3) | 0) + 1)}"}`;
+    expect(quickImportPreview(overLimit)).toBeNull();
+  });
+
+  it('property: preview bytes/label/engine always mirror the serialized envelope (fast-check)', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom<'m6' | 'm9'>('m6', 'm9'),
+        fc.uint8Array({ minLength: 1, maxLength: 64 }),
+        fc.string({ minLength: 1, maxLength: 20 }).filter((value) => value.trim().length > 0),
+        (engine, payloadBytes, label) => {
+          const text = serializeUiSaveEnvelope({ engine, label, sourceBranchLabel: '主线', payloadBytes });
+          const preview = quickImportPreview(text);
+          expect(preview).not.toBeNull();
+          expect(preview?.engine).toBe(engine);
+          expect(preview?.label).toBe(label.trim());
+          expect(preview?.bytes).toBe(payloadBytes.byteLength);
+        },
+      ),
+      { seed: 20261229, numRuns: 60 },
     );
   });
 });

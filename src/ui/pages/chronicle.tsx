@@ -1,11 +1,13 @@
 /**
- * M10 chronicle page (编年史/事件) — design §5.2, §6, D53/D55.
+ * M11 chronicle page (编年史/事件) — design §6, D57; card M11-U1.
  *
- * Filters (month range, person, type), pagination and read state are local
- * component state; the pure view-model `chronicleView` projects a page DTO
- * together with the archive gap (`archiveFloor`/`legacyUnavailable`) and never
- * presents the archive as complete. Diagnostic/LOG-like event types are
- * filtered out of the ordinary narrative view.
+ * Filters (month range, person, type, page size) are applied through the
+ * worker read query, so paging over the complete archive neither repeats nor
+ * omits entries; changing any filter resets to page 0. The pure view-model
+ * `chronicleView` projects a page DTO together with the archive gap
+ * (`archiveFloor`/`legacyUnavailable`) and never presents the archive as
+ * complete. Diagnostic/LOG-like event types are filtered out of the ordinary
+ * narrative view.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -29,6 +31,7 @@ import './chronicle.css';
 
 export const CHRONICLE_DEFAULT_PAGE_SIZE = 25;
 export const CHRONICLE_MAX_PAGE_SIZE = 50;
+export const CHRONICLE_PAGE_SIZE_OPTIONS: readonly number[] = [10, CHRONICLE_DEFAULT_PAGE_SIZE, CHRONICLE_MAX_PAGE_SIZE];
 
 const CHRONICLE_TOKEN_MAX_LENGTH = 64;
 
@@ -160,6 +163,7 @@ export interface ChronicleView {
   readonly hasPrev: boolean;
   readonly hasNext: boolean;
   readonly pageText: string | null;
+  readonly rangeText: string | null;
   readonly archiveGap: ChronicleArchiveGapView | null;
   readonly filters: ChronicleFilterView | null;
   readonly emptyTitle: string;
@@ -209,6 +213,21 @@ export function defaultChronicleControls(): ChronicleControls {
 
 export function resetChronicleFilters(): ChronicleControls {
   return defaultChronicleControls();
+}
+
+export type ChronicleFilterPatch = Partial<Pick<ChronicleControls, 'monthFrom' | 'monthTo' | 'characterId' | 'type' | 'pageSize'>>;
+
+/** Any filter (or page size) change returns to the first page of the complete archive. */
+export function applyChronicleFilter(controls: ChronicleControls, patch: ChronicleFilterPatch): ChronicleControls {
+  return { ...controls, ...patch, page: 0 };
+}
+
+export function nextChroniclePage(controls: ChronicleControls): ChronicleControls {
+  return { ...controls, page: controls.page + 1 };
+}
+
+export function prevChroniclePage(controls: ChronicleControls): ChronicleControls {
+  return { ...controls, page: Math.max(0, controls.page - 1) };
 }
 
 type MonthParse = { readonly ok: true; readonly value: number | null } | { readonly ok: false; readonly reason: string };
@@ -465,6 +484,7 @@ function baseChronicleView(
     hasPrev: false,
     hasNext: false,
     pageText: null,
+    rangeText: null,
     archiveGap: null,
     filters: null,
     emptyTitle: EMPTY_TITLE,
@@ -507,6 +527,11 @@ export function chronicleView(snapshot: UiSnapshot, page: ChroniclePageDto | nul
     }));
   const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
   const pageText = `第 ${page.page + 1} 页 / 共 ${totalPages} 页（共 ${page.total} 条）`;
+  const windowStart = page.page * page.pageSize + 1;
+  const windowEnd = Math.min(page.total, (page.page + 1) * page.pageSize);
+  const rangeText = page.total > 0 && windowStart <= windowEnd
+    ? `第 ${windowStart}–${windowEnd} 条 / 共 ${page.total} 条`
+    : null;
   const listState = events.length === 0 ? 'empty' : 'ready';
   return {
     hasSession: true,
@@ -522,6 +547,7 @@ export function chronicleView(snapshot: UiSnapshot, page: ChroniclePageDto | nul
     hasPrev: page.page > 0,
     hasNext: page.hasNext === true,
     pageText,
+    rangeText,
     archiveGap,
     filters,
     emptyTitle: EMPTY_TITLE,
@@ -604,8 +630,8 @@ export default function ChroniclePage({ snapshot, actions }: PageProps): Compone
   const retry = (): void => {
     setRetryTick((tick) => tick + 1);
   };
-  const updateFilter = (patch: Partial<Pick<ChronicleControls, 'monthFrom' | 'monthTo' | 'characterId' | 'type'>>): void => {
-    setControls((current) => ({ ...current, ...patch, page: 0 }));
+  const updateFilter = (patch: Partial<Pick<ChronicleControls, 'monthFrom' | 'monthTo' | 'characterId' | 'type' | 'pageSize'>>): void => {
+    setControls((current) => applyChronicleFilter(current, patch));
   };
   const reset = (): void => {
     setControls(resetChronicleFilters());
@@ -616,10 +642,10 @@ export default function ChroniclePage({ snapshot, actions }: PageProps): Compone
   const canNext = pageSettled && view.hasNext;
   const nextDisabledReason = pageSettled ? '已经是最后一页。' : '正在读取页面，请稍候。';
   const prevProps: ButtonProps = canPrev
-    ? { id: 'chronicle-prev', variant: 'secondary', onClick: () => setControls((c) => ({ ...c, page: Math.max(0, c.page - 1) })), children: '上一页' }
+    ? { id: 'chronicle-prev', variant: 'secondary', onClick: () => setControls((c) => prevChroniclePage(c)), children: '上一页' }
     : { id: 'chronicle-prev', variant: 'secondary', disabled: true, disabledReason: '已经是第一页。', children: '上一页' };
   const nextProps: ButtonProps = canNext
-    ? { id: 'chronicle-next', variant: 'secondary', onClick: () => setControls((c) => ({ ...c, page: c.page + 1 })), children: '下一页' }
+    ? { id: 'chronicle-next', variant: 'secondary', onClick: () => setControls((c) => nextChroniclePage(c)), children: '下一页' }
     : { id: 'chronicle-next', variant: 'secondary', disabled: true, disabledReason: nextDisabledReason, children: '下一页' };
 
   const personOptions = controls.characterId.length === 0
@@ -690,6 +716,27 @@ export default function ChroniclePage({ snapshot, actions }: PageProps): Compone
                 {CHRONICLE_EVENT_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="ui-field">
+              <label class="ui-field-label" for="chronicle-page-size">
+                每页条数
+              </label>
+              <select
+                id="chronicle-page-size"
+                class="ui-field-input"
+                value={String(controls.pageSize)}
+                onChange={(event) => {
+                  const value = Number(event.currentTarget.value);
+                  if (!Number.isInteger(value) || value < 1 || value > CHRONICLE_MAX_PAGE_SIZE) return;
+                  updateFilter({ pageSize: value });
+                }}
+              >
+                {CHRONICLE_PAGE_SIZE_OPTIONS.map((option) => (
+                  <option key={option} value={String(option)}>
+                    {`${option} 条`}
                   </option>
                 ))}
               </select>
@@ -800,6 +847,7 @@ export default function ChroniclePage({ snapshot, actions }: PageProps): Compone
           <Button {...prevProps} />
           <p class="ui-pagination-text">{view.pageText ?? '正在读取页码…'}</p>
           <Button {...nextProps} />
+          {view.rangeText !== null ? <p class="ui-pagination-text">{view.rangeText}</p> : null}
         </nav>
       ) : null}
     </div>

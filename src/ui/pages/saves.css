@@ -1,0 +1,58 @@
+/* Saves page layout (design §6; M11 U1): limits, last export volume, transfer actions. */
+
+.ui-saves-limit,
+.ui-saves-limit-warning,
+.ui-saves-last-export,
+.ui-saves-pending {
+  margin: var(--ui-space-2) 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-saves-limit,
+.ui-saves-limit-warning {
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-saves-limit-warning {
+  border-left: 4px solid var(--ui-color-danger);
+  padding-left: var(--ui-space-2);
+}
+
+.ui-saves-export-status,
+.ui-saves-char-count {
+  overflow-wrap: anywhere;
+}
+
+.ui-saves-transfer,
+.ui-saves-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .ui-saves-transfer,
+  .ui-saves-catalog {
+    gap: var(--ui-space-2);
+  }
+}
+
+/* Visible ARIA dialog wrapper around the shared native <dialog> (top-layer child is out of flow). */
+.ui-dialog-role-wrap {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ui-dialog-role-wrap:has(> dialog[open]) {
+  visibility: visible;
+}
+
+.ui-dialog-role-wrap > dialog {
+  pointer-events: auto;
+}

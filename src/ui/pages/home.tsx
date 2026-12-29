@@ -1,19 +1,25 @@
 /**
- * M10 home page (近况) — design §5.2, §6, D53/D55.
+ * M11 home page (近况) — design §6, D57, A11; card M11-U1.
  *
- * The component only renders the snapshot-derived projection; `homeView` is a
- * pure function exported for node tests. Writes (advance/cancel/retry) go
- * through the injected `UiActions`. Stage 1 has no ordinary goal summary in
- * `DashboardDto`, so that row states 「阶段2接入」 instead of fabricating a
- * dependency.
+ * Renders the snapshot-derived projection plus profile-specific action
+ * entries, the ongoing activity's remaining months (read from the `skills`
+ * domain for M6) and the M9 mystery entry. When an advance is interrupted by
+ * the controlled character's death the persistent action notice is surfaced
+ * as a death-pause panel with the engine-derived reason and successor or
+ * spectator options; continuing (including observing) stays possible.
+ * `homeView` is pure and exported for node tests.
  */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import type { DataStatus } from '../adapters/port';
+import type { ControlledActivityDto } from '../domains';
 import type {
+  CapabilityLabel,
+  DashboardDto,
   HealthSummaryDto,
   NarrativeEventDto,
+  Notice,
   OperationState,
   PageProps,
   PersonSummaryDto,
@@ -32,12 +38,45 @@ import './home.css';
 export const HOME_ADVANCE_MIN_MONTHS = 1;
 export const HOME_ADVANCE_MAX_MONTHS = 600;
 export const HOME_RECENT_EVENTS_LIMIT = 50;
+export const HOME_ADVANCE_CONTROL = 'home.advance-submit';
+export const HOME_CANCEL_CONTROL = 'home.advance-cancel';
 
-const HOME_STAGE2_GOAL_NOTICE = '普通目标摘要：阶段2接入';
+const CAPABILITY_LABELS: Readonly<Record<CapabilityLabel, string>> = Object.freeze({
+  'standard-legacy': '标准与传承',
+  'career-combat': '职业与交锋',
+  'civilization': '文明与治理',
+});
 
 export type AdvanceMonthsParse =
   | { readonly ok: true; readonly months: number }
   | { readonly ok: false; readonly message: string };
+
+export type HomeActivityPhase = 'idle' | 'loading' | 'ready' | 'error' | 'not-applicable';
+
+export interface HomeActivityState {
+  readonly phase: HomeActivityPhase;
+  readonly activity: ControlledActivityDto | null;
+  readonly error: string | null;
+}
+
+export interface HomeLocalState {
+  readonly activity?: HomeActivityState;
+}
+
+export interface HomeActivityView {
+  readonly label: string;
+  readonly remainingMonths: number | null;
+  readonly remainingText: string;
+  readonly canRetry: boolean;
+  readonly retryLabel: string | null;
+}
+
+export interface HomeActionEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly hash: string;
+  readonly hint: string;
+}
 
 export interface HomeCalendarView {
   readonly month: number;
@@ -72,7 +111,6 @@ export interface HomeControlledView {
   readonly professionText: string;
   readonly healthText: string;
   readonly activityText: string;
-  readonly goalSummaryText: string;
   readonly lifeStatusLabel: string;
 }
 
@@ -80,6 +118,14 @@ export interface HomeSpectatorView {
   readonly title: string;
   readonly description: string;
   readonly successionNote: string;
+}
+
+export interface HomeDeathPauseView {
+  readonly title: string;
+  readonly reasonText: string;
+  readonly noticeText: string;
+  readonly successorText: string;
+  readonly optionText: string;
 }
 
 export interface HomeOperationErrorView {
@@ -100,11 +146,20 @@ export interface HomeSessionErrorView {
 
 export interface HomeView {
   readonly hasSession: boolean;
+  readonly profileLabel: string | null;
+  readonly actionEntries: readonly HomeActionEntry[];
+  readonly activity: HomeActivityView | null;
+  readonly activityNote: string | null;
   readonly calendar: HomeCalendarView | null;
   readonly controlledCharacter: HomeControlledView | null;
   readonly spectator: HomeSpectatorView | null;
+  readonly deathPause: HomeDeathPauseView | null;
   readonly events: readonly HomeEventView[];
   readonly eventsEmpty: { readonly title: string; readonly description: string } | null;
+  readonly advanceControl: string;
+  readonly cancelControl: string;
+  readonly advanceConfirmText: string | null;
+  readonly focusOrder: readonly string[];
   readonly advanceDisabledReason: string | null;
   readonly cancelAvailable: boolean;
   readonly cancelDisabledReason: string | null;
@@ -175,7 +230,6 @@ function controlledViewOf(
     professionText: controlled.professionLabel ?? '未记录职业',
     healthText: formatHealth(controlled.health),
     activityText: activityLabel ?? '未记录当前行动',
-    goalSummaryText: HOME_STAGE2_GOAL_NOTICE,
     lifeStatusLabel: controlled.lifeStatus === 'deceased' ? '已故' : '在世',
   };
 }
@@ -222,7 +276,143 @@ export function parseAdvanceMonths(raw: string): AdvanceMonthsParse {
   return { ok: true, months };
 }
 
-export function homeView(snapshot: UiSnapshot): HomeView {
+function profileLabelOf(snapshot: UiSnapshot): string | null {
+  const session = snapshot.session;
+  if (session.kind === 'none') return null;
+  const labels = session.capabilities.map((label) => CAPABILITY_LABELS[label] ?? label);
+  if (session.kind === 'm6') {
+    return `生涯与天下：${labels.length > 0 ? labels.join(' · ') : '职业与交锋 · 文明与治理'}`;
+  }
+  return `标准与传承：${labels.length > 0 ? labels.join(' · ') : '标准与传承'}`;
+}
+
+function actionEntriesFor(snapshot: UiSnapshot): readonly HomeActionEntry[] {
+  const session = snapshot.session;
+  if (session.kind === 'none') return [];
+  if (session.kind === 'm6') {
+    return [
+      { id: 'home-action-map', label: '地图与旅行', hash: '#/game/map', hint: '自由旅行与合约行程' },
+      { id: 'home-action-skills', label: '修行与传授', hash: '#/game/skills', hint: '修行、职业与 100 经验传授' },
+      { id: 'home-action-contracts', label: '合约与资源', hash: '#/game/contracts', hint: '发布、接受、撤销与资源转移' },
+      { id: 'home-action-combat', label: '交锋与俘虏', hash: '#/game/combat', hint: '切磋、敌对、回避、逃脱与释放' },
+      { id: 'home-action-family', label: '家族与授权', hash: '#/game/family', hint: '亲属、继承顺位与委托' },
+      { id: 'home-action-nations', label: '天下与治理', hash: '#/game/nations', hint: '建村、机构、研究与战争' },
+    ];
+  }
+  return [
+    { id: 'home-action-mystery', label: '秘境', hash: '#/game/mystery', hint: '遗迹探索、异兽、契约与灵域（M9 秘境入口）' },
+    { id: 'home-action-legacy', label: '传承与历史', hash: '#/game/legacy', hint: '起点人物、Legends、快照与分支' },
+  ];
+}
+
+function remainingTextOf(activity: ControlledActivityDto | null): string {
+  if (activity === null) return '当前没有进行中的活动';
+  const remaining = activity.remainingMonths;
+  if (remaining === null || !Number.isFinite(remaining) || remaining < 0) return '剩余月数未记录';
+  return `剩余 ${remaining} 个月`;
+}
+
+function activityViewOf(
+  snapshot: UiSnapshot,
+  dashboard: DashboardDto | null,
+  local: HomeLocalState,
+): { readonly activity: HomeActivityView | null; readonly activityNote: string | null } {
+  const session = snapshot.session;
+  if (session.kind === 'none' || dashboard === null) return { activity: null, activityNote: null };
+  if (session.kind !== 'm6') {
+    return {
+      activity: null,
+      activityNote: '「标准与传承」世界没有 M6 的修行/旅行/战斗活动，因此「进行中活动剩余月数」不适用；请使用下方的秘境入口。',
+    };
+  }
+  const fallbackLabel = dashboard.controlledActivityLabel ?? '未记录当前行动';
+  const state: HomeActivityState = local.activity ?? { phase: 'idle', activity: null, error: null };
+  if (state.phase === 'ready') {
+    const activity = state.activity;
+    return {
+      activity: {
+        label: activity?.label ?? fallbackLabel,
+        remainingMonths: activity?.remainingMonths ?? null,
+        remainingText: remainingTextOf(activity),
+        canRetry: false,
+        retryLabel: null,
+      },
+      activityNote: null,
+    };
+  }
+  if (state.phase === 'error') {
+    return {
+      activity: {
+        label: fallbackLabel,
+        remainingMonths: null,
+        remainingText: '剩余月数暂不可用',
+        canRetry: true,
+        retryLabel: '重试读取活动',
+      },
+      activityNote: `读取活动剩余月数失败：${state.error ?? '未知错误'}；不会阻止推进。`,
+    };
+  }
+  return {
+    activity: {
+      label: state.activity?.label ?? fallbackLabel,
+      remainingMonths: state.activity?.remainingMonths ?? null,
+      remainingText: '正在读取…',
+      canRetry: false,
+      retryLabel: null,
+    },
+    activityNote: '正在读取进行中活动的剩余月数…',
+  };
+}
+
+function pauseNoticeOf(notices: readonly Notice[]): Notice | null {
+  for (let index = notices.length - 1; index >= 0; index -= 1) {
+    const notice = notices[index]!;
+    if (notice.kind === 'error' && notice.persistent && notice.message.includes('推进已暂停')) return notice;
+  }
+  return null;
+}
+
+export function pauseReasonFromMessage(message: string): string {
+  const prefix = '推进已暂停：';
+  const start = message.indexOf(prefix);
+  if (start < 0) return message.trim();
+  const rest = message.slice(start + prefix.length);
+  const end = rest.indexOf('（');
+  return (end >= 0 ? rest.slice(0, end) : rest).trim();
+}
+
+function deathPauseViewOf(
+  snapshot: UiSnapshot,
+  controlled: PersonSummaryDto | null,
+): HomeDeathPauseView | null {
+  const notice = pauseNoticeOf(snapshot.notices);
+  if (notice === null) return null;
+  const reasonText = pauseReasonFromMessage(notice.message);
+  const successorText = controlled !== null
+    ? `继任者：${trimmedName(controlled.name) ?? '未记录姓名'}（已显示为当前受控角色）。`
+    : '当前没有受控角色：以旁观身份继续观察世界，等待自然继任。';
+  return {
+    title: '主角死亡：推进已暂停',
+    reasonText,
+    noticeText: notice.message,
+    successorText,
+    optionText: '接下来可选择查看继任者，或以旁观身份继续观察世界；暂停期间不会自动推进月份。',
+  };
+}
+
+function advanceConfirmTextOf(
+  active: Exclude<UiSnapshot['session'], { readonly kind: 'none' }> | null,
+  dashboardMonth: number | null,
+  controlled: PersonSummaryDto | null,
+  disabledReason: string | null,
+): string | null {
+  if (active === null || dashboardMonth === null) return null;
+  if (disabledReason !== null) return `当前不可推进：${disabledReason}`;
+  const spectatorNote = controlled === null ? '（旁观中：没有受控角色也继续观察世界）' : '';
+  return `即将推进 1 月：第 ${dashboardMonth} 月 → 第 ${dashboardMonth + 1} 月${spectatorNote}；取消会保留已提交月份。`;
+}
+
+export function homeView(snapshot: UiSnapshot, local: HomeLocalState = {}): HomeView {
   const session = snapshot.session;
   const active = session.kind === 'none' ? null : session;
   const operation = snapshot.operation;
@@ -245,7 +435,7 @@ export function homeView(snapshot: UiSnapshot): HomeView {
   const spectator: HomeSpectatorView | null = dashboard !== null && controlled === null
     ? {
         title: '旁观中：当前没有受控角色',
-        description: '世界会按自然继任规则继续运行；出现继任者后，近况会显示新的受控角色。',
+        description: '世界会按自然继任规则继续运行；也可以继续推进月份观察世界，出现继任者后近况会显示新的受控角色。',
         successionNote: '自然继任结果会记录在叙事事件中，可随时查看；这不是错误。',
       }
     : null;
@@ -278,14 +468,16 @@ export function homeView(snapshot: UiSnapshot): HomeView {
     resumeHint = active.lock === 'read-only'
       ? '关闭占用该世界的其它标签页后可恢复推进。'
       : '换用支持单写者锁的浏览器后可恢复推进。';
-  } else if (controlled === null) {
-    advanceDisabledReason = '当前没有受控角色（旁观中），无法推进月份；等待自然继任。';
-    resumeHint = '出现受控角色（自然继任或选择角色）后可恢复推进。';
   }
 
   const pauseReason = advanceDisabledReason;
+  const activityProjection = activityViewOf(snapshot, dashboard, local);
   return {
     hasSession,
+    profileLabel: profileLabelOf(snapshot),
+    actionEntries: actionEntriesFor(snapshot),
+    activity: activityProjection.activity,
+    activityNote: activityProjection.activityNote,
     calendar: active === null || dashboard === null
       ? null
       : {
@@ -297,8 +489,13 @@ export function homeView(snapshot: UiSnapshot): HomeView {
         },
     controlledCharacter,
     spectator,
+    deathPause: deathPauseViewOf(snapshot, controlled),
     events,
     eventsEmpty,
+    advanceControl: HOME_ADVANCE_CONTROL,
+    cancelControl: HOME_CANCEL_CONTROL,
+    advanceConfirmText: advanceConfirmTextOf(active, dashboard?.month ?? null, controlled, advanceDisabledReason),
+    focusOrder: ['home-advance-1', 'home-advance-12', 'home-advance-more', 'home-actions', 'home-events'],
     advanceDisabledReason,
     cancelAvailable,
     cancelDisabledReason,
@@ -330,10 +527,83 @@ export function homeView(snapshot: UiSnapshot): HomeView {
   };
 }
 
+interface ControlButtonProps {
+  readonly id: string;
+  readonly variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
+  readonly reason: string | null;
+  readonly onClick?: () => void;
+  readonly busy?: boolean;
+  readonly busyLabel?: string;
+  readonly control?: string;
+  readonly children?: ComponentChildren;
+}
+
+/** Native button wrapper so M11 smoke control locators live on a real button element. */
+function ControlButton(props: ControlButtonProps): ComponentChildren {
+  const disabled = props.reason !== null || props.busy === true;
+  const reasonId = disabled ? `${props.id}-reason` : undefined;
+  return (
+    <span class="ui-button-field">
+      <button
+        id={props.id}
+        type="button"
+        class={`ui-button ui-button-${props.variant ?? 'primary'}`}
+        data-m11-control={props.control}
+        disabled={disabled}
+        aria-busy={props.busy === true ? true : undefined}
+        aria-describedby={reasonId}
+        onClick={() => {
+          if (!disabled) props.onClick?.();
+        }}
+      >
+        {props.busy === true ? (props.busyLabel ?? '正在…') : props.children}
+      </button>
+      {props.reason !== null ? (
+        <span id={reasonId} class="ui-button-reason">
+          {props.reason}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export default function HomePage({ snapshot, actions }: PageProps): ComponentChildren {
-  const view = homeView(snapshot);
   const [moreMonths, setMoreMonths] = useState('');
   const [moreError, setMoreError] = useState<string | null>(null);
+  const [activityState, setActivityState] = useState<HomeActivityState>(() => ({
+    phase: 'idle',
+    activity: null,
+    error: null,
+  }));
+  const [activityRetry, setActivityRetry] = useState(0);
+
+  const session = snapshot.session;
+  const m6Active = session.kind === 'm6';
+  const scopeKey = session.kind === 'none'
+    ? ''
+    : `${session.kind}:${session.epoch}:${session.scope.engine}:${session.scope.worldId}:${session.scope.branchId}:${session.revision}`;
+
+  useEffect(() => {
+    if (session.kind !== 'm6') return;
+    let active = true;
+    setActivityState((current) => ({ phase: 'loading', activity: current.activity, error: null }));
+    void actions.readDomain({ kind: 'skills' }).then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setActivityState({ phase: 'error', activity: null, error: result.message });
+        return;
+      }
+      setActivityState({ phase: 'ready', activity: result.value.controlledActivity, error: null });
+    });
+    return () => {
+      active = false;
+    };
+  }, [m6Active, scopeKey, actions, activityRetry]);
+
+  const local: HomeLocalState = m6Active
+    ? { activity: activityState }
+    : { activity: { phase: 'not-applicable', activity: null, error: null } };
+  const view = homeView(snapshot, local);
 
   const runAdvance = (months: number): void => {
     if (view.advanceDisabledReason !== null) return;
@@ -350,15 +620,6 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
     runAdvance(parsed.months);
   };
 
-  const oneMonthProps: ButtonProps = view.advanceDisabledReason === null
-    ? { id: 'home-advance-1', variant: 'primary', onClick: () => runAdvance(1), children: '推进 1 月' }
-    : {
-        id: 'home-advance-1',
-        variant: 'primary',
-        disabled: true,
-        disabledReason: view.advanceDisabledReason,
-        children: '推进 1 月',
-      };
   const twelveMonthProps: ButtonProps = view.advanceDisabledReason === null
     ? { id: 'home-advance-12', variant: 'secondary', onClick: () => runAdvance(12), children: '推进 12 月' }
     : {
@@ -411,11 +672,47 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
         />
       ) : null}
 
+      {view.deathPause !== null ? (
+        <section class="ui-card ui-home-death-pause" role="alert" aria-labelledby="home-death-pause-title">
+          <h2 id="home-death-pause-title" class="ui-card-title">{view.deathPause.title}</h2>
+          <p class="ui-home-death-reason">{`原因：${view.deathPause.reasonText}`}</p>
+          <p>{view.deathPause.successorText}</p>
+          <p>{view.deathPause.optionText}</p>
+        </section>
+      ) : null}
+
       {view.calendar !== null ? (
         <Card title="月历" subtitle={`${view.calendar.monthText} · ${view.calendar.revisionText}`}>
+          {view.profileLabel !== null ? (
+            <p class="ui-home-profile">玩法：{view.profileLabel}</p>
+          ) : null}
           <p class="ui-home-population">{view.calendar.populationText}</p>
         </Card>
       ) : null}
+
+      <Card title="行动入口">
+        {view.actionEntries.length > 0 ? (
+          <ul id="home-actions" class="ui-home-actions">
+            {view.actionEntries.map((entry) => (
+              <li key={entry.id} class="ui-home-action">
+                <a
+                  class="ui-button ui-button-secondary"
+                  href={entry.hash}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    actions.navigate(entry.hash);
+                  }}
+                >
+                  {entry.label}
+                </a>
+                <span class="ui-home-action-hint">{entry.hint}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="ui-home-action-empty">打开世界后，这里会显示当前玩法可用的行动入口。</p>
+        )}
+      </Card>
 
       <Card title="主角摘要">
         {view.controlledCharacter !== null ? (
@@ -435,12 +732,18 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
               <dd>{view.controlledCharacter.professionText}</dd>
               <dt>当前行动</dt>
               <dd>{view.controlledCharacter.activityText}</dd>
+              {view.activity !== null ? (
+                <>
+                  <dt>进行中活动</dt>
+                  <dd>
+                    {view.activity.label} · {view.activity.remainingText}
+                  </dd>
+                </>
+              ) : null}
               <dt>健康</dt>
               <dd>{view.controlledCharacter.healthText}</dd>
               <dt>状态</dt>
               <dd>{view.controlledCharacter.lifeStatusLabel}</dd>
-              <dt>目标摘要</dt>
-              <dd>{view.controlledCharacter.goalSummaryText}</dd>
             </dl>
           </>
         ) : view.spectator !== null ? (
@@ -451,11 +754,29 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
         ) : (
           <p>尚无主角摘要。</p>
         )}
+        {view.activityNote !== null ? (
+          <div class="ui-home-activity-note" role="status">
+            <p>{view.activityNote}</p>
+            {view.activity?.canRetry === true ? (
+              <Button variant="secondary" onClick={() => setActivityRetry((tick) => tick + 1)}>
+                {view.activity.retryLabel ?? '重试读取活动'}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
 
       <Card title="推进">
         <div class="ui-home-advance-actions">
-          <Button {...oneMonthProps} />
+          <ControlButton
+            id="home-advance-1"
+            variant="primary"
+            reason={view.advanceDisabledReason}
+            control={view.advanceControl}
+            onClick={() => runAdvance(1)}
+          >
+            推进 1 月
+          </ControlButton>
           <Button {...twelveMonthProps} />
         </div>
         <Field
@@ -474,6 +795,11 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
         <div class="ui-home-advance-actions">
           <Button {...moreProps} />
         </div>
+        {view.advanceConfirmText !== null ? (
+          <p class="ui-home-confirm-text" role="status">
+            {view.advanceConfirmText}
+          </p>
+        ) : null}
         {view.paused && view.pauseReason !== null ? (
           <p class="ui-home-pause" role="status">
             {`暂停原因：${view.pauseReason}${view.resumeHint !== null ? ` 恢复条件：${view.resumeHint}` : ''}`}
@@ -484,14 +810,24 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
           </p>
         )}
         {view.cancelAvailable ? (
-          <Progress
-            label="推进进度"
-            completed={view.progress?.completed ?? 0}
-            total={view.progress?.total ?? 0}
-            committedMonths={view.committedMonths}
-            cancelSupported
-            onCancel={() => { void actions.cancelAdvance(); }}
-          />
+          <>
+            <Progress
+              label="推进进度"
+              completed={view.progress?.completed ?? 0}
+              total={view.progress?.total ?? 0}
+              committedMonths={view.committedMonths}
+              cancelSupported
+            />
+            <ControlButton
+              id="home-advance-cancel"
+              variant="secondary"
+              reason={null}
+              control={view.cancelControl}
+              onClick={() => { void actions.cancelAdvance(); }}
+            >
+              取消推进
+            </ControlButton>
+          </>
         ) : (
           <>
             <p class="ui-progress-text">{view.progressText}</p>
@@ -504,7 +840,7 @@ export default function HomePage({ snapshot, actions }: PageProps): ComponentChi
 
       <Card title="叙事事件">
         {view.events.length > 0 ? (
-          <ul class="ui-home-events">
+          <ul id="home-events" class="ui-home-events">
             {view.events.map((event) => (
               <li key={event.key} class="ui-home-event">
                 <p class="ui-home-event-meta">

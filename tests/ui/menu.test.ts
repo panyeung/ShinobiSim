@@ -11,9 +11,12 @@ import type {
 } from '../../src/ui/model';
 import MenuPage, {
   MENU_CATALOG_READ_ERROR_CODE,
+  MENU_CONTINUE_CONTROL,
   MENU_FOCUS_ORDER,
+  MENU_REMOVE_CONTROL,
   MENU_SETTINGS_HASH,
   formatMenuTimestamp,
+  menuEngineLabel,
   menuRemovalOutcome,
   menuView,
   sortCatalogEntries,
@@ -304,7 +307,7 @@ describe('M10 menu page: continue disabled reasons and focus order', () => {
     const unsupportedEngine = menuView(snapshotOf({
       catalog: [entryOf('未来存档', { engine: 'm5', lastOpenedAt: 1_700_000_060_000 })],
     }));
-    expect(unsupportedEngine.continueDisabledReason).toContain('标准与传承');
+    expect(unsupportedEngine.continueDisabledReason).toContain('旧入口');
 
     const running: OperationState = {
       status: 'running',
@@ -493,5 +496,86 @@ describe('M10 menu page: property checks across generated catalogs (fast-check)'
       { seed: 20261226, numRuns: 80 },
     );
     expect(observed.value).toBe(true);
+  });
+});
+
+describe('M11 menu page: two profiles, M11 control locators and five states', () => {
+  it('labels M6 and M9 saves and keeps M5 unsupported with the legacy entry hint', () => {
+    expect(MENU_CONTINUE_CONTROL).toBe('menu.catalog-continue');
+    expect(MENU_REMOVE_CONTROL).toBe('menu.catalog-remove');
+    expect(menuEngineLabel('m9')).toBe('标准与传承');
+    expect(menuEngineLabel('m6')).toBe('生涯与天下');
+    expect(menuEngineLabel('m5')).not.toContain('阶段 1');
+
+    const m9 = entryOf('标准档', { engine: 'm9', key: 'm9/world_a/main', lastOpenedAt: 1_700_000_100_000 });
+    const m6 = entryOf('生涯档', {
+      engine: 'm6',
+      key: 'm6/world_b/main',
+      worldId: 'world_b',
+      branchId: 'main',
+      lastOpenedAt: 1_700_000_110_000,
+    });
+    const m5 = entryOf('旧版档', { engine: 'm5', key: 'm5/world_c/main', lastOpenedAt: 1_700_000_120_000 });
+    const view = menuView(snapshotOf({ catalog: [m9, m6, m5] }));
+    const m6View = view.items.find((item) => item.label === '生涯档');
+    const m9View = view.items.find((item) => item.label === '标准档');
+    const m5View = view.items.find((item) => item.label === '旧版档');
+    expect(m6View?.engineLabel).toBe('生涯与天下');
+    expect(m6View?.openDisabledReason).toBeNull();
+    expect(m9View?.engineLabel).toBe('标准与传承');
+    expect(m9View?.openDisabledReason).toBeNull();
+    expect(m5View?.openDisabledReason).toContain('旧入口');
+    expect(JSON.stringify(view)).not.toContain('阶段 1');
+    expect(JSON.stringify(view)).not.toContain('阶段2');
+  });
+
+  it('m6 import previews show 生涯与天下 instead of an unsupported label', () => {
+    const view = menuView(snapshotOf(), {
+      importPreview: { engine: 'm6', label: '生涯导入', sourceBranchLabel: '主线', bytes: 1024 },
+      importFileName: '生涯导入.shinobi-ui.json',
+      hasImportText: true,
+    });
+    expect(view.importFlow.preview?.engineLabel).toBe('生涯与天下');
+    expect(view.importFlow.preview?.confirmRequired).toBe(true);
+  });
+
+  it('normal: exposes the continue control and focus order', () => {
+    const entry = entryOf('最新档', { lastOpenedAt: 1_700_000_200_000 });
+    const view = menuView(snapshotOf({ catalog: [entry] }));
+    expect(view.continueControl).toBe(MENU_CONTINUE_CONTROL);
+    expect(view.continueLabel).toContain('最新档');
+    expect(view.focusOrder).toEqual(MENU_FOCUS_ORDER);
+  });
+
+  it('empty/disabled, error, pending and confirmation focus are all explicit', () => {
+    const empty = menuView(snapshotOf());
+    expect(empty.empty).not.toBeNull();
+    expect(empty.continueDisabledReason).toContain('还没有已登记的存档');
+
+    const failed: OperationState = {
+      status: 'failed',
+      code: 'NOT_FOUND',
+      dataStatus: 'unchanged',
+      message: '打开世界失败：存档记录缺失；未写入、未改变任何数据。',
+      nextStep: '未发生持久变更；修正后重试即可。',
+    };
+    const broken = entryOf('损坏档');
+    const brokenView = menuView(snapshotOf({ catalog: [broken], operation: failed }), { attemptedKey: broken.key });
+    expect(brokenView.items[0]?.loadFailed).toBe(true);
+    expect(brokenView.items[0]?.canRemove).toBe(true);
+    expect(brokenView.items[0]?.removeWarning).toContain('不会删除世界');
+
+    const running: OperationState = { status: 'running', id: 'op', label: '打开世界', cancelSupported: false };
+    const pending = menuView(snapshotOf({ catalog: [broken], operation: running }));
+    expect(pending.pendingText).toContain('正在打开世界');
+    expect(pending.continueDisabledReason).toContain('正在打开世界');
+
+    const confirm = menuView(snapshotOf(), {
+      importPreview: { engine: 'm9', label: '导入世界', sourceBranchLabel: '主线', bytes: 100 },
+      hasImportText: true,
+    });
+    expect(confirm.importFlow.preview?.confirmRequired).toBe(true);
+    expect(confirm.importFlow.sessionReplacement).toBe('confirm-required');
+    expect(confirm.importFlow.sessionReplacedBeforeConfirm).toBe(false);
   });
 });

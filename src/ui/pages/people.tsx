@@ -1,5 +1,5 @@
 /**
- * M10 people page (人物) — design §5.2, §6, D53/D55.
+ * M11 people page (人物) — design §6, D57; card M11-U1.
  *
  * Pages only read through `actions.readPeople`; loading/error/pagination/input
  * live in component-local state and never touch the URL, Route or store. The
@@ -7,6 +7,8 @@
  * for node tests: a monotonically increasing request id discards late
  * out-of-order responses, a query change clears old projections, and a failed
  * refresh of the same query keeps the previous projection marked not-latest.
+ * The list shows basic profiles only and links the controlled character's
+ * categorized biography (skills and relationships) on the person page.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -75,9 +77,17 @@ export interface PeopleSessionErrorView {
   readonly nextStep: string;
 }
 
+export interface PeopleBiographyLinkView {
+  readonly characterId: string;
+  readonly name: string | null;
+  readonly label: string;
+  readonly hint: string;
+}
+
 export interface PeopleView {
   readonly hasSession: boolean;
   readonly sessionError: PeopleSessionErrorView | null;
+  readonly controlledLink: PeopleBiographyLinkView | null;
   readonly listState: 'none' | 'empty' | 'ready';
   readonly scopeRejected: boolean;
   readonly invalidDto: string | null;
@@ -293,10 +303,24 @@ function validatePageDto(page: PeoplePageDto): string | null {
   return null;
 }
 
+function controlledLinkOf(snapshot: UiSnapshot): PeopleBiographyLinkView | null {
+  const session = snapshot.session;
+  if (session.kind === 'none') return null;
+  const controlled = session.dashboard.controlledCharacter;
+  if (controlled === null) return null;
+  return {
+    characterId: controlled.characterId,
+    name: trimmedName(controlled.name),
+    label: '查看分类传记、技能与关系',
+    hint: '人物列表只显示基础档案；打开人物页可查看基本档案、技能、关系与生平结局。',
+  };
+}
+
 function basePeopleView(hasSession: boolean, sessionError: PeopleSessionErrorView | null): PeopleView {
   return {
     hasSession,
     sessionError,
+    controlledLink: null,
     listState: 'none',
     scopeRejected: false,
     invalidDto: null,
@@ -324,7 +348,7 @@ export function peopleView(snapshot: UiSnapshot, page: PeoplePageDto | null): Pe
       nextStep: '请先创建、继续或导入一个世界。',
     });
   }
-  if (page === null) return basePeopleView(true, null);
+  if (page === null) return { ...basePeopleView(true, null), controlledLink: controlledLinkOf(snapshot) };
 
   const invalid = validatePageDto(page);
   if (invalid !== null) {
@@ -341,6 +365,7 @@ export function peopleView(snapshot: UiSnapshot, page: PeoplePageDto | null): Pe
   return {
     hasSession: true,
     sessionError: null,
+    controlledLink: controlledLinkOf(snapshot),
     listState,
     scopeRejected: false,
     invalidDto: null,
@@ -508,6 +533,22 @@ export default function PeoplePage({ snapshot, actions }: PageProps): ComponentC
           code={view.sessionError.code}
           actions={<a class="ui-button ui-button-primary" href="#/menu">返回开始页</a>}
         />
+      ) : null}
+
+      {view.controlledLink !== null ? (
+        <Card title="人物传记入口">
+          <p>
+            <PersonLink characterId={view.controlledLink.characterId} name={view.controlledLink.name} />
+            {' '}
+            <a
+              class="ui-button ui-button-secondary"
+              href={`#/game/person/${view.controlledLink.characterId}`}
+            >
+              {view.controlledLink.label}
+            </a>
+          </p>
+          <p class="ui-field-hint">{view.controlledLink.hint}</p>
+        </Card>
       ) : null}
 
       {view.scopeRejected || view.invalidDto !== null ? (
