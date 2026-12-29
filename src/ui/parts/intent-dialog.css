@@ -1,0 +1,45 @@
+/* M11 unified intent confirmation dialog (design §5.2, §5.6). */
+.ui-intent-dialog .ui-intent-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.ui-intent-dialog .ui-intent-summary dt {
+  font-weight: 600;
+  color: var(--ui-text-muted, #4a5568);
+}
+
+.ui-intent-dialog .ui-intent-summary dd {
+  margin: 0;
+}
+
+.ui-intent-dialog .ui-intent-caution {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--ui-warning, #b7791f);
+  background: var(--ui-warning-surface, #fffaf0);
+}
+
+.ui-intent-dialog .ui-intent-failure {
+  margin: 0.5rem 0;
+  color: var(--ui-danger, #b83232);
+}
+
+.ui-intent-dialog .ui-intent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.ui-intent-dialog .ui-intent-actions .ui-button-reason {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.ui-lazy-page {
+  padding: 1rem 0;
+}

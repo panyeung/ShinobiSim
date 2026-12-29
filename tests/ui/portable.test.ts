@@ -14,8 +14,10 @@ import {
   UI_SAVE_FORMAT,
   UI_SAVE_FORMAT_VERSION,
   UI_SAVE_MAX_LABEL_LENGTH,
+  UI_SAVE_MAX_M6_PAYLOAD_BYTES,
   UI_SAVE_MAX_PAYLOAD_BYTES,
   UI_SAVE_MAX_TEXT_BYTES,
+  UI_SAVE_SUPPORTED_ENGINES,
   parseUiSaveEnvelope,
   serializeUiSaveEnvelope,
 } from '../../src/ui/adapters/portable';
@@ -162,8 +164,7 @@ describe('shinobi-ui-save v1 envelope: strict serialize/parse and native round-t
       ['unknown version', JSON.stringify({ ...validObject, formatVersion: 2 }), 'UNSUPPORTED_VERSION'],
       ['string version', JSON.stringify({ ...validObject, formatVersion: '1' }), 'UNSUPPORTED_VERSION'],
       ['wrong engine m5', JSON.stringify({ ...validObject, engine: 'm5' }), 'UNSUPPORTED_ENGINE'],
-      ['wrong engine m6', JSON.stringify({ ...validObject, engine: 'm6' }), 'UNSUPPORTED_ENGINE'],
-      ['unknown engine', JSON.stringify({ ...validObject, engine: 'm7' }), 'UNSUPPORTED_ENGINE'],
+      ['wrong engine m7', JSON.stringify({ ...validObject, engine: 'm7' }), 'UNSUPPORTED_ENGINE'],
       ['unknown field', JSON.stringify({ ...validObject, extra: true }), 'UNKNOWN_FIELD'],
       ['nested injection', JSON.stringify({ ...validObject, ['__proto__']: { polluted: true } }), 'UNKNOWN_FIELD'],
       ['missing field', JSON.stringify((({ payload: _p, ...rest }) => rest)(validObject)), 'MISSING_FIELD'],
@@ -241,8 +242,8 @@ describe('shinobi-ui-save v1 envelope: strict serialize/parse and native round-t
             text: JSON.stringify({ ...validObject, formatVersion: version }),
             expectCode: 'UNSUPPORTED_VERSION',
           })),
-          // Bad engines must fail as unsupported engines.
-          fc.constantFrom('m5', 'm6', 'm10', 'm1', '', 'M9').map((engine) => ({
+          // Bad engines must fail as unsupported engines (M9 and M6 are the offered engines).
+          fc.constantFrom('m5', 'm10', 'm1', '', 'M9', 'm7').map((engine) => ({
             text: JSON.stringify({ ...validObject, engine }),
             expectCode: 'UNSUPPORTED_ENGINE',
           })),
@@ -335,5 +336,109 @@ describe('shinobi-ui-save v1 envelope: strict serialize/parse and native round-t
       sourceBranchLabel: '主线',
       payloadBytes: new Uint8Array(UI_SAVE_MAX_PAYLOAD_BYTES + 1),
     })).toThrow();
+  });
+});
+
+describe('M11 A13 portable: M6 envelope 8 MiB bound, M5 rejection and write boundary', () => {
+  function envelopeFor(
+    engine: string,
+    payload: string,
+    label = '测试',
+  ): string {
+    return JSON.stringify({
+      format: 'shinobi-ui-save',
+      formatVersion: 1,
+      engine,
+      label,
+      sourceBranchLabel: '主线',
+      payloadEncoding: 'base64',
+      payload,
+    });
+  }
+
+  it('keeps the original M9 16 MiB and M6 8 MiB bounds, adds m6 and rejects m5 with a legacy-entry hint', () => {
+    expect(UI_SAVE_MAX_PAYLOAD_BYTES).toBe(16 * 1024 * 1024);
+    expect(UI_SAVE_MAX_M6_PAYLOAD_BYTES).toBe(8 * 1024 * 1024);
+    expect(UI_SAVE_SUPPORTED_ENGINES).toEqual(['m9', 'm6']);
+
+    const payloadBytes = new TextEncoder().encode('{"format":"m6"}');
+    const m6Text = serializeUiSaveEnvelope({
+      engine: 'm6',
+      label: '天下',
+      sourceBranchLabel: '主线',
+      payloadBytes,
+    });
+    const parsedM6 = parseUiSaveEnvelope(m6Text);
+    expect(parsedM6.ok).toBe(true);
+    if (!parsedM6.ok) throw new Error(parsedM6.message);
+    expect(parsedM6.envelope.engine).toBe('m6');
+    expect(bytesToBase64(parsedM6.payloadBytes)).toBe(bytesToBase64(payloadBytes));
+
+    const m5 = parseUiSaveEnvelope(envelopeFor('m5', 'AQU='));
+    expect(m5.ok).toBe(false);
+    if (m5.ok) throw new Error('expected m5 rejection');
+    expect(m5.code).toBe('UNSUPPORTED_ENGINE');
+    expect(m5.message).toContain('旧入口');
+
+    // M6 envelope over the 8 MiB native bound is rejected before native decode.
+    expect(() => serializeUiSaveEnvelope({
+      engine: 'm6',
+      label: '超限',
+      sourceBranchLabel: '主线',
+      payloadBytes: new Uint8Array(UI_SAVE_MAX_M6_PAYLOAD_BYTES + 1),
+    })).toThrow(/上限/);
+    const oversizedM6 = parseUiSaveEnvelope(envelopeFor(
+      'm6',
+      'A'.repeat(Math.ceil((UI_SAVE_MAX_M6_PAYLOAD_BYTES + 3) / 3) * 4),
+    ));
+    expect(oversizedM6.ok).toBe(false);
+    if (oversizedM6.ok) throw new Error('expected m6 payload rejection');
+    expect(oversizedM6.code).toBe('PAYLOAD_TOO_LARGE');
+
+    // The M9 limit is not tightened by adding M6.
+    const m9AtSixteen = parseUiSaveEnvelope(
+      envelopeFor('m9', 'AAAA'),
+      { maxPayloadBytes: UI_SAVE_MAX_PAYLOAD_BYTES },
+    );
+    expect(m9AtSixteen.ok).toBe(true);
+  });
+
+  it('fast-check A13: arbitrary engine/label/payload envelopes either round-trip or fail closed by engine bound without writing', () => {
+    const engineArb = fc.constantFrom('m9', 'm6', 'm5', 'm7', '');
+    const payloadArb = fc.uint8Array({ minLength: 1, maxLength: 32 });
+    fc.assert(
+      fc.property(
+        engineArb,
+        payloadArb,
+        fc.string({ maxLength: 40 }),
+        (engine, payloadBytes, label) => {
+          const maxFor = engine === 'm6' ? UI_SAVE_MAX_M6_PAYLOAD_BYTES : UI_SAVE_MAX_PAYLOAD_BYTES;
+          if (engine !== 'm9' && engine !== 'm6') {
+            const result = parseUiSaveEnvelope(envelopeFor(engine, bytesToBase64(payloadBytes), label || '标签'));
+            return !result.ok && result.code === 'UNSUPPORTED_ENGINE'
+              && (engine !== 'm5' || result.message.includes('旧入口'));
+          }
+          const trimmed = label.trim();
+          if (trimmed.length === 0 || trimmed.length > 40) {
+            // Invalid labels fail closed before payload handling.
+            const result = parseUiSaveEnvelope(envelopeFor(engine, bytesToBase64(payloadBytes), label));
+            return !result.ok && result.code === 'INVALID_LABEL';
+          }
+          const text = serializeUiSaveEnvelope({
+            engine,
+            label: trimmed,
+            sourceBranchLabel: '主线',
+            payloadBytes,
+          });
+          void text;
+          const parsed = parseUiSaveEnvelope(text, { maxPayloadBytes: maxFor });
+          if (!parsed.ok) return false;
+          return parsed.envelope.engine === engine
+            && bytesToBase64(parsed.payloadBytes) === bytesToBase64(payloadBytes)
+            && parsed.payloadBytes.byteLength <= maxFor;
+        },
+      ),
+      { numRuns: 60, seed: 20261229 },
+    );
   });
 });

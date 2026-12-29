@@ -21,6 +21,7 @@ import type {
   UiStore,
 } from '../../src/ui/model';
 import { MAX_MONTH_INDEX } from '../../src/simulation/core/clock';
+import type { DomainDto, DomainKind, DomainQuery } from '../../src/ui/domains';
 import { createUiStore } from '../../src/ui/store';
 
 const MAIN = 'main';
@@ -1027,5 +1028,81 @@ describe('UiActions read facades: fast-check properties', () => {
       }),
       { numRuns: 12 },
     );
+  });
+});
+
+describe('M11 reads: readDomain and preflight are store-free facades over the active session', () => {
+  function minimalPort() {
+    const calls: string[] = [];
+    const port: UiPort & { lockState(scope: SessionScope): LockState } = {
+      capabilities: (): readonly CapabilityLabel[] => ['career-combat', 'civilization'],
+      lockState: (): LockState => 'owned',
+      async createWorld(input) {
+        calls.push(`createWorld:${input.engine}`);
+        const scope: SessionScope = { engine: input.engine, worldId: 'world_m6', branchId: MAIN };
+        return { ok: true, value: { scope, revision: 0, dashboard: dash(scope, 0, 0) } };
+      },
+      async loadWorld() { calls.push('loadWorld'); return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async advance() { calls.push('advance'); return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async cancelAdvance() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async saveWorld() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async exportWorld() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async preflightImport() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async importWorld() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async readPeople() { calls.push('readPeople'); return { ok: true, value: { scope: { engine: 'm6', worldId: 'world_m6', branchId: MAIN }, revision: 0, page: 0, pageSize: 10, total: 0, hasNext: false, characters: [] } as unknown as PeoplePageDto }; },
+      async readPerson() { return { ok: true, value: null }; },
+      async readChronicle() { return { ok: true, value: { scope: { engine: 'm6', worldId: 'world_m6', branchId: MAIN }, revision: 0, page: 0, pageSize: 10, total: 0, hasNext: false, monthFrom: null, monthTo: null, characterId: null, type: null, archiveFloor: 1, legacyUnavailable: 0, items: [] } as unknown as ChroniclePageDto }; },
+      async execute() { calls.push('execute'); return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async preflight(_scope) {
+        calls.push('preflight');
+        return { ok: true, value: { revision: 0, allowed: true, reason: null, caution: null, odds: { kind: 'none' } } };
+      },
+      async readDomain<K extends DomainKind>(
+        scope: SessionScope | null,
+        query: DomainQuery<K>,
+      ): Promise<PortResult<DomainDto<K>>> {
+        calls.push(`readDomain:${query.kind}:${scope === null ? 'null' : scope.engine}`);
+        return {
+          ok: true,
+          value: { domain: query.kind, scope, revision: 0, targets: [], actions: [] } as unknown as DomainDto<K>,
+        };
+      },
+      async manage() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async listCatalog() { return { ok: true, value: [] }; },
+      async registerCatalogEntry(entry) { return { ok: true, value: { key: `${entry.engine}/${entry.worldId}/${entry.branchId}`, ...entry, uiFormat: 1 } }; },
+      async removeCatalogEntry() { return { ok: true, value: undefined }; },
+      async dispose() { calls.push('dispose'); },
+    };
+    void WRITE_PORT_METHODS;
+    return { port, calls };
+  }
+
+  it('session-free domain reads skip the session and never touch store or operation state', async () => {
+    const fake = minimalPort();
+    const store = createUiStore();
+    const actions = createUiActions({ port: fake.port, store, navigate: () => undefined, prefsStorage: { read: () => null, write: () => undefined }, now: () => 10 });
+    const before = store.getSnapshot();
+    const result = await actions.readDomain({ kind: 'mods' });
+    expect(result.ok).toBe(true);
+    expect(store.getSnapshot()).toBe(before);
+    expect(fake.calls).toEqual(['readDomain:mods:null']);
+  });
+
+  it('preflight and bound domain reads return DTOs without any store write or write-port call', async () => {
+    const fake = minimalPort();
+    const store = createUiStore();
+    const actions = createUiActions({ port: fake.port, store, navigate: () => undefined, prefsStorage: { read: () => null, write: () => undefined }, now: () => 10 });
+    await actions.createWorld({ engine: 'm6', name: '天下', seed: 's', professionId: 'p' });
+    const before = store.getSnapshot();
+    const beforeJson = JSON.stringify(before);
+    const preflight = await actions.preflight({ kind: 'start_training', skillId: 'taijutsu' });
+    expect(preflight.ok).toBe(true);
+    const domain = await actions.readDomain({ kind: 'skills' });
+    expect(domain.ok).toBe(true);
+    expect(JSON.stringify(store.getSnapshot())).toBe(beforeJson);
+    expect(store.getSnapshot()).toBe(before);
+    expect(fake.calls).not.toContain('execute');
+    expect(fake.calls).toContain('preflight');
+    expect(fake.calls).toContain('readDomain:skills:m6');
   });
 });
