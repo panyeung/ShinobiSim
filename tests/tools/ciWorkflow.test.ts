@@ -151,6 +151,26 @@ describe('CI workflow evidence manifest contract', () => {
     expect(new Set(plan.checks).size).toBe(14);
   });
 
+  it('[M11-P0] expands the unchanged CI legacy includes to the registered m11 required set', () => {
+    const scripts = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+      scripts: Record<string, string>;
+    }).scripts;
+    const manifestLines = lines.filter((line) => line.includes('npm run evidence:manifest --'));
+    expect(manifestLines).toHaveLength(1);
+    const includes = [...manifestLines[0]!.matchAll(/--include\s+([\w:-]+)/gu)].map((match) => match[1]!);
+    expect(includes).toEqual(['smoke:m5', 'smoke:browser']);
+    const plan = planManifestChecks('m11', includes, {
+      ...scripts,
+      'smoke:m11': 'npm run build && tsx tools/m11-browser-smoke.mts',
+    });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.checks).toHaveLength(15);
+    expect(plan.checks).toContain('smoke:m10');
+    expect(plan.checks).toContain('smoke:m11');
+    expect(new Set(plan.checks).size).toBe(15);
+  });
+
   it('[M7-P3] resolves pull_request and push milestones in separate event-gated steps before one manifest run', () => {
     const prStep = expectLineMatching(/^\s*id:\s*pr_milestone\s*$/u);
     const mainStep = expectLineMatching(/^\s*id:\s*main_milestone\s*$/u);
