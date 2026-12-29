@@ -29,6 +29,7 @@ import {
   projectDashboard,
   projectPeople,
   projectPerson,
+  projectWorld,
   UiReadQueryError,
   validateUiReadValue,
   type UiReadValueKind,
@@ -81,11 +82,12 @@ function sameScope(
 function projectValue(
   loaded: M9PresentationSourceLoaded,
   request: {
-    readonly kind: UiReadValueKind;
+    readonly kind: Exclude<UiReadValueKind, 'preflight'>;
     readonly payload?: unknown;
   },
 ): unknown {
   if (request.kind === 'dashboard') return projectDashboard(loaded);
+  if (request.kind === 'world') return projectWorld(loaded);
   const payload = isRecord(request.payload) ? request.payload : {};
   if (request.kind === 'people') {
     return projectPeople(loaded, {
@@ -137,6 +139,11 @@ export class UiM9EngineService {
       return errorResponse(safeRequestId(input), 'INVALID_REQUEST', parsed.error.message);
     }
     const request = parsed.value;
+    // M11-W2 adds M9 preflight (m9EngineService.preflight + odds); until then
+    // the M9 sidecar fails closed for the additive preflight kind.
+    if (request.kind === 'preflight') {
+      return errorResponse(request.requestId, 'INVALID_REQUEST', 'M9 worker 预检尚未接入。');
+    }
     let source: Awaited<ReturnType<M9EngineService['readPresentationSource']>>;
     try {
       source = await this.service.readPresentationSource();

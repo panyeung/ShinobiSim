@@ -86,6 +86,62 @@ export class M6ServiceError extends Error {
   }
 }
 
+/** M6 has no branches; the UI sidecar scope always uses this fixed branch id. */
+export const M6_UI_BRANCH_ID = 'main';
+
+/** Scope echoed by `readPresentationSource()` / `preflight()` (M11 §5.4). */
+export interface M6PresentationScope {
+  readonly engine: 'm6';
+  readonly worldId: string;
+  readonly branchId: string;
+}
+
+/** Authoritative read-only snapshot of the loaded M6 world: stored history plus state copy. */
+export interface M6PresentationSourceLoaded {
+  readonly status: 'ok';
+  readonly scope: M6PresentationScope;
+  readonly revision: number;
+  readonly state: M6WorldState;
+  readonly history: readonly M6ArchiveEvent[];
+}
+
+export interface M6PresentationSourceNoWorld {
+  readonly status: 'no-world';
+}
+
+/** Scope differed between call time and the drained capture point; no data is returned. */
+export interface M6PresentationSourceStale {
+  readonly status: 'stale';
+  readonly requestedScope: M6PresentationScope | null;
+  readonly currentScope: M6PresentationScope | null;
+}
+
+export type M6PresentationSourceResult =
+  | M6PresentationSourceLoaded
+  | M6PresentationSourceNoWorld
+  | M6PresentationSourceStale;
+
+/**
+ * Acceptance verdict of `preflight()`. Carries only acceptance or the
+ * rejection code — never state, events, a rolled outcome or the roll.
+ */
+export interface M6PreflightResult {
+  readonly scope: M6PresentationScope;
+  readonly revision: number;
+  readonly status: 'allowed' | 'rejected';
+  readonly code: M6RejectionCode | null;
+}
+
+function samePresentationScope(
+  left: M6PresentationScope | null,
+  right: M6PresentationScope | null,
+): boolean {
+  return left !== null
+    && right !== null
+    && left.worldId === right.worldId
+    && left.branchId === right.branchId;
+}
+
 export interface M6EngineServiceOptions {
   readonly store?: M6SaveStore;
   readonly registry?: ContentRegistry;
@@ -510,22 +566,7 @@ export class M6EngineService {
   private async executeNow(input: unknown): Promise<M6CommandResult> {
     const state = this.requireWorld();
     const stored = await this.persistedFor(state);
-    let archive = budgetContext(state, stored.events, 'current');
-    const parsed = m6CommandSchema.safeParse(input);
-    if (parsed.success && parsed.data.kind !== 'advance') {
-      const payload = parsed.data.payload as { readonly contractId?: unknown; readonly deliveryId?: unknown };
-      const contractId = typeof payload.contractId === 'string' ? payload.contractId : null;
-      const deliveryId = parsed.data.kind === 'transfer_resources' && typeof payload.deliveryId === 'string'
-        ? payload.deliveryId
-        : undefined;
-      if (contractId !== null) {
-        archive = {
-          ...archive,
-          contractFactsById: archivedFacts(state, stored.events,
-            [{ contractId, ...(deliveryId === undefined ? {} : { deliveryId }) }]),
-        };
-      }
-    }
+    const archive = this.archiveContextFor(state, stored.events, input);
     const outcome = executeM6Command(state, input, archive);
     if (outcome.result.status === 'rejected' || outcome.result.status === 'duplicate') return outcome.result;
     await this.store.save(
@@ -536,6 +577,92 @@ export class M6EngineService {
     );
     this.state = outcome.state;
     return outcome.result;
+  }
+
+  /**
+   * Shared archive context for `executeNow` and `preflight`: the current-month
+   * budget context plus the archived contract facts for the command's target
+   * contract/delivery (same inputs, same output).
+   */
+  private archiveContextFor(
+    state: M6WorldState,
+    events: readonly M6ArchiveEvent[],
+    input: unknown,
+  ): M6ArchiveBudgetContext {
+    let archive = budgetContext(state, events, 'current');
+    const parsed = m6CommandSchema.safeParse(input);
+    if (parsed.success && parsed.data.kind !== 'advance') {
+      const payload = parsed.data.payload as { readonly contractId?: unknown; readonly deliveryId?: unknown };
+      const contractId = typeof payload.contractId === 'string' ? payload.contractId : null;
+      const deliveryId = parsed.data.kind === 'transfer_resources' && typeof payload.deliveryId === 'string'
+        ? payload.deliveryId
+        : undefined;
+      if (contractId !== null) {
+        archive = {
+          ...archive,
+          contractFactsById: archivedFacts(state, events,
+            [{ contractId, ...(deliveryId === undefined ? {} : { deliveryId }) }]),
+        };
+      }
+    }
+    return archive;
+  }
+
+  /**
+   * Read-only presentation source getter (M11 §5.4). Waits for the writes that
+   * were queued when it was called, then captures scope + state + the complete
+   * stored archive history (never the rolling `state.events` window) as one
+   * consistent snapshot. Scope changes while waiting yield explicit `stale`;
+   * no loaded world yields explicit `no-world`. Reading never mutates state,
+   * history, RNG or storage.
+   */
+  readPresentationSource(): Promise<M6PresentationSourceResult> {
+    const requestedScope = this.presentationScope();
+    return this.run(() => this.serializeRead(async () => {
+      const currentScope = this.presentationScope();
+      if (currentScope === null) return { status: 'no-world' };
+      if (!samePresentationScope(requestedScope, currentScope)) {
+        return { status: 'stale', requestedScope, currentScope };
+      }
+      const state = this.requireWorld();
+      const stored = await this.persistedFor(state);
+      // The read job occupies the mutation queue, so state and stored history
+      // observed here form one consistent revision.
+      return {
+        status: 'ok',
+        scope: currentScope,
+        revision: state.revision,
+        state: structuredClone(state),
+        history: structuredClone(stored.events),
+      };
+    }));
+  }
+
+  /**
+   * Evaluates a command with the same pure engine call and archive context as
+   * `executeNow`, discards the resulting state/events, and returns only the
+   * acceptance or rejection code. Zero writes, zero RNG consumption and zero
+   * storage side effects (property-tested).
+   */
+  preflight(input: unknown): Promise<M6PreflightResult> {
+    return this.run(() => this.serializeRead(async () => {
+      const state = this.requireWorld();
+      const stored = await this.persistedFor(state);
+      const archive = this.archiveContextFor(state, stored.events, input);
+      // `executeM6Command` may mutate nested state arrays in place before
+      // returning its new draft; preflight discards the outcome, so it runs
+      // against a private clone to keep the loaded state strictly untouched.
+      const outcome = executeM6Command(structuredClone(state), input, archive);
+      const scope: M6PresentationScope = {
+        engine: 'm6',
+        worldId: state.worldId,
+        branchId: M6_UI_BRANCH_ID,
+      };
+      if (outcome.result.status === 'rejected') {
+        return { scope, revision: state.revision, status: 'rejected' as const, code: outcome.result.code };
+      }
+      return { scope, revision: state.revision, status: 'allowed' as const, code: null };
+    }));
   }
 
   private async runAdvance(
@@ -808,6 +935,18 @@ export class M6EngineService {
     const result = this.mutationTail.then(mutation);
     this.mutationTail = result.then(() => undefined, () => undefined);
     return result;
+  }
+
+  /** Queues a read-only job behind already-queued writes without interleaving. */
+  private serializeRead<T>(read: () => Promise<T>): Promise<T> {
+    const result = this.mutationTail.then(read);
+    this.mutationTail = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  private presentationScope(): M6PresentationScope | null {
+    if (this.state === null) return null;
+    return { engine: 'm6', worldId: this.state.worldId, branchId: M6_UI_BRANCH_ID };
   }
 
   private async run<T>(operation: () => Promise<T>): Promise<T> {
