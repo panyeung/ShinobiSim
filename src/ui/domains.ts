@@ -223,8 +223,20 @@ export interface CaptiveDto {
 
 export interface CombatDomainDto extends DomainBaseDto<'combat'> {
   readonly monthIndex: number;
+  /**
+   * M4 arena id for the controlled character's province (`shinobi-m4:arena-pN`);
+   * ready to place in `StartCombatIntent.arenaId`. `null` when there is no
+   * controlled character or no arena at the location.
+   */
   readonly arenaId: string | null;
+  /**
+   * Technique id used by a `strike` order (M6: `shinobi-m4:technique-basic-strike`).
+   * `null` means this engine offers no strike; pages hide that option.
+   */
+  readonly strikeTechniqueId: string | null;
+  /** Fightable living peers at the controlled location (idle, not captive, vitality >= 1). */
   readonly allies: readonly CombatCandidateDto[];
+  /** Same fightable set as `allies`; `targets` keeps every living peer for `avoid_conflict`. */
   readonly opponents: readonly CombatCandidateDto[];
   readonly captives: readonly CaptiveDto[];
 }

@@ -38,6 +38,7 @@ import {
 import {
   M5_STANDARD_LIFESPAN_SCALE_BP,
   M5_TEACHER_MIN_XP,
+  m5ArenaIdForProvince,
   m5ContractObjectiveLabel,
   m5ContractRewardLabel,
   m5ContractStatusLabel,
@@ -72,6 +73,8 @@ export interface M6DomainSource {
     readonly wars: M6ViewData['wars'];
   };
 }
+
+const M6_COMBAT_STRIKE_TECHNIQUE_ID = 'shinobi-m4:technique-basic-strike';
 
 const M6_PROFESSION_IDS = [
   'shinobi-m5:profession-1',
@@ -314,22 +317,42 @@ function contractsDto(source: M6DomainSource) {
   };
 }
 
+function isFightable(
+  state: M6DomainState,
+  character: M6DomainState['characters'][number],
+): boolean {
+  const health = state.healthByCharacterId[character.characterId];
+  return character.status === 'living'
+    && character.activeActivityId === null
+    && (health?.captivity ?? null) === null
+    && (health?.vitality ?? 0) >= 1;
+}
+
 function combatDto(source: M6DomainSource) {
   const state = source.state;
   const controlled = controlledOf(state);
   const monthIndex = state.clock.monthIndex;
+  const controlledHealth = controlled === null
+    ? null
+    : state.healthByCharacterId[controlled.characterId] ?? null;
+  const controlledCaptive = controlled !== null && (controlledHealth?.captivity ?? null) !== null;
+  const controlledVitality = controlledHealth?.vitality ?? 0;
+  const arenaId = controlled === null ? null : m5ArenaIdForProvince(controlled.locationId);
   const atControlledLocation = controlled === null
     ? []
     : state.characters.filter((character) =>
       character.status === 'living'
       && character.characterId !== controlled.characterId
       && character.locationId === controlled.locationId);
-  const candidates = atControlledLocation.map((character) => ({
+  const fightable = atControlledLocation.filter((character) => isFightable(state, character));
+  const candidateOf = (character: M6DomainState['characters'][number]) => ({
     characterId: character.characterId,
     label: characterLabel(state, character.characterId),
-    status: character.status === 'living' ? 'living' as const : 'deceased' as const,
+    status: 'living' as const,
     locationId: character.locationId,
-  }));
+  });
+  const candidates = atControlledLocation.map(candidateOf);
+  const fighters = fightable.map(candidateOf);
   const captives = state.characters
     .filter((character) => (state.healthByCharacterId[character.characterId]?.captivity ?? null) !== null)
     .map((character) => {
@@ -342,15 +365,26 @@ function combatDto(source: M6DomainSource) {
         canRelease: controlled !== null && captivity?.captorCharacterId === controlled.characterId,
       };
     });
-  const controlledCaptive = controlled !== null
-    && (state.healthByCharacterId[controlled.characterId]?.captivity ?? null) !== null;
-  const startCombat = monthIndex === 0
-    ? { enabled: false, reason: '第 0 月还不能交锋，请先推进月份。' }
-    : controlled === null
-      ? { enabled: false, reason: localizeM6Text('m6.reason.noActor') }
-      : candidates.length === 0
-        ? { enabled: false, reason: '附近没有可交锋的对手（对手可能正在修行中）。' }
-        : { enabled: true, reason: null };
+  let startCombat: { readonly enabled: boolean; readonly reason: string | null };
+  if (monthIndex === 0) {
+    startCombat = { enabled: false, reason: '第 0 月还不能交锋，请先推进月份。' };
+  } else if (controlled === null) {
+    startCombat = { enabled: false, reason: localizeM6Text('m6.reason.noActor') };
+  } else if (controlledCaptive) {
+    startCombat = { enabled: false, reason: '受控角色是俘虏，不能发起交锋。' };
+  } else if (controlledVitality < 1) {
+    startCombat = { enabled: false, reason: '受控角色体力为零，不能发起交锋。' };
+  } else if (controlled.activeActivityId !== null) {
+    startCombat = { enabled: false, reason: localizeM6Text('m6.reason.actorBusy') };
+  } else if (arenaId === null) {
+    startCombat = { enabled: false, reason: '当地无可用竞技场' };
+  } else if (atControlledLocation.length > 0 && fighters.length === 0) {
+    startCombat = { enabled: false, reason: '附近有人但都无法参战，请推进月份后再看。' };
+  } else if (atControlledLocation.length === 0) {
+    startCombat = { enabled: false, reason: '附近没有可交锋的对手。' };
+  } else {
+    startCombat = { enabled: true, reason: null };
+  }
   return {
     ...base(source, 'combat' as const),
     targets: candidates.map((candidate) => ({
@@ -366,9 +400,10 @@ function combatDto(source: M6DomainSource) {
       action('release_captive', captives.some((captive) => captive.canRelease), '当前没有可由受控角色释放的俘虏。'),
     ],
     monthIndex,
-    arenaId: controlled === null ? null : controlled.locationId,
-    allies: candidates,
-    opponents: candidates,
+    arenaId,
+    strikeTechniqueId: M6_COMBAT_STRIKE_TECHNIQUE_ID,
+    allies: fighters,
+    opponents: fighters,
     captives,
   };
 }
