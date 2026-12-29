@@ -224,6 +224,8 @@ export class UiM6EngineService {
       revision: outcome.revision,
       status: outcome.status,
       code: outcome.code,
+      caution: outcome.caution,
+      odds: outcome.odds,
     };
     const validation = validateUiReadValue('preflight', value);
     if (!validation.ok) {

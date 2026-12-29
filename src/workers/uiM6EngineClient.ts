@@ -30,7 +30,6 @@ import {
   type UiEngineDataStatus,
   type UiEngineFailureCode,
   type UiEngineNativeProtocol,
-  type UiEnginePreflightValue,
   type UiEngineReadContext,
   type UiEngineReadValue,
   type UiEngineResult,
@@ -38,6 +37,7 @@ import {
   type UiEngineWorkerLike,
 } from './uiEngineTransport';
 import type { UiReadKind, UiReadScope } from './uiReadProtocol';
+import type { UiReadPreflightDto } from './uiReadQueries';
 
 export const UI_M6_CLIENT_DEFAULT_TIMEOUT_MS = UI_ENGINE_DEFAULT_TIMEOUT_MS;
 
@@ -74,7 +74,7 @@ export interface UiM6ClientPort {
     command: unknown,
     scope: UiReadScope,
     context: UiM6ReadContext,
-  ): Promise<UiM6Result<UiEnginePreflightValue>>;
+  ): Promise<UiM6Result<UiReadPreflightDto>>;
   dispose(): void;
 }
 
@@ -188,7 +188,7 @@ export class UiM6EngineClient implements UiM6ClientPort {
     command: unknown,
     scope: UiReadScope,
     context: UiM6ReadContext,
-  ): Promise<UiM6Result<UiEnginePreflightValue>> {
+  ): Promise<UiM6Result<UiReadPreflightDto>> {
     return this.transport.preflight(command, scope, context);
   }
 
