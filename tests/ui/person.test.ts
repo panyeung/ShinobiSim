@@ -508,6 +508,7 @@ function familyDomainOf(): FamilyDomainDto {
     ],
     clans: [],
     delegations: [],
+    delegationOptions: { minExpiresMonthIndex: 0, offices: [], delegates: [] },
   };
 }
 

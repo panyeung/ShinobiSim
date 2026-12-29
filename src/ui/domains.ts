@@ -60,6 +60,18 @@ export interface DomainActionDto {
   readonly reason: string | null;
 }
 
+/**
+ * One selectable option inside a domain DTO (blueprint, province, knowledge,
+ * war target). `enabled`/`reason` follow the `DomainActionDto` rule: `reason`
+ * is `null` when enabled and a non-empty zh-CN explanation when disabled.
+ */
+export interface DomainOptionDto {
+  readonly id: string;
+  readonly label: string;
+  readonly enabled: boolean;
+  readonly reason: string | null;
+}
+
 export interface DomainBaseDto<K extends DomainKind> {
   readonly domain: K;
   readonly scope: SessionScope | null;
@@ -270,19 +282,37 @@ export interface ClanDto {
 export interface DelegationDto {
   readonly delegationId: string;
   readonly officeId: string;
+  /** Settlement name + 职权 (never the raw office id, which villages cannot localize). */
   readonly officeLabel: string;
   readonly delegateCharacterId: string;
   readonly delegateLabel: string;
   readonly permissions: readonly string[];
+  /** zh-CN labels in the same order as `permissions` (covers combat.command delegations). */
+  readonly permissionLabels: readonly string[];
+  /** True only when the grantor is the controlled character and still holds that office. */
+  readonly canRevoke: boolean;
   readonly expiresMonthIndex: number | null;
 }
 
 export interface FamilyDomainDto extends DomainBaseDto<'family'> {
   readonly controlledCharacterId: string | null;
   readonly kin: readonly KinDto[];
+  /** Engine-ranked heirs (`rankPoliticsSuccessionHeirs`), Chinese tier names; empty when none. */
   readonly succession: readonly SuccessionEntryDto[];
   readonly clans: readonly ClanDto[];
   readonly delegations: readonly DelegationDto[];
+  readonly delegationOptions: {
+    /** Current month; a delegation expiring this month is still active through it. */
+    readonly minExpiresMonthIndex: number;
+    /** Offices held by the controlled character only; permissions sorted by id. */
+    readonly offices: readonly {
+      readonly officeId: string;
+      readonly label: string;
+      readonly permissions: readonly { readonly id: string; readonly label: string }[];
+    }[];
+    /** Living characters other than the controlled character. */
+    readonly delegates: readonly DomainTargetDto[];
+  };
 }
 
 /* ------------------------------------------------------------------------- */
@@ -343,9 +373,14 @@ export interface KnowledgeDto {
   readonly knowledgeId: string;
   readonly label: string;
   readonly status: string;
+  /** zh-CN status label from `m6.knowledge.status*`. */
   readonly statusLabel: string;
   readonly carrierCount: number;
   readonly archivedInInstitutionId: string | null;
+  /** Research points + monthly materials text; `null` when the knowledge is not researchable. */
+  readonly researchCostText: string | null;
+  /** zh-CN prerequisite knowledge names from pinned content. */
+  readonly prerequisiteLabels: readonly string[];
 }
 
 export interface ResearchDto {
@@ -375,6 +410,8 @@ export interface WarDto {
   readonly totalMaterials: number;
   readonly totalCasualties: number;
   readonly truceUntilMonthIndex: number | null;
+  /** Peace proposal availability for this war (`m6ProposePeaceAvailability`). */
+  readonly peace: { readonly enabled: boolean; readonly reason: string | null };
 }
 
 export interface NationsDomainDto extends DomainBaseDto<'nations'> {
@@ -384,6 +421,37 @@ export interface NationsDomainDto extends DomainBaseDto<'nations'> {
   readonly knowledge: readonly KnowledgeDto[];
   readonly research: readonly ResearchDto[];
   readonly wars: readonly WarDto[];
+  /** All 6 blueprints with cost/upkeep text, slot labels and required knowledge. */
+  readonly blueprints: readonly {
+    readonly blueprintId: string;
+    readonly label: string;
+    readonly costText: string;
+    readonly upkeepText: string;
+    readonly slotLabels: readonly string[];
+    readonly requiredKnowledge: { readonly label: string; readonly known: boolean } | null;
+  }[];
+  /** Every settlement, sorted: has available option, controlled held office, then id. */
+  readonly institutionSites: readonly {
+    readonly settlementId: string;
+    readonly label: string;
+    readonly blueprints: readonly DomainOptionDto[];
+  }[];
+  /** Founding cost text; numbers equal the `M6_FOUNDING_*` constants. */
+  readonly villageCostText: string;
+  /** Every settlement with each adjacent province and its eligible governors. */
+  readonly villageSites: readonly {
+    readonly settlementId: string;
+    readonly label: string;
+    readonly provinces: readonly (DomainOptionDto & { readonly governors: readonly DomainTargetDto[] })[];
+  }[];
+  /** Running academies with every knowledge option and its availability. */
+  readonly researchSites: readonly {
+    readonly institutionId: string;
+    readonly label: string;
+    readonly knowledge: readonly DomainOptionDto[];
+  }[];
+  /** Declare-war options, excluding the nation ruled by the controlled character. */
+  readonly warTargets: readonly DomainOptionDto[];
 }
 
 /* ------------------------------------------------------------------------- */
