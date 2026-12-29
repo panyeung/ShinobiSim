@@ -1,5 +1,7 @@
 # M10 · M1–M9 统一 UI 设计决议
 
+> 后续里程碑：[M11 设计](M11_DESIGN.md) 取代本文阶段 2 的玩家部分（D56–D60，见 [M11 设计 §4](M11_DESIGN.md#4-决策-d56d60待同步-decisions)）；本文正文保持 M10 记录不变。
+
 状态：**设计已批准，未实现、未试玩**。architect / t_39b2b798 / 2026-12-26。Controller 已批准 M10 和两阶段范围；本文与 [测试计划](M10_TEST_PLAN.md) 是拆卡依据。基线 `57fd593189f8357b87531f5d8b3c3b9198697c25`；设计分支 `wt/m10-ui-design`。不得 reset/rebase/force-push main。根 checkout 实际仍为 `f254e5b`，origin/main 才是 `57fd593`；本卡从后者另建 worktree，未移动 main。
 
 ## 1. 目标、事实与不可跨越的边界
