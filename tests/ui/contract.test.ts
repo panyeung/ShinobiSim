@@ -47,8 +47,8 @@ import type {
   DomainKind,
   DomainQuery,
 } from '../../src/ui/domains';
-import { INTENT_CAPABILITY_TABLE } from '../../src/ui/intents';
 import type {
+  INTENT_CAPABILITY_TABLE,
   DeveloperIntent,
   IntentCapabilityEntry,
   IntentKind,

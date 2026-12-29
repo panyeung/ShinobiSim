@@ -296,7 +296,7 @@ export interface IntentCapabilityEntry {
   readonly developer: boolean;
 }
 
-export const INTENT_CAPABILITY_TABLE: readonly IntentCapabilityEntry[] = Object.freeze([
+export const INTENT_CAPABILITY_TABLE = Object.freeze([
   // M6 only — map
   { kind: 'start_free_travel', commandKind: 'start_free_travel', engines: ['m6'], developer: false },
   { kind: 'start_travel', commandKind: 'start_travel', engines: ['m6'], developer: false },
