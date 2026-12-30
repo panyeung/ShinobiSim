@@ -71,7 +71,14 @@ interface Harness {
   readonly store: ReturnType<typeof openM9SaveStore>;
   readonly client: M9AdapterClientPort;
   readonly port: M9UiPort;
-  readonly counts: { create: number; command: number; preflight: number; query: number; read: number };
+  readonly counts: {
+    create: number;
+    command: number;
+    preflight: number;
+    query: number;
+    read: number;
+    advanceCommands: unknown[];
+  };
   close: () => void;
 }
 
@@ -102,6 +109,7 @@ function makeClient(ui: UiM9EngineService, counts: Harness['counts']): M9Adapter
       return run(() => ui.handle({ type: 'save' }));
     },
     advance(command, onProgress) {
+      counts.advanceCommands.push(command);
       return run(() => ui.handle({ type: 'advance', command }, onProgress as never));
     },
     cancel(commandId) {
@@ -225,7 +233,7 @@ function makeHarness(): Harness {
   const store = openM9SaveStore({ indexedDB: new IDBFactory(), now: NOW });
   const service = new M9EngineService({ store, now: NOW });
   const ui = new UiM9EngineService({ service });
-  const counts = { create: 0, command: 0, preflight: 0, query: 0, read: 0 };
+  const counts = { create: 0, command: 0, preflight: 0, query: 0, read: 0, advanceCommands: [] as unknown[] };
   const client = makeClient(ui, counts);
   const port = createM9UiPort({ client, catalog: new MemoryCatalog(), worldLock: ownedLock });
   return { ui, service, store, client, port, counts, close: () => store.close() };
@@ -567,6 +575,30 @@ describe('M9 adapter intents, preflight mapping and domains (A04/A05/D49/D61)', 
     expect(m9OutcomeLabel('realm_trapped')).toBe('受困');
     expect(m9OutcomeLabel('realm_trial_passed')).toBe('通过试炼');
     expect(m9OutcomeLabel('unknown_id')).toBe('未知结果');
+  });
+
+  it('advances with important-events and forwards progress (G2/G3)', { timeout: 120_000 }, async () => {
+    const h = makeHarness();
+    const created = await h.port.createWorld({ engine: 'm9', name: '推进', seed: SEED, professionId: null });
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error(created.message);
+    const progress: { readonly completed: number; readonly total: number }[] = [];
+    const result = await h.port.advance(created.value.scope, 2, (entry) => {
+      progress.push({ completed: entry.completed, total: entry.total });
+    });
+    expect(result.ok).toBe(true);
+    expect(h.counts.advanceCommands).toHaveLength(1);
+    const command = h.counts.advanceCommands[0] as {
+      payload: { months: number; interruptionPolicy: string };
+      actorId: string;
+    };
+    expect(command.payload).toEqual({ months: 2, interruptionPolicy: 'important-events' });
+    expect(command.actorId).toBe(created.value.dashboard.controlledCharacterId);
+    expect(progress.length).toBeGreaterThanOrEqual(1);
+    expect(progress.at(-1)).toEqual({ completed: 2, total: 2 });
+    if (result.ok) expect(result.value.dashboard.month).toBe(2);
+    await h.port.dispose();
+    h.close();
   });
 
   it('rejects historical start + scenario together (D49) with zero worker calls', { timeout: 60_000 }, async () => {
