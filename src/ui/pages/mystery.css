@@ -1,0 +1,129 @@
+/* Mystery page layout (design §5.6, §6, B14/B15): cards, 44px choices, no wide tables. */
+
+.ui-mystery-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-mystery-readonly p,
+.ui-mystery-stale,
+.ui-mystery-refreshing,
+.ui-mystery-hint,
+.ui-mystery-empty-line,
+.ui-mystery-gate,
+.ui-mystery-fields dt {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-mystery-field,
+.ui-mystery-operation,
+.ui-mystery-list,
+.ui-mystery-form-errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-mystery-list,
+.ui-mystery-form-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-mystery-list {
+  gap: var(--ui-space-3);
+}
+
+.ui-mystery-row {
+  padding: var(--ui-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-mystery-row-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ui-mystery-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0;
+}
+
+.ui-mystery-fields dd {
+  margin: 0;
+}
+
+.ui-mystery-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-mystery-group legend {
+  margin-bottom: var(--ui-space-2);
+  font-weight: 600;
+}
+
+.ui-mystery-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 44px;
+}
+
+.ui-mystery-hints p {
+  margin: 0 0 var(--ui-space-2);
+}
+
+.ui-mystery-hints .ui-button {
+  margin-top: var(--ui-space-1);
+}
+
+.ui-mystery-operation .ui-field {
+  margin: 0;
+}
+
+.ui-mystery-form-errors {
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-color-danger);
+}
+
+.ui-mystery-result-summary {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+}
+
+.ui-mystery-result-events {
+  list-style: none;
+  margin: var(--ui-space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  font-size: var(--ui-text-aux);
+}
+
+@media (max-width: 767px) {
+  .ui-mystery-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-mystery-page .ui-field-input {
+    width: 100%;
+    max-width: 100%;
+  }
+}
