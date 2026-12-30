@@ -1,0 +1,987 @@
+{
+  "kind": "m11-browser-smoke-report",
+  "milestone": "m11",
+  "generatedAt": "2026-12-30T12:13:30.507Z",
+  "browserPath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  "outDir": "/Users/panyeung/Projects/ShinobiSim/.worktrees/m11-int/artifacts/m11/75ef811e5399c3096d6ea48b28c89d0eb9deb6f1/q1",
+  "selectedIds": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B09"
+  ],
+  "scenarios": [
+    {
+      "id": "B01",
+      "slug": "new-career-civilization",
+      "title": "新建生涯与天下，选职业",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "pass",
+      "error": null,
+      "viewports": [
+        "1280x900",
+        "390x844",
+        "768x1024"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "两种玩法差异可见",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "可选生涯与天下",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "可选职业",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "新建后进入近况",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "引擎为 M6（生涯与天下）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "职业生效",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [
+        {
+          "state": "new-choice",
+          "viewport": "desktop",
+          "path": "screenshots/b01-new-choice-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "new-choice",
+          "viewport": "mobile",
+          "path": "screenshots/b01-new-choice-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "new-choice",
+          "viewport": "tablet",
+          "path": "screenshots/b01-new-choice-768x1024.png",
+          "width": 768,
+          "height": 1024
+        },
+        {
+          "state": "world-created",
+          "viewport": "desktop",
+          "path": "screenshots/b01-world-created-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "world-created",
+          "viewport": "mobile",
+          "path": "screenshots/b01-world-created-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "world-created",
+          "viewport": "tablet",
+          "path": "screenshots/b01-world-created-768x1024.png",
+          "width": 768,
+          "height": 1024
+        }
+      ],
+      "expectedScreens": [
+        {
+          "state": "new-choice"
+        },
+        {
+          "state": "world-created"
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "slug": "training-advance",
+      "title": "修行一次并推进到完成",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "fail",
+      "error": "场景中断 — 缺少或不可见控件 skills.training.submit（需暴露 [data-m11-control=\"skills.training.submit\"]）",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 skills 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 skills 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "场景中断",
+          "ok": false,
+          "detail": "缺少或不可见控件 skills.training.submit（需暴露 [data-m11-control=\"skills.training.submit\"]）"
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [],
+      "expectedScreens": [
+        {
+          "state": "training-confirm"
+        },
+        {
+          "state": "training-active"
+        },
+        {
+          "state": "training-done"
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "slug": "map-travel",
+      "title": "地图选目的地并旅行到达",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "fail",
+      "error": "场景中断 — 地图页缺少目的地选择控件 map.travel.free-submit",
+      "viewports": [
+        "1280x900",
+        "390x844",
+        "768x1024"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 map 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 map 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "地图 SVG 可见",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "场景中断",
+          "ok": false,
+          "detail": "地图页缺少目的地选择控件 map.travel.free-submit"
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [],
+      "expectedScreens": [
+        {
+          "state": "map-select"
+        },
+        {
+          "state": "map-arrived"
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "slug": "accept-contract",
+      "title": "接受合约并到终态",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "fail",
+      "error": "场景中断 — 合约页没有可接受的合约（缺少 accept_contract 控件）",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 contracts 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 contracts 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "场景中断",
+          "ok": false,
+          "detail": "合约页没有可接受的合约（缺少 accept_contract 控件）"
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [],
+      "expectedScreens": [
+        {
+          "state": "contract-accept-confirm"
+        },
+        {
+          "state": "contract-terminal"
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "slug": "contracts-and-resources",
+      "title": "发合约再撤销；转移资源",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "fail",
+      "error": "场景中断 — 缺少或不可见控件 contracts.create.submit（需暴露 [data-m11-control=\"contracts.create.submit\"]）",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 contracts 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 contracts 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "账目区域可见",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "场景中断",
+          "ok": false,
+          "detail": "缺少或不可见控件 contracts.create.submit（需暴露 [data-m11-control=\"contracts.create.submit\"]）"
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [],
+      "expectedScreens": [
+        {
+          "state": "contract-created"
+        },
+        {
+          "state": "contract-cancelled"
+        },
+        {
+          "state": "resources-transferred"
+        }
+      ]
+    },
+    {
+      "id": "B06",
+      "slug": "combat-first-spar",
+      "title": "第 0 月看交锋；之后切磋一次",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "pass",
+      "error": null,
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "第 0 月禁因可读",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 home 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 home 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "不出现虚构胜率",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "切磋后结果与伤势一致",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "02",
+          "name": "click home.advance-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "03",
+          "name": "click home.advance-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "04",
+          "name": "click combat.start.submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [
+        {
+          "state": "combat-month0",
+          "viewport": "desktop",
+          "path": "screenshots/b06-combat-month0-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "combat-month0",
+          "viewport": "mobile",
+          "path": "screenshots/b06-combat-month0-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "combat-sparring-result",
+          "viewport": "desktop",
+          "path": "screenshots/b06-combat-sparring-result-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "combat-sparring-result",
+          "viewport": "mobile",
+          "path": "screenshots/b06-combat-sparring-result-390x844.png",
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "expectedScreens": [
+        {
+          "state": "combat-month0"
+        },
+        {
+          "state": "combat-sparring-result"
+        }
+      ]
+    },
+    {
+      "id": "B07",
+      "slug": "team-combat",
+      "title": "小队交锋",
+      "wave": 1,
+      "sources": [
+        "natural",
+        "staged"
+      ],
+      "sourceNote": "3v3 允许 staged",
+      "driverStatus": "implemented",
+      "result": "pass",
+      "error": null,
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 home 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 home 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 combat 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "盟友与对手分区可见",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "超限有原因或小队交锋结果可见",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "02",
+          "name": "click home.advance-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "03",
+          "name": "click home.advance-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "04",
+          "name": "click combat.start.submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [
+        {
+          "state": "combat-team-setup",
+          "viewport": "desktop",
+          "path": "screenshots/b07-combat-team-setup-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "combat-team-setup",
+          "viewport": "mobile",
+          "path": "screenshots/b07-combat-team-setup-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "combat-team-result",
+          "viewport": "desktop",
+          "path": "screenshots/b07-combat-team-result-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "combat-team-result",
+          "viewport": "mobile",
+          "path": "screenshots/b07-combat-team-result-390x844.png",
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "expectedScreens": [
+        {
+          "state": "combat-team-setup"
+        },
+        {
+          "state": "combat-team-result"
+        }
+      ]
+    },
+    {
+      "id": "B08",
+      "slug": "save-reload-export-import",
+      "title": "保存 → 刷新 → 继续 → 导出 → 新 profile 导入",
+      "wave": 1,
+      "sources": [
+        "natural"
+      ],
+      "sourceNote": null,
+      "driverStatus": "implemented",
+      "result": "pass",
+      "error": null,
+      "viewports": [
+        "1280x900",
+        "390x844",
+        "768x1024"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 saves 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 saves 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "保存成功可见",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 menu 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 menu 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "刷新后继续回到同一月份",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 saves 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 saves 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "导出产生下载文件",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "新 profile 导入成功",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "导入前后状态一致（月份一致）",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "02",
+          "name": "click saves.world-save-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "03",
+          "name": "click menu.catalog-continue",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "04",
+          "name": "click saves.world-export-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "05",
+          "name": "click saves.world-import-submit",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "step": "06",
+          "name": "click menu.catalog-continue",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [
+        {
+          "state": "save-persisted",
+          "viewport": "desktop",
+          "path": "screenshots/b08-save-persisted-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "save-persisted",
+          "viewport": "mobile",
+          "path": "screenshots/b08-save-persisted-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "save-persisted",
+          "viewport": "tablet",
+          "path": "screenshots/b08-save-persisted-768x1024.png",
+          "width": 768,
+          "height": 1024
+        },
+        {
+          "state": "world-reloaded",
+          "viewport": "desktop",
+          "path": "screenshots/b08-world-reloaded-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "world-reloaded",
+          "viewport": "mobile",
+          "path": "screenshots/b08-world-reloaded-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "world-reloaded",
+          "viewport": "tablet",
+          "path": "screenshots/b08-world-reloaded-768x1024.png",
+          "width": 768,
+          "height": 1024
+        },
+        {
+          "state": "exported",
+          "viewport": "desktop",
+          "path": "screenshots/b08-exported-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "exported",
+          "viewport": "mobile",
+          "path": "screenshots/b08-exported-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "exported",
+          "viewport": "tablet",
+          "path": "screenshots/b08-exported-768x1024.png",
+          "width": 768,
+          "height": 1024
+        },
+        {
+          "state": "imported",
+          "viewport": "desktop",
+          "path": "screenshots/b08-imported-1280x900.png",
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "state": "imported",
+          "viewport": "mobile",
+          "path": "screenshots/b08-imported-390x844.png",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "state": "imported",
+          "viewport": "tablet",
+          "path": "screenshots/b08-imported-768x1024.png",
+          "width": 768,
+          "height": 1024
+        }
+      ],
+      "expectedScreens": [
+        {
+          "state": "save-persisted"
+        },
+        {
+          "state": "world-reloaded"
+        },
+        {
+          "state": "exported"
+        },
+        {
+          "state": "imported"
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "slug": "controlled-death",
+      "title": "主角死亡",
+      "wave": 1,
+      "sources": [
+        "sandbox",
+        "staged"
+      ],
+      "sourceNote": "sandbox 或 staged",
+      "driverStatus": "implemented",
+      "result": "fail",
+      "error": "路由 developer 可直达 — 路由 developer 被重定向到 #/game/settings（期望 #/game/developer）",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "assertions": [
+        {
+          "name": "路由 new 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 new 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 settings 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 settings 可直达",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 developer 页面存在（缺页必须失败，不静默跳过）",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "路由 developer 可直达",
+          "ok": false,
+          "detail": "路由 developer 被重定向到 #/game/settings（期望 #/game/developer）"
+        }
+      ],
+      "steps": [
+        {
+          "step": "01",
+          "name": "click new.world-create-submit",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "screenshots": [],
+      "expectedScreens": [
+        {
+          "state": "death-paused"
+        },
+        {
+          "state": "succession-offer"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "passed": 4,
+    "failed": 5,
+    "failures": [
+      {
+        "id": "B02",
+        "error": "场景中断 — 缺少或不可见控件 skills.training.submit（需暴露 [data-m11-control=\"skills.training.submit\"]）"
+      },
+      {
+        "id": "B03",
+        "error": "场景中断 — 地图页缺少目的地选择控件 map.travel.free-submit"
+      },
+      {
+        "id": "B04",
+        "error": "场景中断 — 合约页没有可接受的合约（缺少 accept_contract 控件）"
+      },
+      {
+        "id": "B05",
+        "error": "场景中断 — 缺少或不可见控件 contracts.create.submit（需暴露 [data-m11-control=\"contracts.create.submit\"]）"
+      },
+      {
+        "id": "B09",
+        "error": "路由 developer 可直达 — 路由 developer 被重定向到 #/game/settings（期望 #/game/developer）"
+      }
+    ]
+  },
+  "ledger": {
+    "intentActions": 30,
+    "ordinaryIntents": 27,
+    "developerIntents": 3,
+    "manageOps": 12,
+    "sessionBehaviors": 9
+  }
+}
