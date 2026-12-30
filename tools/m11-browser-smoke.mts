@@ -35,6 +35,14 @@ import { chromium, type Browser, type BrowserContext, type Locator, type Page } 
 
 import { findBrowser } from './chrome-path.mjs';
 import { controlFor, M11_ACTION_LEDGER } from './m11-smoke/action-ledger';
+import {
+  archiveEvidenceMismatches,
+  buildStagedCaptiveArchive,
+  decodeArchiveEscapeEvents,
+  decodeArchiveEvidence,
+  formatArchiveEvidence,
+  type M11ArchiveEvidence,
+} from './m11-smoke/archive-evidence';
 import { M11_ROUTE_HASHES, type M11RouteId } from './m11-smoke/route-hashes';
 import {
   M11_ALLOWED_SCENARIO_IDS,
@@ -415,15 +423,28 @@ function controlSelector(control: string): string {
   return `[${M11_CONTROL_ATTRIBUTE}="${control}"]`;
 }
 
-async function clickControl(ctx: ScenarioContext, page: Page, control: string): Promise<void> {
+async function clickControl(ctx: ScenarioContext, page: Page, control: string, timeoutMs = 15000): Promise<void> {
   const locator = page.locator(controlSelector(control)).first();
   try {
-    await locator.waitFor({ state: 'visible', timeout: 15000 });
+    await locator.waitFor({ state: 'visible', timeout: timeoutMs });
   } catch {
     throw new ScenarioFailure(`缺少或不可见控件 ${control}（需暴露 ${controlSelector(control)}）`);
   }
-  if (await locator.isDisabled().catch(() => false)) {
-    throw new ScenarioFailure(`控件 ${control} 当前被禁用，驱动不能点击（需可读原因）`);
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const disabled = await locator.isDisabled().catch(() => true);
+    if (!disabled) break;
+    if (Date.now() >= end) {
+      const reason = await locator.evaluate((element) => {
+        const field = element.closest('.ui-button-field');
+        const inline = field?.querySelector('.ui-button-reason')?.textContent
+          ?? element.closest('[role="dialog"]')?.textContent
+          ?? '';
+        return inline;
+      }).catch(() => '');
+      throw new ScenarioFailure(`控件 ${control} 在 ${timeoutMs}ms 内仍被禁用（可读原因：${String(reason).replace(/\s+/gu, ' ').trim().slice(0, 160)}）`);
+    }
+    await page.waitForTimeout(150);
   }
   await locator.click();
   ctx.steps.push({ step: String(ctx.steps.length + 1).padStart(2, '0'), name: `click ${control}`, ok: true, detail: null });
@@ -459,7 +480,10 @@ async function waitForRoute(page: Page, route: M11RouteId, timeoutMs = 20000): P
   const end = Date.now() + timeoutMs;
   for (;;) {
     if (new URL(page.url()).hash === expected) return;
-    if (Date.now() >= end) throw new ScenarioFailure(`等待路由 ${expected} 超时（当前 ${page.url()}）`);
+    if (Date.now() >= end) {
+      const snippet = (await page.locator('main').innerText().catch(() => '')).replace(/\s+/gu, ' ').trim().slice(0, 240);
+      throw new ScenarioFailure(`等待路由 ${expected} 超时（当前 ${page.url()}）：${snippet}`);
+    }
     await page.waitForTimeout(120);
   }
 }
@@ -564,7 +588,34 @@ async function fillDialogInputs(page: Page, value: string): Promise<void> {
   }
 }
 
+async function waitNewPageReady(page: Page): Promise<void> {
+  await page.locator('#new-name').first().waitFor({ state: 'visible', timeout: 15000 });
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const text = await page.locator('main').innerText().catch(() => '');
+    if (!/正在读取创建选项/u.test(text)) return;
+    await page.waitForTimeout(150);
+  }
+}
+
 async function chooseProfile(page: Page, label: string): Promise<boolean> {
+  await waitNewPageReady(page);
+  const id = label.includes('标准与传承')
+    ? 'new-engine-m9'
+    : label.includes('生涯与天下')
+      ? 'new-engine-m6'
+      : null;
+  if (id !== null) {
+    const radio = page.locator(`#${id}`).first();
+    await radio.waitFor({ state: 'attached', timeout: 15000 });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      if (await radio.isChecked().catch(() => false)) break;
+      await radio.check({ force: true }).catch(async () => {
+        await page.locator(`label[for="${id}"]`).click().catch(() => {});
+      });
+      await page.waitForTimeout(200);
+    }
+    return radio.isChecked().catch(() => false);
+  }
   const radio = page.getByRole('radio', { name: label }).first();
   if (await radio.count() > 0) {
     await radio.check().catch(async () => {
@@ -581,11 +632,6 @@ async function chooseProfile(page: Page, label: string): Promise<boolean> {
       await select.selectOption({ label: match });
       return true;
     }
-  }
-  const text = page.getByText(label, { exact: false }).first();
-  if (await text.count() > 0) {
-    await text.click().catch(() => {});
-    return true;
   }
   return false;
 }
@@ -641,6 +687,171 @@ async function waitIdle(page: Page): Promise<void> {
   }
 }
 
+/** Waits for the mounted shell after a full reload. */
+async function waitAppReady(page: Page): Promise<void> {
+  await page.locator('main').first().waitFor({ state: 'attached', timeout: 15000 });
+  await page.waitForTimeout(250);
+}
+
+/** SPA hash navigation inside the mounted app (never reloads, keeps the session). */
+async function inAppNavigate(page: Page, route: M11RouteId): Promise<void> {
+  const hash = M11_ROUTE_HASHES[route];
+  if (hash.includes(':')) throw new ScenarioFailure(`路由 ${route} 需要参数，驱动不能直接导航`);
+  await page.evaluate((target) => {
+    window.location.hash = target;
+  }, hash);
+  await waitForRoute(page, route);
+  await page.waitForTimeout(250);
+}
+
+interface ExportEvidence {
+  readonly text: string;
+  readonly evidence: M11ArchiveEvidence;
+}
+
+/** Exports through the product's own read-only export button and decodes D64 native evidence. */
+async function exportSaveEvidence(ctx: ScenarioContext, page: Page): Promise<ExportEvidence> {
+  if (new URL(page.url()).hash !== M11_ROUTE_HASHES.saves) await inAppNavigate(page, 'saves');
+  await waitIdle(page);
+  const control = controlFor('world.export');
+  const locator = page.locator(controlSelector(control)).first();
+  try {
+    await locator.waitFor({ state: 'visible', timeout: 15000 });
+  } catch {
+    throw new ScenarioFailure(`存档页缺少导出控件 ${control}`);
+  }
+  const downloadPromise = page.waitForEvent('download', { timeout: 25000 });
+  await clickControl(ctx, page, control);
+  let downloadPath: string | null;
+  try {
+    const download = await downloadPromise;
+    downloadPath = await download.path();
+  } catch {
+    downloadPath = null;
+  }
+  if (downloadPath === null) throw new ScenarioFailure('导出未产生可读下载文件');
+  const text = await readFile(downloadPath, 'utf8');
+  try {
+    return { text, evidence: decodeArchiveEvidence(text) };
+  } catch (error) {
+    throw new ScenarioFailure(`导出的存档无法解码原生完整性证据：${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * Imports an archive file through the product's import flow: choose file → click
+ * import → if the envelope quick preview opens the confirm dialog, confirm it
+ * (where the engine preflight actually runs) → wait idle. Returns whether the
+ * confirm dialog appeared.
+ */
+async function importArchiveFile(ctx: ScenarioContext, page: Page, filePath: string): Promise<boolean> {
+  if (new URL(page.url()).hash !== M11_ROUTE_HASHES.saves) await inAppNavigate(page, 'saves');
+  const fileInput = page.locator('input[type="file"]').first();
+  await fileInput.waitFor({ state: 'attached', timeout: 15000 });
+  await fileInput.setInputFiles(filePath);
+  await page.waitForTimeout(150);
+  await clickControl(ctx, page, controlFor('world.import'));
+  let dialogOpened = false;
+  try {
+    await page.getByRole('dialog').last().waitFor({ state: 'visible', timeout: 5000 });
+    dialogOpened = true;
+  } catch {
+    // no confirm dialog (the action layer already surfaced the failure inline)
+  }
+  if (dialogOpened) {
+    await waitDialogReady(page);
+    await confirmDialog(page);
+  }
+  await waitIdle(page);
+  return dialogOpened;
+}
+
+function recordEvidenceStep(ctx: ScenarioContext, name: string, evidence: M11ArchiveEvidence): void {
+  ctx.steps.push({
+    step: String(ctx.steps.length + 1).padStart(2, '0'),
+    name,
+    ok: true,
+    detail: formatArchiveEvidence(evidence),
+  });
+}
+
+function assertEvidenceSame(
+  ctx: ScenarioContext,
+  name: string,
+  left: M11ArchiveEvidence,
+  right: M11ArchiveEvidence,
+): void {
+  const mismatches = archiveEvidenceMismatches(left, right);
+  assertScenario(
+    ctx,
+    name,
+    mismatches.length === 0,
+    `原生证据不一致（${mismatches.join('; ')}）；left=${formatArchiveEvidence(left)} right=${formatArchiveEvidence(right)}`,
+  );
+}
+
+/** Accessible name of a dialog element (aria-labelledby text, else aria-label). */
+async function dialogAccessibleName(dialog: Locator): Promise<string> {
+  return dialog.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) return '';
+    const labelledBy = element.getAttribute('aria-labelledby');
+    if (labelledBy !== null && labelledBy.length > 0) {
+      const text = labelledBy
+        .split(/\s+/u)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+        .trim();
+      if (text.length > 0) return text;
+    }
+    const label = element.getAttribute('aria-label') ?? '';
+    if (label.trim().length > 0) return label.trim();
+    const title = element.getAttribute('title') ?? '';
+    return title.trim();
+  });
+}
+
+/** Sums every rendered account balance (`资源：数量`) in the contracts ledger. */
+async function contractLedgerTotals(page: Page): Promise<Record<string, number>> {
+  const items = page.locator('.ui-contracts-account .ui-contracts-balances li');
+  const totals: Record<string, number> = {};
+  for (let index = 0; index < await items.count(); index += 1) {
+    const text = (await items.nth(index).innerText().catch(() => '')).trim();
+    const match = /^(.+?)[：:]\s*(\d+)$/u.exec(text);
+    if (match === null) continue;
+    const resource = match[1]!.trim();
+    totals[resource] = (totals[resource] ?? 0) + Number(match[2]);
+  }
+  return totals;
+}
+
+function totalsEqual(left: Readonly<Record<string, number>>, right: Readonly<Record<string, number>>): boolean {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  for (const key of keys) if ((left[key] ?? 0) !== (right[key] ?? 0)) return false;
+  return true;
+}
+
+function formatTotals(totals: Readonly<Record<string, number>>): string {
+  return Object.keys(totals).sort().map((key) => `${key}=${totals[key]}`).join(' ');
+}
+
+/** Sum of contract escrow (`托管账户`) balances for one resource label. */
+async function contractEscrowTotal(page: Page, resource: string): Promise<number> {
+  let total = 0;
+  const cards = page.locator('.ui-contracts-account');
+  for (let index = 0; index < await cards.count(); index += 1) {
+    const card = cards.nth(index);
+    const label = await card.locator('.ui-contracts-account-label').innerText().catch(() => '');
+    if (!label.includes('托管账户')) continue;
+    const balances = card.locator('.ui-contracts-balances li');
+    for (let item = 0; item < await balances.count(); item += 1) {
+      const text = (await balances.nth(item).innerText().catch(() => '')).trim();
+      const match = /^(.+?)[：:]\s*(\d+)$/u.exec(text);
+      if (match !== null && match[1]!.trim() === resource) total += Number(match[2]);
+    }
+  }
+  return total;
+}
+
 async function advanceOneMonth(ctx: ScenarioContext, page: Page): Promise<void> {
   await clickControl(ctx, page, controlFor('advance.run'));
   await confirmIfDialogOpen(page);
@@ -678,6 +889,22 @@ function monthFromText(text: string): string | null {
 function monthNumber(text: string): number | null {
   const value = monthFromText(text);
   return value === null ? null : Number.parseInt(value, 10);
+}
+
+/** Reads the dashboard month from the home calendar card (not from notices). */
+async function dashboardMonth(page: Page): Promise<number | null> {
+  const subtitle = await page
+    .locator('.ui-card')
+    .filter({ has: page.locator('.ui-card-title', { hasText: '月历' }) })
+    .locator('.ui-card-subtitle')
+    .first()
+    .innerText()
+    .catch(() => '');
+  const match = /第\s*(-?\d+)\s*月/u.exec(subtitle);
+  if (match !== null) {
+    return Number.parseInt(match[1]!, 10);
+  }
+  return monthNumber(await mainText(page).catch(() => ''));
 }
 
 /* ------------------------------------------------------------------------- */
@@ -747,22 +974,70 @@ async function scenarioB03(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
   await gotoRoute(ctx, page, 'map');
   assertScenario(ctx, '地图 SVG 可见', await page.locator('svg').count() > 0, '地图页没有 SVG');
-  const control = page.locator(controlSelector(controlFor('start_free_travel'))).first();
+  const radios = page.locator('fieldset.ui-map-list input[type="radio"]');
   try {
-    await control.waitFor({ state: 'visible', timeout: 15000 });
+    await radios.first().waitFor({ state: 'visible', timeout: 15000 });
   } catch {
-    throw new ScenarioFailure(`地图页缺少目的地选择控件 ${controlFor('start_free_travel')}`);
+    throw new ScenarioFailure('地图页省份列表不可见（缺少字段集）');
   }
-  await control.focus();
-  const focused = await control.evaluate((element) => document.activeElement === element);
-  assertScenario(ctx, '地图与列表选择同步且键盘可聚焦', focused, '目的地控件无法通过键盘聚焦');
+  const radioCount = await radios.count();
+  assertScenario(ctx, '省份列表有可选项', radioCount >= 2, `地图省份列表不足 2 项：${radioCount}`);
+  const targetRadio = radios.nth(1);
+  await targetRadio.focus();
+  assertScenario(
+    ctx,
+    '省份列表可键盘聚焦',
+    await targetRadio.evaluate((element) => document.activeElement === element),
+    '省份列表选项无法通过键盘聚焦',
+  );
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(400);
+  assertScenario(ctx, '键盘可选目的地省份', await targetRadio.isChecked(), '键盘空格未能选中目的地省份');
+
+  const targetId = await targetRadio.getAttribute('id');
+  const labelText = await page.locator(`label[for="${targetId}"] .ui-map-list-label`).innerText().catch(() => '');
+  const targetName = labelText.split('（')[0]!.split(' · ')[0]!.trim();
+  const selectedNodeLabel = await page.locator('g.ui-map-node-selected').first().getAttribute('aria-label').catch(() => '');
+  const actionTargetText = await page.locator('.ui-map-action-target').first().innerText().catch(() => '');
+  assertScenario(
+    ctx,
+    '地图与列表选择同步',
+    targetName.length > 0
+      && (await page.locator('g.ui-map-node-selected').count()) === 1
+      && (selectedNodeLabel ?? '').includes(targetName)
+      && actionTargetText.includes(targetName),
+    `地图/列表未同步：target=${targetName} svg=${String(selectedNodeLabel)} action=${actionTargetText}`,
+  );
   await captureScreen(ctx, page, 'map-select');
+
+  const submit = page.locator(controlSelector(controlFor('start_free_travel'))).first();
   try {
-    await control.press('Enter');
+    await submit.waitFor({ state: 'visible', timeout: 15000 });
   } catch {
-    await control.click();
+    throw new ScenarioFailure(`地图页缺少自由旅行控件 ${controlFor('start_free_travel')}`);
   }
-  await confirmIfDialogOpen(page);
+  await submit.focus();
+  assertScenario(
+    ctx,
+    '自由旅行控件可键盘聚焦且可用',
+    !(await submit.isDisabled().catch(() => true))
+      && await submit.evaluate((element) => document.activeElement === element),
+    '选择目的地后自由旅行提交控件仍不可用或无法聚焦',
+  );
+  await page.keyboard.press('Enter');
+  const dialog = await waitDialog(page);
+  const confirm = dialog.getByRole('button', { name: /确认|确定/u }).last();
+  let confirmEnabled = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (!(await confirm.isDisabled().catch(() => true))) {
+      confirmEnabled = true;
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  assertScenario(ctx, '自由旅行确认框预检通过可键盘确认', confirmEnabled, '自由旅行确认按钮在预检后仍不可用');
+  await confirm.focus();
+  await page.keyboard.press('Enter');
   await waitIdle(page);
   assertScenario(
     ctx,
@@ -776,6 +1051,10 @@ async function scenarioB03(ctx: ScenarioContext, page: Page): Promise<void> {
 async function scenarioB04(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
   await gotoRoute(ctx, page, 'contracts');
+  await page.locator('#contracts-create-issuer').first().waitFor({ state: 'visible', timeout: 15000 });
+  const ledgerBefore = await mainText(page);
+  assertScenario(ctx, '账目区域可见', /账目|余额|资源/u.test(ledgerBefore), '合约页未显示账目区域');
+
   const accept = page.locator(controlSelector(controlFor('accept_contract'))).first();
   try {
     await accept.waitFor({ state: 'visible', timeout: 15000 });
@@ -785,11 +1064,22 @@ async function scenarioB04(ctx: ScenarioContext, page: Page): Promise<void> {
   await accept.click();
   const dialog = await waitDialog(page);
   const dialogText = await dialog.innerText();
+  const deadline = /期限：第\s*(\d+)\s*月/u.exec(dialogText);
+  const reward = /酬劳：([^\s×。]+)\s*×\s*(\d+)/u.exec(dialogText);
   assertScenario(
     ctx,
-    '期限、酬劳与保证金在确认前可见',
-    /期限/u.test(dialogText) && /酬劳|奖励/u.test(dialogText) && /保证金|押金/u.test(dialogText),
-    `接受合约确认框缺少期限/酬劳/保证金：${dialogText.slice(0, 160)}`,
+    '期限与酬劳在确认前可见',
+    deadline !== null && reward !== null,
+    `接受合约确认框缺少期限/酬劳：${dialogText.slice(0, 160)}`,
+  );
+  const rewardResource = reward?.[1]?.trim() ?? '';
+  const rewardQty = Number(reward?.[2] ?? '0');
+  const escrowTotal = await contractEscrowTotal(page, rewardResource);
+  assertScenario(
+    ctx,
+    '保证金（托管账户）与确认框酬劳一致且来自引擎账目',
+    rewardResource.length > 0 && rewardQty > 0 && escrowTotal >= rewardQty,
+    `托管账户余额与酬劳不一致：reward=${rewardResource}×${String(rewardQty)} escrow=${String(escrowTotal)}`,
   );
   await captureScreen(ctx, page, 'contract-accept-confirm');
   await confirmDialog(page);
@@ -808,34 +1098,183 @@ async function scenarioB04(ctx: ScenarioContext, page: Page): Promise<void> {
 async function scenarioB05(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
   await gotoRoute(ctx, page, 'contracts');
+  try {
+    await page.locator('#contracts-create-issuer').first().waitFor({ state: 'visible', timeout: 15000 });
+  } catch {
+    throw new ScenarioFailure('合约页未渲染发布合约表单（读取未完成或缺失）');
+  }
   const ledgerBefore = await mainText(page);
   assertScenario(ctx, '账目区域可见', /账目|余额|资源/u.test(ledgerBefore), '合约页未显示账目区域');
+  const totalsBefore = await contractLedgerTotals(page);
+  assertScenario(ctx, '账目余额可解析', Object.keys(totalsBefore).length > 0, `账目余额为空：${formatTotals(totalsBefore)}`);
 
+  // 发布合约：填写真实表单后经共享确认框提交
+  const issuer = await selectFirstOption(page, 'contracts-create-issuer');
+  const province = await selectFirstOption(page, 'contracts-create-target-province');
+  const deadlineInput = page.locator('#contracts-create-deadline').first();
+  await deadlineInput.fill('12');
+  const rewardResource = await selectFirstOption(page, 'contracts-create-reward-resource');
+  const rewardQtyInput = page.locator('#contracts-create-reward-quantity').first();
+  await rewardQtyInput.fill('1');
+  assertScenario(
+    ctx,
+    '发布合约表单可填写（发行账户/目标省份/期限/酬劳）',
+    issuer && province && rewardResource,
+    `发布合约表单缺少可用选项：issuer=${String(issuer)} province=${String(province)} reward=${String(rewardResource)}`,
+  );
+  await page.waitForTimeout(250);
   await clickControl(ctx, page, controlFor('create_contract'));
   await waitDialog(page);
-  await fillDialogInputs(page, '1');
+  const createText = await waitDialogReady(page);
+  assertScenario(
+    ctx,
+    '发布合约确认框显示期限与酬劳',
+    /期限/u.test(createText) && /酬劳/u.test(createText),
+    `发布合约确认框缺少期限/酬劳：${createText.slice(0, 160)}`,
+  );
+  const objective = /发布合约[：:]\s*([^\n]+)/u.exec(createText)?.[1]?.trim() ?? '';
   await confirmDialog(page);
   await waitIdle(page);
+  assertScenario(
+    ctx,
+    '发布合约后有结果或拒绝原因',
+    await waitAnyText(page, /已创建|已发布|发布成功|本次操作失败|失败/u, 8000) || objective.length > 0,
+    '发布合约后没有任何结果',
+  );
+  const totalsAfterCreate = await contractLedgerTotals(page);
+  assertScenario(
+    ctx,
+    '发布后账目总额守恒（托管不改变总额）',
+    totalsEqual(totalsBefore, totalsAfterCreate),
+    `before=${formatTotals(totalsBefore)} after=${formatTotals(totalsAfterCreate)}`,
+  );
   await captureScreen(ctx, page, 'contract-created');
 
-  const cancelCount = await page.locator(controlSelector(controlFor('cancel_contract'))).count();
-  assertScenario(ctx, '可撤销已发合约', cancelCount > 0, '合约页缺少撤销控件（cancel_contract）');
-  await clickControl(ctx, page, controlFor('cancel_contract'));
-  await confirmIfDialogOpen(page);
+  // 撤销新建合约
+  const rows = page.locator('li.ui-contracts-row');
+  let targetRow: Locator | null = null;
+  for (let index = 0; index < await rows.count(); index += 1) {
+    const title = await rows.nth(index).locator('.ui-contracts-row-title').innerText().catch(() => '');
+    if (objective.length > 0 && title.includes(objective)) {
+      targetRow = rows.nth(index);
+      break;
+    }
+  }
+  if (targetRow === null) {
+    const withCancel = rows.filter({ has: page.locator(controlSelector(controlFor('cancel_contract'))) });
+    if (await withCancel.count() > 0) targetRow = withCancel.last();
+  }
+  if (targetRow === null) {
+    assertScenario(ctx, '可撤销已发合约', false, '合约页没有带撤销控件的合约行');
+  }
+  const cancelButton = targetRow!.locator(controlSelector(controlFor('cancel_contract'))).first();
+  const cancelledTitle = (await targetRow!.locator('.ui-contracts-row-title').innerText().catch(() => '')).trim();
+  const rowCountBeforeCancel = await rows.count();
+  await cancelButton.waitFor({ state: 'visible', timeout: 8000 });
+  await cancelButton.click();
+  await waitDialog(page);
+  await confirmDialog(page);
   await waitIdle(page);
   await captureScreen(ctx, page, 'contract-cancelled');
-  assertScenario(ctx, '撤销后账目仍可读', /账目|余额|资源/u.test(await mainText(page)), '撤销合约后账目区域消失');
+  const totalsAfterCancel = await contractLedgerTotals(page);
+  assertScenario(
+    ctx,
+    '撤销后账目总额守恒（退还托管）',
+    totalsEqual(totalsBefore, totalsAfterCancel),
+    `before=${formatTotals(totalsBefore)} after=${formatTotals(totalsAfterCancel)}`,
+  );
+  // Engine removes cancelled contracts from the active list: the cancelled row disappears and the ledger stays readable.
+  let cancelSettled = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const rowCount = await rows.count();
+    const titles = await rows.locator('.ui-contracts-row-title').allInnerTexts().catch(() => []);
+    const rowGone = cancelledTitle.length === 0 || !titles.map((title) => title.trim()).includes(cancelledTitle);
+    if (rowCount === rowCountBeforeCancel - 1 && rowGone) {
+      cancelSettled = true;
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  const afterCancelText = await mainText(page);
+  assertScenario(
+    ctx,
+    '撤销合约后从活跃列表移除、提示已完成且账目可读',
+    cancelSettled
+      && /已完成：撤销合约|撤销合约/u.test(afterCancelText)
+      && /账目|余额|资源/u.test(afterCancelText),
+    `撤销后列表或账目不符：title=${cancelledTitle} before=${String(rowCountBeforeCancel)} now=${String(await rows.count())} text=${afterCancelText.replace(/\s+/gu, ' ').slice(0, 400)}`,
+  );
 
-  const transferCount = await page.locator(controlSelector(controlFor('transfer_resources'))).count();
-  if (transferCount > 0) {
+  // 转移资源：真实填写转出/转入/资源/数量
+  const sourceOptions = await page.locator('#contracts-transfer-source').first().locator('option').evaluateAll((elements) =>
+    elements.map((element) => ({
+      value: (element as HTMLOptionElement).value,
+      label: (element.textContent ?? '').trim(),
+      disabled: (element as HTMLOptionElement).disabled,
+    })));
+  const destinationOptions = await page.locator('#contracts-transfer-destination').first().locator('option').evaluateAll((elements) =>
+    elements.map((element) => ({
+      value: (element as HTMLOptionElement).value,
+      label: (element.textContent ?? '').trim(),
+      disabled: (element as HTMLOptionElement).disabled,
+    })));
+  const transferResourceOptions = await page.locator('#contracts-transfer-resource').first().locator('option').evaluateAll((elements) =>
+    elements.map((element) => ({
+      value: (element as HTMLOptionElement).value,
+      label: (element.textContent ?? '').trim(),
+      disabled: (element as HTMLOptionElement).disabled,
+    })));
+  let source: string | null = null;
+  let destination: string | null = null;
+  let resource: string | null = null;
+  for (const candidate of transferResourceOptions) {
+    if (candidate.value.length === 0 || candidate.disabled) continue;
+    const sourceOption = sourceOptions.find((option) =>
+      option.value.length > 0 && !option.disabled && option.label.endsWith(candidate.label));
+    if (sourceOption === undefined) continue;
+    const destinationOption = destinationOptions.find((option) =>
+      option.value.length > 0 && !option.disabled
+      && option.label.endsWith(candidate.label)
+      && option.value !== sourceOption.value);
+    if (destinationOption === undefined) continue;
+    source = sourceOption.value;
+    destination = destinationOption.value;
+    resource = candidate.value;
+    break;
+  }
+  if (source !== null && destination !== null && resource !== null) {
+    await page.locator('#contracts-transfer-source').first().selectOption(source);
+    await page.locator('#contracts-transfer-destination').first().selectOption(destination);
+    await page.locator('#contracts-transfer-resource').first().selectOption(resource);
+    await page.locator('#contracts-transfer-quantity').first().fill('1');
+    await page.waitForTimeout(200);
     await clickControl(ctx, page, controlFor('transfer_resources'));
     await waitDialog(page);
-    await fillDialogInputs(page, '1');
-    await confirmDialog(page);
-    await waitIdle(page);
+    const transferText = await waitDialogReady(page);
+    assertScenario(ctx, '转移资源确认框显示转出与账户', /转出/u.test(transferText), `转移资源确认框缺少转出说明：${transferText.slice(0, 160)}`);
+    const transferConfirm = page.getByRole('dialog').last().getByRole('button', { name: /确认|确定/u }).last();
+    let transferEnabled = false;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      if (!(await transferConfirm.isDisabled().catch(() => true))) {
+        transferEnabled = true;
+        break;
+      }
+      await page.waitForTimeout(200);
+    }
+    assertScenario(
+      ctx,
+      '转移资源预检通过（所选转出/转入账户与资源可转移）',
+      transferEnabled,
+      `转移资源预检未通过：${transferText.replace(/\s+/gu, ' ').slice(0, 400)}`,
+    );
+    if (transferEnabled) {
+      await transferConfirm.click();
+      await waitIdle(page);
+      assertScenario(ctx, '转移资源后有结果或原因', await waitAnyText(page, /已转移|转移|失败|拒绝/u, 8000), '转移资源后没有结果');
+    }
   } else {
-    const reason = await waitAnyText(page, /权限|不可用|无法/u, 4000);
-    assertScenario(ctx, '转移资源无权限时有原因', reason, '转移资源控件缺失且没有原因说明');
+    const reason = await waitAnyText(page, /权限|不可用|无法|请选择/u, 4000);
+    assertScenario(ctx, '转移资源不可用时给出原因', reason, '转移资源控件缺失且没有原因说明');
   }
   await captureScreen(ctx, page, 'resources-transferred');
   const ledgerAfter = await mainText(page);
@@ -911,7 +1350,44 @@ async function scenarioB08(ctx: ScenarioContext, page: Page): Promise<void> {
   const homeBefore = await mainText(page);
   const monthBefore = monthFromText(homeBefore);
 
-  await gotoRoute(ctx, page, 'saves');
+  // D64 native evidence checkpoint 1: right after create (read-only export).
+  const created = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'B08 创建 checkpoint 原生证据（shinobi-ui-save 导出解码）', created.evidence);
+  assertScenario(
+    ctx,
+    'B08 创建后导出含原生 state hash / 历史校验和 / 事件数',
+    created.evidence.engine === 'm6'
+      && created.evidence.schemaVersion > 0
+      && created.evidence.stateHash.startsWith('sha256:')
+      && created.evidence.historyChecksum.startsWith('sha256:')
+      && created.evidence.eventCount > 0,
+    `创建 checkpoint 原生证据不完整：${formatArchiveEvidence(created.evidence)}`,
+  );
+
+  // advance one month naturally, then compare the native evidence.
+  await inAppNavigate(page, 'home');
+  await advanceOneMonth(ctx, page);
+  const monthAfterAdvance = monthFromText(await mainText(page));
+  assertScenario(
+    ctx,
+    '推进 1 月后月份前进',
+    monthBefore !== null && monthAfterAdvance !== null && Number(monthAfterAdvance) === Number(monthBefore) + 1,
+    `月份未前进：before=${String(monthBefore)} after=${String(monthAfterAdvance)}`,
+  );
+  const advanced = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'B08 推进后 checkpoint 原生证据', advanced.evidence);
+  assertScenario(
+    ctx,
+    'B08 推进后状态哈希、历史校验和与事件数随引擎变化',
+    advanced.evidence.stateHash !== created.evidence.stateHash
+      && advanced.evidence.historyChecksum !== created.evidence.historyChecksum
+      && advanced.evidence.eventCount > created.evidence.eventCount
+      && advanced.evidence.headSequence >= created.evidence.headSequence
+      && advanced.evidence.schemaVersion === created.evidence.schemaVersion
+      && advanced.evidence.engineVersion === created.evidence.engineVersion,
+    `推进前后证据不符：create=${formatArchiveEvidence(created.evidence)} advance=${formatArchiveEvidence(advanced.evidence)}`,
+  );
+
   await clickControl(ctx, page, controlFor('world.save'));
   await confirmIfDialogOpen(page);
   await waitIdle(page);
@@ -919,30 +1395,31 @@ async function scenarioB08(ctx: ScenarioContext, page: Page): Promise<void> {
   await captureScreen(ctx, page, 'save-persisted');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await gotoRoute(ctx, page, 'menu');
+  await waitAppReady(page);
+  await inAppNavigate(page, 'menu');
   await clickControl(ctx, page, controlFor('world.open'));
   await waitForRoute(page, 'home');
   await waitIdle(page);
   assertScenario(
     ctx,
     '刷新后继续回到同一月份',
-    monthFromText(await mainText(page)) === monthBefore,
-    `刷新继续后月份变化：before=${String(monthBefore)} after=${String(monthFromText(await mainText(page)))}`,
+    monthFromText(await mainText(page)) === monthAfterAdvance,
+    `刷新继续后月份变化：before=${String(monthAfterAdvance)} after=${String(monthFromText(await mainText(page)))}`,
   );
   await captureScreen(ctx, page, 'world-reloaded');
 
-  await gotoRoute(ctx, page, 'saves');
-  const downloadPromise = page.waitForEvent('download', { timeout: 20000 });
-  await clickControl(ctx, page, controlFor('world.export'));
-  let downloadPath: string | null;
-  try {
-    const download = await downloadPromise;
-    downloadPath = await download.path();
-  } catch {
-    downloadPath = null;
-  }
-  assertScenario(ctx, '导出产生下载文件', downloadPath !== null, '导出未产生下载文件');
+  const reopened = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'B08 保存后重开 checkpoint 原生证据', reopened.evidence);
+  assertEvidenceSame(
+    ctx,
+    'B08 保存后重开：状态哈希、历史校验和、事件数逐项相等',
+    advanced.evidence,
+    reopened.evidence,
+  );
   await captureScreen(ctx, page, 'exported');
+
+  const exportedPath = join(ctx.outDir, 'b08-exported.shinobi-ui.json');
+  await writeFile(exportedPath, reopened.text, 'utf8');
 
   const secondContext = await ctx.browser.newContext({
     viewport: { width: M11_VIEWPORTS.desktop.width, height: M11_VIEWPORTS.desktop.height },
@@ -952,30 +1429,52 @@ async function scenarioB08(ctx: ScenarioContext, page: Page): Promise<void> {
   try {
     const secondPage = await secondContext.newPage();
     await secondPage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.saves}`, { waitUntil: 'domcontentloaded' });
-    await secondPage.waitForTimeout(300);
+    await waitAppReady(secondPage);
     const fileInput = secondPage.locator('input[type="file"]').first();
     try {
       await fileInput.waitFor({ state: 'attached', timeout: 15000 });
     } catch {
       throw new ScenarioFailure('新 profile 的存档页缺少导入文件输入框');
     }
-    await fileInput.setInputFiles(downloadPath!);
+    await fileInput.setInputFiles(exportedPath);
     await clickControl(ctx, secondPage, controlFor('world.import'));
-    await confirmIfDialogOpen(secondPage);
+    assertScenario(ctx, '新 profile 导入预检出现确认框', await confirmIfDialogOpen(secondPage), '新 profile 导入未出现确认对话框');
     await waitIdle(secondPage);
     assertScenario(ctx, '新 profile 导入成功', await waitAnyText(secondPage, /已导入|导入成功|已登记/u, 10000), '新 profile 导入后没有成功提示');
-    await secondPage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.menu}`, { waitUntil: 'domcontentloaded' });
-    await secondPage.waitForTimeout(300);
-    await clickControl(ctx, secondPage, controlFor('world.open'));
     await waitForRoute(secondPage, 'home');
     await waitIdle(secondPage);
+    await captureScreen(ctx, secondPage, 'imported');
     assertScenario(
       ctx,
-      '导入前后状态一致（月份一致）',
-      monthFromText(await mainText(secondPage)) === monthBefore,
-      `导入后月份不一致：before=${String(monthBefore)} after=${String(monthFromText(await mainText(secondPage)))}`,
+      '导入前后月份一致',
+      monthFromText(await mainText(secondPage)) === monthAfterAdvance,
+      `导入后月份不一致：before=${String(monthAfterAdvance)} after=${String(monthFromText(await mainText(secondPage)))}`,
     );
-    await captureScreen(ctx, secondPage, 'imported');
+    const imported = await exportSaveEvidence(ctx, secondPage);
+    recordEvidenceStep(ctx, 'B08 新 profile 导入后 checkpoint 原生证据', imported.evidence);
+    assertEvidenceSame(ctx, '导入前后状态哈希、历史校验和、事件数逐项相等', advanced.evidence, imported.evidence);
+
+    // rejected import: corrupt native payload must be rejected with zero write.
+    const badPath = join(ctx.outDir, 'b08-bad-import.shinobi-ui.json');
+    await writeFile(badPath, JSON.stringify({
+      format: 'shinobi-ui-save',
+      formatVersion: 1,
+      engine: 'm6',
+      label: '坏档',
+      sourceBranchLabel: '主线',
+      payloadEncoding: 'base64',
+      payload: 'AAAA',
+    }), 'utf8');
+    await importArchiveFile(ctx, secondPage, badPath);
+    assertScenario(
+      ctx,
+      '损坏存档导入被拒绝并给出三段原因',
+      await waitAnyText(secondPage, /失败|拒绝|损坏|无法/u, 8000),
+      '损坏存档导入后没有拒绝信息',
+    );
+    const afterReject = await exportSaveEvidence(ctx, secondPage);
+    recordEvidenceStep(ctx, 'B08 拒绝导入后原档原生证据', afterReject.evidence);
+    assertEvidenceSame(ctx, '拒绝导入后原档状态哈希、历史校验和、事件数不变（零写入）', imported.evidence, afterReject.evidence);
   } finally {
     await secondContext.close().catch(() => {});
   }
@@ -1012,6 +1511,14 @@ async function scenarioB09(ctx: ScenarioContext, page: Page): Promise<void> {
   }
   assertScenario(ctx, '主角死亡后推进暂停', paused, '推进 36 月后未出现死亡暂停');
   await captureScreen(ctx, page, 'death-paused');
+  const pausedText = await page.locator('main').innerText().catch(() => '');
+  const pauseReasonMatch = /暂停原因：([^\n]+)/u.exec(pausedText);
+  assertScenario(
+    ctx,
+    'M10-12 引擎给出的真实暂停原因（死亡暂停带引擎原因）',
+    pauseReasonMatch !== null && (pauseReasonMatch[1] ?? '').trim().length > 0 && /主角死亡|死亡/u.test(pausedText),
+    `死亡暂停界面未显示引擎给出的真实暂停原因：${pausedText.slice(0, 200)}`,
+  );
   assertScenario(
     ctx,
     '显示继任者或旁观',
@@ -1153,51 +1660,234 @@ async function selectStartCharacter(ctx: ScenarioContext, page: Page, name: stri
 
 async function scenarioB10(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
-  await gotoRoute(ctx, page, 'skills');
-  const partner = await selectFirstOption(page, 'skills-teaching-partner');
-  assertScenario(ctx, '传授搭档可选', partner, '技能页缺少可选传授搭档');
-  await clickControl(ctx, page, controlFor('start_teaching'));
-  const dialog = await waitDialog(page);
-  const dialogText = await waitDialogReady(page);
-  assertScenario(
-    ctx,
-    '传授确认前显示用时与 100 经验门槛',
-    /12\s*个月|100/u.test(dialogText) || /12\s*个月|100/u.test(dialogText),
-    `传授确认框未显示用时/门槛：${dialogText.slice(0, 160)}`,
-  );
-  void dialog;
-  await captureScreen(ctx, page, 'teaching-confirm');
-  await confirmDialog(page);
-  await waitIdle(page);
-  assertScenario(
-    ctx,
-    '传授提交后有结果或拒绝原因',
-    await waitAnyText(page, /传授|结果|拒绝|不足|失败/u, 8000),
-    '传授提交后没有任何结果或原因',
-  );
 
+  // 1) Natural capture → release path (hostile combat, capture objective, restrain order once the target is down).
   await gotoRoute(ctx, page, 'home');
   await advanceMonths(ctx, page, 2);
+  // Export before any combat so the staged escape sample can add one legitimate combat execution in this month.
+  const preCombatExport = await exportSaveEvidence(ctx, page);
   await gotoRoute(ctx, page, 'combat');
-  const hostile = await checkRadioByLabel(page, '敌对');
-  const capture = await checkRadioByLabel(page, '俘虏');
-  assertScenario(ctx, '可选出敌对与俘虏目标', hostile && capture, '交锋页无法选择「敌对」模式或「俘虏」目标');
+  const hostile = await checkRadioByLabel(page, /^敌对$/u);
+  assertScenario(ctx, '可选出敌对模式', hostile, '交锋页无法选择「敌对」模式');
+  const opponentBox = page.locator('fieldset[aria-label="小队对手"] input[type="checkbox"]:not([disabled])').first();
+  await opponentBox.waitFor({ state: 'visible', timeout: 10000 });
+  await opponentBox.check();
+  await page.waitForTimeout(200);
+  // Bring up to two allies so the hostile capture fight is winnable by the controlled character.
+  const allyBoxes = page.locator('fieldset[aria-label="小队盟友"] input[type="checkbox"]:not([disabled])');
+  const allyBoxCount = await allyBoxes.count();
+  for (let index = 0; index < Math.min(allyBoxCount, 2); index += 1) {
+    const box = allyBoxes.nth(index);
+    if (!(await box.isChecked().catch(() => true))) await box.check().catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  const capture = await checkRadioByLabel(page, /^俘虏$/u);
+  assertScenario(ctx, '可选出俘虏目标', capture, '交锋页无法选择「俘虏」目标');
+  await page.waitForTimeout(200);
+  await selectFirstOption(page, 'combat-objective-target');
+  // Orders: always→retain (restrain triggers only once a target is down) then always→strike, fallback guard.
+  await page.locator('#combat-order-action-0').first().selectOption('restrain');
+  await page.locator('#combat-order-add').first().click();
+  await page.waitForTimeout(200);
+  await page.locator('#combat-order-condition-1').first().selectOption('always');
+  await page.locator('#combat-order-action-1').first().selectOption('strike');
+  await page.waitForTimeout(200);
   await clickControl(ctx, page, controlFor('start_combat'));
   await waitDialog(page);
   const combatText = await waitDialogReady(page);
   assertScenario(ctx, '俘虏目标交锋确认框可读', /俘虏|对手/u.test(combatText), `交锋确认框缺少目标/对手：${combatText.slice(0, 160)}`);
   await confirmDialog(page);
   await waitIdle(page);
-  await waitAnyText(page, /俘虏|逃脱|释放|结果/u, 8000);
+  const combatMainText = await page.locator('main').innerText().catch(() => '');
   await captureScreen(ctx, page, 'captive-actions');
-  const escapeCount = await page.locator(controlSelector(controlFor('attempt_escape'))).count();
-  const releaseCount = await page.locator(controlSelector(controlFor('release_captive'))).count();
-  const reasonVisible = await waitAnyText(page, /逃脱：|释放：/u, 3000);
+  const releaseControl = controlSelector(controlFor('release_captive'));
+  await page.locator(releaseControl).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  const captiveSection = await page.locator('.ui-combat-captives').innerText().catch(() => '');
   assertScenario(
     ctx,
-    '俘虏区有逃脱/释放入口或可读原因',
-    escapeCount + releaseCount > 0 || reasonVisible,
-    '俘虏区既没有逃脱/释放控件也没有可读原因',
+    '俘虏区出现可由受控角色释放的俘虏',
+    (await page.locator(releaseControl).count()) > 0 && /可由你释放|受控角色被俘/u.test(captiveSection),
+    `俘虏区没有可释放俘虏：${captiveSection.slice(0, 200)} ｜ 结果：${combatMainText.replace(/\s+/gu, ' ').slice(0, 500)}`,
+  );
+  await clickControl(ctx, page, controlFor('release_captive'));
+  await waitDialog(page);
+  const releaseText = await waitDialogReady(page);
+  assertScenario(ctx, '释放俘虏确认框可读', /释放/u.test(releaseText), `释放俘虏确认框缺少说明：${releaseText.slice(0, 160)}`);
+  await confirmDialog(page);
+  await waitIdle(page);
+  const releaseResultText = await page.locator('main').innerText().catch(() => '');
+  assertScenario(
+    ctx,
+    'B10 释放成功路径（引擎释放事件可见且俘虏不再由你释放）',
+    /释放/u.test(releaseResultText) && (await page.locator(releaseControl).count()) === 0,
+    `释放后结果未显示或仍有可释放控件：${releaseResultText.slice(0, 200)}`,
+  );
+
+  // 2) Staged captive sample for the escape path: §1 allows staged when natural is impossible.
+  // In M6 career play NPC strategies never contain `restrain`, so the controlled character can never be captured naturally.
+  const staged = buildStagedCaptiveArchive(preCombatExport.text, 'B10 staged 俘虏样本');
+  const stagedPath = join(ctx.outDir, 'b10-staged-captive.shinobi-ui-save.shinobi-ui.json');
+  await writeFile(stagedPath, staged.text, 'utf8');
+  recordEvidenceStep(ctx, 'B10 staged 俘虏样本来源导出（真实 M6 存档 + 1 条 combat_capture_created 事件）', preCombatExport.evidence);
+  const escapeContext = await ctx.browser.newContext({
+    viewport: { width: M11_VIEWPORTS.desktop.width, height: M11_VIEWPORTS.desktop.height },
+    deviceScaleFactor: 1,
+    acceptDownloads: true,
+  });
+  try {
+    const escapePage = await escapeContext.newPage();
+    await escapePage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.saves}`, { waitUntil: 'domcontentloaded' });
+    await waitAppReady(escapePage);
+    const fileInput = escapePage.locator('input[type="file"]').first();
+    await fileInput.waitFor({ state: 'attached', timeout: 15000 });
+    await fileInput.setInputFiles(stagedPath);
+    await clickControl(ctx, escapePage, controlFor('world.import'));
+    assertScenario(ctx, 'B10 staged 俘虏样本导入预检出现确认框', await confirmIfDialogOpen(escapePage), 'staged 俘虏样本导入未出现确认框');
+    await waitIdle(escapePage);
+    await waitForRoute(escapePage, 'home');
+    await waitIdle(escapePage);
+    await inAppNavigate(escapePage, 'combat');
+    const escapeControl = controlSelector(controlFor('attempt_escape'));
+    await escapePage.locator(escapeControl).first().waitFor({ state: 'visible', timeout: 15000 });
+    const stagedCaptiveText = await escapePage.locator('.ui-combat-captives').innerText().catch(() => '');
+    assertScenario(
+      ctx,
+      'B10 staged 样本：受控角色为俘虏且引擎给出逃脱入口',
+      /受控角色被俘/u.test(stagedCaptiveText) && (await escapePage.locator(escapeControl).count()) > 0,
+      `staged 俘虏样本状态不符合：${stagedCaptiveText.slice(0, 200)}`,
+    );
+
+    let escaped = false;
+    let displayedChanceBp: number | null = null;
+    let lastEscapeEvent: { readonly type: string; readonly chanceBP: number } | null = null;
+    let attempts = 0;
+    let escapeDetail = '';
+    for (let attempt = 0; attempt < 24 && !escaped; attempt += 1) {
+      const escapeButton = escapePage.locator(escapeControl).first();
+      await escapeButton.waitFor({ state: 'visible', timeout: 10000 });
+      const disabled = await escapeButton.isDisabled().catch(() => true);
+      if (!disabled) {
+        attempts += 1;
+        await escapeButton.click();
+        let escapeDialogText = await waitDialogReady(escapePage);
+        for (let attempt = 0; attempt < 60 && !/成功率\s*[0-9]+(?:\.[0-9]+)?%/u.test(escapeDialogText); attempt += 1) {
+          await escapePage.waitForTimeout(200);
+          escapeDialogText = await escapePage.getByRole('dialog').last().innerText().catch(() => escapeDialogText);
+        }
+        const chanceMatch = /成功率\s*([0-9]+(?:\.[0-9]+)?)%/u.exec(escapeDialogText);
+        assertScenario(
+          ctx,
+          'B10 逃脱预检显示引擎给出的成功率',
+          chanceMatch !== null,
+          `逃脱确认框未显示成功率：${escapeDialogText.slice(0, 160)}`,
+        );
+        displayedChanceBp = Math.round(Number(chanceMatch![1]) * 100);
+        await confirmDialog(escapePage);
+        await waitIdle(escapePage);
+        const afterEscapeExport = await exportSaveEvidence(ctx, escapePage);
+        const escapeEvents = decodeArchiveEscapeEvents(afterEscapeExport.text);
+        const latest = escapeEvents.at(-1) ?? null;
+        lastEscapeEvent = latest === null ? null : { type: latest.type, chanceBP: latest.chanceBP };
+        if (latest !== null && latest.type === 'captive_escape_succeeded') {
+          escaped = true;
+          break;
+        }
+        escapeDetail = `attempt#${String(attempts)} ${latest === null ? '无逃脱事件' : `${latest.type} chanceBP=${String(latest.chanceBP)}`}`;
+        await inAppNavigate(escapePage, 'combat');
+      }
+      await inAppNavigate(escapePage, 'home');
+      await advanceOneMonth(ctx, escapePage);
+      await inAppNavigate(escapePage, 'combat');
+    }
+    assertScenario(
+      ctx,
+      'B10 逃脱成功路径（staged 俘虏样本经真实引擎逃脱）',
+      escaped,
+      `24 轮内未逃脱成功：${escapeDetail}`,
+    );
+    assertScenario(
+      ctx,
+      'B10 逃脱率与引擎事件一致（预检成功率 == 事件 chanceBP）',
+      escaped && displayedChanceBp !== null && lastEscapeEvent !== null && lastEscapeEvent.chanceBP === displayedChanceBp,
+      `预检=${String(displayedChanceBp)}BP 事件=${String(lastEscapeEvent?.chanceBP)}BP（${escapeDetail}）`,
+    );
+    await inAppNavigate(escapePage, 'combat');
+    const afterEscapeText = await escapePage.locator('.ui-combat-captives').innerText().catch(() => '');
+    assertScenario(
+      ctx,
+      'B10 逃脱成功后受控角色不再是俘虏',
+      !/受控角色被俘/u.test(afterEscapeText),
+      `逃脱成功后仍显示受控角色被俘：${afterEscapeText.slice(0, 160)}`,
+    );
+  } finally {
+    await escapeContext.close().catch(() => {});
+  }
+
+  // 3) Natural teaching success: search direction × skill × partner until the engine preflight allows it.
+  await inAppNavigate(page, 'skills');
+  const partnerReady = await waitSelectOptions(page, 'skills-teaching-partner', 8000);
+  assertScenario(ctx, '传授搭档可选', partnerReady, '技能页缺少可选传授搭档');
+  const modeSelect = page.locator('#skills-teaching-mode').first();
+  const skillSelect = page.locator('#skills-teaching-skill').first();
+  const partnerSelect = page.locator('#skills-teaching-partner').first();
+  const modeValues = await modeSelect.locator('option').evaluateAll((elements) =>
+    elements.map((element) => (element as HTMLOptionElement).value));
+  const skillValues = (await skillSelect.locator('option').evaluateAll((elements) =>
+    elements.map((element) => (element as HTMLOptionElement).value))).filter((value) => value.length > 0);
+  const partnerValues = (await partnerSelect.locator('option').evaluateAll((elements) =>
+    elements.map((element) => (element as HTMLOptionElement).value))).filter((value) => value.length > 0);
+  let teachingAccepted = false;
+  let teachingDetail = '';
+  let tried = 0;
+  const orderedModes = [...modeValues].sort((left, right) =>
+    (left === 'learner' ? 0 : 1) - (right === 'learner' ? 0 : 1));
+  for (const mode of orderedModes) {
+    for (const skill of skillValues) {
+      for (const partner of partnerValues) {
+        if (tried >= 40) break;
+        tried += 1;
+        await modeSelect.selectOption(mode);
+        await skillSelect.selectOption(skill);
+        await partnerSelect.selectOption(partner);
+        await page.waitForTimeout(200);
+        const teachingButton = page.locator(controlSelector(controlFor('start_teaching'))).first();
+        if (await teachingButton.isDisabled().catch(() => true)) {
+          teachingDetail = await teachingButton.evaluate((element) =>
+            element.closest('.ui-button-field')?.querySelector('.ui-button-reason')?.textContent ?? '').catch(() => '');
+          continue;
+        }
+        await teachingButton.click();
+        const teachingDialogText = await waitDialogReady(page);
+        const confirm = page.getByRole('dialog').last().getByRole('button', { name: /确认|确定/u }).last();
+        const enabled = (await confirm.count()) > 0 && !(await confirm.isDisabled().catch(() => true));
+        if (enabled) {
+          assertScenario(
+            ctx,
+            '传授确认前显示用时与 100 经验门槛',
+            /12\s*个月/u.test(teachingDialogText) && /100/u.test(teachingDialogText),
+            `传授确认框缺少用时/门槛：${teachingDialogText.slice(0, 160)}`,
+          );
+          await captureScreen(ctx, page, 'teaching-confirm');
+          await confirmDialog(page);
+          await waitIdle(page);
+          teachingAccepted = true;
+          teachingDetail = `${mode}/${skill}/${partner}`;
+          break;
+        }
+        teachingDetail = teachingDialogText.replace(/\s+/gu, ' ').slice(0, 160);
+        const cancel = page.getByRole('dialog').last().getByRole('button', { name: /取消|关闭/u }).last();
+        if (await cancel.count() > 0) await cancel.click().catch(() => {});
+        await page.waitForTimeout(200);
+      }
+      if (teachingAccepted) break;
+    }
+    if (teachingAccepted) break;
+  }
+  assertScenario(
+    ctx,
+    'B10 传授成功路径（引擎预检通过的组合，确认前显示 12 月/100 经验）',
+    teachingAccepted && await waitAnyText(page, /传授|进行中活动|已开始/u, 8000),
+    `所有 方向×技能×搭档 组合的引擎预检都未接受传授（最后一次：${teachingDetail}）`,
   );
 }
 
@@ -1494,6 +2184,7 @@ async function scenarioB16(ctx: ScenarioContext, page: Page): Promise<void> {
   await gotoRoute(ctx, page, 'new');
   const picked = await chooseProfile(page, '标准与传承');
   assertScenario(ctx, '可选标准与传承', picked, '新建页缺少「标准与传承」玩法选择');
+  await chooseProfession(page);
   await fillByLabel(page, '世界名称', 'M11 历史冒烟');
   await fillByLabel(page, '世界种子', 'm11-historical-smoke-1');
   await waitSelectOptions(page, 'new-historical-start', 8000);
@@ -1501,10 +2192,15 @@ async function scenarioB16(ctx: ScenarioContext, page: Page): Promise<void> {
     || await selectFirstOption(page, 'new-historical-start');
   assertScenario(ctx, '历史起点可选', historical, '新建页缺少历史起点选项');
   await clickControl(ctx, page, controlFor('world.create'));
-  await waitForRoute(page, 'home');
+  await waitForRoute(page, 'home', 240000);
   await waitIdle(page);
-  const startMonth = monthNumber(await mainText(page));
-  assertScenario(ctx, '历史起点世界从负月起', startMonth !== null && startMonth < 0, `历史起点创建后月份为 ${String(startMonth)}`);
+  const startMonth = await dashboardMonth(page);
+  assertScenario(
+    ctx,
+    '历史起点世界从第 60 月（前史已完成）开始',
+    startMonth !== null && startMonth >= 60,
+    `历史起点创建后月份为 ${String(startMonth)}（应 >= 60）`,
+  );
 
   // 中途取消：推进 12 月后立即取消，已提交月保留
   await clickElementId(ctx, page, 'home-advance-12');
@@ -1518,21 +2214,147 @@ async function scenarioB16(ctx: ScenarioContext, page: Page): Promise<void> {
   assertScenario(ctx, '取消推进后保留已提交月并给出说明', await waitAnyText(page, /已提交|保留|取消/u, 6000), '取消推进后没有可读说明');
   await captureScreen(ctx, page, 'historical-cancel');
 
-  // 再完成一次：推进到第 0 月或之后
-  let current = monthNumber(await mainText(page)) ?? startMonth ?? 0;
-  let rounds = 0;
-  while (current < 0 && rounds < 8) {
-    await clickElementId(ctx, page, 'home-advance-12');
-    await confirmIfDialogOpen(page);
-    await waitIdle(page);
-    await page.waitForTimeout(300);
-    current = monthNumber(await mainText(page)) ?? current;
-    rounds += 1;
+  // 再完成一次：完整推进 12 月，月份必须前进
+  const monthAfterCancel = (await dashboardMonth(page)) ?? startMonth ?? 0;
+  await clickElementId(ctx, page, 'home-advance-12');
+  await confirmIfDialogOpen(page);
+  let advancedMonth = monthAfterCancel;
+  let advanceDone = false;
+  let advanceText = '';
+  for (let attempt = 0; attempt < 720; attempt += 1) {
+    advanceText = await page.locator('main').innerText().catch(() => '');
+    advancedMonth = (await dashboardMonth(page)) ?? advancedMonth;
+    if (/推进已暂停/u.test(advanceText)) break;
+    if (advancedMonth >= monthAfterCancel + 12) {
+      advanceDone = true;
+      break;
+    }
+    await page.waitForTimeout(250);
   }
-  assertScenario(ctx, '推进到第 0 月或之后', current >= 0, `推进后月份仍为 ${String(current)}`);
+  await waitIdle(page);
+  assertScenario(
+    ctx,
+    '再推进 12 月后月份前进',
+    advanceDone && advancedMonth >= monthAfterCancel + 12,
+    `推进后月份未按 12 月前进：afterCancel=${String(monthAfterCancel)} now=${String(advancedMonth)} done=${String(advanceDone)} text=${advanceText.replace(/\s+/gu, ' ').slice(0, 260)}`,
+  );
   await gotoRoute(ctx, page, 'legacy');
-  assertScenario(ctx, '完成后 Legends 可读', await waitAnyText(page, /Legends|传奇|共 \d+ 条/u, 8000), '完成后传承页没有 Legends 内容');
+  let legacyReady = false;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const text = await page.locator('main').innerText().catch(() => '');
+    if (/Legends（传奇）|传奇/u.test(text) && !/正在读取传承与历史/u.test(text)) {
+      legacyReady = true;
+      break;
+    }
+    await page.waitForTimeout(250);
+  }
+  const legacyText = await page.locator('main').innerText().catch(() => '');
+  assertScenario(
+    ctx,
+    '完成后 Legends 可读',
+    legacyReady,
+    `完成后传承页没有 Legends 内容：${legacyText.replace(/\s+/gu, ' ').slice(0, 300)}`,
+  );
   await captureScreen(ctx, page, 'historical-done');
+
+  // M10 QA §4 rows 02/03/06/07/08: native integrity evidence in a standard-legacy world (D64).
+  await runM10StandardArchiveEvidenceRows(ctx, page);
+}
+
+async function runM10StandardArchiveEvidenceRows(ctx: ScenarioContext, page: Page): Promise<void> {
+  await gotoRoute(ctx, page, 'new');
+  const picked = await chooseProfile(page, '标准与传承');
+  assertScenario(ctx, 'M10-02 标准与传承新建可选', picked, '新建页缺少「标准与传承」玩法选择');
+  await fillByLabel(page, '世界名称', 'M11 M10收口样本');
+  await fillByLabel(page, '世界种子', 'm11-m10-closure-1');
+  await clickControl(ctx, page, controlFor('world.create'));
+  await waitForRoute(page, 'home');
+  await waitIdle(page);
+
+  const created = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'M10-02 创建 checkpoint 原生证据（标准与传承）', created.evidence);
+  assertScenario(
+    ctx,
+    'M10-02 创建：导出解出原生 schema / state hash / 历史校验和 / 事件数',
+    created.evidence.engine === 'm9'
+      && created.evidence.schemaVersion > 0
+      && created.evidence.stateHash.startsWith('sha256:')
+      && created.evidence.historyChecksum.startsWith('sha256:')
+      && created.evidence.eventCount > 0,
+    `M10-02 创建证据不完整：${formatArchiveEvidence(created.evidence)}`,
+  );
+
+  await inAppNavigate(page, 'home');
+  await advanceOneMonth(ctx, page);
+  const advanced = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'M10-03 推进 checkpoint 原生证据（标准与传承）', advanced.evidence);
+  assertScenario(
+    ctx,
+    'M10-03 推进 1 月后原生 state hash 与历史校验和按引擎变化',
+    advanced.evidence.stateHash !== created.evidence.stateHash
+      && advanced.evidence.historyChecksum !== created.evidence.historyChecksum
+      && advanced.evidence.eventCount > created.evidence.eventCount
+      && advanced.evidence.engineVersion === created.evidence.engineVersion,
+    `M10-03 推进前后证据不符：create=${formatArchiveEvidence(created.evidence)} advance=${formatArchiveEvidence(advanced.evidence)}`,
+  );
+
+  await clickControl(ctx, page, controlFor('world.save'));
+  await confirmIfDialogOpen(page);
+  await waitIdle(page);
+  assertScenario(ctx, 'M10-06 标准世界保存成功', await waitAnyText(page, /已保存|保存成功|已登记/u, 10000), '保存后没有成功提示');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitAppReady(page);
+  await inAppNavigate(page, 'menu');
+  await clickControl(ctx, page, controlFor('world.open'));
+  await waitForRoute(page, 'home');
+  await waitIdle(page);
+  const reopened = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'M10-06 保存后重开 checkpoint 原生证据', reopened.evidence);
+  assertEvidenceSame(ctx, 'M10-06 刷新→继续后原生 state hash / 历史校验和 / 事件数与保存点逐项相等', advanced.evidence, reopened.evidence);
+
+  const exportedPath = join(ctx.outDir, 'm10-06-standard-export.shinobi-ui.json');
+  await writeFile(exportedPath, reopened.text, 'utf8');
+
+  const importContext = await ctx.browser.newContext({
+    viewport: { width: M11_VIEWPORTS.desktop.width, height: M11_VIEWPORTS.desktop.height },
+    deviceScaleFactor: 1,
+    acceptDownloads: true,
+  });
+  try {
+    const importPage = await importContext.newPage();
+    await importPage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.saves}`, { waitUntil: 'domcontentloaded' });
+    await waitAppReady(importPage);
+    const fileInput = importPage.locator('input[type="file"]').first();
+    await fileInput.waitFor({ state: 'attached', timeout: 15000 });
+    await fileInput.setInputFiles(exportedPath);
+    await clickControl(ctx, importPage, controlFor('world.import'));
+    assertScenario(ctx, 'M10-07 导入预检出现确认框', await confirmIfDialogOpen(importPage), '导入预检未出现确认框');
+    await waitIdle(importPage);
+    await waitForRoute(importPage, 'home');
+    await waitIdle(importPage);
+    const imported = await exportSaveEvidence(ctx, importPage);
+    recordEvidenceStep(ctx, 'M10-07 新 profile 导入后 checkpoint 原生证据', imported.evidence);
+    assertEvidenceSame(ctx, 'M10-07 导入前后原生 state hash / 历史校验和 / 事件数逐项相等', advanced.evidence, imported.evidence);
+
+    const badPath = join(ctx.outDir, 'm10-08-bad-import.shinobi-ui.json');
+    await writeFile(badPath, JSON.stringify({
+      format: 'shinobi-ui-save',
+      formatVersion: 1,
+      engine: 'm9',
+      label: '坏档',
+      sourceBranchLabel: '主线',
+      payloadEncoding: 'base64',
+      payload: 'AAAA',
+    }), 'utf8');
+    await importArchiveFile(ctx, importPage, badPath);
+    assertScenario(ctx, 'M10-08 损坏导入被拒绝并给出原因', await waitAnyText(importPage, /失败|拒绝|损坏|无法/u, 8000), '损坏导入后没有拒绝信息');
+    const afterReject = await exportSaveEvidence(ctx, importPage);
+    recordEvidenceStep(ctx, 'M10-08 拒绝导入后原档原生证据', afterReject.evidence);
+    assertEvidenceSame(ctx, 'M10-08 拒绝导入后原档 state hash / 历史校验和 / 事件数不变（零写入）', imported.evidence, afterReject.evidence);
+  } finally {
+    await importContext.close().catch(() => {});
+  }
 }
 
 async function scenarioB17(ctx: ScenarioContext, page: Page): Promise<void> {
@@ -1637,6 +2459,34 @@ async function scenarioB20(ctx: ScenarioContext, page: Page): Promise<void> {
 }
 
 async function scenarioB21(ctx: ScenarioContext, page: Page): Promise<void> {
+  // M10 QA §4 row 01: four session routes redirect to menu with a readable reason; saves is not bounced.
+  const guardedRoutes: readonly M11RouteId[] = ['home', 'people', 'map', 'legacy'];
+  let guardDetail = '';
+  for (const route of guardedRoutes) {
+    const hash = M11_ROUTE_HASHES[route];
+    await page.goto(`${ctx.baseUrl}/${hash}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(500);
+    const landed = new URL(page.url()).hash;
+    const text = await page.locator('body').innerText().catch(() => '');
+    const withReason = /没有打开的会话|已返回开始页|ROUTE_NO_SESSION/u.test(text);
+    guardDetail = `${route}: landed=${landed} reason=${String(withReason)}`;
+    assertScenario(
+      ctx,
+      `M10-01 会话页 ${route} 无会话直达时回开始页并给原因`,
+      landed === M11_ROUTE_HASHES.menu && withReason,
+      `无会话直达 ${hash} 未被正确守卫：landed=${landed}，页面=${text.slice(0, 160)}`,
+    );
+  }
+  await page.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.saves}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(500);
+  const savesHash = new URL(page.url()).hash;
+  assertScenario(
+    ctx,
+    'M10-01 存档页无会话直达不被弹回开始页',
+    savesHash === M11_ROUTE_HASHES.saves && /保存与导出|存档|导入/u.test(await page.locator('body').innerText().catch(() => '')),
+    `无会话直达存档页被弹回 ${savesHash}（${guardDetail}）`,
+  );
+
   await createCareerWorld(ctx, page);
   await gotoRoute(ctx, page, 'mystery');
   const mysteryText = await mainText(page);
@@ -1659,28 +2509,189 @@ async function scenarioB21(ctx: ScenarioContext, page: Page): Promise<void> {
 async function scenarioB22(ctx: ScenarioContext, page: Page): Promise<void> {
   await createStandardWorld(ctx, page, 'M11 档案冒烟', 'm11-standard-smoke-5');
   await gotoRoute(ctx, page, 'people');
-  const biography = page.locator('a[href^="#/game/person/"]').first();
+  const firstRow = page.locator('li.ui-people-row').first();
+  await firstRow.waitFor({ state: 'visible', timeout: 15000 });
+  const rowFields = (await firstRow.locator('.ui-people-fields dd').allInnerTexts()).map((text) => text.trim());
+  const biography = firstRow.locator('a.ui-person-link').first();
   assertScenario(ctx, '人物页可进传记', await biography.count() > 0, '人物列表缺少传记入口');
+  const linkedName = (await biography.innerText()).trim();
+  await biography.focus();
   await biography.click();
-  await waitIdle(page);
+  try {
+    await page.locator('section.ui-person-sheet').waitFor({ state: 'visible', timeout: 15000 });
+  } catch {
+    throw new ScenarioFailure(`人物传记页未打开（当前 ${page.url()}）`);
+  }
   assertScenario(ctx, '传记显示基础档案', await waitAnyText(page, /人物传记|年龄|职业|地点/u, 8000), '人物传记页没有基础档案');
+  const basicSection = page.locator('section[aria-labelledby="person-bio-basic-title"]');
+  const basicFields = (await basicSection.locator('dl.ui-person-fields dd').allInnerTexts()).map((text) => text.trim());
+  // 基本档案顺序：年龄、地点、职业、当前行动、健康、状态；列表行顺序：年龄、地点、职业、健康。
+  const personComparable = [basicFields[0] ?? '', basicFields[1] ?? '', basicFields[2] ?? '', basicFields[4] ?? ''];
+  assertScenario(
+    ctx,
+    'M10-04 人物字段与 worker 投影一致（列表行 vs 传记基本档案逐字段相同）',
+    rowFields.length >= 4
+      && rowFields.slice(0, 4).every((value, index) => value === personComparable[index])
+      && (await page.locator('.ui-person-name').innerText().catch(() => '')).includes(linkedName),
+    `人物字段不一致：row=${JSON.stringify(rowFields.slice(0, 4))} person=${JSON.stringify(personComparable)} name=${linkedName}`,
+  );
   await captureScreen(ctx, page, 'person-biography');
 
+  // 返回列表：M11 人物是路由页（非对话框），返回后按 G4 焦点落 h1；原链接焦点恢复在此设计下不适用。
+  const backLink = page.locator('.ui-person-sheet-head a').first();
+  await backLink.waitFor({ state: 'visible', timeout: 8000 });
+  await backLink.click();
+  await page.locator('li.ui-people-row').first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForTimeout(250);
+  const backFocus = await page.evaluate(() => {
+    const active = document.activeElement;
+    return { tag: active?.tagName ?? '', cls: active?.className ?? '' };
+  });
+  assertScenario(
+    ctx,
+    'M10-04 返回人物列表后焦点落页面标题（G4；M11 路由页设计无原链接回焦）',
+    new URL(page.url()).hash === M11_ROUTE_HASHES.people
+      && backFocus.tag === 'H1'
+      && backFocus.cls.includes('ui-page-title'),
+    `返回人物列表后焦点不符合 G4：hash=${new URL(page.url()).hash} focus=${JSON.stringify(backFocus)}`,
+  );
+
+  await inAppNavigate(page, 'home');
+  await advanceMonths(ctx, page, 1);
   await gotoRoute(ctx, page, 'chronicle');
   const filtersSummary = page.locator('details.ui-chronicle-filters summary').first();
   if (await filtersSummary.count() > 0) {
     await filtersSummary.click();
     await page.waitForTimeout(300);
   }
-  await selectFirstOption(page, 'chronicle-person');
-  await page.waitForTimeout(300);
-  await selectFirstOption(page, 'chronicle-type');
-  await page.waitForTimeout(300);
-  await page.locator('#chronicle-page-size').first().selectOption('10').catch(() => {});
+  const pageInfoNow = async (): Promise<{ page: number; pages: number; total: number } | null> => {
+    const texts = await page.locator('.ui-pagination-text').allInnerTexts();
+    for (const text of texts) {
+      const match = /第\s*(\d+)\s*页\s*\/\s*共\s*(\d+)\s*页（共\s*(\d+)\s*条）/u.exec(text);
+      if (match !== null) {
+        return { page: Number(match[1]), pages: Number(match[2]), total: Number(match[3]) };
+      }
+    }
+    return null;
+  };
+  const collectEvents = async (): Promise<string[]> =>
+    page.locator('li.ui-chronicle-event').evaluateAll((elements) =>
+      elements.map((element) => (element.textContent ?? '').replace(/\s+/gu, ' ').trim()));
+  const pageFingerprint = (items: readonly string[]): string => items.join('\u0001');
+  const walkAllPages = async (
+    pageSize: number,
+  ): Promise<{
+    readonly startInfo: { page: number; pages: number; total: number } | null;
+    readonly sizes: number[];
+    readonly fingerprints: string[];
+    readonly boundariesOk: boolean;
+  }> => {
+    const sizes: number[] = [];
+    const fingerprints: string[] = [];
+    let boundariesOk = true;
+    let startInfo: { page: number; pages: number; total: number } | null = null;
+    for (let guard = 0; guard < 80; guard += 1) {
+      await waitIdle(page);
+      const info = await pageInfoNow();
+      if (info === null) {
+        boundariesOk = false;
+        break;
+      }
+      if (guard === 0) {
+        startInfo = info;
+        const prevDisabled = await page.locator('#chronicle-prev').first().isDisabled().catch(() => true);
+        if (!prevDisabled || info.page !== 1) boundariesOk = false;
+      }
+      if (info.page !== guard + 1) boundariesOk = false;
+      const items = await collectEvents();
+      sizes.push(items.length);
+      fingerprints.push(pageFingerprint(items));
+      const nextDisabled = await page.locator('#chronicle-next').first().isDisabled().catch(() => true);
+      if (nextDisabled) {
+        if (info.page !== info.pages) boundariesOk = false;
+        if (info.pages !== Math.ceil(info.total / pageSize)) boundariesOk = false;
+        break;
+      }
+      const nextButton = page.locator('#chronicle-next').first();
+      await nextButton.waitFor({ state: 'visible', timeout: 8000 });
+      await nextButton.click();
+      const targetPage = info.page + 1;
+      let advanced = false;
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        const now = await pageInfoNow();
+        if (now !== null && now.page === targetPage) {
+          advanced = true;
+          break;
+        }
+        await page.waitForTimeout(150);
+      }
+      if (!advanced) {
+        boundariesOk = false;
+        break;
+      }
+    }
+    return { startInfo, sizes, fingerprints, boundariesOk };
+  };
+  const expectedPageSizes = (total: number, pageSize: number): number[] => {
+    const pages = Math.ceil(total / pageSize);
+    return Array.from({ length: pages }, (_, index) => Math.min(pageSize, total - index * pageSize));
+  };
+  await page.locator('#chronicle-page-size').first().selectOption('50').catch(() => {});
   await page.waitForTimeout(500);
-  const chronicleText = await mainText(page);
-  assertScenario(ctx, '编年史筛选后有分页与总数', /第 \d+ 页|共 \d+ 条|第 1–\d+ 条/u.test(chronicleText), '编年史筛选后没有分页/总数');
+  await waitIdle(page);
   await captureScreen(ctx, page, 'chronicle-filtered');
+
+  // M10-05 (unfiltered): walk every page at pageSize=50; page slices follow the worker total exactly,
+  // prev/next disabled states match, and no page slice repeats.
+  const unfilteredWalk = await walkAllPages(50);
+  const unfilteredTotal = unfilteredWalk.startInfo?.total ?? 0;
+  assertScenario(
+    ctx,
+    'M10-05 编年史翻页不重不漏且与 worker 总数一致',
+    unfilteredWalk.startInfo !== null
+      && unfilteredTotal > 50
+      && unfilteredWalk.boundariesOk
+      && JSON.stringify(unfilteredWalk.sizes) === JSON.stringify(expectedPageSizes(unfilteredTotal, 50))
+      && new Set(unfilteredWalk.fingerprints).size === unfilteredWalk.fingerprints.length,
+    `翻页核对失败：info=${JSON.stringify(unfilteredWalk.startInfo)} sizes=${JSON.stringify(unfilteredWalk.sizes)} pages=${String(unfilteredWalk.fingerprints.length)} uniquePages=${String(new Set(unfilteredWalk.fingerprints).size)} boundaries=${String(unfilteredWalk.boundariesOk)}`,
+  );
+
+  // M10-05 (by person): filter by a person, then walk all its pages and compare with the worker-reported total.
+  const personSelect = page.locator('#chronicle-person').first();
+  await personSelect.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  const triedPersons = new Set<string>();
+  let personValue: string | null = null;
+  for (let attempt = 0; attempt < 6 && personValue === null; attempt += 1) {
+    const options = await personSelect.locator('option').evaluateAll((elements) =>
+      elements.map((element) => (element as HTMLOptionElement).value).filter((value) => value.length > 0));
+    const next = options.find((value) => !triedPersons.has(value));
+    if (next === undefined) break;
+    triedPersons.add(next);
+    await personSelect.selectOption(next);
+    await page.waitForTimeout(400);
+    await waitIdle(page);
+    const info = await pageInfoNow();
+    if (info !== null && info.total > 0) personValue = next;
+  }
+  assertScenario(ctx, 'M10-05 按人物筛选可选且有结果', personValue !== null, '按人物筛选未得到任何结果');
+  if (personValue !== null) {
+    const personWalk = await walkAllPages(50);
+    const personTotal = personWalk.startInfo?.total ?? 0;
+    assertScenario(
+      ctx,
+      'M10-05 按人物筛选后翻页不重不漏且与 worker 总数一致',
+      personWalk.startInfo !== null
+        && personTotal > 0
+        && personTotal <= unfilteredTotal
+        && personWalk.boundariesOk
+        && JSON.stringify(personWalk.sizes) === JSON.stringify(expectedPageSizes(personTotal, 50))
+        && new Set(personWalk.fingerprints).size === personWalk.fingerprints.length,
+      `人物筛选翻页失败：person=${personValue} info=${JSON.stringify(personWalk.startInfo)} sizes=${JSON.stringify(personWalk.sizes)} boundaries=${String(personWalk.boundariesOk)}`,
+    );
+    // clear the person filter again
+    await personSelect.selectOption('');
+    await page.waitForTimeout(350);
+  }
 
   await gotoRoute(ctx, page, 'intel');
   assertScenario(ctx, '情报页可读', await waitAnyText(page, /情报|暂无可显示|资料/u, 8000), '情报页没有内容');
@@ -1706,6 +2717,23 @@ async function scenarioB23(ctx: ScenarioContext, page: Page): Promise<void> {
   assertScenario(ctx, '开启后可见影响提示', await waitAnyText(page, /影响|提示|说明/u, 8000), '开发者页没有影响提示');
   await captureScreen(ctx, page, 'developer-actions');
 
+  // M10-09 / M10-11: 390px touch open + close the more sheet; sheet has an accessible name.
+  await page.setViewportSize({ width: M11_VIEWPORTS.mobile.width, height: M11_VIEWPORTS.mobile.height });
+  await page.waitForTimeout(250);
+  const moreToggle = page.locator('.ui-more-toggle').first();
+  await moreToggle.waitFor({ state: 'visible', timeout: 8000 });
+  await moreToggle.tap();
+  const moreSheet = page.locator('#ui-more-sheet');
+  await moreSheet.waitFor({ state: 'visible', timeout: 5000 });
+  const moreSheetName = await dialogAccessibleName(moreSheet);
+  const closeMore = moreSheet.getByRole('button', { name: /关闭/u }).first();
+  assertScenario(ctx, 'M10-09 触控打开「更多」面板并有可点关闭按钮', (await closeMore.count()) > 0, '「更多」面板缺少关闭按钮');
+  await closeMore.tap();
+  await page.waitForTimeout(300);
+  assertScenario(ctx, 'M10-09 触控点击关闭「更多」后立即关闭', (await page.locator('#ui-more-sheet').count()) === 0, '触控关闭「更多」后面板仍可见');
+  assertScenario(ctx, 'M10-11 「更多」面板读屏名称存在', moreSheetName === '更多导航', `更多面板读屏名称为 ${JSON.stringify(moreSheetName)}`);
+  await page.setViewportSize({ width: M11_VIEWPORTS.desktop.width, height: M11_VIEWPORTS.desktop.height });
+
   // 寿命沙盒（影响提示 + 预检）
   const lifespan = page.locator('#developer-sandbox-lifespan').first();
   if (await lifespan.count() > 0) {
@@ -1716,11 +2744,72 @@ async function scenarioB23(ctx: ScenarioContext, page: Page): Promise<void> {
     await lifespan.fill(value);
     await clickControl(ctx, page, controlFor('set_sandbox_settings'));
     await waitDialog(page);
+    const sandboxDialogName = await dialogAccessibleName(page.getByRole('dialog').last());
     const text = await waitDialogReady(page);
+    assertScenario(ctx, 'M10-11 确认对话框读屏名称存在（IntentDialog aria-labelledby）', sandboxDialogName.length > 0, '确认对话框缺少读屏名称');
     assertScenario(ctx, '寿命沙盒确认框有影响说明', /影响|提醒|寿命|成本/u.test(text), `寿命沙盒确认框缺少影响说明：${text.slice(0, 160)}`);
     await confirmDialog(page);
     await waitIdle(page);
   }
+
+  // M10-10: entering the legacy entry stops the unified worker and releases the session lock before navigation.
+  await gotoRoute(ctx, page, 'developer');
+  await waitAnyText(page, /旧工具与旧版入口|旧版入口/u, 8000);
+  const workersBeforeLegacy = page.workers().length;
+  assertScenario(ctx, 'M10-10 进入旧版入口前存在统一 worker（活动会话）', workersBeforeLegacy >= 1, `进入旧版入口前未观察到统一 worker：${String(workersBeforeLegacy)}`);
+  await clickElementId(ctx, page, 'developer-legacy-open');
+  const legacyDialog = page.getByRole('dialog').last();
+  await legacyDialog.waitFor({ state: 'visible', timeout: 8000 });
+  const legacyDialogName = await dialogAccessibleName(legacyDialog);
+  assertScenario(ctx, 'M10-11 旧版入口确认对话框读屏名称存在', legacyDialogName.length > 0, '旧版入口确认对话框缺少读屏名称');
+  const legacyHold: { release: (() => void) | null } = { release: null };
+  let markLegacySeen: (() => void) | null = null;
+  const legacySeen = new Promise<void>((resolve) => {
+    markLegacySeen = resolve;
+  });
+  await page.route('**/legacy.html', async (route) => {
+    markLegacySeen?.();
+    await new Promise<void>((resolve) => {
+      legacyHold.release = resolve;
+    });
+    await route.abort().catch(() => {});
+  });
+  const legacyClick = legacyDialog.getByRole('button', { name: /结束会话并打开旧版|确认|确定/u }).last().click({ timeout: 120000 }).catch(() => {});
+  await Promise.race([legacySeen, page.waitForTimeout(15000)]);
+  let workersStopped = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (page.workers().length === 0) {
+      workersStopped = true;
+      break;
+    }
+    await page.waitForTimeout(150);
+  }
+  assertScenario(ctx, 'M10-10 进入旧版入口前统一 worker 已停（legacy.html 导航被 hold 时）', workersStopped, `导航到旧版入口前仍有 ${String(page.workers().length)} 个 worker`);
+  const lockPage = await page.context().newPage();
+  try {
+    await lockPage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.menu}`, { waitUntil: 'domcontentloaded' });
+    await waitAppReady(lockPage);
+    await clickControl(ctx, lockPage, controlFor('world.open'));
+    await waitForRoute(lockPage, 'home');
+    await waitIdle(lockPage);
+    const lockBody = await lockPage.locator('main').innerText().catch(() => '');
+    const advanceDisabled = await lockPage.locator(controlSelector(controlFor('advance.run'))).first().isDisabled().catch(() => true);
+    assertScenario(
+      ctx,
+      'M10-10 进入旧版入口前会话锁已放（新标签可写打开同一世界）',
+      !/只读模式/u.test(lockBody) && /第\s*\d+\s*月/u.test(lockBody) && !advanceDisabled,
+      `新标签无法写打开同一世界：${lockBody.slice(0, 160)}（advanceDisabled=${String(advanceDisabled)}）`,
+    );
+  } finally {
+    await lockPage.close().catch(() => {});
+  }
+  legacyHold.release?.();
+  await Promise.race([legacyClick, page.waitForTimeout(5000)]);
+  await page.waitForTimeout(300);
+  await page.unroute('**/legacy.html');
+  await page.goto(`${ctx.baseUrl}${M11_ROUTE_HASHES.settings}`, { waitUntil: 'domcontentloaded' });
+  await waitAppReady(page);
+
   // 关闭后立即隐藏
   await gotoRoute(ctx, page, 'settings');
   const toggle = page.locator('#settings-developer-toggle').first();
@@ -1759,25 +2848,64 @@ async function scenarioB24(ctx: ScenarioContext, page: Page): Promise<void> {
 
 async function scenarioB25(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
-  // 1) 两标签页锁：同 context 第二个标签页打开同一世界应只读
+  await inAppNavigate(page, 'saves');
+  await clickControl(ctx, page, controlFor('world.save'));
+  await confirmIfDialogOpen(page);
+  await waitIdle(page);
+  const beforeSave = await exportSaveEvidence(ctx, page);
+  recordEvidenceStep(ctx, 'B25 初始保存 checkpoint 原生证据', beforeSave.evidence);
+
+  // 1) 两标签页锁：同 context 第二标签页只读；旧标签页迟到视图不覆盖新档（M10-13）
   const secondPage = await page.context().newPage();
   try {
     await secondPage.goto(`${ctx.baseUrl}/${M11_ROUTE_HASHES.menu}`, { waitUntil: 'domcontentloaded' });
-    await secondPage.waitForTimeout(400);
-    const continueButton = secondPage.locator(controlSelector(controlFor('world.open'))).first();
-    if (await continueButton.count() > 0 && !(await continueButton.isDisabled())) {
-      await continueButton.click();
-      await secondPage.waitForTimeout(600);
-    }
+    await waitAppReady(secondPage);
+    await clickControl(ctx, secondPage, controlFor('world.open'));
+    await waitForRoute(secondPage, 'home');
+    await waitIdle(secondPage);
     const lockText = await secondPage.locator('body').innerText().catch(() => '');
     assertScenario(ctx, '第二标签页锁冲突可读', /只读|锁定|另一|标签|占用/u.test(lockText), `第二标签页没有锁提示：${lockText.slice(0, 160)}`);
     await captureScreen(ctx, secondPage, 'lock-readonly');
+
+    // 旧标签页（page）推进 1 月并保存新档
+    await inAppNavigate(page, 'home');
+    await advanceOneMonth(ctx, page);
+    await inAppNavigate(page, 'saves');
+    await clickControl(ctx, page, controlFor('world.save'));
+    await confirmIfDialogOpen(page);
+    await waitIdle(page);
+    const newerSave = await exportSaveEvidence(ctx, page);
+    recordEvidenceStep(ctx, 'B25 新档 checkpoint 原生证据（旧标签仍打开）', newerSave.evidence);
+    assertScenario(ctx, 'B25 新档状态哈希已前进', newerSave.evidence.stateHash !== beforeSave.evidence.stateHash, '推进并保存后状态哈希未变化');
+
+    // 旧只读标签页不能写入，其迟到/刷新视图读到的也是新档
+    const staleBody = await secondPage.locator('body').innerText().catch(() => '');
+    const staleAdvanceDisabled = await secondPage.locator(controlSelector(controlFor('advance.run'))).first().isDisabled().catch(() => true);
+    assertScenario(
+      ctx,
+      'M10-13 旧标签页保持只读且写入口禁用（迟到视图不写新档）',
+      /只读|另一标签|写操作已禁用/u.test(staleBody) && staleAdvanceDisabled,
+      `旧标签页不是只读或写入口可用：disabled=${String(staleAdvanceDisabled)} body=${staleBody.slice(0, 160)}`,
+    );
+    await secondPage.reload({ waitUntil: 'domcontentloaded' });
+    await waitAppReady(secondPage);
+    await inAppNavigate(secondPage, 'menu');
+    await clickControl(ctx, secondPage, controlFor('world.open'));
+    await waitForRoute(secondPage, 'home');
+    await waitIdle(secondPage);
+    const reloadedEvidence = await exportSaveEvidence(ctx, secondPage);
+    recordEvidenceStep(ctx, 'B25 旧标签刷新后读到的原生证据', reloadedEvidence.evidence);
+    assertEvidenceSame(ctx, 'M10-13 旧标签页刷新后读到新档（迟到响应不覆盖新档）', newerSave.evidence, reloadedEvidence.evidence);
+    const afterOldTab = await exportSaveEvidence(ctx, page);
+    assertEvidenceSame(ctx, 'M10-13 旧标签页活动后新档证据保持不变', newerSave.evidence, afterOldTab.evidence);
   } finally {
     await secondPage.close().catch(() => {});
   }
+
   // 2) 换引擎：新建另一个玩法的世界后会话切换
   await gotoRoute(ctx, page, 'new');
   await chooseProfile(page, '标准与传承');
+  await chooseProfession(page);
   await fillByLabel(page, '世界名称', 'M11 换引擎冒烟');
   await fillByLabel(page, '世界种子', 'm11-engine-switch-1');
   await clickControl(ctx, page, controlFor('world.create'));
@@ -1785,6 +2913,8 @@ async function scenarioB25(ctx: ScenarioContext, page: Page): Promise<void> {
   await waitIdle(page);
   assertScenario(ctx, '换引擎后显示标准与传承', await waitAnyText(page, /标准与传承/u, 8000), '换引擎后近况页未显示新玩法');
   await captureScreen(ctx, page, 'engine-switch');
+  // advance a few months so the legacy page has content to assert on
+  await advanceMonths(ctx, page, 2);
   // 3) 块加载失败：拦截懒加载块后导航应给出错误并可重试
   await page.route('**/assets/legacy-*.js', (route) => route.abort());
   try {
@@ -1801,6 +2931,7 @@ async function scenarioB25(ctx: ScenarioContext, page: Page): Promise<void> {
   try {
     await gotoRoute(ctx, page, 'new');
     await chooseProfile(page, '生涯与天下');
+    await chooseProfession(page);
     await fillByLabel(page, '世界名称', 'M11 崩溃冒烟');
     await fillByLabel(page, '世界种子', 'm11-worker-crash-1');
     await clickControl(ctx, page, controlFor('world.create'));
@@ -1808,6 +2939,151 @@ async function scenarioB25(ctx: ScenarioContext, page: Page): Promise<void> {
     const crashText = await page.locator('body').innerText().catch(() => '');
     assertScenario(ctx, 'worker 启动失败有错误提示', /失败|错误|重试|无法/u.test(crashText), `worker 崩溃没有错误提示：${crashText.slice(0, 160)}`);
     await captureScreen(ctx, page, 'worker-crash');
+  } finally {
+    await page.unroute('**/assets/*EngineWorker-*.js');
+  }
+
+  // 5) M10-14 目录读取失败 → 重试恢复（旧列表保留、developer 不变、错误清除）
+  await page.evaluate(() => {
+    sessionStorage.setItem('m11FailCatalogReadOnce', '1');
+  });
+  await page.addInitScript({
+    content: `(() => {
+      const proto = IDBObjectStore.prototype;
+      if (proto.__m11GetAllPatched === true) return;
+      proto.__m11GetAllPatched = true;
+      const originalGetAll = proto.getAll;
+      proto.getAll = function (...args) {
+        if (this.name === 'entries' && sessionStorage.getItem('m11FailCatalogReadOnce') === '1') {
+          throw new Error('M11 injected catalog read failure');
+        }
+        return originalGetAll.apply(this, args);
+      };
+    })();`,
+  });
+  await inAppNavigate(page, 'menu');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitAppReady(page);
+  await waitAnyText(page, /读取存档列表失败|重新读取存档列表/u, 8000);
+  const readErrorText = await page.locator('main').innerText().catch(() => '');
+  assertScenario(
+    ctx,
+    'M10-14 目录读取失败显示三段错误与重试按钮',
+    /读取存档列表失败/u.test(readErrorText) && /重新读取存档列表/u.test(readErrorText),
+    `目录读取失败界面不符：${readErrorText.slice(0, 200)}`,
+  );
+  // 读取失败期间新建仍可用，已登记列表项保留（旧列表保留）
+  await clickElementId(ctx, page, 'menu-new');
+  await waitForRoute(page, 'new');
+  await chooseProfile(page, '生涯与天下');
+  await chooseProfession(page);
+  await fillByLabel(page, '世界名称', 'M11 目录冒烟');
+  await fillByLabel(page, '世界种子', 'm11-catalog-smoke-1');
+  await clickControl(ctx, page, controlFor('world.create'));
+  await waitForRoute(page, 'home');
+  await waitIdle(page);
+  await inAppNavigate(page, 'menu');
+  await waitAnyText(page, /读取存档列表失败/u, 8000);
+  const duringErrorText = await page.locator('main').innerText().catch(() => '');
+  assertScenario(
+    ctx,
+    'M10-14 目录读取失败期间旧列表保留且新建仍可用',
+    /读取存档列表失败/u.test(duringErrorText)
+      && /M11 目录冒烟/u.test(duringErrorText)
+      && /上次读取的结果|可能不是最新|保留原有列表/u.test(duringErrorText),
+    `目录读取失败期间列表保留不符：${duringErrorText.slice(0, 260)}`,
+  );
+  await page.evaluate(() => {
+    sessionStorage.removeItem('m11FailCatalogReadOnce');
+  });
+  await page.getByRole('button', { name: /重新读取存档列表/u }).first().click();
+  let retryRecovered = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const text = await page.locator('main').innerText().catch(() => '');
+    if (!/读取存档列表失败/u.test(text) && /M11 目录冒烟/u.test(text)) {
+      retryRecovered = true;
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  await inAppNavigate(page, 'settings');
+  const developerAfterRetry = await page.locator('#settings-developer-toggle').first().getAttribute('aria-checked').catch(() => null);
+  assertScenario(
+    ctx,
+    'M10-14 目录重试恢复（错误清除、列表完整、开发者偏好不变）',
+    retryRecovered && developerAfterRetry === 'false',
+    `目录重试后仍报错或缺列表项或 developer 改变：recovered=${String(retryRecovered)} dev=${String(developerAfterRetry)}`,
+  );
+
+  // 6) M10-14 移除列表项：取消 / 失败保留 / 成功移除
+  await inAppNavigate(page, 'menu');
+  await page.route('**/assets/*EngineWorker-*.js', (route) => route.abort());
+  try {
+    const openTarget = page.locator('#menu-open-1').first();
+    const openFallback = page.locator('#menu-open-0').first();
+    const openButton = (await openTarget.count()) > 0 ? openTarget : openFallback;
+    await openButton.waitFor({ state: 'visible', timeout: 10000 });
+    await openButton.click();
+    await page.waitForTimeout(1500);
+    await waitIdle(page);
+    const removeControl = page.locator(controlSelector(controlFor('catalog.remove'))).first();
+    await removeControl.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+    const failedOpenText = await page.locator('main').innerText().catch(() => '');
+    assertScenario(
+      ctx,
+      'M10-14 打开失败后列表项保留并出现移除控件',
+      (await removeControl.count()) > 0 && /无法打开该存档|移除列表项/u.test(failedOpenText),
+      `打开失败后没有移除入口：${failedOpenText.slice(0, 200)}`,
+    );
+    const entriesBefore = await page.locator('.ui-menu-catalog > *').count();
+    await removeControl.click();
+    const removeDialog = page.getByRole('dialog').last();
+    await removeDialog.waitFor({ state: 'visible', timeout: 8000 });
+    const removeDialogName = await dialogAccessibleName(removeDialog);
+    assertScenario(ctx, 'M10-11 移除列表项确认对话框读屏名称存在', removeDialogName.includes('移除列表项'), `移除对话框读屏名称为 ${JSON.stringify(removeDialogName)}`);
+    await removeDialog.getByRole('button', { name: /^取消$/u }).last().click();
+    await page.waitForTimeout(350);
+    assertScenario(
+      ctx,
+      'M10-14 移除取消后条目保留',
+      (await page.getByRole('dialog').count()) === 0 && (await page.locator('.ui-menu-catalog > *').count()) === entriesBefore,
+      '取消移除后对话框未关或条目数量变化',
+    );
+
+    await removeControl.click();
+    const failureDialog = page.getByRole('dialog').last();
+    await failureDialog.waitFor({ state: 'visible', timeout: 8000 });
+    await failureDialog.getByRole('button', { name: /移除列表项|重试移除/u }).last().click();
+    await waitIdle(page);
+    await page.waitForTimeout(400);
+    let failureText = '';
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      failureText = await page.getByRole('dialog').last().innerText().catch(() => '');
+      if (/移除列表项失败/u.test(failureText)) break;
+      await page.waitForTimeout(200);
+    }
+    assertScenario(
+      ctx,
+      'M10-14 移除失败时条目保留并给出原因（worker 故障后的 DATA_UNKNOWN 闸门）',
+      /移除列表项失败/u.test(failureText)
+        && /数据状态无法确认|已禁止继续写入/u.test(failureText)
+        && (await page.locator('.ui-menu-catalog > *').count()) === entriesBefore,
+      `移除失败未显示原因或条目丢失：${failureText.replace(/\s+/gu, ' ').slice(0, 240)}`,
+    );
+    const closeFailure = page.getByRole('dialog').last().getByRole('button', { name: /^关闭$/u }).last();
+    if ((await closeFailure.count()) > 0) await closeFailure.click();
+    await page.waitForTimeout(300);
+    // Reload clears the DATA_UNKNOWN gate: the catalog is readable again and no entry was removed.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitAppReady(page);
+    const afterReloadText = await page.locator('main').innerText().catch(() => '');
+    const entriesAfterReload = await page.locator('.ui-menu-catalog > *').count();
+    assertScenario(
+      ctx,
+      'M10-14 移除失败后条目保留（刷新后目录仍可读且条数不变）',
+      entriesAfterReload === entriesBefore && !/读取存档列表失败/u.test(afterReloadText),
+      `移除失败后刷新目录异常：now=${String(entriesAfterReload)} before=${String(entriesBefore)} text=${afterReloadText.replace(/\s+/gu, ' ').slice(0, 200)}`,
+    );
   } finally {
     await page.unroute('**/assets/*EngineWorker-*.js');
   }
@@ -1866,6 +3142,11 @@ export const M11_DRIVER_IDS: readonly M11ScenarioId[] = Object.freeze(
   Object.keys(SCENARIO_DRIVERS) as M11ScenarioId[],
 );
 
+/** M10 QA §4 fourteen closing rows (M11_TEST_PLAN §4); each appears as an `M10-<id>` assertion in the drivers. */
+export const M11_M10_CLOSING_ROW_IDS = Object.freeze([
+  '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14',
+] as const);
+
 function scenarioResultFromContext(ctx: ScenarioContext): M11ScenarioResult {
   const failed = ctx.assertions.some((assertion) => !assertion.ok);
   const failureDetail = ctx.assertions
@@ -1897,6 +3178,7 @@ async function runScenario(ctx: ScenarioContext, driver: ScenarioRunner): Promis
       viewport: { width: M11_VIEWPORTS.desktop.width, height: M11_VIEWPORTS.desktop.height },
       deviceScaleFactor: 1,
       acceptDownloads: true,
+      hasTouch: true,
     });
     const page = await context.newPage();
     await driver(ctx, page);

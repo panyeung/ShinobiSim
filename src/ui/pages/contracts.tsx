@@ -30,6 +30,14 @@ export const CONTRACTS_ACCEPT_DIALOG_ID = 'contracts-accept-dialog';
 export const CONTRACTS_CANCEL_DIALOG_ID = 'contracts-cancel-dialog';
 export const CONTRACTS_TRANSFER_DIALOG_ID = 'contracts-transfer-dialog';
 
+/** Stable browser-smoke control locators from the M11 action ledger. */
+export const CONTRACTS_CONTROLS = Object.freeze({
+  create: 'contracts.create.submit',
+  accept: 'contracts.accept.submit',
+  cancel: 'contracts.cancel.submit',
+  transfer: 'contracts.transfer.submit',
+} as const);
+
 const EMPTY_TITLE = '暂无合约';
 const EMPTY_DESCRIPTION = '当前没有进行中的合约；可在上方发布一个合约，或等候他人发布。';
 const READ_ONLY_REASON = '当前是「标准与传承」世界：合约与账目只读，不能发布、接受、撤销合约或转移资源；请另开「生涯与天下」世界进行合约操作。';
@@ -702,11 +710,12 @@ function ActionButton(props: {
   readonly id: string;
   readonly action: ContractsActionView;
   readonly label: string;
+  readonly control: string;
   readonly onClick: () => void;
 }): ComponentChildren {
   if (props.action.enabled) {
     return (
-      <Button id={props.id} variant="primary" onClick={props.onClick}>
+      <Button id={props.id} variant="primary" control={props.control} onClick={props.onClick}>
         {props.label}
       </Button>
     );
@@ -714,6 +723,7 @@ function ActionButton(props: {
   const disabled: ButtonProps = {
     id: props.id,
     variant: 'primary',
+    control: props.control,
     disabled: true,
     disabledReason: props.action.reasonText ?? '当前不可用。',
     children: props.label,
@@ -913,6 +923,7 @@ export default function ContractsPage({ snapshot, actions }: PageProps): Compone
                     id={`contracts-accept-${contract.contractId}`}
                     action={contract.acceptAction}
                     label="接受合约"
+                    control={CONTRACTS_CONTROLS.accept}
                     onClick={() => openAccept(contract.contractId)}
                   />
                 ) : null}
@@ -921,6 +932,7 @@ export default function ContractsPage({ snapshot, actions }: PageProps): Compone
                     id={`contracts-cancel-${contract.contractId}`}
                     action={contract.cancelAction}
                     label="撤销合约"
+                    control={CONTRACTS_CONTROLS.cancel}
                     onClick={() => openCancel(contract.contractId)}
                   />
                 ) : null}
@@ -1132,6 +1144,7 @@ export default function ContractsPage({ snapshot, actions }: PageProps): Compone
             id="contracts-create-submit"
             action={view.createForm.submitAction}
             label="发布合约"
+            control={CONTRACTS_CONTROLS.create}
             onClick={submitCreate}
           />
         </Card>
@@ -1221,6 +1234,7 @@ export default function ContractsPage({ snapshot, actions }: PageProps): Compone
             id="contracts-transfer-submit"
             action={view.transferForm.submitAction}
             label="转移资源"
+            control={CONTRACTS_CONTROLS.transfer}
             onClick={submitTransfer}
           />
         </Card>

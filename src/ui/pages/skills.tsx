@@ -38,6 +38,12 @@ export const SKILL_TEACHING_DURATION_MONTHS = 12;
 export const SKILLS_TRAINING_DIALOG_ID = 'skills-training-dialog';
 export const SKILLS_TEACHING_DIALOG_ID = 'skills-teaching-dialog';
 
+/** Stable browser-smoke control locators from the M11 action ledger. */
+export const SKILLS_CONTROLS = Object.freeze({
+  training: 'skills.training.submit',
+  teaching: 'skills.teaching.submit',
+} as const);
+
 const EMPTY_TITLE = '尚未掌握任何技能';
 const EMPTY_DESCRIPTION = '当前受控角色还没有可修行或可传授的技能；可先推进月份或换用有职业的角色进行游戏。';
 const READ_ONLY_REASON = '当前是「标准与传承」世界：修行与职业只读，不能开始训练或传授；请另开「生涯与天下」世界进行修行与传授。';
@@ -610,11 +616,12 @@ function ActionButton(props: {
   readonly id: string;
   readonly action: SkillsActionView;
   readonly label: string;
+  readonly control: string;
   readonly onClick: () => void;
 }): ComponentChildren {
   if (props.action.enabled) {
     return (
-      <Button id={props.id} variant="primary" onClick={props.onClick}>
+      <Button id={props.id} variant="primary" control={props.control} onClick={props.onClick}>
         {props.label}
       </Button>
     );
@@ -622,6 +629,7 @@ function ActionButton(props: {
   const disabled: ButtonProps = {
     id: props.id,
     variant: 'primary',
+    control: props.control,
     disabled: true,
     disabledReason: props.action.reasonText ?? '当前不可用。',
     children: props.label,
@@ -835,7 +843,7 @@ export default function SkillsPage({ snapshot, actions }: PageProps): ComponentC
             </select>
           </div>
           <p class="ui-skills-duration">用时：{SKILL_TRAINING_DURATION_MONTHS} 个月（确认前显示）。</p>
-          <ActionButton id="skills-training-open" action={view.trainingAction} label="开始修行" onClick={openTraining} />
+          <ActionButton id="skills-training-open" action={view.trainingAction} label="开始修行" control={SKILLS_CONTROLS.training} onClick={openTraining} />
         </Card>
       ) : null}
 
@@ -908,7 +916,7 @@ export default function SkillsPage({ snapshot, actions }: PageProps): ComponentC
           <p class="ui-skills-duration">
             传授需教师该项技能至少 {view.teachingMinXp} 经验；用时：{SKILL_TEACHING_DURATION_MONTHS} 个月（确认前显示）。
           </p>
-          <ActionButton id="skills-teaching-open" action={view.teachingAction} label="开始传授" onClick={openTeaching} />
+          <ActionButton id="skills-teaching-open" action={view.teachingAction} label="开始传授" control={SKILLS_CONTROLS.teaching} onClick={openTeaching} />
         </Card>
       ) : null}
 
