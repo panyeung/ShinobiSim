@@ -11,12 +11,8 @@ import type {
 import type { WorldLockPort, WorldLockState } from '../../src/persistence/worldLock';
 import { M9EngineService } from '../../src/workers/m9EngineService';
 import { UiM9EngineService } from '../../src/workers/uiM9EngineService';
-import type {
-  UiM9ClientPort,
-  UiM9ReadContext,
-  UiM9ReadValue,
-  UiM9Result,
-} from '../../src/workers/uiM9EngineClient';
+import type { UiReadPreflightDto } from '../../src/workers/uiReadQueries';
+import type { UiEngineResult } from '../../src/workers/uiEngineTransport';
 import { base64ToBytes, bytesToBase64 } from '../../src/workers/m8Protocol';
 import type {
   ChroniclePageDto,
@@ -28,6 +24,7 @@ import type {
 import {
   createM9UiPort,
   uiAdvanceCommandId,
+  type M9AdapterClientPort,
   type M9UiPort,
 } from '../../src/ui/adapters/m9';
 import { parseUiSaveEnvelope, serializeUiSaveEnvelope } from '../../src/ui/adapters/portable';
@@ -99,7 +96,9 @@ function inProcessClient(ui: UiM9EngineService) {
   let disposed = false;
   let latestEpoch = 0;
   const counts = { create: 0, load: 0, save: 0, advance: 0, cancel: 0, export: 0, import: 0, read: 0, dispose: 0 };
-  const run = async <T>(fn: () => Promise<unknown>, dataStatus: 'unchanged' | 'unknown' = 'unchanged'): Promise<UiM9Result<T>> => {
+  const run = async <T>(fn: () => Promise<unknown>, dataStatus: 'unchanged' | 'unknown' = 'unchanged'): Promise<{
+    ok: true; value: T;
+  } | { ok: false; code: string; message: string; dataStatus: 'unchanged' | 'unknown' }> => {
     if (disposed) return { ok: false, code: 'CLIENT_CLOSED', message: 'closed', dataStatus: 'unknown' };
     try {
       return { ok: true, value: await fn() as T };
@@ -108,10 +107,10 @@ function inProcessClient(ui: UiM9EngineService) {
       return { ok: false, code, message, dataStatus };
     }
   };
-  const client: UiM9ClientPort = {
-    async create(seed, commandId) {
+  const client: M9AdapterClientPort = {
+    async createWorld(request, onProgress) {
       counts.create += 1;
-      return run(() => ui.handle({ type: 'create', seed, ...(commandId === undefined ? {} : { commandId }) }));
+      return run(() => ui.handle({ type: 'create', ...request }, onProgress as never));
     },
     async load(worldId, branchId) {
       counts.load += 1;
@@ -123,7 +122,7 @@ function inProcessClient(ui: UiM9EngineService) {
     },
     async advance(command, onProgress) {
       counts.advance += 1;
-      return run(() => ui.handle({ type: 'advance', command }, onProgress));
+      return run(() => ui.handle({ type: 'advance', command }, onProgress as never));
     },
     async cancel(commandId) {
       counts.cancel += 1;
@@ -131,6 +130,9 @@ function inProcessClient(ui: UiM9EngineService) {
     },
     async command(command) {
       return run(() => ui.handle({ type: 'command', command }));
+    },
+    async query(query) {
+      return run(() => ui.handle({ type: 'query', query }));
     },
     async exportPortable(worldId, branchId) {
       counts.export += 1;
@@ -140,7 +142,56 @@ function inProcessClient(ui: UiM9EngineService) {
       counts.import += 1;
       return run(() => ui.handle({ type: 'importPortable', base64 }), 'unknown');
     },
-    async read(kind, scope, payload, context: UiM9ReadContext): Promise<UiM9Result<UiM9ReadValue>> {
+    async createSnapshot(input) {
+      return run(() => ui.handle({ type: 'createSnapshot', ...input }));
+    },
+    async listSnapshots(input) {
+      return run(() => ui.handle({ type: 'listSnapshots', ...input }));
+    },
+    async deleteSnapshot(input) {
+      return run(() => ui.handle({ type: 'deleteSnapshot', ...input }));
+    },
+    async restoreSnapshot(input) {
+      return run(() => ui.handle({ type: 'restoreSnapshot', ...input }));
+    },
+    async createBranch(input) {
+      return run(() => ui.handle({ type: 'createBranch', ...input }));
+    },
+    async listBranches(worldId) {
+      return run(() => ui.handle({ type: 'listBranches', worldId }));
+    },
+    async renameBranch(input) {
+      return run(() => ui.handle({ type: 'renameBranch', ...input }));
+    },
+    async deleteBranch(input) {
+      return run(() => ui.handle({ type: 'deleteBranch', ...input }));
+    },
+    async validateMod(base64) {
+      return run(() => ui.handle({ type: 'validateMod', base64 }));
+    },
+    async installMod(base64, fileName) {
+      return run(() => ui.handle({
+        type: 'installMod',
+        base64,
+        ...(fileName === undefined ? {} : { fileName }),
+      }));
+    },
+    async listMods() {
+      return run(() => ui.handle({ type: 'listMods' }));
+    },
+    async removeMod(modId) {
+      return run(() => ui.handle({ type: 'removeMod', modId }));
+    },
+    async setModEnabled(modId, enabled) {
+      return run(() => ui.handle({ type: 'setModEnabled', modId, enabled }));
+    },
+    async exportMod(modId) {
+      return run(() => ui.handle({ type: 'exportMod', modId }));
+    },
+    async listScenarios() {
+      return run(() => ui.handle({ type: 'listScenarios' }));
+    },
+    async read(kind, scope, payload, context) {
       counts.read += 1;
       if (disposed) return { ok: false, code: 'CLIENT_CLOSED', message: 'closed', dataStatus: 'unknown' };
       if (context.epoch < latestEpoch) {
@@ -153,7 +204,7 @@ function inProcessClient(ui: UiM9EngineService) {
         requestId,
         scope,
         kind,
-        ...(kind === 'dashboard' ? {} : { payload }),
+        ...(kind === 'dashboard' || kind === 'world' ? {} : { payload }),
       });
       if (!response.ok) {
         return { ok: false, code: response.error.code, message: response.error.message, dataStatus: 'unchanged' };
@@ -171,6 +222,23 @@ function inProcessClient(ui: UiM9EngineService) {
           value: response.value,
         },
       };
+    },
+    async preflight(command, scope, context) {
+      const requestId = `inproc-pf-${++seq}`;
+      const response = await ui.handleUiRead({
+        protocol: 'ui.read.v1',
+        requestId,
+        scope,
+        kind: 'preflight',
+        payload: { command },
+      });
+      if (!response.ok) {
+        return { ok: false, code: response.error.code, message: response.error.message, dataStatus: 'unchanged' };
+      }
+      if (response.revision < context.revision) {
+        return { ok: false, code: 'STALE', message: 'old revision', dataStatus: 'unchanged' };
+      }
+      return { ok: true, value: response.value as UiReadPreflightDto };
     },
     dispose() {
       disposed = true;
@@ -207,9 +275,12 @@ function controlledClient() {
     state.revision,
     state.month,
   );
-  const client: UiM9ClientPort = {
-    async create(seed) {
-      calls.push({ name: 'create', args: seed });
+  const unusedResult = async <T>(): Promise<UiEngineResult<T>> => ({
+    ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged',
+  });
+  const client: M9AdapterClientPort = {
+    async createWorld(request) {
+      calls.push({ name: 'create', args: request.seed });
       state.revision = 0;
       state.month = 0;
       return { ok: true, value: { worldId: state.worldId, revision: 0 } as never };
@@ -241,6 +312,57 @@ function controlledClient() {
     },
     async command() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged' };
+    },
+    async query() {
+      return unusedResult<never>();
+    },
+    async createSnapshot() {
+      return unusedResult<{ label: string }>();
+    },
+    async listSnapshots() {
+      return unusedResult<readonly { snapshotId: string; label: string; branchId: string; monthIndex: number }[]>();
+    },
+    async deleteSnapshot() {
+      return unusedResult<boolean>();
+    },
+    async restoreSnapshot() {
+      return unusedResult<{ branchId: string; label: string }>();
+    },
+    async createBranch() {
+      return unusedResult<{ branchId: string; label: string }>();
+    },
+    async listBranches() {
+      return unusedResult<readonly { branchId: string; label: string; parentBranchId: string | null; compatibility: string }[]>();
+    },
+    async renameBranch() {
+      return unusedResult<{ label: string }>();
+    },
+    async deleteBranch() {
+      return unusedResult<boolean>();
+    },
+    async validateMod() {
+      return unusedResult<never>();
+    },
+    async installMod() {
+      return unusedResult<unknown>();
+    },
+    async listMods() {
+      return unusedResult<readonly never[]>();
+    },
+    async removeMod() {
+      return unusedResult<boolean>();
+    },
+    async setModEnabled() {
+      return unusedResult<unknown>();
+    },
+    async exportMod() {
+      return unusedResult<{ fileName: string; base64: string; sha256: string; byteLength: number }>();
+    },
+    async listScenarios() {
+      return unusedResult<readonly never[]>();
+    },
+    async preflight() {
+      return unusedResult<UiReadPreflightDto>();
     },
     async advance(command, onProgress) {
       calls.push({ name: 'advance', args: command });
@@ -286,7 +408,7 @@ function controlledClient() {
       state.month = 0;
       return { ok: true, value: { worldId: 'world_imported', revision: 0 } as never };
     },
-    async read(kind, scope, payload, context): Promise<UiM9Result<UiM9ReadValue>> {
+    async read(kind, scope, payload, context) {
       calls.push({ name: 'read', args: { kind, scope, payload, context } });
       if (kind === 'dashboard') {
         return {
@@ -565,7 +687,7 @@ describe('createM9UiPort adapter: capabilities, native read/write, locks, dispos
     const lock = new FakeLock('owned');
     let made = 0;
     const disposed: number[] = [];
-    const factory = (): UiM9ClientPort => {
+    const factory = (): M9AdapterClientPort => {
       made += 1;
       const fake = controlledClient();
       const originalDispose = fake.client.dispose.bind(fake.client);

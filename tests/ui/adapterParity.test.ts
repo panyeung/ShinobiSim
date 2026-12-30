@@ -13,14 +13,13 @@ import type {
 import type { WorldLockPort } from '../../src/persistence/worldLock';
 import { M9EngineService } from '../../src/workers/m9EngineService';
 import { UiM9EngineService } from '../../src/workers/uiM9EngineService';
-import type {
-  UiM9ClientPort,
-  UiM9ReadContext,
-  UiM9ReadValue,
-  UiM9Result,
-} from '../../src/workers/uiM9EngineClient';
+import type { UiReadPreflightDto } from '../../src/workers/uiReadQueries';
 import type { M9AdvanceCommand } from '../../src/workers/m9Protocol';
-import { createM9UiPort, uiAdvanceCommandId } from '../../src/ui/adapters/m9';
+import {
+  createM9UiPort,
+  uiAdvanceCommandId,
+  type M9AdapterClientPort,
+} from '../../src/ui/adapters/m9';
 import { createUiActions } from '../../src/ui/actions';
 import { createUiStore } from '../../src/ui/store';
 
@@ -68,10 +67,10 @@ const ownedLock: WorldLockPort = {
   },
 };
 
-function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
+function inProcessClient(ui: UiM9EngineService): M9AdapterClientPort {
   let seq = 0;
   let disposed = false;
-  const errorResult = (error: unknown): UiM9Result<never> => {
+  const errorResult = (error: unknown): { ok: false; code: string; message: string; dataStatus: 'unchanged' } => {
     const candidate = error as { code?: unknown; message?: unknown };
     return {
       ok: false,
@@ -80,7 +79,9 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
       dataStatus: 'unchanged',
     };
   };
-  const run = async <T>(fn: () => Promise<unknown>): Promise<UiM9Result<T>> => {
+  const run = async <T>(fn: () => Promise<unknown>): Promise<
+    { ok: true; value: T } | { ok: false; code: string; message: string; dataStatus: 'unchanged' | 'unknown' }
+  > => {
     if (disposed) return { ok: false, code: 'CLIENT_CLOSED', message: 'closed', dataStatus: 'unknown' };
     try {
       return { ok: true, value: await fn() as T };
@@ -89,8 +90,8 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
     }
   };
   return {
-    create(seed, commandId) {
-      return run(() => ui.handle({ type: 'create', seed, ...(commandId === undefined ? {} : { commandId }) }));
+    createWorld(request, onProgress) {
+      return run(() => ui.handle({ type: 'create', ...request }, onProgress as never));
     },
     load(worldId, branchId) {
       return run(() => ui.handle({ type: 'load', worldId, branchId }));
@@ -99,7 +100,7 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
       return run(() => ui.handle({ type: 'save' }));
     },
     advance(command, onProgress) {
-      return run(() => ui.handle({ type: 'advance', command }, onProgress));
+      return run(() => ui.handle({ type: 'advance', command }, onProgress as never));
     },
     cancel(commandId) {
       return run(() => ui.handle({ type: 'cancel', commandId }));
@@ -107,13 +108,65 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
     command(command) {
       return run(() => ui.handle({ type: 'command', command }));
     },
+    query(query) {
+      return run(() => ui.handle({ type: 'query', query }));
+    },
     exportPortable(worldId, branchId) {
       return run(() => ui.handle({ type: 'export', worldId, branchId }));
     },
     importPortable(base64) {
       return run(() => ui.handle({ type: 'importPortable', base64 }));
     },
-    async read(kind, scope, payload, context: UiM9ReadContext): Promise<UiM9Result<UiM9ReadValue>> {
+    createSnapshot(input) {
+      return run(() => ui.handle({ type: 'createSnapshot', ...input }));
+    },
+    listSnapshots(input) {
+      return run(() => ui.handle({ type: 'listSnapshots', ...input }));
+    },
+    deleteSnapshot(input) {
+      return run(() => ui.handle({ type: 'deleteSnapshot', ...input }));
+    },
+    restoreSnapshot(input) {
+      return run(() => ui.handle({ type: 'restoreSnapshot', ...input }));
+    },
+    createBranch(input) {
+      return run(() => ui.handle({ type: 'createBranch', ...input }));
+    },
+    listBranches(worldId) {
+      return run(() => ui.handle({ type: 'listBranches', worldId }));
+    },
+    renameBranch(input) {
+      return run(() => ui.handle({ type: 'renameBranch', ...input }));
+    },
+    deleteBranch(input) {
+      return run(() => ui.handle({ type: 'deleteBranch', ...input }));
+    },
+    validateMod(base64) {
+      return run(() => ui.handle({ type: 'validateMod', base64 }));
+    },
+    installMod(base64, fileName) {
+      return run(() => ui.handle({
+        type: 'installMod',
+        base64,
+        ...(fileName === undefined ? {} : { fileName }),
+      }));
+    },
+    listMods() {
+      return run(() => ui.handle({ type: 'listMods' }));
+    },
+    removeMod(modId) {
+      return run(() => ui.handle({ type: 'removeMod', modId }));
+    },
+    setModEnabled(modId, enabled) {
+      return run(() => ui.handle({ type: 'setModEnabled', modId, enabled }));
+    },
+    exportMod(modId) {
+      return run(() => ui.handle({ type: 'exportMod', modId }));
+    },
+    listScenarios() {
+      return run(() => ui.handle({ type: 'listScenarios' }));
+    },
+    async read(kind, scope, payload, context) {
       if (disposed) return { ok: false, code: 'CLIENT_CLOSED', message: 'closed', dataStatus: 'unknown' };
       const requestId = `parity-${++seq}`;
       const response = await ui.handleUiRead({
@@ -121,7 +174,7 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
         requestId,
         scope,
         kind,
-        ...(kind === 'dashboard' ? {} : { payload }),
+        ...(kind === 'dashboard' || kind === 'world' ? {} : { payload }),
       });
       if (!response.ok) {
         return { ok: false, code: response.error.code, message: response.error.message, dataStatus: 'unchanged' };
@@ -139,6 +192,23 @@ function inProcessClient(ui: UiM9EngineService): UiM9ClientPort {
           value: response.value,
         },
       };
+    },
+    async preflight(command, scope, context) {
+      const requestId = `parity-pf-${++seq}`;
+      const response = await ui.handleUiRead({
+        protocol: 'ui.read.v1',
+        requestId,
+        scope,
+        kind: 'preflight',
+        payload: { command },
+      });
+      if (!response.ok) {
+        return { ok: false, code: response.error.code, message: response.error.message, dataStatus: 'unchanged' };
+      }
+      if (response.revision < context.revision) {
+        return { ok: false, code: 'STALE', message: 'old revision', dataStatus: 'unchanged' };
+      }
+      return { ok: true, value: response.value as UiReadPreflightDto };
     },
     dispose() {
       disposed = true;
@@ -162,7 +232,8 @@ function directAdvanceCommand(
     actorId,
     expectedRevision,
     kind: 'advance',
-    payload: { months, interruptionPolicy: 'none' },
+    // G3 / design §5.2: both engines advance with `important-events`.
+    payload: { months, interruptionPolicy: 'important-events' },
   } as M9AdvanceCommand;
 }
 
