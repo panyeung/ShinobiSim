@@ -77,6 +77,7 @@ function makeFakePort() {
     exportWorld?: (scope: SessionScope, label: string) => Promise<PortResult<{ fileName: string; json: string }>>;
     preflightImport?: (text: string) => Promise<PortResult<ImportPreview>>;
     importWorld?: (text: string) => Promise<OpenResult>;
+    readDomain?: (scope: SessionScope | null, query: unknown) => Promise<PortResult<never>>;
     listCatalog?: () => Promise<PortResult<readonly UiCatalogEntryV1[]>>;
     registerCatalogEntry?: (entry: Pick<UiCatalogEntryV1, 'engine' | 'worldId' | 'branchId' | 'label' | 'lastOpenedAt' | 'lastSavedAt'>) => Promise<PortResult<UiCatalogEntryV1>>;
     removeCatalogEntry?: (key: string) => Promise<PortResult<void>>;
@@ -177,7 +178,9 @@ function makeFakePort() {
     async preflight() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
-    async readDomain() {
+    async readDomain(scope, query) {
+      calls.push({ name: 'readDomain', args: { scope, query } });
+      if (handlers.readDomain !== undefined) return handlers.readDomain(scope, query) as never;
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async manage() {
@@ -1254,6 +1257,80 @@ describe('M11 A11 session: advance progress, pause-on-death, cancellation and M6
     if (operation.status === 'failed') {
       expect(operation.code).toBe('UNSUPPORTED_ENGINE');
       expect(operation.message).toContain('旧入口');
+    }
+  });
+});
+
+describe('M11 D63: session switch passes through none; session-free creation read stays available', () => {
+  const CREATION_DTO = {
+    domain: 'creation',
+    scope: null,
+    revision: 0,
+    defaultProfile: 'm9',
+    professions: [],
+    capabilities: [],
+    historicalStarts: [],
+    scenarios: [],
+    actions: [],
+  };
+
+  it('active -> none -> new active bumps the epoch, and creation reads work while none', async () => {
+    const ctx = setup();
+    const firstScope = await openWorld(ctx, 'seed-a', 'A');
+    const first = ctx.store.getSnapshot().session;
+    if (first.kind === 'none') throw new Error('expected active session');
+    expect(first.scope).toEqual(firstScope);
+    const firstEpoch = first.epoch;
+
+    ctx.fake.handlers.readDomain = async () => ({ ok: true, value: CREATION_DTO as never });
+    const kinds: string[] = [first.kind];
+    const unsubscribe = ctx.store.subscribe((snap) => {
+      if (kinds[kinds.length - 1] !== snap.session.kind) kinds.push(snap.session.kind);
+    });
+    const scopeB: SessionScope = { engine: 'm9', worldId: 'world_B', branchId: MAIN };
+    let creationDuringSwitchOk = false;
+    ctx.fake.handlers.loadWorld = async (scope) => {
+      // The store is between sessions here: shell keeps its last-non-none key,
+      // and a session-free creation read must still succeed with a null scope.
+      expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+      const creation = await ctx.actions.readDomain({ kind: 'creation' });
+      creationDuringSwitchOk = creation.ok;
+      return { ok: true, value: { revision: 3, dashboard: dash(scope, 3, 3) } };
+    };
+
+    await ctx.actions.continueWorld(entryOf('world_B', 'B'));
+    unsubscribe();
+
+    expect(kinds).toEqual(['m9', 'none', 'm9']);
+    expect(creationDuringSwitchOk).toBe(true);
+    const next = ctx.store.getSnapshot().session;
+    expect(next.kind).toBe('m9');
+    if (next.kind === 'none') throw new Error('expected new session');
+    expect(next.scope).toEqual(scopeB);
+    expect(next.epoch).toBeGreaterThan(firstEpoch);
+    const reads = ctx.fake.calls.filter((call) => call.name === 'readDomain');
+    expect(reads).toHaveLength(1);
+    expect((reads[0]?.args as { scope: unknown }).scope).toBeNull();
+  });
+
+  it('creation read works before any session and after dispose clears to none', async () => {
+    const ctx = setup();
+    ctx.fake.handlers.readDomain = async () => ({ ok: true, value: CREATION_DTO as never });
+
+    const before = await ctx.actions.readDomain({ kind: 'creation' });
+    expect(before.ok).toBe(true);
+    expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+
+    await openWorld(ctx, 'seed-b', 'B');
+    await ctx.actions.dispose();
+    expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+
+    const after = await ctx.actions.readDomain({ kind: 'creation' });
+    expect(after.ok).toBe(true);
+    const reads = ctx.fake.calls.filter((call) => call.name === 'readDomain');
+    expect(reads).toHaveLength(2);
+    for (const call of reads) {
+      expect((call.args as { scope: unknown }).scope).toBeNull();
     }
   });
 });

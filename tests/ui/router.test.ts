@@ -56,6 +56,7 @@ interface FakeAdapter extends UiEngineAdapterPort {
   disposeCount: number;
   calls: string[];
   pending?: Deferred<PortResult<unknown>>;
+  createPending?: Deferred<PortResult<unknown>>;
   readonly scope: SessionScope;
 }
 
@@ -73,6 +74,7 @@ function makeAdapter(engine: RouterEngine, log: string[]): FakeAdapter {
       adapter.disposed || target.worldId !== scope.worldId ? 'unsupported' : 'owned',
     async createWorld(input) {
       adapter.calls.push(`createWorld:${input.engine}`);
+      if (adapter.createPending !== undefined) return adapter.createPending.promise as never;
       if (adapter.pending !== undefined) return adapter.pending.promise as never;
       const value = { scope, revision: 0, dashboard: dash(scope, 0, 0) };
       return { ok: true, value };
@@ -143,14 +145,28 @@ function makeAdapter(engine: RouterEngine, log: string[]): FakeAdapter {
       if (adapter.pending !== undefined) return adapter.pending.promise as never;
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
-    async readDomain() {
-      adapter.calls.push('readDomain');
+    async readDomain(_target, query) {
+      adapter.calls.push(`readDomain:${query.kind}`);
       if (adapter.pending !== undefined) return adapter.pending.promise as never;
-      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+      return {
+        ok: true,
+        value: { domain: query.kind, scope, revision: 0, actions: [], targets: [] } as never,
+      };
     },
-    async manage() {
-      adapter.calls.push('manage');
-      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    async manage(_target, op) {
+      adapter.calls.push(`manage:${op.kind}`);
+      return {
+        ok: true,
+        value: {
+          op: op.kind,
+          switched: false,
+          scope: null,
+          revision: null,
+          dashboard: null,
+          label: null,
+          export: null,
+        },
+      };
     },
     async listCatalog() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
@@ -172,14 +188,21 @@ function makeAdapter(engine: RouterEngine, log: string[]): FakeAdapter {
   return adapter;
 }
 
-function makeRouter(log: string[] = []) {
+interface MakeRouterOptions {
+  readonly loadGate?: Promise<void>;
+  readonly onAdapter?: (adapter: FakeAdapter) => void;
+}
+
+function makeRouter(log: string[] = [], options: MakeRouterOptions = {}) {
   const created: FakeAdapter[] = [];
   const loadOrder: RouterEngine[] = [];
   const router: UiRouterPort = createUiRouter({
     loadAdapter: async (engine) => {
       loadOrder.push(engine);
+      if (options.loadGate !== undefined) await options.loadGate;
       const adapter = makeAdapter(engine, log);
       created.push(adapter);
+      options.onAdapter?.(adapter);
       log.push(`load:${engine}`);
       return adapter;
     },
@@ -405,6 +428,153 @@ describe('M11 router: late success/failure never lands in a newer session (A12 p
         expect(created.every((adapter) => adapter.disposed)).toBe(true);
       }),
       { numRuns: 25, seed: 20261229 },
+    );
+  });
+});
+
+// D63: session-free reads are serialized behind opens, reuse the active
+// adapter, and never dispose/replace/bump the in-flight session adapter.
+describe('M11 D63: session-free reads use the M9 provider and never disturb an open session', () => {
+  it('loads the M9 provider (never M6) for creation when no session is active', async () => {
+    const { router, loadOrder, created } = makeRouter();
+    const creation = await router.readDomain(null, { kind: 'creation' });
+    expect(creation.ok).toBe(true);
+    expect(loadOrder).toEqual(['m9']);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.engine).toBe('m9');
+    expect(created[0]?.disposed).toBe(false);
+  });
+
+  it('reuses an already active session adapter for creation and manage without a second provider adapter', async () => {
+    const { router, loadOrder, created } = makeRouter();
+    const opened = await router.createWorld(m6Input);
+    expect(opened.ok).toBe(true);
+
+    const creation = await router.readDomain(null, { kind: 'creation' });
+    expect(creation.ok).toBe(true);
+    const managed = await router.manage(null, { kind: 'mod.disable', modId: 'mod_x' });
+    expect(managed.ok).toBe(true);
+
+    expect(loadOrder).toEqual(['m6']);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.disposed).toBe(false);
+    expect(created[0]?.calls).toEqual([
+      'createWorld:m6',
+      'readDomain:creation',
+      'manage:mod.disable',
+    ]);
+  });
+
+  it('D63: creation read arriving while createWorld(m9) is in flight reuses the new adapter without dispose or generation bump', async () => {
+    const log: string[] = [];
+    const loadGate = deferred<void>();
+    const createGate = deferred<PortResult<unknown>>();
+    const { router, created } = makeRouter(log, {
+      loadGate: loadGate.promise,
+      onAdapter: (adapter) => {
+        adapter.createPending = createGate;
+      },
+    });
+
+    const creating = router.createWorld(m9Input);
+    const reading = router.readDomain(null, { kind: 'creation' });
+    loadGate.resolve();
+
+    const read = await reading;
+    expect(read.ok).toBe(true);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.engine).toBe('m9');
+    expect(created[0]?.disposed).toBe(false);
+    expect(created[0]?.calls).toContain('readDomain:creation');
+
+    createGate.resolve({ ok: true, value: { scope: m9Scope, revision: 0, dashboard: dash(m9Scope) } });
+    const createdResult = await creating;
+    expect(createdResult.ok).toBe(true);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.disposed).toBe(false);
+    expect(created[0]?.disposeCount).toBe(0);
+    // The open adapter's generation is unchanged, so scoped calls still route.
+    const scoped = await router.readDomain(m9Scope, { kind: 'map' });
+    expect(scoped.ok).toBe(true);
+  });
+
+  it('D63: manage(null) arriving while createWorld(m6) is in flight reuses the new adapter without dispose or generation bump', async () => {
+    const log: string[] = [];
+    const createGate = deferred<PortResult<unknown>>();
+    const { router, created } = makeRouter(log, {
+      onAdapter: (adapter) => {
+        adapter.createPending = createGate;
+      },
+    });
+
+    const creating = router.createWorld(m6Input);
+    const managing = router.manage(null, { kind: 'mod.disable', modId: 'mod_x' });
+
+    const managed = await managing;
+    expect(managed.ok).toBe(true);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.engine).toBe('m6');
+    expect(created[0]?.disposed).toBe(false);
+
+    createGate.resolve({ ok: true, value: { scope: m6Scope, revision: 0, dashboard: dash(m6Scope) } });
+    const createdResult = await creating;
+    expect(createdResult.ok).toBe(true);
+    expect(created[0]?.disposeCount).toBe(0);
+  });
+
+  it('property: arbitrary session-free read/open interleavings never disturb the opened session (fast-check)', async () => {
+    const domainArb = fc.constantFrom<'creation' | 'mods' | 'intel' | 'lore'>(
+      'creation', 'mods', 'intel', 'lore',
+    );
+    const sessionOpArb = fc.oneof(
+      fc.record({ kind: fc.constant('read' as const), domain: domainArb }),
+      fc.record({ kind: fc.constant('manage' as const), modId: fc.string({ minLength: 1, maxLength: 12 }) }),
+    );
+    const roundArb = fc.tuple(
+      fc.constantFrom<RouterEngine>('m6', 'm9'),
+      fc.array(sessionOpArb, { minLength: 0, maxLength: 6 }),
+    );
+    await fc.assert(
+      fc.asyncProperty(fc.array(roundArb, { minLength: 1, maxLength: 4 }), async (rounds) => {
+        let pendingCreate: Deferred<PortResult<unknown>> | null = null;
+        const { router, created } = makeRouter([], {
+          onAdapter: (adapter) => {
+            if (pendingCreate !== null) adapter.createPending = pendingCreate;
+          },
+        });
+        for (let index = 0; index < rounds.length; index += 1) {
+          const [engine, ops] = rounds[index]!;
+          pendingCreate = deferred<PortResult<unknown>>();
+          const creating = router.createWorld(engine === 'm6' ? m6Input : m9Input);
+          const calls = ops.map((op) => (op.kind === 'read'
+            ? router.readDomain(null, { kind: op.domain })
+            : router.manage(null, { kind: 'mod.disable', modId: op.modId })));
+          const results = await Promise.all(calls);
+          // Let the serialized open task settle even when no read was queued.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          for (const result of results) expect(result.ok).toBe(true);
+
+          // No second provider adapter was introduced while the open was in flight.
+          expect(created).toHaveLength(index + 1);
+          const openedAdapter = created[index]!;
+          expect(openedAdapter.engine).toBe(engine);
+          expect(openedAdapter.disposed).toBe(false);
+          expect(created.filter((adapter) => !adapter.disposed)).toHaveLength(1);
+          expect(router.activeEngine()).toBe(engine);
+
+          const scope = engine === 'm6' ? m6Scope : m9Scope;
+          pendingCreate.resolve({ ok: true, value: { scope, revision: 0, dashboard: dash(scope) } });
+          const createdResult = await creating;
+          expect(createdResult.ok).toBe(true);
+          expect(openedAdapter.disposed).toBe(false);
+          expect(openedAdapter.disposeCount).toBe(0);
+          const scoped = await router.readDomain(scope, { kind: 'map' });
+          expect(scoped.ok).toBe(true);
+          pendingCreate = null;
+        }
+        await router.dispose();
+      }),
+      { numRuns: 25, seed: 20261230 },
     );
   });
 });

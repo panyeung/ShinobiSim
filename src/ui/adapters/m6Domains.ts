@@ -45,6 +45,8 @@ import {
   localizeM6WarName,
   type M6UiTextKey,
 } from '../../app/m6Localization';
+import { m8HistoricalStartOptions } from '../../app/m8App';
+import { localizeM8Text } from '../../app/m8Localization';
 import {
   M5_STANDARD_LIFESPAN_SCALE_BP,
   M5_TEACHER_MIN_XP,
@@ -66,7 +68,7 @@ import type {
   DomainQuery,
   DomainTargetDto,
 } from '../domains';
-import type { SessionScope } from '../model';
+import type { HistoricalStartMonths, SessionScope } from '../model';
 
 export type M6DomainState = M6ViewData['state'];
 
@@ -92,6 +94,8 @@ const M6_PROFESSION_IDS = [
   'shinobi-m5:profession-3',
   'shinobi-m5:profession-4',
 ] as const;
+
+const M6_HISTORICAL_START_MONTHS: readonly HistoricalStartMonths[] = [0, 60, 120, 180, 240];
 
 const M6_SESSION_FREE_REASON_MODS = '当前是「生涯与天下」M6 会话：模组管理仅适用于「标准与传承」世界或开始页；请返回开始页。';
 
@@ -228,7 +232,16 @@ function creationDto(source: M6DomainSource) {
       { label: 'career-combat' as const, title: '生涯与天下', description: '修行、旅行、合约、交锋与俘虏。' },
       { label: 'civilization' as const, title: '文明与治理', description: '建村、机构、研究、战争与议和（与生涯共用同一 M6 世界）。' },
     ],
-    historicalStarts: [],
+    historicalStarts: m8HistoricalStartOptions()
+      .map((entry) => Number(entry.value))
+      .filter((months): months is HistoricalStartMonths =>
+        (M6_HISTORICAL_START_MONTHS as readonly number[]).includes(months))
+      .map((months) => ({
+        months,
+        label: localizeM8Text(
+          `m8.historicalStart.${months}` as Parameters<typeof localizeM8Text>[0],
+        ),
+      })),
     scenarios: [],
     actions: [] as readonly DomainActionDto[],
   };

@@ -375,4 +375,50 @@ describe('M11 new page: five states (normal, disabled/empty, error, pending, con
     expect(view.canCreate).toBe(false);
     expect(view.createDisabledReason).toContain('创建选项');
   });
+
+  it('D63: M6 creation DTO historical starts (0/60/120/180/240, Chinese labels) flow into the new page with empty scenarios', () => {
+    const historicalStarts = [
+      { months: 0 as const, label: '0 年（新世界，0 月）' },
+      { months: 60 as const, label: '5 年（60 月）' },
+      { months: 120 as const, label: '10 年（120 月）' },
+      { months: 180 as const, label: '15 年（180 月）' },
+      { months: 240 as const, label: '20 年（240 月）' },
+    ];
+    const local = {
+      creation: creationDto({ defaultProfile: 'm9', historicalStarts, scenarios: [] }),
+      creationPhase: 'ready' as const,
+      creationError: null,
+    };
+    const view = newView(snapshotOf(), VALID_DRAFT, local);
+    expect(view.engine).toBe('m9');
+    expect(view.m9Options?.historical.options).toEqual([
+      { value: '', label: '标准起点（第 0 月）', disabled: false },
+      ...historicalStarts.map((entry) => ({
+        value: String(entry.months),
+        label: entry.label,
+        disabled: false,
+      })),
+    ]);
+    expect(view.m9Options?.scenario.options).toEqual([
+      { value: '', label: '不使用场景', disabled: false },
+    ]);
+    expect(view.m9Options?.emptyNote).toBeNull();
+
+    for (const entry of historicalStarts) {
+      const build = buildCreateWorldInput(
+        { ...VALID_DRAFT, historicalStartMonths: entry.months },
+        local,
+      );
+      expect(build).toEqual({
+        ok: true,
+        input: {
+          engine: 'm9',
+          name: '测试世界',
+          seed: 'm11-ui-standard-1',
+          professionId: null,
+          historicalStartMonths: entry.months,
+        },
+      });
+    }
+  });
 });
