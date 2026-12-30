@@ -993,9 +993,14 @@ async function scenarioB09(ctx: ScenarioContext, page: Page): Promise<void> {
     }
   }
   await gotoRoute(ctx, page, 'developer');
+  const lifespan = page.locator('#developer-sandbox-lifespan').first();
+  if (await lifespan.count() > 0) {
+    const range = /范围\s*(\d+)\s*[–-]\s*(\d+)/u.exec(await mainText(page));
+    const minBp = range === null ? 1000 : Number(range[1]);
+    await lifespan.fill(String(minBp));
+  }
   await clickControl(ctx, page, controlFor('set_sandbox_settings'));
   await waitDialog(page);
-  await fillDialogInputs(page, '1');
   await confirmDialog(page);
   await waitIdle(page);
 
@@ -1003,14 +1008,14 @@ async function scenarioB09(ctx: ScenarioContext, page: Page): Promise<void> {
   let paused = false;
   for (let month = 0; month < 36 && !paused; month += 1) {
     await advanceOneMonth(ctx, page);
-    paused = await waitAnyText(page, /暂停|已故|死亡|继任|旁观/u, 2500);
+    paused = await waitAnyText(page, /主角死亡|继任者：|旁观身份/u, 2500);
   }
   assertScenario(ctx, '主角死亡后推进暂停', paused, '推进 36 月后未出现死亡暂停');
   await captureScreen(ctx, page, 'death-paused');
   assertScenario(
     ctx,
     '显示继任者或旁观',
-    await waitAnyText(page, /继任|旁观/u, 6000),
+    await waitAnyText(page, /继任者：|旁观身份|当前没有受控角色/u, 6000),
     '死亡暂停后未显示继任者或旁观选项',
   );
   await captureScreen(ctx, page, 'succession-offer');
