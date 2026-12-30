@@ -1164,3 +1164,48 @@ describe('M6 nations DTO: blueprints, sites, research and war options', () => {
   });
 });
 
+/* ------------------------------------------------------------------------- */
+/* D63: M6 creation DTO historical starts (D59 helpers)                       */
+/* ------------------------------------------------------------------------- */
+
+describe('M11 D63: M6 creation DTO exposes the D59 historical starts and no scenarios', () => {
+  const state = createM6World({ seed: SEED, registry: REGISTRY, professionId: PROFESSION });
+  const source = sourceOfState(state);
+  const expectedMonths = [0, 60, 120, 180, 240];
+
+  it('lists 0/60/120/180/240 with Chinese labels, defaults to m9 and keeps scenarios empty', () => {
+    const dto = buildM6Domain(source, { kind: 'creation' });
+    expect(dto.domain).toBe('creation');
+    expect(dto.scope).toBeNull();
+    expect(dto.defaultProfile).toBe('m9');
+    expect(dto.historicalStarts.map((entry) => entry.months)).toEqual(expectedMonths);
+    expect(dto.historicalStarts).toHaveLength(5);
+    for (const entry of dto.historicalStarts) {
+      expectChineseText(entry.label, `historical start ${entry.months}`);
+      expect(entry.label).toContain(String(entry.months));
+    }
+    expect(dto.scenarios).toEqual([]);
+    expect(dto.professions).toHaveLength(4);
+  });
+
+  it('property: arbitrary creation queries keep the same historical starts and empty scenarios (fast-check)', () => {
+    const queryArb = fc.record({
+      targetId: fc.option(fc.string(), { nil: null }),
+      section: fc.option(fc.string(), { nil: null }),
+      page: fc.integer({ min: 0, max: 5 }),
+      pageSize: fc.integer({ min: 1, max: 50 }),
+    });
+    fc.assert(
+      fc.property(queryArb, (query) => {
+        const dto = buildM6Domain(source, { kind: 'creation', ...query });
+        expect(dto.historicalStarts.map((entry) => entry.months)).toEqual(expectedMonths);
+        for (const entry of dto.historicalStarts) {
+          expectChineseText(entry.label, `historical start ${entry.months}`);
+        }
+        expect(dto.scenarios).toEqual([]);
+      }),
+      { numRuns: 15, seed: 20261230 },
+    );
+  });
+});
+

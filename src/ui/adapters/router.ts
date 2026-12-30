@@ -150,26 +150,62 @@ export function createUiRouter(options: UiRouterOptions = {}): UiRouterPort {
     }
   }
 
+  async function openEngineSerialized(
+    engine: RouterEngine,
+    forceNew: boolean,
+  ): Promise<{ adapter: UiEngineAdapterPort; generation: number }> {
+    if (active !== null && !forceNew && active.engine === engine) {
+      return { adapter: active.adapter, generation };
+    }
+    if (active !== null) {
+      await disposeSession(active);
+    }
+    if (active !== null) {
+      // A concurrent dispose ran while waiting; clear it defensively.
+      await disposeSession(active);
+    }
+    const adapter = await loadAdapter(engine);
+    generation += 1;
+    active = { engine, adapter };
+    return { adapter, generation };
+  }
+
   /**
    * Lazily opens the adapter for `engine`. `forceNew` always disposes the
    * current adapter first (new world/import), even for the same engine.
    */
-  async function openEngine(engine: RouterEngine, forceNew: boolean): Promise<{ adapter: UiEngineAdapterPort; generation: number }> {
+  function openEngine(
+    engine: RouterEngine,
+    forceNew: boolean,
+  ): Promise<{ adapter: UiEngineAdapterPort; generation: number }> {
+    return serializeSwitch(() => openEngineSerialized(engine, forceNew));
+  }
+
+  /** Session-free reads use the M9 provider; an active session adapter is reused. */
+  const SESSION_FREE_PROVIDER: RouterEngine = 'm9';
+
+  /**
+   * D63: session-free reads run inside the same switch queue as opens. They
+   * wait behind an in-flight open and then reuse whatever adapter is active;
+   * they never dispose, replace, or bump the generation of a session adapter.
+   */
+  function sessionFreeRead<T>(
+    adapterLabel: string,
+    invoke: (adapter: UiEngineAdapterPort) => Promise<PortResult<T>>,
+  ): Promise<PortResult<T>> {
     return serializeSwitch(async () => {
-      if (active !== null && !forceNew && active.engine === engine) {
-        return { adapter: active.adapter, generation };
-      }
+      let opened: { adapter: UiEngineAdapterPort; generation: number };
       if (active !== null) {
-        await disposeSession(active);
+        opened = { adapter: active.adapter, generation };
+      } else {
+        try {
+          opened = await openEngineSerialized(SESSION_FREE_PROVIDER, false);
+        } catch (error) {
+          const message = `加载${adapterLabel}失败：${error instanceof Error ? error.message : String(error)}`;
+          return portFailure('LOAD_FAILED', 'unchanged', message);
+        }
       }
-      if (active !== null) {
-        // A concurrent dispose ran while waiting; clear it defensively.
-        await disposeSession(active);
-      }
-      const adapter = await loadAdapter(engine);
-      generation += 1;
-      active = { engine, adapter };
-      return { adapter, generation };
+      return guarded(opened.adapter, opened.generation, () => invoke(opened.adapter));
     });
   }
 
@@ -379,36 +415,14 @@ export function createUiRouter(options: UiRouterOptions = {}): UiRouterPort {
       if (scope !== null) {
         return routeScoped(scope, (adapter, resolved) => adapter.readDomain<K>(resolved, query));
       }
-      // Session-free kinds: reuse the active adapter when one exists so a
-      // session-bound explanation (e.g. mods) stays engine-aware; otherwise
-      // lazy-load the provider adapter (creation from M6, the rest from M9)
-      // without creating any worker client.
-      let opened: { adapter: UiEngineAdapterPort; generation: number };
-      try {
-        opened = active !== null
-          ? { adapter: active.adapter, generation }
-          : await openEngine(query.kind === 'creation' ? 'm6' : 'm9', false);
-      } catch (error) {
-        const message = `加载领域读取适配器失败：${error instanceof Error ? error.message : String(error)}`;
-        return portFailure('LOAD_FAILED', 'unchanged', message);
-      }
-      return guarded(opened.adapter, opened.generation, () => opened.adapter.readDomain<K>(null, query));
+      return sessionFreeRead('领域读取适配器', (adapter) => adapter.readDomain<K>(null, query));
     },
 
     async manage(scope: SessionScope | null, op: ManageOp): Promise<PortResult<ManageOutcome>> {
       if (scope !== null) {
         return routeScoped(scope, (adapter, resolved) => adapter.manage(resolved, op));
       }
-      let opened: { adapter: UiEngineAdapterPort; generation: number };
-      try {
-        opened = active !== null
-          ? { adapter: active.adapter, generation }
-          : await openEngine('m9', false);
-      } catch (error) {
-        const message = `加载管理适配器失败：${error instanceof Error ? error.message : String(error)}`;
-        return portFailure('LOAD_FAILED', 'unchanged', message);
-      }
-      return guarded(opened.adapter, opened.generation, () => opened.adapter.manage(null, op));
+      return sessionFreeRead('管理适配器', (adapter) => adapter.manage(null, op));
     },
 
     listCatalog(): Promise<PortResult<readonly UiCatalogEntryV1[]>> {
