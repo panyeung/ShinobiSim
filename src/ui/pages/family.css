@@ -1,0 +1,94 @@
+/* Family page layout (design §6, B11): cards, 44px touch targets, no wide tables. */
+
+.ui-family-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-family-readonly p,
+.ui-family-controlled,
+.ui-family-none,
+.ui-family-clan-meta,
+.ui-family-clan-members,
+.ui-family-succession-note,
+.ui-family-delegation-permissions,
+.ui-family-delegation-expiry,
+.ui-family-delegation-reminder,
+.ui-family-delegation-revoke,
+.ui-family-permissions-note,
+.ui-family-options-reason,
+.ui-family-revoke-reason,
+.ui-family-stale,
+.ui-family-refreshing,
+.ui-family-succession-empty {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-family-genealogy,
+.ui-family-kin-list,
+.ui-family-succession-list,
+.ui-family-delegation-list {
+  list-style: none;
+  margin: var(--ui-space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-family-clan,
+.ui-family-delegation-row {
+  padding: var(--ui-space-3);
+}
+
+.ui-family-clan-title,
+.ui-family-delegation-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ui-family-kin-row,
+.ui-family-succession-row {
+  padding: var(--ui-space-1) 0;
+}
+
+.ui-family-delegation-reminder {
+  color: var(--ui-color-danger);
+  font-weight: 600;
+}
+
+.ui-family-delegation-form,
+.ui-family-revoke-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-family-permission-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-family-permission {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 44px;
+}
+
+.ui-family-delegation-form .ui-field,
+.ui-family-revoke-form .ui-field {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-family-page .ui-field-input {
+    width: 100%;
+    max-width: 100%;
+  }
+}
