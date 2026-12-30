@@ -1512,12 +1512,15 @@ async function scenarioB09(ctx: ScenarioContext, page: Page): Promise<void> {
   assertScenario(ctx, '主角死亡后推进暂停', paused, '推进 36 月后未出现死亡暂停');
   await captureScreen(ctx, page, 'death-paused');
   const pausedText = await page.locator('main').innerText().catch(() => '');
-  const pauseReasonMatch = /暂停原因：([^\n]+)/u.exec(pausedText);
+  const deathReasonCard = (await page.locator('.ui-home-death-reason').first().innerText().catch(() => '')).trim();
+  const engineReasonMatch = /原因：(受控主角死亡[^\n（]*)/u.exec(`${deathReasonCard}\n${pausedText}`);
   assertScenario(
     ctx,
     'M10-12 引擎给出的真实暂停原因（死亡暂停带引擎原因）',
-    pauseReasonMatch !== null && (pauseReasonMatch[1] ?? '').trim().length > 0 && /主角死亡|死亡/u.test(pausedText),
-    `死亡暂停界面未显示引擎给出的真实暂停原因：${pausedText.slice(0, 200)}`,
+    engineReasonMatch !== null
+      && /受控主角死亡/u.test(engineReasonMatch[1] ?? '')
+      && /主角死亡：推进已暂停/u.test(pausedText),
+    `死亡暂停界面未显示引擎给出的真实暂停原因：card=${deathReasonCard.slice(0, 160)} main=${pausedText.replace(/\s+/gu, ' ').slice(-260)}`,
   );
   assertScenario(
     ctx,
