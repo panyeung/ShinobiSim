@@ -1,0 +1,78 @@
+/* Nations page layout (design §6, B12/B13): cards instead of wide tables, 44px targets. */
+
+.ui-nations-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-nations-readonly p,
+.ui-nations-none,
+.ui-nations-row-meta,
+.ui-nations-war-note,
+.ui-nations-cost,
+.ui-nations-blueprint-detail,
+.ui-nations-research-detail,
+.ui-nations-peace-detail,
+.ui-nations-options-reason,
+.ui-nations-stale,
+.ui-nations-refreshing {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-nations-war-note {
+  font-weight: 600;
+}
+
+.ui-nations-list,
+.ui-nations-blueprints {
+  list-style: none;
+  margin: var(--ui-space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-nations-row,
+.ui-nations-blueprint {
+  padding: var(--ui-space-3);
+}
+
+.ui-nations-row-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ui-nations-blueprint {
+  border-top: 1px solid var(--ui-color-line);
+  padding: var(--ui-space-2) 0;
+}
+
+.ui-nations-village-form,
+.ui-nations-institution-form,
+.ui-nations-research-form,
+.ui-nations-war-form,
+.ui-nations-peace-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-nations-village-form .ui-field,
+.ui-nations-institution-form .ui-field,
+.ui-nations-research-form .ui-field,
+.ui-nations-war-form .ui-field,
+.ui-nations-peace-form .ui-field {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-nations-page .ui-field-input {
+    width: 100%;
+    max-width: 100%;
+  }
+}
