@@ -12,7 +12,6 @@ type M11ScenarioResult = ReturnType<typeof m11Smoke.buildM11Report>['scenarios']
 type M11ScreenshotRecord = M11ScenarioResult['screenshots'][number];
 
 const ALL_SCENARIO_IDS = scenarios.M11_ALLOWED_SCENARIO_IDS;
-const WAVE1_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).wave === 1);
 const PLANNED_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).driverStatus === 'planned');
 
 const EXPECTED_SOURCES: Readonly<Record<string, readonly string[]>> = {
@@ -94,7 +93,7 @@ describe('M11 browser smoke tooling (T1)', () => {
     expect(scripts.check).not.toContain('smoke:m11');
   });
 
-  it('registers every scenario id B01-B26 with its source, wave and driver status', () => {
+  it('registers every scenario id B01-B26 with its source, wave, driver status and screens', () => {
     expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toHaveLength(26);
     expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toEqual(
       Array.from({ length: 26 }, (_, index) => `B${String(index + 1).padStart(2, '0')}`),
@@ -107,20 +106,22 @@ describe('M11 browser smoke tooling (T1)', () => {
       for (const source of spec.sources) {
         expect(scenarios.M11_EVIDENCE_SOURCES).toContain(source);
       }
-      if (spec.id <= 'B09') {
-        expect(spec.wave).toBe(1);
-        expect(spec.driverStatus).toBe('implemented');
-        expect(spec.screens.length).toBeGreaterThan(0);
-      } else {
-        expect(spec.wave).toBe(2);
-        expect(spec.driverStatus).toBe('planned');
-      }
+      expect(spec.wave).toBe(spec.id <= 'B09' ? 1 : 2);
+      expect(spec.driverStatus, `${spec.id} must have an implemented driver in the final matrix`).toBe('implemented');
+      expect(spec.screens.length, `${spec.id} must register at least one screenshot point`).toBeGreaterThan(0);
       for (const screen of spec.screens) {
         expect(screen.state).toMatch(/^[a-z][a-z0-9-]{0,47}$/u);
       }
       expect(spec.routes.length).toBeGreaterThan(0);
     }
     expect(() => scenarios.m11ScenarioById('B27')).toThrow(/unknown M11 smoke scenario/u);
+  });
+
+  it('registers exactly one handler per scenario id B01-B26 (no missing driver, no orphan handler)', () => {
+    expect([...m11Smoke.M11_DRIVER_IDS].sort()).toEqual([...ALL_SCENARIO_IDS].sort());
+    expect(new Set(m11Smoke.M11_DRIVER_IDS).size).toBe(m11Smoke.M11_DRIVER_IDS.length);
+    expect(scenarios.m11PlannedScenarioIds()).toEqual([]);
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
   });
 
   it('registers the viewport matrix: 1280x900 + 390x844 for all, 768x1024 for B01/B03/B08/B12', () => {
@@ -275,41 +276,43 @@ describe('M11 browser smoke tooling (T1)', () => {
     expect(m11Smoke.M11_BROWSER_ENV_HINT).toContain('chrome-path.mjs');
   });
 
-  it('full runs refuse to silently skip planned scenarios; --only subsets of registered ids are allowed', () => {
-    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual(
-      PLANNED_IDS.map((id) => `全量运行包含未实现驱动的场景：${id}（plan 于第二波 T2，不允许静默跳过）`),
-    );
+  it('full runs cover every registered scenario; --only subsets are allowed and no driver is left planned', () => {
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
     expect(m11Smoke.fullRunCoverageErrors(['B01', 'B02'])).toEqual([]);
-    expect(m11Smoke.fullRunCoverageErrors([...WAVE1_IDS])).toEqual([]);
-    expect(PLANNED_IDS.length).toBeGreaterThan(0);
-    expect(PLANNED_IDS.every((id) => id >= 'B10')).toBe(true);
+    expect(m11Smoke.fullRunCoverageErrors([...ALL_SCENARIO_IDS])).toEqual([]);
+    expect(scenarios.m11PlannedScenarioIds()).toEqual([]);
+    expect(PLANNED_IDS).toEqual([]);
   });
 
-  it('fast-check: any --only subset of implemented scenarios has no full-run coverage error; the full run reports every planned scenario', () => {
-    const subsetArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...WAVE1_IDS), {
-      minLength: 0,
-      maxLength: WAVE1_IDS.length,
+  it('fast-check: any --only subset of registered scenarios parses and has no full-run coverage error', () => {
+    const subsetArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...ALL_SCENARIO_IDS), {
+      minLength: 1,
+      maxLength: ALL_SCENARIO_IDS.length,
     });
     fc.assert(
       fc.property(subsetArb, (subset) => {
         expect(m11Smoke.fullRunCoverageErrors(subset)).toEqual([]);
+        expect(m11Smoke.parseM11SmokeArgs(['--only', subset.join(',')]).onlyIds).toEqual(subset);
       }),
       { numRuns: 50 },
     );
-    expect(m11Smoke.fullRunCoverageErrors(null)).toHaveLength(PLANNED_IDS.length);
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
   });
 
-  it('planned second-wave scenarios fail explicitly instead of passing or skipping', () => {
-    for (const id of PLANNED_IDS) {
-      const result = m11Smoke.buildPlannedScenarioResult(scenarios.m11ScenarioById(id));
-      expect(result.id).toBe(id);
-      expect(result.driverStatus).toBe('planned');
-      expect(result.result).toBe('fail');
-      expect(result.error).toMatch(/T2|不静默跳过|未实现/u);
-      expect(result.assertions.length).toBeGreaterThan(0);
-      expect(result.assertions.every((assertion) => !assertion.ok)).toBe(true);
-      expect(result.screenshots).toEqual([]);
-    }
+  it('a scenario marked planned still fails explicitly instead of passing or skipping', () => {
+    const synthetic = {
+      ...scenarios.m11ScenarioById('B10'),
+      driverStatus: 'planned' as const,
+      screens: [],
+    };
+    const result = m11Smoke.buildPlannedScenarioResult(synthetic);
+    expect(result.id).toBe('B10');
+    expect(result.driverStatus).toBe('planned');
+    expect(result.result).toBe('fail');
+    expect(result.error).toMatch(/T2|不静默跳过|未实现/u);
+    expect(result.assertions.length).toBeGreaterThan(0);
+    expect(result.assertions.every((assertion) => !assertion.ok)).toBe(true);
+    expect(result.screenshots).toEqual([]);
   });
 
   it('builds report.json facts, summary line, exit code and manifest.md', () => {
@@ -367,9 +370,17 @@ describe('M11 browser smoke tooling (T1)', () => {
     const missingSelected = m11Smoke.buildM11Report([pass], reportMeta, ['B01', 'B02']);
     expect(m11Smoke.validateM11Report(missingSelected).join(' | ')).toContain('selected');
 
-    const plannedPass = { ...pass, id: 'B10' as const, slug: 'teaching-escape-release', title: '传授', wave: 2 as const, driverStatus: 'planned' as const };
-    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([plannedPass], reportMeta, ['B10'])).join(' | '))
-      .toContain('planned');
+    const plannedPass = {
+      ...pass,
+      id: 'B10' as const,
+      slug: 'teaching-escape-release',
+      title: '传授',
+      wave: 2 as const,
+      driverStatus: 'implemented' as const,
+      screenshots: screenshotsFor('B10'),
+      expectedScreens: scenarios.m11ScreensFor('B10'),
+    };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([plannedPass], reportMeta, ['B10']))).toEqual([]);
 
     const failedAssertion = { ...pass, result: 'fail' as const, error: 'boom', assertions: [{ name: 'x', ok: false, detail: 'boom' }] };
     expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([failedAssertion], reportMeta, ['B01'])).join(' | ')).toBe('');

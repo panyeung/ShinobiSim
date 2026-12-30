@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,41 @@ import * as ledger from '../../tools/m11-smoke/action-ledger';
 import * as scenarios from '../../tools/m11-smoke/scenarios';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+const fileCache = new Map<string, string>();
+function readRepoFile(relativePath: string): string | null {
+  const cached = fileCache.get(relativePath);
+  if (cached !== undefined) return cached;
+  const full = path.join(ROOT, relativePath);
+  if (!existsSync(full)) return null;
+  const text = readFileSync(full, 'utf8');
+  fileCache.set(relativePath, text);
+  return text;
+}
+
+/** Real `it('<name>', ...)` case names declared inside a test file (never a substring guess). */
+function testCaseNames(file: string): readonly string[] {
+  const source = readRepoFile(file);
+  if (source === null) return [];
+  const names: string[] = [];
+  const pattern = /\bit\(\s*'((?:[^'\\]|\\.)*)'/gu;
+  for (const match of source.matchAll(pattern)) {
+    names.push((match[1] ?? '').replace(/\\'/gu, "'").replace(/\\\\/gu, '\\'));
+  }
+  return names;
+}
+
+/** Source text of the UI page that owns a route (`src/ui/pages/<route>.tsx`). */
+function pageSource(route: string): string | null {
+  if (!/^[a-z][a-z0-9-]*$/u.test(route)) return null;
+  return readRepoFile(`src/ui/pages/${route}.tsx`);
+}
+
+function controlDeclaredByPage(route: string, control: string): boolean {
+  const source = pageSource(route);
+  if (source === null) return false;
+  return source.includes(`'${control}'`) || source.includes(`"${control}"`);
+}
 
 type AssertExact<Actual, Expected> = [Actual] extends [Expected]
   ? [Expected] extends [Actual] ? true : never
@@ -34,6 +69,9 @@ const behaviorKindExact: AssertExact<DeclaredBehaviorKinds, LedgerBehaviorKinds>
 
 const validationOptions = {
   unitFileExists: (file: string): boolean => existsSync(path.join(ROOT, file)),
+  unitCaseExists: (file: string, caseName: string): boolean => testCaseNames(file).includes(caseName),
+  controlExists: (route: string, control: string): boolean => controlDeclaredByPage(route, control),
+  requirePresent: true,
 };
 
 const REQUIRED_MANAGE_OPS: readonly ManageOpKind[] = [
@@ -65,15 +103,16 @@ const REQUIRED_SESSION_BEHAVIORS: readonly string[] = [
 
 function allEntries(): readonly {
   readonly kind: string;
+  readonly route: string;
   readonly control: string;
   readonly browserCase: ledger.LedgerBrowserCaseRef;
   readonly unitCase: ledger.LedgerUnitCaseRef;
 }[] {
   const { intents, manageOps, sessionBehaviors } = ledger.M11_ACTION_LEDGER;
   return [
-    ...intents.map((entry) => ({ kind: entry.kind, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
-    ...manageOps.map((entry) => ({ kind: entry.kind, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
-    ...sessionBehaviors.map((entry) => ({ kind: entry.behavior, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
+    ...intents.map((entry) => ({ kind: entry.kind, route: entry.route, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
+    ...manageOps.map((entry) => ({ kind: entry.kind, route: entry.route, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
+    ...sessionBehaviors.map((entry) => ({ kind: entry.behavior, route: entry.route, control: entry.control, browserCase: entry.browserCase, unitCase: entry.unitCase })),
   ];
 }
 
@@ -171,33 +210,32 @@ describe('M11 action ledger (D60; A18)', () => {
     }
   });
 
-  it('first-wave browser references point at implemented drivers; future cases are explicitly planned', () => {
+  it('final ledger: every unit case, control locator and route reference really exists (no dangling, no planned)', () => {
     const entries = allEntries();
-    const presentBrowserScenarios = new Set<string>();
-    let plannedCount = 0;
+    const referencedScenarios = new Set<string>();
     for (const entry of entries) {
-      if (entry.browserCase.status === 'present') {
-        const spec = scenarios.m11ScenarioById(entry.browserCase.scenario);
-        expect(spec.driverStatus, `browserCase ${spec.id} claims present but its driver is planned`).toBe('implemented');
-        expect(spec.wave).toBe(1);
-        presentBrowserScenarios.add(spec.id);
-      } else {
-        plannedCount += 1;
-      }
-      if (entry.unitCase.status === 'present') {
-        expect(existsSync(path.join(ROOT, entry.unitCase.file)), `unitCase ${entry.unitCase.file} claims present`).toBe(true);
-      }
+      expect(entry.unitCase.status, `${entry.kind} unitCase must be present in the final ledger`).toBe('present');
+      expect(entry.browserCase.status, `${entry.kind} browserCase must be present in the final ledger`).toBe('present');
+      expect(
+        testCaseNames(entry.unitCase.file),
+        `${entry.kind} unitCase "${entry.unitCase.caseName}" must exist in ${entry.unitCase.file}`,
+      ).toContain(entry.unitCase.caseName);
+      expect(
+        controlDeclaredByPage(entry.route, entry.control),
+        `${entry.kind} control ${entry.control} must be declared by the ${entry.route} page`,
+      ).toBe(true);
+      const spec = scenarios.m11ScenarioById(entry.browserCase.scenario);
+      expect(spec.driverStatus, `browserCase ${spec.id} must have an implemented driver`).toBe('implemented');
+      referencedScenarios.add(spec.id);
     }
-    // T1 must not pretend full coverage: future cases stay explicitly planned.
-    expect(plannedCount).toBeGreaterThan(0);
-    expect([...presentBrowserScenarios]).toEqual(
-      expect.arrayContaining(['B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B08']),
-    );
-    // No browserCase is allowed to claim a present reference to a second-wave scenario.
-    for (const entry of entries) {
-      if (entry.browserCase.status === 'present') {
-        expect(entry.browserCase.scenario <= 'B09').toBe(true);
-      }
+    expect(referencedScenarios.size).toBeGreaterThan(0);
+    // The validation helper reports zero errors only when every reference resolves for real.
+    expect(ledger.validateActionLedger(ledger.M11_ACTION_LEDGER, validationOptions)).toEqual([]);
+    // No entry may still claim a planned unit or browser case.
+    const { intents, manageOps, sessionBehaviors } = ledger.M11_ACTION_LEDGER;
+    for (const entry of [...intents, ...manageOps, ...sessionBehaviors]) {
+      expect(entry.unitCase.status).toBe('present');
+      expect(entry.browserCase.status).toBe('present');
     }
   });
 
@@ -377,24 +415,32 @@ describe('M11 action ledger (D60; A18)', () => {
     );
   });
 
-  it('fast-check: a browserCase claiming present against a planned scenario is rejected', () => {
+  it('fast-check: an unknown browser scenario and a planned browserCase status are both rejected', () => {
     const base = ledger.M11_ACTION_LEDGER;
-    const plannedIds = scenarios.M11_ALLOWED_SCENARIO_IDS.filter(
-      (id) => scenarios.m11ScenarioById(id).driverStatus === 'planned',
-    );
-    expect(plannedIds.length).toBeGreaterThan(0);
+    const known = new Set<string>(scenarios.M11_ALLOWED_SCENARIO_IDS);
+    const unknownArb = fc.stringMatching(/^B(2[7-9]|[3-9][0-9])$/u).filter((value) => !known.has(value));
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: base.intents.length - 1 }),
-        fc.integer({ min: 0, max: plannedIds.length - 1 }),
-        (index, plannedIndex) => {
-          const browserCase = { scenario: plannedIds[plannedIndex]!, status: 'present' as const };
+        unknownArb,
+        (index, scenarioId) => {
+          const browserCase = { scenario: scenarioId as scenarios.M11ScenarioId, status: 'present' as const };
           const intents = base.intents.map((item, position) =>
             position === index ? { ...item, browserCase } : item);
           const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
-          expect(errors.some((error) => error.includes('claims present but its driver is planned'))).toBe(true);
+          expect(errors.some((error) => error.includes('unknown browser scenario'))).toBe(true);
         },
       ),
+      { numRuns: 40 },
+    );
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: base.intents.length - 1 }), (index) => {
+        const browserCase = { ...base.intents[index]!.browserCase, status: 'planned' as const };
+        const intents = base.intents.map((item, position) =>
+          position === index ? { ...item, browserCase } : item);
+        const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
+        expect(errors.some((error) => error.includes('final ledger rejects planned'))).toBe(true);
+      }),
       { numRuns: 40 },
     );
   });
@@ -408,6 +454,53 @@ describe('M11 action ledger (D60; A18)', () => {
           position === index ? { ...item, unitCase } : item);
         const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
         expect(errors.some((error) => error.includes('claims present but the file is missing'))).toBe(true);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('fast-check: a fabricated unit case name, a dangling control or a planned unit case is rejected', () => {
+    const base = ledger.M11_ACTION_LEDGER;
+    const realNames = new Set<string>();
+    for (const entry of allEntries()) {
+      for (const name of testCaseNames(entry.unitCase.file)) realNames.add(name);
+    }
+    const fabricatedNameArb = fc.stringMatching(/^[a-z][a-z0-9 :/._-]{6,48}$/u).filter((name) => !realNames.has(name));
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: base.intents.length - 1 }),
+        fabricatedNameArb,
+        (index, caseName) => {
+          const entry = base.intents[index]!;
+          const unitCase = { ...entry.unitCase, caseName, status: 'present' as const };
+          const intents = base.intents.map((item, position) =>
+            position === index ? { ...item, unitCase } : item);
+          const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
+          expect(errors.some((error) => error.includes('does not exist in'))).toBe(true);
+        },
+      ),
+      { numRuns: 40 },
+    );
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: base.intents.length - 1 }),
+        fc.stringMatching(/^[a-z][a-z0-9-]{2,20}\.[a-z0-9-]{2,20}$/u).filter((control) => !controlDeclaredByPage('map', control)),
+        (index, control) => {
+          const intents = base.intents.map((item, position) =>
+            position === index ? { ...item, control } : item);
+          const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
+          expect(errors.some((error) => error.includes('is not declared by the'))).toBe(true);
+        },
+      ),
+      { numRuns: 40 },
+    );
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: base.intents.length - 1 }), (index) => {
+        const unitCase = { ...base.intents[index]!.unitCase, status: 'planned' as const };
+        const intents = base.intents.map((item, position) =>
+          position === index ? { ...item, unitCase } : item);
+        const errors = ledger.validateActionLedger({ ...base, intents }, validationOptions);
+        expect(errors.some((error) => error.includes('final ledger rejects planned'))).toBe(true);
       }),
       { numRuns: 40 },
     );

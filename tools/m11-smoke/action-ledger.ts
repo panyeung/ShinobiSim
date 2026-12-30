@@ -15,6 +15,11 @@
  *  - every case reference carries an explicit `planned` | `present` status;
  *    `present` browser cases must point at a scenario whose driver is
  *    implemented, and `present` unit cases must point at an existing test file;
+ *  - T2 final check (`requirePresent`, `unitCaseExists`, `controlExists`): the
+ *    final ledger rejects `planned` statuses, requires every unit case name to
+ *    exist as a real `it(...)` case in its file, and requires every control
+ *    locator to be declared by the UI page of its route — dangling references
+ *    fail instead of passing as non-empty strings;
  *  - every entry's profiles must agree with the capability engines
  *    (m6 → career-civilization, m9 → standard-legacy).
  */
@@ -125,190 +130,190 @@ const INTENT_ENTRIES = [
   {
     kind: 'start_free_travel', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'map', control: 'map.travel.free-submit',
-    unitCase: { file: 'tests/ui/map.test.ts', caseName: 'start_free_travel submits free travel after confirmation', status: 'planned' },
+    unitCase: { file: 'tests/ui/map.test.ts', caseName: 'confirm focus: free travel opens the shared intent dialog with cost/reason/odds and revision-checked confirm', status: 'present' },
     browserCase: { scenario: 'B03', status: 'present' },
   },
   {
     kind: 'start_travel', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'map', control: 'map.travel.contract-submit',
-    unitCase: { file: 'tests/ui/map.test.ts', caseName: 'start_travel submits contract travel', status: 'planned' },
+    unitCase: { file: 'tests/ui/map.test.ts', caseName: 'confirm focus: disabled DTO actions cannot be confirmed and contract travel builds the contract intent', status: 'present' },
     browserCase: { scenario: 'B04', status: 'present' },
   },
   // M6 only — skills
   {
     kind: 'start_training', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'skills', control: 'skills.training.submit',
-    unitCase: { file: 'tests/ui/skills.test.ts', caseName: 'start_training submits training and disables while active', status: 'planned' },
+    unitCase: { file: 'tests/ui/skills.test.ts', caseName: 'confirm focus: training shows duration before confirm and uses the shared dialog with revision check', status: 'present' },
     browserCase: { scenario: 'B02', status: 'present' },
   },
   {
     kind: 'start_teaching', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'skills', control: 'skills.teaching.submit',
-    unitCase: { file: 'tests/ui/skills.test.ts', caseName: 'start_teaching requires 100 xp and submits teacher and learner', status: 'planned' },
-    browserCase: { scenario: 'B10', status: 'planned' },
+    unitCase: { file: 'tests/ui/skills.test.ts', caseName: 'confirm focus: teaching builds teacher/learner intents in both directions with the 100 XP note', status: 'present' },
+    browserCase: { scenario: 'B10', status: 'present' },
   },
   // M6 only — contracts
   {
     kind: 'create_contract', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'contracts', control: 'contracts.create.submit',
-    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'create_contract submits objective deadline reward and deposit', status: 'planned' },
+    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'confirm focus: create contract shows deadline and cost before confirm and guards confirm by revision', status: 'present' },
     browserCase: { scenario: 'B05', status: 'present' },
   },
   {
     kind: 'accept_contract', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'contracts', control: 'contracts.accept.submit',
-    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'accept_contract confirms and shows deadline reward and deposit', status: 'planned' },
+    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'confirm focus: accept, cancel and transfer build the right intents and keep the form on execute rejection', status: 'present' },
     browserCase: { scenario: 'B04', status: 'present' },
   },
   {
     kind: 'cancel_contract', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'contracts', control: 'contracts.cancel.submit',
-    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'cancel_contract records ledger before and after', status: 'planned' },
+    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'confirm focus: accept, cancel and transfer build the right intents and keep the form on execute rejection', status: 'present' },
     browserCase: { scenario: 'B05', status: 'present' },
   },
   {
     kind: 'transfer_resources', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'contracts', control: 'contracts.transfer.submit',
-    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'transfer_resources conserves account totals and explains missing permission', status: 'planned' },
+    unitCase: { file: 'tests/ui/contracts.test.ts', caseName: 'confirm focus: accept, cancel and transfer build the right intents and keep the form on execute rejection', status: 'present' },
     browserCase: { scenario: 'B05', status: 'present' },
   },
   // M6 only — combat
   {
     kind: 'start_combat', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'combat', control: 'combat.start.submit',
-    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'start_combat validates opponents allies objectives and month zero', status: 'planned' },
+    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'start_combat validates opponents allies objectives and month zero', status: 'present' },
     browserCase: { scenario: 'B06', status: 'present' },
   },
   {
     kind: 'avoid_conflict', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'combat', control: 'combat.avoid.submit',
-    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'avoid_conflict submits opponent and never invents combat odds', status: 'planned' },
+    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'avoid_conflict submits opponent and never invents combat odds', status: 'present' },
     browserCase: { scenario: 'B06', status: 'present' },
   },
   {
     kind: 'attempt_escape', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'combat', control: 'combat.escape.submit',
-    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'attempt_escape shows preflight chance and submits captive', status: 'planned' },
-    browserCase: { scenario: 'B10', status: 'planned' },
+    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'attempt_escape shows preflight chance and submits captive', status: 'present' },
+    browserCase: { scenario: 'B10', status: 'present' },
   },
   {
     kind: 'release_captive', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'combat', control: 'combat.release.submit',
-    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'release_captive confirms and lists captive', status: 'planned' },
-    browserCase: { scenario: 'B10', status: 'planned' },
+    unitCase: { file: 'tests/ui/combat.test.ts', caseName: 'release_captive confirms and lists captive', status: 'present' },
+    browserCase: { scenario: 'B10', status: 'present' },
   },
   // M6 only — family
   {
     kind: 'set_delegation', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'family', control: 'family.delegation.set-submit',
-    unitCase: { file: 'tests/ui/family.test.ts', caseName: 'set_delegation sets permissions and expiry', status: 'planned' },
-    browserCase: { scenario: 'B11', status: 'planned' },
+    unitCase: { file: 'tests/ui/family.test.ts', caseName: 'set_delegation sets permissions and expiry', status: 'present' },
+    browserCase: { scenario: 'B11', status: 'present' },
   },
   {
     kind: 'revoke_delegation', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'family', control: 'family.delegation.revoke-submit',
-    unitCase: { file: 'tests/ui/family.test.ts', caseName: 'revoke_delegation removes an active delegation', status: 'planned' },
-    browserCase: { scenario: 'B11', status: 'planned' },
+    unitCase: { file: 'tests/ui/family.test.ts', caseName: 'revoke_delegation removes an active delegation', status: 'present' },
+    browserCase: { scenario: 'B11', status: 'present' },
   },
   // M6 only — nations
   {
     kind: 'found_village', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'nations', control: 'nations.village.found-submit',
-    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'found_village submits parent province and governor', status: 'planned' },
-    browserCase: { scenario: 'B12', status: 'planned' },
+    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'found_village submits parent province and governor', status: 'present' },
+    browserCase: { scenario: 'B12', status: 'present' },
   },
   {
     kind: 'found_institution', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'nations', control: 'nations.institution.found-submit',
-    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'found_institution lists blueprint cost and slots', status: 'planned' },
-    browserCase: { scenario: 'B12', status: 'planned' },
+    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'found_institution lists blueprint cost and slots', status: 'present' },
+    browserCase: { scenario: 'B12', status: 'present' },
   },
   {
     kind: 'start_research', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'nations', control: 'nations.research.start-submit',
-    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'start_research submits institution and knowledge', status: 'planned' },
-    browserCase: { scenario: 'B12', status: 'planned' },
+    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'start_research submits institution and knowledge', status: 'present' },
+    browserCase: { scenario: 'B12', status: 'present' },
   },
   {
     kind: 'declare_war', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'nations', control: 'nations.war.declare-confirm',
-    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'declare_war requires second confirmation', status: 'planned' },
-    browserCase: { scenario: 'B13', status: 'planned' },
+    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'declare_war requires second confirmation', status: 'present' },
+    browserCase: { scenario: 'B13', status: 'present' },
   },
   {
     kind: 'propose_peace', engines: ['m6'], developer: false,
     profiles: ['career-civilization'], route: 'nations', control: 'nations.peace.propose-submit',
-    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'propose_peace explains truce block', status: 'planned' },
-    browserCase: { scenario: 'B13', status: 'planned' },
+    unitCase: { file: 'tests/ui/nations.test.ts', caseName: 'propose_peace explains truce block', status: 'present' },
+    browserCase: { scenario: 'B13', status: 'present' },
   },
   // M9 only — mystery
   {
     kind: 'explore_ruin', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.ruin.explore-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'explore_ruin shows outcome odds before confirmation', status: 'planned' },
-    browserCase: { scenario: 'B14', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'explore_ruin shows outcome odds before confirmation', status: 'present' },
+    browserCase: { scenario: 'B14', status: 'present' },
   },
   {
     kind: 'confront_creature', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.creature.confront-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'confront_creature shows success chance before confirmation', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'confront_creature shows success chance before confirmation', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   {
     kind: 'offer_pact', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.pact.offer-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'offer_pact picks patron and settlement', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'offer_pact picks patron and settlement', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   {
     kind: 'break_pact', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.pact.break-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'break_pact confirms an active pact', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'break_pact confirms an active pact', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   {
     kind: 'transfer_artifact', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.artifact.transfer-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'transfer_artifact picks holder and recipient', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'transfer_artifact picks holder and recipient', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   {
     kind: 'enter_realm', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.realm.enter-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'enter_realm lists monthly risks before confirmation', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'enter_realm lists monthly risks before confirmation', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   {
     kind: 'leave_realm', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'mystery', control: 'mystery.realm.leave-confirm',
-    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'leave_realm confirms the exit', status: 'planned' },
-    browserCase: { scenario: 'B15', status: 'planned' },
+    unitCase: { file: 'tests/ui/mystery.test.ts', caseName: 'leave_realm confirms the exit', status: 'present' },
+    browserCase: { scenario: 'B15', status: 'present' },
   },
   // M9 only — legacy
   {
     kind: 'select_start_character', engines: ['m9'], developer: false,
     profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.start-character.select-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'select_start_character closes the start window', status: 'planned' },
-    browserCase: { scenario: 'B14', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'select_start_character closes the start window', status: 'present' },
+    browserCase: { scenario: 'B14', status: 'present' },
   },
   // developer — shared + M6-only
   {
     kind: 'create_birth', engines: ['m6', 'm9'], developer: true,
     profiles: ['career-civilization', 'standard-legacy'], route: 'developer', control: 'developer.birth.create-confirm',
-    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'create_birth submits the shared developer form for both engines', status: 'planned' },
-    browserCase: { scenario: 'B23', status: 'planned' },
+    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'create_birth submits the shared developer form for both engines', status: 'present' },
+    browserCase: { scenario: 'B23', status: 'present' },
   },
   {
     kind: 'set_focus', engines: ['m6'], developer: true,
     profiles: ['career-civilization'], route: 'developer', control: 'developer.focus.set-confirm',
-    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'set_focus selects or clears the focused character', status: 'planned' },
-    browserCase: { scenario: 'B23', status: 'planned' },
+    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'set_focus selects or clears the focused character', status: 'present' },
+    browserCase: { scenario: 'B23', status: 'present' },
   },
   {
     kind: 'set_sandbox_settings', engines: ['m6'], developer: true,
     profiles: ['career-civilization'], route: 'developer', control: 'developer.sandbox.set-confirm',
-    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'set_sandbox_settings changes the lifespan scale and warns', status: 'planned' },
-    browserCase: { scenario: 'B23', status: 'planned' },
+    unitCase: { file: 'tests/ui/developer.test.ts', caseName: 'set_sandbox_settings changes the lifespan scale and warns', status: 'present' },
+    browserCase: { scenario: 'B23', status: 'present' },
   },
 ] as const satisfies readonly IntentLedgerEntry[];
 
@@ -316,121 +321,121 @@ const MANAGE_OP_ENTRIES = [
   // Snapshots (3)
   {
     kind: 'snapshot.create', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.snapshot.create-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.create records label and snapshot list', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.create records label and snapshot list', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   {
     kind: 'snapshot.delete', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.snapshot.delete-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.delete requires impact confirmation', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.delete requires impact confirmation', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   {
     kind: 'snapshot.restore', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.snapshot.restore-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.restore opens a new branch without overwriting the source', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'snapshot.restore opens a new branch without overwriting the source', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   // Branches (4)
   {
     kind: 'branch.create', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.branch.create-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.create enforces the four-branch limit', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.create enforces the four-branch limit', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   {
     kind: 'branch.rename', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.branch.rename-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.rename validates the label', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.rename validates the label', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   {
     kind: 'branch.delete', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.branch.delete-confirm',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.delete refuses main and branches with children', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.delete refuses main and branches with children', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   {
     kind: 'branch.open', profiles: ['standard-legacy'], route: 'legacy', control: 'legacy.branch.open-submit',
-    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.open switches epoch lock and catalog', status: 'planned' },
-    browserCase: { scenario: 'B17', status: 'planned' },
+    unitCase: { file: 'tests/ui/legacy.test.ts', caseName: 'branch.open switches epoch lock and catalog', status: 'present' },
+    browserCase: { scenario: 'B17', status: 'present' },
   },
   // Mods (5)
   {
     kind: 'mod.install', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod.install-submit',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.install rejects bad packages and installs valid ones', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.install rejects bad packages and installs valid ones', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
   },
   {
     kind: 'mod.enable', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod.enable-toggle',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.enable disables before click when fixed and clears old errors', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.enable disables before click when fixed and clears old errors', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
   },
   {
     kind: 'mod.disable', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod.disable-toggle',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.disable explains a world-fixed mod before the click', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.disable explains a world-fixed mod before the click', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
   },
   {
     kind: 'mod.remove', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod.remove-confirm',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.remove confirms impact and works without a session', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.remove confirms impact and works without a session', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
   },
   {
     kind: 'mod.export', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod.export-submit',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.export reuses existing actions without duplicating save logic', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod.export reuses existing actions without duplicating save logic', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
   },
 ] as const satisfies readonly ManageOpLedgerEntry[];
 
 const SESSION_BEHAVIOR_ENTRIES = [
   {
     behavior: 'world.create', profiles: ['career-civilization', 'standard-legacy'], route: 'new', control: 'new.world-create-submit',
-    unitCase: { file: 'tests/ui/new.test.ts', caseName: 'createWorld builds m6 or m9 input and shows profile differences', status: 'planned' },
+    unitCase: { file: 'tests/ui/new.test.ts', caseName: 'requires a profession for 生涯与天下 (M6) and builds the M6 create input', status: 'present' },
     browserCase: { scenario: 'B01', status: 'present' },
     note: '按引擎区分的新建输入；两种玩法差异可见',
   },
   {
     behavior: 'advance.run', profiles: ['career-civilization', 'standard-legacy'], route: 'home', control: 'home.advance-submit',
-    unitCase: { file: 'tests/ui/home.test.ts', caseName: 'advance reports progress outcome and pause reason', status: 'planned' },
+    unitCase: { file: 'tests/ui/home.test.ts', caseName: 'normal: exposes the advance confirmation summary and M11 control locators', status: 'present' },
     browserCase: { scenario: 'B02', status: 'present' },
     note: '带进度与结果的单会话推进（import-events 暂停）',
   },
   {
     behavior: 'advance.cancel', profiles: ['career-civilization', 'standard-legacy'], route: 'home', control: 'home.advance-cancel',
-    unitCase: { file: 'tests/ui/home.test.ts', caseName: 'cancel keeps committed months and clears the running state', status: 'planned' },
-    browserCase: { scenario: 'B24', status: 'planned' },
+    unitCase: { file: 'tests/ui/home.test.ts', caseName: 'blocks advancing while an operation is running and reports progress/cancel from the operation', status: 'present' },
+    browserCase: { scenario: 'B24', status: 'present' },
     note: '取消推进保留已提交月份',
   },
   {
     behavior: 'world.save', profiles: ['career-civilization', 'standard-legacy'], route: 'saves', control: 'saves.world-save-submit',
-    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'save persists the current world under its label', status: 'planned' },
+    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'defaults the save label so 存档页 can save without retyping, using the current world label', status: 'present' },
     browserCase: { scenario: 'B08', status: 'present' },
     note: '存读与目录登记',
   },
   {
     behavior: 'world.open', profiles: ['career-civilization', 'standard-legacy'], route: 'menu', control: 'menu.catalog-continue',
-    unitCase: { file: 'tests/ui/menu.test.ts', caseName: 'continue opens a registered save in the only session slot', status: 'planned' },
+    unitCase: { file: 'tests/ui/menu.test.ts', caseName: 'targets the most recently opened entry and sorts descending by lastOpenedAt', status: 'present' },
     browserCase: { scenario: 'B08', status: 'present' },
     note: '目录“继续/打开”',
   },
   {
     behavior: 'world.export', profiles: ['career-civilization', 'standard-legacy'], route: 'saves', control: 'saves.world-export-submit',
-    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'export writes a shinobi-ui-save envelope file', status: 'planned' },
+    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'hands export text to the injected download handler and reports text-only status without one', status: 'present' },
     browserCase: { scenario: 'B08', status: 'present' },
     note: '存读导出（8 MiB / 16 MiB 上限不变）',
   },
   {
     behavior: 'world.import', profiles: ['career-civilization', 'standard-legacy'], route: 'saves', control: 'saves.world-import-submit',
-    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'import previews and imports in a clean profile', status: 'planned' },
+    unitCase: { file: 'tests/ui/saves.test.ts', caseName: 'shows import preview details and keeps the session until confirmation', status: 'present' },
     browserCase: { scenario: 'B08', status: 'present' },
     note: '存读导入（预检 → 确认）',
   },
   {
     behavior: 'catalog.remove', profiles: ['career-civilization', 'standard-legacy'], route: 'menu', control: 'menu.catalog-remove',
-    unitCase: { file: 'tests/ui/menu.test.ts', caseName: 'remove catalog entry confirms and surfaces failures', status: 'planned' },
-    browserCase: { scenario: 'B25', status: 'planned' },
+    unitCase: { file: 'tests/ui/menu.test.ts', caseName: 'keeps the failed entry in the list with its reason and offers removal (typed action)', status: 'present' },
+    browserCase: { scenario: 'B25', status: 'present' },
     note: '目录移除（仅移除登记元数据）',
   },
   {
     behavior: 'mod.validate', profiles: ['standard-legacy'], route: 'mods', control: 'mods.mod-validate-submit',
-    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod validate is read-only through readDomain', status: 'planned' },
-    browserCase: { scenario: 'B19', status: 'planned' },
+    unitCase: { file: 'tests/ui/mods.test.ts', caseName: 'mod validate is read-only through readDomain', status: 'present' },
+    browserCase: { scenario: 'B19', status: 'present' },
     note: '只读走 readDomain，不是 ManageOp 写操作，不计入 12 类管理写',
   },
 ] as const satisfies readonly SessionBehaviorLedgerEntry[];
@@ -444,6 +449,18 @@ export const M11_ACTION_LEDGER = Object.freeze({
 export interface LedgerValidationOptions {
   /** When provided, a `present` unitCase must point at an existing file. */
   readonly unitFileExists?: (file: string) => boolean;
+  /**
+   * T2 final check: when provided, a `present` unitCase must name a test case
+   * that really exists inside that file (never just a non-empty string).
+   */
+  readonly unitCaseExists?: (file: string, caseName: string) => boolean;
+  /**
+   * T2 final check: when provided, the control locator must really be declared
+   * by the UI page for that route (`data-m11-control` source literal).
+   */
+  readonly controlExists?: (route: string, control: string) => boolean;
+  /** T2 final check: when true, `planned` statuses are rejected (no dangling/planned refs). */
+  readonly requirePresent?: boolean;
 }
 
 const CONTROL_PATTERN = /^[a-z][a-z0-9]*(\.[a-z0-9-]+)+$/u;
@@ -480,6 +497,17 @@ function validateRouteAndCases(
   if (!CASE_STATUSES.includes(browserCase.status)) {
     errors.push(`${owner} has invalid browser case status ${JSON.stringify(browserCase.status)}`);
   }
+  if (options.requirePresent === true) {
+    if (unitCase.status !== 'present') {
+      errors.push(`${owner} unit case ${unitCase.file} is still ${String(unitCase.status)} (final ledger rejects planned)`);
+    }
+    if (browserCase.status !== 'present') {
+      errors.push(`${owner} browserCase ${String(browserCase.scenario)} is still ${String(browserCase.status)} (final ledger rejects planned)`);
+    }
+  }
+  if (options.controlExists !== undefined && !options.controlExists(route, control)) {
+    errors.push(`${owner} control ${String(control)} is not declared by the ${String(route)} page`);
+  }
   if (!SCENARIO_ID_SET.has(browserCase.scenario)) {
     errors.push(`${owner} has unknown browser scenario ${String(browserCase.scenario)}`);
   } else if (browserCase.status === 'present') {
@@ -490,6 +518,13 @@ function validateRouteAndCases(
   }
   if (unitCase.status === 'present' && options.unitFileExists !== undefined && !options.unitFileExists(unitCase.file)) {
     errors.push(`${owner} unit case ${unitCase.file} claims present but the file is missing`);
+  }
+  if (
+    unitCase.status === 'present'
+    && options.unitCaseExists !== undefined
+    && !options.unitCaseExists(unitCase.file, unitCase.caseName)
+  ) {
+    errors.push(`${owner} unit case "${unitCase.caseName}" does not exist in ${unitCase.file}`);
   }
 }
 
