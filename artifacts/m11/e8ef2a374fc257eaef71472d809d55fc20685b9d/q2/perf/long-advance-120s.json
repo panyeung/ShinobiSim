@@ -1,0 +1,53 @@
+{
+  "head": "e8ef2a374fc257eaef71472d809d55fc20685b9d",
+  "browserPath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  "samples": [
+    {
+      "atSec": 0,
+      "progress": "",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 20,
+      "progress": "已完成 11/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 40,
+      "progress": "已完成 16/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 60,
+      "progress": "已完成 21/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 80,
+      "progress": "已完成 25/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 100,
+      "progress": "已完成 29/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    },
+    {
+      "atSec": 121,
+      "progress": "已完成 32/60",
+      "committed": "已提交 0 个月",
+      "cancelEnabled": true
+    }
+  ],
+  "cancelClickedAtSec": 126,
+  "cancelFirstEnabledAtSec": 0,
+  "afterCancelMonth": "34",
+  "afterCancelNotice": "已取消推进；已提交月份保留。",
+  "afterCancelCommitted": "已提交 34 个月"
+}
