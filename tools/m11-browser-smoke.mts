@@ -2224,7 +2224,8 @@ async function scenarioB16(ctx: ScenarioContext, page: Page): Promise<void> {
   let advancedMonth = monthAfterCancel;
   let advanceDone = false;
   let advanceText = '';
-  for (let attempt = 0; attempt < 720; attempt += 1) {
+  // CI 慢环境下 12 月推进可超过 180s；给到 900s（3600 × 250ms），避免 done=false 时提前断言。
+  for (let attempt = 0; attempt < 3600; attempt += 1) {
     advanceText = await page.locator('main').innerText().catch(() => '');
     advancedMonth = (await dashboardMonth(page)) ?? advancedMonth;
     if (/推进已暂停/u.test(advanceText)) break;

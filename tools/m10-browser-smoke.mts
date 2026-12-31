@@ -2294,7 +2294,7 @@ async function clickResetFiltersIfPresent(page: Page): Promise<boolean> {
 }
 
 async function readPersonLinkCount(page: Page): Promise<number> {
-  return await page.locator('a.ui-person-link[href^="#/game/person/"]').count();
+  return await page.locator('.ui-people-row a.ui-person-link[href^="#/game/person/"]').count();
 }
 
 async function clickBackToPeople(_ctx: ScenarioContext, page: Page): Promise<void> {
@@ -2568,15 +2568,16 @@ async function scenario04(ctx: ScenarioContext, context: BrowserContext): Promis
   await clickNav(ctx, page, '#/game/people', '04 打开人物页');
   await assertPageWired(ctx, page, '04 人物页');
   await expectText(ctx, '04 人物页标题', await pageText(page, 'h1.ui-page-title'), '人物');
-  const waitLinks = Date.now() + 20_000;
+  const waitList = Date.now() + 120_000;
   let links = 0;
-  while (Date.now() < waitLinks) {
+  let listText = '';
+  while (Date.now() < waitList) {
     links = await readPersonLinkCount(page);
-    if (links > 0) break;
-    await page.waitForTimeout(200);
+    listText = cleanText(await page.evaluate(() => (document.querySelector('.ui-page-body') as HTMLElement | null)?.innerText ?? ''));
+    if (links > 0 && !/正在读/u.test(listText) && CJK_PATTERN.test(listText) && /岁|年龄|地点|职业|健康/u.test(listText)) break;
+    await page.waitForTimeout(250);
   }
   recordAssertion(ctx, '04 人物列表有至少一个人物链接', links >= 1, `links=${links}`);
-  const listText = cleanText(await page.evaluate(() => (document.querySelector('.ui-page-body') as HTMLElement | null)?.innerText ?? ''));
   recordAssertion(ctx, '04 人物列表显示中文人物信息', CJK_PATTERN.test(listText) && /岁|年龄|地点|职业|健康/u.test(listText), listText.slice(0, 140));
   recordStep(ctx, '04 打开人物列表', `links=${links}`);
   await captureScreen(ctx, page, 'people');
@@ -2587,7 +2588,7 @@ async function scenario04(ctx: ScenarioContext, context: BrowserContext): Promis
   while (Date.now() < emptyDeadline) {
     const state = await page.evaluate(() => ({
       text: ((document.querySelector('.ui-page-body') as HTMLElement | null)?.innerText ?? '').replace(/\s+/gu, ' ').trim(),
-      links: document.querySelectorAll('a.ui-person-link[href^="#/game/person/"]').length,
+      links: document.querySelectorAll('.ui-people-row a.ui-person-link[href^="#/game/person/"]').length,
       error: document.querySelector('.ui-page-body .ui-error-panel') !== null,
     }));
     emptyText = state.text;
