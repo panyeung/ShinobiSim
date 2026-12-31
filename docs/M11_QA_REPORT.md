@@ -1,7 +1,7 @@
 # M11 全验收 QA 报告（Q2 原件落盘 · A01–A21 / B01–B26 / M10 §4 十四行）
 
 Date: **2026-12-30（HST）** · Card: `t_a666db74`（逻辑 `M11-E2`，coder）· 父卡 `t_a2bbf35a`（逻辑 `M11-Q2`，reviewer）
-配套原件目录：`artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/`（下称 `ART/`）；[Q2 REPORT.md](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/REPORT.md)、[manifest.json](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/manifest.json)、[manifest.md](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/manifest.md)、[report.json](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/report.json)
+配套原件目录：`artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/`（下称 `ART/`）；[Q2 REPORT.md](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/REPORT.md)、[evidence-manifest.h2.json](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/evidence-manifest.h2.json)、[manifest.md](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/manifest.md)、[report.json](../artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/q2/report.json)
 
 口径（[M11_TEST_PLAN.md](M11_TEST_PLAN.md) §1 / §6）：终态只用 `passed` / `not applicable（原因）` / `unverified（缺项）`；整行合取，子项未测不写 `passed`。**本报告只是把 Q2 在 H2 上的真实原件逐项落盘，不是 checkpoint PASS，不代替 A21（KG 实时 gate）、architect checkpoint、master-reviewer 与 Manager 签收。** Q2 终态 `overall = "failed"`：`npm run evidence:manifest -- m11` 15 项 14 pass / 1 fail（`smoke:m10` exit 1），另发现 M9 月 24 秘境页 `MYSTERY_INVALID_DTO` 真实产品缺陷（§3）。`A19` 按 Q2 原件记 `failed`，未改写成 `passed` 或 `unverified`；Q2 失败原件（`smoke-m10.log`、`m10-rerun/report.json`、`mystery-m24-defect.log`）原样保留。
 
@@ -17,7 +17,7 @@ Date: **2026-12-30（HST）** · Card: `t_a666db74`（逻辑 `M11-E2`，coder）
 - 本卡工作目录 `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a666db74`，分支 `wt/t_a666db74`；开工时工作树干净，原 HEAD `acfc3490529c231c0d5fb7117d936a6e8261c821`（planner 计划提交，是 `wt/m11-integration` 的祖先），按 `git merge --ff-only wt/m11-integration` 到达 exact base **`e8ef2a374fc257eaef71472d809d55fc20685b9d`**（等价于卡面 `git reset --hard wt/m11-integration`；后者被单查询终端危险命令护栏拦截，已在卡评论记录偏离与实测 HEAD）。
 - 冻结基线：`1b1db0ef80e93dee51e702632feb3ddccfdacf6d`。`~/.hermes/PAUSE` 不存在。
 - Q2 实测环境（原件）：Mac mini / Apple M4 / 24 GB / macOS 27.2.1 (`26B131`)；Brave Browser `159.1.101.67`（`/Applications/Brave Browser.app/Contents/MacOS/Brave Browser`，页面 UA `HeadlessChrome/159.0.0.0`，`hardwareConcurrency=10`，`devicePixelRatio=1`）；Node `v26.15.1`；真浏览器 → 真 worker → 真 IndexedDB（`vite preview` 生产构建）。
-- Q2 关键命令（原件 `ART/q2/REPORT.md`）：`npm run evidence:manifest -- m11`（干净 detached 副本，`manifest.json.head == H2`、`dirty: false`）；`npx vitest run tests/app tests/unit/m9Contract.test.ts tests/ui tests/workers/ui*.test.ts tests/tools/m11Ledger.test.ts --maxWorkers=1`；`CHROME_PATH=Brave npm run smoke:m11 -- --out ART/q2`；独立 headed `--headed --only B01,B02,B03,B04,B05,B06,B07,B08,B09,B10,B21,B22,B23 --out ART/q2-headed`。
+- Q2 关键命令（原件 `ART/q2/REPORT.md`）：`npm run evidence:manifest -- m11`（干净 detached 副本，`evidence-manifest.h2.json.head == H2`、`dirty: false`）；`npx vitest run tests/app tests/unit/m9Contract.test.ts tests/ui tests/workers/ui*.test.ts tests/tools/m11Ledger.test.ts --maxWorkers=1`；`CHROME_PATH=Brave npm run smoke:m11 -- --out ART/q2`；独立 headed `--headed --only B01,B02,B03,B04,B05,B06,B07,B08,B09,B10,B21,B22,B23 --out ART/q2-headed`。
 
 ## 1. 工件落盘清单与逐字节校验
 
@@ -27,7 +27,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 | 位置 | 文件数 | 内容 |
 |---|---:|---|
-| `ART/q2/`（顶层） | 13 | `REPORT.md`、`report.json`、`manifest.json`、`manifest.md`、`build-graph.json`、`mystery-m24-defect.log`、b08/b10/m10 存读样本（`*.shinobi-ui.json`）、`bad-mod-package.json`、`m9-custom-scenario.package.json` |
+| `ART/q2/`（顶层） | 13 | `REPORT.md`、`report.json`、`evidence-manifest.h2.json`、`manifest.md`、`build-graph.json`、`mystery-m24-defect.log`、b08/b10/m10 存读样本（`*.shinobi-ui.json`）、`bad-mod-package.json`、`m9-custom-scenario.package.json` |
 | `ART/q2/logs/` | 16 | `docs-check.log`、`typecheck.log`、`lint.log`、`test.log`、`build.log`、`smoke-{headless,m4,m5,m6,m7,m8,m9,m10,m11,browser}.log`、`m10-rerun-and-scoped-vitest.log` |
 | `ART/q2/screenshots/` | 133 | smoke:m11 全矩阵 B01–B26 截图 |
 | `ART/q2/m10-rerun/` | 2 + 68 | `report.json`、`manifest.md`、`screenshots/` 68 张（`smoke:m10` 独立复跑原件，含场景 04 FAIL） |
@@ -40,7 +40,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 ## 2. `npm run evidence:manifest -- m11` 十五项（Q2 原件）
 
-原件 `ART/q2/manifest.json`：`milestone: "m11"`、`head: "e8ef2a374fc257eaef71472d809d55fc20685b9d"`（== H2）、`dirty: false`、`node: "v26.15.1"`、`generatedAt: 2026-12-31T03:25:54.126Z`、`finishedAt: 2026-12-31T04:39:39.993Z`。
+原件 `ART/q2/evidence-manifest.h2.json`：`milestone: "m11"`、`head: "e8ef2a374fc257eaef71472d809d55fc20685b9d"`（== H2）、`dirty: false`、`node: "v26.15.1"`、`generatedAt: 2026-12-31T03:25:54.126Z`、`finishedAt: 2026-12-31T04:39:39.993Z`。
 
 | check | exit | status | 原始日志 |
 |---|---:|---|---|
@@ -81,7 +81,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 | ID | 来源 | 终态 | 证据路径 |
 |---|---|---|---|
-| A01 | automated（`docs:check` + 单测） | passed | `ART/q2/manifest.json`（`docs:check` exit 0）；`ART/q2/logs/docs-check.log`（`61 Markdown files, 60 decisions`）；`ART/q2/logs/test.log`（355 文件含 `tests/tools/docsInventory.test.ts`） |
+| A01 | automated（`docs:check` + 单测） | passed | `ART/q2/evidence-manifest.h2.json`（`docs:check` exit 0）；`ART/q2/logs/docs-check.log`（`61 Markdown files, 60 decisions`）；`ART/q2/logs/test.log`（355 文件含 `tests/tools/docsInventory.test.ts`） |
 | A02 | automated（`m9Contract.test.ts` + 冻结面 diff） | passed | `ART/q2/logs/m10-rerun-and-scoped-vitest.log`（`tests/unit/m9Contract.test.ts`；91 文件/1100 用例 exit 0）；`ART/q2/logs/test.log`；`ART/q2/REPORT.md` §3；本报告 §8 只读复核 |
 | A03 | automated（`tests/ui/intents.test.ts`） | passed | `ART/q2/logs/m10-rerun-and-scoped-vitest.log`（含 `tests/ui/intents.test.ts`；exit 0）；`ART/q2/logs/test.log` |
 | A04 | automated（`tests/ui/m6Adapter.test.ts`、`m9Intents.test.ts`） | passed | 同上定向 vitest 日志（exit 0）；`ART/q2/logs/test.log` |
@@ -99,7 +99,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 | A16 | automated（`tests/app` 34 文件 + 冻结面） | passed | `ART/q2/logs/m10-rerun-and-scoped-vitest.log`（命令含 `tests/app`；exit 0）；`ART/q2/logs/test.log`；`tests/app` 34 文件；§8 冻结 diff 空 |
 | A17 | automated（build + 依赖图） | passed（附注：首屏静态闭包无 adapter/three/旧 view 可执行代码；`preload-helper` 含 `coderOwner` 元数据字符串表，非静态代码导入） | `ART/q2/build-graph.json`（`firstScreenStaticGzipBytes: 200416`、`staticClosure` 7 项、`forbiddenHits` 2 条均为字符串表，见 §9）；`ART/q2/logs/build.log`；`ART/q2/REPORT.md` §7 |
 | A18 | automated（`tests/tools/m11Ledger.test.ts`） | passed | 同上定向 vitest 日志（exit 0）；`ART/q2/manifest.md`（`ledger: 30 intents (27 ordinary + 3 developer), 12 manage ops, 9 session behaviours`） |
-| **A19** | automated（`evidence:manifest -- m11` 15 项；含 `smoke:m10` 旧 smoke） | **failed**（`smoke:m10` exit 1，`PASS 13 FAIL 1`；其余 14 项 pass） | `ART/q2/manifest.json`（`smoke:m10` `exitCode: 1` / `status: "fail"`）；`ART/q2/logs/smoke-m10.log`；`ART/q2/m10-rerun/report.json`；`ART/q2/logs/m10-rerun-and-scoped-vitest.log`（`M10_RERUN_EXIT=1`）；§3.1 |
+| **A19** | automated（`evidence:manifest -- m11` 15 项；含 `smoke:m10` 旧 smoke） | **failed**（`smoke:m10` exit 1，`PASS 13 FAIL 1`；其余 14 项 pass） | `ART/q2/evidence-manifest.h2.json`（`smoke:m10` `exitCode: 1` / `status: "fail"`）；`ART/q2/logs/smoke-m10.log`；`ART/q2/m10-rerun/report.json`；`ART/q2/logs/m10-rerun-and-scoped-vitest.log`（`M10_RERUN_EXIT=1`）；§3.1 |
 | A20 | automated（真浏览器 `smoke:m11` B01–B26 + headed） | passed | `ART/q2/report.json`（`summary: total 26 / passed 26 / failed 0`）；`ART/q2/manifest.md`；`ART/q2/logs/smoke-m11.log`（`smoke:m11 PASS 26 FAIL 0`）；`ART/q2/screenshots/`（133 PNG）；`ART/q2-headed/report.json`（13/13，`PASS 13 FAIL 0`） |
 | A21 | 实时合并门（Q2 未运行） | not applicable（留待 KG 实时 gate；当前 15 项 14/15，本卡不填假结果） | 无（本卡与 Q2 均不写 `gate:merge` 结果；由 KG 在最终 PR head 上运行 `npm run gate:merge -- m11 <PR>`，15 项） |
 
@@ -164,7 +164,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 | 符号 | 值 | 说明 |
 |---|---|---|
 | H1 | `75ef811e5399c3096d6ea48b28c89d0eb9deb6f1` | Q1 实测；E1 证据提交 `06d11c5`（`artifacts/m11/75ef811e…/q1/**`，本卡未动） |
-| **H2** | `e8ef2a374fc257eaef71472d809d55fc20685b9d` | Q2 measuredHead；全部 A/B/M10 原件均绑定此 head（`manifest.json.head == H2`） |
+| **H2** | `e8ef2a374fc257eaef71472d809d55fc20685b9d` | Q2 measuredHead；全部 A/B/M10 原件均绑定此 head（`evidence-manifest.h2.json.head == H2`） |
 | **E** | `eb5f2410aedc9709c2b6dc28b15f7fa8f1523c92` | 本卡证据提交（`artifacts/m11/e8ef2a37…/**` 323 文件 + `docs/M11_QA_REPORT.md`）；见 §7.2 |
 | **N** | **待 KP/KG 回填** | 最终 PR 承载 head（KP 开 `M11:` PR → GP → KG → …）；本卡不预填 |
 
@@ -176,7 +176,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 ### 7.3 N 的待核项（KP/KG 执行）
 
 1. 运行面差分：`git diff H2 N -- src tools tests package.json package-lock.json eslint.rules.js tsconfig.json vitest.config.ts .github` 必须为空，并补查实际配置清单（PLAN §8）。若非空（例如修 `smoke:m10` 驱动竞态或 M9 秘境 DTO 缺陷产生新产品/工具提交），**不得沿用 H2 的绿覆盖新代码**：保留 H2 全部原件（含失败件），按 PLAN §8 开新 H3 delta/Q2 证据链。
-2. 最终闸门用 **N 上 CI producer** 生成的 `npm run evidence:manifest -- m11`（15 项）与 `npm run gate:merge -- m11 <PR>`（实时 GREEN）；本目录本地 `manifest.json` 绑定 H2，**不得手改 head 冒充 N**。
+2. 最终闸门用 **N 上 CI producer** 生成的 `npm run evidence:manifest -- m11`（15 项）与 `npm run gate:merge -- m11 <PR>`（实时 GREEN）；本目录本地 `evidence-manifest.h2.json` 绑定 H2，**不得手改 head 冒充 N**。
 3. 本卡未解决 Q2 两个阻塞（§3）：A19 `smoke:m10` 14/15（待驱动修复链 → 新 H3 全量重跑）以及 M9 月 24 秘境 `MYSTERY_INVALID_DTO` 产品缺陷；在它们解决前 15 项门不会 GREEN，A21 不能填。
 
 ## 8. 冻结面复核（E2 只读重跑于 H2 树，2026-12-30 HST）
@@ -228,9 +228,9 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 ## 11. 落盘缺项说明（按 Q2 实际产物，缺的写明，不补造）
 
-- `ART/q2/manifest.json`、`manifest.md`、`report.json`、`REPORT.md`、`logs/`、`screenshots/`、`perf/`、`build-graph.json`、`mystery-m24-defect.log` 齐全；`ART/q2-headed/` 只有 `report.json`、`manifest.md`、3 个存档样本、`screenshots/`（72），**无独立 `manifest.json` 与 `logs/`**（Q2 原件如此）。
+- `ART/q2/evidence-manifest.h2.json`、`manifest.md`、`report.json`、`REPORT.md`、`logs/`、`screenshots/`、`perf/`、`build-graph.json`、`mystery-m24-defect.log` 齐全；`ART/q2-headed/` 只有 `report.json`、`manifest.md`、3 个存档样本、`screenshots/`（72），**无独立 `manifest.json` 与 `logs/`**（Q2 原件如此）。
 - `ART/q2/m10-rerun/` 只有 `report.json`、`manifest.md`、`screenshots/`（68），无独立日志（复跑日志在 `ART/q2/logs/m10-rerun-and-scoped-vitest.log`）。
-- Q2 未产出独立的 `freeze-diff.log`：冻结面结论只在 `ART/q2/REPORT.md` §3 与 `manifest.json` 层；本报告 §8 在 H2 树上只读复核补记。
+- Q2 未产出独立的 `freeze-diff.log`：冻结面结论只在 `ART/q2/REPORT.md` §3 与 `evidence-manifest.h2.json` 层；本报告 §8 在 H2 树上只读复核补记。
 - Q2 `REPORT.md` §1.1 提到的首轮 `smoke:m10` 报告位于 Q2 scratch 干净副本 `artifacts/m11/m10-stage1/smoke/report.json`（未拷入 `ART/q2/`），本目录保留首轮原文日志 `ART/q2/logs/smoke-m10.log` 与复跑 `ART/q2/m10-rerun/report.json`。
 - `ART/q2/REPORT.md` §8 提到的 perf 探针 scratch 日志不在本目录；目录内保留 `ART/q2/perf/perf-probe-m6-career.log`、`perf-probe-m9-standard.log`、`long-advance-120s.log` 与 8 个导出样本。
 - Q2 的 68 张 `m10-rerun` 截图随本目录落盘；M10 阶段 1 的 70 张旧截图（`artifacts/m10-stage1/…`）不在 Q2 产物内，本卡未复制、未补造。
@@ -246,3 +246,5 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 | `npm run docs:check` | exit 0：`docs:check passed (62 Markdown files, 60 decisions, local links, README scripts)`（含新增本文件；Q2 在 H2 上为 61 个 Markdown 文件） |
 | `git diff --name-only wt/m11-integration...HEAD` / `git diff --stat wt/m11-integration...HEAD` | `--name-only` 324 行，全部在 owns（`artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/**` 323 + `docs/M11_QA_REPORT.md` 1）；`--stat` = `324 files changed, 37710 insertions(+)` |
 | `git diff --name-only H2 HEAD -- src tools tests package.json package-lock.json eslint.rules.js tsconfig.json vitest.config.ts .github` | 空（0 行） |
+
+> **归档注记（architect 裁定 `t_d0e5b7de`，2026-12-31）**：`ART/q2/manifest.json` 已改名 `ART/q2/evidence-manifest.h2.json`，内容字节与 sha256 不变（`b4072c27…`）。原因：`artifacts/m11/` 是 CI `evidence-manifest-m11` 上传路径，main 版 `tools/merge-gate.mts` 递归要求 artifact 内恰好 1 个 `manifest.json`；此文件是 H2 本地 `evidence:manifest` 原件，不是 CI producer 输出，不作最终闸门输入。里程碑证据目录禁止再放名为 `manifest.json` 的文件；本文件 `head=H2` 不得手改。
