@@ -50,6 +50,12 @@ export const MAP_PROVINCE_SLOTS: readonly { readonly x: number; readonly y: numb
 export const MAP_FREE_TRAVEL_DIALOG_ID = 'map-free-travel-dialog';
 export const MAP_CONTRACT_TRAVEL_DIALOG_ID = 'map-contract-travel-dialog';
 
+/** Stable browser-smoke control locators from the M11 action ledger. */
+export const MAP_CONTROLS = Object.freeze({
+  freeTravel: 'map.travel.free-submit',
+  contractTravel: 'map.travel.contract-submit',
+} as const);
+
 const EMPTY_TITLE = '地图暂无省份数据';
 const EMPTY_DESCRIPTION = '当前世界没有可显示的省份或路线；请先重新打开存档或推进月份后再查看。';
 const READ_ONLY_REASON = '当前是「标准与传承」世界：地图只读，不能发起自由旅行或合约行程；请另开「生涯与天下」世界进行旅行与合约行动。';
@@ -590,11 +596,12 @@ function ActionButton(props: {
   readonly id: string;
   readonly action: MapActionView;
   readonly label: string;
+  readonly control: string;
   readonly onClick: () => void;
 }): ComponentChildren {
   if (props.action.enabled) {
     return (
-      <Button id={props.id} variant="primary" onClick={props.onClick}>
+      <Button id={props.id} variant="primary" control={props.control} onClick={props.onClick}>
         {props.label}
       </Button>
     );
@@ -602,6 +609,7 @@ function ActionButton(props: {
   const disabled: ButtonProps = {
     id: props.id,
     variant: 'primary',
+    control: props.control,
     disabled: true,
     disabledReason: props.action.reasonText ?? '当前不可用。',
     children: props.label,
@@ -862,6 +870,7 @@ export default function MapPage({ snapshot, actions }: PageProps): ComponentChil
               id="map-free-travel-open"
               action={view.freeTravelAction}
               label="自由旅行"
+              control={MAP_CONTROLS.freeTravel}
               onClick={openFreeTravel}
             />
             <span class="ui-map-action-target">
@@ -898,6 +907,7 @@ export default function MapPage({ snapshot, actions }: PageProps): ComponentChil
               id="map-contract-travel-open"
               action={view.contractTravelAction}
               label="按合约启程"
+              control={MAP_CONTROLS.contractTravel}
               onClick={openContractTravel}
             />
             <span class="ui-map-action-target">

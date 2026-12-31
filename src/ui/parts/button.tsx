@@ -24,6 +24,8 @@ interface ButtonBaseProps {
   readonly form?: string;
   readonly title?: string;
   readonly autofocus?: boolean;
+  /** Stable M11 smoke control locator (`data-m11-control`); absent when omitted. */
+  readonly control?: string;
   readonly 'aria-label'?: string;
   readonly 'aria-describedby'?: string;
 }
@@ -87,6 +89,7 @@ export function Button(props: ButtonProps): ComponentChildren {
         id={base}
         type={props.type ?? 'button'}
         class={buttonClassName(variant, props.class)}
+        data-m11-control={props.control}
         disabled={state.disabled}
         aria-busy={state.busy ? true : undefined}
         aria-describedby={state.describedBy}

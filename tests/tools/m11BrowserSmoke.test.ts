@@ -1,9 +1,20 @@
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import * as chromePath from '../../tools/chrome-path.mjs';
+import {
+  archiveEvidenceEqual,
+  archiveEvidenceMismatches,
+  buildStagedCaptiveArchive,
+  decodeArchiveEscapeEvents,
+  decodeArchiveEvidence,
+  formatArchiveEvidence,
+  type M11ArchiveEngine,
+  type M11ArchiveEvidence,
+} from '../../tools/m11-smoke/archive-evidence';
 import * as scenarios from '../../tools/m11-smoke/scenarios';
 // @ts-expect-error The M11 browser smoke CLI is a .mts module exporting pure helpers.
 import * as m11Smoke from '../../tools/m11-browser-smoke.mts';
@@ -12,7 +23,6 @@ type M11ScenarioResult = ReturnType<typeof m11Smoke.buildM11Report>['scenarios']
 type M11ScreenshotRecord = M11ScenarioResult['screenshots'][number];
 
 const ALL_SCENARIO_IDS = scenarios.M11_ALLOWED_SCENARIO_IDS;
-const WAVE1_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).wave === 1);
 const PLANNED_IDS = ALL_SCENARIO_IDS.filter((id) => scenarios.m11ScenarioById(id).driverStatus === 'planned');
 
 const EXPECTED_SOURCES: Readonly<Record<string, readonly string[]>> = {
@@ -94,7 +104,7 @@ describe('M11 browser smoke tooling (T1)', () => {
     expect(scripts.check).not.toContain('smoke:m11');
   });
 
-  it('registers every scenario id B01-B26 with its source, wave and driver status', () => {
+  it('registers every scenario id B01-B26 with its source, wave, driver status and screens', () => {
     expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toHaveLength(26);
     expect(scenarios.M11_ALLOWED_SCENARIO_IDS).toEqual(
       Array.from({ length: 26 }, (_, index) => `B${String(index + 1).padStart(2, '0')}`),
@@ -107,20 +117,22 @@ describe('M11 browser smoke tooling (T1)', () => {
       for (const source of spec.sources) {
         expect(scenarios.M11_EVIDENCE_SOURCES).toContain(source);
       }
-      if (spec.id <= 'B09') {
-        expect(spec.wave).toBe(1);
-        expect(spec.driverStatus).toBe('implemented');
-        expect(spec.screens.length).toBeGreaterThan(0);
-      } else {
-        expect(spec.wave).toBe(2);
-        expect(spec.driverStatus).toBe('planned');
-      }
+      expect(spec.wave).toBe(spec.id <= 'B09' ? 1 : 2);
+      expect(spec.driverStatus, `${spec.id} must have an implemented driver in the final matrix`).toBe('implemented');
+      expect(spec.screens.length, `${spec.id} must register at least one screenshot point`).toBeGreaterThan(0);
       for (const screen of spec.screens) {
         expect(screen.state).toMatch(/^[a-z][a-z0-9-]{0,47}$/u);
       }
       expect(spec.routes.length).toBeGreaterThan(0);
     }
     expect(() => scenarios.m11ScenarioById('B27')).toThrow(/unknown M11 smoke scenario/u);
+  });
+
+  it('registers exactly one handler per scenario id B01-B26 (no missing driver, no orphan handler)', () => {
+    expect([...m11Smoke.M11_DRIVER_IDS].sort()).toEqual([...ALL_SCENARIO_IDS].sort());
+    expect(new Set(m11Smoke.M11_DRIVER_IDS).size).toBe(m11Smoke.M11_DRIVER_IDS.length);
+    expect(scenarios.m11PlannedScenarioIds()).toEqual([]);
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
   });
 
   it('registers the viewport matrix: 1280x900 + 390x844 for all, 768x1024 for B01/B03/B08/B12', () => {
@@ -275,41 +287,43 @@ describe('M11 browser smoke tooling (T1)', () => {
     expect(m11Smoke.M11_BROWSER_ENV_HINT).toContain('chrome-path.mjs');
   });
 
-  it('full runs refuse to silently skip planned scenarios; --only subsets of registered ids are allowed', () => {
-    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual(
-      PLANNED_IDS.map((id) => `全量运行包含未实现驱动的场景：${id}（plan 于第二波 T2，不允许静默跳过）`),
-    );
+  it('full runs cover every registered scenario; --only subsets are allowed and no driver is left planned', () => {
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
     expect(m11Smoke.fullRunCoverageErrors(['B01', 'B02'])).toEqual([]);
-    expect(m11Smoke.fullRunCoverageErrors([...WAVE1_IDS])).toEqual([]);
-    expect(PLANNED_IDS.length).toBeGreaterThan(0);
-    expect(PLANNED_IDS.every((id) => id >= 'B10')).toBe(true);
+    expect(m11Smoke.fullRunCoverageErrors([...ALL_SCENARIO_IDS])).toEqual([]);
+    expect(scenarios.m11PlannedScenarioIds()).toEqual([]);
+    expect(PLANNED_IDS).toEqual([]);
   });
 
-  it('fast-check: any --only subset of implemented scenarios has no full-run coverage error; the full run reports every planned scenario', () => {
-    const subsetArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...WAVE1_IDS), {
-      minLength: 0,
-      maxLength: WAVE1_IDS.length,
+  it('fast-check: any --only subset of registered scenarios parses and has no full-run coverage error', () => {
+    const subsetArb = fc.uniqueArray(fc.constantFrom<scenarios.M11ScenarioId>(...ALL_SCENARIO_IDS), {
+      minLength: 1,
+      maxLength: ALL_SCENARIO_IDS.length,
     });
     fc.assert(
       fc.property(subsetArb, (subset) => {
         expect(m11Smoke.fullRunCoverageErrors(subset)).toEqual([]);
+        expect(m11Smoke.parseM11SmokeArgs(['--only', subset.join(',')]).onlyIds).toEqual(subset);
       }),
       { numRuns: 50 },
     );
-    expect(m11Smoke.fullRunCoverageErrors(null)).toHaveLength(PLANNED_IDS.length);
+    expect(m11Smoke.fullRunCoverageErrors(null)).toEqual([]);
   });
 
-  it('planned second-wave scenarios fail explicitly instead of passing or skipping', () => {
-    for (const id of PLANNED_IDS) {
-      const result = m11Smoke.buildPlannedScenarioResult(scenarios.m11ScenarioById(id));
-      expect(result.id).toBe(id);
-      expect(result.driverStatus).toBe('planned');
-      expect(result.result).toBe('fail');
-      expect(result.error).toMatch(/T2|不静默跳过|未实现/u);
-      expect(result.assertions.length).toBeGreaterThan(0);
-      expect(result.assertions.every((assertion) => !assertion.ok)).toBe(true);
-      expect(result.screenshots).toEqual([]);
-    }
+  it('a scenario marked planned still fails explicitly instead of passing or skipping', () => {
+    const synthetic = {
+      ...scenarios.m11ScenarioById('B10'),
+      driverStatus: 'planned' as const,
+      screens: [],
+    };
+    const result = m11Smoke.buildPlannedScenarioResult(synthetic);
+    expect(result.id).toBe('B10');
+    expect(result.driverStatus).toBe('planned');
+    expect(result.result).toBe('fail');
+    expect(result.error).toMatch(/T2|不静默跳过|未实现/u);
+    expect(result.assertions.length).toBeGreaterThan(0);
+    expect(result.assertions.every((assertion) => !assertion.ok)).toBe(true);
+    expect(result.screenshots).toEqual([]);
   });
 
   it('builds report.json facts, summary line, exit code and manifest.md', () => {
@@ -367,9 +381,17 @@ describe('M11 browser smoke tooling (T1)', () => {
     const missingSelected = m11Smoke.buildM11Report([pass], reportMeta, ['B01', 'B02']);
     expect(m11Smoke.validateM11Report(missingSelected).join(' | ')).toContain('selected');
 
-    const plannedPass = { ...pass, id: 'B10' as const, slug: 'teaching-escape-release', title: '传授', wave: 2 as const, driverStatus: 'planned' as const };
-    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([plannedPass], reportMeta, ['B10'])).join(' | '))
-      .toContain('planned');
+    const plannedPass = {
+      ...pass,
+      id: 'B10' as const,
+      slug: 'teaching-escape-release',
+      title: '传授',
+      wave: 2 as const,
+      driverStatus: 'implemented' as const,
+      screenshots: screenshotsFor('B10'),
+      expectedScreens: scenarios.m11ScreensFor('B10'),
+    };
+    expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([plannedPass], reportMeta, ['B10']))).toEqual([]);
 
     const failedAssertion = { ...pass, result: 'fail' as const, error: 'boom', assertions: [{ name: 'x', ok: false, detail: 'boom' }] };
     expect(m11Smoke.validateM11Report(m11Smoke.buildM11Report([failedAssertion], reportMeta, ['B01'])).join(' | ')).toBe('');
@@ -387,3 +409,272 @@ describe('M11 browser smoke tooling (T1)', () => {
 function passMetaBrowser(report: ReturnType<typeof m11Smoke.buildM11Report>): string {
   return report.browserPath;
 }
+
+function nativeArchive(
+  engine: M11ArchiveEngine,
+  evidence: M11ArchiveEvidence,
+  historyEvents: readonly unknown[] = Array.from({ length: evidence.eventCount }, (_, index) => ({ type: 'noop', index })),
+): Record<string, unknown> {
+  return {
+    format: 'shinobi-chronicles-save',
+    formatVersion: engine === 'm6' ? 1 : 2,
+    engineVersion: evidence.engineVersion,
+    checksum: evidence.stateHash,
+    state: { schemaVersion: evidence.schemaVersion },
+    objectiveHistory: {
+      checksum: evidence.historyChecksum,
+      headSequence: evidence.headSequence,
+      events: historyEvents,
+    },
+  };
+}
+
+function uiSaveEnvelope(
+  engine: M11ArchiveEngine,
+  evidence: M11ArchiveEvidence,
+  options: { readonly gzip?: boolean; readonly historyEvents?: readonly unknown[] } = {},
+): string {
+  const native = nativeArchive(engine, evidence, options.historyEvents);
+  const text = JSON.stringify(native);
+  const payload = engine === 'm9' && options.gzip === true
+    ? gzipSync(Buffer.from(text, 'utf8'))
+    : Buffer.from(text, 'utf8');
+  return JSON.stringify({
+    format: 'shinobi-ui-save',
+    formatVersion: 1,
+    engine,
+    label: '测试存档',
+    sourceBranchLabel: '主线',
+    payloadEncoding: 'base64',
+    payload: payload.toString('base64'),
+  });
+}
+
+const evidenceArb = fc.record({
+  engine: fc.constantFrom<M11ArchiveEngine>('m6', 'm9'),
+  engineVersion: fc.stringMatching(/^[0-9]+\.[0-9]+\.[0-9]+$/),
+  schemaVersion: fc.integer({ min: 1, max: 99 }),
+  stateHash: fc.stringMatching(/^sha256:[0-9a-f]{8,64}$/),
+  historyChecksum: fc.stringMatching(/^sha256:[0-9a-f]{8,64}$/),
+  eventCount: fc.integer({ min: 0, max: 40 }),
+  headSequence: fc.integer({ min: 0, max: 100000 }),
+});
+
+describe('M11 archive integrity evidence (D64)', () => {
+  it('fast-check: decoding a shinobi-ui-save export returns the exact native integrity fields', () => {
+    fc.assert(
+      fc.property(evidenceArb, fc.boolean(), (evidence, gzip) => {
+        const envelope = uiSaveEnvelope(evidence.engine, evidence, { gzip });
+        expect(decodeArchiveEvidence(envelope)).toEqual(evidence);
+        expect(formatArchiveEvidence(evidence)).toContain(`events=${evidence.eventCount}`);
+      }),
+      { numRuns: 60 },
+    );
+    // M9 exports are gzip by default in Chromium; M6 exports are plain UTF-8 JSON.
+    const evidence: M11ArchiveEvidence = {
+      engine: 'm9',
+      engineVersion: '0.11.0',
+      schemaVersion: 11,
+      stateHash: `sha256:${'a'.repeat(64)}`,
+      historyChecksum: `sha256:${'b'.repeat(64)}`,
+      eventCount: 12,
+      headSequence: 12,
+    };
+    expect(decodeArchiveEvidence(uiSaveEnvelope('m9', evidence, { gzip: true }))).toEqual(evidence);
+    const m6Evidence: M11ArchiveEvidence = { ...evidence, engine: 'm6' };
+    expect(decodeArchiveEvidence(uiSaveEnvelope('m6', m6Evidence))).toEqual(m6Evidence);
+  });
+
+  it('fast-check: malformed envelopes, wrong formats and injected garbage are rejected fail-closed', () => {
+    const base = JSON.parse(uiSaveEnvelope('m6', {
+      engine: 'm6',
+      engineVersion: '0.8.0',
+      schemaVersion: 8,
+      stateHash: `sha256:${'c'.repeat(64)}`,
+      historyChecksum: `sha256:${'d'.repeat(64)}`,
+      eventCount: 1,
+      headSequence: 1,
+    })) as Record<string, unknown>;
+    fc.assert(
+      fc.property(
+        fc.constantFrom('format', 'formatVersion', 'engine', 'payloadEncoding', 'payload', 'checksum', 'extra'),
+        fc.constantFrom('shinobi-chronicles-save', 2, 'm5', 'hex', '!!!', 'not-json', 'sha256:', 'x'),
+        (field, value) => {
+          const mutated = { ...base, [field]: value };
+          expect(() => decodeArchiveEvidence(JSON.stringify(mutated))).toThrow(/archive evidence/u);
+        },
+      ),
+      { numRuns: 60 },
+    );
+    expect(() => decodeArchiveEvidence('not json')).toThrow(/archive evidence/u);
+    expect(() => decodeArchiveEvidence('')).toThrow(/archive evidence/u);
+    expect(() => decodeArchiveEvidence('[]')).toThrow(/archive evidence/u);
+    // Missing native integrity fields also reject instead of returning placeholders.
+    const missing = uiSaveEnvelope('m6', {
+      engine: 'm6',
+      engineVersion: '0.8.0',
+      schemaVersion: 8,
+      stateHash: '',
+      historyChecksum: '',
+      eventCount: 0,
+      headSequence: 0,
+    });
+    expect(() => decodeArchiveEvidence(missing)).toThrow(/archive evidence/u);
+  });
+
+  it('fast-check: evidence comparison is reflexive and detects any single-field mismatch', () => {
+    fc.assert(
+      fc.property(evidenceArb, (evidence) => {
+        expect(archiveEvidenceMismatches(evidence, evidence)).toEqual([]);
+        expect(archiveEvidenceEqual(evidence, { ...evidence, engineVersion: `${evidence.engineVersion}-x` })).toBe(false);
+        expect(archiveEvidenceMismatches(evidence, { ...evidence, eventCount: evidence.eventCount + 1 }))
+          .toEqual([`eventCount: ${evidence.eventCount} != ${evidence.eventCount + 1}`]);
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  it('decodes native escape events with their engine chanceBP for the escape-rate consistency check', () => {
+    const evidence: M11ArchiveEvidence = {
+      engine: 'm6',
+      engineVersion: '0.8.0',
+      schemaVersion: 8,
+      stateHash: `sha256:${'e'.repeat(64)}`,
+      historyChecksum: `sha256:${'f'.repeat(64)}`,
+      eventCount: 2,
+      headSequence: 2,
+    };
+    const events = [
+      { type: 'advance_m6_month', payload: {} },
+      { type: 'captive_escape_failed', payload: { captiveCharacterId: 'c1', captorCharacterId: 'c2', attemptKind: 'player', chanceBP: 6250, rollBP: 7000, attemptMonthIndex: 2 } },
+      { type: 'captive_escape_succeeded', payload: { captiveCharacterId: 'c1', captorCharacterId: 'c2', attemptKind: 'player', chanceBP: 6250, rollBP: 1200, attemptMonthIndex: 3 } },
+    ];
+    const decoded = decodeArchiveEscapeEvents(uiSaveEnvelope('m6', evidence, { historyEvents: events }));
+    expect(decoded).toHaveLength(2);
+    expect(decoded[0]).toMatchObject({ type: 'captive_escape_failed', chanceBP: 6250, rollBP: 7000 });
+    expect(decoded[1]).toMatchObject({ type: 'captive_escape_succeeded', chanceBP: 6250, rollBP: 1200 });
+  });
+
+  it('staged captive archive appends a native capture event, rewrites counters and checksums, and rejects month 0 sources', () => {
+    const evidence: M11ArchiveEvidence = {
+      engine: 'm6',
+      engineVersion: '0.8.0',
+      schemaVersion: 8,
+      stateHash: `sha256:${'1'.repeat(64)}`,
+      historyChecksum: `sha256:${'2'.repeat(64)}`,
+      eventCount: 2,
+      headSequence: 2,
+    };
+    const historyEvents = [
+      { eventFormatVersion: 6, id: 'evt_000001', monthIndex: 0, sequence: 1, type: 'noop', payload: {} },
+      { eventFormatVersion: 6, id: 'evt_000002', monthIndex: 1, sequence: 2, type: 'noop', payload: {} },
+    ];
+    const native = {
+      format: 'shinobi-chronicles-save',
+      formatVersion: 1,
+      engineVersion: '0.8.0',
+      checksum: evidence.stateHash,
+      state: {
+        schemaVersion: 8,
+        revision: 1,
+        eventSequence: 2,
+        events: [...historyEvents],
+        currentMonthEventCount: 1,
+        currentMonthBirthCount: 0,
+        currentMonthCommandExecutionIds: ['cmd_advance'],
+        currentMonthCombatEncounterCount: 0,
+        politics: { controlledCharacterId: 'character_hero' },
+        clock: { monthIndex: 1 },
+        characters: [
+          { characterId: 'character_hero', status: 'living', locationId: 'location_a', attributes: { agility: 4000 } },
+          { characterId: 'character_rival', status: 'living', locationId: 'location_b', attributes: { agility: 1000 } },
+        ],
+        healthByCharacterId: {
+          character_hero: { characterId: 'character_hero', captivity: null, lastEscapeAttemptMonthIndex: null, lastCaptivityExitMonthIndex: null },
+          character_rival: { characterId: 'character_rival', captivity: null, lastEscapeAttemptMonthIndex: null, lastCaptivityExitMonthIndex: null },
+        },
+      },
+      objectiveHistory: {
+        formatVersion: 5,
+        worldId: 'world_test',
+        archiveFloorSequence: 1,
+        headSequence: 2,
+        events: historyEvents,
+        checksum: evidence.historyChecksum,
+      },
+    };
+    const envelopeOf = (nativeValue: Record<string, unknown>): string => JSON.stringify({
+      format: 'shinobi-ui-save',
+      formatVersion: 1,
+      engine: 'm6',
+      label: 'before',
+      sourceBranchLabel: '主线',
+      payloadEncoding: 'base64',
+      payload: Buffer.from(JSON.stringify(nativeValue), 'utf8').toString('base64'),
+    });
+    const staged = buildStagedCaptiveArchive(envelopeOf(native), 'B10 staged 俘虏样本');
+    expect(staged.controlledCharacterId).toBe('character_hero');
+    expect(staged.captorCharacterId).toBe('character_rival');
+    // 5000 + floor((4000 - 1000) / 2) - 1000 = 5500
+    expect(staged.predictedChanceBP).toBe(5500);
+    const decoded = decodeArchiveEvidence(staged.text);
+    expect(decoded.engine).toBe('m6');
+    expect(decoded.stateHash).not.toBe(evidence.stateHash);
+    expect(decoded.stateHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(decoded.historyChecksum).not.toBe(evidence.historyChecksum);
+    expect(decoded.historyChecksum).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(decoded.headSequence).toBe(4);
+    const stagedNative = JSON.parse(Buffer.from(
+      JSON.parse(staged.text).payload as string, 'base64',
+    ).toString('utf8')) as Record<string, unknown>;
+    const stagedState = stagedNative.state as Record<string, unknown>;
+    const stagedHistory = stagedNative.objectiveHistory as Record<string, unknown>;
+    const stagedEvents = stagedHistory.events as Record<string, unknown>[];
+    expect(stagedEvents).toHaveLength(4);
+    expect(stagedEvents[2]).toMatchObject({
+      eventFormatVersion: 6,
+      sequence: 3,
+      monthIndex: 1,
+      type: 'combat_encounter_started',
+      budgetClass: 'combat',
+    });
+    expect(stagedEvents[3]).toMatchObject({
+      eventFormatVersion: 6,
+      sequence: 4,
+      monthIndex: 1,
+      type: 'combat_capture_created',
+      budgetClass: 'combat',
+      payload: {
+        captorCharacterId: 'character_rival',
+        captiveCharacterId: 'character_hero',
+        capturedMonthIndex: 1,
+      },
+    });
+    expect((stagedState.events as unknown[]).length).toBe(4);
+    expect(stagedState.currentMonthEventCount).toBe(3);
+    expect(stagedState.currentMonthCombatEncounterCount).toBe(1);
+    expect((stagedState.currentMonthCommandExecutionIds as string[]).length).toBe(2);
+    const stagedHealth = (stagedState.healthByCharacterId as Record<string, { captivity: unknown }>).character_hero!;
+    expect(stagedHealth.captivity).toEqual({ captorCharacterId: 'character_rival', capturedMonthIndex: 1 });
+    // Month 0 exports cannot carry a combat command, so staging must refuse them.
+    const monthZero = JSON.parse(JSON.stringify(native)) as Record<string, unknown>;
+    const monthZeroState = monthZero.state as Record<string, unknown>;
+    monthZeroState.clock = { monthIndex: 0 };
+    expect(() => buildStagedCaptiveArchive(envelopeOf(monthZero), 'B10 staged 俘虏样本')).toThrow(/month >= 1/u);
+    // A source month that already ran combat must also be refused.
+    const combatMonth = JSON.parse(JSON.stringify(native)) as Record<string, unknown>;
+    (combatMonth.state as Record<string, unknown>).currentMonthCombatEncounterCount = 1;
+    expect(() => buildStagedCaptiveArchive(envelopeOf(combatMonth), 'B10 staged 俘虏样本')).toThrow(/without a combat encounter/u);
+  });
+
+  it('covers all fourteen M10 QA §4 closing rows with traceable M10-<id> assertions in the smoke drivers', () => {
+    expect([...m11Smoke.M11_M10_CLOSING_ROW_IDS]).toEqual([
+      '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14',
+    ]);
+    const source = readFileSync(new URL('../../tools/m11-browser-smoke.mts', import.meta.url), 'utf8');
+    for (const id of m11Smoke.M11_M10_CLOSING_ROW_IDS) {
+      expect(source, `M10-${id} assertion must be present in the smoke drivers`).toContain(`M10-${id}`);
+      expect(scenarios.M11_ALLOWED_SCENARIO_IDS.length).toBe(26);
+    }
+  });
+});
