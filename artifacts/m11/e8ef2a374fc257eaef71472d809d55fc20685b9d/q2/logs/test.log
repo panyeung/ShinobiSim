@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 /Users/panyeung/.hermes/profiles/reviewer/cache/scratch/q2-h2-1798687546/tree
+
+
+ Test Files  355 passed (355)
+      Tests  4546 passed (4546)
+   Start at  17:26:20
+   Duration  2902.79s (tests 99%, import 1%)
+
+    Isolate  355 workers spawned · ~47ms startup each (spawn + environment, per file)
+             at least ~16.71s faster with isolate: false — reuses workers across files instead of one per file
+
+npm notice run shinobi-chronicles@0.1.0 test
+npm notice run vitest run --maxWorkers=1
+(node:40717) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm notice run shinobi-chronicles@0.1.0 baseline:m5
+npm notice run tsx tools/m5-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m5:longrun
+npm notice run tsx tools/m5-long-run-report.ts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m7
+npm notice run tsx tools/m7-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m6
+npm notice run tsx tools/m6-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 baseline:m1
+npm notice run tsx tools/m1-performance-baseline.ts --help
+npm notice run shinobi-chronicles@0.1.0 report:m1:npc
+npm notice run tsx tools/m1-npc-distribution.ts --help

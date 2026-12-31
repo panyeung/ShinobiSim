@@ -1,0 +1,115 @@
+{
+  "milestone": "m11",
+  "head": "e8ef2a374fc257eaef71472d809d55fc20685b9d",
+  "dirty": false,
+  "generatedAt": "2026-12-31T03:25:54.126Z",
+  "finishedAt": "2026-12-31T04:39:39.993Z",
+  "node": "v26.15.1",
+  "checks": [
+    {
+      "id": "docs:check",
+      "command": "npm run docs:check",
+      "exitCode": 0,
+      "durationMs": 196,
+      "status": "pass"
+    },
+    {
+      "id": "typecheck",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "durationMs": 13879,
+      "status": "pass"
+    },
+    {
+      "id": "lint",
+      "command": "npm run lint",
+      "exitCode": 0,
+      "durationMs": 11984,
+      "status": "pass"
+    },
+    {
+      "id": "test",
+      "command": "npm run test",
+      "exitCode": 0,
+      "durationMs": 2903068,
+      "status": "pass"
+    },
+    {
+      "id": "build",
+      "command": "npm run build",
+      "exitCode": 0,
+      "durationMs": 14938,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:headless",
+      "command": "npm run smoke:headless",
+      "exitCode": 0,
+      "durationMs": 338,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m4",
+      "command": "npm run smoke:m4",
+      "exitCode": 0,
+      "durationMs": 27804,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m5",
+      "command": "npm run smoke:m5",
+      "exitCode": 0,
+      "durationMs": 173371,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m6",
+      "command": "npm run smoke:m6",
+      "exitCode": 0,
+      "durationMs": 71382,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m7",
+      "command": "npm run smoke:m7",
+      "exitCode": 0,
+      "durationMs": 165797,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m8",
+      "command": "npm run smoke:m8",
+      "exitCode": 0,
+      "durationMs": 214952,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m9",
+      "command": "npm run smoke:m9",
+      "exitCode": 0,
+      "durationMs": 41524,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:m10",
+      "command": "npm run smoke:m10",
+      "exitCode": 1,
+      "durationMs": 108598,
+      "status": "fail"
+    },
+    {
+      "id": "smoke:m11",
+      "command": "npm run smoke:m11",
+      "exitCode": 0,
+      "durationMs": 653211,
+      "status": "pass"
+    },
+    {
+      "id": "smoke:browser",
+      "command": "npm run smoke:browser",
+      "exitCode": 0,
+      "durationMs": 24821,
+      "status": "pass"
+    }
+  ]
+}

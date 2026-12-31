@@ -1,0 +1,479 @@
+{
+  "kind": "q2-build-graph-check",
+  "generatedAt": "2026-12-31T05:03:11.870Z",
+  "staticRoots": [
+    "assets/main-rMNn35b8.js",
+    "assets/preload-helper-DTh-0zg5.js",
+    "assets/m4Content-CQyE609o.js",
+    "assets/m5State-DYuWH4LH.js",
+    "assets/m6Content-Dv8-aWGb.js",
+    "assets/m7Content-BbMLZrLp.js",
+    "assets/m5Budget-DVID5BVd.js"
+  ],
+  "staticClosure": [
+    "assets/m4Content-CQyE609o.js",
+    "assets/m5Budget-DVID5BVd.js",
+    "assets/m5State-DYuWH4LH.js",
+    "assets/m6Content-Dv8-aWGb.js",
+    "assets/m7Content-BbMLZrLp.js",
+    "assets/main-rMNn35b8.js",
+    "assets/preload-helper-DTh-0zg5.js"
+  ],
+  "staticEdges": {
+    "assets/main-rMNn35b8.js": [
+      "assets/preload-helper-DTh-0zg5.js",
+      "assets/m5Budget-DVID5BVd.js",
+      "assets/m5State-DYuWH4LH.js"
+    ],
+    "assets/preload-helper-DTh-0zg5.js": [],
+    "assets/m4Content-CQyE609o.js": [
+      "assets/preload-helper-DTh-0zg5.js"
+    ],
+    "assets/m5State-DYuWH4LH.js": [
+      "assets/preload-helper-DTh-0zg5.js",
+      "assets/m4Content-CQyE609o.js"
+    ],
+    "assets/m6Content-Dv8-aWGb.js": [
+      "assets/preload-helper-DTh-0zg5.js",
+      "assets/m4Content-CQyE609o.js"
+    ],
+    "assets/m7Content-BbMLZrLp.js": [
+      "assets/preload-helper-DTh-0zg5.js",
+      "assets/m6Content-Dv8-aWGb.js"
+    ],
+    "assets/m5Budget-DVID5BVd.js": [
+      "assets/preload-helper-DTh-0zg5.js",
+      "assets/m5State-DYuWH4LH.js",
+      "assets/m7Content-BbMLZrLp.js"
+    ]
+  },
+  "forbiddenHits": [
+    {
+      "file": "assets/preload-helper-DTh-0zg5.js",
+      "pattern": "engine adapter",
+      "sample": "eService.ts`,`M7-C11`),K(`src/workers/m7EngineClient.ts`,`M7-C11`),K(`src/workers/m7EngineWorker.ts`"
+    },
+    {
+      "file": "assets/preload-helper-DTh-0zg5.js",
+      "pattern": "old view",
+      "sample": "`src/app/m7App.ts`,`M7-C14`),K(`src/app/m7View.ts`,`M7-C14`),K(`src/app/m7Localization.ts`,`M7-C14`)"
+    }
+  ],
+  "firstScreenStaticGzipBytes": 200416,
+  "chunks": [
+    {
+      "file": "assets/combat-85Hwzuxr.js",
+      "staticFirstScreen": false,
+      "rawBytes": 33408,
+      "gzipBytes": 10342
+    },
+    {
+      "file": "assets/combat-BYcQYyO7.css",
+      "staticFirstScreen": false,
+      "rawBytes": 2318,
+      "gzipBytes": 660
+    },
+    {
+      "file": "assets/contracts-D-aJcm-0.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1625,
+      "gzipBytes": 495
+    },
+    {
+      "file": "assets/contracts-l-89CyZJ.js",
+      "staticFirstScreen": false,
+      "rawBytes": 24105,
+      "gzipBytes": 6808
+    },
+    {
+      "file": "assets/engineWorker-BsyUmvGt.js",
+      "staticFirstScreen": false,
+      "rawBytes": 262588,
+      "gzipBytes": 68541
+    },
+    {
+      "file": "assets/family-88Fwjrir.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1456,
+      "gzipBytes": 482
+    },
+    {
+      "file": "assets/family-CAE_zpjR.js",
+      "staticFirstScreen": false,
+      "rawBytes": 23313,
+      "gzipBytes": 7436
+    },
+    {
+      "file": "assets/intel-BdKH4cq2.css",
+      "staticFirstScreen": false,
+      "rawBytes": 737,
+      "gzipBytes": 305
+    },
+    {
+      "file": "assets/intel-PpDIPQ62.js",
+      "staticFirstScreen": false,
+      "rawBytes": 6441,
+      "gzipBytes": 2794
+    },
+    {
+      "file": "assets/legacy-CdRjRmeq.css",
+      "staticFirstScreen": false,
+      "rawBytes": 13784,
+      "gzipBytes": 3082
+    },
+    {
+      "file": "assets/legacy-DAGJVjgM.js",
+      "staticFirstScreen": false,
+      "rawBytes": 41589,
+      "gzipBytes": 12262
+    },
+    {
+      "file": "assets/legacy-DSU9SG8P.js",
+      "staticFirstScreen": false,
+      "rawBytes": 660076,
+      "gzipBytes": 164634
+    },
+    {
+      "file": "assets/legacy-DuJw0Ypr.css",
+      "staticFirstScreen": false,
+      "rawBytes": 2766,
+      "gzipBytes": 790
+    },
+    {
+      "file": "assets/lore-DYA374pm.js",
+      "staticFirstScreen": false,
+      "rawBytes": 6735,
+      "gzipBytes": 2897
+    },
+    {
+      "file": "assets/lore-ocAEx49w.css",
+      "staticFirstScreen": false,
+      "rawBytes": 830,
+      "gzipBytes": 327
+    },
+    {
+      "file": "assets/m3Worker-DD1gBlKU.js",
+      "staticFirstScreen": false,
+      "rawBytes": 389121,
+      "gzipBytes": 94906
+    },
+    {
+      "file": "assets/m4Content-CQyE609o.js",
+      "staticFirstScreen": true,
+      "rawBytes": 8388,
+      "gzipBytes": 2768
+    },
+    {
+      "file": "assets/m4EngineClient-XWaxnUEO.js",
+      "staticFirstScreen": false,
+      "rawBytes": 1628,
+      "gzipBytes": 689
+    },
+    {
+      "file": "assets/m4Playtest-Bmqk8gYi.js",
+      "staticFirstScreen": false,
+      "rawBytes": 17655,
+      "gzipBytes": 6083
+    },
+    {
+      "file": "assets/m4Worker-DDbSjw4b.js",
+      "staticFirstScreen": false,
+      "rawBytes": 475854,
+      "gzipBytes": 116371
+    },
+    {
+      "file": "assets/m5App-CjWjBZ08.js",
+      "staticFirstScreen": false,
+      "rawBytes": 17753,
+      "gzipBytes": 4876
+    },
+    {
+      "file": "assets/m5Budget-DVID5BVd.js",
+      "staticFirstScreen": true,
+      "rawBytes": 60077,
+      "gzipBytes": 15040
+    },
+    {
+      "file": "assets/m5EngineClient-D49C1Lqv.js",
+      "staticFirstScreen": false,
+      "rawBytes": 4952,
+      "gzipBytes": 1859
+    },
+    {
+      "file": "assets/m5State-DYuWH4LH.js",
+      "staticFirstScreen": true,
+      "rawBytes": 10190,
+      "gzipBytes": 2798
+    },
+    {
+      "file": "assets/m5View-BpxXADXT.js",
+      "staticFirstScreen": false,
+      "rawBytes": 67067,
+      "gzipBytes": 17924
+    },
+    {
+      "file": "assets/m5Worker-g4EoNBWu.js",
+      "staticFirstScreen": false,
+      "rawBytes": 659087,
+      "gzipBytes": 159251
+    },
+    {
+      "file": "assets/m6-CXmbz4Ua.js",
+      "staticFirstScreen": false,
+      "rawBytes": 46939,
+      "gzipBytes": 14692
+    },
+    {
+      "file": "assets/m6App-Bu3WLftz.js",
+      "staticFirstScreen": false,
+      "rawBytes": 21359,
+      "gzipBytes": 6074
+    },
+    {
+      "file": "assets/m6Content-Dv8-aWGb.js",
+      "staticFirstScreen": true,
+      "rawBytes": 33753,
+      "gzipBytes": 8443
+    },
+    {
+      "file": "assets/m6EngineClient-Cenk-bON.js",
+      "staticFirstScreen": false,
+      "rawBytes": 2415,
+      "gzipBytes": 1028
+    },
+    {
+      "file": "assets/m6EngineWorker-BhUrvgjI.js",
+      "staticFirstScreen": false,
+      "rawBytes": 885103,
+      "gzipBytes": 202968
+    },
+    {
+      "file": "assets/m6View-BSqew61_.js",
+      "staticFirstScreen": false,
+      "rawBytes": 25784,
+      "gzipBytes": 7196
+    },
+    {
+      "file": "assets/m7App-CY6P4WdE.js",
+      "staticFirstScreen": false,
+      "rawBytes": 20612,
+      "gzipBytes": 5341
+    },
+    {
+      "file": "assets/m7Content-BbMLZrLp.js",
+      "staticFirstScreen": true,
+      "rawBytes": 13164,
+      "gzipBytes": 3596
+    },
+    {
+      "file": "assets/m7EngineClient-CZtogJmS.js",
+      "staticFirstScreen": false,
+      "rawBytes": 3854,
+      "gzipBytes": 1455
+    },
+    {
+      "file": "assets/m7EngineWorker-vJoDiO-Q.js",
+      "staticFirstScreen": false,
+      "rawBytes": 1012435,
+      "gzipBytes": 229159
+    },
+    {
+      "file": "assets/m7View-BFEoTXup.js",
+      "staticFirstScreen": false,
+      "rawBytes": 29698,
+      "gzipBytes": 8367
+    },
+    {
+      "file": "assets/m8App-C19yiPTI.js",
+      "staticFirstScreen": false,
+      "rawBytes": 170291,
+      "gzipBytes": 50122
+    },
+    {
+      "file": "assets/m8EngineClient-CwkWnCLN.js",
+      "staticFirstScreen": false,
+      "rawBytes": 3019,
+      "gzipBytes": 1154
+    },
+    {
+      "file": "assets/m8EngineWorker-BCJspuQM.js",
+      "staticFirstScreen": false,
+      "rawBytes": 1106097,
+      "gzipBytes": 248634
+    },
+    {
+      "file": "assets/m8State-BYQgtEl3.js",
+      "staticFirstScreen": false,
+      "rawBytes": 8195,
+      "gzipBytes": 2819
+    },
+    {
+      "file": "assets/m8View-Dck3C66h.js",
+      "staticFirstScreen": false,
+      "rawBytes": 35996,
+      "gzipBytes": 8983
+    },
+    {
+      "file": "assets/m9-Dekc95Mg.js",
+      "staticFirstScreen": false,
+      "rawBytes": 78259,
+      "gzipBytes": 21165
+    },
+    {
+      "file": "assets/m9EngineClient-BFY_mH4W.js",
+      "staticFirstScreen": false,
+      "rawBytes": 3581,
+      "gzipBytes": 1309
+    },
+    {
+      "file": "assets/m9EngineWorker-Dcrg0cAv.js",
+      "staticFirstScreen": false,
+      "rawBytes": 1299703,
+      "gzipBytes": 290559
+    },
+    {
+      "file": "assets/m9Localization-R-PLEEkT.js",
+      "staticFirstScreen": false,
+      "rawBytes": 42501,
+      "gzipBytes": 12486
+    },
+    {
+      "file": "assets/m9View-Cw5gn-Y-.js",
+      "staticFirstScreen": false,
+      "rawBytes": 53825,
+      "gzipBytes": 14290
+    },
+    {
+      "file": "assets/m9WorldCreation-Da6KoZHp.js",
+      "staticFirstScreen": false,
+      "rawBytes": 346905,
+      "gzipBytes": 86892
+    },
+    {
+      "file": "assets/main-CXaRbKKW.css",
+      "staticFirstScreen": false,
+      "rawBytes": 26169,
+      "gzipBytes": 4670
+    },
+    {
+      "file": "assets/main-rMNn35b8.js",
+      "staticFirstScreen": true,
+      "rawBytes": 307650,
+      "gzipBytes": 85263
+    },
+    {
+      "file": "assets/map-BQMXkvTS.js",
+      "staticFirstScreen": false,
+      "rawBytes": 16322,
+      "gzipBytes": 5981
+    },
+    {
+      "file": "assets/map-D9Sez216.css",
+      "staticFirstScreen": false,
+      "rawBytes": 2314,
+      "gzipBytes": 685
+    },
+    {
+      "file": "assets/mods-DavKbVmp.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1846,
+      "gzipBytes": 588
+    },
+    {
+      "file": "assets/mods-YOIdhjcU.js",
+      "staticFirstScreen": false,
+      "rawBytes": 21045,
+      "gzipBytes": 7264
+    },
+    {
+      "file": "assets/mystery-BiSWhkeM.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1790,
+      "gzipBytes": 565
+    },
+    {
+      "file": "assets/mystery-BvNEqSz9.js",
+      "staticFirstScreen": false,
+      "rawBytes": 43876,
+      "gzipBytes": 12046
+    },
+    {
+      "file": "assets/nations-CdRR-g5v.js",
+      "staticFirstScreen": false,
+      "rawBytes": 35282,
+      "gzipBytes": 9047
+    },
+    {
+      "file": "assets/nations-JAPf76XQ.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1258,
+      "gzipBytes": 434
+    },
+    {
+      "file": "assets/nations-bAkxaM0j.js",
+      "staticFirstScreen": false,
+      "rawBytes": 8835,
+      "gzipBytes": 2860
+    },
+    {
+      "file": "assets/pathfinding-DFxSUGF6.js",
+      "staticFirstScreen": false,
+      "rawBytes": 2774,
+      "gzipBytes": 1249
+    },
+    {
+      "file": "assets/preload-helper-DTh-0zg5.js",
+      "staticFirstScreen": true,
+      "rawBytes": 324910,
+      "gzipBytes": 82508
+    },
+    {
+      "file": "assets/router-DE_mxgGC.js",
+      "staticFirstScreen": false,
+      "rawBytes": 10243,
+      "gzipBytes": 3840
+    },
+    {
+      "file": "assets/share-D0mBjeN0.js",
+      "staticFirstScreen": false,
+      "rawBytes": 8836,
+      "gzipBytes": 3444
+    },
+    {
+      "file": "assets/share-VMR-_5j7.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1223,
+      "gzipBytes": 456
+    },
+    {
+      "file": "assets/skills-BVCl1ZhZ.js",
+      "staticFirstScreen": false,
+      "rawBytes": 17391,
+      "gzipBytes": 5868
+    },
+    {
+      "file": "assets/skills-DGQ4nfYX.css",
+      "staticFirstScreen": false,
+      "rawBytes": 1050,
+      "gzipBytes": 390
+    },
+    {
+      "file": "assets/uiM6EngineWorker-DDwiOkTl.js",
+      "staticFirstScreen": false,
+      "rawBytes": 909398,
+      "gzipBytes": 210486
+    },
+    {
+      "file": "assets/uiM9EngineWorker-J44LGteH.js",
+      "staticFirstScreen": false,
+      "rawBytes": 1327638,
+      "gzipBytes": 298952
+    },
+    {
+      "file": "assets/uiReadQueries-BB3Wg_7Q.js",
+      "staticFirstScreen": false,
+      "rawBytes": 20066,
+      "gzipBytes": 6156
+    }
+  ]
+}
