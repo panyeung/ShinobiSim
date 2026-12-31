@@ -530,7 +530,7 @@ describe('M11 developer page: controls, query keys and read race handling', () =
           }
         },
       ),
-      { seed: 20261230, numRuns: 60 },
+      { seed: 20261230, numRuns: 80 },
     );
   });
 });
@@ -728,7 +728,7 @@ describe('M11 developer page: five states (normal / empty-or-disabled / error / 
           expect(form?.submitAction.reasonText).toContain(label);
         }
       }),
-      { seed: 20261230, numRuns: 20 },
+      { seed: 20261230, numRuns: 80 },
     );
   });
 
@@ -785,7 +785,7 @@ describe('M11 developer page: five states (normal / empty-or-disabled / error / 
           expect(serialized).not.toContain(label);
         },
       ),
-      { seed: 20261230, numRuns: 60 },
+      { seed: 20261230, numRuns: 80 },
     );
   });
 });
