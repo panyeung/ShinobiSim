@@ -170,7 +170,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 ### 7.2 E2 自身差分（H2 → E）
 
-- 只有证据/文档改动：新增 `artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/{q2,q2-headed}/**`（323 文件，与 Q2 源 `diff -r` 逐字节一致）与新文件 `docs/M11_QA_REPORT.md`（本文件；E 回填只改本文件 §0/§7/§12 的占位字段，不改 `ART/**` 原件）。
+- 只有证据/文档改动：新增 `artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/{q2,q2-headed}/**`（323 文件，与 Q2 源 `diff -r` 逐字节一致）与新文件 `docs/M11_QA_REPORT.md`（本文件；E 回填只改本文件 §0/§7/§12 的占位字段；此后另有仅改本文件 §9 的 docs-only 提交——A17 首屏静态闭包按 `build-graph.json` 实测补记，未改 Q2 原件）。`ART/**` 自 E 提交起零改动（`git diff --name-only E HEAD -- artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d` 为空，0 行）。
 - `git diff --name-only H2 <E> -- src tools tests package.json package-lock.json eslint.rules.js tsconfig.json vitest.config.ts .github` 应为空（§12 实测）。因此从可运行面看 E 与 H2 等价；**不声称整树相同**（多出证据文件）。
 
 ### 7.3 N 的待核项（KP/KG 执行）
@@ -190,7 +190,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 
 ## 9. 构建图与性能记录（Q2 原件，E2 未重跑）
 
-- **A17 构建图**：`ART/q2/build-graph.json`（`kind: q2-build-graph-check`，`generatedAt: 2026-12-31T05:03:11.870Z`）：首屏静态闭包 7 项（6 JS + 1 CSS `main-CXaRbKKW.css` 4,670 B），`firstScreenStaticGzipBytes = 200416`；静态 JS：`main-rMNn35b8.js` 85,263 B gzip、`preload-helper-DTh-0zg5.js` 82,508 B、`m5Budget-DVID5BVd.js` 15,040 B、`m6Content-Dv8-aWGb.js` 8,443 B、`m7Content-BbMLZrLp.js` 3,596 B、`m5State-DYuWH4LH.js` 2,798 B。`forbiddenHits` 2 条均落在 `assets/preload-helper-DTh-0zg5.js` 的 `coderOwner` 资产所有权字符串表（`src/workers/m7EngineClient.ts`、`src/app/m7View.ts` 等文件名/标签字符串），不是静态代码导入（§4 A17 附注）。
+- **A17 构建图**：`ART/q2/build-graph.json`（`kind: q2-build-graph-check`，`generatedAt: 2026-12-31T05:03:11.870Z`）：首屏静态闭包 `staticClosure` / `staticRoots` = **7 个 JS 块**，`staticFirstScreen: true` 的 gzip 合计 `firstScreenStaticGzipBytes = 200416`：`main-rMNn35b8.js` 85,263 B gzip、`preload-helper-DTh-0zg5.js` 82,508 B、`m5Budget-DVID5BVd.js` 15,040 B、`m6Content-Dv8-aWGb.js` 8,443 B、`m7Content-BbMLZrLp.js` 3,596 B、`m5State-DYuWH4LH.js` 2,798 B、`m4Content-CQyE609o.js` 2,768 B（7 项合计恰为 200,416 B）。`main-CXaRbKKW.css`（4,670 B gzip）与 `m4Content` 的 CSS 不在 `staticFirstScreen` 集合内（`staticFirstScreen: false`）。附注：Q2 `ART/q2/REPORT.md` §7 文字写「6 个 JS 块」并单列 CSS 4,670 B，漏记 `m4Content-CQyE609o.js`（2,768 B gzip，计入 200,416 B 总数）——原件文字不改，此处按 `build-graph.json` 实测条目补记。`forbiddenHits` 2 条均落在 `assets/preload-helper-DTh-0zg5.js` 的 `coderOwner` 资产所有权字符串表（`src/workers/m7EngineClient.ts`、`src/app/m7View.ts` 等文件名/标签字符串），不是静态代码导入（§4 A17 附注）。
 - **块计数不一致（如实两记，未改原件）**：Q2 `ART/q2/REPORT.md` §7 文字写「全部 76 个块的 raw/gzip 见 `q2/build-graph.json`」；实测 `ART/q2/build-graph.json.chunks` = **69 项**，`ART/q2/logs/build.log` 的 `dist/assets` 条目同为 **69**（55 JS + 14 CSS）。关键懒加载块：`uiM9EngineWorker-J44LGteH.js` 1,327.63 kB raw（298,952 B gzip）、`uiM6EngineWorker-DDwiOkTl.js` 909.39 kB raw（210,486 B gzip）、`legacy-DSU9SG8P.js` 660.07 kB raw（164,634 B gzip）。
 - **真实浏览器性能**（`ART/q2/perf/perf-browser.json` 的 `m6-career`、`ART/q2/perf/perf-browser-m9-standard.json`；方法 `methodology`：playwright-core → 真 Brave → `vite preview` → 真 worker + IndexedDB，浏览器 `performance.now()`，非 Node）：
 
