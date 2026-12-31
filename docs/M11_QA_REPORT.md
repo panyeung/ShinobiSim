@@ -11,7 +11,7 @@ Date: **2026-12-30（HST）** · Card: `t_a666db74`（逻辑 `M11-E2`，coder）
 |---|---|---|
 | **H1** | `75ef811e5399c3096d6ea48b28c89d0eb9deb6f1` | Q1 第一波实测 head；E1 已固化于 `artifacts/m11/75ef811e…/q1/**`，本卡未动 |
 | **H2（measuredHead）** | `e8ef2a374fc257eaef71472d809d55fc20685b9d` | Q2 全量实测 head（`wt/m11-integration`，T2-INT merge）；本卡原样落盘，**未改写 measuredHead** |
-| **E** | `__E_COMMIT__` | 本卡证据提交 sha（`ART/**` + 本文件，见 §7.2） |
+| **E** | `eb5f2410aedc9709c2b6dc28b15f7fa8f1523c92` | 本卡证据提交 sha（`ART/**` + 本文件，见 §7.2） |
 | **N** | 待 KP/KG 回填 | 最终 PR 承载 head；运行面差分由 KP/KG 核对（§7.3） |
 
 - 本卡工作目录 `/Users/panyeung/Projects/ShinobiSim/.worktrees/t_a666db74`，分支 `wt/t_a666db74`；开工时工作树干净，原 HEAD `acfc3490529c231c0d5fb7117d936a6e8261c821`（planner 计划提交，是 `wt/m11-integration` 的祖先），按 `git merge --ff-only wt/m11-integration` 到达 exact base **`e8ef2a374fc257eaef71472d809d55fc20685b9d`**（等价于卡面 `git reset --hard wt/m11-integration`；后者被单查询终端危险命令护栏拦截，已在卡评论记录偏离与实测 HEAD）。
@@ -165,7 +165,7 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 |---|---|---|
 | H1 | `75ef811e5399c3096d6ea48b28c89d0eb9deb6f1` | Q1 实测；E1 证据提交 `06d11c5`（`artifacts/m11/75ef811e…/q1/**`，本卡未动） |
 | **H2** | `e8ef2a374fc257eaef71472d809d55fc20685b9d` | Q2 measuredHead；全部 A/B/M10 原件均绑定此 head（`manifest.json.head == H2`） |
-| **E** | `__E_COMMIT__` | 本卡证据提交（`artifacts/m11/e8ef2a37…/**` 323 文件 + `docs/M11_QA_REPORT.md`）；见 §7.2 |
+| **E** | `eb5f2410aedc9709c2b6dc28b15f7fa8f1523c92` | 本卡证据提交（`artifacts/m11/e8ef2a37…/**` 323 文件 + `docs/M11_QA_REPORT.md`）；见 §7.2 |
 | **N** | **待 KP/KG 回填** | 最终 PR 承载 head（KP 开 `M11:` PR → GP → KG → …）；本卡不预填 |
 
 ### 7.2 E2 自身差分（H2 → E）
@@ -243,6 +243,6 @@ Q2 原件位置为 `.worktrees/m11-int/artifacts/m11/e8ef2a374fc257eaef71472d809
 |---|---|
 | `git status --porcelain` / `git merge-base --is-ancestor HEAD wt/m11-integration` / `git merge --ff-only wt/m11-integration` | 工作树干净、祖先 OK；HEAD = `e8ef2a374fc257eaef71472d809d55fc20685b9d`（exact base；`git reset --hard` 被护栏拦截后的等价路径） |
 | `rsync -a <Q2 源> ART/ && diff -r <Q2 源> ART/` | `BYTE_IDENTICAL`；323 文件 / 42M |
-| `npm run docs:check` | `__DOCS_CHECK_RESULT__` |
-| `git diff --name-only wt/m11-integration...HEAD` / `git diff --stat wt/m11-integration...HEAD` | `__DIFF_RESULT__` |
-| `git diff --name-only H2 HEAD -- src tools tests package.json package-lock.json eslint.rules.js tsconfig.json vitest.config.ts .github` | `__RUNTIME_DIFF_RESULT__` |
+| `npm run docs:check` | exit 0：`docs:check passed (62 Markdown files, 60 decisions, local links, README scripts)`（含新增本文件；Q2 在 H2 上为 61 个 Markdown 文件） |
+| `git diff --name-only wt/m11-integration...HEAD` / `git diff --stat wt/m11-integration...HEAD` | `--name-only` 324 行，全部在 owns（`artifacts/m11/e8ef2a374fc257eaef71472d809d55fc20685b9d/**` 323 + `docs/M11_QA_REPORT.md` 1）；`--stat` = `324 files changed, 37710 insertions(+)` |
+| `git diff --name-only H2 HEAD -- src tools tests package.json package-lock.json eslint.rules.js tsconfig.json vitest.config.ts .github` | 空（0 行） |
