@@ -1736,6 +1736,8 @@ export interface M11B10ReleaseWaitOptions {
   readonly intervalMs?: number;
   readonly now?: () => number;
   readonly sleep?: (ms: number) => Promise<void>;
+  readonly scheduleTimer?: (ms: number, onElapsed: () => void) => unknown;
+  readonly cancelTimer?: (timer: unknown) => void;
 }
 
 export interface M11B10ReleaseWaitResult {
@@ -1746,9 +1748,51 @@ export interface M11B10ReleaseWaitResult {
   readonly elapsedMs: number;
 }
 
+type M11B10DeadlineOutcome<T> =
+  | { readonly kind: 'completed'; readonly value: T }
+  | { readonly kind: 'failed'; readonly error: unknown }
+  | { readonly kind: 'timed-out' };
+
+/**
+ * Race one operation (a read or a sleep) against the remaining time to the shared deadline.
+ * A fired timer is always passed to cancelTimer on every exit path, and late resolve/reject
+ * of an operation that lost the race is consumed here so it can never surface as an
+ * unhandled rejection or change the wait result.
+ */
+function raceM11B10Deadline<T>(
+  operation: () => Promise<T>,
+  remainingMs: number,
+  scheduleTimer: (ms: number, onElapsed: () => void) => unknown,
+  cancelTimer: (timer: unknown) => void,
+): Promise<M11B10DeadlineOutcome<T>> {
+  if (remainingMs <= 0) return Promise.resolve({ kind: 'timed-out' });
+  return new Promise<M11B10DeadlineOutcome<T>>((resolve) => {
+    let finished = false;
+    const timer: { handle: unknown; scheduled: boolean } = { handle: undefined, scheduled: false };
+    const finish = (outcome: M11B10DeadlineOutcome<T>): void => {
+      if (finished) return;
+      finished = true;
+      if (timer.scheduled) cancelTimer(timer.handle);
+      resolve(outcome);
+    };
+    timer.handle = scheduleTimer(remainingMs, () => finish({ kind: 'timed-out' }));
+    timer.scheduled = true;
+    if (finished) cancelTimer(timer.handle);
+    void Promise.resolve()
+      .then(operation)
+      .then(
+        (value) => finish({ kind: 'completed', value }),
+        (error: unknown) => finish({ kind: 'failed', error }),
+      );
+  });
+}
+
 /**
  * Bounded read-only condition polling: one 60s deadline for the whole wait, one DOM snapshot
- * per poll, same-snapshot predicate. Read failures never produce a zero/success result.
+ * per poll, same-snapshot predicate. Reads and sleeps share that deadline: a read only starts
+ * before the deadline, a terminal snapshot is accepted only when its read completed strictly
+ * before the deadline, and both read() and sleep() race the remaining time so a hung read or
+ * late wakeup still returns settled=false. Read failures never produce a zero/success result.
  */
 export async function waitForB10ReleaseSettled(
   read: () => Promise<M11B10ReleaseSnapshot>,
@@ -1760,27 +1804,49 @@ export async function waitForB10ReleaseSettled(
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolveSleep) => {
     setTimeout(resolveSleep, ms);
   }));
+  const scheduleTimer = options.scheduleTimer
+    ?? ((ms: number, onElapsed: () => void): unknown => setTimeout(onElapsed, ms));
+  const cancelTimer = options.cancelTimer
+    ?? ((timer: unknown): void => {
+      clearTimeout(timer as ReturnType<typeof setTimeout>);
+    });
   const startedAt = now();
   const deadline = startedAt + timeoutMs;
   let polls = 0;
   let snapshot: M11B10ReleaseSnapshot | null = null;
-  let readError: string | null;
+  let readError: string | null = null;
+  const timedOutResult = (): M11B10ReleaseWaitResult => ({
+    settled: false,
+    snapshot,
+    readError,
+    polls,
+    elapsedMs: now() - startedAt,
+  });
   for (;;) {
+    const remainingBeforeRead = deadline - now();
+    if (remainingBeforeRead <= 0) return timedOutResult();
     polls += 1;
-    try {
-      snapshot = await read();
+    const outcome = await raceM11B10Deadline(read, remainingBeforeRead, scheduleTimer, cancelTimer);
+    if (outcome.kind === 'timed-out') return timedOutResult();
+    if (outcome.kind === 'failed') {
+      readError = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+    } else {
+      snapshot = outcome.value;
       readError = null;
-    } catch (error) {
-      readError = error instanceof Error ? error.message : String(error);
+      if (b10ReleaseSettled(snapshot) && now() < deadline) {
+        return { settled: true, snapshot, readError: null, polls, elapsedMs: now() - startedAt };
+      }
     }
-    if (readError === null && snapshot !== null && b10ReleaseSettled(snapshot)) {
-      return { settled: true, snapshot, readError: null, polls, elapsedMs: now() - startedAt };
-    }
-    const remaining = deadline - now();
-    if (remaining <= 0) {
-      return { settled: false, snapshot, readError, polls, elapsedMs: now() - startedAt };
-    }
-    await sleep(Math.min(intervalMs, remaining));
+    const remainingBeforeSleep = deadline - now();
+    if (remainingBeforeSleep <= 0) return timedOutResult();
+    const sleepOutcome = await raceM11B10Deadline(
+      () => sleep(Math.min(intervalMs, remainingBeforeSleep)),
+      remainingBeforeSleep,
+      scheduleTimer,
+      cancelTimer,
+    );
+    if (sleepOutcome.kind === 'timed-out') return timedOutResult();
+    if (sleepOutcome.kind === 'failed') throw sleepOutcome.error;
   }
 }
 

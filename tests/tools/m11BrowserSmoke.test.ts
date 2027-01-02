@@ -865,34 +865,50 @@ describe('M11 B10 natural release wait (same-snapshot predicate + bounded pollin
       { ...B10_TERMINAL_SNAPSHOT, combatRefreshing: true, releaseControlCount: 1 },
     ];
     let stuckReads = 0;
+    const stuckReadStarts: number[] = [];
     const stuckClock = b10FakeClock();
     const timedOut = await m11Smoke.waitForB10ReleaseSettled(
-      () => Promise.resolve(stuck[stuckReads++ % stuck.length]!),
+      () => {
+        stuckReadStarts.push(stuckClock.now());
+        return Promise.resolve(stuck[stuckReads++ % stuck.length]!);
+      },
       { timeoutMs: 300, intervalMs: 100, now: stuckClock.now, sleep: stuckClock.sleep },
     );
     expect(timedOut.settled).toBe(false);
     expect(timedOut.readError).toBeNull();
     expect(timedOut.elapsedMs).toBe(300);
-    expect(timedOut.polls).toBe(4);
+    expect(timedOut.polls).toBe(3);
     expect(timedOut.snapshot).not.toBeNull();
+    // A read is only started before the deadline: t=0/100/200, never at t=300.
+    expect(stuckReads).toBe(3);
+    expect(stuckReadStarts).toEqual([0, 100, 200]);
+    expect(stuckReadStarts.every((start) => start < 300)).toBe(true);
   });
 
   it('read failures are never treated as zero controls or success and surface the last read error', async () => {
     const clock = b10FakeClock();
+    const neverReadStarts: number[] = [];
     const never = await m11Smoke.waitForB10ReleaseSettled(
-      () => Promise.reject(new Error('evaluate failed: page closed')),
+      () => {
+        neverReadStarts.push(clock.now());
+        return Promise.reject(new Error('evaluate failed: page closed'));
+      },
       { timeoutMs: 300, intervalMs: 100, now: clock.now, sleep: clock.sleep },
     );
     expect(never.settled).toBe(false);
     expect(never.snapshot).toBeNull();
     expect(never.readError).toContain('evaluate failed');
-    expect(never.polls).toBe(4);
+    expect(never.polls).toBe(3);
+    expect(never.elapsedMs).toBe(300);
+    expect(neverReadStarts).toEqual([0, 100, 200]);
 
     // A stale not-ready snapshot followed by read errors must not settle or become a zero count.
     let attempt = 0;
+    const mixedReadStarts: number[] = [];
     const mixedClock = b10FakeClock();
     const mixed = await m11Smoke.waitForB10ReleaseSettled(
       () => {
+        mixedReadStarts.push(mixedClock.now());
         attempt += 1;
         if (attempt === 1) return Promise.resolve({ ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 });
         return Promise.reject(new Error('evaluate failed: frame detached'));
@@ -902,7 +918,9 @@ describe('M11 B10 natural release wait (same-snapshot predicate + bounded pollin
     expect(mixed.settled).toBe(false);
     expect(mixed.snapshot?.releaseControlCount).toBe(1);
     expect(mixed.readError).toContain('frame detached');
-    expect(mixed.polls).toBe(4);
+    expect(mixed.polls).toBe(3);
+    expect(mixed.elapsedMs).toBe(300);
+    expect(mixedReadStarts).toEqual([0, 100, 200]);
   });
 
   it('fast-check: readiness is exactly the AND of the eight same-snapshot conditions regardless of month, event number or name', () => {
@@ -989,6 +1007,510 @@ describe('M11 B10 natural release wait (same-snapshot predicate + bounded pollin
           );
           expect(timedOut.settled).toBe(false);
           expect(timedOut.elapsedMs).toBe(50);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});
+
+/* ------------------------------------------------------------------------- */
+/* M11-B10-FIX2: one hard 60s deadline shared by reads and waits              */
+/* ------------------------------------------------------------------------- */
+
+const B10_GUARD_MARKER = 'b10-guard-timeout';
+
+interface B10WaitResult {
+  readonly settled: boolean;
+  readonly snapshot: B10ReleaseSnapshotFixture | null;
+  readonly readError: string | null;
+  readonly polls: number;
+  readonly elapsedMs: number;
+}
+
+async function b10WithGuard<T>(promise: Promise<T>, guardMs: number): Promise<T | typeof B10_GUARD_MARKER> {
+  let guard: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<typeof B10_GUARD_MARKER>((resolve) => {
+        guard = setTimeout(() => resolve(B10_GUARD_MARKER), guardMs);
+      }),
+    ]);
+  } finally {
+    if (guard !== undefined) clearTimeout(guard);
+  }
+}
+
+function b10Tick(ms = 10): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+interface B10ManualTimers {
+  readonly scheduleTimer: (ms: number, onElapsed: () => void) => unknown;
+  readonly cancelTimer: (timer: unknown) => void;
+  readonly activeCount: () => number;
+  readonly fireAll: () => void;
+}
+
+// A fired timer stays "active" until the implementation calls cancelTimer, so returning with
+// activeCount() > 0 proves the fired deadline timer was not cleaned up.
+function b10ManualTimers(): B10ManualTimers {
+  let nextId = 1;
+  const active = new Map<number, () => void>();
+  return {
+    scheduleTimer: (_ms, onElapsed) => {
+      const id = nextId;
+      nextId += 1;
+      active.set(id, onElapsed);
+      return id;
+    },
+    cancelTimer: (timer) => {
+      active.delete(timer as number);
+    },
+    activeCount: () => active.size,
+    fireAll: () => {
+      for (const [id, onElapsed] of [...active.entries()]) {
+        if (active.has(id)) onElapsed();
+      }
+    },
+  };
+}
+
+type B10RunReadKind = 'terminal' | 'result-first' | 'list-first' | 'broken' | 'error' | 'hung';
+
+interface B10RunReadLog {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly kind: B10RunReadKind;
+  readonly snapshot: B10ReleaseSnapshotFixture | null;
+  readonly errorMessage: string | null;
+}
+
+interface B10RunSleepLog {
+  readonly startMs: number;
+  readonly ms: number;
+}
+
+type B10PlanAdvance =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'by'; readonly ms: number }
+  | { readonly kind: 'deadline-offset'; readonly offset: number };
+
+type B10PlanRead =
+  | { readonly kind: 'terminal'; readonly advance: B10PlanAdvance }
+  | { readonly kind: 'result-first'; readonly advance: B10PlanAdvance }
+  | { readonly kind: 'list-first'; readonly advance: B10PlanAdvance }
+  | { readonly kind: 'broken'; readonly advance: B10PlanAdvance; readonly stuckIndex: number; readonly brokenControlCount: number }
+  | { readonly kind: 'error'; readonly advance: B10PlanAdvance; readonly message: string }
+  | { readonly kind: 'hung'; readonly advance: B10PlanAdvance };
+
+const B10_PLAN_ADVANCE_ARB: fc.Arbitrary<B10PlanAdvance> = fc.oneof(
+  fc.constant<B10PlanAdvance>({ kind: 'none' }),
+  fc.constant<B10PlanAdvance>({ kind: 'deadline-offset', offset: -1 }),
+  fc.constant<B10PlanAdvance>({ kind: 'deadline-offset', offset: 0 }),
+  fc.integer({ min: 1, max: 12 }).map((offset): B10PlanAdvance => ({ kind: 'deadline-offset', offset })),
+  fc.integer({ min: 1, max: 25 }).map((ms): B10PlanAdvance => ({ kind: 'by', ms })),
+);
+
+const B10_PLAN_READ_ARB: fc.Arbitrary<B10PlanRead> = fc.oneof(
+  fc.record({ kind: fc.constant('terminal' as const), advance: B10_PLAN_ADVANCE_ARB }),
+  fc.record({ kind: fc.constant('result-first' as const), advance: B10_PLAN_ADVANCE_ARB }),
+  fc.record({ kind: fc.constant('list-first' as const), advance: B10_PLAN_ADVANCE_ARB }),
+  fc.record({
+    kind: fc.constant('broken' as const),
+    advance: B10_PLAN_ADVANCE_ARB,
+    stuckIndex: fc.integer({ min: 0, max: B10_CONDITION_KEYS.length - 1 }),
+    brokenControlCount: fc.integer({ min: 1, max: 5 }),
+  }),
+  fc.record({
+    kind: fc.constant('error' as const),
+    advance: B10_PLAN_ADVANCE_ARB,
+    message: fc.constantFrom('evaluate failed: page closed', 'evaluate failed: frame detached', 'evaluate failed: timeout'),
+  }),
+  fc.record({
+    kind: fc.constant('hung' as const),
+    // A never-returning read that reaches the deadline (so the injected deadline timer fires).
+    advance: fc.integer({ min: 0, max: 10 }).map((offset): B10PlanAdvance => ({ kind: 'deadline-offset', offset })),
+  }),
+);
+
+describe('M11 B10 hard deadline wait (read and wait share one deadline)', () => {
+  it('R1 late read completing past the deadline is not accepted even when it returns the terminal snapshot', async () => {
+    const budget = 300;
+    let current = 0;
+    const started = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        current = budget + 1;
+        return Promise.resolve(B10_TERMINAL_SNAPSHOT);
+      },
+      { timeoutMs: budget, intervalMs: 100, now: () => current, sleep: (ms: number) => { current += ms; return Promise.resolve(); } },
+    );
+    expect(started.settled).toBe(false);
+    expect(started.polls).toBe(1);
+    expect(started.elapsedMs).toBe(budget + 1);
+    expect(started.snapshot).toEqual(B10_TERMINAL_SNAPSHOT);
+    expect(started.readError).toBeNull();
+  });
+
+  it('R2 sleep overshoot past the deadline cannot be rescued by a later terminal read', async () => {
+    const budget = 300;
+    let current = 0;
+    const readStarts: number[] = [];
+    const busy: B10ReleaseSnapshotFixture = { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 };
+    const started = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        readStarts.push(current);
+        return Promise.resolve(current >= budget ? B10_TERMINAL_SNAPSHOT : busy);
+      },
+      {
+        timeoutMs: budget,
+        intervalMs: 100,
+        now: () => current,
+        sleep: (ms: number) => {
+          current += ms;
+          if (current >= budget) current += 1;
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(started.settled).toBe(false);
+    expect(started.polls).toBe(3);
+    expect(readStarts).toEqual([0, 100, 200]);
+    expect(started.elapsedMs).toBe(budget + 1);
+    expect(started.snapshot).toEqual(busy);
+    expect(started.readError).toBeNull();
+  });
+
+  it('R3 a terminal read completing exactly at the deadline is not accepted', async () => {
+    const budget = 300;
+    let current = 0;
+    const started = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        current = budget;
+        return Promise.resolve(B10_TERMINAL_SNAPSHOT);
+      },
+      { timeoutMs: budget, intervalMs: 100, now: () => current, sleep: (ms: number) => { current += ms; return Promise.resolve(); } },
+    );
+    expect(started.settled).toBe(false);
+    expect(started.polls).toBe(1);
+    expect(started.elapsedMs).toBe(budget);
+    expect(started.snapshot).toEqual(B10_TERMINAL_SNAPSHOT);
+    expect(started.readError).toBeNull();
+  });
+
+  it('R4 a never-resolving read still exits at the deadline instead of staying pending', async () => {
+    const budget = 50;
+    const guarded = await b10WithGuard(
+      m11Smoke.waitForB10ReleaseSettled(
+        () => new Promise<B10ReleaseSnapshotFixture>(() => {}),
+        { timeoutMs: budget, intervalMs: 10 },
+      ),
+      300,
+    );
+    expect(guarded, 'never-resolving read must settle at the deadline, not stay pending').not.toBe(B10_GUARD_MARKER);
+    const result = guarded as B10WaitResult;
+    expect(result.settled).toBe(false);
+    expect(result.polls).toBe(1);
+    expect(result.snapshot).toBeNull();
+    expect(result.readError).toBeNull();
+    expect(result.elapsedMs).toBeGreaterThanOrEqual(budget);
+  });
+
+  it('R5 poll boundary: timeoutMs=300/intervalMs=100 reads at 0/100/200 only and times out at 300', async () => {
+    const budget = 300;
+    let current = 0;
+    const readStarts: number[] = [];
+    const busyVariants: readonly B10ReleaseSnapshotFixture[] = [
+      { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 },
+      { ...B10_TERMINAL_SNAPSHOT, releaseEventVisible: false },
+      { ...B10_TERMINAL_SNAPSHOT, combatRefreshing: true, releaseControlCount: 1, mainText: B10_DELAY700_REFRESHING_MAIN },
+    ];
+    const timedOut = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        readStarts.push(current);
+        return Promise.resolve(busyVariants[readStarts.length % busyVariants.length]!);
+      },
+      { timeoutMs: budget, intervalMs: 100, now: () => current, sleep: (ms: number) => { current += ms; return Promise.resolve(); } },
+    );
+    expect(readStarts).toEqual([0, 100, 200]);
+    expect(readStarts.every((start) => start < budget)).toBe(true);
+    expect(timedOut.polls).toBe(3);
+    expect(timedOut.elapsedMs).toBe(budget);
+    expect(timedOut.readError).toBeNull();
+    expect(timedOut.snapshot).not.toBeNull();
+    expect(timedOut.settled).toBe(false);
+  });
+
+  it('R6 a terminal read completing 1ms before the deadline is accepted', async () => {
+    const budget = 300;
+    let current = 0;
+    let reads = 0;
+    const started = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        reads += 1;
+        current = budget - 1;
+        return Promise.resolve(B10_TERMINAL_SNAPSHOT);
+      },
+      { timeoutMs: budget, intervalMs: 100, now: () => current, sleep: (ms: number) => { current += ms; return Promise.resolve(); } },
+    );
+    expect(started.settled).toBe(true);
+    expect(started.elapsedMs).toBe(budget - 1);
+    expect(started.elapsedMs).toBeLessThan(budget);
+    expect(started.polls).toBe(1);
+    expect(reads).toBe(1);
+    expect(started.snapshot).toEqual(B10_TERMINAL_SNAPSHOT);
+    expect(started.readError).toBeNull();
+  });
+
+  it('R7 deadline timer ends a hung read, leaves no active timers, and late resolve/reject is ignored', async () => {
+    // Case A: late resolve changed nothing.
+    const timersA = b10ManualTimers();
+    let currentA = 0;
+    let readCallsA = 0;
+    let sleepCallsA = 0;
+    let resolveReadA: ((snapshot: B10ReleaseSnapshotFixture) => void) | undefined;
+    const waitA = m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        readCallsA += 1;
+        return new Promise<B10ReleaseSnapshotFixture>((resolve) => {
+          resolveReadA = resolve;
+        });
+      },
+      {
+        timeoutMs: 300,
+        intervalMs: 100,
+        now: () => currentA,
+        sleep: async () => {
+          sleepCallsA += 1;
+        },
+        scheduleTimer: timersA.scheduleTimer,
+        cancelTimer: timersA.cancelTimer,
+      },
+    );
+    await b10Tick();
+    expect(readCallsA).toBe(1);
+    expect(timersA.activeCount()).toBe(1);
+    currentA = 300;
+    timersA.fireAll();
+    const guardedA = await b10WithGuard(waitA, 250);
+    expect(guardedA, 'deadline timer must end a never-resolving read').not.toBe(B10_GUARD_MARKER);
+    const resultA = guardedA as B10WaitResult;
+    expect(resultA.settled).toBe(false);
+    expect(resultA.polls).toBe(1);
+    expect(resultA.snapshot).toBeNull();
+    expect(resultA.readError).toBeNull();
+    expect(resultA.elapsedMs).toBe(300);
+    expect(timersA.activeCount()).toBe(0);
+    expect(resolveReadA).toBeTypeOf('function');
+    resolveReadA!(B10_TERMINAL_SNAPSHOT);
+    await b10Tick();
+    expect(resultA.settled).toBe(false);
+    expect(resultA.snapshot).toBeNull();
+    expect(resultA.polls).toBe(1);
+    expect(readCallsA).toBe(1);
+    expect(sleepCallsA).toBe(0);
+    expect(timersA.activeCount()).toBe(0);
+
+    // Case B: late reject produced no unhandled rejection and changed nothing.
+    const timersB = b10ManualTimers();
+    let currentB = 0;
+    let readCallsB = 0;
+    let sleepCallsB = 0;
+    let rejectReadB: ((error: Error) => void) | undefined;
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const waitB = m11Smoke.waitForB10ReleaseSettled(
+        () => {
+          readCallsB += 1;
+          return new Promise<B10ReleaseSnapshotFixture>((_resolve, reject) => {
+            rejectReadB = reject;
+          });
+        },
+        {
+          timeoutMs: 300,
+          intervalMs: 100,
+          now: () => currentB,
+          sleep: async () => {
+            sleepCallsB += 1;
+          },
+          scheduleTimer: timersB.scheduleTimer,
+          cancelTimer: timersB.cancelTimer,
+        },
+      );
+      await b10Tick();
+      expect(readCallsB).toBe(1);
+      expect(timersB.activeCount()).toBe(1);
+      currentB = 300;
+      timersB.fireAll();
+      const guardedB = await b10WithGuard(waitB, 250);
+      expect(guardedB, 'deadline timer must end a never-resolving read').not.toBe(B10_GUARD_MARKER);
+      const resultB = guardedB as B10WaitResult;
+      expect(resultB.settled).toBe(false);
+      expect(resultB.elapsedMs).toBe(300);
+      expect(rejectReadB).toBeTypeOf('function');
+      rejectReadB!(new Error('late reject after wait returned'));
+      await b10Tick(30);
+      expect(unhandled).toEqual([]);
+      expect(resultB.settled).toBe(false);
+      expect(resultB.readError).toBeNull();
+      expect(readCallsB).toBe(1);
+      expect(sleepCallsB).toBe(0);
+      expect(timersB.activeCount()).toBe(0);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('fast-check: wait settles iff a terminal read starts and completes before the shared deadline, and always cleans up', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 1, max: 30 }),
+        fc.integer({ min: 1, max: 10 }),
+        fc.array(B10_PLAN_READ_ARB, { minLength: 0, maxLength: 40 }),
+        fc.array(fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 5 })), { minLength: 0, maxLength: 40 }),
+        fc.integer({ min: 1, max: 1200 }),
+        fc.constantFrom('凌风', '第1席位持有者', '甲', '乙'),
+        async (timeoutMs, intervalMs, readsPlan, sleepOvershoots, month, name) => {
+          const deadline = timeoutMs;
+          let currentMs = 0;
+          const terminalSnapshot = b10SnapshotFromReadySet(new Set(B10_CONDITION_KEYS), 1, month, name);
+          const resultFirst: B10ReleaseSnapshotFixture = {
+            ...terminalSnapshot,
+            combatRefreshing: true,
+            releaseControlCount: 1,
+            mainText: B10_DELAY700_REFRESHING_MAIN,
+          };
+          const listFirst: B10ReleaseSnapshotFixture = { ...terminalSnapshot, releaseEventVisible: false };
+          const pendingTimers = new Map<number, { readonly due: number; readonly onElapsed: () => void }>();
+          let nextTimerId = 1;
+          const fireDueTimers = (): void => {
+            for (;;) {
+              let selectedId: number | null = null;
+              let selectedDue = Number.POSITIVE_INFINITY;
+              for (const [id, entry] of pendingTimers) {
+                if (entry.due <= currentMs && entry.due < selectedDue) {
+                  selectedId = id;
+                  selectedDue = entry.due;
+                }
+              }
+              if (selectedId === null) return;
+              const entry = pendingTimers.get(selectedId)!;
+              pendingTimers.delete(selectedId);
+              entry.onElapsed();
+            }
+          };
+          const advanceTo = (target: number): void => {
+            if (target > currentMs) currentMs = target;
+            fireDueTimers();
+          };
+          const readLog: B10RunReadLog[] = [];
+          const sleepLog: B10RunSleepLog[] = [];
+          let planIndex = 0;
+          let sleepIndex = 0;
+          const applyAdvance = (advance: B10PlanAdvance): void => {
+            if (advance.kind === 'none') return;
+            if (advance.kind === 'by') {
+              advanceTo(currentMs + advance.ms);
+              return;
+            }
+            advanceTo(deadline + advance.offset);
+          };
+          const read = (): Promise<B10ReleaseSnapshotFixture> => {
+            const startMs = currentMs;
+            const planned: B10PlanRead = readsPlan[planIndex] ?? { kind: 'list-first', advance: { kind: 'none' } };
+            planIndex += 1;
+            applyAdvance(planned.advance);
+            const endMs = currentMs;
+            if (planned.kind === 'hung') {
+              readLog.push({ startMs, endMs, kind: 'hung', snapshot: null, errorMessage: null });
+              return new Promise<B10ReleaseSnapshotFixture>(() => {});
+            }
+            if (planned.kind === 'error') {
+              readLog.push({ startMs, endMs, kind: 'error', snapshot: null, errorMessage: planned.message });
+              return Promise.reject(new Error(planned.message));
+            }
+            const snapshot = planned.kind === 'terminal'
+              ? terminalSnapshot
+              : planned.kind === 'result-first'
+                ? resultFirst
+                : planned.kind === 'list-first'
+                  ? listFirst
+                  : b10SnapshotFromReadySet(
+                    new Set(B10_CONDITION_KEYS.filter((_, index) => index !== planned.stuckIndex)),
+                    planned.brokenControlCount,
+                    month,
+                    name,
+                  );
+            readLog.push({ startMs, endMs, kind: planned.kind, snapshot, errorMessage: null });
+            return Promise.resolve(snapshot);
+          };
+          const sleep = (ms: number): Promise<void> => {
+            sleepLog.push({ startMs: currentMs, ms });
+            const overshoot = sleepOvershoots[sleepIndex] ?? 0;
+            sleepIndex += 1;
+            advanceTo(currentMs + ms + overshoot);
+            return Promise.resolve();
+          };
+          const wait = m11Smoke.waitForB10ReleaseSettled(read, {
+            timeoutMs,
+            intervalMs,
+            now: () => currentMs,
+            sleep,
+            scheduleTimer: (ms: number, onElapsed: () => void) => {
+              const id = nextTimerId;
+              nextTimerId += 1;
+              pendingTimers.set(id, { due: currentMs + ms, onElapsed });
+              return id;
+            },
+            cancelTimer: (timer: unknown) => {
+              pendingTimers.delete(timer as number);
+            },
+          });
+          const guarded = await b10WithGuard(wait, 400);
+          expect(guarded, 'wait must settle at or before the deadline').not.toBe(B10_GUARD_MARKER);
+          const result = guarded as B10WaitResult;
+          const returnMs = currentMs;
+          const readsAtReturn = readLog.length;
+          const sleepsAtReturn = sleepLog.length;
+
+          // Reads and sleeps only start strictly before the deadline; polls equals real read count.
+          expect(readLog.every((entry) => entry.startMs < deadline), 'read started at/after deadline').toBe(true);
+          expect(sleepLog.every((entry) => entry.startMs < deadline), 'sleep started at/after deadline').toBe(true);
+          expect(result.polls).toBe(readLog.length);
+          expect(result.elapsedMs).toBe(returnMs);
+          expect(pendingTimers.size).toBe(0);
+
+          const completedInTime = readLog.filter((entry) => entry.kind !== 'hung' && entry.endMs < deadline);
+          const firstSettling = completedInTime.find((entry) => entry.kind === 'terminal');
+          if (firstSettling !== undefined) {
+            expect(result.settled).toBe(true);
+            expect(result.polls).toBe(readLog.indexOf(firstSettling) + 1);
+            expect(result.snapshot).toBe(firstSettling.snapshot);
+            expect(result.elapsedMs).toBe(firstSettling.endMs);
+            expect(result.elapsedMs).toBeLessThan(timeoutMs);
+            expect(result.readError).toBeNull();
+          } else {
+            expect(result.settled).toBe(false);
+            expect(result.elapsedMs).toBeGreaterThanOrEqual(timeoutMs);
+            const lastSnapshot = [...completedInTime].reverse().find((entry) => entry.snapshot !== null)?.snapshot ?? null;
+            const lastCompleted = completedInTime[completedInTime.length - 1];
+            expect(result.snapshot).toEqual(lastSnapshot);
+            expect(result.readError).toBe(lastCompleted?.kind === 'error' ? lastCompleted.errorMessage : null);
+          }
+
+          // No lingering loop, sleep or timer after the wait returned.
+          await Promise.resolve();
+          await Promise.resolve();
+          expect(readLog.length).toBe(readsAtReturn);
+          expect(sleepLog.length).toBe(sleepsAtReturn);
+          expect(pendingTimers.size).toBe(0);
         },
       ),
       { numRuns: 100 },
