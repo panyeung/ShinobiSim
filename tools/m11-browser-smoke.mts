@@ -1661,6 +1661,129 @@ async function selectStartCharacter(ctx: ScenarioContext, page: Page, name: stri
   await waitIdle(page);
 }
 
+/**
+ * B10 natural-release wait (architect ruling t_27608455 option C): read one DOM snapshot
+ * per poll and judge readiness on that same snapshot. The shared waitIdle() is untouched.
+ */
+export interface M11B10ReleaseSnapshot {
+  readonly dialogOpen: boolean;
+  readonly ariaBusy: boolean;
+  readonly pleaseWait: boolean;
+  readonly combatRefreshing: boolean;
+  readonly captivesPresent: boolean;
+  readonly releaseEventVisible: boolean;
+  readonly mainText: string;
+  readonly releaseControlCount: number;
+}
+
+export const M11_B10_RELEASE_TIMEOUT_MS = 60_000;
+export const M11_B10_RELEASE_POLL_INTERVAL_MS = 100;
+
+/**
+ * Pure readiness predicate over one DOM snapshot for B10 natural release. All eight
+ * conditions must hold on the same snapshot (AND): confirm dialog closed, no aria-busy,
+ * no 请稍候 text, no 交锋刷新 prompt, captives card present, a visible result event
+ * containing 俘虏释放, main text matching /释放/u, and zero release_captive controls.
+ */
+export function b10ReleaseSettled(snapshot: M11B10ReleaseSnapshot): boolean {
+  return !snapshot.dialogOpen
+    && !snapshot.ariaBusy
+    && !snapshot.pleaseWait
+    && !snapshot.combatRefreshing
+    && snapshot.captivesPresent
+    && snapshot.releaseEventVisible
+    && /释放/u.test(snapshot.mainText)
+    && snapshot.releaseControlCount === 0;
+}
+
+async function readB10ReleaseSnapshot(page: Page, releaseSelector: string): Promise<M11B10ReleaseSnapshot> {
+  // No named inner helpers here: tsx compiles `const f = () => ...` into __name(...) calls,
+  // which are not defined in the serialized browser context (see m7-browser-smoke's __name note).
+  return page.evaluate((selector) => {
+    const bodyText = document.body?.innerText ?? '';
+    const releaseEvents = Array.from(document.querySelectorAll('.ui-combat-result .ui-combat-result-event'));
+    const dialogOpen = Array.from(document.querySelectorAll('dialog, [role="dialog"]')).some((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = window.getComputedStyle(element);
+      return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    });
+    const releaseEventVisible = releaseEvents.some((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = window.getComputedStyle(element);
+      const visible = rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+      return visible && (element.textContent ?? '').includes('俘虏释放');
+    });
+    return {
+      dialogOpen,
+      ariaBusy: document.querySelectorAll('[aria-busy="true"]').length > 0,
+      pleaseWait: /正在[^，。]*，请稍候/u.test(bodyText),
+      combatRefreshing: document.querySelectorAll('.ui-combat-refreshing').length > 0
+        || /正在刷新交锋信息/u.test(bodyText),
+      captivesPresent: document.querySelector('.ui-combat-captives') !== null,
+      releaseEventVisible,
+      mainText: document.querySelector('main')?.innerText ?? '',
+      releaseControlCount: document.querySelectorAll(selector).length,
+    };
+  }, releaseSelector);
+}
+
+function describeB10ReleaseSnapshot(snapshot: M11B10ReleaseSnapshot): string {
+  return `dialog=${String(snapshot.dialogOpen)} ariaBusy=${String(snapshot.ariaBusy)} pleaseWait=${String(snapshot.pleaseWait)} combatRefreshing=${String(snapshot.combatRefreshing)} captives=${String(snapshot.captivesPresent)} releaseEvent=${String(snapshot.releaseEventVisible)} releaseControls=${String(snapshot.releaseControlCount)} mainHasRelease=${String(/释放/u.test(snapshot.mainText))}`;
+}
+
+export interface M11B10ReleaseWaitOptions {
+  readonly timeoutMs?: number;
+  readonly intervalMs?: number;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+export interface M11B10ReleaseWaitResult {
+  readonly settled: boolean;
+  readonly snapshot: M11B10ReleaseSnapshot | null;
+  readonly readError: string | null;
+  readonly polls: number;
+  readonly elapsedMs: number;
+}
+
+/**
+ * Bounded read-only condition polling: one 60s deadline for the whole wait, one DOM snapshot
+ * per poll, same-snapshot predicate. Read failures never produce a zero/success result.
+ */
+export async function waitForB10ReleaseSettled(
+  read: () => Promise<M11B10ReleaseSnapshot>,
+  options: M11B10ReleaseWaitOptions = {},
+): Promise<M11B10ReleaseWaitResult> {
+  const timeoutMs = options.timeoutMs ?? M11_B10_RELEASE_TIMEOUT_MS;
+  const intervalMs = options.intervalMs ?? M11_B10_RELEASE_POLL_INTERVAL_MS;
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolveSleep) => {
+    setTimeout(resolveSleep, ms);
+  }));
+  const startedAt = now();
+  const deadline = startedAt + timeoutMs;
+  let polls = 0;
+  let snapshot: M11B10ReleaseSnapshot | null = null;
+  let readError: string | null;
+  for (;;) {
+    polls += 1;
+    try {
+      snapshot = await read();
+      readError = null;
+    } catch (error) {
+      readError = error instanceof Error ? error.message : String(error);
+    }
+    if (readError === null && snapshot !== null && b10ReleaseSettled(snapshot)) {
+      return { settled: true, snapshot, readError: null, polls, elapsedMs: now() - startedAt };
+    }
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      return { settled: false, snapshot, readError, polls, elapsedMs: now() - startedAt };
+    }
+    await sleep(Math.min(intervalMs, remaining));
+  }
+}
+
 async function scenarioB10(ctx: ScenarioContext, page: Page): Promise<void> {
   await createCareerWorld(ctx, page);
 
@@ -1717,13 +1840,22 @@ async function scenarioB10(ctx: ScenarioContext, page: Page): Promise<void> {
   const releaseText = await waitDialogReady(page);
   assertScenario(ctx, '释放俘虏确认框可读', /释放/u.test(releaseText), `释放俘虏确认框缺少说明：${releaseText.slice(0, 160)}`);
   await confirmDialog(page);
-  await waitIdle(page);
-  const releaseResultText = await page.locator('main').innerText().catch(() => '');
+  const releaseWait = await waitForB10ReleaseSettled(
+    () => readB10ReleaseSnapshot(page, releaseControl),
+    { sleep: (ms) => page.waitForTimeout(ms) },
+  );
+  const releaseSnapshot = releaseWait.snapshot;
+  const releaseSnapshotState = releaseSnapshot === null
+    ? `（未能读取释放后快照：${releaseWait.readError ?? '未知读取错误'}）`
+    : `${releaseSnapshot.mainText.slice(0, 200)}｜等待状态：${describeB10ReleaseSnapshot(releaseSnapshot)}（轮询 ${releaseWait.polls} 次，${releaseWait.elapsedMs}ms）${releaseWait.readError === null ? '' : `｜读取错误：${releaseWait.readError}`}`;
   assertScenario(
     ctx,
     'B10 释放成功路径（引擎释放事件可见且俘虏不再由你释放）',
-    /释放/u.test(releaseResultText) && (await page.locator(releaseControl).count()) === 0,
-    `释放后结果未显示或仍有可释放控件：${releaseResultText.slice(0, 200)}`,
+    releaseWait.settled
+      && releaseSnapshot !== null
+      && /释放/u.test(releaseSnapshot.mainText)
+      && releaseSnapshot.releaseControlCount === 0,
+    `释放后结果未显示或仍有可释放控件：${releaseSnapshotState}`,
   );
 
   // 2) Staged captive sample for the escape path: §1 allows staged when natural is impossible.

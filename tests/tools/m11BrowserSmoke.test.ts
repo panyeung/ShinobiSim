@@ -678,3 +678,320 @@ describe('M11 archive integrity evidence (D64)', () => {
     }
   });
 });
+
+/* ------------------------------------------------------------------------- */
+/* M11-B10-FIX: B10 natural release wait (same-snapshot predicate + bounded poll) */
+/* ------------------------------------------------------------------------- */
+
+interface B10ReleaseSnapshotFixture {
+  readonly dialogOpen: boolean;
+  readonly ariaBusy: boolean;
+  readonly pleaseWait: boolean;
+  readonly combatRefreshing: boolean;
+  readonly captivesPresent: boolean;
+  readonly releaseEventVisible: boolean;
+  readonly mainText: string;
+  readonly releaseControlCount: number;
+}
+
+// Fixture strings mirror the 700ms worker-delay probe (b10-diag.json run-delay700-1/2):
+// atWaitIdleReturn already showed the notification + result card while 「正在刷新交锋信息…」
+// and the old release control were still present; settled had neither.
+const B10_DELAY700_REFRESHING_MAIN =
+  '交锋与小队 已创建世界「M11 冒烟世界」。 已推进 1 个月（当前第 1 月）。 已推进 1 个月（当前第 2 月）。 '
+  + '已完成：发起交锋（当前第 2 月）。 已完成：释放俘虏（当前第 2 月）。 正在刷新交锋信息… 交锋概览 月份 第 2 月 '
+  + '受控角色 第1席位持有者 状态 受控角色状态：体力 1000 · 能量 950 · 伤势 0 场地 当地有可用竞技场。';
+const B10_DELAY700_TERMINAL_MAIN =
+  '交锋与小队 已创建世界「M11 冒烟世界」。 已推进 1 个月（当前第 1 月）。 已推进 1 个月（当前第 2 月）。 '
+  + '已完成：发起交锋（当前第 2 月）。 已完成：释放俘虏（当前第 2 月）。 交锋概览 月份 第 2 月 '
+  + '受控角色 第1席位持有者 状态 受控角色状态：体力 1000 · 能量 950 · 伤势 0 场地 当地有可用竞技场。 '
+  + '释放俘虏结果 已执行释放俘虏（共 1 条事件）。 俘虏释放：#399 · 第 2 月 · 俘虏释放';
+
+const B10_TERMINAL_SNAPSHOT: B10ReleaseSnapshotFixture = {
+  dialogOpen: false,
+  ariaBusy: false,
+  pleaseWait: false,
+  combatRefreshing: false,
+  captivesPresent: true,
+  releaseEventVisible: true,
+  mainText: B10_DELAY700_TERMINAL_MAIN,
+  releaseControlCount: 0,
+};
+
+function b10FakeClock(): { readonly now: () => number; readonly sleep: (ms: number) => Promise<void> } {
+  let current = 0;
+  return {
+    now: () => current,
+    sleep: (ms: number) => {
+      current += ms;
+      return Promise.resolve();
+    },
+  };
+}
+
+type B10ConditionKey =
+  | 'dialogOpen'
+  | 'ariaBusy'
+  | 'pleaseWait'
+  | 'combatRefreshing'
+  | 'captivesPresent'
+  | 'releaseEventVisible'
+  | 'mainTextRelease'
+  | 'releaseControlCount';
+
+const B10_CONDITION_KEYS: readonly B10ConditionKey[] = [
+  'dialogOpen', 'ariaBusy', 'pleaseWait', 'combatRefreshing',
+  'captivesPresent', 'releaseEventVisible', 'mainTextRelease', 'releaseControlCount',
+];
+
+function b10SnapshotFromReadySet(
+  ready: ReadonlySet<B10ConditionKey>,
+  brokenControlCount: number,
+  month: number,
+  name: string,
+): B10ReleaseSnapshotFixture {
+  const readyMain = `已完成：释放俘虏（当前第 ${month} 月）。 交锋概览 月份 第 ${month} 月 受控角色 ${name} 释放俘虏结果 俘虏释放：#${month} · 第 ${month} 月 · 俘虏释放`;
+  const staleMain = `已完成：发起交锋（当前第 ${month} 月）。 交锋概览 月份 第 ${month} 月 受控角色 ${name} 发起交锋结果`;
+  return {
+    dialogOpen: !ready.has('dialogOpen'),
+    ariaBusy: !ready.has('ariaBusy'),
+    pleaseWait: !ready.has('pleaseWait'),
+    combatRefreshing: !ready.has('combatRefreshing'),
+    captivesPresent: ready.has('captivesPresent'),
+    releaseEventVisible: ready.has('releaseEventVisible'),
+    mainText: ready.has('mainTextRelease') ? readyMain : staleMain,
+    releaseControlCount: ready.has('releaseControlCount') ? 0 : brokenControlCount,
+  };
+}
+
+describe('M11 B10 natural release wait (same-snapshot predicate + bounded polling)', () => {
+  it('accepts only the complete terminal snapshot and rejects every single-condition break (incl. 700ms-delay intermediates)', () => {
+    expect(m11Smoke.b10ReleaseSettled(B10_TERMINAL_SNAPSHOT)).toBe(true);
+    // 700ms delay (b10-diag run-delay700-1/2 atWaitIdleReturn): dialog closed, aria-busy 0 and
+    // 请稍候 0, result card + notification already visible, but refreshing prompt + old control.
+    expect(m11Smoke.b10ReleaseSettled({
+      ...B10_TERMINAL_SNAPSHOT,
+      combatRefreshing: true,
+      releaseControlCount: 1,
+      mainText: B10_DELAY700_REFRESHING_MAIN,
+    })).toBe(false);
+    // First b10-diag sample right after confirm: dialog open, aria-busy, 请稍候, no result event.
+    expect(m11Smoke.b10ReleaseSettled({
+      ...B10_TERMINAL_SNAPSHOT,
+      dialogOpen: true,
+      ariaBusy: true,
+      pleaseWait: true,
+      combatRefreshing: false,
+      releaseEventVisible: false,
+      mainText: '交锋与小队 正在执行行动，完成后再操作。',
+      releaseControlCount: 1,
+    })).toBe(false);
+
+    const breaks: readonly (readonly [string, B10ReleaseSnapshotFixture])[] = [
+      ['弹窗未关', { ...B10_TERMINAL_SNAPSHOT, dialogOpen: true }],
+      ['aria busy', { ...B10_TERMINAL_SNAPSHOT, ariaBusy: true }],
+      ['请稍候', { ...B10_TERMINAL_SNAPSHOT, pleaseWait: true }],
+      ['交锋刷新', { ...B10_TERMINAL_SNAPSHOT, combatRefreshing: true }],
+      ['俘虏区缺失', { ...B10_TERMINAL_SNAPSHOT, captivesPresent: false }],
+      ['正数控件 1', { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 }],
+      ['正数控件 3', { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 3 }],
+      ['仅通知（结果事件未到）', { ...B10_TERMINAL_SNAPSHOT, releaseEventVisible: false }],
+      ['旧结果（结果卡没有俘虏释放事件）', {
+        ...B10_TERMINAL_SNAPSHOT,
+        releaseEventVisible: false,
+        mainText: '已完成：释放俘虏（当前第 2 月）。 发起交锋结果 已执行发起交锋（共 1 条事件）。 交锋概览 月份 第 2 月 受控角',
+      }],
+      ['缺释放事件（列表已换代但事件未到）', {
+        ...B10_TERMINAL_SNAPSHOT,
+        releaseEventVisible: false,
+        releaseControlCount: 0,
+      }],
+      ['main 文本不含释放', { ...B10_TERMINAL_SNAPSHOT, mainText: '交锋概览 月份 第 2 月 受控角 发起交锋结果' }],
+      ['结果先到（旧控件未退）', { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 }],
+      ['列表先到（释放事件未到）', { ...B10_TERMINAL_SNAPSHOT, releaseEventVisible: false }],
+    ];
+    for (const [label, snapshot] of breaks) {
+      expect(m11Smoke.b10ReleaseSettled(snapshot), label).toBe(false);
+    }
+  });
+
+  it('bounded polling waits through result-first and list-first states, passes immediately on the terminal state, and fails at the deadline', async () => {
+    const sequence: readonly B10ReleaseSnapshotFixture[] = [
+      {
+        ...B10_TERMINAL_SNAPSHOT,
+        dialogOpen: true,
+        ariaBusy: true,
+        pleaseWait: true,
+        releaseEventVisible: false,
+        mainText: '交锋与小队 正在执行行动，完成后再操作。',
+        releaseControlCount: 1,
+      },
+      // 结果先到: notification + release event visible, refreshing prompt and old control remain.
+      { ...B10_TERMINAL_SNAPSHOT, combatRefreshing: true, releaseControlCount: 1, mainText: B10_DELAY700_REFRESHING_MAIN },
+      // 列表先到: captives list cleared and control gone, but the release event is still missing.
+      { ...B10_TERMINAL_SNAPSHOT, releaseEventVisible: false },
+      B10_TERMINAL_SNAPSHOT,
+    ];
+    let reads = 0;
+    const clock = b10FakeClock();
+    const waited = await m11Smoke.waitForB10ReleaseSettled(
+      () => Promise.resolve(sequence[Math.min(reads++, sequence.length - 1)]!),
+      { timeoutMs: 10_000, intervalMs: 100, now: clock.now, sleep: clock.sleep },
+    );
+    expect(waited.settled).toBe(true);
+    expect(waited.polls).toBe(4);
+    expect(waited.readError).toBeNull();
+    expect(waited.snapshot).toEqual(B10_TERMINAL_SNAPSHOT);
+
+    // Complete terminal state passes immediately without ever having observed a refreshing state.
+    const immediateClock = b10FakeClock();
+    let immediateReads = 0;
+    const immediate = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        immediateReads += 1;
+        return Promise.resolve(B10_TERMINAL_SNAPSHOT);
+      },
+      { timeoutMs: 10_000, intervalMs: 100, now: immediateClock.now, sleep: immediateClock.sleep },
+    );
+    expect(immediate.settled).toBe(true);
+    expect(immediate.polls).toBe(1);
+    expect(immediateReads).toBe(1);
+    expect(immediate.elapsedMs).toBe(0);
+
+    // Never ready: bounded by the single deadline and reported as not settled.
+    const stuck: readonly B10ReleaseSnapshotFixture[] = [
+      { ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 },
+      { ...B10_TERMINAL_SNAPSHOT, releaseEventVisible: false },
+      { ...B10_TERMINAL_SNAPSHOT, combatRefreshing: true, releaseControlCount: 1 },
+    ];
+    let stuckReads = 0;
+    const stuckClock = b10FakeClock();
+    const timedOut = await m11Smoke.waitForB10ReleaseSettled(
+      () => Promise.resolve(stuck[stuckReads++ % stuck.length]!),
+      { timeoutMs: 300, intervalMs: 100, now: stuckClock.now, sleep: stuckClock.sleep },
+    );
+    expect(timedOut.settled).toBe(false);
+    expect(timedOut.readError).toBeNull();
+    expect(timedOut.elapsedMs).toBe(300);
+    expect(timedOut.polls).toBe(4);
+    expect(timedOut.snapshot).not.toBeNull();
+  });
+
+  it('read failures are never treated as zero controls or success and surface the last read error', async () => {
+    const clock = b10FakeClock();
+    const never = await m11Smoke.waitForB10ReleaseSettled(
+      () => Promise.reject(new Error('evaluate failed: page closed')),
+      { timeoutMs: 300, intervalMs: 100, now: clock.now, sleep: clock.sleep },
+    );
+    expect(never.settled).toBe(false);
+    expect(never.snapshot).toBeNull();
+    expect(never.readError).toContain('evaluate failed');
+    expect(never.polls).toBe(4);
+
+    // A stale not-ready snapshot followed by read errors must not settle or become a zero count.
+    let attempt = 0;
+    const mixedClock = b10FakeClock();
+    const mixed = await m11Smoke.waitForB10ReleaseSettled(
+      () => {
+        attempt += 1;
+        if (attempt === 1) return Promise.resolve({ ...B10_TERMINAL_SNAPSHOT, releaseControlCount: 1 });
+        return Promise.reject(new Error('evaluate failed: frame detached'));
+      },
+      { timeoutMs: 300, intervalMs: 100, now: mixedClock.now, sleep: mixedClock.sleep },
+    );
+    expect(mixed.settled).toBe(false);
+    expect(mixed.snapshot?.releaseControlCount).toBe(1);
+    expect(mixed.readError).toContain('frame detached');
+    expect(mixed.polls).toBe(4);
+  });
+
+  it('fast-check: readiness is exactly the AND of the eight same-snapshot conditions regardless of month, event number or name', () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          dialogOpen: fc.boolean(),
+          ariaBusy: fc.boolean(),
+          pleaseWait: fc.boolean(),
+          combatRefreshing: fc.boolean(),
+          captivesPresent: fc.boolean(),
+          releaseEventVisible: fc.boolean(),
+          mainHasRelease: fc.boolean(),
+          releaseControlCount: fc.integer({ min: 0, max: 12 }),
+          month: fc.integer({ min: 1, max: 1200 }),
+          eventNo: fc.integer({ min: 1, max: 999999 }),
+          name: fc.constantFrom('凌风', '第1席位持有者', '甲', '乙', '丙'),
+        }),
+        (generated) => {
+          const snapshot: B10ReleaseSnapshotFixture = {
+            dialogOpen: generated.dialogOpen,
+            ariaBusy: generated.ariaBusy,
+            pleaseWait: generated.pleaseWait,
+            combatRefreshing: generated.combatRefreshing,
+            captivesPresent: generated.captivesPresent,
+            releaseEventVisible: generated.releaseEventVisible,
+            mainText: generated.mainHasRelease
+              ? `已完成：释放俘虏（当前第 ${generated.month} 月）。 交锋概览 月份 第 ${generated.month} 月 受控角色 ${generated.name} 释放俘虏结果 俘虏释放：#${generated.eventNo} · 第 ${generated.month} 月 · 俘虏释放`
+              : `已完成：发起交锋（当前第 ${generated.month} 月）。 交锋概览 月份 第 ${generated.month} 月 受控角色 ${generated.name} 发起交锋结果`,
+            releaseControlCount: generated.releaseControlCount,
+          };
+          const expected = !snapshot.dialogOpen
+            && !snapshot.ariaBusy
+            && !snapshot.pleaseWait
+            && !snapshot.combatRefreshing
+            && snapshot.captivesPresent
+            && snapshot.releaseEventVisible
+            && generated.mainHasRelease
+            && snapshot.releaseControlCount === 0;
+          expect(m11Smoke.b10ReleaseSettled(snapshot)).toBe(expected);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('fast-check: no not-ready prefix settles early; any completion order settles only on the full conjunction and a stuck condition times out', async () => {
+    const orderArb = fc.uniqueArray(fc.constantFrom<B10ConditionKey>(...B10_CONDITION_KEYS), {
+      minLength: B10_CONDITION_KEYS.length,
+      maxLength: B10_CONDITION_KEYS.length,
+    });
+    await fc.assert(
+      fc.asyncProperty(
+        orderArb,
+        fc.integer({ min: 1, max: 20 }),
+        fc.integer({ min: 1, max: 1200 }),
+        fc.constantFrom('凌风', '第1席位持有者', '甲', '乙'),
+        fc.integer({ min: 0, max: B10_CONDITION_KEYS.length - 1 }),
+        async (order, brokenControlCount, month, name, stuckIndex) => {
+          const timeline = order.map((_, index) =>
+            b10SnapshotFromReadySet(new Set(order.slice(0, index + 1)), brokenControlCount, month, name));
+          for (let index = 0; index < timeline.length - 1; index += 1) {
+            expect(m11Smoke.b10ReleaseSettled(timeline[index]!), `prefix ${index}/${timeline.length}`).toBe(false);
+          }
+          expect(m11Smoke.b10ReleaseSettled(timeline[timeline.length - 1]!)).toBe(true);
+
+          let reads = 0;
+          const clock = b10FakeClock();
+          const waited = await m11Smoke.waitForB10ReleaseSettled(
+            () => Promise.resolve(timeline[Math.min(reads++, timeline.length - 1)]!),
+            { timeoutMs: 10_000, intervalMs: 10, now: clock.now, sleep: clock.sleep },
+          );
+          expect(waited.settled).toBe(true);
+          expect(waited.polls).toBe(timeline.length);
+          expect(waited.snapshot).toEqual(timeline[timeline.length - 1]);
+
+          const stuckReady = new Set(order.filter((_, index) => index !== stuckIndex));
+          const stuck = b10SnapshotFromReadySet(stuckReady, brokenControlCount, month, name);
+          expect(m11Smoke.b10ReleaseSettled(stuck)).toBe(false);
+          const stuckClock = b10FakeClock();
+          const timedOut = await m11Smoke.waitForB10ReleaseSettled(
+            () => Promise.resolve(stuck),
+            { timeoutMs: 50, intervalMs: 10, now: stuckClock.now, sleep: stuckClock.sleep },
+          );
+          expect(timedOut.settled).toBe(false);
+          expect(timedOut.elapsedMs).toBe(50);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});
