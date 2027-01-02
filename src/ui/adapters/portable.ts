@@ -1,11 +1,19 @@
 /**
- * `shinobi-ui-save` v1 envelope (design §4.2, D54).
+ * `shinobi-ui-save` v1 envelope (design §4.2, D54; M11 §5.1, D57, A13).
  *
- * Wraps the unchanged generation-native portable bytes (M9 gzip/plain) in a
- * strict JSON envelope. Stage 1 accepts `engine: 'm9'` only. Every rejection is
- * fail-closed and performs zero writes; legacy bare archives are rejected and
- * never passed to any migration reader.
+ * Wraps the unchanged generation-native portable bytes in a strict JSON
+ * envelope. M11 accepts `engine: 'm9'` (16 MiB native file bound) and
+ * `engine: 'm6'` (8 MiB native file bound); `m5` (and every other engine) is
+ * rejected with `UNSUPPORTED_ENGINE` and a legacy-entry hint, zero writes.
+ * Every rejection is fail-closed and performs zero writes; legacy bare
+ * archives are rejected and never passed to any migration reader.
  */
+import {
+  decodeM9PortableArchive,
+  parseM9PortableArchive,
+} from '../../persistence/m9Archive';
+import { parseM6PortableArchive } from '../../persistence/m6Archive';
+import { UI_LEGACY_ENTRY_HINT } from './labels';
 import { UI_SAVE_FORMAT } from '../store';
 
 export { UI_SAVE_FORMAT };
@@ -14,13 +22,16 @@ export const UI_SAVE_MAX_TEXT_BYTES = 24 * 1024 * 1024;
 export const UI_SAVE_MAX_LABEL_LENGTH = 40;
 /** Mirrors the native M9 portable file limit (`M9_MAX_PORTABLE_FILE_BYTES`). */
 export const UI_SAVE_MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
+/** Mirrors the native M6 portable file limit (`MAX_ARCHIVE_BYTES`); never widened. */
+export const UI_SAVE_MAX_M6_PAYLOAD_BYTES = 8 * 1024 * 1024;
 export const UI_SAVE_PAYLOAD_ENCODING = 'base64' as const;
-export const UI_SAVE_STAGE1_ENGINE = 'm9' as const;
+export const UI_SAVE_SUPPORTED_ENGINES = ['m9', 'm6'] as const;
+export type UiSaveEnvelopeEngine = (typeof UI_SAVE_SUPPORTED_ENGINES)[number];
 
 export interface UiSaveEnvelopeFields {
   readonly format: typeof UI_SAVE_FORMAT;
   readonly formatVersion: 1;
-  readonly engine: 'm9';
+  readonly engine: UiSaveEnvelopeEngine;
   readonly label: string;
   readonly sourceBranchLabel: string;
   readonly payloadEncoding: 'base64';
@@ -68,10 +79,19 @@ export interface UiSaveParseOptions {
 }
 
 export interface UiSaveSerializeInput {
-  readonly engine: 'm9';
+  readonly engine: UiSaveEnvelopeEngine;
   readonly label: string;
   readonly sourceBranchLabel: string;
   readonly payloadBytes: Uint8Array;
+}
+
+export function isUiSaveEngine(value: unknown): value is UiSaveEnvelopeEngine {
+  return value === 'm9' || value === 'm6';
+}
+
+/** Native payload byte bound per engine (M9 16 MiB, M6 8 MiB, never widened). */
+export function uiSavePayloadLimit(engine: UiSaveEnvelopeEngine): number {
+  return engine === 'm6' ? UI_SAVE_MAX_M6_PAYLOAD_BYTES : UI_SAVE_MAX_PAYLOAD_BYTES;
 }
 
 const ALLOWED_KEYS = new Set([
@@ -164,21 +184,25 @@ function validateLabel(value: unknown, field: string): string {
 
 /** Strict canonical serialization; throws `UiSaveFormatError` on invalid input. */
 export function serializeUiSaveEnvelope(input: UiSaveSerializeInput): string {
-  if (input.engine !== UI_SAVE_STAGE1_ENGINE) {
-    throw new UiSaveFormatError('UNSUPPORTED_ENGINE', '阶段 1 仅支持 M9 存档外层（engine 必须为 m9）');
+  if (!isUiSaveEngine(input.engine)) {
+    throw new UiSaveFormatError(
+      'UNSUPPORTED_ENGINE',
+      input.engine === 'm5' ? UI_LEGACY_ENTRY_HINT : '仅支持 M9 与 M6 存档外层（engine 必须为 m9 或 m6）',
+    );
   }
   const label = validateLabel(input.label, 'label');
   const sourceBranchLabel = validateLabel(input.sourceBranchLabel, 'sourceBranchLabel');
   if (!(input.payloadBytes instanceof Uint8Array) || input.payloadBytes.byteLength === 0) {
     throw new UiSaveFormatError('INVALID_BASE64', 'payload 不能为空');
   }
-  if (input.payloadBytes.byteLength > UI_SAVE_MAX_PAYLOAD_BYTES) {
-    throw new UiSaveFormatError('PAYLOAD_TOO_LARGE', `payload 超过原生 ${UI_SAVE_MAX_PAYLOAD_BYTES} 字节上限`);
+  const limit = uiSavePayloadLimit(input.engine);
+  if (input.payloadBytes.byteLength > limit) {
+    throw new UiSaveFormatError('PAYLOAD_TOO_LARGE', `payload 超过原生 ${limit} 字节上限`);
   }
   const envelope: UiSaveEnvelopeFields = {
     format: UI_SAVE_FORMAT,
     formatVersion: UI_SAVE_FORMAT_VERSION,
-    engine: UI_SAVE_STAGE1_ENGINE,
+    engine: input.engine,
     label,
     sourceBranchLabel,
     payloadEncoding: UI_SAVE_PAYLOAD_ENCODING,
@@ -194,7 +218,6 @@ export function serializeUiSaveEnvelope(input: UiSaveSerializeInput): string {
  */
 export function parseUiSaveEnvelope(text: string, options: UiSaveParseOptions = {}): UiSaveParseResult {
   const maxTextBytes = options.maxTextBytes ?? UI_SAVE_MAX_TEXT_BYTES;
-  const maxPayloadBytes = options.maxPayloadBytes ?? UI_SAVE_MAX_PAYLOAD_BYTES;
   if (typeof text !== 'string') return fail('INVALID_JSON', '存档文本必须是字符串');
   if (options.byteLength !== undefined && options.byteLength > maxTextBytes) {
     return fail('TEXT_TOO_LARGE', `存档文件超过 ${maxTextBytes} 字节上限`);
@@ -239,9 +262,14 @@ export function parseUiSaveEnvelope(text: string, options: UiSaveParseOptions = 
   if (raw.formatVersion !== UI_SAVE_FORMAT_VERSION) {
     return fail('UNSUPPORTED_VERSION', `不支持的存档版本 ${String(raw.formatVersion)}（仅支持 ${UI_SAVE_FORMAT_VERSION}）`);
   }
-  if (raw.engine !== UI_SAVE_STAGE1_ENGINE) {
-    return fail('UNSUPPORTED_ENGINE', `阶段 1 仅支持 M9 存档（收到 ${String(raw.engine)}）`);
+  if (!isUiSaveEngine(raw.engine)) {
+    if (raw.engine === 'm5') {
+      return fail('UNSUPPORTED_ENGINE', UI_LEGACY_ENTRY_HINT);
+    }
+    return fail('UNSUPPORTED_ENGINE', `仅支持 M9 与 M6 存档（收到 ${String(raw.engine)}）`);
   }
+  const engine = raw.engine;
+  const maxPayloadBytes = options.maxPayloadBytes ?? uiSavePayloadLimit(engine);
   let label: string;
   let sourceBranchLabel: string;
   try {
@@ -272,7 +300,7 @@ export function parseUiSaveEnvelope(text: string, options: UiSaveParseOptions = 
     envelope: {
       format: UI_SAVE_FORMAT,
       formatVersion: UI_SAVE_FORMAT_VERSION,
-      engine: UI_SAVE_STAGE1_ENGINE,
+      engine,
       label,
       sourceBranchLabel,
       payloadEncoding: UI_SAVE_PAYLOAD_ENCODING,
@@ -286,4 +314,80 @@ export function parseUiSaveEnvelope(text: string, options: UiSaveParseOptions = 
 export function uiSaveFileName(label: string): string {
   const base = label.trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, UI_SAVE_MAX_LABEL_LENGTH) || 'shinobi-ui-save';
   return `${base}.shinobi-ui.json`;
+}
+
+export type NativePayloadValidation =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly code: string; readonly message: string };
+
+function nativeErrorCode(error: unknown, fallback: string): string {
+  if (isRecord(error) && typeof error.code === 'string' && error.code.length > 0) return error.code;
+  return fallback;
+}
+
+function nativeErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.length > 0) return error.message;
+  if (isRecord(error) && typeof error.message === 'string' && error.message.length > 0) return error.message;
+  return fallback;
+}
+
+/**
+ * Engine-native validation of decoded envelope payload bytes. Pure and
+ * fail-closed: never touches storage or the worker; M6 payload bytes are
+ * UTF-8 JSON text (max 8 MiB), M9 payload bytes are its gzip/plain archive.
+ */
+export async function validateNativePayload(
+  engine: UiSaveEnvelopeEngine,
+  payloadBytes: Uint8Array,
+): Promise<NativePayloadValidation> {
+  if (payloadBytes.byteLength > uiSavePayloadLimit(engine)) {
+    return {
+      ok: false,
+      code: 'PAYLOAD_TOO_LARGE',
+      message: `payload 超过原生 ${uiSavePayloadLimit(engine)} 字节上限`,
+    };
+  }
+  if (engine === 'm6') {
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(payloadBytes);
+    } catch (error) {
+      return {
+        ok: false,
+        code: 'IMPORT_INVALID_FORMAT',
+        message: `M6 存档不是有效的 UTF-8 文本：${nativeErrorMessage(error, '解码失败')}`,
+      };
+    }
+    try {
+      parseM6PortableArchive(text);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        code: nativeErrorCode(error, 'IMPORT_INVALID_FORMAT'),
+        message: nativeErrorMessage(error, 'M6 原生存档校验失败'),
+      };
+    }
+  }
+  let nativeText: string;
+  try {
+    const decoded = await decodeM9PortableArchive(payloadBytes);
+    nativeText = decoded.text;
+  } catch (error) {
+    return {
+      ok: false,
+      code: nativeErrorCode(error, 'IMPORT_INVALID_ARCHIVE'),
+      message: nativeErrorMessage(error, 'M9 原生存档无法解码'),
+    };
+  }
+  try {
+    parseM9PortableArchive(nativeText);
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      code: nativeErrorCode(error, 'IMPORT_INVALID_ARCHIVE'),
+      message: nativeErrorMessage(error, 'M9 原生存档校验失败'),
+    };
+  }
 }

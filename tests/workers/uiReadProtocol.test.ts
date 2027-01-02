@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  UI_READ_ENGINES,
   UI_READ_ERROR_CODES,
   UI_READ_KINDS,
   UI_READ_MAX_PAGE_SIZE,
@@ -54,6 +55,19 @@ const validRequests = (): Record<UiReadKind, UiReadRequest> => ({
       type: 'character_born',
     },
   },
+  world: {
+    protocol: UI_READ_PROTOCOL,
+    requestId: 'req-5',
+    scope,
+    kind: 'world',
+  },
+  preflight: {
+    protocol: UI_READ_PROTOCOL,
+    requestId: 'req-6',
+    scope,
+    kind: 'preflight',
+    payload: { command: { kind: 'set_focus', commandId: 'cmd-1' } },
+  },
 });
 
 function expectParseFailure<T>(result: UiReadParseResult<T>): UiReadParseError {
@@ -76,9 +90,11 @@ function assertNoThrow<T>(parse: () => UiReadParseResult<T>): UiReadParseResult<
 describe('ui.read.v1 protocol: requests and responses fail closed', () => {
   it('parses every valid request kind and round-trips through the schema', () => {
     expect(UI_READ_PROTOCOL).toBe('ui.read.v1');
-    expect(UI_READ_KINDS).toEqual(['dashboard', 'people', 'person', 'chronicle']);
+    expect(UI_READ_ENGINES).toEqual(['m9', 'm6']);
+    expect(UI_READ_KINDS).toEqual(['dashboard', 'people', 'person', 'chronicle', 'world', 'preflight']);
     expect(UI_READ_MAX_PAGE_SIZE).toBe(50);
     expect(uiReadScopeSchema.safeParse(scope).success).toBe(true);
+    expect(uiReadScopeSchema.safeParse({ ...scope, engine: 'm6' }).success).toBe(true);
 
     const requests = validRequests();
     for (const kind of UI_READ_KINDS) {
@@ -95,8 +111,6 @@ describe('ui.read.v1 protocol: requests and responses fail closed', () => {
     const requests = validRequests();
     expect(expectParseFailure(parseUiReadRequest({ ...requests.dashboard, protocol: 'ui.read.v2' })).code)
       .toBe('UNSUPPORTED_PROTOCOL');
-    expect(expectParseFailure(parseUiReadRequest({ ...requests.dashboard, kind: 'world' })).code)
-      .toBe('UNSUPPORTED_KIND');
     expect(expectParseFailure(parseUiReadRequest({ ...requests.dashboard, kind: 'bogus' })).code)
       .toBe('UNSUPPORTED_KIND');
     expect(expectParseFailure(parseUiReadRequest({ ...requests.dashboard, wextra: true })).code)
@@ -109,6 +123,15 @@ describe('ui.read.v1 protocol: requests and responses fail closed', () => {
       .toBe('INVALID_SCOPE');
     expect(expectParseFailure(parseUiReadRequest({ ...requests.dashboard, scope: { ...scope, branchId: 'main', extra: 1 } })).code)
       .toBe('INVALID_SCOPE');
+    // `world` is payload-free and `preflight` requires exactly `{ command }`.
+    expect(expectParseFailure(parseUiReadRequest({ ...requests.world, payload: {} })).code)
+      .toBe('INVALID_PAYLOAD');
+    expect(expectParseFailure(parseUiReadRequest({ ...requests.preflight, payload: {} })).code)
+      .toBe('INVALID_PAYLOAD');
+    expect(expectParseFailure(parseUiReadRequest({
+      ...requests.preflight,
+      payload: { command: {}, extra: 1 },
+    })).code).toBe('INVALID_PAYLOAD');
 
     const people = requests.people;
     if (people.kind !== 'people') throw new Error('expected people request');
@@ -201,6 +224,24 @@ describe('ui.read.v1 protocol: requests and responses fail closed', () => {
         revision: 3,
         value: { characterId: 'character_000001', name: '沈青' },
       },
+      {
+        protocol: UI_READ_PROTOCOL,
+        requestId: 'req-6',
+        ok: true,
+        kind: 'world',
+        scope: { ...scope, engine: 'm6' },
+        revision: 3,
+        value: { revision: 3, state: { month: 3 }, queries: {} },
+      },
+      {
+        protocol: UI_READ_PROTOCOL,
+        requestId: 'req-7',
+        ok: true,
+        kind: 'preflight',
+        scope,
+        revision: 3,
+        value: { revision: 3, status: 'allowed', code: null },
+      },
     ];
     const errorCodes: readonly UiReadErrorCode[] = [
       'INVALID_REQUEST', 'NO_WORLD', 'STALE', 'NOT_FOUND', 'ENGINE_ERROR',
@@ -234,9 +275,9 @@ describe('ui.read.v1 protocol: requests and responses fail closed', () => {
     };
     expect(expectParseFailure(parseUiReadResponse({ ...good, protocol: 'ui.read.v0' })).code)
       .toBe('UNSUPPORTED_PROTOCOL');
-    expect(expectParseFailure(parseUiReadResponse({ ...good, kind: 'world' })).code)
+    expect(expectParseFailure(parseUiReadResponse({ ...good, kind: 'lore' })).code)
       .toBe('UNSUPPORTED_KIND');
-    expect(expectParseFailure(parseUiReadResponse({ ...good, scope: { ...scope, engine: 'm6' } })).code)
+    expect(expectParseFailure(parseUiReadResponse({ ...good, scope: { ...scope, engine: 'm5' } })).code)
       .toBe('INVALID_SCOPE');
     expect(expectParseFailure(parseUiReadResponse({ ...good, revision: -1 })).code).toBe('INVALID_MESSAGE');
     expect(expectParseFailure(parseUiReadResponse({ ...good, requestId: '' })).code).toBe('INVALID_MESSAGE');
@@ -375,11 +416,11 @@ describe('ui.read.v1 protocol: requests and responses fail closed', () => {
     fc.assert(
       fc.property(
         fc.oneof(
-          fc.constantFrom('m5', 'm6', 'm10', ''),
+          fc.constantFrom('m5', 'm10', ''),
           fc.string({ minLength: 1, maxLength: 8 }),
         ),
         (engine) => {
-          if (engine === 'm9') return;
+          if (engine === 'm9' || engine === 'm6') return;
           const result = parseUiReadRequest({
             ...requests.dashboard,
             scope: { engine, worldId: 'world_a', branchId: 'main' },

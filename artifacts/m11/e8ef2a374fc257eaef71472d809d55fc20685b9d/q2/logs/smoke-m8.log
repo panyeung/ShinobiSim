@@ -1,0 +1,1875 @@
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 351 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/legacy.html                              0.98 kB │ gzip:   0.56 kB
+dist/index.html                               1.21 kB │ gzip:   0.60 kB
+dist/assets/engineWorker-BsyUmvGt.js        262.58 kB
+dist/assets/m3Worker-DD1gBlKU.js            389.12 kB
+dist/assets/m4Worker-DDbSjw4b.js            475.85 kB
+dist/assets/m5Worker-g4EoNBWu.js            659.08 kB
+dist/assets/m6EngineWorker-BhUrvgjI.js      885.10 kB
+dist/assets/uiM6EngineWorker-DDwiOkTl.js    909.39 kB
+dist/assets/m7EngineWorker-vJoDiO-Q.js    1,012.43 kB
+dist/assets/m8EngineWorker-BCJspuQM.js    1,106.09 kB
+dist/assets/m9EngineWorker-Dcrg0cAv.js    1,299.70 kB
+dist/assets/uiM9EngineWorker-J44LGteH.js  1,327.63 kB
+dist/assets/intel-BdKH4cq2.css                0.73 kB │ gzip:   0.31 kB
+dist/assets/lore-ocAEx49w.css                 0.83 kB │ gzip:   0.33 kB
+dist/assets/skills-DGQ4nfYX.css               1.05 kB │ gzip:   0.39 kB
+dist/assets/share-VMR-_5j7.css                1.22 kB │ gzip:   0.45 kB
+dist/assets/nations-JAPf76XQ.css              1.25 kB │ gzip:   0.43 kB
+dist/assets/family-88Fwjrir.css               1.45 kB │ gzip:   0.48 kB
+dist/assets/contracts-D-aJcm-0.css            1.62 kB │ gzip:   0.49 kB
+dist/assets/mystery-BiSWhkeM.css              1.79 kB │ gzip:   0.56 kB
+dist/assets/mods-DavKbVmp.css                 1.84 kB │ gzip:   0.58 kB
+dist/assets/map-D9Sez216.css                  2.31 kB │ gzip:   0.68 kB
+dist/assets/combat-BYcQYyO7.css               2.31 kB │ gzip:   0.65 kB
+dist/assets/legacy-DuJw0Ypr.css               2.76 kB │ gzip:   0.79 kB
+dist/assets/legacy-CdRjRmeq.css              13.78 kB │ gzip:   3.08 kB
+dist/assets/main-CXaRbKKW.css                26.16 kB │ gzip:   4.67 kB
+dist/assets/m4EngineClient-XWaxnUEO.js        1.62 kB │ gzip:   0.68 kB │ map:     5.42 kB
+dist/assets/m6EngineClient-Cenk-bON.js        2.41 kB │ gzip:   1.03 kB │ map:     8.64 kB
+dist/assets/pathfinding-DFxSUGF6.js           2.77 kB │ gzip:   1.25 kB │ map:    13.93 kB
+dist/assets/m8EngineClient-CwkWnCLN.js        3.01 kB │ gzip:   1.16 kB │ map:    11.34 kB
+dist/assets/m9EngineClient-BFY_mH4W.js        3.58 kB │ gzip:   1.31 kB │ map:    13.28 kB
+dist/assets/m7EngineClient-CZtogJmS.js        3.85 kB │ gzip:   1.45 kB │ map:    17.52 kB
+dist/assets/m5EngineClient-D49C1Lqv.js        4.95 kB │ gzip:   1.85 kB │ map:    28.75 kB
+dist/assets/intel-PpDIPQ62.js                 6.44 kB │ gzip:   2.80 kB │ map:    20.68 kB
+dist/assets/lore-DYA374pm.js                  6.73 kB │ gzip:   2.90 kB │ map:    21.90 kB
+dist/assets/m8State-BYQgtEl3.js               8.19 kB │ gzip:   2.83 kB │ map:    28.82 kB
+dist/assets/m4Content-CQyE609o.js             8.38 kB │ gzip:   2.76 kB │ map:    27.48 kB
+dist/assets/nations-bAkxaM0j.js               8.83 kB │ gzip:   2.87 kB │ map:    43.49 kB
+dist/assets/share-D0mBjeN0.js                 8.83 kB │ gzip:   3.45 kB │ map:    30.41 kB
+dist/assets/m5State-DYuWH4LH.js              10.19 kB │ gzip:   2.80 kB │ map:    53.75 kB
+dist/assets/router-DE_mxgGC.js               10.24 kB │ gzip:   3.85 kB │ map:    42.10 kB
+dist/assets/m7Content-BbMLZrLp.js            13.16 kB │ gzip:   3.59 kB │ map:    45.79 kB
+dist/assets/map-BQMXkvTS.js                  16.32 kB │ gzip:   6.00 kB │ map:    53.44 kB
+dist/assets/skills-BVCl1ZhZ.js               17.39 kB │ gzip:   5.89 kB │ map:    55.24 kB
+dist/assets/m4Playtest-Bmqk8gYi.js           17.65 kB │ gzip:   6.10 kB │ map:    52.99 kB
+dist/assets/m5App-CjWjBZ08.js                17.75 kB │ gzip:   4.89 kB │ map:    64.65 kB
+dist/assets/uiReadQueries-BB3Wg_7Q.js        20.06 kB │ gzip:   6.17 kB │ map:   106.95 kB
+dist/assets/m7App-CY6P4WdE.js                20.61 kB │ gzip:   5.37 kB │ map:    79.75 kB
+dist/assets/mods-YOIdhjcU.js                 21.04 kB │ gzip:   7.30 kB │ map:    71.50 kB
+dist/assets/m6App-Bu3WLftz.js                21.35 kB │ gzip:   6.08 kB │ map:    80.00 kB
+dist/assets/family-CAE_zpjR.js               23.31 kB │ gzip:   7.46 kB │ map:    73.26 kB
+dist/assets/contracts-l-89CyZJ.js            24.10 kB │ gzip:   6.83 kB │ map:    75.20 kB
+dist/assets/m6View-BSqew61_.js               25.78 kB │ gzip:   7.21 kB │ map:    88.41 kB
+dist/assets/m7View-BFEoTXup.js               29.69 kB │ gzip:   8.39 kB │ map:   103.08 kB
+dist/assets/combat-85Hwzuxr.js               33.40 kB │ gzip:  10.36 kB │ map:   108.27 kB
+dist/assets/m6Content-Dv8-aWGb.js            33.75 kB │ gzip:   8.46 kB │ map:   108.25 kB
+dist/assets/nations-CdRR-g5v.js              35.28 kB │ gzip:   9.07 kB │ map:   109.46 kB
+dist/assets/m8View-Dck3C66h.js               35.99 kB │ gzip:   9.03 kB │ map:   126.22 kB
+dist/assets/legacy-DAGJVjgM.js               41.58 kB │ gzip:  12.30 kB │ map:   132.47 kB
+dist/assets/m9Localization-R-PLEEkT.js       42.50 kB │ gzip:  12.52 kB │ map:   107.96 kB
+dist/assets/mystery-BvNEqSz9.js              43.87 kB │ gzip:  12.08 kB │ map:   133.75 kB
+dist/assets/m6-CXmbz4Ua.js                   46.93 kB │ gzip:  14.84 kB │ map:   164.04 kB
+dist/assets/m9View-Cw5gn-Y-.js               53.82 kB │ gzip:  14.36 kB │ map:   205.16 kB
+dist/assets/m5Budget-DVID5BVd.js             60.07 kB │ gzip:  15.15 kB │ map:   194.02 kB
+dist/assets/m5View-BpxXADXT.js               67.06 kB │ gzip:  18.06 kB │ map:   229.90 kB
+dist/assets/m9-Dekc95Mg.js                   78.25 kB │ gzip:  21.30 kB │ map:   738.18 kB
+dist/assets/m8App-C19yiPTI.js               170.29 kB │ gzip:  50.24 kB │ map:   370.82 kB
+dist/assets/main-rMNn35b8.js                307.65 kB │ gzip:  85.84 kB │ map: 1,072.83 kB
+dist/assets/preload-helper-DTh-0zg5.js      324.91 kB │ gzip:  83.06 kB │ map: 1,375.86 kB
+dist/assets/m9WorldCreation-Da6KoZHp.js     346.90 kB │ gzip:  87.61 kB │ map: 1,839.94 kB
+dist/assets/legacy-DSU9SG8P.js              660.07 kB │ gzip: 165.79 kB │ map: 3,275.03 kB
+
+✓ built in 653ms
+M8 smoke engine: chromium (playwright-core, installed Chromium-family binary)
+M8 smoke UA: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+M8 smoke stagedImportUsed=false
+PASS: document.title is the stable product name on entry
+PASS: M8 entry seed defaults to m8-campaign-1
+PASS: M8 entry heading is localized in zh-CN
+PASS: M8 entry starts with its localized zh-CN status
+PASS: M8 entry status starts idle
+PASS: M8 entry creation progress starts idle
+PASS: historical-start menu lists the closed 0/60/120/180/240 month options in zh-CN
+PASS: cancel create is disabled before any creation with the zh-CN reason
+PASS: importing a portable archive is enabled on entry
+PASS: entry import file control is present, archive-typed and zh-CN labelled
+PASS: m8 entry desktop: m8-seed is present
+PASS: m8 entry desktop: m8-seed is visible
+PASS: m8 entry desktop: m8-seed stays within the 1280px viewport
+PASS: m8 entry desktop: m8-historical-start is present
+PASS: m8 entry desktop: m8-historical-start is visible
+PASS: m8 entry desktop: m8-historical-start stays within the 1280px viewport
+PASS: m8 entry desktop: m8-create is present
+PASS: m8 entry desktop: m8-create is visible
+PASS: m8 entry desktop: m8-create stays within the 1280px viewport
+PASS: m8 entry desktop: m8-cancel-create is present
+PASS: m8 entry desktop: m8-cancel-create is visible
+PASS: m8 entry desktop: m8-cancel-create stays within the 1280px viewport
+PASS: m8 entry desktop: m8-import is present
+PASS: m8 entry desktop: m8-import is visible
+PASS: m8 entry desktop: m8-import stays within the 1280px viewport
+PASS: m8 entry desktop: m8-stored-refresh is present
+PASS: m8 entry desktop: m8-stored-refresh is visible
+PASS: m8 entry desktop: m8-stored-refresh stays within the 1280px viewport
+PASS: m8 entry desktop: m8-seed matches :focus-visible
+PASS: m8 entry desktop: m8-seed shows a visible focus outline
+PASS: m8 entry desktop: m8-create matches :focus-visible
+PASS: m8 entry desktop: m8-create shows a visible focus outline
+PASS: m8 entry mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: m8 entry mobile: m8-seed is present
+PASS: m8 entry mobile: m8-seed is visible
+PASS: m8 entry mobile: m8-seed stays within the 390px viewport
+PASS: m8 entry mobile: m8-historical-start is present
+PASS: m8 entry mobile: m8-historical-start is visible
+PASS: m8 entry mobile: m8-historical-start stays within the 390px viewport
+PASS: m8 entry mobile: m8-create is present
+PASS: m8 entry mobile: m8-create is visible
+PASS: m8 entry mobile: m8-create stays within the 390px viewport
+PASS: m8 entry mobile: m8-cancel-create is present
+PASS: m8 entry mobile: m8-cancel-create is visible
+PASS: m8 entry mobile: m8-cancel-create stays within the 390px viewport
+PASS: m8 entry mobile: m8-import is present
+PASS: m8 entry mobile: m8-import is visible
+PASS: m8 entry mobile: m8-import stays within the 390px viewport
+PASS: m8 entry mobile: m8-stored-refresh is present
+PASS: m8 entry mobile: m8-stored-refresh is visible
+PASS: m8 entry mobile: m8-stored-refresh stays within the 390px viewport
+PASS: m8 entry mobile: m8-seed matches :focus-visible
+PASS: m8 entry mobile: m8-seed shows a visible focus outline
+PASS: m8 entry: disabled actions are present for the reason audit
+PASS: m8 entry: disabled m8-cancel-create shows a readable zh-CN reason
+PASS: entry-historical-start desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: entry-historical-start mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 01-entry-historical-start PASS
+PASS: 60-month historical-start progress reports per-month completion
+PASS: cancel create is enabled while the historical start is running
+PASS: progress month index matches the completed month count
+PASS: cancelled historical start reports completed/total months in zh-CN
+PASS: historical start was cancelled before reaching month 60
+PASS: cancelled progress text repeats the cancelled status
+PASS: cancel create is disabled again after cancellation
+PASS: create is enabled again after cancellation
+PASS: a cancelled historical start never opens the M8 view
+PASS: cancelled historical start leaves no stored world behind
+PASS: historical-start-cancelled desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: historical-start-cancelled mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 02-historical-start-cancelled PASS
+PASS: document.title stays the stable product name inside the M8 view
+PASS: fresh M8 world id is exposed through the entry last-world storage key
+PASS: timeline tab heading is localized in zh-CN
+PASS: fresh historical-start world opens at month 60 with a positive revision
+PASS: world summary matches the zh-CN month/revision template
+PASS: world header shows the canonical sha256 state hash
+PASS: world hash line matches the zh-CN template
+PASS: fresh branch write lock is owned by this tab
+PASS: world header names the controlled actor in zh-CN
+PASS: new world starts on the main branch
+PASS: view creation progress starts idle
+PASS: view historical-start seed field defaults to the smoke seed
+PASS: view historical-start menu matches the closed 0/60/120/180/240 options
+PASS: fresh world lists exactly the main branch
+PASS: main branch row shows source, fork month, current month and revision
+PASS: main branch delete is disabled with the zh-CN reason
+PASS: switching to the current main branch is disabled with the zh-CN reason
+PASS: fresh world has no snapshots yet
+PASS: start-character section names the current controlled actor
+PASS: start-character candidates include a living character other than the current controlled actor
+PASS: start-character confirmation is enabled at the historical start month
+PASS: advance months defaults to 1 and advance is enabled
+PASS: cancel advance is disabled when no advance is running
+PASS: Legends overview hides the history gap on a fresh floor=1 world
+PASS: Legends overview lists the six kinds in the frozen order
+PASS: Legends overview person row shows its zh-CN count
+PASS: Legends overview family row shows its zh-CN count
+PASS: Legends overview place row shows its zh-CN count
+PASS: Legends overview technique row shows its zh-CN count
+PASS: Legends overview artifact row shows its zh-CN count
+PASS: Legends overview event row shows its zh-CN count
+PASS: Legends overview reports at least two person entries after 60 prehistory months
+PASS: Legends overview range covers months 0..60 with a positive head sequence
+PASS: Legends detail starts with the zh-CN empty placeholder
+PASS: Legends list is empty until a kind is opened
+PASS: share section shows the zh-CN privacy notice
+PASS: export and import are enabled on the fresh world
+PASS: stored list inside the view lists the new world main branch
+PASS: fresh M8 view desktop: m8-back is present
+PASS: fresh M8 view desktop: m8-back is visible
+PASS: fresh M8 view desktop: m8-back stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-advance-months is present
+PASS: fresh M8 view desktop: m8-advance-months is visible
+PASS: fresh M8 view desktop: m8-advance-months stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-advance is present
+PASS: fresh M8 view desktop: m8-advance is visible
+PASS: fresh M8 view desktop: m8-advance stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-cancel-advance is present
+PASS: fresh M8 view desktop: m8-cancel-advance is visible
+PASS: fresh M8 view desktop: m8-cancel-advance stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-snapshot-label is present
+PASS: fresh M8 view desktop: m8-snapshot-label is visible
+PASS: fresh M8 view desktop: m8-snapshot-label stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-snapshot-create is present
+PASS: fresh M8 view desktop: m8-snapshot-create is visible
+PASS: fresh M8 view desktop: m8-snapshot-create stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-restore-label is present
+PASS: fresh M8 view desktop: m8-restore-label is visible
+PASS: fresh M8 view desktop: m8-restore-label stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-branch-label is present
+PASS: fresh M8 view desktop: m8-branch-label is visible
+PASS: fresh M8 view desktop: m8-branch-label stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-branch-from is present
+PASS: fresh M8 view desktop: m8-branch-from is visible
+PASS: fresh M8 view desktop: m8-branch-from stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-branch-create is present
+PASS: fresh M8 view desktop: m8-branch-create is visible
+PASS: fresh M8 view desktop: m8-branch-create stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-export is present
+PASS: fresh M8 view desktop: m8-export is visible
+PASS: fresh M8 view desktop: m8-export stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-import is present
+PASS: fresh M8 view desktop: m8-import is visible
+PASS: fresh M8 view desktop: m8-import stays within the 1280px viewport
+PASS: fresh M8 view desktop: m8-advance matches :focus-visible
+PASS: fresh M8 view desktop: m8-advance shows a visible focus outline
+PASS: fresh M8 view desktop: m8-select-candidate matches :focus-visible
+PASS: fresh M8 view desktop: m8-select-candidate shows a visible focus outline
+PASS: fresh M8 view desktop: m8-snapshot-label matches :focus-visible
+PASS: fresh M8 view desktop: m8-snapshot-label shows a visible focus outline
+PASS: fresh M8 view desktop: m8-branch-label matches :focus-visible
+PASS: fresh M8 view desktop: m8-branch-label shows a visible focus outline
+PASS: fresh M8 view desktop: m8-export matches :focus-visible
+PASS: fresh M8 view desktop: m8-export shows a visible focus outline
+PASS: fresh M8 view mobile 390x844: no horizontal overflow (390 <= 390)
+PASS: fresh M8 view mobile: m8-back is present
+PASS: fresh M8 view mobile: m8-back is visible
+PASS: fresh M8 view mobile: m8-back stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-advance-months is present
+PASS: fresh M8 view mobile: m8-advance-months is visible
+PASS: fresh M8 view mobile: m8-advance-months stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-advance is present
+PASS: fresh M8 view mobile: m8-advance is visible
+PASS: fresh M8 view mobile: m8-advance stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-cancel-advance is present
+PASS: fresh M8 view mobile: m8-cancel-advance is visible
+PASS: fresh M8 view mobile: m8-cancel-advance stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-snapshot-label is present
+PASS: fresh M8 view mobile: m8-snapshot-label is visible
+PASS: fresh M8 view mobile: m8-snapshot-label stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-snapshot-create is present
+PASS: fresh M8 view mobile: m8-snapshot-create is visible
+PASS: fresh M8 view mobile: m8-snapshot-create stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-restore-label is present
+PASS: fresh M8 view mobile: m8-restore-label is visible
+PASS: fresh M8 view mobile: m8-restore-label stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-branch-label is present
+PASS: fresh M8 view mobile: m8-branch-label is visible
+PASS: fresh M8 view mobile: m8-branch-label stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-branch-from is present
+PASS: fresh M8 view mobile: m8-branch-from is visible
+PASS: fresh M8 view mobile: m8-branch-from stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-branch-create is present
+PASS: fresh M8 view mobile: m8-branch-create is visible
+PASS: fresh M8 view mobile: m8-branch-create stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-export is present
+PASS: fresh M8 view mobile: m8-export is visible
+PASS: fresh M8 view mobile: m8-export stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-import is present
+PASS: fresh M8 view mobile: m8-import is visible
+PASS: fresh M8 view mobile: m8-import stays within the 390px viewport
+PASS: fresh M8 view mobile: m8-advance matches :focus-visible
+PASS: fresh M8 view mobile: m8-advance shows a visible focus outline
+PASS: fresh M8 view mobile: m8-export matches :focus-visible
+PASS: fresh M8 view mobile: m8-export shows a visible focus outline
+PASS: fresh M8 view: disabled actions are present for the reason audit
+PASS: fresh M8 view: disabled m8-cancel-advance shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-cancel-create shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-snapshot-create shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-branch-switch shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-branch-delete shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-branch-create shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-legends-prev shows a readable zh-CN reason
+PASS: fresh M8 view: disabled m8-legends-next shows a readable zh-CN reason
+PASS: fresh M8 view: no raw M8 IDs or localization keys leak into the visible UI
+PASS: fresh M8 view: no undefined/null placeholders in the visible UI
+PASS: historical-start-created desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: historical-start-created mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 03-historical-start-created PASS
+PASS: start-character confirmation is enabled for the chosen living candidate
+PASS: character selection keeps the world in the start month
+PASS: character selection bumps the revision by exactly 1
+PASS: character selection changes the canonical state hash
+PASS: start-character section now names the selected actor
+PASS: world header names the newly selected controlled actor
+PASS: selection confirmation line names the selected actor
+PASS: second start-character selection is disabled with the zh-CN closed-window reason
+PASS: recent events record the localized historical_start_selected event at month 60
+PASS: exactly one historical_start_selected event appears in the recent history
+PASS: start-character selected: no raw M8 IDs or localization keys leak into the visible UI
+PASS: start-character selected: no undefined/null placeholders in the visible UI
+PASS: start-character-selected desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: start-character-selected mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 04-start-character-selected PASS
+PASS: advancing 3 months moves the world to month 63
+PASS: advancing 3 months bumps the revision by exactly 3
+PASS: start-character selection stays closed after advancing past the start month
+PASS: Legends history gap stays hidden after advancing on a fresh world
+PASS: advance 3 months: no raw M8 IDs or localization keys leak into the visible UI
+PASS: advance 3 months: no undefined/null placeholders in the visible UI
+PASS: advance-3-months desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: advance-3-months mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 05-advance-3-months PASS
+PASS: no snapshot exists before the first creation
+PASS: snapshot create is enabled for a valid label
+PASS: creating a snapshot leaves the branch head state untouched
+PASS: snapshot row shows label, month, revision and timestamp in zh-CN
+PASS: snapshot row exposes its snapshot id on the button dataset
+PASS: snapshot restore is disabled until a new branch label is entered
+PASS: snapshot delete is enabled for the created snapshot
+PASS: snapshot created: no raw M8 IDs or localization keys leak into the visible UI
+PASS: snapshot created: no undefined/null placeholders in the visible UI
+PASS: snapshot-created desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: snapshot-created mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 06-snapshot-created PASS
+PASS: snapshot restore is enabled with a valid new branch label
+PASS: restoring a snapshot creates exactly one new branch
+PASS: restored branch row names its snapshot source month and revision
+PASS: restored branch has a derived branch id
+PASS: restoring a snapshot keeps the current scope on main
+PASS: restoring a snapshot keeps the source snapshot
+PASS: restoring a snapshot leaves the main head unchanged
+PASS: branch restored: no raw M8 IDs or localization keys leak into the visible UI
+PASS: branch restored: no undefined/null placeholders in the visible UI
+PASS: branch-restored desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: branch-restored mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 07-branch-restored PASS
+PASS: branch create is enabled for a valid head branch label
+PASS: head-created branch row names its source, fork month and revision
+PASS: head-created branch has its own derived branch id
+PASS: creating a head branch keeps three branches and the current main head
+PASS: branch created from head: no raw M8 IDs or localization keys leak into the visible UI
+PASS: branch created from head: no undefined/null placeholders in the visible UI
+PASS: branch-created-from-head desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: branch-created-from-head mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 08-branch-created-from-head PASS
+PASS: advancing main by 1 month reaches month 64 with revision +1
+PASS: advancing main changes the canonical state hash
+PASS: switching to the restored branch is enabled
+PASS: switching branch updates the current branch line
+PASS: branch list still lists all three branches after switching
+PASS: restored branch head matches the snapshot month, revision and state hash
+PASS: main branch row keeps its month 64 revision after switching away
+PASS: switching to the now-current restored branch is disabled
+PASS: restored branch starts with its own empty snapshot list (snapshots are branch-scoped)
+PASS: start-character selection is closed on a derived branch
+PASS: switched branch: disabled actions are present for the reason audit
+PASS: switched branch: disabled m8-cancel-advance shows a readable zh-CN reason
+PASS: switched branch: disabled m8-cancel-create shows a readable zh-CN reason
+PASS: switched branch: disabled m8-select-confirm shows a readable zh-CN reason
+PASS: switched branch: disabled m8-snapshot-create shows a readable zh-CN reason
+PASS: switched branch: disabled m8-branch-delete shows a readable zh-CN reason
+PASS: switched branch: disabled m8-branch-switch shows a readable zh-CN reason
+PASS: switched branch: disabled m8-branch-create shows a readable zh-CN reason
+PASS: switched branch: disabled m8-legends-prev shows a readable zh-CN reason
+PASS: switched branch: disabled m8-legends-next shows a readable zh-CN reason
+PASS: branch switched: no raw M8 IDs or localization keys leak into the visible UI
+PASS: branch switched: no undefined/null placeholders in the visible UI
+PASS: branch-switched desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: branch-switched mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 09-branch-switched PASS
+PASS: Legends overview still lists all six kinds on the restored branch
+PASS: Legends overview reports person entries on the restored branch
+PASS: Legends list page label shows page, pages and total in zh-CN
+PASS: Legends person list total matches the overview person count
+PASS: Legends person list renders at least one bounded page row (50)
+PASS: Legends person list row count equals min(page size 50, total)
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends person row shows localized title, subtitle, first month and event count
+PASS: Legends empty placeholder is hidden when the person list has entries
+PASS: Legends previous page is disabled on page 1 with the zh-CN reason
+PASS: Legends next page is enabled when more pages exist
+PASS: Legends list: no raw M8 IDs or localization keys leak into the visible UI
+PASS: Legends list: no undefined/null placeholders in the visible UI
+PASS: legends-overview-list desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: legends-overview-list mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 10-legends-overview-list PASS
+PASS: Legends detail shows a localized entry title
+PASS: Legends detail shows a localized entry subtitle
+PASS: Legends detail meta shows first month and event count in zh-CN
+PASS: Legends detail empty placeholder is gone once an entry is selected
+PASS: Legends detail timeline renders between 1 and 200 event rows
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends timeline row shows month, sequence and localized type
+PASS: Legends timeline rows are ordered by (month, sequence) ascending
+PASS: Legends detail renders the related-entries container
+PASS: Legends detail related-entries block is rendered
+PASS: Legends timeline empty placeholder is gone when timeline rows exist
+PASS: Legends detail desktop: m8-legends-kind matches :focus-visible
+PASS: Legends detail desktop: m8-legends-kind shows a visible focus outline
+PASS: Legends detail desktop: m8-legends-entry matches :focus-visible
+PASS: Legends detail desktop: m8-legends-entry shows a visible focus outline
+PASS: Legends detail mobile: m8-legends-entry matches :focus-visible
+PASS: Legends detail mobile: m8-legends-entry shows a visible focus outline
+PASS: Legends detail: no raw M8 IDs or localization keys leak into the visible UI
+PASS: Legends detail: no undefined/null placeholders in the visible UI
+PASS: legends-detail desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: legends-detail mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 11-legends-detail PASS
+PASS: export is enabled without a disabled reason
+PASS: export result line shows file name, bytes, encoding and sha256 in zh-CN
+PASS: export result reports gzip compression in zh-CN
+PASS: downloaded export file starts with the gzip magic bytes 1f 8b
+PASS: export result byte count matches the downloaded file size
+PASS: export result sha256 matches the downloaded file bytes
+PASS: export file name embeds the branch label, month and revision
+PASS: download filename matches the exported file name
+PASS: exporting does not mutate the current branch head
+PASS: export gzip: no raw M8 IDs or localization keys leak into the visible UI
+PASS: export gzip: no undefined/null placeholders in the visible UI
+PASS: export-gzip desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: export-gzip mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 12-export-gzip PASS
+PASS: fresh storage partition entry seed defaults to the smoke seed
+PASS: fresh storage partition starts with no stored M8 world
+PASS: imported world matches the exported month, revision and state hash
+PASS: fresh-partition import lands at the exported month and revision
+PASS: imported world keeps the exported branch label per M8_DESIGN import normalization
+PASS: imported world normalizes to a single main branch
+PASS: imported world starts with an empty snapshot list on main
+PASS: imported world appears once in the stored list
+PASS: imported stored row shows month, revision and main branch in zh-CN
+PASS: start-character selection stays closed for the imported world
+PASS: imported world desktop: m8-advance matches :focus-visible
+PASS: imported world desktop: m8-advance shows a visible focus outline
+PASS: imported world: no raw M8 IDs or localization keys leak into the visible UI
+PASS: imported world: no undefined/null placeholders in the visible UI
+PASS: import-fresh-partition desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: import-fresh-partition mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 13-import-fresh-partition PASS
+PASS: reloaded fresh partition lists the imported world main branch
+PASS: reloaded stored row shows the imported month, revision and main branch
+PASS: reopened imported world preserves month, revision and state hash
+PASS: reopened world keeps the imported month and revision
+PASS: reopened world still has only the normalized main branch
+PASS: reopened world still has no snapshots on main
+PASS: reopened world keeps the selected controlled actor
+PASS: reopened world desktop: m8-back is present
+PASS: reopened world desktop: m8-back is visible
+PASS: reopened world desktop: m8-back stays within the 1280px viewport
+PASS: reopened world desktop: m8-advance-months is present
+PASS: reopened world desktop: m8-advance-months is visible
+PASS: reopened world desktop: m8-advance-months stays within the 1280px viewport
+PASS: reopened world desktop: m8-advance is present
+PASS: reopened world desktop: m8-advance is visible
+PASS: reopened world desktop: m8-advance stays within the 1280px viewport
+PASS: reopened world desktop: m8-cancel-advance is present
+PASS: reopened world desktop: m8-cancel-advance is visible
+PASS: reopened world desktop: m8-cancel-advance stays within the 1280px viewport
+PASS: reopened world desktop: m8-snapshot-label is present
+PASS: reopened world desktop: m8-snapshot-label is visible
+PASS: reopened world desktop: m8-snapshot-label stays within the 1280px viewport
+PASS: reopened world desktop: m8-snapshot-create is present
+PASS: reopened world desktop: m8-snapshot-create is visible
+PASS: reopened world desktop: m8-snapshot-create stays within the 1280px viewport
+PASS: reopened world desktop: m8-restore-label is present
+PASS: reopened world desktop: m8-restore-label is visible
+PASS: reopened world desktop: m8-restore-label stays within the 1280px viewport
+PASS: reopened world desktop: m8-branch-label is present
+PASS: reopened world desktop: m8-branch-label is visible
+PASS: reopened world desktop: m8-branch-label stays within the 1280px viewport
+PASS: reopened world desktop: m8-branch-from is present
+PASS: reopened world desktop: m8-branch-from is visible
+PASS: reopened world desktop: m8-branch-from stays within the 1280px viewport
+PASS: reopened world desktop: m8-branch-create is present
+PASS: reopened world desktop: m8-branch-create is visible
+PASS: reopened world desktop: m8-branch-create stays within the 1280px viewport
+PASS: reopened world desktop: m8-export is present
+PASS: reopened world desktop: m8-export is visible
+PASS: reopened world desktop: m8-export stays within the 1280px viewport
+PASS: reopened world desktop: m8-import is present
+PASS: reopened world desktop: m8-import is visible
+PASS: reopened world desktop: m8-import stays within the 1280px viewport
+PASS: reopened world mobile: m8-back is present
+PASS: reopened world mobile: m8-back is visible
+PASS: reopened world mobile: m8-back stays within the 390px viewport
+PASS: reopened world mobile: m8-advance-months is present
+PASS: reopened world mobile: m8-advance-months is visible
+PASS: reopened world mobile: m8-advance-months stays within the 390px viewport
+PASS: reopened world mobile: m8-advance is present
+PASS: reopened world mobile: m8-advance is visible
+PASS: reopened world mobile: m8-advance stays within the 390px viewport
+PASS: reopened world mobile: m8-cancel-advance is present
+PASS: reopened world mobile: m8-cancel-advance is visible
+PASS: reopened world mobile: m8-cancel-advance stays within the 390px viewport
+PASS: reopened world mobile: m8-snapshot-label is present
+PASS: reopened world mobile: m8-snapshot-label is visible
+PASS: reopened world mobile: m8-snapshot-label stays within the 390px viewport
+PASS: reopened world mobile: m8-snapshot-create is present
+PASS: reopened world mobile: m8-snapshot-create is visible
+PASS: reopened world mobile: m8-snapshot-create stays within the 390px viewport
+PASS: reopened world mobile: m8-restore-label is present
+PASS: reopened world mobile: m8-restore-label is visible
+PASS: reopened world mobile: m8-restore-label stays within the 390px viewport
+PASS: reopened world mobile: m8-branch-label is present
+PASS: reopened world mobile: m8-branch-label is visible
+PASS: reopened world mobile: m8-branch-label stays within the 390px viewport
+PASS: reopened world mobile: m8-branch-from is present
+PASS: reopened world mobile: m8-branch-from is visible
+PASS: reopened world mobile: m8-branch-from stays within the 390px viewport
+PASS: reopened world mobile: m8-branch-create is present
+PASS: reopened world mobile: m8-branch-create is visible
+PASS: reopened world mobile: m8-branch-create stays within the 390px viewport
+PASS: reopened world mobile: m8-export is present
+PASS: reopened world mobile: m8-export is visible
+PASS: reopened world mobile: m8-export stays within the 390px viewport
+PASS: reopened world mobile: m8-import is present
+PASS: reopened world mobile: m8-import is visible
+PASS: reopened world mobile: m8-import stays within the 390px viewport
+PASS: reopened world mobile: m8-advance matches :focus-visible
+PASS: reopened world mobile: m8-advance shows a visible focus outline
+PASS: reopened world: disabled actions are present for the reason audit
+PASS: reopened world: disabled m8-cancel-advance shows a readable zh-CN reason
+PASS: reopened world: disabled m8-cancel-create shows a readable zh-CN reason
+PASS: reopened world: disabled m8-select-confirm shows a readable zh-CN reason
+PASS: reopened world: disabled m8-snapshot-create shows a readable zh-CN reason
+PASS: reopened world: disabled m8-branch-switch shows a readable zh-CN reason
+PASS: reopened world: disabled m8-branch-delete shows a readable zh-CN reason
+PASS: reopened world: disabled m8-branch-create shows a readable zh-CN reason
+PASS: reopened world: disabled m8-legends-prev shows a readable zh-CN reason
+PASS: reopened world: disabled m8-legends-next shows a readable zh-CN reason
+PASS: reopened world: no raw M8 IDs or localization keys leak into the visible UI
+PASS: reopened world: no undefined/null placeholders in the visible UI
+PASS: reopen-imported desktop 1280x900: no horizontal overflow (1280 <= 1280)
+PASS: reopen-imported mobile 390x844: no horizontal overflow (390 <= 390)
+M8 smoke step 14-reopen-imported PASS
+PASS: generated smoke summary passes its own contract validation
+PASS: no browser page or console errors across the M8 flow
+stagedImportUsed=false
+M8_SMOKE_SUMMARY_JSON_BEGIN
+stagedImportUsed=false
+{
+  "kind": "m8-browser-smoke-summary",
+  "seed": "m8-campaign-1",
+  "worldId": "world_7675bb5e97d2",
+  "month": 63,
+  "revision": 64,
+  "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78",
+  "engine": "chromium (playwright-core, installed Chromium-family binary)",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "stagedImportUsed": false,
+  "steps": [
+    {
+      "step": "01",
+      "name": "entry-historical-start",
+      "passed": true
+    },
+    {
+      "step": "02",
+      "name": "historical-start-cancelled",
+      "passed": true
+    },
+    {
+      "step": "03",
+      "name": "historical-start-created",
+      "passed": true
+    },
+    {
+      "step": "04",
+      "name": "start-character-selected",
+      "passed": true
+    },
+    {
+      "step": "05",
+      "name": "advance-3-months",
+      "passed": true
+    },
+    {
+      "step": "06",
+      "name": "snapshot-created",
+      "passed": true
+    },
+    {
+      "step": "07",
+      "name": "branch-restored",
+      "passed": true
+    },
+    {
+      "step": "08",
+      "name": "branch-created-from-head",
+      "passed": true
+    },
+    {
+      "step": "09",
+      "name": "branch-switched",
+      "passed": true
+    },
+    {
+      "step": "10",
+      "name": "legends-overview-list",
+      "passed": true
+    },
+    {
+      "step": "11",
+      "name": "legends-detail",
+      "passed": true
+    },
+    {
+      "step": "12",
+      "name": "export-gzip",
+      "passed": true
+    },
+    {
+      "step": "13",
+      "name": "import-fresh-partition",
+      "passed": true
+    },
+    {
+      "step": "14",
+      "name": "reopen-imported",
+      "passed": true
+    }
+  ],
+  "assertions": {
+    "total": 764,
+    "passed": 764,
+    "failed": 0,
+    "failures": [],
+    "log": [
+      "PASS document.title is the stable product name on entry",
+      "PASS M8 entry seed defaults to m8-campaign-1",
+      "PASS M8 entry heading is localized in zh-CN",
+      "PASS M8 entry starts with its localized zh-CN status",
+      "PASS M8 entry status starts idle",
+      "PASS M8 entry creation progress starts idle",
+      "PASS historical-start menu lists the closed 0/60/120/180/240 month options in zh-CN",
+      "PASS cancel create is disabled before any creation with the zh-CN reason",
+      "PASS importing a portable archive is enabled on entry",
+      "PASS entry import file control is present, archive-typed and zh-CN labelled",
+      "PASS m8 entry desktop: m8-seed is present",
+      "PASS m8 entry desktop: m8-seed is visible",
+      "PASS m8 entry desktop: m8-seed stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-historical-start is present",
+      "PASS m8 entry desktop: m8-historical-start is visible",
+      "PASS m8 entry desktop: m8-historical-start stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-create is present",
+      "PASS m8 entry desktop: m8-create is visible",
+      "PASS m8 entry desktop: m8-create stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-cancel-create is present",
+      "PASS m8 entry desktop: m8-cancel-create is visible",
+      "PASS m8 entry desktop: m8-cancel-create stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-import is present",
+      "PASS m8 entry desktop: m8-import is visible",
+      "PASS m8 entry desktop: m8-import stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-stored-refresh is present",
+      "PASS m8 entry desktop: m8-stored-refresh is visible",
+      "PASS m8 entry desktop: m8-stored-refresh stays within the 1280px viewport",
+      "PASS m8 entry desktop: m8-seed matches :focus-visible",
+      "PASS m8 entry desktop: m8-seed shows a visible focus outline",
+      "PASS m8 entry desktop: m8-create matches :focus-visible",
+      "PASS m8 entry desktop: m8-create shows a visible focus outline",
+      "PASS m8 entry mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS m8 entry mobile: m8-seed is present",
+      "PASS m8 entry mobile: m8-seed is visible",
+      "PASS m8 entry mobile: m8-seed stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-historical-start is present",
+      "PASS m8 entry mobile: m8-historical-start is visible",
+      "PASS m8 entry mobile: m8-historical-start stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-create is present",
+      "PASS m8 entry mobile: m8-create is visible",
+      "PASS m8 entry mobile: m8-create stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-cancel-create is present",
+      "PASS m8 entry mobile: m8-cancel-create is visible",
+      "PASS m8 entry mobile: m8-cancel-create stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-import is present",
+      "PASS m8 entry mobile: m8-import is visible",
+      "PASS m8 entry mobile: m8-import stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-stored-refresh is present",
+      "PASS m8 entry mobile: m8-stored-refresh is visible",
+      "PASS m8 entry mobile: m8-stored-refresh stays within the 390px viewport",
+      "PASS m8 entry mobile: m8-seed matches :focus-visible",
+      "PASS m8 entry mobile: m8-seed shows a visible focus outline",
+      "PASS m8 entry: disabled actions are present for the reason audit",
+      "PASS m8 entry: disabled m8-cancel-create shows a readable zh-CN reason",
+      "PASS entry-historical-start desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS entry-historical-start mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS 60-month historical-start progress reports per-month completion",
+      "PASS cancel create is enabled while the historical start is running",
+      "PASS progress month index matches the completed month count",
+      "PASS cancelled historical start reports completed/total months in zh-CN",
+      "PASS historical start was cancelled before reaching month 60",
+      "PASS cancelled progress text repeats the cancelled status",
+      "PASS cancel create is disabled again after cancellation",
+      "PASS create is enabled again after cancellation",
+      "PASS a cancelled historical start never opens the M8 view",
+      "PASS cancelled historical start leaves no stored world behind",
+      "PASS historical-start-cancelled desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS historical-start-cancelled mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS document.title stays the stable product name inside the M8 view",
+      "PASS fresh M8 world id is exposed through the entry last-world storage key",
+      "PASS timeline tab heading is localized in zh-CN",
+      "PASS fresh historical-start world opens at month 60 with a positive revision",
+      "PASS world summary matches the zh-CN month/revision template",
+      "PASS world header shows the canonical sha256 state hash",
+      "PASS world hash line matches the zh-CN template",
+      "PASS fresh branch write lock is owned by this tab",
+      "PASS world header names the controlled actor in zh-CN",
+      "PASS new world starts on the main branch",
+      "PASS view creation progress starts idle",
+      "PASS view historical-start seed field defaults to the smoke seed",
+      "PASS view historical-start menu matches the closed 0/60/120/180/240 options",
+      "PASS fresh world lists exactly the main branch",
+      "PASS main branch row shows source, fork month, current month and revision",
+      "PASS main branch delete is disabled with the zh-CN reason",
+      "PASS switching to the current main branch is disabled with the zh-CN reason",
+      "PASS fresh world has no snapshots yet",
+      "PASS start-character section names the current controlled actor",
+      "PASS start-character candidates include a living character other than the current controlled actor",
+      "PASS start-character confirmation is enabled at the historical start month",
+      "PASS advance months defaults to 1 and advance is enabled",
+      "PASS cancel advance is disabled when no advance is running",
+      "PASS Legends overview hides the history gap on a fresh floor=1 world",
+      "PASS Legends overview lists the six kinds in the frozen order",
+      "PASS Legends overview person row shows its zh-CN count",
+      "PASS Legends overview family row shows its zh-CN count",
+      "PASS Legends overview place row shows its zh-CN count",
+      "PASS Legends overview technique row shows its zh-CN count",
+      "PASS Legends overview artifact row shows its zh-CN count",
+      "PASS Legends overview event row shows its zh-CN count",
+      "PASS Legends overview reports at least two person entries after 60 prehistory months",
+      "PASS Legends overview range covers months 0..60 with a positive head sequence",
+      "PASS Legends detail starts with the zh-CN empty placeholder",
+      "PASS Legends list is empty until a kind is opened",
+      "PASS share section shows the zh-CN privacy notice",
+      "PASS export and import are enabled on the fresh world",
+      "PASS stored list inside the view lists the new world main branch",
+      "PASS fresh M8 view desktop: m8-back is present",
+      "PASS fresh M8 view desktop: m8-back is visible",
+      "PASS fresh M8 view desktop: m8-back stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-advance-months is present",
+      "PASS fresh M8 view desktop: m8-advance-months is visible",
+      "PASS fresh M8 view desktop: m8-advance-months stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-advance is present",
+      "PASS fresh M8 view desktop: m8-advance is visible",
+      "PASS fresh M8 view desktop: m8-advance stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-cancel-advance is present",
+      "PASS fresh M8 view desktop: m8-cancel-advance is visible",
+      "PASS fresh M8 view desktop: m8-cancel-advance stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-snapshot-label is present",
+      "PASS fresh M8 view desktop: m8-snapshot-label is visible",
+      "PASS fresh M8 view desktop: m8-snapshot-label stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-snapshot-create is present",
+      "PASS fresh M8 view desktop: m8-snapshot-create is visible",
+      "PASS fresh M8 view desktop: m8-snapshot-create stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-restore-label is present",
+      "PASS fresh M8 view desktop: m8-restore-label is visible",
+      "PASS fresh M8 view desktop: m8-restore-label stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-branch-label is present",
+      "PASS fresh M8 view desktop: m8-branch-label is visible",
+      "PASS fresh M8 view desktop: m8-branch-label stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-branch-from is present",
+      "PASS fresh M8 view desktop: m8-branch-from is visible",
+      "PASS fresh M8 view desktop: m8-branch-from stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-branch-create is present",
+      "PASS fresh M8 view desktop: m8-branch-create is visible",
+      "PASS fresh M8 view desktop: m8-branch-create stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-export is present",
+      "PASS fresh M8 view desktop: m8-export is visible",
+      "PASS fresh M8 view desktop: m8-export stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-import is present",
+      "PASS fresh M8 view desktop: m8-import is visible",
+      "PASS fresh M8 view desktop: m8-import stays within the 1280px viewport",
+      "PASS fresh M8 view desktop: m8-advance matches :focus-visible",
+      "PASS fresh M8 view desktop: m8-advance shows a visible focus outline",
+      "PASS fresh M8 view desktop: m8-select-candidate matches :focus-visible",
+      "PASS fresh M8 view desktop: m8-select-candidate shows a visible focus outline",
+      "PASS fresh M8 view desktop: m8-snapshot-label matches :focus-visible",
+      "PASS fresh M8 view desktop: m8-snapshot-label shows a visible focus outline",
+      "PASS fresh M8 view desktop: m8-branch-label matches :focus-visible",
+      "PASS fresh M8 view desktop: m8-branch-label shows a visible focus outline",
+      "PASS fresh M8 view desktop: m8-export matches :focus-visible",
+      "PASS fresh M8 view desktop: m8-export shows a visible focus outline",
+      "PASS fresh M8 view mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS fresh M8 view mobile: m8-back is present",
+      "PASS fresh M8 view mobile: m8-back is visible",
+      "PASS fresh M8 view mobile: m8-back stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-advance-months is present",
+      "PASS fresh M8 view mobile: m8-advance-months is visible",
+      "PASS fresh M8 view mobile: m8-advance-months stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-advance is present",
+      "PASS fresh M8 view mobile: m8-advance is visible",
+      "PASS fresh M8 view mobile: m8-advance stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-cancel-advance is present",
+      "PASS fresh M8 view mobile: m8-cancel-advance is visible",
+      "PASS fresh M8 view mobile: m8-cancel-advance stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-snapshot-label is present",
+      "PASS fresh M8 view mobile: m8-snapshot-label is visible",
+      "PASS fresh M8 view mobile: m8-snapshot-label stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-snapshot-create is present",
+      "PASS fresh M8 view mobile: m8-snapshot-create is visible",
+      "PASS fresh M8 view mobile: m8-snapshot-create stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-restore-label is present",
+      "PASS fresh M8 view mobile: m8-restore-label is visible",
+      "PASS fresh M8 view mobile: m8-restore-label stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-branch-label is present",
+      "PASS fresh M8 view mobile: m8-branch-label is visible",
+      "PASS fresh M8 view mobile: m8-branch-label stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-branch-from is present",
+      "PASS fresh M8 view mobile: m8-branch-from is visible",
+      "PASS fresh M8 view mobile: m8-branch-from stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-branch-create is present",
+      "PASS fresh M8 view mobile: m8-branch-create is visible",
+      "PASS fresh M8 view mobile: m8-branch-create stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-export is present",
+      "PASS fresh M8 view mobile: m8-export is visible",
+      "PASS fresh M8 view mobile: m8-export stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-import is present",
+      "PASS fresh M8 view mobile: m8-import is visible",
+      "PASS fresh M8 view mobile: m8-import stays within the 390px viewport",
+      "PASS fresh M8 view mobile: m8-advance matches :focus-visible",
+      "PASS fresh M8 view mobile: m8-advance shows a visible focus outline",
+      "PASS fresh M8 view mobile: m8-export matches :focus-visible",
+      "PASS fresh M8 view mobile: m8-export shows a visible focus outline",
+      "PASS fresh M8 view: disabled actions are present for the reason audit",
+      "PASS fresh M8 view: disabled m8-cancel-advance shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-cancel-create shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-snapshot-create shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-branch-switch shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-branch-delete shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-branch-create shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-legends-prev shows a readable zh-CN reason",
+      "PASS fresh M8 view: disabled m8-legends-next shows a readable zh-CN reason",
+      "PASS fresh M8 view: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS fresh M8 view: no undefined/null placeholders in the visible UI",
+      "PASS historical-start-created desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS historical-start-created mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS start-character confirmation is enabled for the chosen living candidate",
+      "PASS character selection keeps the world in the start month",
+      "PASS character selection bumps the revision by exactly 1",
+      "PASS character selection changes the canonical state hash",
+      "PASS start-character section now names the selected actor",
+      "PASS world header names the newly selected controlled actor",
+      "PASS selection confirmation line names the selected actor",
+      "PASS second start-character selection is disabled with the zh-CN closed-window reason",
+      "PASS recent events record the localized historical_start_selected event at month 60",
+      "PASS exactly one historical_start_selected event appears in the recent history",
+      "PASS start-character selected: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS start-character selected: no undefined/null placeholders in the visible UI",
+      "PASS start-character-selected desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS start-character-selected mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advancing 3 months moves the world to month 63",
+      "PASS advancing 3 months bumps the revision by exactly 3",
+      "PASS start-character selection stays closed after advancing past the start month",
+      "PASS Legends history gap stays hidden after advancing on a fresh world",
+      "PASS advance 3 months: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS advance 3 months: no undefined/null placeholders in the visible UI",
+      "PASS advance-3-months desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS advance-3-months mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS no snapshot exists before the first creation",
+      "PASS snapshot create is enabled for a valid label",
+      "PASS creating a snapshot leaves the branch head state untouched",
+      "PASS snapshot row shows label, month, revision and timestamp in zh-CN",
+      "PASS snapshot row exposes its snapshot id on the button dataset",
+      "PASS snapshot restore is disabled until a new branch label is entered",
+      "PASS snapshot delete is enabled for the created snapshot",
+      "PASS snapshot created: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS snapshot created: no undefined/null placeholders in the visible UI",
+      "PASS snapshot-created desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS snapshot-created mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS snapshot restore is enabled with a valid new branch label",
+      "PASS restoring a snapshot creates exactly one new branch",
+      "PASS restored branch row names its snapshot source month and revision",
+      "PASS restored branch has a derived branch id",
+      "PASS restoring a snapshot keeps the current scope on main",
+      "PASS restoring a snapshot keeps the source snapshot",
+      "PASS restoring a snapshot leaves the main head unchanged",
+      "PASS branch restored: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS branch restored: no undefined/null placeholders in the visible UI",
+      "PASS branch-restored desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS branch-restored mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS branch create is enabled for a valid head branch label",
+      "PASS head-created branch row names its source, fork month and revision",
+      "PASS head-created branch has its own derived branch id",
+      "PASS creating a head branch keeps three branches and the current main head",
+      "PASS branch created from head: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS branch created from head: no undefined/null placeholders in the visible UI",
+      "PASS branch-created-from-head desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS branch-created-from-head mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS advancing main by 1 month reaches month 64 with revision +1",
+      "PASS advancing main changes the canonical state hash",
+      "PASS switching to the restored branch is enabled",
+      "PASS switching branch updates the current branch line",
+      "PASS branch list still lists all three branches after switching",
+      "PASS restored branch head matches the snapshot month, revision and state hash",
+      "PASS main branch row keeps its month 64 revision after switching away",
+      "PASS switching to the now-current restored branch is disabled",
+      "PASS restored branch starts with its own empty snapshot list (snapshots are branch-scoped)",
+      "PASS start-character selection is closed on a derived branch",
+      "PASS switched branch: disabled actions are present for the reason audit",
+      "PASS switched branch: disabled m8-cancel-advance shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-cancel-create shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-select-confirm shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-snapshot-create shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-branch-delete shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-branch-switch shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-branch-create shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-legends-prev shows a readable zh-CN reason",
+      "PASS switched branch: disabled m8-legends-next shows a readable zh-CN reason",
+      "PASS branch switched: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS branch switched: no undefined/null placeholders in the visible UI",
+      "PASS branch-switched desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS branch-switched mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS Legends overview still lists all six kinds on the restored branch",
+      "PASS Legends overview reports person entries on the restored branch",
+      "PASS Legends list page label shows page, pages and total in zh-CN",
+      "PASS Legends person list total matches the overview person count",
+      "PASS Legends person list renders at least one bounded page row (50)",
+      "PASS Legends person list row count equals min(page size 50, total)",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends person row shows localized title, subtitle, first month and event count",
+      "PASS Legends empty placeholder is hidden when the person list has entries",
+      "PASS Legends previous page is disabled on page 1 with the zh-CN reason",
+      "PASS Legends next page is enabled when more pages exist",
+      "PASS Legends list: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS Legends list: no undefined/null placeholders in the visible UI",
+      "PASS legends-overview-list desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS legends-overview-list mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS Legends detail shows a localized entry title",
+      "PASS Legends detail shows a localized entry subtitle",
+      "PASS Legends detail meta shows first month and event count in zh-CN",
+      "PASS Legends detail empty placeholder is gone once an entry is selected",
+      "PASS Legends detail timeline renders between 1 and 200 event rows",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends timeline row shows month, sequence and localized type",
+      "PASS Legends timeline rows are ordered by (month, sequence) ascending",
+      "PASS Legends detail renders the related-entries container",
+      "PASS Legends detail related-entries block is rendered",
+      "PASS Legends timeline empty placeholder is gone when timeline rows exist",
+      "PASS Legends detail desktop: m8-legends-kind matches :focus-visible",
+      "PASS Legends detail desktop: m8-legends-kind shows a visible focus outline",
+      "PASS Legends detail desktop: m8-legends-entry matches :focus-visible",
+      "PASS Legends detail desktop: m8-legends-entry shows a visible focus outline",
+      "PASS Legends detail mobile: m8-legends-entry matches :focus-visible",
+      "PASS Legends detail mobile: m8-legends-entry shows a visible focus outline",
+      "PASS Legends detail: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS Legends detail: no undefined/null placeholders in the visible UI",
+      "PASS legends-detail desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS legends-detail mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS export is enabled without a disabled reason",
+      "PASS export result line shows file name, bytes, encoding and sha256 in zh-CN",
+      "PASS export result reports gzip compression in zh-CN",
+      "PASS downloaded export file starts with the gzip magic bytes 1f 8b",
+      "PASS export result byte count matches the downloaded file size",
+      "PASS export result sha256 matches the downloaded file bytes",
+      "PASS export file name embeds the branch label, month and revision",
+      "PASS download filename matches the exported file name",
+      "PASS exporting does not mutate the current branch head",
+      "PASS export gzip: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS export gzip: no undefined/null placeholders in the visible UI",
+      "PASS export-gzip desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS export-gzip mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS fresh storage partition entry seed defaults to the smoke seed",
+      "PASS fresh storage partition starts with no stored M8 world",
+      "PASS imported world matches the exported month, revision and state hash",
+      "PASS fresh-partition import lands at the exported month and revision",
+      "PASS imported world keeps the exported branch label per M8_DESIGN import normalization",
+      "PASS imported world normalizes to a single main branch",
+      "PASS imported world starts with an empty snapshot list on main",
+      "PASS imported world appears once in the stored list",
+      "PASS imported stored row shows month, revision and main branch in zh-CN",
+      "PASS start-character selection stays closed for the imported world",
+      "PASS imported world desktop: m8-advance matches :focus-visible",
+      "PASS imported world desktop: m8-advance shows a visible focus outline",
+      "PASS imported world: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS imported world: no undefined/null placeholders in the visible UI",
+      "PASS import-fresh-partition desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS import-fresh-partition mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS reloaded fresh partition lists the imported world main branch",
+      "PASS reloaded stored row shows the imported month, revision and main branch",
+      "PASS reopened imported world preserves month, revision and state hash",
+      "PASS reopened world keeps the imported month and revision",
+      "PASS reopened world still has only the normalized main branch",
+      "PASS reopened world still has no snapshots on main",
+      "PASS reopened world keeps the selected controlled actor",
+      "PASS reopened world desktop: m8-back is present",
+      "PASS reopened world desktop: m8-back is visible",
+      "PASS reopened world desktop: m8-back stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-advance-months is present",
+      "PASS reopened world desktop: m8-advance-months is visible",
+      "PASS reopened world desktop: m8-advance-months stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-advance is present",
+      "PASS reopened world desktop: m8-advance is visible",
+      "PASS reopened world desktop: m8-advance stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-cancel-advance is present",
+      "PASS reopened world desktop: m8-cancel-advance is visible",
+      "PASS reopened world desktop: m8-cancel-advance stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-snapshot-label is present",
+      "PASS reopened world desktop: m8-snapshot-label is visible",
+      "PASS reopened world desktop: m8-snapshot-label stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-snapshot-create is present",
+      "PASS reopened world desktop: m8-snapshot-create is visible",
+      "PASS reopened world desktop: m8-snapshot-create stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-restore-label is present",
+      "PASS reopened world desktop: m8-restore-label is visible",
+      "PASS reopened world desktop: m8-restore-label stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-branch-label is present",
+      "PASS reopened world desktop: m8-branch-label is visible",
+      "PASS reopened world desktop: m8-branch-label stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-branch-from is present",
+      "PASS reopened world desktop: m8-branch-from is visible",
+      "PASS reopened world desktop: m8-branch-from stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-branch-create is present",
+      "PASS reopened world desktop: m8-branch-create is visible",
+      "PASS reopened world desktop: m8-branch-create stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-export is present",
+      "PASS reopened world desktop: m8-export is visible",
+      "PASS reopened world desktop: m8-export stays within the 1280px viewport",
+      "PASS reopened world desktop: m8-import is present",
+      "PASS reopened world desktop: m8-import is visible",
+      "PASS reopened world desktop: m8-import stays within the 1280px viewport",
+      "PASS reopened world mobile: m8-back is present",
+      "PASS reopened world mobile: m8-back is visible",
+      "PASS reopened world mobile: m8-back stays within the 390px viewport",
+      "PASS reopened world mobile: m8-advance-months is present",
+      "PASS reopened world mobile: m8-advance-months is visible",
+      "PASS reopened world mobile: m8-advance-months stays within the 390px viewport",
+      "PASS reopened world mobile: m8-advance is present",
+      "PASS reopened world mobile: m8-advance is visible",
+      "PASS reopened world mobile: m8-advance stays within the 390px viewport",
+      "PASS reopened world mobile: m8-cancel-advance is present",
+      "PASS reopened world mobile: m8-cancel-advance is visible",
+      "PASS reopened world mobile: m8-cancel-advance stays within the 390px viewport",
+      "PASS reopened world mobile: m8-snapshot-label is present",
+      "PASS reopened world mobile: m8-snapshot-label is visible",
+      "PASS reopened world mobile: m8-snapshot-label stays within the 390px viewport",
+      "PASS reopened world mobile: m8-snapshot-create is present",
+      "PASS reopened world mobile: m8-snapshot-create is visible",
+      "PASS reopened world mobile: m8-snapshot-create stays within the 390px viewport",
+      "PASS reopened world mobile: m8-restore-label is present",
+      "PASS reopened world mobile: m8-restore-label is visible",
+      "PASS reopened world mobile: m8-restore-label stays within the 390px viewport",
+      "PASS reopened world mobile: m8-branch-label is present",
+      "PASS reopened world mobile: m8-branch-label is visible",
+      "PASS reopened world mobile: m8-branch-label stays within the 390px viewport",
+      "PASS reopened world mobile: m8-branch-from is present",
+      "PASS reopened world mobile: m8-branch-from is visible",
+      "PASS reopened world mobile: m8-branch-from stays within the 390px viewport",
+      "PASS reopened world mobile: m8-branch-create is present",
+      "PASS reopened world mobile: m8-branch-create is visible",
+      "PASS reopened world mobile: m8-branch-create stays within the 390px viewport",
+      "PASS reopened world mobile: m8-export is present",
+      "PASS reopened world mobile: m8-export is visible",
+      "PASS reopened world mobile: m8-export stays within the 390px viewport",
+      "PASS reopened world mobile: m8-import is present",
+      "PASS reopened world mobile: m8-import is visible",
+      "PASS reopened world mobile: m8-import stays within the 390px viewport",
+      "PASS reopened world mobile: m8-advance matches :focus-visible",
+      "PASS reopened world mobile: m8-advance shows a visible focus outline",
+      "PASS reopened world: disabled actions are present for the reason audit",
+      "PASS reopened world: disabled m8-cancel-advance shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-cancel-create shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-select-confirm shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-snapshot-create shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-branch-switch shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-branch-delete shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-branch-create shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-legends-prev shows a readable zh-CN reason",
+      "PASS reopened world: disabled m8-legends-next shows a readable zh-CN reason",
+      "PASS reopened world: no raw M8 IDs or localization keys leak into the visible UI",
+      "PASS reopened world: no undefined/null placeholders in the visible UI",
+      "PASS reopen-imported desktop 1280x900: no horizontal overflow (1280 <= 1280)",
+      "PASS reopen-imported mobile 390x844: no horizontal overflow (390 <= 390)",
+      "PASS generated smoke summary passes its own contract validation",
+      "PASS no browser page or console errors across the M8 flow"
+    ]
+  },
+  "screenshots": [
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/entry-m8-01-entry-historical-start-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/entry-m8-01-entry-historical-start-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/entry-m8-02-historical-start-cancelled-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/entry-m8-02-historical-start-cancelled-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-03-historical-start-created-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-03-historical-start-created-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-04-start-character-selected-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-04-start-character-selected-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-05-advance-3-months-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-05-advance-3-months-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-06-snapshot-created-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-06-snapshot-created-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-07-branch-restored-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-07-branch-restored-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-08-branch-created-from-head-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-08-branch-created-from-head-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-09-branch-switched-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-09-branch-switched-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-10-legends-overview-list-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-10-legends-overview-list-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-11-legends-detail-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-11-legends-detail-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-12-export-gzip-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-12-export-gzip-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-13-import-fresh-partition-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-13-import-fresh-partition-mobile-390x844.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-14-reopen-imported-desktop.png",
+    "artifacts/m8-playtest-2026-12-30/smoke-m8/world_7675bb5e97d2-14-reopen-imported-mobile-390x844.png"
+  ],
+  "observed": {
+    "environment": {
+      "node": "v26.15.1",
+      "platform": "darwin",
+      "arch": "arm64",
+      "chromePath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+      "headless": true,
+      "startedAt": "2026-12-31T04:22:32.374Z"
+    },
+    "cancelledCreate": {
+      "completedMonths": 3,
+      "totalMonths": 60,
+      "storedRowsAfterCancel": 0
+    },
+    "afterCreate": {
+      "month": 60,
+      "revision": 60,
+      "stateHash": "sha256:7c6f12afd4e5e700d0098bed69aa3a20b9bce2990555d9e84b34b2a6710eab18",
+      "controlledName": "第1席位持有者",
+      "headSequence": "最早月：0 · 最新月：60 · 头序列：9942"
+    },
+    "afterSelect": {
+      "month": 60,
+      "revision": 61,
+      "stateHash": "sha256:f07390594c5168e9edbd5e2e1068a6f0659664e82523e04ac58385a878ba81da",
+      "selectedName": "曹雪"
+    },
+    "afterAdvance3": {
+      "month": 63,
+      "revision": 64,
+      "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78"
+    },
+    "snapshot": {
+      "snapshotId": "snapshot_45d0a2f00970",
+      "month": 63,
+      "revision": 64,
+      "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78",
+      "row": "检查点一 · 第 63 月 · 修订版 64 · 1969-12-31 14:00"
+    },
+    "restoredBranch": {
+      "branchId": "branch_49e05847b31d",
+      "label": "回滚分支",
+      "row": "回滚分支 · 来源：分支「主线」 · 分叉于第 63 月 · 第 63 月 · 修订版 64"
+    },
+    "createdBranch": {
+      "branchId": "branch_3c46c62fbc5b",
+      "label": "并行分支",
+      "row": "并行分支 · 来源：分支「主线」 · 分叉于第 63 月 · 第 63 月 · 修订版 64"
+    },
+    "afterSwitch": {
+      "branchId": "branch_49e05847b31d",
+      "identity": {
+        "month": 63,
+        "revision": 64,
+        "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78"
+      },
+      "mainRow": "主线 · 来源：无（初始主线） · 分叉于第 无 月 · 第 64 月 · 修订版 65",
+      "snapshotsOnBranch": 0
+    },
+    "legendsList": {
+      "kind": "person",
+      "count": 72,
+      "totalPages": 2,
+      "rows": 50,
+      "pageText": "第 1 / 2 页（共 72 条）"
+    },
+    "legendsDetail": {
+      "entryId": "legends_9ae483820e13",
+      "title": "许宁",
+      "subtitle": "在世",
+      "meta": "最早出现：第 -478 月 · 事件数：137",
+      "timelineRows": 137,
+      "relatedLinks": 2
+    },
+    "export": {
+      "fileName": "回滚分支-m63-r64.shinobi.gz",
+      "bytes": 539177,
+      "sha256": "sha256:1255fe1993aaefe83bd8560d346f985aefd7fd5033b0c3988befde2d11172cad",
+      "encoding": "gzip",
+      "path": "/Users/panyeung/.hermes/profiles/reviewer/cache/scratch/q2-h2-1798687546/tree/artifacts/m8-playtest-2026-12-30/smoke-m8/回滚分支-m63-r64.shinobi.gz",
+      "month": 63,
+      "revision": 64,
+      "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78"
+    },
+    "import": {
+      "partition": "fresh browser context (empty IndexedDB)",
+      "identity": {
+        "month": 63,
+        "revision": 64,
+        "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78"
+      },
+      "branchText": "当前分支：回滚分支"
+    },
+    "reopen": {
+      "identity": {
+        "month": 63,
+        "revision": 64,
+        "stateHash": "sha256:5775f70d4307610f79d01a97c4cdac82e3d31bf0170fc45b7c8317d8e723fe78"
+      },
+      "branchText": "当前分支：回滚分支",
+      "storedRow": "第 63 月 · 修订版 64 · 主线"
+    },
+    "pageErrors": 0,
+    "steps": 14,
+    "screenshots": 28,
+    "stagedImportUsedNote": "All steps went through the real UI paths; no staged IndexedDB import was used.",
+    "finishedAt": "2026-12-31T04:25:51.745Z"
+  },
+  "unverified": [
+    "Non-Chromium browsers, physical touch devices, screen readers and offline caching are not exercised by this M8 smoke (headless Chromium-family via playwright-core).",
+    "The 60-month historical start and a 63-month world are exercised; the 240-month historical start, the 868-month export/import scale and the bridge/reviewer QA flows belong to the M8 scenario and reviewer QA cards, not to this smoke.",
+    "The four-snapshot and four-branch caps, snapshot/branch rename and branch deletion are covered by unit/persistence tests and reviewer QA; this smoke only creates one snapshot and three branches.",
+    "The flow uses only natural fresh-seed UI paths (stagedImportUsed=false): the import in the fresh storage partition goes through the real entry file input and the worker importPortable path; IndexedDB is never written directly.",
+    "Historical-start progress is observed and cancelled once before the successful 60-month creation; no screenshot is taken mid-creation because the progress text changes on every worker message.",
+    "The generator-independent close/reopen of the same browser partition (save -> refresh -> reopen) of the original world is covered by persistence tests; this smoke reopens the imported world in the fresh partition."
+  ]
+}
+M8_SMOKE_SUMMARY_JSON_END
+npm notice run shinobi-chronicles@0.1.0 smoke:m8
+npm notice run npm run build && tsx tools/m8-browser-smoke.mts
+npm notice run shinobi-chronicles@0.1.0 build
+npm notice run npm run typecheck && vite build
+npm notice run shinobi-chronicles@0.1.0 typecheck
+npm notice run tsc --noEmit
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

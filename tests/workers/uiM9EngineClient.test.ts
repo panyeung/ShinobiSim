@@ -106,6 +106,54 @@ describe('uiM9EngineClient typed transport', () => {
     });
   });
 
+  it('sends preflight over ui.read.v1 and resolves the D61 wire value', async () => {
+    const worker = new FakeWorker();
+    const client = new UiM9EngineClient(worker);
+    const command = {
+      commandId: 'cmd-pf-1',
+      actorId: 'character_0001',
+      expectedRevision: 0,
+      kind: 'explore_ruin',
+      payload: { actingCharacterId: 'character_0001', ruinId: 'ruin_1', approach: 'cautious' },
+    };
+    const pending = client.preflight(command, SCOPE, { epoch: 1, revision: 0 });
+    expect(worker.posted).toHaveLength(1);
+    const request = postedRequestAt(worker, 0);
+    expect(request).toMatchObject({
+      protocol: UI_READ_PROTOCOL,
+      scope: SCOPE,
+      kind: 'preflight',
+      payload: { command },
+    });
+    const value = {
+      revision: 0,
+      status: 'allowed',
+      code: null,
+      caution: 'ARTIFACT_HOLDER_CAP',
+      odds: {
+        kind: 'outcomes',
+        outcomes: [
+          { outcome: 'loot', chanceBP: 5_000 },
+          { outcome: 'lore', chanceBP: 0 },
+          { outcome: 'open', chanceBP: 1_000 },
+          { outcome: 'ward_strike', chanceBP: 4_000 },
+        ],
+      },
+    };
+    worker.emitMessage({
+      protocol: UI_READ_PROTOCOL,
+      requestId: request.requestId,
+      ok: true,
+      kind: 'preflight',
+      scope: SCOPE,
+      revision: 0,
+      value,
+    });
+    const result = await pending;
+    expect(result).toEqual({ ok: true, value });
+    client.dispose();
+  });
+
   it('maps ui.read.v1 error responses to typed failures without throwing', async () => {
     const worker = new FakeWorker();
     const client = new UiM9EngineClient(worker);

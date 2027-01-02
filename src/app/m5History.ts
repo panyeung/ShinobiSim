@@ -1,10 +1,24 @@
 import { compareStableIds } from '../simulation/core/ids';
-import type { M5ArchiveEvent } from '../simulation/core/m5Types';
 import type {
   M5ArchiveHistoryFilters,
-  M5CharacterBiography,
 } from '../workers/m5Protocol';
 import type { M5UiTextKey } from './localization';
+
+/** D59 structural widening: only the event slice read by these helpers. */
+type M5ArchiveEventLike = {
+  readonly id: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly type: string;
+  readonly payload?: unknown;
+  readonly participants?: readonly unknown[];
+};
+
+type M5BiographyLike = {
+  readonly eventCountsByType: Readonly<Record<string, number>>;
+  readonly archiveEventCount: number;
+  readonly recentEvents: readonly M5ArchiveEventLike[];
+};
 
 export const M5_HISTORY_PAGE_SIZE = 20;
 export const M5_HISTORY_BIO_EVENT_LIMIT = 200;
@@ -126,7 +140,7 @@ export function m5HistoryPageIndexForDisplay(
   return Math.max(0, latest - clampedDisplayPage);
 }
 
-export function m5HistoryNewestFirst(events: readonly M5ArchiveEvent[]): M5ArchiveEvent[] {
+export function m5HistoryNewestFirst<T extends M5ArchiveEventLike>(events: readonly T[]): T[] {
   return [...events].sort((left, right) => right.sequence - left.sequence);
 }
 
@@ -135,7 +149,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function m5EventCharacterParticipantIds(
-  event: M5ArchiveEvent,
+  event: M5ArchiveEventLike,
   knownCharacterIds?: ReadonlySet<string>,
 ): string[] {
   const participants: readonly unknown[] = 'participants' in event && Array.isArray(event.participants)
@@ -210,7 +224,7 @@ export interface M5HistoryBiographyCounts {
   readonly reconciles: boolean;
 }
 
-export function m5BiographyCategoryCounts(biography: M5CharacterBiography): M5HistoryBiographyCounts {
+export function m5BiographyCategoryCounts(biography: M5BiographyLike): M5HistoryBiographyCounts {
   const countsByType = biography.eventCountsByType;
   const countOf = (types: readonly string[]): number =>
     types.reduce((sum, type) => sum + (countsByType[type] ?? 0), 0);
@@ -234,11 +248,11 @@ export function m5BiographyCategoryCounts(biography: M5CharacterBiography): M5Hi
   };
 }
 
-export function m5BiographyCategoryEvents(
-  biography: M5CharacterBiography,
+export function m5BiographyCategoryEvents<T extends M5ArchiveEventLike>(
+  biography: { readonly recentEvents: readonly T[] },
   category: M5HistoryBiographyCategory,
   limit = M5_HISTORY_BIO_RECENT_DISPLAY_LIMIT,
-): M5ArchiveEvent[] {
+): T[] {
   const types = new Set(M5_HISTORY_BIOGRAPHY_EVENT_TYPES[category]);
   return m5HistoryNewestFirst(
     biography.recentEvents.filter((event) => types.has(event.type)),

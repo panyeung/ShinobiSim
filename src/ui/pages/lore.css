@@ -1,0 +1,58 @@
+/* Lore page layout (design §6, B22): grouped objective reference entries, no wide tables. */
+
+.ui-lore-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-lore-readonly-reason,
+.ui-lore-objective,
+.ui-lore-stale,
+.ui-lore-refreshing {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-lore-objective {
+  margin-top: var(--ui-space-2);
+}
+
+.ui-lore-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+}
+
+.ui-lore-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-lore-entry {
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-color-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-paper);
+}
+
+.ui-lore-entry-label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ui-lore-entry-detail {
+  margin: var(--ui-space-1) 0 0;
+}
+
+.ui-lore-entry-meta {
+  margin: var(--ui-space-1) 0 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}

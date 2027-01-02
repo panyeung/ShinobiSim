@@ -12,17 +12,25 @@ import type {
   UiSession,
 } from '../../src/ui/model';
 import {
+  createLazyPageController,
+  describeLazyLoadFailure,
   guardRoute,
   isPageAvailable,
+  lazyPageLoaderFor,
+  loadPageModule,
   matchRoute,
   matchRouteSpec,
   MORE_NAV_ITEMS,
   NAV_GROUPS,
+  pageLoadKind,
   pageModuleFor,
   PRIMARY_NAV,
   ROUTE_REASON,
   ROUTES,
+  routeCapabilityExplanation,
+  routeCapabilityLabel,
   routeHash,
+  staticPageIds,
   visibleMoreNavItems,
   visibleNavGroups,
   type PageProps,
@@ -30,6 +38,7 @@ import {
   type RouteGuardSnapshot,
   type RouteSpecId,
 } from '../../src/ui/routes';
+import { SESSION_ROUTE_IDS } from '../../src/ui/route-policy';
 import { createUiStore } from '../../src/ui/store';
 
 const STAGE1_HASHES: readonly string[] = [
@@ -79,8 +88,17 @@ const DEVELOPER_SESSION = { session: { kind: 'm9' as const }, developer: true };
 const SESSION_KINDS = ['none', 'm9', 'm5', 'm6'] as const;
 type SessionKind = (typeof SESSION_KINDS)[number];
 
-/** Session routes are the only stage-1 routes that require an active session (architect ruling A). */
-const SESSION_REQUIRED_IDS: readonly RouteId[] = ['home', 'people', 'person', 'chronicle'];
+/** Session routes are the only routes that require an active session (architect ruling A, M11 §5.4). */
+const SESSION_REQUIRED_IDS: readonly RouteId[] = [
+  'home', 'people', 'person', 'chronicle',
+  'map', 'skills', 'contracts', 'combat', 'family', 'nations', 'mystery', 'intel', 'lore', 'legacy',
+];
+
+const ALL_ROUTE_IDS: readonly RouteId[] = [
+  'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
+  'map', 'skills', 'contracts', 'combat', 'family', 'nations', 'mystery', 'intel', 'lore',
+  'legacy', 'mods', 'editor', 'share',
+];
 
 const STAGE1_SPECS: readonly { readonly hash: string; readonly id: RouteId }[] = [
   { hash: '#/menu', id: 'menu' },
@@ -94,12 +112,15 @@ const STAGE1_SPECS: readonly { readonly hash: string; readonly id: RouteId }[] =
   { hash: '#/game/developer', id: 'developer' },
 ];
 
-const REASON_BY_CODE: Readonly<Record<RouteGuardCode, string>> = {
-  invalid: ROUTE_REASON.invalid,
-  phase2: ROUTE_REASON.phase2,
-  'no-session': ROUTE_REASON.noSession,
-  'developer-only': ROUTE_REASON.developerOnly,
-};
+const STAGE2_SPECS: readonly { readonly hash: string; readonly id: RouteId }[] = STAGE2_IDS.map((id) => ({
+  hash: `#/game/${id}`,
+  id,
+}));
+
+const ALL_SPECS: readonly { readonly hash: string; readonly id: RouteId }[] = [
+  ...STAGE1_SPECS,
+  ...STAGE2_SPECS,
+];
 
 function guardSnapshot(kind: SessionKind, developer: boolean): RouteGuardSnapshot {
   return { session: { kind }, developer };
@@ -109,10 +130,40 @@ function expectedGuardOutcome(
   id: RouteId,
   kind: SessionKind,
   developer: boolean,
-): { readonly routeId: RouteId; readonly fallback: RouteGuardCode | null } {
-  if (kind === 'none' && SESSION_REQUIRED_IDS.includes(id)) return { routeId: 'menu', fallback: 'no-session' };
-  if (id === 'developer' && !developer) return { routeId: 'settings', fallback: 'developer-only' };
-  return { routeId: id, fallback: null };
+): {
+  readonly routeId: RouteId;
+  readonly fallback: RouteGuardCode | null;
+  readonly reason: string | null;
+  readonly redirected: boolean;
+} {
+  if (id === 'editor') {
+    if (!developer) {
+      return {
+        routeId: 'settings',
+        fallback: 'developer-only',
+        reason: ROUTE_REASON.developerOnly,
+        redirected: true,
+      };
+    }
+    return {
+      routeId: 'developer',
+      fallback: null,
+      reason: ROUTE_REASON.editor,
+      redirected: true,
+    };
+  }
+  if (kind === 'none' && SESSION_REQUIRED_IDS.includes(id)) {
+    return { routeId: 'menu', fallback: 'no-session', reason: ROUTE_REASON.noSession, redirected: true };
+  }
+  if (id === 'developer' && !developer) {
+    return {
+      routeId: 'settings',
+      fallback: 'developer-only',
+      reason: ROUTE_REASON.developerOnly,
+      redirected: true,
+    };
+  }
+  return { routeId: id, fallback: null, reason: null, redirected: false };
 }
 
 function sessionFor(kind: SessionKind): UiSession {
@@ -161,6 +212,10 @@ function stubPort(): UiPort {
     readPeople: unused,
     readPerson: unused,
     readChronicle: unused,
+    execute: unused,
+    preflight: unused,
+    readDomain: unused,
+    manage: unused,
     listCatalog: unused,
     registerCatalogEntry: unused,
     removeCatalogEntry: async () => ({ ok: true, value: undefined }),
@@ -197,7 +252,7 @@ describe('M10 routes: stage-1 whitelist and parameter validation', () => {
       '#/game/person/%2e%2e',
       `#/game/person/${'x'.repeat(200)}`,
       'https://example.invalid/#/menu',
-      '#/game/map',
+      '#/game/map/extra',
       '#/game/unknown?x=1',
     ];
     for (const hash of invalidHashes) {
@@ -219,7 +274,7 @@ describe('M10 routes: stage-1 whitelist and parameter validation', () => {
     fc.assert(
       fc.property(fc.string(), (hash) => {
         const route = matchRoute(hash);
-        expect(STAGE1_IDS).toContain(route.id);
+        expect(ALL_ROUTE_IDS).toContain(route.id);
         expect(route.params === null || typeof route.params === 'object').toBe(true);
         const roundTrip = matchRoute(routeHash(route));
         expect(roundTrip).toEqual(route);
@@ -275,53 +330,54 @@ describe('M10 routes: ROUTES table completeness and stage labels', () => {
     expect(ROUTES.filter((spec) => spec.developerOnly).map((spec) => spec.id)).toEqual(['developer']);
   });
 
-  it('stage-1 specs resolve by exact hash, pad the person pattern, and stage-2 specs stay phase 2', () => {
-    for (const spec of ROUTES.filter((entry) => entry.phase === 1)) {
+  it('all 22 specs resolve by exact hash, pad the person pattern, and round-trip routeHash', () => {
+    for (const spec of ROUTES) {
       if (spec.id === 'person') {
         expect(spec.hash).toBe('#/game/person/:characterId');
         expect(matchRouteSpec('#/game/person/character_000001')?.id).toBe('person');
         expect(matchRouteSpec('#/game/person/')).toBeNull();
       } else {
         expect(matchRouteSpec(spec.hash)?.id).toBe(spec.id);
+        expect(matchRoute(spec.hash)).toEqual({ id: spec.id, params: {} });
+        expect(routeHash({ id: spec.id, params: {} })).toBe(spec.hash);
       }
+      expect([1, 2]).toContain(spec.phase);
     }
     for (const spec of ROUTES.filter((entry) => entry.phase === 2)) {
       expect(spec.phase).toBe(2);
       expect(spec.hash).toBe(`#/game/${spec.id}`);
       expect(matchRouteSpec(spec.hash)).toBe(spec);
-      expect(matchRoute(spec.hash)).toEqual({ id: 'menu', params: {} });
     }
     expect(matchRouteSpec('#/game/does-not-exist')).toBeNull();
   });
 
-  it('fixes primary navigation order and marks stage-2 map/skills disabled with a reason', () => {
+  it('fixes primary navigation order and enables map/skills now that M11 activates them', () => {
     expect(PRIMARY_NAV.map((item) => item.label)).toEqual(['近况', '地图', '人物', '修行']);
     expect(PRIMARY_NAV.map((item) => item.routeId)).toEqual(['home', 'map', 'people', 'skills']);
-    const disabled = PRIMARY_NAV.filter((item) => item.disabledReason !== null);
-    expect(disabled.map((item) => item.routeId)).toEqual(['map', 'skills']);
-    for (const item of disabled) expect(item.disabledReason).toBe(ROUTE_REASON.phase2);
-    expect(ROUTE_REASON.phase2).toBe('阶段 2 接入');
+    for (const item of PRIMARY_NAV) expect(item.disabledReason).toBeNull();
   });
 
-  it('keeps desktop navigation in three groups and hides stage-2 pages from ordinary navigation', () => {
+  it('keeps desktop navigation in three groups and exposes every page except developer when off', () => {
     expect(NAV_GROUPS.map((group) => group.title)).toEqual(['自己', '天下', '管理']);
     for (const developer of [false, true]) {
       const groups = visibleNavGroups(developer);
       expect(groups).toHaveLength(3);
       for (const group of groups) {
         for (const item of group.items) {
-          expect(item.phase).toBe(1);
+          expect(item.disabledReason).toBeNull();
           if (item.developerOnly) expect(developer).toBe(true);
         }
       }
     }
     const developerOffIds = visibleNavGroups(false).flatMap((group) => group.items.map((item) => item.routeId));
-    expect(developerOffIds).not.toContain('map');
-    expect(developerOffIds).not.toContain('skills');
+    expect(developerOffIds).toEqual(expect.arrayContaining([
+      'home', 'map', 'skills', 'contracts', 'combat', 'family', 'nations', 'mystery',
+      'intel', 'lore', 'legacy', 'mods', 'share', 'people', 'chronicle', 'saves', 'settings',
+    ]));
     expect(developerOffIds).not.toContain('developer');
-    expect(developerOffIds).toEqual(expect.arrayContaining(['home', 'people', 'chronicle', 'saves', 'settings']));
     const developerOnIds = visibleNavGroups(true).flatMap((group) => group.items.map((item) => item.routeId));
     expect(developerOnIds).toContain('developer');
+    expect(new Set(developerOnIds).size).toBe(developerOnIds.length);
     expect(MORE_NAV_ITEMS.map((item) => item.routeId)).toEqual(
       expect.arrayContaining(['menu', 'new', 'chronicle', 'saves', 'settings', 'developer']),
     );
@@ -330,32 +386,102 @@ describe('M10 routes: ROUTES table completeness and stage labels', () => {
   });
 });
 
-describe('M10 routes: guards, developer mode and page modules', () => {
-  it('redirects only the four session routes to menu without a session while menu/new/saves/settings stay reachable', () => {
-    for (const { hash, id } of STAGE1_SPECS) {
-      if (!['menu', 'new', 'saves', 'settings'].includes(id)) continue;
+describe('M10/M11 routes: guards, developer mode and page modules', () => {
+  it('A14: requires a session for every session route and keeps menu/new/saves/settings/mods/developer/share reachable', () => {
+    expect([...SESSION_ROUTE_IDS].sort()).toEqual([...SESSION_REQUIRED_IDS].sort());
+    expect(SESSION_REQUIRED_IDS).toHaveLength(14);
+    for (const { hash, id } of ALL_SPECS) {
+      if (SESSION_REQUIRED_IDS.includes(id)) {
+        const guarded = guardRoute(hash, NONE_SESSION);
+        expect(guarded.route, hash).toEqual({ id: 'menu', params: {} });
+        expect(guarded.fallback, hash).toBe('no-session');
+        expect(guarded.redirected, hash).toBe(true);
+        expect(guarded.reason, hash).toBe(ROUTE_REASON.noSession);
+        continue;
+      }
+      if (id === 'developer' || id === 'editor') continue;
       const guarded = guardRoute(hash, NONE_SESSION);
       expect(guarded.route, hash).toEqual({ id, params: {} });
       expect(guarded.fallback, hash).toBeNull();
       expect(guarded.redirected, hash).toBe(false);
       expect(guarded.reason, hash).toBeNull();
     }
-    for (const hash of [
-      '#/game/home',
-      '#/game/people',
-      '#/game/person/character_000001',
-      '#/game/chronicle',
-    ]) {
-      const guarded = guardRoute(hash, NONE_SESSION);
-      expect(guarded.route, hash).toEqual({ id: 'menu', params: {} });
-      expect(guarded.fallback, hash).toBe('no-session');
-      expect(guarded.redirected, hash).toBe(true);
-      expect(guarded.reason, hash).toBe(ROUTE_REASON.noSession);
+  });
+
+  it('A14: explains missing capabilities per route without redirecting or switching engines', () => {
+    const labels = ['standard-legacy', 'career-combat', 'civilization'] as const;
+    for (const spec of ROUTES) {
+      const required = spec.capability;
+      if (required === 'any') {
+        expect(routeCapabilityExplanation(spec.id, []), spec.id).toBeNull();
+        expect(routeCapabilityLabel(spec.id), spec.id).toBeNull();
+        continue;
+      }
+      expect(routeCapabilityLabel(spec.id), spec.id).toBeTypeOf('string');
+      expect((routeCapabilityLabel(spec.id) ?? '').length, spec.id).toBeGreaterThan(0);
+      expect(routeCapabilityExplanation(spec.id, [required]), spec.id).toBeNull();
+      for (const label of labels) {
+        if (label === required) continue;
+        const explanation = routeCapabilityExplanation(spec.id, [label]);
+        expect(explanation, `${spec.id} ${label}`).toBeTypeOf('string');
+        expect((explanation ?? '').length).toBeGreaterThan(0);
+        expect(explanation).not.toBe(required);
+      }
     }
+    expect(routeCapabilityExplanation('combat', ['standard-legacy'])).toContain('生涯与天下');
+    expect(routeCapabilityExplanation('mystery', ['career-combat'])).toContain('标准与传承');
+    expect(routeCapabilityExplanation('map', ['standard-legacy'])).toBeNull();
+    // Explanation is advisory only: guardRoute still resolves the route (pages render the reason).
+    expect(guardRoute('#/game/combat', ACTIVE_SESSION)).toMatchObject({
+      route: { id: 'combat', params: {} },
+      redirected: false,
+      reason: null,
+    });
+  });
+
+  it('A14: editor routes to developer when enabled, otherwise settings, and never loops', () => {
+    const enabled = guardRoute('#/game/editor', DEVELOPER_SESSION);
+    expect(enabled).toMatchObject({
+      route: { id: 'developer', params: {} },
+      spec: { id: 'editor' },
+      fallback: null,
+      redirected: true,
+      reason: ROUTE_REASON.editor,
+    });
+    expect(enabled.reason).toContain('开发者页');
+
+    const disabled = guardRoute('#/game/editor', ACTIVE_SESSION);
+    expect(disabled).toMatchObject({
+      route: { id: 'settings', params: {} },
+      spec: { id: 'editor' },
+      fallback: 'developer-only',
+      redirected: true,
+      reason: ROUTE_REASON.developerOnly,
+    });
+
+    const noSessionEnabled = guardRoute('#/game/editor', guardSnapshot('none', true));
+    expect(noSessionEnabled).toMatchObject({
+      route: { id: 'developer', params: {} },
+      fallback: null,
+      redirected: true,
+      reason: ROUTE_REASON.editor,
+    });
+    const noSessionDisabled = guardRoute('#/game/editor', NONE_SESSION);
+    expect(noSessionDisabled).toMatchObject({
+      route: { id: 'settings', params: {} },
+      fallback: 'developer-only',
+      redirected: true,
+    });
+
+    expect(guardRoute('#/game/developer', DEVELOPER_SESSION)).toMatchObject({
+      route: { id: 'developer', params: {} },
+      redirected: false,
+      reason: null,
+    });
   });
 
   it('matrix: routes × session kind (none/m9/m5/m6) × developer (false/true) follows architect ruling A and is idempotent', () => {
-    for (const { hash, id } of STAGE1_SPECS) {
+    for (const { hash, id } of ALL_SPECS) {
       for (const kind of SESSION_KINDS) {
         for (const developer of [false, true]) {
           const label = `${hash} ${kind} developer=${developer}`;
@@ -364,12 +490,8 @@ describe('M10 routes: guards, developer mode and page modules', () => {
           const expected = expectedGuardOutcome(id, kind, developer);
           expect(guarded.route.id, label).toBe(expected.routeId);
           expect(guarded.fallback, label).toBe(expected.fallback);
-          expect(guarded.redirected, label).toBe(expected.fallback !== null);
-          if (expected.fallback === null) {
-            expect(guarded.reason, label).toBeNull();
-          } else {
-            expect(guarded.reason, label).toBe(REASON_BY_CODE[expected.fallback]);
-          }
+          expect(guarded.redirected, label).toBe(expected.redirected);
+          expect(guarded.reason, label).toBe(expected.reason);
           expect(guarded.spec?.id, label).toBe(id);
           if (expected.routeId === 'person') {
             expect(guarded.route.params, label).toEqual({ characterId: 'character_000001' });
@@ -381,6 +503,7 @@ describe('M10 routes: guards, developer mode and page modules', () => {
           expect(again.route, label).toEqual(guarded.route);
           expect(again.fallback, label).toBeNull();
           expect(again.redirected, label).toBe(false);
+          expect(again.reason, label).toBeNull();
         }
       }
     }
@@ -420,18 +543,21 @@ describe('M10 routes: guards, developer mode and page modules', () => {
     });
   });
 
-  it('routes invalid hashes to menu and stage-2 hashes to the explicit stage-2 reason', () => {
+  it('routes invalid hashes to menu while M11 phase-2 routes resolve directly', () => {
     const invalid = guardRoute('#/game/person/bad id', ACTIVE_SESSION);
     expect(invalid).toMatchObject({ route: { id: 'menu' }, fallback: 'invalid', redirected: true, spec: null });
     expect(invalid.reason).toBe(ROUTE_REASON.invalid);
 
     for (const spec of ROUTES.filter((entry) => entry.phase === 2)) {
+      if (spec.id === 'editor') continue; // covered separately above
       const guarded = guardRoute(spec.hash, DEVELOPER_SESSION);
-      expect(guarded.route).toEqual({ id: 'menu', params: {} });
-      expect(guarded.fallback).toBe('phase2');
-      expect(guarded.redirected).toBe(true);
-      expect(guarded.reason).toBe('阶段 2 接入');
-      expect(guarded.spec?.id).toBe(spec.id);
+      expect(guarded).toMatchObject({
+        route: { id: spec.id, params: {} },
+        spec: { id: spec.id },
+        fallback: null,
+        redirected: false,
+        reason: null,
+      });
     }
   });
 
@@ -440,21 +566,25 @@ describe('M10 routes: guards, developer mode and page modules', () => {
       sessionKind: fc.constantFrom<SessionKind>('none', 'm9', 'm5', 'm6'),
       developer: fc.boolean(),
     });
+    const sessionFreeIds: readonly RouteId[] = [
+      'menu', 'new', 'saves', 'settings', 'developer', 'mods', 'share',
+    ];
     fc.assert(
       fc.property(fc.string(), snapshot, (hash, { sessionKind, developer }) => {
         const guard = guardSnapshot(sessionKind, developer);
         const guarded = guardRoute(hash, guard);
-        expect(STAGE1_IDS).toContain(guarded.route.id);
+        expect(ALL_ROUTE_IDS).toContain(guarded.route.id);
         expect(['invalid', 'phase2', 'no-session', 'developer-only', null]).toContain(guarded.fallback);
-        expect(guarded.redirected).toBe(guarded.fallback !== null);
-        if (guarded.fallback === null) {
+        const editorDelegation = guarded.spec?.id === 'editor' && developer && guarded.route.id === 'developer';
+        expect(guarded.redirected).toBe(guarded.fallback !== null || editorDelegation);
+        if (guarded.fallback === null && !editorDelegation) {
           expect(guarded.reason).toBeNull();
         } else {
           expect(typeof guarded.reason).toBe('string');
           expect((guarded.reason ?? '').length).toBeGreaterThan(0);
         }
         if (sessionKind === 'none') {
-          expect(['menu', 'new', 'saves', 'settings', 'developer']).toContain(guarded.route.id);
+          expect(sessionFreeIds).toContain(guarded.route.id);
         }
         expect(() => routeHash(guarded.route)).not.toThrow();
         const again = guardRoute(routeHash(guarded.route), guard);
@@ -477,6 +607,8 @@ describe('M10 routes: guards, developer mode and page modules', () => {
         const guarded = guardRoute(hash, guard);
         expect(guarded.route.id).toBe(expected.routeId);
         expect(guarded.fallback).toBe(expected.fallback);
+        expect(guarded.redirected).toBe(expected.redirected);
+        expect(guarded.reason).toBe(expected.reason);
 
         // Re-guarding the target never loops.
         const again = guardRoute(routeHash(guarded.route), guard);
@@ -518,5 +650,75 @@ describe('M10 routes: guards, developer mode and page modules', () => {
     expect(isPageAvailable('not-a-route' as RouteSpecId)).toBe(false);
     const pagePropsShape: PageProps | null = null;
     expect(pagePropsShape).toBeNull();
+  });
+});
+
+describe('M11 routes: static stage-1 pages vs lazy stage-2 pages with retryable load state', () => {
+  it('keeps the nine stage-1 pages static and never statically bundles stage-2 routes', async () => {
+    expect(staticPageIds()).toEqual([
+      'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
+    ]);
+    for (const routeId of staticPageIds()) {
+      expect(pageLoadKind(routeId)).toBe('static');
+      expect(pageModuleFor(routeId)).not.toBeNull();
+      expect(lazyPageLoaderFor(routeId)).toBeNull();
+      const loaded = await loadPageModule(routeId);
+      expect(loaded).not.toBeNull();
+    }
+    const stage2Ids = ROUTES.filter((route) => !staticPageIds().includes(route.id)).map((route) => route.id);
+    expect(stage2Ids.length).toBeGreaterThan(0);
+    for (const routeId of stage2Ids) {
+      // Stage-2 pages are never in the eager/static chunk: either lazy (file added) or missing (not wired yet).
+      expect(pageLoadKind(routeId)).not.toBe('static');
+      expect(pageModuleFor(routeId)).toBeNull();
+      const lazyLoader = lazyPageLoaderFor(routeId);
+      if (pageLoadKind(routeId) === 'lazy') {
+        expect(lazyLoader).not.toBeNull();
+        const loaded = await lazyLoader!();
+        expect(loaded).not.toBeNull();
+      } else {
+        expect(pageLoadKind(routeId)).toBe('missing');
+        expect(await loadPageModule(routeId)).toBeNull();
+      }
+    }
+    for (const routeId of stage2Ids) {
+      expect(typeof isPageAvailable(routeId)).toBe('boolean');
+    }
+  });
+
+  it('lazy load controller transitions loading -> failed -> retry -> ready and counts attempts', async () => {
+    let attempt = 0;
+    const module = { default: () => null };
+    const controller = createLazyPageController(async () => {
+      attempt += 1;
+      if (attempt === 1) throw new Error('chunk 404');
+      return module;
+    });
+    expect(controller.status()).toEqual({ kind: 'loading' });
+    const first = await controller.load();
+    expect(first.kind).toBe('failed');
+    if (first.kind === 'failed') {
+      expect(first.code).toBe('PAGE_LOAD_FAILED');
+      expect(first.message).toContain('页面加载失败');
+      expect(first.message).toContain('chunk 404');
+      expect(first.message).toContain('可重试');
+    }
+    expect(controller.attempts()).toBe(1);
+    const second = await controller.retry();
+    expect(second.kind).toBe('ready');
+    if (second.kind === 'ready') expect(second.module).toBe(module);
+    expect(controller.attempts()).toBe(2);
+    expect(controller.status().kind).toBe('ready');
+  });
+
+  it('reports a missing page module as explicit failure and formats non-Error failures', async () => {
+    const missing = createLazyPageController(async () => null);
+    const result = await missing.load();
+    expect(result.kind).toBe('failed');
+    if (result.kind === 'failed') expect(result.code).toBe('PAGE_NOT_WIRED');
+    const described = describeLazyLoadFailure('boom');
+    expect(described.code).toBe('PAGE_LOAD_FAILED');
+    expect(described.message).toContain('无法下载页面代码');
+    expect(described.message).toContain('未改动任何存档或世界数据');
   });
 });

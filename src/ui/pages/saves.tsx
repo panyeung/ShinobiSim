@@ -1,9 +1,12 @@
 /**
- * M10 存档页 (design §4.2, §5.1, §5.2; card M10-C4).
+ * M11 存档页 (design §6, §4.2, §5.1, D57; card M11-U1).
  *
  * Save (label 1..40), reopen registered saves, import/export of the
- * `shinobi-ui-save` v1 `.shinobi-ui.json` envelope, storage risk copy and
- * three-part quota / corrupt / lock errors. Stage 1 offers no world deletion.
+ * `shinobi-ui-save` v1 `.shinobi-ui.json` envelope through the A1 portable
+ * port, storage risk copy, three-part quota / corrupt / lock errors and the
+ * per-engine native limits (M6 8 MiB, M9 16 MiB, never widened). For an M6
+ * session the page shows the most recent export volume and warns before the
+ * 8 MiB limit; after an over-limit rejection local saves stay readable.
  *
  * The page never touches `document`/`URL`: `actions.exportSave` text is handed
  * to an injected download handler (C2B registers one via
@@ -19,13 +22,15 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
 import type { DataStatus, ImportPreview, PortResult } from '../adapters/port';
-import type { Notice, PageProps, UiCatalogEntryV1, UiSnapshot } from '../model';
+import { parseUiSaveEnvelope } from '../adapters/portable';
+import type { EngineId, Notice, PageProps, UiCatalogEntryV1, UiSnapshot } from '../model';
 import { Button, type ButtonVariant } from '../parts/button';
 import { Card } from '../parts/card';
 import { Dialog } from '../parts/dialog';
 import { Empty } from '../parts/empty';
 import { ErrorPanel } from '../parts/error-panel';
 import { Field } from '../parts/field';
+import './saves.css';
 
 export const SAVES_LABEL_MAX_LENGTH = 40;
 /** Action-level notice code written by `actions.refreshCatalog` (and `init`) for list read failures. */
@@ -33,6 +38,31 @@ export const SAVES_CATALOG_READ_ERROR_CODE = 'CATALOG_READ_FAILED';
 /** `shinobi-ui-save` v1 text limit (design §4.2); checked before reading the chosen file. */
 export const SAVES_IMPORT_MAX_FILE_BYTES = 24 * 1024 * 1024;
 export const SAVES_SUFFIX = '.shinobi-ui.json';
+/** Mirrors `UI_PORTABLE_SAVE_M6_MAX_BYTES` (src/ui/adapters/portable.ts); never widened. */
+export const SAVES_M6_PAYLOAD_LIMIT_BYTES = 8 * 1024 * 1024;
+/** Mirrors `UI_PORTABLE_SAVE_M9_MAX_BYTES` (src/ui/adapters/portable.ts); never widened. */
+export const SAVES_M9_PAYLOAD_LIMIT_BYTES = 16 * 1024 * 1024;
+export const SAVES_EXPORT_WARN_RATIO = 0.85;
+export const SAVES_SAVE_CONTROL = 'saves.world-save-submit';
+export const SAVES_EXPORT_CONTROL = 'saves.world-export-submit';
+export const SAVES_IMPORT_CONTROL = 'saves.world-import-submit';
+export const SAVES_REMOVE_CONTROL = 'saves.catalog-remove';
+
+const ENGINE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  m9: '标准与传承',
+  m6: '生涯与天下',
+});
+const UNSUPPORTED_ENGINE_LABEL = '旧版世界（统一界面不支持）';
+const UNSUPPORTED_ENGINE_REASON = '统一界面只支持「标准与传承」与「生涯与天下」；M5（旧版）等旧世界请改用旧入口。';
+const UNNAMED_SAVE_LABEL = '未命名存档';
+
+export function savesEngineLabel(engine: EngineId | string): string {
+  return Object.hasOwn(ENGINE_LABELS, engine) ? (ENGINE_LABELS[engine] as string) : UNSUPPORTED_ENGINE_LABEL;
+}
+
+function savesEngineSupported(engine: EngineId | string): boolean {
+  return engine === 'm9' || engine === 'm6';
+}
 
 /** Browser download wiring lives outside the page (C2B registers it here). */
 export type SaveDownloadHandler = (fileName: string, text: string) => void;
@@ -47,10 +77,153 @@ export function savesDownloadWired(): boolean {
   return saveDownloadHandler !== null;
 }
 
+/** Synchronous envelope preflight for the import dialog preview (format/limit only). */
+export function quickImportPreview(jsonText: string): ImportPreview | null {
+  const parsed = parseUiSaveEnvelope(jsonText);
+  if (!parsed.ok) return null;
+  return {
+    engine: parsed.envelope.engine,
+    label: parsed.envelope.label,
+    sourceBranchLabel: parsed.envelope.sourceBranchLabel,
+    bytes: parsed.payloadBytes.byteLength,
+  };
+}
+
 /** Display file name mirroring the adapter's stable `.shinobi-ui.json` suffix. */
 export function saveFileNameFor(label: string): string {
   const base = label.trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, SAVES_LABEL_MAX_LENGTH) || 'shinobi-ui-save';
   return `${base}${SAVES_SUFFIX}`;
+}
+
+/** Default save label so the page can save without retyping: current catalog label, else month text. */
+export function defaultSaveLabel(snapshot: UiSnapshot): string {
+  const session = snapshot.session;
+  if (session.kind === 'none') return '世界存档';
+  const scope = session.scope;
+  const current = sortSavesCatalog(snapshot.catalog).find((entry) =>
+    entry.engine === scope.engine && entry.worldId === scope.worldId && entry.branchId === scope.branchId);
+  if (current !== undefined) {
+    const trimmed = current.label.trim().slice(0, SAVES_LABEL_MAX_LENGTH);
+    if (trimmed.length > 0) return trimmed;
+  }
+  const month = session.dashboard.month;
+  return `世界存档 · 第 ${month} 月`.slice(0, SAVES_LABEL_MAX_LENGTH);
+}
+
+/** Native payload byte length of an exported `.shinobi-ui.json` envelope (display only). */
+export function estimateEnvelopePayloadBytes(text: string): number | null {
+  if (typeof text !== 'string' || text.length === 0) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const payload = (parsed as { readonly payload?: unknown }).payload;
+  if (typeof payload !== 'string' || payload.length === 0 || payload.length % 4 !== 0) return null;
+  const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
+  const bytes = (payload.length / 4) * 3 - padding;
+  return bytes > 0 ? bytes : null;
+}
+
+export interface SaveDownloadDelivery {
+  readonly fileName: string;
+  readonly chars: number;
+  readonly payloadBytes: number | null;
+  readonly delivered: boolean;
+}
+
+/** Single hand-off from export text to the injected download handler (never touches document/URL). */
+export function deliverSaveDownload(
+  text: string,
+  label: string,
+  handler: SaveDownloadHandler | null,
+): SaveDownloadDelivery {
+  const fileName = saveFileNameFor(label);
+  const chars = text.length;
+  const payloadBytes = estimateEnvelopePayloadBytes(text);
+  if (handler !== null) handler(fileName, text);
+  return { fileName, chars, payloadBytes, delivered: handler !== null };
+}
+
+export interface SavesExportLimitView {
+  readonly engine: 'm6' | 'm9' | null;
+  readonly limitBytes: number | null;
+  readonly limitText: string;
+  readonly warnText: string | null;
+}
+
+export interface SavesLastExportView {
+  readonly fileName: string;
+  readonly chars: number;
+  readonly payloadBytes: number | null;
+  readonly volumeText: string;
+  readonly overLimit: boolean;
+  readonly warning: string | null;
+}
+
+function exportLimitOf(engine: EngineId | null): SavesExportLimitView {
+  if (engine === 'm6') {
+    return {
+      engine: 'm6',
+      limitBytes: SAVES_M6_PAYLOAD_LIMIT_BYTES,
+      limitText: '文件上限 8 MiB（生涯与天下 M6 原生上限，不放宽）。',
+      warnText: '生涯与天下（M6）导出超过 8 MiB 会被拒绝；超限前会提醒，超限后本地存档仍可保存与读取。',
+    };
+  }
+  if (engine === 'm9') {
+    return {
+      engine: 'm9',
+      limitBytes: SAVES_M9_PAYLOAD_LIMIT_BYTES,
+      limitText: '文件上限 16 MiB（标准与传承 M9 原生上限，不放宽）。',
+      warnText: null,
+    };
+  }
+  return {
+    engine: null,
+    limitBytes: null,
+    limitText: '文件上限：标准与传承（M9）16 MiB；生涯与天下（M6）8 MiB；不放宽。',
+    warnText: null,
+  };
+}
+
+function lastExportOf(
+  local: SavesLocalState,
+  engine: 'm6' | 'm9' | null,
+): SavesLastExportView | null {
+  const chars = local.exportedChars ?? null;
+  if (chars === null) return null;
+  const payloadBytes = local.exportedPayloadBytes ?? null;
+  const limit = engine === 'm6'
+    ? SAVES_M6_PAYLOAD_LIMIT_BYTES
+    : engine === 'm9'
+      ? SAVES_M9_PAYLOAD_LIMIT_BYTES
+      : null;
+  const measured = payloadBytes ?? chars;
+  const volumeText = payloadBytes !== null
+    ? `最近导出体积：原生载荷 ${formatSavesBytes(payloadBytes)}（外层 ${chars} 字符）。`
+    : `最近导出体积：外层 ${chars} 字符。`;
+  let overLimit = false;
+  let warning: string | null = null;
+  if (limit !== null && engine !== null) {
+    const limitMiB = limit === SAVES_M6_PAYLOAD_LIMIT_BYTES ? '8 MiB' : '16 MiB';
+    if (measured > limit) {
+      overLimit = true;
+      warning = `最近导出体积已超过${engine === 'm6' ? '生涯与天下（M6）' : '标准与传承（M9）'} ${limitMiB} 上限；导出会被拒绝，但本地存档仍可保存与读取。`;
+    } else if (measured >= Math.floor(limit * SAVES_EXPORT_WARN_RATIO)) {
+      const percent = Math.floor((measured / limit) * 100);
+      warning = `最近导出体积接近 ${limitMiB} 上限（已用 ${percent}%）；超过上限后导出会被拒绝，但本地存档仍可保存与读取。`;
+    }
+  }
+  return {
+    fileName: local.exportedFileName ?? saveFileNameFor(local.label ?? ''),
+    chars,
+    payloadBytes,
+    volumeText,
+    overLimit,
+    warning,
+  };
 }
 
 export interface SavesLocalState {
@@ -61,6 +234,8 @@ export interface SavesLocalState {
   readonly hasImportText?: boolean;
   readonly importInputError?: string | null;
   readonly exportedChars?: number | null;
+  readonly exportedPayloadBytes?: number | null;
+  readonly exportedFileName?: string | null;
   readonly downloadWired?: boolean;
   /** Catalog key whose `actions.removeCatalogEntry` call is in flight. */
   readonly removingKey?: string | null;
@@ -162,6 +337,7 @@ export interface SavesImportPreviewView {
   readonly nameLabel: string;
   readonly bytesText: string;
   readonly sourceBranchLabel: string;
+  readonly limitText: string;
   readonly confirmRequired: true;
   readonly note: string;
   readonly confirmLabel: string;
@@ -180,6 +356,7 @@ export interface SavesImportFlowView {
   readonly preflightLabel: string;
   readonly preflightDisabledReason: string | null;
   readonly preflightPending: boolean;
+  readonly importControl: string;
   readonly preview: SavesImportPreviewView | null;
   readonly sessionReplacement: 'confirm-required' | 'none';
   readonly sessionReplacedBeforeConfirm: false;
@@ -211,6 +388,10 @@ export interface SavesView {
   readonly sessionSummary: string;
   readonly lockNotice: string | null;
   readonly saveForm: SavesSaveFormView;
+  readonly exportLimit: SavesExportLimitView;
+  readonly lastExport: SavesLastExportView | null;
+  readonly saveControl: string;
+  readonly exportControl: string;
   readonly catalog: readonly SavesCatalogItemView[];
   readonly catalogReadError: SavesReadErrorView | null;
   readonly emptyGuide: SavesEmptyGuideView | null;
@@ -221,10 +402,6 @@ export interface SavesView {
   readonly canDeleteWorld: false;
   readonly deleteWorldLabel: null;
 }
-
-const STAGE1_ENGINE_LABEL = '标准与传承';
-const UNSUPPORTED_ENGINE_LABEL = '阶段 1 不支持的能力';
-const UNNAMED_SAVE_LABEL = '未命名存档';
 
 const CORRUPT_ERROR_CODES: ReadonlySet<string> = new Set([
   'INVALID_JSON',
@@ -387,6 +564,7 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
   const operation = snapshot.operation;
   const session = snapshot.session;
   const hasSession = session.kind !== 'none';
+  const sessionEngine: 'm6' | 'm9' | null = session.kind === 'm6' || session.kind === 'm9' ? session.kind : null;
   const label = local.label ?? '';
   const labelError = validateSaveLabel(label);
   const labelValid = labelError === null;
@@ -418,13 +596,13 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
 
   const catalog: SavesCatalogItemView[] = entries.map((entry, index) => {
     const entryLabel = entry.label.trim().length > 0 ? entry.label.trim() : UNNAMED_SAVE_LABEL;
-    const unsupported = entry.engine !== 'm9';
+    const unsupported = !savesEngineSupported(entry.engine);
     const isCurrent = currentScope !== null
       && currentScope.engine === entry.engine
       && currentScope.worldId === entry.worldId
       && currentScope.branchId === entry.branchId;
     let openReason: string | null = null;
-    if (unsupported) openReason = '阶段 1 仅支持「标准与传承」世界，无法打开这个存档。';
+    if (unsupported) openReason = UNSUPPORTED_ENGINE_REASON;
     else if (isCurrent) openReason = '当前会话已经打开了这个世界。';
     else if (lockReason !== null) openReason = lockReason;
     else if (busyReason !== null) openReason = busyReason;
@@ -435,7 +613,7 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
       index,
       key: entry.key,
       label: entryLabel,
-      engineLabel: unsupported ? UNSUPPORTED_ENGINE_LABEL : STAGE1_ENGINE_LABEL,
+      engineLabel: savesEngineLabel(entry.engine),
       savedText: `保存于 ${formatSavesTimestamp(entry.lastSavedAt)}`,
       openedText: `上次打开 ${formatSavesTimestamp(entry.lastOpenedAt)}`,
       isCurrent,
@@ -493,30 +671,36 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
   const confirmPending = operation.status === 'running' && operation.label === '导入存档';
   const hasFileText = local.hasImportText === true;
   const importFlow: SavesImportFlowView = {
-    hint: '选择 .shinobi-ui.json 文件后先预检；预检只读取信息，确认前不会替换当前会话。',
+    hint: '选择 .shinobi-ui.json 文件后点击「导入存档」：先经 A1 portable 预检，再确认；确认前不会替换当前会话。',
     fileFieldId: 'saves-import-file',
     fileLabel: '导入存档文件',
     fileAccept: '.json,application/json',
     fileName: local.importFileName ?? null,
     hasFileText,
     inputError: local.importInputError ?? null,
-    preflightLabel: '预检导入',
+    preflightLabel: '导入存档（先预检再确认）',
     preflightDisabledReason: preflightPending
       ? '正在预检导入文件，请稍候。'
       : !hasFileText
         ? '请先选择 .shinobi-ui.json 存档文件。'
         : null,
     preflightPending,
+    importControl: SAVES_IMPORT_CONTROL,
     preview: preview === null
       ? null
       : {
           title: '导入预检结果',
-          engineLabel: preview.engine === 'm9' ? STAGE1_ENGINE_LABEL : UNSUPPORTED_ENGINE_LABEL,
+          engineLabel: savesEngineLabel(preview.engine),
           nameLabel: preview.label,
           bytesText: formatSavesBytes(preview.bytes),
           sourceBranchLabel: preview.sourceBranchLabel,
+          limitText: preview.engine === 'm6'
+            ? '该文件属于生涯与天下（M6），原生上限 8 MiB。'
+            : preview.engine === 'm9'
+              ? '该文件属于标准与传承（M9），原生上限 16 MiB。'
+              : '不受支持的旧版世界，请改用旧入口。',
           confirmRequired: true,
-          note: '确认前不会替换当前会话；确认后才会导入并切换到导入的世界。',
+          note: '确认前不会替换当前会话；确认后会先校验原生载荷，通过后才导入并切换到导入的世界。',
           confirmLabel: '确认导入并打开',
           cancelLabel: '取消',
           confirmDisabledReason: confirmPending ? '正在导入，请稍候。' : null,
@@ -529,11 +713,13 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
   const downloadWired = local.downloadWired === true;
   let exportStatusText: string | null = null;
   if (exportedChars !== null) {
-    const fileName = saveFileNameFor(label);
+    const fileName = local.exportedFileName ?? saveFileNameFor(label);
     exportStatusText = downloadWired
       ? `已生成 ${fileName}（${exportedChars} 字符），已交给浏览器下载。`
       : `已生成 ${fileName}（${exportedChars} 字符）；当前入口尚未接入浏览器下载，导出文本已保留在本页。`;
   }
+  const exportLimit = exportLimitOf(sessionEngine);
+  const lastExport = lastExportOf(local, sessionEngine);
 
   return {
     hasSession,
@@ -560,6 +746,10 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
       exportStatusText,
       pendingText,
     },
+    exportLimit,
+    lastExport,
+    saveControl: SAVES_SAVE_CONTROL,
+    exportControl: SAVES_EXPORT_CONTROL,
     catalog,
     catalogReadError,
     emptyGuide,
@@ -567,10 +757,11 @@ export function savesView(snapshot: UiSnapshot, local: SavesLocalState = {}): Sa
     storageRisk: {
       title: '存储风险提示',
       items: [
-        '新界面只登记新建或导入的世界；旧版存档不会显示在这里，也不会被删除。',
+        '新界面只登记新建或导入的世界；旧版存档不会显示在这里，也不会被删除；M5（旧版）请改用旧入口。',
         '浏览器本地存储可能被清理或受配额限制；重要进度请导出 .shinobi-ui.json 备份。',
+        '文件上限不放宽：标准与传承（M9）16 MiB，生涯与天下（M6）8 MiB；M6 导出接近上限前会提醒，超限后本地存档仍可保存与读取。',
         '引擎保存与列表登记不是同一事务：世界已保存但列表登记失败时，世界仍然存在，可导出或稍后重试登记。',
-        '阶段 1 不提供删除世界的操作。',
+        '本界面不提供删除世界的操作。',
       ],
     },
     importFlow,
@@ -587,10 +778,38 @@ interface ReasonButtonProps {
   readonly onClick?: () => void;
   readonly busy?: boolean;
   readonly busyLabel?: string;
+  readonly control?: string;
   readonly children?: ComponentChildren;
 }
 
 function ReasonButton(props: ReasonButtonProps): ComponentChildren {
+  if (props.control !== undefined) {
+    const disabled = props.reason !== null || props.busy === true;
+    const reasonId = disabled ? `${props.id}-reason` : undefined;
+    return (
+      <span class="ui-button-field">
+        <button
+          id={props.id}
+          type="button"
+          class={`ui-button ui-button-${props.variant ?? 'primary'}`}
+          data-m11-control={props.control}
+          disabled={disabled}
+          aria-busy={props.busy === true ? true : undefined}
+          aria-describedby={reasonId}
+          onClick={() => {
+            if (!disabled) props.onClick?.();
+          }}
+        >
+          {props.busy === true ? (props.busyLabel ?? '正在…') : props.children}
+        </button>
+        {props.reason !== null ? (
+          <span id={reasonId} class="ui-button-reason">
+            {props.reason}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
   const shared = {
     id: props.id,
     variant: props.variant,
@@ -603,18 +822,24 @@ function ReasonButton(props: ReasonButtonProps): ComponentChildren {
     : <Button {...shared} disabled disabledReason={props.reason}>{props.children}</Button>;
 }
 
+interface LastExportLocal {
+  readonly chars: number;
+  readonly payloadBytes: number | null;
+  readonly fileName: string;
+}
+
 /** 存档页: save / reopen / import / export and storage risk. */
 export default function SavesPage(props: PageProps): ComponentChildren {
   const { snapshot, actions } = props;
   const entries = sortSavesCatalog(snapshot.catalog);
-  const [label, setLabel] = useState('');
+  const [label, setLabel] = useState(() => defaultSaveLabel(snapshot));
   const [attemptedKey, setAttemptedKey] = useState<string | null>(null);
   const [importFileName, setImportFileName] = useState<string | null>(null);
   const [importText, setImportText] = useState<string | null>(null);
   const [importInputError, setImportInputError] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [exportedChars, setExportedChars] = useState<number | null>(null);
+  const [lastExport, setLastExport] = useState<LastExportLocal | null>(null);
   const [removalTarget, setRemovalTarget] = useState<UiCatalogEntryV1 | null>(null);
   const [removingKey, setRemovingKey] = useState<string | null>(null);
   const [removalFailure, setRemovalFailure] = useState<SavesRemovalFailure | null>(null);
@@ -626,7 +851,9 @@ export default function SavesPage(props: PageProps): ComponentChildren {
     importFileName,
     hasImportText: importText !== null,
     importInputError,
-    exportedChars,
+    exportedChars: lastExport?.chars ?? null,
+    exportedPayloadBytes: lastExport?.payloadBytes ?? null,
+    exportedFileName: lastExport?.fileName ?? null,
     downloadWired: savesDownloadWired(),
     removingKey,
     removalFailure,
@@ -634,7 +861,7 @@ export default function SavesPage(props: PageProps): ComponentChildren {
 
   const onSave = (): void => {
     if (view.saveForm.saveDisabledReason !== null) return;
-    setExportedChars(null);
+    setLastExport(null);
     void actions.save(label);
   };
 
@@ -642,10 +869,8 @@ export default function SavesPage(props: PageProps): ComponentChildren {
     if (view.saveForm.exportDisabledReason !== null) return;
     const text = await actions.exportSave(label);
     if (text === null) return;
-    setExportedChars(text.length);
-    const fileName = saveFileNameFor(label);
-    const handler = saveDownloadHandler;
-    if (handler !== null) handler(fileName, text);
+    const delivery = deliverSaveDownload(text, label, saveDownloadHandler);
+    setLastExport({ chars: delivery.chars, payloadBytes: delivery.payloadBytes, fileName: delivery.fileName });
   };
 
   const onChooseFile = async (file: File | null): Promise<void> => {
@@ -666,10 +891,21 @@ export default function SavesPage(props: PageProps): ComponentChildren {
     }
   };
 
-  const onPreflight = async (): Promise<void> => {
+  const onImport = (): void => {
     if (importText === null) return;
-    const result = await actions.preflightImport(importText);
-    setPreview(result);
+    const quick = quickImportPreview(importText);
+    if (quick !== null) {
+      setPreview(quick);
+      setConfirmOpen(true);
+      return;
+    }
+    setPreview(null);
+    // Malformed/unsupported envelope: let the action layer surface the three-part failure.
+    void actions.preflightImport(importText).then((result) => {
+      if (result === null) return;
+      setPreview(result);
+      setConfirmOpen(true);
+    });
   };
 
   const onConfirmImport = (): void => {
@@ -721,6 +957,7 @@ export default function SavesPage(props: PageProps): ComponentChildren {
             id="saves-save-button"
             variant="primary"
             reason={view.saveForm.saveDisabledReason}
+            control={view.saveControl}
             onClick={onSave}
           >
             {view.saveForm.saveLabel}
@@ -730,16 +967,29 @@ export default function SavesPage(props: PageProps): ComponentChildren {
             variant="secondary"
             reason={view.saveForm.exportDisabledReason}
             busy={snapshot.operation.status === 'running' && snapshot.operation.label === '导出存档'}
+            control={view.exportControl}
             onClick={() => { void onExport(); }}
           >
             {view.saveForm.exportLabel}
           </ReasonButton>
         </div>
         <p>{view.saveForm.exportHint}</p>
+        <p class="ui-saves-limit">{view.exportLimit.limitText}</p>
+        {view.exportLimit.warnText !== null ? (
+          <p class="ui-saves-limit-warning" role="note">
+            {view.exportLimit.warnText}
+          </p>
+        ) : null}
         {view.saveForm.exportStatusText !== null ? (
           <p role="status" class="ui-saves-export-status">
             {view.saveForm.exportStatusText}
           </p>
+        ) : null}
+        {view.lastExport !== null ? (
+          <div class="ui-saves-last-export" role="status">
+            <p>{view.lastExport.volumeText}</p>
+            {view.lastExport.warning !== null ? <p role="note">{view.lastExport.warning}</p> : null}
+          </div>
         ) : null}
       </Card>
 
@@ -829,6 +1079,7 @@ export default function SavesPage(props: PageProps): ComponentChildren {
                         reason={item.removeDisabledReason}
                         busy={item.removePending}
                         busyLabel="正在…"
+                        control={SAVES_REMOVE_CONTROL}
                         onClick={() => {
                           if (entry !== undefined) {
                             setRemovalFailure(null);
@@ -875,10 +1126,12 @@ export default function SavesPage(props: PageProps): ComponentChildren {
             ) : null}
           </div>
           <ReasonButton
-            id="saves-import-preflight"
+            id="saves-import-submit"
             variant="secondary"
             reason={view.importFlow.preflightDisabledReason}
-            onClick={() => { void onPreflight(); }}
+            busy={view.importFlow.preflightPending}
+            control={view.importFlow.importControl}
+            onClick={onImport}
           >
             {view.importFlow.preflightLabel}
           </ReasonButton>
@@ -891,6 +1144,8 @@ export default function SavesPage(props: PageProps): ComponentChildren {
                 <dd>{view.importFlow.preview.nameLabel}</dd>
                 <dt>文件体积</dt>
                 <dd>{view.importFlow.preview.bytesText}</dd>
+                <dt>文件上限</dt>
+                <dd>{view.importFlow.preview.limitText}</dd>
                 <dt>来源分支</dt>
                 <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
               </dl>
@@ -934,54 +1189,62 @@ export default function SavesPage(props: PageProps): ComponentChildren {
         />
       ) : null}
 
-      <Dialog
-        id="saves-import-dialog"
-        open={confirmOpen && view.importFlow.preview !== null}
-        title="确认导入存档？"
-        description="导入会替换当前会话并打开新导入的世界；确认前当前会话保持不变。"
-        cancelLabel={view.importFlow.preview?.cancelLabel ?? '取消'}
-        confirmLabel={view.importFlow.preview?.confirmLabel ?? '确认导入并打开'}
-        busy={snapshot.operation.status === 'running'}
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={onConfirmImport}
-      >
-        {view.importFlow.preview !== null ? (
-          <dl class="ui-import-summary">
-            <dt>玩法能力</dt>
-            <dd>{view.importFlow.preview.engineLabel}</dd>
-            <dt>存档名称</dt>
-            <dd>{view.importFlow.preview.nameLabel}</dd>
-            <dt>文件体积</dt>
-            <dd>{view.importFlow.preview.bytesText}</dd>
-            <dt>来源分支</dt>
-            <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
-          </dl>
-        ) : null}
-      </Dialog>
+      {confirmOpen && view.importFlow.preview !== null ? (
+        <div role="dialog" aria-modal="true" aria-label="确认导入存档" class="ui-dialog-role-wrap">
+          <Dialog
+            id="saves-import-dialog"
+            open
+            title="确认导入存档？"
+            description="导入会替换当前会话并打开新导入的世界；确认前当前会话保持不变。"
+            cancelLabel={view.importFlow.preview.cancelLabel}
+            confirmLabel={view.importFlow.preview.confirmLabel}
+            busy={snapshot.operation.status === 'running'}
+            onCancel={() => setConfirmOpen(false)}
+            onConfirm={onConfirmImport}
+          >
+            <dl class="ui-import-summary">
+              <dt>玩法能力</dt>
+              <dd>{view.importFlow.preview.engineLabel}</dd>
+              <dt>存档名称</dt>
+              <dd>{view.importFlow.preview.nameLabel}</dd>
+              <dt>文件体积</dt>
+              <dd>{view.importFlow.preview.bytesText}</dd>
+              <dt>文件上限</dt>
+              <dd>{view.importFlow.preview.limitText}</dd>
+              <dt>来源分支</dt>
+              <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
+            </dl>
+          </Dialog>
+        </div>
+      ) : null}
 
-      <Dialog
-        id="saves-remove-dialog"
-        open={removalTarget !== null}
-        title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
-        description={removalFailure === null
-          ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
-          : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
-        cancelLabel={removalFailure === null ? '取消' : '关闭'}
-        confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
-        busy={removingKey !== null}
-        onCancel={() => setRemovalTarget(null)}
-        onConfirm={() => { void onConfirmRemove(); }}
-      >
-        {removalFailure !== null ? (
-          <ErrorPanel
-            title="移除列表项失败"
-            message={removalFailure.message}
-            dataStatus={dataStatusPhrase(removalFailure.dataStatus, 'other')}
-            nextStep={removalFailure.nextStep}
-            code={removalFailure.code}
-          />
-        ) : null}
-      </Dialog>
+      {removalTarget !== null ? (
+        <div role="dialog" aria-modal="true" aria-label="移除列表项" class="ui-dialog-role-wrap">
+          <Dialog
+            id="saves-remove-dialog"
+            open
+            title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
+            description={removalFailure === null
+              ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
+              : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
+            cancelLabel={removalFailure === null ? '取消' : '关闭'}
+            confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
+            busy={removingKey !== null}
+            onCancel={() => setRemovalTarget(null)}
+            onConfirm={() => { void onConfirmRemove(); }}
+          >
+            {removalFailure !== null ? (
+              <ErrorPanel
+                title="移除列表项失败"
+                message={removalFailure.message}
+                dataStatus={dataStatusPhrase(removalFailure.dataStatus, 'other')}
+                nextStep={removalFailure.nextStep}
+                code={removalFailure.code}
+              />
+            ) : null}
+          </Dialog>
+        </div>
+      ) : null}
     </div>
   );
 }

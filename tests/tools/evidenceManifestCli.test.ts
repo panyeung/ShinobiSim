@@ -80,8 +80,9 @@ describe('evidence-manifest CLI fail-closed planning', () => {
     expect(existsSync(path.join(cwd, 'artifacts'))).toBe(false);
   });
 
-  it('[M11-P0] refuses to run m11 and writes no artifact because the repo scripts lack smoke:m11', () => {
+  it('[M11-P0] refuses to run m11 and writes no artifact when the fixture scripts lack smoke:m11', () => {
     const scripts = { ...repoPackage.scripts };
+    delete scripts['smoke:m11'];
     expect(Object.hasOwn(scripts, 'smoke:m11')).toBe(false);
     const cwd = makeTempProject(scripts);
 

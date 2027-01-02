@@ -422,7 +422,7 @@ export type M9UiTextKey = keyof typeof M9_UI_TEXT;
 export const M9_UI_TEXT_KEYS = Object.keys(M9_UI_TEXT) as readonly M9UiTextKey[];
 
 export function localizeM9Text(
-  key: M9UiTextKey,
+  key: string,
   params?: Readonly<Record<string, string | number>>,
 ): string {
   const template: string = ownLabel(M9_UI_TEXT, key) ?? key;

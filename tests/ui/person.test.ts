@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { PortResult } from '../../src/ui/adapters/port';
+import type { FamilyDomainDto, SkillsDomainDto } from '../../src/ui/domains';
 import type {
   DashboardDto,
   PersonDetailDto,
@@ -12,13 +13,13 @@ import type {
   UiSession,
 } from '../../src/ui/model';
 import PersonPage, {
-  PERSON_STAGE2_RELATIONSHIPS_NOTICE,
-  PERSON_STAGE2_SKILLS_NOTICE,
+  PERSON_NON_CONTROLLED_GAP,
   acceptPersonRead,
   beginPersonRead,
   initialPersonReadState,
   personEntityKey,
   personView,
+  type PersonBioLocalState,
   type PersonReadState,
 } from '../../src/ui/pages/person';
 
@@ -199,7 +200,7 @@ describe('M10 person view: empty, missing, not-found and rejected states', () =>
 });
 
 describe('M10 person view: life status, stage-2 notices and fields', () => {
-  it('projects the living person fields with explicit stage-2 notices for skills and relationships', () => {
+  it('projects the living person fields with categorized biography and no M10 stage-2 placeholder copy', () => {
     const view = personView(snapshotOf(), detailOf());
     expect(view.state).toBe('ready');
     expect(view.person).not.toBeNull();
@@ -212,14 +213,14 @@ describe('M10 person view: life status, stage-2 notices and fields', () => {
       activityText: '修行',
       lifeStatusLabel: '在世',
       deathText: null,
-      skillsNotice: PERSON_STAGE2_SKILLS_NOTICE,
-      relationshipsNotice: PERSON_STAGE2_RELATIONSHIPS_NOTICE,
     });
     expect(view.person?.healthText).toContain('700');
-    expect(view.person?.skillsNotice).toContain('阶段2接入');
-    expect(view.person?.relationshipsNotice).toContain('阶段2接入');
     expect(view.death).toEqual({ deceased: false, label: '在世', detailText: null });
+    expect(view.biography.map((category) => category.id)).toEqual(['basic', 'skills', 'relations', 'life']);
+    expect(view.biography.map((category) => category.title)).toEqual(['基本档案', '技能', '关系', '生平与结局']);
     const strings = visibleStrings(view).join('\n');
+    expect(strings).not.toContain('阶段2');
+    expect(strings).not.toContain('阶段 2');
     expect(strings).not.toContain('无技能');
     expect(strings).not.toContain('无亲属');
     expect(strings).not.toContain('无关系');
@@ -459,5 +460,195 @@ describe('M10 person view: entity keys, read race handling and state adoption', 
       }),
       { seed: 20261226, numRuns: 60 },
     );
+  });
+});
+
+function bioOf(overrides: Partial<PersonBioLocalState> = {}): PersonBioLocalState {
+  return {
+    skillsPhase: 'ready',
+    skills: skillsDomainOf(),
+    skillsError: null,
+    familyPhase: 'ready',
+    family: familyDomainOf(),
+    familyError: null,
+    ...overrides,
+  };
+}
+
+function skillsDomainOf(): SkillsDomainDto {
+  return {
+    domain: 'skills',
+    scope: SCOPE,
+    revision: 3,
+    actions: [],
+    profession: { id: 'profession_swordsman', label: '剑客' },
+    skills: [
+      { id: 'skill_sword', label: '剑术', xp: 120, known: true },
+      { id: 'skill_stealth', label: '潜行', xp: 40, known: true },
+    ],
+    controlledActivity: null,
+    teachingMinXp: 100,
+    knowledgeIds: [],
+  };
+}
+
+function familyDomainOf(): FamilyDomainDto {
+  return {
+    domain: 'family',
+    scope: SCOPE,
+    revision: 3,
+    actions: [],
+    controlledCharacterId: CHARACTER_ID,
+    kin: [
+      { characterId: 'character_000002', label: '沈霜', relation: '女儿', status: 'living' },
+      { characterId: 'character_000003', label: '沈岩', relation: '父亲', status: 'deceased' },
+    ],
+    succession: [
+      { characterId: 'character_000002', label: '沈霜', order: 1, tier: '直系' },
+    ],
+    clans: [],
+    delegations: [],
+    delegationOptions: { minExpiresMonthIndex: 0, offices: [], delegates: [] },
+  };
+}
+
+describe('M11 person view: categorized biography, skills and relationships (B22)', () => {
+  it('shows the controlled character skills and relationships from the domain DTOs', () => {
+    const view = personView(snapshotOf(), detailOf(), { bio: bioOf() });
+    expect(view.state).toBe('ready');
+    expect(view.isControlled).toBe(true);
+    const skills = view.biography.find((category) => category.id === 'skills');
+    expect(skills?.note).toBeNull();
+    const skillsText = skills?.entries.map((entry) => `${entry.label} ${entry.value}`).join(' ') ?? '';
+    expect(skillsText).toContain('剑术');
+    expect(skillsText).toContain('120');
+    expect(skillsText).toContain('潜行');
+
+    const relations = view.biography.find((category) => category.id === 'relations');
+    expect(relations?.note).toBeNull();
+    const relationText = relations?.entries.map((entry) => `${entry.label} ${entry.value}`).join(' ') ?? '';
+    expect(relationText).toContain('沈霜');
+    expect(relationText).toContain('女儿');
+    expect(relationText).toContain('在世');
+    expect(relationText).toContain('沈岩');
+    expect(relationText).toContain('已故');
+    expect(relationText).toContain('第 1 顺位');
+  });
+
+  it('explains the missing archive honestly for a non-controlled person instead of faking empty values', () => {
+    const otherSnapshot = snapshotOf({ characterId: 'character_000099' });
+    const otherDetail = detailOf({ characterId: 'character_000099' });
+    const other = personView(otherSnapshot, otherDetail, { bio: bioOf() });
+    expect(other.state).toBe('ready');
+    expect(other.isControlled).toBe(false);
+    const skills = other.biography.find((category) => category.id === 'skills');
+    const relations = other.biography.find((category) => category.id === 'relations');
+    expect(skills?.note).toContain('缺档说明');
+    expect(skills?.note).toContain('不代表该人物没有技能');
+    expect(relations?.note).toContain('缺档说明');
+    expect(relations?.note).toContain('不代表该人物没有');
+    expect(skills?.entries.some((entry) => entry.value.includes('剑术'))).toBe(false);
+  });
+
+  it('explains loading and read failure for the controlled character without fabricating entries', () => {
+    const loading = personView(snapshotOf(), detailOf(), {
+      bio: bioOf({ skillsPhase: 'loading', skills: null, skillsError: null, familyPhase: 'loading', family: null, familyError: null }),
+    });
+    expect(loading.biography.find((category) => category.id === 'skills')?.note).toContain('正在读取');
+    expect(loading.biography.find((category) => category.id === 'relations')?.note).toContain('正在读取');
+    expect(loading.biography.find((category) => category.id === 'skills')?.entries).toEqual([]);
+
+    const failed = personView(snapshotOf(), detailOf(), {
+      bio: bioOf({ skillsPhase: 'error', skills: null, skillsError: '读取技能领域失败。', familyPhase: 'error', family: null, familyError: '读取家族领域失败。' }),
+    });
+    const skills = failed.biography.find((category) => category.id === 'skills');
+    const relations = failed.biography.find((category) => category.id === 'relations');
+    expect(skills?.note).toContain('读取技能领域失败');
+    expect(skills?.canRetry).toBe(true);
+    expect(relations?.note).toContain('读取家族领域失败');
+    expect(relations?.canRetry).toBe(true);
+  });
+
+  it('property: non-controlled people never receive fabricated skills/relations from the controlled DTOs (fast-check)', () => {
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 12 }).filter((value) => /^[a-z0-9_]+$/u.test(value) && value !== CHARACTER_ID),
+        fc.boolean(),
+        (otherId, withBio) => {
+          const snap = snapshotOf({ characterId: otherId });
+          const detail = detailOf({ characterId: otherId });
+          const view = personView(snap, detail, withBio ? { bio: bioOf() } : {});
+          if (view.state !== 'ready') return;
+          expect(view.isControlled).toBe(false);
+          const skills = view.biography.find((category) => category.id === 'skills');
+          const relations = view.biography.find((category) => category.id === 'relations');
+          expect(skills?.note).toBe(PERSON_NON_CONTROLLED_GAP);
+          expect(relations?.note).toBe(PERSON_NON_CONTROLLED_GAP);
+          expect(skills?.entries).toEqual([]);
+          expect(relations?.entries).toEqual([]);
+        },
+      ),
+      { seed: 20261229, numRuns: 60 },
+    );
+  });
+
+  it('property: developer-only skills never leak into the ordinary skills category (fast-check)', () => {
+    fc.assert(
+      fc.property(fc.boolean(), (developer) => {
+        const detail = detailOf({ developer: DEV_DETAIL });
+        const view = personView(snapshotOf({ developer }), detail, { bio: bioOf() });
+        const skillsText = JSON.stringify(view.biography.find((category) => category.id === 'skills'));
+        expect(skillsText).not.toContain('sword');
+        expect(skillsText).not.toContain('goal_1');
+        if (!developer) expect(JSON.stringify(view)).not.toContain('goal_1');
+      }),
+      { seed: 20261229, numRuns: 40 },
+    );
+  });
+});
+
+describe('M11 person view: five states and N/A confirmation focus', () => {
+  it('normal: ready detail exposes categorized biography and return control', () => {
+    const view = personView(snapshotOf(), detailOf(), { bio: bioOf() });
+    expect(view.biography).toHaveLength(4);
+    expect(view.returnHash).toBe('#/game/people');
+    expect(view.returnLabel).toContain('人物列表');
+  });
+
+  it('empty/missing: missing id, no detail and not-found are explicit empty states', () => {
+    expect(personView(snapshotOf({ characterId: null }), undefined).state).toBe('missing-id');
+    expect(personView(snapshotOf(), undefined).state).toBe('no-detail');
+    expect(personView(snapshotOf(), null).state).toBe('not-found');
+    const emptySkillsBio = bioOf({
+      skills: { ...skillsDomainOf(), skills: [] },
+      family: { ...familyDomainOf(), kin: [], succession: [] },
+    });
+    const view = personView(snapshotOf(), detailOf(), { bio: emptySkillsBio });
+    expect(view.biography.find((category) => category.id === 'skills')?.emptyText).toBeTruthy();
+    expect(view.biography.find((category) => category.id === 'relations')?.emptyText).toBeTruthy();
+  });
+
+  it('error: read failures are retryable on the biography categories', () => {
+    const view = personView(snapshotOf(), detailOf(), {
+      bio: bioOf({ skillsPhase: 'error', skills: null, skillsError: '技能读取失败', familyPhase: 'error', family: null, familyError: '关系读取失败' }),
+    });
+    expect(view.biography.find((category) => category.id === 'skills')?.canRetry).toBe(true);
+    expect(view.biography.find((category) => category.id === 'relations')?.canRetry).toBe(true);
+  });
+
+  it('loading: detail not yet loaded is a distinct state, never an empty person', () => {
+    const view = personView(snapshotOf(), undefined);
+    expect(view.state).toBe('no-detail');
+    expect(view.person).toBeNull();
+    expect(view.message).toContain('正在读取');
+  });
+
+  it('confirmation focus is N/A on this read page: no write or confirm controls are exposed', () => {
+    const view = personView(snapshotOf(), detailOf(), { bio: bioOf() });
+    // A read-only page has no destructive confirmation dialog; "focus" is the return control.
+    const serialized = JSON.stringify(view);
+    expect(serialized).not.toContain('confirmRequired');
+    expect(serialized).not.toContain('onConfirm');
+    expect(serialized).not.toContain('确认执行');
   });
 });

@@ -1,0 +1,165 @@
+/* Combat page layout (design §5.6, §6, B06/B07/B10): cards, never a wide ledger table. */
+
+.ui-combat-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-combat-readonly p,
+.ui-combat-stale,
+.ui-combat-refreshing,
+.ui-combat-hint,
+.ui-combat-limits,
+.ui-combat-fallback,
+.ui-combat-captives-empty {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-combat-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0 0 var(--ui-space-2);
+}
+
+.ui-combat-fields dt {
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-combat-fields dd {
+  margin: 0;
+}
+
+.ui-combat-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+.ui-combat-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-combat-group legend {
+  margin-bottom: var(--ui-space-2);
+  font-weight: 600;
+}
+
+.ui-combat-choice,
+.ui-combat-check {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 44px;
+}
+
+.ui-combat-choice-disabled {
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-combat-reason {
+  display: block;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-combat-team-summary {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+}
+
+.ui-combat-options,
+.ui-combat-captive-list,
+.ui-combat-order-list,
+.ui-combat-result-events,
+.ui-combat-form-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-combat-order-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ui-space-2);
+}
+
+.ui-combat-order-row .ui-field {
+  margin: 0;
+}
+
+.ui-combat-form-errors {
+  margin: 0;
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-color-danger);
+}
+
+.ui-combat-captive-row {
+  padding: var(--ui-space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+}
+
+.ui-combat-captive-label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ui-combat-captive-status,
+.ui-combat-result-summary,
+.ui-combat-result-health {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+}
+
+.ui-combat-result-events {
+  margin-top: var(--ui-space-2);
+  font-size: var(--ui-text-aux);
+}
+
+.ui-combat-avoid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-combat-avoid .ui-field {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-combat-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-combat-order-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ui-combat-page .ui-field-input {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .ui-combat-page .ui-button-field {
+    width: 100%;
+  }
+}

@@ -212,7 +212,7 @@ interface RuinThresholds {
   readonly openThresholdBP: number;
 }
 
-function thresholdsFor(
+export function thresholdsFor(
   ruin: M7SupernaturalRuinView,
   blueprint: M7RuinBlueprintRule,
   creatures: readonly M7RuinCreatureView[],

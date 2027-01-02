@@ -23,6 +23,7 @@ import type {
   UiCatalogEntryV1,
 } from '../../src/ui/model';
 import { createUiStore } from '../../src/ui/store';
+import type { AdvanceOutcome } from '../../src/ui/model';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -68,7 +69,7 @@ function makeFakePort() {
   const worlds = new Map<string, { month: number; revision: number }>();
   let seq = 0;
   const handlers: {
-    createWorld?: (input: { name: string; seed: string }) => Promise<OpenResult>;
+    createWorld?: (input: Parameters<UiPort['createWorld']>[0]) => Promise<OpenResult>;
     loadWorld?: (scope: SessionScope) => Promise<LoadResult>;
     advance?: (scope: SessionScope, months: number) => Promise<LoadResult>;
     cancelAdvance?: (scope: SessionScope) => Promise<LoadResult>;
@@ -76,6 +77,7 @@ function makeFakePort() {
     exportWorld?: (scope: SessionScope, label: string) => Promise<PortResult<{ fileName: string; json: string }>>;
     preflightImport?: (text: string) => Promise<PortResult<ImportPreview>>;
     importWorld?: (text: string) => Promise<OpenResult>;
+    readDomain?: (scope: SessionScope | null, query: unknown) => Promise<PortResult<never>>;
     listCatalog?: () => Promise<PortResult<readonly UiCatalogEntryV1[]>>;
     registerCatalogEntry?: (entry: Pick<UiCatalogEntryV1, 'engine' | 'worldId' | 'branchId' | 'label' | 'lastOpenedAt' | 'lastSavedAt'>) => Promise<PortResult<UiCatalogEntryV1>>;
     removeCatalogEntry?: (key: string) => Promise<PortResult<void>>;
@@ -108,11 +110,20 @@ function makeFakePort() {
     },
     async advance(scope, months) {
       calls.push({ name: 'advance', args: { scope, months } });
-      if (handlers.advance !== undefined) return handlers.advance(scope, months);
-      const current = worldOf(scope);
-      const next = { month: current.month + months, revision: current.revision + 1 };
-      worlds.set(scope.worldId, next);
-      return { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      let result: LoadResult;
+      if (handlers.advance !== undefined) {
+        result = await handlers.advance(scope, months);
+      } else {
+        const current = worldOf(scope);
+        const next = { month: current.month + months, revision: current.revision + 1 };
+        worlds.set(scope.worldId, next);
+        result = { ok: true, value: { revision: next.revision, dashboard: dash(scope, next.month, next.revision) } };
+      }
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        value: { ...result.value, outcome: 'completed' as const, completedMonths: months, pauseReason: null },
+      };
     },
     async cancelAdvance(scope) {
       calls.push({ name: 'cancelAdvance', args: scope });
@@ -159,6 +170,20 @@ function makeFakePort() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async readChronicle(_scope: SessionScope, _query: ChroniclePageQuery): Promise<PortResult<ChroniclePageDto>> {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async execute() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async preflight() {
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async readDomain(scope, query) {
+      calls.push({ name: 'readDomain', args: { scope, query } });
+      if (handlers.readDomain !== undefined) return handlers.readDomain(scope, query) as never;
+      return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
+    },
+    async manage() {
       return { ok: false, code: 'UNUSED', message: 'unused', dataStatus: 'unchanged', nextStep: 'unused' };
     },
     async listCatalog() {
@@ -262,7 +287,7 @@ function setup(options: { hash?: string; storage?: PrefsStorage } = {}) {
 }
 
 async function openWorld(ctx: ReturnType<typeof setup>, seed = 'seed-1', name = '测试世界') {
-  await ctx.actions.createWorld({ name, seed });
+  await ctx.actions.createWorld({ engine: 'm9', name, seed, professionId: null });
   const session = ctx.store.getSnapshot().session;
   if (session.kind === 'none') throw new Error('expected active session');
   return session.scope;
@@ -344,7 +369,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
 
   it('createWorld opens a session, registers the new world and lands on home', async () => {
     const ctx = setup();
-    await ctx.actions.createWorld({ name: ' 新世界 ', seed: 'seed-1' });
+    await ctx.actions.createWorld({ engine: 'm9', name: ' 新世界 ', seed: 'seed-1', professionId: null });
     const snap = ctx.store.getSnapshot();
     expect(snap.session.kind).toBe('m9');
     if (snap.session.kind === 'none') throw new Error('expected session');
@@ -357,12 +382,14 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     expect(ctx.navigations).toEqual(['#/game/home']);
     expect(snap.operation).toEqual({ status: 'idle' });
     expect(snap.notices.some((notice) => notice.kind === 'success' && notice.message.includes('已创建世界'))).toBe(true);
-    expect(ctx.fake.calls.find((call) => call.name === 'createWorld')?.args).toEqual({ name: '新世界', seed: 'seed-1' });
+    expect(ctx.fake.calls.find((call) => call.name === 'createWorld')?.args).toEqual({
+      engine: 'm9', name: '新世界', seed: 'seed-1', professionId: null,
+    });
   });
 
   it('createWorld validates inputs before touching the port and reports unchanged failures in three parts', async () => {
     const ctx = setup();
-    await ctx.actions.createWorld({ name: '   ', seed: 'seed' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '   ', seed: 'seed', professionId: null });
     let snap = ctx.store.getSnapshot();
     expect(snap.operation.status).toBe('failed');
     if (snap.operation.status === 'failed') {
@@ -379,7 +406,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
       message: '世界已存在',
       nextStep: '换一个种子',
     });
-    await ctx.actions.createWorld({ name: '冲突', seed: 'seed-x' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '冲突', seed: 'seed-x', professionId: null });
     snap = ctx.store.getSnapshot();
     expect(snap.session).toEqual({ kind: 'none' });
     expect(snap.operation.status).toBe('failed');
@@ -599,7 +626,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
   it('disables writes on read-only / unsupported locks while leaving the session readable', async () => {
     const readOnly = setup();
     readOnly.fake.locks.set('world_1:main', 'read-only');
-    await readOnly.actions.createWorld({ name: '只读', seed: 'lock' });
+    await readOnly.actions.createWorld({ engine: 'm9', name: '只读', seed: 'lock', professionId: null });
     let snap = readOnly.store.getSnapshot();
     expect(snap.session.kind !== 'none' && snap.session.lock).toBe('read-only');
     await readOnly.actions.advance(1);
@@ -616,7 +643,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
 
     const unsupported = setup();
     unsupported.fake.locks.set('world_1:main', 'unsupported');
-    await unsupported.actions.createWorld({ name: '无锁', seed: 'lock-2' });
+    await unsupported.actions.createWorld({ engine: 'm9', name: '无锁', seed: 'lock-2', professionId: null });
     await unsupported.actions.advance(1);
     snap = unsupported.store.getSnapshot();
     expect(unsupported.fake.countOf('advance')).toBe(0);
@@ -903,7 +930,7 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     expect(notice?.message).toContain('本次有效');
 
     // Play continues normally after a prefs write failure.
-    await ctx.actions.createWorld({ name: '仍可玩', seed: 'pref' });
+    await ctx.actions.createWorld({ engine: 'm9', name: '仍可玩', seed: 'pref', professionId: null });
     snap = ctx.store.getSnapshot();
     expect(snap.session.kind).toBe('m9');
 
@@ -1065,5 +1092,245 @@ describe('createUiActions session lifecycle, single-writer serialization and err
     expect(snap.catalog).toEqual([]);
     expect(snap.operation).toMatchObject({ status: 'failed', code: 'WORKER_CRASHED', dataStatus: 'unknown' });
     expect(snap.notices.some((notice) => notice.kind === 'error')).toBe(true);
+  });
+});
+
+describe('M11 A11 session: advance progress, pause-on-death, cancellation and M6 entry', () => {
+  const M6_SCOPE: SessionScope = { engine: 'm6', worldId: 'world_m6', branchId: 'main' };
+
+  function makeProgressPort() {
+    const calls: { name: string; args?: unknown }[] = [];
+    let progressCb: ((p: { completed: number; total: number }) => void) | null = null;
+    let resolveAdvance: ((r: PortResult<AdvanceOutcome>) => void) | null = null;
+    const handlers: {
+      advance?: Parameters<UiPort['advance']>;
+    } = {};
+    const port: UiPort & { lockState(scope: SessionScope): LockState } = {
+      capabilities: (): readonly CapabilityLabel[] =>
+        calls.some((call) => call.name === 'loadWorld' && (call.args as SessionScope).engine === 'm6')
+          ? ['career-combat', 'civilization']
+          : ['standard-legacy'],
+      lockState: (): LockState => 'owned',
+      async createWorld(input) {
+        calls.push({ name: 'createWorld', args: input });
+        const scope: SessionScope = { engine: input.engine, worldId: 'world_m6', branchId: MAIN };
+        return { ok: true, value: { scope, revision: 0, dashboard: dash(scope, 0, 0) } };
+      },
+      async loadWorld(scope) {
+        calls.push({ name: 'loadWorld', args: scope });
+        return { ok: true, value: { revision: 3, dashboard: dash(scope, 3, 3) } };
+      },
+      async advance(scope, months, onProgress) {
+        calls.push({ name: 'advance', args: { scope, months } });
+        progressCb = onProgress ?? null;
+        return new Promise((resolve) => {
+          resolveAdvance = resolve;
+        });
+      },
+      async cancelAdvance() {
+        calls.push({ name: 'cancelAdvance' });
+        return { ok: false, code: 'NOTHING', dataStatus: 'unchanged', message: 'x', nextStep: 'x' };
+      },
+      async saveWorld() { return { ok: true, value: { savedAt: 1 } }; },
+      async exportWorld() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async preflightImport() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async importWorld() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async readPeople() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async readPerson() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async readChronicle() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async execute() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async preflight() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async readDomain() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async manage() { return { ok: false, code: 'X', dataStatus: 'unchanged', message: 'x', nextStep: 'x' }; },
+      async listCatalog() { return { ok: true, value: [] }; },
+      async registerCatalogEntry(entry) {
+        calls.push({ name: 'registerCatalogEntry', args: entry });
+        return { ok: true, value: { key: `${entry.engine}/${entry.worldId}/${entry.branchId}`, ...entry, uiFormat: 1 } };
+      },
+      async removeCatalogEntry() { return { ok: true, value: undefined }; },
+      async dispose() { calls.push({ name: 'dispose' }); },
+    };
+    void handlers;
+    return {
+      port,
+      calls,
+      emitProgress: (p: { completed: number; total: number }) => progressCb?.(p),
+      resolveAdvance: (r: PortResult<AdvanceOutcome>) => resolveAdvance?.(r),
+    };
+  }
+
+  it('delivers advance progress to the store and pauses with a persistent death reason (A11)', async () => {
+    const fake = makeProgressPort();
+    const store = createUiStore();
+    const actions = createUiActions({ port: fake.port, store, navigate: () => undefined, prefsStorage: { read: () => null, write: () => undefined }, now: () => 1 });
+    await actions.createWorld({ engine: 'm6', name: '天下', seed: 's', professionId: 'p' });
+    const pending = actions.advance(3);
+    await Promise.resolve();
+    expect(store.getSnapshot().operation.status).toBe('running');
+    fake.emitProgress({ completed: 1, total: 3 });
+    const running = store.getSnapshot().operation;
+    expect(running.status).toBe('running');
+    if (running.status === 'running') {
+      expect(running.progress).toEqual({ completed: 1, total: 3 });
+    }
+    fake.resolveAdvance({
+      ok: true,
+      value: {
+        revision: 4,
+        dashboard: dash(M6_SCOPE, 1, 4),
+        outcome: 'interrupted',
+        completedMonths: 1,
+        pauseReason: 'CONTROLLED_CHARACTER_DIED',
+      },
+    });
+    await pending;
+    const snap = store.getSnapshot();
+    expect(snap.operation).toEqual({ status: 'idle' });
+    expect(snap.session.kind).toBe('m6');
+    if (snap.session.kind !== 'none') expect(snap.session.revision).toBe(4);
+    const notice = snap.notices.find((entry) => entry.message.includes('推进已暂停'));
+    expect(notice).toBeDefined();
+    expect(notice?.persistent).toBe(true);
+    expect(notice?.kind).toBe('error');
+    expect(notice?.message).toContain('受控主角死亡');
+    expect(notice?.message).toContain('已提交月份保留');
+  });
+
+  it('keeps committed months when a cancelled advance reports its completion', async () => {
+    const fake = makeProgressPort();
+    const store = createUiStore();
+    const actions = createUiActions({ port: fake.port, store, navigate: () => undefined, prefsStorage: { read: () => null, write: () => undefined }, now: () => 1 });
+    await actions.createWorld({ engine: 'm6', name: '天下', seed: 's', professionId: 'p' });
+    const pending = actions.advance(4);
+    await Promise.resolve();
+    fake.resolveAdvance({
+      ok: true,
+      value: {
+        revision: 5,
+        dashboard: dash(M6_SCOPE, 2, 5),
+        outcome: 'cancelled',
+        completedMonths: 2,
+        pauseReason: null,
+      },
+    });
+    await pending;
+    const snap = store.getSnapshot();
+    expect(snap.operation).toEqual({ status: 'idle' });
+    if (snap.session.kind !== 'none') {
+      expect(snap.session.revision).toBe(5);
+      expect(snap.session.dashboard.month).toBe(2);
+    }
+    const notice = snap.notices.find((entry) => entry.message.includes('已取消推进'));
+    expect(notice?.message).toContain('已提交月份保留');
+  });
+
+  it('opens an M6 catalog entry through the unified port and rejects M5 entries with the legacy hint', async () => {
+    const fake = makeProgressPort();
+    const store = createUiStore();
+    const actions = createUiActions({ port: fake.port, store, navigate: () => undefined, prefsStorage: { read: () => null, write: () => undefined }, now: () => 7 });
+    const m6Entry: UiCatalogEntryV1 = {
+      key: 'm6/world_m6/main',
+      engine: 'm6',
+      worldId: 'world_m6',
+      branchId: MAIN,
+      label: '天下',
+      lastOpenedAt: 1,
+      lastSavedAt: 1,
+      uiFormat: 1,
+    };
+    await actions.continueWorld(m6Entry);
+    const session = store.getSnapshot().session;
+    expect(session.kind).toBe('m6');
+    if (session.kind !== 'none') {
+      expect(session.capabilities).toEqual(['career-combat', 'civilization']);
+      expect(session.scope).toEqual(M6_SCOPE);
+    }
+    expect(fake.calls.some((call) => call.name === 'loadWorld' && (call.args as SessionScope).engine === 'm6')).toBe(true);
+    expect(fake.calls.some((call) => call.name === 'registerCatalogEntry' && (call.args as { engine: string }).engine === 'm6')).toBe(true);
+
+    const m5Entry: UiCatalogEntryV1 = { ...m6Entry, key: 'm5/old/main', engine: 'm5', worldId: 'old' };
+    const loadCallsBefore = fake.calls.filter((call) => call.name === 'loadWorld').length;
+    await actions.continueWorld(m5Entry);
+    expect(fake.calls.filter((call) => call.name === 'loadWorld').length).toBe(loadCallsBefore);
+    const operation = store.getSnapshot().operation;
+    expect(operation.status).toBe('failed');
+    if (operation.status === 'failed') {
+      expect(operation.code).toBe('UNSUPPORTED_ENGINE');
+      expect(operation.message).toContain('旧入口');
+    }
+  });
+});
+
+describe('M11 D63: session switch passes through none; session-free creation read stays available', () => {
+  const CREATION_DTO = {
+    domain: 'creation',
+    scope: null,
+    revision: 0,
+    defaultProfile: 'm9',
+    professions: [],
+    capabilities: [],
+    historicalStarts: [],
+    scenarios: [],
+    actions: [],
+  };
+
+  it('active -> none -> new active bumps the epoch, and creation reads work while none', async () => {
+    const ctx = setup();
+    const firstScope = await openWorld(ctx, 'seed-a', 'A');
+    const first = ctx.store.getSnapshot().session;
+    if (first.kind === 'none') throw new Error('expected active session');
+    expect(first.scope).toEqual(firstScope);
+    const firstEpoch = first.epoch;
+
+    ctx.fake.handlers.readDomain = async () => ({ ok: true, value: CREATION_DTO as never });
+    const kinds: string[] = [first.kind];
+    const unsubscribe = ctx.store.subscribe((snap) => {
+      if (kinds[kinds.length - 1] !== snap.session.kind) kinds.push(snap.session.kind);
+    });
+    const scopeB: SessionScope = { engine: 'm9', worldId: 'world_B', branchId: MAIN };
+    let creationDuringSwitchOk = false;
+    ctx.fake.handlers.loadWorld = async (scope) => {
+      // The store is between sessions here: shell keeps its last-non-none key,
+      // and a session-free creation read must still succeed with a null scope.
+      expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+      const creation = await ctx.actions.readDomain({ kind: 'creation' });
+      creationDuringSwitchOk = creation.ok;
+      return { ok: true, value: { revision: 3, dashboard: dash(scope, 3, 3) } };
+    };
+
+    await ctx.actions.continueWorld(entryOf('world_B', 'B'));
+    unsubscribe();
+
+    expect(kinds).toEqual(['m9', 'none', 'm9']);
+    expect(creationDuringSwitchOk).toBe(true);
+    const next = ctx.store.getSnapshot().session;
+    expect(next.kind).toBe('m9');
+    if (next.kind === 'none') throw new Error('expected new session');
+    expect(next.scope).toEqual(scopeB);
+    expect(next.epoch).toBeGreaterThan(firstEpoch);
+    const reads = ctx.fake.calls.filter((call) => call.name === 'readDomain');
+    expect(reads).toHaveLength(1);
+    expect((reads[0]?.args as { scope: unknown }).scope).toBeNull();
+  });
+
+  it('creation read works before any session and after dispose clears to none', async () => {
+    const ctx = setup();
+    ctx.fake.handlers.readDomain = async () => ({ ok: true, value: CREATION_DTO as never });
+
+    const before = await ctx.actions.readDomain({ kind: 'creation' });
+    expect(before.ok).toBe(true);
+    expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+
+    await openWorld(ctx, 'seed-b', 'B');
+    await ctx.actions.dispose();
+    expect(ctx.store.getSnapshot().session).toEqual({ kind: 'none' });
+
+    const after = await ctx.actions.readDomain({ kind: 'creation' });
+    expect(after.ok).toBe(true);
+    const reads = ctx.fake.calls.filter((call) => call.name === 'readDomain');
+    expect(reads).toHaveLength(2);
+    for (const call of reads) {
+      expect((call.args as { scope: unknown }).scope).toBeNull();
+    }
   });
 });

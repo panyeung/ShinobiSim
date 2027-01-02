@@ -1,0 +1,110 @@
+/* Contracts page layout (design §5.6, §6, B04/B05): contract cards, never a wide ledger table. */
+
+.ui-contracts-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-contracts-readonly p,
+.ui-contracts-stale,
+.ui-contracts-refreshing,
+.ui-contracts-accounts-empty,
+.ui-contracts-create-summary {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-contracts-list,
+.ui-contracts-accounts,
+.ui-contracts-balances {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-contracts-list,
+.ui-contracts-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+.ui-contracts-row {
+  padding: var(--ui-space-3);
+}
+
+.ui-contracts-row-title {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-text-body);
+  font-family: var(--ui-font-heading);
+}
+
+.ui-contracts-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0;
+}
+
+.ui-contracts-fields dt {
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-contracts-fields dd {
+  margin: 0;
+}
+
+.ui-contracts-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-3);
+}
+
+.ui-contracts-account {
+  padding: var(--ui-space-3);
+}
+
+.ui-contracts-account-label {
+  margin: 0 0 var(--ui-space-1);
+  font-weight: 600;
+}
+
+.ui-contracts-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-contracts-create,
+.ui-contracts-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-contracts-create .ui-field,
+.ui-contracts-transfer .ui-field {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-contracts-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-contracts-row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ui-contracts-page .ui-field-input {
+    width: 100%;
+    max-width: 100%;
+  }
+}

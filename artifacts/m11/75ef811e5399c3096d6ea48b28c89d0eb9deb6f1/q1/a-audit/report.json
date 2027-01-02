@@ -1,0 +1,2575 @@
+{
+  "kind": "m11-q1-m10-assertion-A-audit",
+  "measuredHead": "75ef811e5399c3096d6ea48b28c89d0eb9deb6f1",
+  "browserPath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  "headed": true,
+  "generatedAt": "2026-12-30T12:22:26.909Z",
+  "summary": {
+    "total": 27,
+    "passed": 19,
+    "failed": [
+      {
+        "point": "b03-map-select-unverified",
+        "viewport": "mobile",
+        "width": 390,
+        "height": 844,
+        "path": "screenshots/b03-map-select-unverified-390x844.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=375 clientWidth=375",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": false,
+            "detail": "checked=25 过小=[{\"label\":\"隐叶村（已选）\",\"width\":28.16,\"height\":37.44},{\"label\":\"河畔渡口\",\"width\":28.16,\"height\":28.16},{\"label\":\"训练场\",\"width\":28.16,\"height\":28.16},{\"label\":\"第4省\",\"width\":28.16,\"height\":28.16},{\"label\":\"第5省\",\"width\":28.16,\"height\":28.16},{\"label\":\"第6省\",\"width\":28.16,\"height\":28.16}]",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": true,
+            "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=1 focusVisible=1 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=5（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=40 minRatio=5.64 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 375,
+          "clientWidth": 375,
+          "tapTargetsChecked": 25,
+          "minTapWidth": 28.16,
+          "minTapHeight": 28.16,
+          "disabledChecked": 2,
+          "contrastChecked": 40,
+          "minContrastRatio": 5.64,
+          "focusSamples": 1,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b03-map-select-unverified",
+        "viewport": "tablet",
+        "width": 768,
+        "height": 1024,
+        "path": "screenshots/b03-map-select-unverified-768x1024.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=753 clientWidth=753",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": false,
+            "detail": "checked=25 过小=[{\"label\":\"隐叶村（已选）\",\"width\":27.59,\"height\":36.71},{\"label\":\"河畔渡口\",\"width\":27.59,\"height\":27.59},{\"label\":\"训练场\",\"width\":27.59,\"height\":27.59},{\"label\":\"第4省\",\"width\":27.59,\"height\":27.59},{\"label\":\"第5省\",\"width\":27.59,\"height\":27.59},{\"label\":\"第6省\",\"width\":27.59,\"height\":27.59}]",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": true,
+            "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=1 focusVisible=1 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=5（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=40 minRatio=5.64 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 753,
+          "clientWidth": 753,
+          "tapTargetsChecked": 25,
+          "minTapWidth": 27.59,
+          "minTapHeight": 27.59,
+          "disabledChecked": 2,
+          "contrastChecked": 40,
+          "minContrastRatio": 5.64,
+          "focusSamples": 1,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-combat-month0",
+        "viewport": "desktop",
+        "width": 1280,
+        "height": 900,
+        "path": "screenshots/b06-combat-month0-1280x900.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=1265 clientWidth=1265",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=51 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=6（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 1265,
+          "clientWidth": 1265,
+          "tapTargetsChecked": 51,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 3,
+          "contrastChecked": 60,
+          "minContrastRatio": 6.47,
+          "focusSamples": 5,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-combat-month0",
+        "viewport": "mobile",
+        "width": 390,
+        "height": 844,
+        "path": "screenshots/b06-combat-month0-390x844.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=375 clientWidth=375",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=38 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=6（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 375,
+          "clientWidth": 375,
+          "tapTargetsChecked": 38,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 3,
+          "contrastChecked": 60,
+          "minContrastRatio": 6.47,
+          "focusSamples": 5,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-spar-confirm",
+        "viewport": "desktop",
+        "width": 1280,
+        "height": 900,
+        "path": "screenshots/b06-spar-confirm-1280x900.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=1265 clientWidth=1265",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=55 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": false,
+            "detail": "Tab 导航下没有出现 :focus-visible 的可聚焦目标",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=9（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=5.64 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 1265,
+          "clientWidth": 1265,
+          "tapTargetsChecked": 55,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 4,
+          "contrastChecked": 60,
+          "minContrastRatio": 5.64,
+          "focusSamples": 0,
+          "focusBestRatio": null,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-spar-confirm",
+        "viewport": "mobile",
+        "width": 390,
+        "height": 844,
+        "path": "screenshots/b06-spar-confirm-390x844.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=375 clientWidth=375",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=42 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": false,
+            "detail": "Tab 导航下没有出现 :focus-visible 的可聚焦目标",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=8（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 375,
+          "clientWidth": 375,
+          "tapTargetsChecked": 42,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 4,
+          "contrastChecked": 60,
+          "minContrastRatio": 6.47,
+          "focusSamples": 0,
+          "focusBestRatio": null,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-sparring-result",
+        "viewport": "desktop",
+        "width": 1280,
+        "height": 900,
+        "path": "screenshots/b06-sparring-result-1280x900.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=1265 clientWidth=1265",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=52 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=4 focusVisible=4 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=10（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 1265,
+          "clientWidth": 1265,
+          "tapTargetsChecked": 52,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 2,
+          "contrastChecked": 60,
+          "minContrastRatio": 6.47,
+          "focusSamples": 4,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      },
+      {
+        "point": "b06-sparring-result",
+        "viewport": "mobile",
+        "width": 390,
+        "height": 844,
+        "path": "screenshots/b06-sparring-result-390x844.png",
+        "ok": false,
+        "checks": [
+          {
+            "id": "overflow",
+            "ok": true,
+            "detail": "scrollWidth=375 clientWidth=375",
+            "applicable": true
+          },
+          {
+            "id": "tap-targets",
+            "ok": true,
+            "detail": "checked=39 min=60x44 (需 ≥44×44)",
+            "applicable": true
+          },
+          {
+            "id": "disabled-reasons",
+            "ok": false,
+            "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+            "applicable": true
+          },
+          {
+            "id": "visible-text",
+            "ok": true,
+            "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+            "applicable": true
+          },
+          {
+            "id": "console-errors",
+            "ok": true,
+            "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+            "applicable": true
+          },
+          {
+            "id": "focus-visible",
+            "ok": true,
+            "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+            "applicable": true
+          },
+          {
+            "id": "state-text",
+            "ok": true,
+            "detail": "checked=10（全部有文字说明）",
+            "applicable": true
+          },
+          {
+            "id": "contrast",
+            "ok": true,
+            "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+            "applicable": true
+          }
+        ],
+        "metrics": {
+          "scrollWidth": 375,
+          "clientWidth": 375,
+          "tapTargetsChecked": 39,
+          "minTapWidth": 60,
+          "minTapHeight": 44,
+          "disabledChecked": 2,
+          "contrastChecked": 60,
+          "minContrastRatio": 6.47,
+          "focusSamples": 5,
+          "focusBestRatio": 12.67,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "unhandledRejections": 0
+        }
+      }
+    ]
+  },
+  "records": [
+    {
+      "point": "b01-new-choice",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b01-new-choice-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=28 min=100x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=1（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=3（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 28,
+        "minTapWidth": 100,
+        "minTapHeight": 44,
+        "disabledChecked": 1,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b01-new-choice",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b01-new-choice-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=15 min=75x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=1（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=3（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 15,
+        "minTapWidth": 75,
+        "minTapHeight": 44,
+        "disabledChecked": 1,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b01-new-choice",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b01-new-choice-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=15 min=100x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=1（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=3（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 15,
+        "minTapWidth": 100,
+        "minTapHeight": 44,
+        "disabledChecked": 1,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b01-world-created",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b01-world-created-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=82 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=4（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 82,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b01-world-created",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b01-world-created-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=69 min=75x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=4（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 69,
+        "minTapWidth": 75,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b01-world-created",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b01-world-created-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=69 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=4（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 69,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b03-map-select-unverified",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b03-map-select-unverified-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=38 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=1 focusVisible=1 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=5（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=56 minRatio=5.64 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 38,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 56,
+        "minContrastRatio": 5.64,
+        "focusSamples": 1,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b03-map-select-unverified",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b03-map-select-unverified-390x844.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": false,
+          "detail": "checked=25 过小=[{\"label\":\"隐叶村（已选）\",\"width\":28.16,\"height\":37.44},{\"label\":\"河畔渡口\",\"width\":28.16,\"height\":28.16},{\"label\":\"训练场\",\"width\":28.16,\"height\":28.16},{\"label\":\"第4省\",\"width\":28.16,\"height\":28.16},{\"label\":\"第5省\",\"width\":28.16,\"height\":28.16},{\"label\":\"第6省\",\"width\":28.16,\"height\":28.16}]",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=1 focusVisible=1 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=5（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=40 minRatio=5.64 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 25,
+        "minTapWidth": 28.16,
+        "minTapHeight": 28.16,
+        "disabledChecked": 2,
+        "contrastChecked": 40,
+        "minContrastRatio": 5.64,
+        "focusSamples": 1,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b03-map-select-unverified",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b03-map-select-unverified-768x1024.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": false,
+          "detail": "checked=25 过小=[{\"label\":\"隐叶村（已选）\",\"width\":27.59,\"height\":36.71},{\"label\":\"河畔渡口\",\"width\":27.59,\"height\":27.59},{\"label\":\"训练场\",\"width\":27.59,\"height\":27.59},{\"label\":\"第4省\",\"width\":27.59,\"height\":27.59},{\"label\":\"第5省\",\"width\":27.59,\"height\":27.59},{\"label\":\"第6省\",\"width\":27.59,\"height\":27.59}]",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=1 focusVisible=1 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=5（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=40 minRatio=5.64 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 25,
+        "minTapWidth": 27.59,
+        "minTapHeight": 27.59,
+        "disabledChecked": 2,
+        "contrastChecked": 40,
+        "minContrastRatio": 5.64,
+        "focusSamples": 1,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-combat-month0",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b06-combat-month0-1280x900.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=51 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=6（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 51,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 3,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-combat-month0",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b06-combat-month0-390x844.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=38 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=6（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 38,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 3,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-spar-confirm",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b06-spar-confirm-1280x900.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=55 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": false,
+          "detail": "Tab 导航下没有出现 :focus-visible 的可聚焦目标",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=9（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=5.64 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 55,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 4,
+        "contrastChecked": 60,
+        "minContrastRatio": 5.64,
+        "focusSamples": 0,
+        "focusBestRatio": null,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-spar-confirm",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b06-spar-confirm-390x844.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=42 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": false,
+          "detail": "Tab 导航下没有出现 :focus-visible 的可聚焦目标",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=8（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 42,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 4,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 0,
+        "focusBestRatio": null,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-sparring-result",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b06-sparring-result-1280x900.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=52 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=4 focusVisible=4 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=10（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 52,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 4,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b06-sparring-result",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b06-sparring-result-390x844.png",
+      "ok": false,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=39 min=60x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": false,
+          "detail": "[{\"label\":\"input[name=combat-objective]\",\"problem\":\"缺少 aria-describedby 关联\"},{\"label\":\"input\",\"problem\":\"缺少 aria-describedby 关联\"}]",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=10（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 39,
+        "minTapWidth": 60,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-save-persisted",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b08-save-persisted-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=30 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=7（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=58 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 30,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 58,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-save-persisted",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b08-save-persisted-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=17 min=75x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=7（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=42 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 17,
+        "minTapWidth": 75,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 42,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-save-persisted",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b08-save-persisted-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=17 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=7（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=42 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 17,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 42,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-world-reloaded",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b08-world-reloaded-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=86 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=5（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 86,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-world-reloaded",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b08-world-reloaded-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=73 min=75x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=4（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 73,
+        "minTapWidth": 75,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-world-reloaded",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b08-world-reloaded-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=73 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=0（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=4（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 73,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 0,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-exported",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b08-exported-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=27 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=4 focusVisible=4 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=6（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=54 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 27,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 54,
+        "minContrastRatio": 6.47,
+        "focusSamples": 4,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-exported",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b08-exported-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=14 min=75x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=6（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=38 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 14,
+        "minTapWidth": 75,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 38,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-exported",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b08-exported-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=14 min=81.33x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=6（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=38 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 14,
+        "minTapWidth": 81.33,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 38,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-imported",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "path": "screenshots/b08-imported-1280x900.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=1265 clientWidth=1265",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=28 min=68x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=2（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=60 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1265,
+        "clientWidth": 1265,
+        "tapTargetsChecked": 28,
+        "minTapWidth": 68,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 60,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-imported",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "path": "screenshots/b08-imported-390x844.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=375 clientWidth=375",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=15 min=68x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=2（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=57 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "tapTargetsChecked": 15,
+        "minTapWidth": 68,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 57,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    },
+    {
+      "point": "b08-imported",
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "path": "screenshots/b08-imported-768x1024.png",
+      "ok": true,
+      "checks": [
+        {
+          "id": "overflow",
+          "ok": true,
+          "detail": "scrollWidth=753 clientWidth=753",
+          "applicable": true
+        },
+        {
+          "id": "tap-targets",
+          "ok": true,
+          "detail": "checked=15 min=68x44 (需 ≥44×44)",
+          "applicable": true
+        },
+        {
+          "id": "disabled-reasons",
+          "ok": true,
+          "detail": "checked=2（全部有 aria-describedby 可见中文原因）",
+          "applicable": true
+        },
+        {
+          "id": "visible-text",
+          "ok": true,
+          "detail": "无内部 ID / 英文错误码 / 本地化键泄漏",
+          "applicable": true
+        },
+        {
+          "id": "console-errors",
+          "ok": true,
+          "detail": "consoleErrors=0 pageErrors=0 unhandledRejections=0 unexpected=0",
+          "applicable": true
+        },
+        {
+          "id": "focus-visible",
+          "ok": true,
+          "detail": "samples=5 focusVisible=5 bestRatio=12.67",
+          "applicable": true
+        },
+        {
+          "id": "state-text",
+          "ok": true,
+          "detail": "checked=2（全部有文字说明）",
+          "applicable": true
+        },
+        {
+          "id": "contrast",
+          "ok": true,
+          "detail": "checked=57 minRatio=6.47 (需 ≥4.5:1)",
+          "applicable": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 753,
+        "clientWidth": 753,
+        "tapTargetsChecked": 15,
+        "minTapWidth": 68,
+        "minTapHeight": 44,
+        "disabledChecked": 2,
+        "contrastChecked": 57,
+        "minContrastRatio": 6.47,
+        "focusSamples": 5,
+        "focusBestRatio": 12.67,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "unhandledRejections": 0
+      }
+    }
+  ],
+  "runtimeCounters": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "unhandledRejections": []
+  }
+}

@@ -1,0 +1,612 @@
+{
+  "kind": "q2-browser-perf-probe",
+  "head": "e8ef2a374fc257eaef71472d809d55fc20685b9d",
+  "generatedAt": "2026-12-31T05:05:03.811Z",
+  "browserPath": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  "device": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "memoryGB": 24,
+    "os": "macOS 27.2.1"
+  },
+  "methodology": "playwright-core drives real Brave/Chromium -> vite preview dist -> real worker + IndexedDB; timings are browser performance.now() deltas around UI interactions",
+  "profiles": {
+    "m6-career": {
+      "measurements": {
+        "month_1_single_advance": {
+          "label": "single-month advance",
+          "ms": 1350,
+          "note": "month 1->2"
+        },
+        "month_1_preflight": {
+          "label": "one preflight (to confirm enabled)",
+          "ms": 665,
+          "note": "skills.training.submit"
+        },
+        "month_1_command": {
+          "label": "one confirmed command (to UI idle)",
+          "ms": 1463,
+          "note": "skills.training.submit"
+        },
+        "month_1_view_read": {
+          "label": "view read #/game/people",
+          "ms": 371
+        },
+        "month_1_export": {
+          "bytes": 767778,
+          "gzipBytes": 89013,
+          "ms": 439
+        },
+        "month_12_single_advance": {
+          "label": "single-month advance",
+          "ms": 5811,
+          "note": "month 12->13"
+        },
+        "month_12_preflight": {
+          "label": "one preflight (to confirm enabled)",
+          "ms": 2678,
+          "note": "skills.training.submit"
+        },
+        "month_12_command": {
+          "label": "one confirmed command (to UI idle)",
+          "ms": 7891,
+          "note": "skills.training.submit"
+        },
+        "month_12_view_read": {
+          "label": "view read #/game/people",
+          "ms": 1980
+        },
+        "month_12_export": {
+          "bytes": 2965454,
+          "gzipBytes": 319804,
+          "ms": 2729
+        },
+        "month_24_single_advance": {
+          "label": "single-month advance",
+          "ms": 10667,
+          "note": "month 24->25"
+        },
+        "month_24_preflight": {
+          "label": "one preflight (to confirm enabled)",
+          "ms": 4105,
+          "note": "skills.training.submit"
+        },
+        "month_24_command": {
+          "label": "one confirmed command (to UI idle)",
+          "ms": 8705,
+          "note": "skills.training.submit"
+        },
+        "month_24_view_read": {
+          "label": "view read #/game/people",
+          "ms": 2485
+        },
+        "month_24_export": {
+          "bytes": 4231146,
+          "gzipBytes": 454835,
+          "ms": 3133
+        },
+        "month_48_single_advance": {
+          "label": "single-month advance",
+          "ms": 26255,
+          "note": "month 48->49"
+        },
+        "month_48_preflight": {
+          "label": "one preflight (to confirm enabled)",
+          "ms": 10392,
+          "note": "skills.training.submit"
+        },
+        "month_48_command": {
+          "label": "one confirmed command (to UI idle)",
+          "ms": 27189,
+          "note": "skills.training.submit"
+        },
+        "month_48_view_read": {
+          "label": "view read #/game/people",
+          "ms": 9031
+        },
+        "month_48_export": {
+          "bytes": 6744274,
+          "gzipBytes": 721345,
+          "ms": 9034
+        }
+      }
+    },
+    "m9-standard": {
+      "measurements": {
+        "month_1_single_advance": {
+          "label": "single-month advance",
+          "ms": 1249,
+          "note": "month 1->2"
+        },
+        "month_1_preflight": {
+          "label": "one preflight",
+          "ms": -1,
+          "note": "ERROR: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first()\n    - locator resolved to <button disabled type=\"button\" id=\"mystery-explore-confirm\" class=\"ui-button ui-button-primary\" data-m11-control=\"mystery.ruin.explore-confirm\" aria-describedby=\"mystery-explore-confirm-reason\">探索遗迹</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n"
+        },
+        "month_1_command": {
+          "label": "one command",
+          "ms": -1,
+          "note": "ERROR: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first()\n    - locator resolved to <button disabled type=\"button\" id=\"mystery-explore-confirm\" class=\"ui-button ui-button-primary\" data-m11-control=\"mystery.ruin.explore-confirm\" aria-describedby=\"mystery-explore-confirm-reason\">探索遗迹</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n"
+        },
+        "month_1_view_read": {
+          "label": "view read #/game/chronicle",
+          "ms": 398
+        },
+        "month_1_export": {
+          "bytes": 76632,
+          "gzipBytes": 56916,
+          "ms": 836
+        },
+        "month_12_single_advance": {
+          "label": "single-month advance",
+          "ms": 7231,
+          "note": "month 12->13"
+        },
+        "month_12_preflight": {
+          "label": "one preflight",
+          "ms": -1,
+          "note": "ERROR: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first()\n    - locator resolved to <button disabled type=\"button\" id=\"mystery-explore-confirm\" class=\"ui-button ui-button-primary\" data-m11-control=\"mystery.ruin.explore-confirm\" aria-describedby=\"mystery-explore-confirm-reason\">探索遗迹</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n"
+        },
+        "month_12_command": {
+          "label": "one command",
+          "ms": -1,
+          "note": "ERROR: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first()\n    - locator resolved to <button disabled type=\"button\" id=\"mystery-explore-confirm\" class=\"ui-button ui-button-primary\" data-m11-control=\"mystery.ruin.explore-confirm\" aria-describedby=\"mystery-explore-confirm-reason\">探索遗迹</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n"
+        },
+        "month_12_view_read": {
+          "label": "view read #/game/chronicle",
+          "ms": 401
+        },
+        "month_12_export": {
+          "bytes": 270104,
+          "gzipBytes": 195874,
+          "ms": 5629
+        },
+        "month_24_single_advance": {
+          "label": "single-month advance",
+          "ms": 5173,
+          "note": "month 24->25"
+        },
+        "month_24_preflight": {
+          "label": "one preflight",
+          "ms": -1,
+          "note": "ERROR: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first() to be visible\n"
+        },
+        "month_24_command": {
+          "label": "one command",
+          "ms": -1,
+          "note": "ERROR: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first() to be visible\n"
+        },
+        "month_24_view_read": {
+          "label": "view read #/game/chronicle",
+          "ms": 414
+        },
+        "month_24_export": {
+          "bytes": 379180,
+          "gzipBytes": 273075,
+          "ms": 4413
+        },
+        "month_48_single_advance": {
+          "label": "single-month advance",
+          "ms": 11944,
+          "note": "month 48->49"
+        },
+        "month_48_preflight": {
+          "label": "one preflight",
+          "ms": -1,
+          "note": "ERROR: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first() to be visible\n"
+        },
+        "month_48_command": {
+          "label": "one command",
+          "ms": -1,
+          "note": "ERROR: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-m11-control=\"mystery.ruin.explore-confirm\"]').first() to be visible\n"
+        },
+        "month_48_view_read": {
+          "label": "view read #/game/chronicle",
+          "ms": 405
+        },
+        "month_48_export": {
+          "bytes": 595668,
+          "gzipBytes": 428270,
+          "ms": 11091
+        }
+      }
+    }
+  },
+  "browserEnv": {
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "hardwareConcurrency": 10,
+    "devicePixelRatio": 1
+  },
+  "longAdvance": {
+    "monthsRequested": 60,
+    "startMonth": 0,
+    "cancelClickedAtSec": 126,
+    "cancelVisibleAtSec": 0,
+    "afterMonth": 0,
+    "progressSamples": [
+      {
+        "atSec": 0,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 20,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 40,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 60,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 80,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 100,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      },
+      {
+        "atSec": 121,
+        "month": 0,
+        "progress": "已推进 1 个月（当前第 1 月）"
+      }
+    ]
+  },
+  "chunks": [
+    {
+      "file": "assets/combat-85Hwzuxr.js",
+      "rawBytes": 33408,
+      "gzipBytes": 10342
+    },
+    {
+      "file": "assets/combat-BYcQYyO7.css",
+      "rawBytes": 2318,
+      "gzipBytes": 660
+    },
+    {
+      "file": "assets/contracts-D-aJcm-0.css",
+      "rawBytes": 1625,
+      "gzipBytes": 495
+    },
+    {
+      "file": "assets/contracts-l-89CyZJ.js",
+      "rawBytes": 24105,
+      "gzipBytes": 6808
+    },
+    {
+      "file": "assets/engineWorker-BsyUmvGt.js",
+      "rawBytes": 262588,
+      "gzipBytes": 68541
+    },
+    {
+      "file": "assets/family-88Fwjrir.css",
+      "rawBytes": 1456,
+      "gzipBytes": 482
+    },
+    {
+      "file": "assets/family-CAE_zpjR.js",
+      "rawBytes": 23313,
+      "gzipBytes": 7436
+    },
+    {
+      "file": "assets/intel-BdKH4cq2.css",
+      "rawBytes": 737,
+      "gzipBytes": 305
+    },
+    {
+      "file": "assets/intel-PpDIPQ62.js",
+      "rawBytes": 6441,
+      "gzipBytes": 2794
+    },
+    {
+      "file": "assets/legacy-CdRjRmeq.css",
+      "rawBytes": 13784,
+      "gzipBytes": 3082
+    },
+    {
+      "file": "assets/legacy-DAGJVjgM.js",
+      "rawBytes": 41589,
+      "gzipBytes": 12262
+    },
+    {
+      "file": "assets/legacy-DSU9SG8P.js",
+      "rawBytes": 660076,
+      "gzipBytes": 164634
+    },
+    {
+      "file": "assets/legacy-DuJw0Ypr.css",
+      "rawBytes": 2766,
+      "gzipBytes": 790
+    },
+    {
+      "file": "assets/lore-DYA374pm.js",
+      "rawBytes": 6735,
+      "gzipBytes": 2897
+    },
+    {
+      "file": "assets/lore-ocAEx49w.css",
+      "rawBytes": 830,
+      "gzipBytes": 327
+    },
+    {
+      "file": "assets/m3Worker-DD1gBlKU.js",
+      "rawBytes": 389121,
+      "gzipBytes": 94906
+    },
+    {
+      "file": "assets/m4Content-CQyE609o.js",
+      "rawBytes": 8388,
+      "gzipBytes": 2768
+    },
+    {
+      "file": "assets/m4EngineClient-XWaxnUEO.js",
+      "rawBytes": 1628,
+      "gzipBytes": 689
+    },
+    {
+      "file": "assets/m4Playtest-Bmqk8gYi.js",
+      "rawBytes": 17655,
+      "gzipBytes": 6083
+    },
+    {
+      "file": "assets/m4Worker-DDbSjw4b.js",
+      "rawBytes": 475854,
+      "gzipBytes": 116371
+    },
+    {
+      "file": "assets/m5App-CjWjBZ08.js",
+      "rawBytes": 17753,
+      "gzipBytes": 4876
+    },
+    {
+      "file": "assets/m5Budget-DVID5BVd.js",
+      "rawBytes": 60077,
+      "gzipBytes": 15040
+    },
+    {
+      "file": "assets/m5EngineClient-D49C1Lqv.js",
+      "rawBytes": 4952,
+      "gzipBytes": 1859
+    },
+    {
+      "file": "assets/m5State-DYuWH4LH.js",
+      "rawBytes": 10190,
+      "gzipBytes": 2798
+    },
+    {
+      "file": "assets/m5View-BpxXADXT.js",
+      "rawBytes": 67067,
+      "gzipBytes": 17924
+    },
+    {
+      "file": "assets/m5Worker-g4EoNBWu.js",
+      "rawBytes": 659087,
+      "gzipBytes": 159251
+    },
+    {
+      "file": "assets/m6-CXmbz4Ua.js",
+      "rawBytes": 46939,
+      "gzipBytes": 14692
+    },
+    {
+      "file": "assets/m6App-Bu3WLftz.js",
+      "rawBytes": 21359,
+      "gzipBytes": 6074
+    },
+    {
+      "file": "assets/m6Content-Dv8-aWGb.js",
+      "rawBytes": 33753,
+      "gzipBytes": 8443
+    },
+    {
+      "file": "assets/m6EngineClient-Cenk-bON.js",
+      "rawBytes": 2415,
+      "gzipBytes": 1028
+    },
+    {
+      "file": "assets/m6EngineWorker-BhUrvgjI.js",
+      "rawBytes": 885103,
+      "gzipBytes": 202968
+    },
+    {
+      "file": "assets/m6View-BSqew61_.js",
+      "rawBytes": 25784,
+      "gzipBytes": 7196
+    },
+    {
+      "file": "assets/m7App-CY6P4WdE.js",
+      "rawBytes": 20612,
+      "gzipBytes": 5341
+    },
+    {
+      "file": "assets/m7Content-BbMLZrLp.js",
+      "rawBytes": 13164,
+      "gzipBytes": 3596
+    },
+    {
+      "file": "assets/m7EngineClient-CZtogJmS.js",
+      "rawBytes": 3854,
+      "gzipBytes": 1455
+    },
+    {
+      "file": "assets/m7EngineWorker-vJoDiO-Q.js",
+      "rawBytes": 1012435,
+      "gzipBytes": 229159
+    },
+    {
+      "file": "assets/m7View-BFEoTXup.js",
+      "rawBytes": 29698,
+      "gzipBytes": 8367
+    },
+    {
+      "file": "assets/m8App-C19yiPTI.js",
+      "rawBytes": 170291,
+      "gzipBytes": 50122
+    },
+    {
+      "file": "assets/m8EngineClient-CwkWnCLN.js",
+      "rawBytes": 3019,
+      "gzipBytes": 1154
+    },
+    {
+      "file": "assets/m8EngineWorker-BCJspuQM.js",
+      "rawBytes": 1106097,
+      "gzipBytes": 248634
+    },
+    {
+      "file": "assets/m8State-BYQgtEl3.js",
+      "rawBytes": 8195,
+      "gzipBytes": 2819
+    },
+    {
+      "file": "assets/m8View-Dck3C66h.js",
+      "rawBytes": 35996,
+      "gzipBytes": 8983
+    },
+    {
+      "file": "assets/m9-Dekc95Mg.js",
+      "rawBytes": 78259,
+      "gzipBytes": 21165
+    },
+    {
+      "file": "assets/m9EngineClient-BFY_mH4W.js",
+      "rawBytes": 3581,
+      "gzipBytes": 1309
+    },
+    {
+      "file": "assets/m9EngineWorker-Dcrg0cAv.js",
+      "rawBytes": 1299703,
+      "gzipBytes": 290559
+    },
+    {
+      "file": "assets/m9Localization-R-PLEEkT.js",
+      "rawBytes": 42501,
+      "gzipBytes": 12486
+    },
+    {
+      "file": "assets/m9View-Cw5gn-Y-.js",
+      "rawBytes": 53825,
+      "gzipBytes": 14290
+    },
+    {
+      "file": "assets/m9WorldCreation-Da6KoZHp.js",
+      "rawBytes": 346905,
+      "gzipBytes": 86892
+    },
+    {
+      "file": "assets/main-CXaRbKKW.css",
+      "rawBytes": 26169,
+      "gzipBytes": 4670
+    },
+    {
+      "file": "assets/main-rMNn35b8.js",
+      "rawBytes": 307650,
+      "gzipBytes": 85263
+    },
+    {
+      "file": "assets/map-BQMXkvTS.js",
+      "rawBytes": 16322,
+      "gzipBytes": 5981
+    },
+    {
+      "file": "assets/map-D9Sez216.css",
+      "rawBytes": 2314,
+      "gzipBytes": 685
+    },
+    {
+      "file": "assets/mods-DavKbVmp.css",
+      "rawBytes": 1846,
+      "gzipBytes": 588
+    },
+    {
+      "file": "assets/mods-YOIdhjcU.js",
+      "rawBytes": 21045,
+      "gzipBytes": 7264
+    },
+    {
+      "file": "assets/mystery-BiSWhkeM.css",
+      "rawBytes": 1790,
+      "gzipBytes": 565
+    },
+    {
+      "file": "assets/mystery-BvNEqSz9.js",
+      "rawBytes": 43876,
+      "gzipBytes": 12046
+    },
+    {
+      "file": "assets/nations-CdRR-g5v.js",
+      "rawBytes": 35282,
+      "gzipBytes": 9047
+    },
+    {
+      "file": "assets/nations-JAPf76XQ.css",
+      "rawBytes": 1258,
+      "gzipBytes": 434
+    },
+    {
+      "file": "assets/nations-bAkxaM0j.js",
+      "rawBytes": 8835,
+      "gzipBytes": 2860
+    },
+    {
+      "file": "assets/pathfinding-DFxSUGF6.js",
+      "rawBytes": 2774,
+      "gzipBytes": 1249
+    },
+    {
+      "file": "assets/preload-helper-DTh-0zg5.js",
+      "rawBytes": 324910,
+      "gzipBytes": 82508
+    },
+    {
+      "file": "assets/router-DE_mxgGC.js",
+      "rawBytes": 10243,
+      "gzipBytes": 3840
+    },
+    {
+      "file": "assets/share-D0mBjeN0.js",
+      "rawBytes": 8836,
+      "gzipBytes": 3444
+    },
+    {
+      "file": "assets/share-VMR-_5j7.css",
+      "rawBytes": 1223,
+      "gzipBytes": 456
+    },
+    {
+      "file": "assets/skills-BVCl1ZhZ.js",
+      "rawBytes": 17391,
+      "gzipBytes": 5868
+    },
+    {
+      "file": "assets/skills-DGQ4nfYX.css",
+      "rawBytes": 1050,
+      "gzipBytes": 390
+    },
+    {
+      "file": "assets/uiM6EngineWorker-DDwiOkTl.js",
+      "rawBytes": 909398,
+      "gzipBytes": 210486
+    },
+    {
+      "file": "assets/uiM9EngineWorker-J44LGteH.js",
+      "rawBytes": 1327638,
+      "gzipBytes": 298952
+    },
+    {
+      "file": "assets/uiReadQueries-BB3Wg_7Q.js",
+      "rawBytes": 20066,
+      "gzipBytes": 6156
+    }
+  ]
+}

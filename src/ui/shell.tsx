@@ -4,7 +4,8 @@
  * Pure presentation over the immutable external store: title, three-group
  * desktop navigation, four-item primary/mobile navigation + more sheet,
  * advance/operation status, notices, `h1 tabindex=-1` focus management, a
- * route+epoch keyed Guard and global error boundaries. It never imports
+ * route + last-non-none-session keyed Guard and global error boundaries. It
+ * never imports
  * `src/ui/actions.ts`, workers, persistence or simulation code.
  */
 import { Component } from 'preact';
@@ -12,13 +13,16 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { DataStatus, UiActions } from './adapters/port';
-import type { OperationState, Route, UiSnapshot, UiStore } from './model';
+import type { OperationState, Route, SessionScope, UiSession, UiSnapshot, UiStore } from './model';
 import { Notice as NoticeView } from './parts/notice';
 import { Button } from './parts/button';
 import { ErrorPanel } from './parts/error-panel';
 import { Progress } from './parts/progress';
 import {
+  createLazyPageController,
   guardRoute,
+  lazyPageLoaderFor,
+  pageLoadKind,
   pageModuleFor,
   PRIMARY_NAV,
   ROUTES,
@@ -26,6 +30,8 @@ import {
   routeHash,
   visibleMoreNavItems,
   visibleNavGroups,
+  type LazyLoadStatus,
+  type LazyPageController,
   type NavItem,
   type RouteGuardCode,
   type RouteSpec,
@@ -142,6 +148,40 @@ export function describeUnavailablePage(title: string): FallbackReport {
     code: 'PAGE_NOT_WIRED',
     returnHash: RETURN_TO_MENU_HASH,
   };
+}
+
+/** The last non-none session identity that owned the mounted page. */
+export interface PageSessionIdentity {
+  readonly scope: SessionScope;
+  readonly epoch: number;
+}
+
+/**
+ * D63: keep the last non-none session key while the session is cleared to
+ * none (session switches pass through none). A new scope or epoch replaces it.
+ */
+export function rememberPageSession(
+  previous: PageSessionIdentity | null,
+  session: UiSession,
+): PageSessionIdentity | null {
+  if (session.kind === 'none') return previous;
+  if (
+    previous !== null
+    && previous.epoch === session.epoch
+    && previous.scope.engine === session.scope.engine
+    && previous.scope.worldId === session.scope.worldId
+    && previous.scope.branchId === session.scope.branchId
+  ) {
+    return previous;
+  }
+  return { scope: session.scope, epoch: session.epoch };
+}
+
+export function pageKeyFor(route: Route, session: PageSessionIdentity | null): string {
+  const hash = routeHash(route);
+  if (session === null) return `${hash}:none`;
+  const { engine, worldId, branchId } = session.scope;
+  return `${hash}:${session.epoch}:${engine}:${worldId}:${branchId}`;
 }
 
 function operationStatusText(status: DataStatus): string {
@@ -265,12 +305,73 @@ interface ShellLayoutProps {
   readonly actions: UiActions;
 }
 
+interface LazyPageProps {
+  readonly routeId: RouteSpecId;
+  readonly routeKey: string;
+  readonly snapshot: UiSnapshot;
+  readonly actions: UiActions;
+}
+
+/**
+ * Lazy stage-2 page wrapper: explicit loading state, retryable failure state
+ * with three-part copy, and a ready render. The controller keeps the retry
+ * counter so a failed chunk load can be retried without a reload.
+ */
+function LazyPage(props: LazyPageProps): ComponentChildren {
+  const controllerRef = useRef<LazyPageController | null>(null);
+  const [status, setStatus] = useState<LazyLoadStatus>({ kind: 'loading' });
+
+  useEffect(() => {
+    const loader = lazyPageLoaderFor(props.routeId);
+    const controller = createLazyPageController(loader ?? (async () => null));
+    controllerRef.current = controller;
+    let alive = true;
+    setStatus({ kind: 'loading' });
+    void controller.load().then((next) => {
+      if (alive) setStatus(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [props.routeId, props.routeKey]);
+
+  const retry = (): void => {
+    const controller = controllerRef.current;
+    if (controller === null) return;
+    setStatus({ kind: 'loading' });
+    void controller.retry().then(setStatus);
+  };
+
+  if (status.kind === 'loading') {
+    return (
+      <div class="ui-lazy-page" data-state="loading" role="status" aria-live="polite">
+        正在加载页面…
+      </div>
+    );
+  }
+  if (status.kind === 'failed') {
+    return (
+      <ErrorPanel
+        title="页面加载失败"
+        message={status.message}
+        dataStatus="未改动任何存档或世界数据。"
+        nextStep="可重试加载当前页面，或返回开始页（菜单）。"
+        code={status.code}
+        actions={<Button onClick={retry}>重试加载</Button>}
+      />
+    );
+  }
+  const Page = status.module.default;
+  return <Page snapshot={props.snapshot} actions={props.actions} />;
+}
+
 function ShellLayout(props: ShellLayoutProps): ComponentChildren {
   const { snapshot, actions } = props;
   const [moreOpen, setMoreOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moreToggleRef = useRef<HTMLButtonElement>(null);
   const moreSheetRef = useRef<HTMLDivElement>(null);
+  const lastPageSessionRef = useRef<PageSessionIdentity | null>(null);
 
   const closeMoreSheet = (): void => {
     setMoreOpen(false);
@@ -280,14 +381,16 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
   const requestedHash = routeHash(snapshot.route);
   const guarded = guardRoute(requestedHash, snapshot);
   const route = guarded.route;
-  const sessionEpoch = snapshot.session.kind === 'none' ? 0 : snapshot.session.epoch;
-  const routeKey = `${routeHash(route)}:${sessionEpoch}`;
+  const lastPageSession = rememberPageSession(lastPageSessionRef.current, snapshot.session);
+  lastPageSessionRef.current = lastPageSession;
+  const routeKey = pageKeyFor(route, lastPageSession);
   const routeSpec = guarded.spec ?? specForRouteId(route.id);
   const pageTitle = routeSpec?.title ?? '忍者编年史';
   const fallbackReport = guarded.fallback !== null && guarded.fallback !== 'phase2'
     ? describeRouteFallback(guarded.fallback)
     : null;
-  const pageModule = pageModuleFor(route.id);
+  const pageKind = pageLoadKind(route.id);
+  const pageModule = pageKind === 'static' ? pageModuleFor(route.id) : null;
 
   useEffect(() => {
     setMoreOpen(false);
@@ -375,6 +478,17 @@ function ShellLayout(props: ShellLayoutProps): ComponentChildren {
           nextStep={report.nextStep}
           code={report.code}
           actions={returnLink(report)}
+        />
+      );
+    }
+    if (pageKind === 'lazy') {
+      return (
+        <LazyPage
+          key={routeKey}
+          routeId={route.id}
+          routeKey={routeKey}
+          snapshot={snapshot}
+          actions={actions}
         />
       );
     }

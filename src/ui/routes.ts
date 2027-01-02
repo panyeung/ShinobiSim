@@ -12,6 +12,7 @@ import type { ComponentType } from 'preact';
 
 import type { CapabilityLabel, EngineId, PageProps, Route, RouteId } from './model';
 import { SESSION_ROUTE_IDS } from './route-policy';
+import { uiCapabilityLabel } from './adapters/labels';
 
 export type { PageProps, Route, RouteId } from './model';
 
@@ -30,7 +31,7 @@ export type Stage2RouteId =
   | 'editor'
   | 'share';
 
-export type RouteSpecId = RouteId | Stage2RouteId;
+export type RouteSpecId = RouteId;
 
 export type RouteCapability = CapabilityLabel | 'any';
 
@@ -56,7 +57,7 @@ export const ROUTES: readonly RouteSpec[] = [
   { id: 'map', hash: '#/game/map', phase: 2, capability: 'any', developerOnly: false, title: '地图' },
   { id: 'skills', hash: '#/game/skills', phase: 2, capability: 'any', developerOnly: false, title: '修行与职业' },
   { id: 'contracts', hash: '#/game/contracts', phase: 2, capability: 'any', developerOnly: false, title: '合约' },
-  { id: 'combat', hash: '#/game/combat', phase: 2, capability: 'any', developerOnly: false, title: '交锋与小队' },
+  { id: 'combat', hash: '#/game/combat', phase: 2, capability: 'career-combat', developerOnly: false, title: '交锋与小队' },
   { id: 'family', hash: '#/game/family', phase: 2, capability: 'any', developerOnly: false, title: '家族' },
   { id: 'nations', hash: '#/game/nations', phase: 2, capability: 'any', developerOnly: false, title: '天下' },
   { id: 'mystery', hash: '#/game/mystery', phase: 2, capability: 'standard-legacy', developerOnly: false, title: '秘境' },
@@ -70,9 +71,11 @@ export const ROUTES: readonly RouteSpec[] = [
 
 export const ROUTE_REASON = {
   invalid: '无效地址，已返回开始页',
+  /** Retained for the shell's legacy fallback report; no M11 route resolves to it. */
   phase2: '阶段 2 接入',
   noSession: '当前没有会话，已返回开始页',
   developerOnly: '开发者模式未开启，已返回设置',
+  editor: '请在开发者页打开旧工具',
 } as const;
 
 export type RouteGuardCode = 'invalid' | 'phase2' | 'no-session' | 'developer-only';
@@ -96,23 +99,16 @@ export interface PageModule {
 
 const PERSON_PREFIX = '#/game/person/';
 const CHARACTER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
-const STAGE1_ROUTE_IDS: ReadonlySet<string> = new Set<RouteId>([
-  'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
-]);
 
 function menuRoute(): Route {
   return { id: 'menu', params: {} };
-}
-
-function isRouteId(value: RouteSpecId): value is RouteId {
-  return STAGE1_ROUTE_IDS.has(value);
 }
 
 export function isValidCharacterId(value: unknown): value is string {
   return typeof value === 'string' && CHARACTER_ID_PATTERN.test(value);
 }
 
-/** Matches a raw hash against every registered route (stage 1 and stage 2). */
+/** Matches a raw hash against every registered route. */
 export function matchRouteSpec(hash: string): RouteSpec | null {
   if (typeof hash !== 'string') return null;
   for (const spec of ROUTES) {
@@ -126,13 +122,13 @@ export function matchRouteSpec(hash: string): RouteSpec | null {
 }
 
 /**
- * Stage-1 whitelist resolver: only whitelisted hashes with valid parameters
- * map to a `Route`; anything else safely falls back to the menu (never throws).
+ * Whitelist resolver: every registered M11 route maps to a `Route`; anything
+ * else safely falls back to the menu (never throws).
  */
 export function matchRoute(hash: string): Route {
   if (typeof hash !== 'string') return menuRoute();
   const spec = matchRouteSpec(hash);
-  if (spec === null || spec.phase !== 1 || !isRouteId(spec.id)) return menuRoute();
+  if (spec === null) return menuRoute();
   if (spec.id === 'person') {
     const characterId = hash.slice(PERSON_PREFIX.length);
     if (!isValidCharacterId(characterId)) return menuRoute();
@@ -141,49 +137,57 @@ export function matchRoute(hash: string): Route {
   return { id: spec.id, params: {} };
 }
 
-/** Canonical hash for a stage-1 `Route`; invalid/missing parameters fall back to `#/menu`. */
+/** Canonical hash for a `Route`; invalid/missing parameters fall back to `#/menu`. */
 export function routeHash(route: Route): string {
   if (typeof route !== 'object' || route === null) return '#/menu';
-  switch (route.id) {
-    case 'menu':
-      return '#/menu';
-    case 'new':
-      return '#/new';
-    case 'home':
-      return '#/game/home';
-    case 'people':
-      return '#/game/people';
-    case 'person': {
-      const characterId = route.params?.characterId;
-      return isValidCharacterId(characterId) ? `${PERSON_PREFIX}${characterId}` : '#/menu';
-    }
-    case 'chronicle':
-      return '#/game/chronicle';
-    case 'saves':
-      return '#/game/saves';
-    case 'settings':
-      return '#/game/settings';
-    case 'developer':
-      return '#/game/developer';
-    default:
-      return '#/menu';
+  if (route.id === 'person') {
+    const characterId = route.params?.characterId;
+    return isValidCharacterId(characterId) ? `${PERSON_PREFIX}${characterId}` : '#/menu';
   }
+  const spec = specById.get(route.id);
+  return spec === undefined ? '#/menu' : spec.hash;
+}
+
+const ROUTE_CAPABILITY_REASON: Readonly<Record<CapabilityLabel, string>> = Object.freeze({
+  'standard-legacy': '此页需要「标准与传承」玩法；当前世界不提供该能力，请另开「标准与传承」世界。',
+  'career-combat': '此页需要「生涯与天下」玩法；当前世界不提供该能力，请另开「生涯与天下」世界。',
+  'civilization': '此页需要「文明与治理」能力；当前世界不提供该能力，请另开对应玩法的世界。',
+});
+
+/**
+ * Capability explanation for a route under the session's capability labels
+ * (D57). `null` means the route is available; missing capabilities are
+ * explained with a separately confirmed new-world flow, never a silent engine
+ * switch and never a redirect.
+ */
+export function routeCapabilityExplanation(
+  routeId: RouteSpecId,
+  capabilities: readonly CapabilityLabel[],
+): string | null {
+  const spec = specById.get(routeId);
+  if (spec === undefined || spec.capability === 'any') return null;
+  if (capabilities.includes(spec.capability)) return null;
+  return ROUTE_CAPABILITY_REASON[spec.capability];
+}
+
+/** Human label for a route's required capability (`null` for `any`). */
+export function routeCapabilityLabel(routeId: RouteSpecId): string | null {
+  const spec = specById.get(routeId);
+  if (spec === undefined || spec.capability === 'any') return null;
+  return uiCapabilityLabel(spec.capability);
 }
 
 /**
- * Guard order: invalid hash → menu; phase-2 hash → menu with `阶段 2 接入`;
- * no session on a session-scoped route (`SESSION_ROUTE_IDS`: home/people/
- * person/chronicle) → menu (`menu`/`new`/`saves`/`settings` stay reachable,
- * and `developer` never requires a session); developerOnly while `developer`
- * is false → settings. Returns the safe route plus the reason to surface.
+ * Guard order: invalid hash → menu; no session on a session-scoped route
+ * (`SESSION_ROUTE_IDS`) → menu; `editor` delegates to `developer` (or settings
+ * when developer mode is off) with `请在开发者页打开旧工具`;
+ * developerOnly while `developer` is false → settings. Returns the safe route
+ * plus the reason to surface.
  */
 export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedRoute {
   const spec = matchRouteSpec(hash);
   if (spec === null) {
     return { route: menuRoute(), spec: null, fallback: 'invalid', reason: ROUTE_REASON.invalid, redirected: true };
-  }
-  if (spec.phase !== 1) {
-    return { route: menuRoute(), spec, fallback: 'phase2', reason: ROUTE_REASON.phase2, redirected: true };
   }
   const resolved = matchRoute(hash);
   if (resolved.id === 'menu' && spec.id !== 'menu') {
@@ -191,6 +195,24 @@ export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedR
   }
   if (snapshot.session.kind === 'none' && SESSION_ROUTE_IDS.has(resolved.id)) {
     return { route: menuRoute(), spec, fallback: 'no-session', reason: ROUTE_REASON.noSession, redirected: true };
+  }
+  if (spec.id === 'editor') {
+    if (snapshot.developer === false) {
+      return {
+        route: { id: 'settings', params: {} },
+        spec,
+        fallback: 'developer-only',
+        reason: ROUTE_REASON.developerOnly,
+        redirected: true,
+      };
+    }
+    return {
+      route: { id: 'developer', params: {} },
+      spec,
+      fallback: null,
+      reason: ROUTE_REASON.editor,
+      redirected: true,
+    };
   }
   if (spec.developerOnly && snapshot.developer === false) {
     return {
@@ -204,10 +226,30 @@ export function guardRoute(hash: string, snapshot: RouteGuardSnapshot): GuardedR
   return { route: resolved, spec, fallback: null, reason: null, redirected: false };
 }
 
-// D-M10-B-2: pages are discovered with a static eager glob (initial chunk, no lazy
-// chunks). C4/C5 only add files under ./pages/; a missing module renders the
-// explicit 尚未接入 fallback from shell.tsx.
-const pageModules = import.meta.glob('./pages/*.tsx', { eager: true }) as Record<string, unknown>;
+// M11 §5.6: the nine stage-1 pages stay static (initial chunk, no lazy
+// chunks); every additional page is code-split and lazy-loaded with a loading
+// state and a retryable failure state (shell.tsx). C4/C5 only add files under
+// ./pages/ without touching this module.
+const STATIC_PAGE_IDS = [
+  'menu', 'new', 'home', 'people', 'person', 'chronicle', 'saves', 'settings', 'developer',
+] as const;
+
+const staticPageModules = import.meta.glob([
+  './pages/menu.tsx', './pages/new.tsx', './pages/home.tsx', './pages/people.tsx', './pages/person.tsx',
+  './pages/chronicle.tsx', './pages/saves.tsx', './pages/settings.tsx', './pages/developer.tsx',
+], { eager: true }) as Record<string, unknown>;
+
+const lazyPageModules = import.meta.glob([
+  './pages/*.tsx',
+  '!./pages/menu.tsx', '!./pages/new.tsx', '!./pages/home.tsx', '!./pages/people.tsx', '!./pages/person.tsx',
+  '!./pages/chronicle.tsx', '!./pages/saves.tsx', '!./pages/settings.tsx', '!./pages/developer.tsx',
+]) as Record<string, () => Promise<unknown>>;
+
+export type PageLoadKind = 'static' | 'lazy' | 'missing';
+
+export function staticPageIds(): readonly RouteSpecId[] {
+  return STATIC_PAGE_IDS;
+}
 
 function extractPageModule(entry: unknown): PageModule | null {
   if (typeof entry !== 'object' || entry === null) return null;
@@ -215,14 +257,102 @@ function extractPageModule(entry: unknown): PageModule | null {
   return typeof candidate === 'function' ? { default: candidate as ComponentType<PageProps> } : null;
 }
 
+export function pageLoadKind(routeId: RouteSpecId): PageLoadKind {
+  if (typeof routeId !== 'string') return 'missing';
+  const key = `./pages/${routeId}.tsx`;
+  if (Object.hasOwn(staticPageModules, key)) return 'static';
+  if (Object.hasOwn(lazyPageModules, key)) return 'lazy';
+  return 'missing';
+}
+
+/** Static stage-1 page module (never triggers a chunk request). */
 export function pageModuleFor(routeId: RouteSpecId): PageModule | null {
   if (typeof routeId !== 'string') return null;
-  const entry = pageModules[`./pages/${routeId}.tsx`];
+  const entry = staticPageModules[`./pages/${routeId}.tsx`];
   return entry === undefined ? null : extractPageModule(entry);
 }
 
+/** Lazy stage-2 page loader, or null when the page is static/missing. */
+export function lazyPageLoaderFor(routeId: RouteSpecId): (() => Promise<PageModule | null>) | null {
+  if (typeof routeId !== 'string') return null;
+  const loader = lazyPageModules[`./pages/${routeId}.tsx`];
+  if (loader === undefined) return null;
+  return async () => extractPageModule(await loader());
+}
+
+/** Loads a page module by route id (static, lazy or missing → null). */
+export async function loadPageModule(routeId: RouteSpecId): Promise<PageModule | null> {
+  const staticModule = pageModuleFor(routeId);
+  if (staticModule !== null) return staticModule;
+  const lazyLoader = lazyPageLoaderFor(routeId);
+  if (lazyLoader === null) return null;
+  try {
+    return await lazyLoader();
+  } catch {
+    return null;
+  }
+}
+
 export function isPageAvailable(routeId: RouteSpecId): boolean {
-  return pageModuleFor(routeId) !== null;
+  return pageLoadKind(routeId) !== 'missing';
+}
+
+/* ------------------------------------------------------------------------- */
+/* Lazy page load state machine (loading / failed with retry / ready)        */
+/* ------------------------------------------------------------------------- */
+
+export type LazyLoadStatus =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'failed'; readonly code: string; readonly message: string }
+  | { readonly kind: 'ready'; readonly module: PageModule };
+
+export interface LazyPageController {
+  status(): LazyLoadStatus;
+  /** First load attempt. */
+  load(): Promise<LazyLoadStatus>;
+  /** Retry after a failure (same controller, explicit attempt counter). */
+  retry(): Promise<LazyLoadStatus>;
+  attempts(): number;
+}
+
+export function describeLazyLoadFailure(error: unknown): { readonly code: string; readonly message: string } {
+  const detail = error instanceof Error && error.message.length > 0 ? error.message : '无法下载页面代码';
+  return {
+    code: 'PAGE_LOAD_FAILED',
+    message: `页面加载失败：${detail}。未改动任何存档或世界数据；可重试。`,
+  };
+}
+
+export function createLazyPageController(
+  loader: () => Promise<PageModule | null>,
+): LazyPageController {
+  let state: LazyLoadStatus = { kind: 'loading' };
+  let attempts = 0;
+  const run = async (): Promise<LazyLoadStatus> => {
+    attempts += 1;
+    state = { kind: 'loading' };
+    try {
+      const module = await loader();
+      if (module === null) {
+        state = {
+          kind: 'failed',
+          code: 'PAGE_NOT_WIRED',
+          message: '页面模块不存在或尚未接入。未改动任何存档或世界数据。',
+        };
+      } else {
+        state = { kind: 'ready', module };
+      }
+    } catch (error) {
+      state = { kind: 'failed', ...describeLazyLoadFailure(error) };
+    }
+    return state;
+  };
+  return {
+    status: () => state,
+    load: run,
+    retry: run,
+    attempts: () => attempts,
+  };
 }
 
 export interface NavItem {
@@ -251,7 +381,7 @@ function navItem(routeId: RouteSpecId, label: string): NavItem {
     label,
     phase: spec.phase,
     developerOnly: spec.developerOnly,
-    disabledReason: spec.phase === 2 ? ROUTE_REASON.phase2 : null,
+    disabledReason: null,
   };
 }
 
@@ -309,14 +439,14 @@ export const MORE_NAV_ITEMS: readonly NavItem[] = [
   navItem('developer', '开发者'),
 ];
 
-/** Stage-1 ordinary navigation: phase-2 pages stay out; developer shows only when enabled. */
+/** M11 ordinary navigation: every page stays reachable; developer shows only when enabled. */
 export function visibleNavGroups(developer: boolean): readonly NavGroup[] {
   return NAV_GROUPS.map((group) => ({
     title: group.title,
-    items: group.items.filter((item) => item.phase === 1 && (!item.developerOnly || developer)),
+    items: group.items.filter((item) => !item.developerOnly || developer),
   }));
 }
 
 export function visibleMoreNavItems(developer: boolean): readonly NavItem[] {
-  return MORE_NAV_ITEMS.filter((item) => item.phase === 1 && (!item.developerOnly || developer));
+  return MORE_NAV_ITEMS.filter((item) => !item.developerOnly || developer);
 }

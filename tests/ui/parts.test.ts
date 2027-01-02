@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { Button, resolveButtonState } from '../../src/ui/parts/button';
+import {
+  IntentDialog,
+  confirmGuard,
+  createIntentDialogController,
+  formatPreflightOdds,
+  intentDialogView,
+  type IntentDialogModel,
+} from '../../src/ui/parts/intent-dialog';
+import type { DomainActionDto } from '../../src/ui/domains';
+import type { IntentOutcome, PreflightResult } from '../../src/ui/model';
+import type { PortResult } from '../../src/ui/adapters/port';
+import type { UiIntent } from '../../src/ui/intents';
 import { Card } from '../../src/ui/parts/card';
 import { Dialog, dialogIds } from '../../src/ui/parts/dialog';
 import { Empty } from '../../src/ui/parts/empty';
@@ -372,5 +384,203 @@ describe('M10 useStore: external store observation', () => {
     store.setState((snapshot) => ({ ...snapshot, developer: false }));
     expect(seen).toEqual([false, true]);
     expect(store.getSnapshot().developer).toBe(false);
+  });
+});
+
+describe('M11 parts: unified intent confirmation dialog (DTO/intent only)', () => {
+  const INTENT: UiIntent = { kind: 'start_combat', arenaId: 'arena_1', mode: 'hostile', objective: { kind: 'defeat' }, allyIds: ['character_a'], opponentIds: ['character_b'], orders: [{ condition: { kind: 'always' }, actionId: 'guard', techniqueId: null }], interruptionPolicy: 'important-events' };
+  const ENABLED: DomainActionDto = { kind: 'start_combat', enabled: true, reason: null };
+  const DISABLED: DomainActionDto = { kind: 'start_combat', enabled: false, reason: '附近没有可交锋的对手。' };
+  const PREFLIGHT: PreflightResult = {
+    revision: 4,
+    allowed: true,
+    reason: null,
+    caution: '满持有者：只有掷出遗物时才会因持有名额上限被拒绝。',
+    odds: { kind: 'multi-step' },
+  };
+
+  it('exports the stateful IntentDialog component wired to the controller', () => {
+    expect(typeof IntentDialog).toBe('function');
+  });
+
+  it('formats all PreflightOdds kinds without inventing odds', () => {
+    expect(formatPreflightOdds({ kind: 'none' })).toBe('确定（不显示概率）');
+    expect(formatPreflightOdds({ kind: 'chance', chanceBP: 6250 })).toBe('成功率 62.5%');
+    expect(formatPreflightOdds({ kind: 'chance', chanceBP: 10000 })).toBe('成功率 100%');
+    expect(formatPreflightOdds({
+      kind: 'outcomes',
+      outcomes: [
+        { outcome: 'hold', label: '守成', chanceBP: 5000 },
+        { outcome: 'lose', label: '失守', chanceBP: 5000 },
+      ],
+    })).toBe('守成 50%；失守 50%');
+    expect(formatPreflightOdds({ kind: 'multi-step' })).toBe('多步模拟，不提供胜率');
+  });
+
+  it('confirmGuard requires enabled action, allowed preflight and matching revision', () => {
+    expect(confirmGuard(PREFLIGHT, 4, ENABLED)).toEqual({ ok: true });
+    const disabled = confirmGuard(PREFLIGHT, 4, DISABLED);
+    expect(disabled.ok).toBe(false);
+    if (!disabled.ok) {
+      expect(disabled.code).toBe('ACTION_DISABLED');
+      expect(disabled.reason).toContain('对手');
+    }
+    const noPreflight = confirmGuard(null, 4, ENABLED);
+    expect(noPreflight.ok).toBe(false);
+    if (!noPreflight.ok) expect(noPreflight.code).toBe('NO_PREFLIGHT');
+    const rejected = confirmGuard({ ...PREFLIGHT, allowed: false, reason: '能量不足。' }, 4, ENABLED);
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect(rejected.code).toBe('PREFLIGHT_REJECTED');
+      expect(rejected.reason).toBe('能量不足。');
+    }
+    const stale = confirmGuard(PREFLIGHT, 5, ENABLED);
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) {
+      expect(stale.code).toBe('STALE_REVISION');
+      expect(stale.reason).toContain('重新预检');
+    }
+  });
+
+  it('controller preflights on open, executes only with matching revision and re-preflights on stale revision', async () => {
+    const preflightCalls: UiIntent[] = [];
+    const executeCalls: UiIntent[] = [];
+    const executed: IntentOutcome[] = [];
+    let preflightResult: PreflightResult = PREFLIGHT;
+    const controller = createIntentDialogController({
+      id: 'intent-dialog',
+      intent: INTENT,
+      action: ENABLED,
+      costText: '行动 1 个月',
+      preflight: async (intent) => {
+        preflightCalls.push(intent);
+        return { ok: true, value: preflightResult } as PortResult<PreflightResult>;
+      },
+      execute: async (intent) => {
+        executeCalls.push(intent);
+        return {
+          ok: true,
+          value: { revision: 5, dashboard: {} as never, events: [] },
+        } as PortResult<IntentOutcome>;
+      },
+      onClose: () => undefined,
+      onExecuted: (outcome) => executed.push(outcome),
+    });
+    const opened = await controller.open();
+    expect(preflightCalls).toEqual([INTENT]);
+    expect(opened.phase).toBe('ready');
+    expect(opened.canConfirm).toBe(true);
+    expect(opened.oddsText).toBe('多步模拟，不提供胜率');
+    expect(opened.cautionText).toContain('满持有者');
+    expect(opened.reasonText).toBe('引擎预检通过。');
+    expect(opened.costText).toBe('行动 1 个月');
+
+    // Stale current revision refuses execution and asks for a re-preflight.
+    const staleResult = await controller.confirm(99);
+    expect(staleResult).toBeNull();
+    expect(executeCalls).toHaveLength(0);
+    const staleModel = controller.model();
+    expect(staleModel.phase).toBe('failed');
+    expect(staleModel.failure?.code).toBe('STALE_REVISION');
+    expect(staleModel.canRetry).toBe(true);
+
+    const retried = await controller.retry();
+    expect(preflightCalls).toHaveLength(2);
+    expect(retried.phase).toBe('ready');
+    preflightResult = { ...PREFLIGHT, revision: 5 };
+    await controller.retry();
+    preflightResult = { ...PREFLIGHT, revision: 4 };
+    await controller.retry();
+    const confirmed = await controller.confirm(4);
+    expect(confirmed?.ok).toBe(true);
+    expect(executeCalls).toEqual([INTENT]);
+    expect(executed).toHaveLength(1);
+    expect(controller.model().phase).toBe('submitted');
+    // A second confirm after submission is ignored (no double execute).
+    expect(await controller.confirm(4)).toBeNull();
+    expect(executeCalls).toHaveLength(1);
+  });
+
+  it('controller records preflight and execute failures with retry and next step', async () => {
+    const preflightFailure = createIntentDialogController({
+      id: 'd1',
+      intent: INTENT,
+      action: ENABLED,
+      costText: null,
+      preflight: async () => ({ ok: false, code: 'NO_ACTOR', dataStatus: 'unchanged', message: '没有受控角色。', nextStep: '请先选定受控角色。' }),
+      execute: async () => { throw new Error('should not execute'); },
+      onClose: () => undefined,
+    });
+    const model = await preflightFailure.open();
+    expect(model.phase).toBe('failed');
+    expect(model.canConfirm).toBe(false);
+    expect(model.canRetry).toBe(true);
+    expect(model.failure).toEqual({ code: 'NO_ACTOR', message: '没有受控角色。', nextStep: '请先选定受控角色。' });
+
+    const executeFailure = createIntentDialogController({
+      id: 'd2',
+      intent: INTENT,
+      action: ENABLED,
+      costText: null,
+      preflight: async () => ({ ok: true, value: { ...PREFLIGHT, revision: 1 } }),
+      execute: async () => ({ ok: false, code: 'STALE_REVISION', dataStatus: 'unchanged', message: '状态已变化。', nextStep: '重新读取后再试。' }),
+      onClose: () => undefined,
+    });
+    await executeFailure.open();
+    const result = await executeFailure.confirm(1);
+    expect(result?.ok).toBe(false);
+    const failed = executeFailure.model();
+    expect(failed.phase).toBe('failed');
+    expect(failed.failure?.code).toBe('STALE_REVISION');
+    expect(failed.canRetry).toBe(true);
+  });
+
+  it('intentDialogView renders cost, reason, odds, caution and disabled confirm reason', () => {
+    const base: IntentDialogModel = {
+      id: 'dialog',
+      title: '发起交锋',
+      intent: INTENT,
+      action: ENABLED,
+      costText: '1 个月',
+      phase: 'ready',
+      preflight: PREFLIGHT,
+      oddsText: formatPreflightOdds(PREFLIGHT.odds),
+      reasonText: '引擎预检通过。',
+      cautionText: PREFLIGHT.caution,
+      failure: null,
+      canConfirm: true,
+      canRetry: false,
+      onClose: () => undefined,
+      onConfirm: () => undefined,
+      onRetry: () => undefined,
+    };
+    const view = intentDialogView(base);
+    const text = textOf(view);
+    expect(text).toContain('发起交锋');
+    expect(text).toContain('1 个月');
+    expect(text).toContain('引擎预检通过。');
+    expect(text).toContain('多步模拟，不提供胜率');
+    expect(text).toContain('提醒：满持有者');
+    const confirmButtons = findAll(view, (vnode) => vnode.type === Button && vnode.props.id === 'dialog-confirm');
+    expect(confirmButtons).toHaveLength(1);
+    expect(confirmButtons[0]?.props.disabled).not.toBe(true);
+    expect(findAll(view, (vnode) => vnode.type === Button && vnode.props.id === 'dialog-retry')).toHaveLength(0);
+
+    const blocked: IntentDialogModel = {
+      ...base,
+      phase: 'failed',
+      canConfirm: false,
+      canRetry: true,
+      failure: { code: 'STALE_REVISION', message: '世界已更新。', nextStep: '请重新预检后再确认。' },
+      reasonText: '世界已更新（修订版不一致），请重新预检后再确认。',
+    };
+    const blockedView = intentDialogView(blocked);
+    const blockedText = textOf(blockedView);
+    expect(blockedText).toContain('世界已更新');
+    expect(blockedText).toContain('世界已更新（修订版不一致），请重新预检后再确认。');
+    const disabledConfirm = findAll(blockedView, (vnode) => vnode.type === Button && vnode.props.id === 'dialog-confirm');
+    expect(disabledConfirm).toHaveLength(1);
+    expect(disabledConfirm[0]?.props.disabled).toBe(true);
+    expect(findAll(blockedView, (vnode) => vnode.type === Button && vnode.props.id === 'dialog-retry')).toHaveLength(1);
   });
 });

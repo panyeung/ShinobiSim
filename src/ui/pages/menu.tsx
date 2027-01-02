@@ -23,9 +23,12 @@ import { Card } from '../parts/card';
 import { Dialog } from '../parts/dialog';
 import { Empty } from '../parts/empty';
 import { ErrorPanel } from '../parts/error-panel';
+import './menu.css';
 
 export const MENU_NEW_WORLD_HASH = '#/new';
 export const MENU_SETTINGS_HASH = '#/game/settings';
+export const MENU_CONTINUE_CONTROL = 'menu.catalog-continue';
+export const MENU_REMOVE_CONTROL = 'menu.catalog-remove';
 /** Action-level notice code written by `actions.refreshCatalog` (and `init`) for list read failures. */
 export const MENU_CATALOG_READ_ERROR_CODE = 'CATALOG_READ_FAILED';
 /** `shinobi-ui-save` v1 text limit (design §4.2); checked before reading the chosen file. */
@@ -33,9 +36,21 @@ export const MENU_IMPORT_MAX_FILE_BYTES = 24 * 1024 * 1024;
 /** G4-adjacent focus order: main operations → registered list → settings. */
 export const MENU_FOCUS_ORDER = ['menu-new', 'menu-continue', 'menu-import', 'menu-catalog-list', 'menu-settings'] as const;
 
-const STAGE1_ENGINE_LABEL = '标准与传承';
-const UNSUPPORTED_ENGINE_LABEL = '阶段 1 不支持的能力';
+const ENGINE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  m9: '标准与传承',
+  m6: '生涯与天下',
+});
+const UNSUPPORTED_ENGINE_LABEL = '旧版世界（统一界面不支持）';
+const UNSUPPORTED_ENGINE_REASON = '统一界面只支持「标准与传承」与「生涯与天下」；M5（旧版）等旧世界请改用旧入口。';
 const UNNAMED_SAVE_LABEL = '未命名存档';
+
+export function menuEngineLabel(engine: string): string {
+  return Object.hasOwn(ENGINE_LABELS, engine) ? (ENGINE_LABELS[engine] as string) : UNSUPPORTED_ENGINE_LABEL;
+}
+
+function menuEngineSupported(engine: string): boolean {
+  return engine === 'm9' || engine === 'm6';
+}
 
 /** Three-part failure returned by `actions.removeCatalogEntry`; never collapsed into success. */
 export interface MenuRemovalFailure {
@@ -169,6 +184,7 @@ export interface MenuView {
   readonly stale: boolean;
   readonly empty: MenuEmptyView | null;
   readonly continueLabel: string;
+  readonly continueControl: string;
   readonly continueDisabledReason: string | null;
   readonly pending: boolean;
   readonly pendingText: string | null;
@@ -247,9 +263,9 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
 
   const items: MenuCatalogItemView[] = entries.map((entry, index) => {
     const label = entry.label.trim().length > 0 ? entry.label.trim() : UNNAMED_SAVE_LABEL;
-    const unsupported = entry.engine !== 'm9';
+    const unsupported = !menuEngineSupported(entry.engine);
     const openReason = unsupported
-      ? '阶段 1 仅支持「标准与传承」世界，无法打开这个存档。'
+      ? UNSUPPORTED_ENGINE_REASON
       : (lockReason ?? busyReason);
     const loadFailed = failed && attemptedKey === entry.key;
     const removePending = removingKey === entry.key;
@@ -258,7 +274,7 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
       index,
       key: entry.key,
       label,
-      engineLabel: unsupported ? UNSUPPORTED_ENGINE_LABEL : STAGE1_ENGINE_LABEL,
+      engineLabel: menuEngineLabel(entry.engine),
       lastSavedText: `保存于 ${formatMenuTimestamp(entry.lastSavedAt)}`,
       lastOpenedText: `上次打开 ${formatMenuTimestamp(entry.lastOpenedAt)}`,
       latest: index === 0,
@@ -341,7 +357,7 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
       ? null
       : {
           title: '导入预检结果',
-          engineLabel: preview.engine === 'm9' ? STAGE1_ENGINE_LABEL : UNSUPPORTED_ENGINE_LABEL,
+          engineLabel: menuEngineLabel(preview.engine),
           nameLabel: preview.label,
           bytesText: formatImportBytes(preview.bytes),
           sourceBranchLabel: preview.sourceBranchLabel,
@@ -362,6 +378,7 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
     stale: readError?.stale === true,
     empty,
     continueLabel: latest === null ? '继续' : `继续：${latest.label}`,
+    continueControl: MENU_CONTINUE_CONTROL,
     continueDisabledReason,
     pending,
     pendingText: pending ? `正在${operation.label}，请稍候…` : null,
@@ -370,7 +387,7 @@ export function menuView(snapshot: UiSnapshot, local: MenuLocalState = {}): Menu
     focusOrderNote: '键盘顺序：主要操作 → 已登记存档列表 → 设置。',
     cover: {
       title: '忍者编年史',
-      subtitle: '标准与传承 · 阶段 1 · 统一界面',
+      subtitle: '标准与传承 · 生涯与天下 · 统一界面',
     },
     links: { newWorld: MENU_NEW_WORLD_HASH, settings: MENU_SETTINGS_HASH },
     settingsLabel: '设置',
@@ -384,11 +401,39 @@ interface ReasonButtonProps {
   readonly onClick?: () => void;
   readonly busy?: boolean;
   readonly busyLabel?: string;
+  readonly control?: string;
   readonly children?: ComponentChildren;
 }
 
 /** Thin wrapper that guarantees a visible `disabledReason` whenever disabled (G3). */
 function ReasonButton(props: ReasonButtonProps): ComponentChildren {
+  if (props.control !== undefined) {
+    const disabled = props.reason !== null || props.busy === true;
+    const reasonId = disabled ? `${props.id}-reason` : undefined;
+    return (
+      <span class="ui-button-field">
+        <button
+          id={props.id}
+          type="button"
+          class={`ui-button ui-button-${props.variant ?? 'primary'}`}
+          data-m11-control={props.control}
+          disabled={disabled}
+          aria-busy={props.busy === true ? true : undefined}
+          aria-describedby={reasonId}
+          onClick={() => {
+            if (!disabled) props.onClick?.();
+          }}
+        >
+          {props.busy === true ? (props.busyLabel ?? '正在…') : props.children}
+        </button>
+        {props.reason !== null ? (
+          <span id={reasonId} class="ui-button-reason">
+            {props.reason}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
   const shared = {
     id: props.id,
     variant: props.variant,
@@ -506,6 +551,7 @@ export default function MenuPage(props: PageProps): ComponentChildren {
             id="menu-continue"
             variant="secondary"
             reason={view.continueDisabledReason}
+            control={view.continueControl}
             onClick={() => {
               const entry = entries[0];
               if (entry !== undefined) onContinueEntry(entry);
@@ -665,6 +711,7 @@ export default function MenuPage(props: PageProps): ComponentChildren {
                         reason={item.removeDisabledReason}
                         busy={item.removePending}
                         busyLabel="正在…"
+                        control={MENU_REMOVE_CONTROL}
                         onClick={() => {
                           if (entry !== undefined) {
                             setRemovalFailure(null);
@@ -697,54 +744,60 @@ export default function MenuPage(props: PageProps): ComponentChildren {
         </a>
       </div>
 
-      <Dialog
-        id="menu-import-dialog"
-        open={confirmOpen && view.importFlow.preview !== null}
-        title="确认导入存档？"
-        description="导入会替换当前会话并打开新导入的世界；确认前当前会话保持不变。"
-        cancelLabel={view.importFlow.preview?.cancelLabel ?? '取消'}
-        confirmLabel={view.importFlow.preview?.confirmLabel ?? '确认导入并打开'}
-        busy={snapshot.operation.status === 'running'}
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={onConfirmImport}
-      >
-        {view.importFlow.preview !== null ? (
-          <dl class="ui-import-summary">
-            <dt>玩法能力</dt>
-            <dd>{view.importFlow.preview.engineLabel}</dd>
-            <dt>存档名称</dt>
-            <dd>{view.importFlow.preview.nameLabel}</dd>
-            <dt>文件体积</dt>
-            <dd>{view.importFlow.preview.bytesText}</dd>
-            <dt>来源分支</dt>
-            <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
-          </dl>
-        ) : null}
-      </Dialog>
+      {confirmOpen && view.importFlow.preview !== null ? (
+        <div role="dialog" aria-modal="true" aria-label="确认导入存档" class="ui-dialog-role-wrap">
+          <Dialog
+            id="menu-import-dialog"
+            open
+            title="确认导入存档？"
+            description="导入会替换当前会话并打开新导入的世界；确认前当前会话保持不变。"
+            cancelLabel={view.importFlow.preview.cancelLabel}
+            confirmLabel={view.importFlow.preview.confirmLabel}
+            busy={snapshot.operation.status === 'running'}
+            onCancel={() => setConfirmOpen(false)}
+            onConfirm={onConfirmImport}
+          >
+            <dl class="ui-import-summary">
+              <dt>玩法能力</dt>
+              <dd>{view.importFlow.preview.engineLabel}</dd>
+              <dt>存档名称</dt>
+              <dd>{view.importFlow.preview.nameLabel}</dd>
+              <dt>文件体积</dt>
+              <dd>{view.importFlow.preview.bytesText}</dd>
+              <dt>来源分支</dt>
+              <dd>{view.importFlow.preview.sourceBranchLabel}</dd>
+            </dl>
+          </Dialog>
+        </div>
+      ) : null}
 
-      <Dialog
-        id="menu-remove-dialog"
-        open={removalTarget !== null}
-        title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
-        description={removalFailure === null
-          ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
-          : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
-        cancelLabel={removalFailure === null ? '取消' : '关闭'}
-        confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
-        busy={removingKey !== null}
-        onCancel={() => setRemovalTarget(null)}
-        onConfirm={() => { void onConfirmRemove(); }}
-      >
-        {removalFailure !== null ? (
-          <ErrorPanel
-            title="移除列表项失败"
-            message={removalFailure.message}
-            dataStatus={dataStatusText(removalFailure.dataStatus)}
-            nextStep={removalFailure.nextStep}
-            code={removalFailure.code}
-          />
-        ) : null}
-      </Dialog>
+      {removalTarget !== null ? (
+        <div role="dialog" aria-modal="true" aria-label="移除列表项" class="ui-dialog-role-wrap">
+          <Dialog
+            id="menu-remove-dialog"
+            open
+            title={removalFailure === null ? '移除列表项？' : '移除列表项失败'}
+            description={removalFailure === null
+              ? '只删除这个存档在列表中的登记（元数据），不会删除世界本身。世界数据仍留在浏览器存储中。'
+              : '列表登记尚未移除，条目已保留在列表中。可关闭后重试，或先重新读取存档列表。'}
+            cancelLabel={removalFailure === null ? '取消' : '关闭'}
+            confirmLabel={removalFailure === null ? '移除列表项' : '重试移除'}
+            busy={removingKey !== null}
+            onCancel={() => setRemovalTarget(null)}
+            onConfirm={() => { void onConfirmRemove(); }}
+          >
+            {removalFailure !== null ? (
+              <ErrorPanel
+                title="移除列表项失败"
+                message={removalFailure.message}
+                dataStatus={dataStatusText(removalFailure.dataStatus)}
+                nextStep={removalFailure.nextStep}
+                code={removalFailure.code}
+              />
+            ) : null}
+          </Dialog>
+        </div>
+      ) : null}
     </div>
   );
 }

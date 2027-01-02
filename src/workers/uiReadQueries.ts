@@ -1,11 +1,18 @@
 /**
- * M10 read-only sidecar projections (design §4.1, D53).
+ * M10/M11 read-only sidecar projections (design §4.1, D53, M11 §5.4).
  *
  * Pure functions only: every projection reads a `UiReadSource` (the
- * authoritative scope/revision/state/history captured by the M9
+ * authoritative scope/revision/state/history captured by the engine
  * `readPresentationSource()` getter) and returns a fresh DTO. Nothing here
  * writes state, history, RNG or storage, and the source object is never
  * mutated.
+ *
+ * M11: the common projections (dashboard/people/person/chronicle) accept the
+ * state/history slice shared by both offered engines (`m6`, `m9`) without
+ * changing a single output field for M9 (A09). `world` is additive (D58):
+ * one revision's sanitized state (never `events`/`commandLog`) plus the six
+ * native M6 civics query rows, which for M9 worlds are read through a single
+ * narrow point over the shared slice (same pattern as `m8Queries.ts`).
  *
  * Layer note: `src/workers/**` is forbidden by lint (`v2/layer` NOT_APP) from
  * importing `src/app/**` pure helpers. The zh-CN display labels used by these
@@ -15,8 +22,28 @@
  */
 import { MAX_MONTH_INDEX } from '../simulation/core/clock';
 import { compareStableIds } from '../simulation/core/ids';
+import {
+  listInstitutions,
+  listKnowledge,
+  listNations,
+  listResearch,
+  listSettlementsCivics,
+  listWars,
+  type M6InstitutionQueryRow,
+  type M6KnowledgeQueryRow,
+  type M6NationQueryRow,
+  type M6ResearchQueryRow,
+  type M6SettlementCivicsQueryRow,
+  type M6WarQueryRow,
+} from '../simulation/core/m6Queries';
+import type { M6ArchiveEvent, M6WorldState } from '../simulation/core/m6Types';
 import type { M9ArchiveEvent, M9WorldState } from '../simulation/core/m9Types';
-import { UI_READ_MAX_PAGE_SIZE } from './uiReadProtocol';
+import {
+  UI_READ_ENGINES,
+  UI_READ_MAX_PAGE_SIZE,
+  type UiReadEngine,
+  type UiReadKind,
+} from './uiReadProtocol';
 
 export const UI_READ_DASHBOARD_RECENT_EVENTS_LIMIT = 50;
 
@@ -24,17 +51,41 @@ export type UiReadLifeStatus = 'living' | 'deceased';
 export type UiReadLockLabel = 'developer' | 'ordinary';
 
 export interface UiReadEngineScope {
-  readonly engine: 'm9';
+  readonly engine: UiReadEngine;
   readonly worldId: string;
   readonly branchId: string;
 }
 
-/** Authoritative read-only input captured by `M9EngineService.readPresentationSource()`. */
-export interface UiReadSource {
+/** The event fields shared by both engines' archive histories. */
+export interface UiReadArchiveEvent {
+  readonly id: string;
+  readonly sequence: number;
+  readonly monthIndex: number;
+  readonly type: string;
+  readonly payload?: unknown;
+  readonly participants?: readonly unknown[];
+}
+
+/** State fields shared by M6 and M9 that the common projections read. */
+export type UiReadSourceState = Pick<
+  M6WorldState,
+  | 'clock'
+  | 'politics'
+  | 'economy'
+  | 'characters'
+  | 'goals'
+  | 'activities'
+  | 'healthByCharacterId'
+  | 'archiveFloorSequence'
+  | 'legacyEventsUnavailable'
+>;
+
+/** Authoritative read-only input captured by `readPresentationSource()`. */
+export interface UiReadSource<TState extends UiReadSourceState = UiReadSourceState> {
   readonly scope: UiReadEngineScope;
   readonly revision: number;
-  readonly state: M9WorldState;
-  readonly history: readonly M9ArchiveEvent[];
+  readonly state: TState;
+  readonly history: readonly UiReadArchiveEvent[];
 }
 
 export interface UiReadHealthSummaryDto {
@@ -170,6 +221,56 @@ export interface UiReadChroniclePageDto {
   readonly items: readonly UiReadNarrativeEventDto[];
 }
 
+/** Native civics query rows for the `world` read kind (both engines). */
+export interface UiReadWorldQueries {
+  readonly nations: readonly M6NationQueryRow[];
+  readonly settlementsCivics: readonly M6SettlementCivicsQueryRow[];
+  readonly institutions: readonly M6InstitutionQueryRow[];
+  readonly knowledge: readonly M6KnowledgeQueryRow[];
+  readonly research: readonly M6ResearchQueryRow[];
+  readonly wars: readonly M6WarQueryRow[];
+}
+
+/**
+ * `world` read DTO: state at the source revision without `events` or
+ * `commandLog`, plus the native civics query rows for the same revision.
+ */
+export interface UiReadWorldDto {
+  readonly scope: UiReadEngineScope;
+  readonly revision: number;
+  readonly state: Readonly<Record<string, unknown>>;
+  readonly queries: UiReadWorldQueries;
+}
+
+/** Closed caution vocabulary of D61: additive only, never renamed. */
+export const WIRE_CAUTIONS = ['ARTIFACT_HOLDER_CAP'] as const;
+export type WireCaution = (typeof WIRE_CAUTIONS)[number];
+
+export interface WireOddsOutcome {
+  readonly outcome: string;
+  readonly chanceBP: number;
+}
+
+/** D61 odds wire (mirrors C1 `PreflightOdds`, without `label`). */
+export type WireOdds =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'chance'; readonly chanceBP: number }
+  | { readonly kind: 'outcomes'; readonly outcomes: readonly WireOddsOutcome[] }
+  | { readonly kind: 'multi-step' };
+
+/**
+ * Acceptance verdict of one preflight evaluation (D61 wire): never carries
+ * rolled data or presentation labels; `caution` is a closed code, odds are
+ * same-source state-derived probabilities in basis points (0..10000).
+ */
+export interface UiReadPreflightDto {
+  readonly revision: number;
+  readonly status: 'allowed' | 'rejected';
+  readonly code: string | null;
+  readonly caution: WireCaution | null;
+  readonly odds: WireOdds;
+}
+
 /** Raised for malformed read queries (never for empty results); fail-closed. */
 export class UiReadQueryError extends Error {
   readonly code = 'INVALID_QUERY' as const;
@@ -179,7 +280,7 @@ export class UiReadQueryError extends Error {
   }
 }
 
-export type UiReadValueKind = 'dashboard' | 'people' | 'person' | 'chronicle';
+export type UiReadValueKind = UiReadKind;
 
 export type UiReadValueValidation =
   | { readonly ok: true }
@@ -311,7 +412,7 @@ function professionLabel(professionId: string | null): string | null {
   return ownLabel(PROFESSION_LABELS, professionId) ?? '未知职业';
 }
 
-function eventTypeLabel(event: M9ArchiveEvent): string {
+function eventTypeLabel(event: UiReadArchiveEvent): string {
   if (event.type === 'world_upgraded') {
     const payload = (event as { readonly payload?: unknown }).payload;
     if (isRecord(payload) && payload.targetOrigin === 'new') return '世界创建';
@@ -320,7 +421,7 @@ function eventTypeLabel(event: M9ArchiveEvent): string {
 }
 
 function healthSummary(
-  state: M9WorldState,
+  state: UiReadSourceState,
   characterId: string,
 ): UiReadHealthSummaryDto {
   const entry = state.healthByCharacterId[characterId];
@@ -333,9 +434,9 @@ function healthSummary(
   };
 }
 
-type CharacterRecord = M9WorldState['characters'][number];
+type CharacterRecord = UiReadSourceState['characters'][number];
 
-function activityLabelFor(state: M9WorldState, character: CharacterRecord): string | null {
+function activityLabelFor(state: UiReadSourceState, character: CharacterRecord): string | null {
   if (character.activeActivityId === null) return null;
   const activity = state.activities.find((entry) => entry.activityId === character.activeActivityId);
   if (activity === undefined) return '进行中';
@@ -345,7 +446,7 @@ function activityLabelFor(state: M9WorldState, character: CharacterRecord): stri
   return '进行中';
 }
 
-function toPersonSummary(state: M9WorldState, character: CharacterRecord): UiReadPersonSummaryDto {
+function toPersonSummary(state: UiReadSourceState, character: CharacterRecord): UiReadPersonSummaryDto {
   return {
     characterId: character.characterId,
     name: characterDisplayName(character),
@@ -359,7 +460,7 @@ function toPersonSummary(state: M9WorldState, character: CharacterRecord): UiRea
   };
 }
 
-function participantCharacterIds(event: M9ArchiveEvent): readonly string[] {
+function participantCharacterIds(event: UiReadArchiveEvent): readonly string[] {
   const raw = (event as { readonly participants?: unknown }).participants;
   if (!Array.isArray(raw)) return [];
   const ids = new Set<string>();
@@ -375,19 +476,19 @@ function participantCharacterIds(event: M9ArchiveEvent): readonly string[] {
   return [...ids].sort(compareStableIds);
 }
 
-function eventPayload(event: M9ArchiveEvent): Record<string, unknown> {
+function eventPayload(event: UiReadArchiveEvent): Record<string, unknown> {
   const payload = (event as { readonly payload?: unknown }).payload;
   return isRecord(payload) ? payload : {};
 }
 
-function payloadCharacterName(state: M9WorldState, payload: Record<string, unknown>, key: string): string | null {
+function payloadCharacterName(state: UiReadSourceState, payload: Record<string, unknown>, key: string): string | null {
   const id = payload[key];
   if (typeof id !== 'string') return null;
   const character = state.characters.find((entry) => entry.characterId === id);
   return character === undefined ? null : characterDisplayName(character);
 }
 
-function eventDetail(event: M9ArchiveEvent, state: M9WorldState): string {
+function eventDetail(event: UiReadArchiveEvent, state: UiReadSourceState): string {
   const payload = eventPayload(event);
   const name = payloadCharacterName(state, payload, 'characterId')
     ?? payloadCharacterName(state, payload, 'actingCharacterId')
@@ -414,7 +515,7 @@ function eventDetail(event: M9ArchiveEvent, state: M9WorldState): string {
   return name === null ? `第 ${event.monthIndex} 月` : `第 ${event.monthIndex} 月 · ${name}`;
 }
 
-function toNarrativeEvent(event: M9ArchiveEvent, state: M9WorldState): UiReadNarrativeEventDto {
+function toNarrativeEvent(event: UiReadArchiveEvent, state: UiReadSourceState): UiReadNarrativeEventDto {
   return {
     eventId: event.id,
     sequence: event.sequence,
@@ -533,7 +634,7 @@ export function projectPeople(source: UiReadSource, query: UiReadPeoplePageQuery
   };
 }
 
-function developerDetails(state: M9WorldState, character: CharacterRecord): UiReadPersonDeveloperDto {
+function developerDetails(state: UiReadSourceState, character: CharacterRecord): UiReadPersonDeveloperDto {
   const genes: Record<string, readonly [number, number]> = {};
   for (const [key, value] of Object.entries(character.heritableTraits)) {
     genes[key] = [value[0], value[1]];
@@ -607,7 +708,7 @@ export function projectPerson(
   };
 }
 
-function eventMatchesCharacter(event: M9ArchiveEvent, characterId: string): boolean {
+function eventMatchesCharacter(event: UiReadArchiveEvent, characterId: string): boolean {
   if (participantCharacterIds(event).includes(characterId)) return true;
   const payload = eventPayload(event);
   for (const value of Object.values(payload)) {
@@ -664,6 +765,47 @@ export function projectChronicle(
   };
 }
 
+/**
+ * Single narrow point for native civics query rows over the shared M6/M9
+ * slice (same pattern as `m8Queries.ts`). The six M6 query producers read
+ * only fields both engines share (`civics`, `politics`, `economy`,
+ * `characters`, `clock`, pinned content); the sidecar test proves engine-only
+ * fields never affect the output.
+ */
+function worldQueries(state: UiReadSourceState): UiReadWorldQueries {
+  const m6State = state as unknown as M6WorldState;
+  return {
+    nations: listNations(m6State),
+    settlementsCivics: listSettlementsCivics(m6State),
+    institutions: listInstitutions(m6State),
+    knowledge: listKnowledge(m6State),
+    research: listResearch(m6State),
+    wars: listWars(m6State),
+  };
+}
+
+/**
+ * Pure `world` projection: state copy at the source revision without
+ * `events` or `commandLog`, plus native civics query rows for the same
+ * revision. Never mutates or re-reads storage.
+ */
+export function projectWorld(
+  source: UiReadSource<UiReadSourceState & { readonly content?: unknown }>,
+): UiReadWorldDto {
+  const raw = source.state as unknown as Record<string, unknown>;
+  const state: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === 'events' || key === 'commandLog') continue;
+    state[key] = value;
+  }
+  return {
+    scope: copyScope(source.scope),
+    revision: source.revision,
+    state,
+    queries: worldQueries(source.state),
+  };
+}
+
 function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
@@ -704,11 +846,82 @@ function validateNarrativeEvent(value: unknown, path: string): string | null {
 
 function validateScopeRevision(value: Record<string, unknown>, path: string): string | null {
   const scope = value.scope;
-  if (!isRecord(scope) || scope.engine !== 'm9'
+  if (!isRecord(scope)
+    || !(UI_READ_ENGINES as readonly unknown[]).includes(scope.engine)
     || typeof scope.worldId !== 'string' || typeof scope.branchId !== 'string') {
     return `${path}.scope is invalid`;
   }
   if (!isNonNegativeInt(value.revision)) return `${path}.revision is invalid`;
+  return null;
+}
+
+const WORLD_QUERY_KEYS = [
+  'nations',
+  'settlementsCivics',
+  'institutions',
+  'knowledge',
+  'research',
+  'wars',
+] as const;
+
+function validateWorldQueries(value: unknown): string | null {
+  if (!isRecord(value)) return 'world.queries must be an object';
+  for (const key of WORLD_QUERY_KEYS) {
+    if (!Array.isArray(value[key])) return `world.queries.${key} must be an array`;
+  }
+  return null;
+}
+
+function isWireChanceBP(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 10_000;
+}
+
+function validateWireOdds(value: unknown): string | null {
+  if (!isRecord(value)) return 'preflight.odds must be an object';
+  if (value.kind === 'none' || value.kind === 'multi-step') return null;
+  if (value.kind === 'chance') {
+    if (!isWireChanceBP(value.chanceBP)) return 'preflight.odds.chanceBP must be an integer in 0..10000';
+    return null;
+  }
+  if (value.kind === 'outcomes') {
+    if (!Array.isArray(value.outcomes) || value.outcomes.length === 0) {
+      return 'preflight.odds.outcomes must be a non-empty array';
+    }
+    const seen = new Set<string>();
+    for (const entry of value.outcomes) {
+      if (!isRecord(entry)) return 'preflight.odds.outcomes entries must be objects';
+      if (typeof entry.outcome !== 'string' || entry.outcome.length === 0) {
+        return 'preflight.odds.outcomes[].outcome must be a non-empty string';
+      }
+      if (!isWireChanceBP(entry.chanceBP)) return 'preflight.odds.outcomes[].chanceBP must be an integer in 0..10000';
+      if (seen.has(entry.outcome)) return 'preflight.odds.outcomes[].outcome must be unique';
+      seen.add(entry.outcome);
+    }
+    return null;
+  }
+  return 'preflight.odds.kind is invalid';
+}
+
+function validatePreflight(value: Record<string, unknown>): string | null {
+  if (!isNonNegativeInt(value.revision)) return 'preflight.revision is invalid';
+  if (value.status !== 'allowed' && value.status !== 'rejected') return 'preflight.status is invalid';
+  if (value.code !== null && (typeof value.code !== 'string' || value.code.length === 0)) {
+    return 'preflight.code is invalid';
+  }
+  if (value.status === 'allowed' && value.code !== null) return 'preflight allowed verdict must have a null code';
+  if (value.status === 'rejected' && typeof value.code !== 'string') return 'preflight rejected verdict must have a code';
+  if (!('caution' in value)) return 'preflight.caution is required';
+  if (value.caution !== null && !(WIRE_CAUTIONS as readonly unknown[]).includes(value.caution)) {
+    return 'preflight.caution is invalid';
+  }
+  const oddsIssue = validateWireOdds(value.odds);
+  if (oddsIssue !== null) return oddsIssue;
+  if (value.status === 'rejected' && value.caution !== null) {
+    return 'preflight rejected verdict must have a null caution';
+  }
+  if (value.status === 'rejected' && (value.odds as WireOdds).kind !== 'none') {
+    return 'preflight rejected verdict must have no odds';
+  }
   return null;
 }
 
@@ -736,8 +949,22 @@ export function validateUiReadValue(kind: UiReadValueKind, value: unknown): UiRe
     return { ok: true };
   }
   if (!isRecord(value)) return { ok: false, message: `${kind} value must be an object` };
+  if (kind === 'preflight') {
+    const preflightIssue = validatePreflight(value);
+    if (preflightIssue !== null) return { ok: false, message: preflightIssue };
+    return { ok: true };
+  }
   const base = validateScopeRevision(value, kind);
   if (base !== null) return { ok: false, message: base };
+  if (kind === 'world') {
+    const state = value.state;
+    if (!isRecord(state)) return { ok: false, message: 'world.state must be an object' };
+    if ('events' in state) return { ok: false, message: 'world.state must not contain events' };
+    if ('commandLog' in state) return { ok: false, message: 'world.state must not contain commandLog' };
+    const queryIssue = validateWorldQueries(value.queries);
+    if (queryIssue !== null) return { ok: false, message: queryIssue };
+    return { ok: true };
+  }
   if (kind === 'dashboard') {
     if (!isNonNegativeInt(value.month)) return { ok: false, message: 'dashboard.month is invalid' };
     if (!(value.controlledCharacterId === null || typeof value.controlledCharacterId === 'string')) {
@@ -804,4 +1031,4 @@ export function validateUiReadValue(kind: UiReadValueKind, value: unknown): UiRe
   return { ok: true };
 }
 
-export type { M9WorldState, M9ArchiveEvent };
+export type { M6ArchiveEvent, M6WorldState, M9ArchiveEvent, M9WorldState };

@@ -12,7 +12,7 @@ import {
   type UiReadSource,
 } from '../../src/workers/uiReadQueries';
 import { openM9SaveStore } from '../../src/persistence/m9Store';
-import type { M9ArchiveEvent, M9WorldState } from '../../src/simulation/core/m9Types';
+import type { M9WorldState } from '../../src/simulation/core/m9Types';
 
 const NOW = () => 1_000;
 
@@ -31,7 +31,7 @@ function advanceCommand(
   } as M9AdvanceCommand;
 }
 
-async function loadSource(seed = 'm10-ui-read-test', advanceMonths = 1): Promise<UiReadSource> {
+async function loadSource(seed = 'm10-ui-read-test', advanceMonths = 1): Promise<UiReadSource<M9WorldState>> {
   const factory = new IDBFactory();
   const store = openM9SaveStore({ indexedDB: factory, now: NOW });
   const service = new M9EngineService({ store, now: NOW });
@@ -238,7 +238,7 @@ describe('uiReadQueries: pure projections of the M9 presentation source', () => 
     // while the archive history keeps every event.
     const windowedState = structuredClone(source.state);
     windowedState.events = structuredClone(windowedState.events.slice(-2));
-    const windowedSource: UiReadSource = { ...source, state: windowedState };
+    const windowedSource: UiReadSource<M9WorldState> = { ...source, state: windowedState };
     expect(windowedState.events.length).toBe(2);
     expect(source.history.length).toBeGreaterThan(2);
 
@@ -321,7 +321,7 @@ describe('uiReadQueries: pure projections of the M9 presentation source', () => 
     expect(empty).toMatchObject({ total: 0, hasNext: false, items: [] });
 
     // Stable ordering is independent of history array order.
-    const shuffled: M9ArchiveEvent[] = [...source.history].reverse();
+    const shuffled = [...source.history].reverse();
     const shuffledPage = projectChronicle({ ...source, history: shuffled }, { page: 0, pageSize: 50 });
     expect(shuffledPage.items.map((item) => item.eventId)).toEqual(page.items.map((item) => item.eventId));
 

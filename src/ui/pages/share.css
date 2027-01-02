@@ -1,0 +1,77 @@
+/* Share and import page layout (design §6, F38): file-only transfer, 44px targets. */
+
+.ui-share-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ui-share-file-only,
+.ui-share-hint,
+.ui-share-limit,
+.ui-share-limit-warning,
+.ui-share-mod-note,
+.ui-share-export-status {
+  margin: 0;
+  font-size: var(--ui-text-aux);
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-share-file-only {
+  border-left: 4px solid var(--ui-color-accent, var(--ui-color-ink));
+  padding-left: var(--ui-space-2);
+}
+
+.ui-share-limit-warning {
+  border-left: 4px solid var(--ui-color-danger);
+  padding-left: var(--ui-space-2);
+}
+
+.ui-share-mod-note a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ui-color-nav);
+  text-decoration: underline;
+}
+
+.ui-share-preview {
+  margin-top: var(--ui-space-3);
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-color-line);
+  border-radius: var(--ui-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.ui-share-preview-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ui-share-preview-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0;
+}
+
+.ui-share-preview-fields dt {
+  color: var(--ui-color-ink-muted);
+}
+
+.ui-share-preview-fields dd {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-share-page .ui-field-input {
+    font-size: 16px;
+  }
+
+  .ui-share-preview-fields {
+    grid-template-columns: 1fr;
+  }
+}

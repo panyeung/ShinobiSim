@@ -19,6 +19,134 @@ export interface SessionScope {
   readonly branchId: string;
 }
 
+/* ------------------------------------------------------------------------- */
+/* M11 port contract (design §5.2)                                           */
+/* ------------------------------------------------------------------------- */
+
+export type HistoricalStartMonths = 0 | 60 | 120 | 180 | 240;
+
+export interface CreateWorldBaseInput {
+  readonly name: string;
+  readonly seed: string;
+  /** `null` selects the engine's default profession (M9 stage-1 behaviour). */
+  readonly professionId: string | null;
+}
+
+/** M6 (career + civilization) world creation input. */
+export interface CreateM6WorldInput extends CreateWorldBaseInput {
+  readonly engine: 'm6';
+}
+
+/**
+ * M9 (standard and legacy) world creation input. `historicalStartMonths` and
+ * `scenarioId` are mutually exclusive (D49).
+ */
+export type CreateM9WorldInput = CreateWorldBaseInput & {
+  readonly engine: 'm9';
+} & (
+  | { readonly historicalStartMonths?: never; readonly scenarioId?: never }
+  | { readonly historicalStartMonths: HistoricalStartMonths; readonly scenarioId?: never }
+  | { readonly historicalStartMonths?: never; readonly scenarioId: string }
+);
+
+export type CreateWorldInput = CreateM6WorldInput | CreateM9WorldInput;
+
+/**
+ * C1 compile seam for the not-yet-updated `pages/new.tsx` (U1 replaces the call
+ * site). Actions reject this legacy shape explicitly; it is never a success path.
+ */
+export interface LegacyCreateWorldInput {
+  readonly name: string;
+  readonly seed: string;
+}
+
+export interface AdvanceProgress {
+  readonly completed: number;
+  readonly total: number;
+}
+
+export type AdvanceOutcomeKind = 'completed' | 'cancelled' | 'interrupted';
+
+export type PauseReason = 'CONTROLLED_CHARACTER_DIED' | 'FOCUSED_CHARACTER_DIED';
+
+export interface AdvanceOutcome {
+  readonly revision: number;
+  readonly dashboard: DashboardDto;
+  readonly outcome: AdvanceOutcomeKind;
+  readonly completedMonths: number;
+  readonly pauseReason: PauseReason | null;
+}
+
+export interface IntentOutcome {
+  readonly revision: number;
+  readonly dashboard: DashboardDto;
+  readonly events: readonly NarrativeEventDto[];
+}
+
+export interface OddsOutcome {
+  readonly outcome: string;
+  readonly label: string;
+  readonly chanceBP: number;
+}
+
+export type PreflightOdds =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'chance'; readonly chanceBP: number }
+  | { readonly kind: 'outcomes'; readonly outcomes: readonly OddsOutcome[] }
+  | { readonly kind: 'multi-step' };
+
+export interface PreflightResult {
+  readonly revision: number;
+  readonly allowed: boolean;
+  readonly reason: string | null;
+  readonly caution: string | null;
+  readonly odds: PreflightOdds;
+}
+
+export type SnapshotManageOp =
+  | { readonly kind: 'snapshot.create'; readonly label: string }
+  | { readonly kind: 'snapshot.delete'; readonly snapshotId: string }
+  | { readonly kind: 'snapshot.restore'; readonly snapshotId: string; readonly label: string };
+
+export type BranchCreateSource =
+  | { readonly kind: 'head' }
+  | { readonly kind: 'snapshot'; readonly snapshotId: string };
+
+export type BranchManageOp =
+  | { readonly kind: 'branch.create'; readonly label: string; readonly from: BranchCreateSource }
+  | { readonly kind: 'branch.rename'; readonly branchId: string; readonly label: string }
+  | { readonly kind: 'branch.delete'; readonly branchId: string }
+  | { readonly kind: 'branch.open'; readonly branchId: string };
+
+export type ModManageOp =
+  | { readonly kind: 'mod.install'; readonly base64: string; readonly fileName?: string }
+  | { readonly kind: 'mod.enable'; readonly modId: string }
+  | { readonly kind: 'mod.disable'; readonly modId: string }
+  | { readonly kind: 'mod.remove'; readonly modId: string }
+  | { readonly kind: 'mod.export'; readonly modId: string };
+
+export type ManageOp = SnapshotManageOp | BranchManageOp | ModManageOp;
+
+export type ManageOpKind = ManageOp['kind'];
+
+export interface ModExportOutcome {
+  readonly fileName: string;
+  readonly base64: string;
+  readonly sha256: string;
+  readonly byteLength: number;
+}
+
+export interface ManageOutcome {
+  readonly op: ManageOpKind;
+  /** True when restore/open switched the active scope (epoch, lock and catalog). */
+  readonly switched: boolean;
+  readonly scope: SessionScope | null;
+  readonly revision: number | null;
+  readonly dashboard: DashboardDto | null;
+  readonly label: string | null;
+  readonly export: ModExportOutcome | null;
+}
+
 export type LockState = 'owned' | 'read-only' | 'unsupported';
 
 export type CharacterLifeStatus = 'living' | 'deceased';
@@ -236,7 +364,20 @@ export type RouteId =
   | 'chronicle'
   | 'saves'
   | 'settings'
-  | 'developer';
+  | 'developer'
+  | 'map'
+  | 'skills'
+  | 'contracts'
+  | 'combat'
+  | 'family'
+  | 'nations'
+  | 'mystery'
+  | 'intel'
+  | 'lore'
+  | 'legacy'
+  | 'mods'
+  | 'editor'
+  | 'share';
 
 export interface Route {
   readonly id: RouteId;

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -69,6 +71,22 @@ function makeFakePort() {
     },
     async readChronicle() {
       calls.push('readChronicle');
+      return fail();
+    },
+    async execute() {
+      calls.push('execute');
+      return fail();
+    },
+    async preflight() {
+      calls.push('preflight');
+      return fail();
+    },
+    async readDomain() {
+      calls.push('readDomain');
+      return fail();
+    },
+    async manage() {
+      calls.push('manage');
       return fail();
     },
     async listCatalog() {
@@ -176,7 +194,7 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     const stage2 = createApp('#/game/map');
     expect(stage2.store.getSnapshot().route).toEqual({ id: 'menu', params: {} });
     expect(stage2.store.getSnapshot().notices.some(
-      (notice) => notice.code === 'ROUTE_PHASE_2' && notice.message === ROUTE_REASON.phase2,
+      (notice) => notice.code === 'ROUTE_NO_SESSION' && notice.message === ROUTE_REASON.noSession,
     )).toBe(true);
     expect(stage2.navigations).toEqual(['#/menu']);
 
@@ -186,7 +204,10 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     expect(reachable.navigations).toEqual([]);
 
     // Session-free routes are reachable on a cold start with no session.
-    for (const [hash, id] of [['#/game/saves', 'saves'], ['#/game/settings', 'settings']] as const) {
+    for (const [hash, id] of [
+      ['#/game/saves', 'saves'], ['#/game/settings', 'settings'],
+      ['#/game/mods', 'mods'], ['#/game/share', 'share'],
+    ] as const) {
       const app = createApp(hash);
       expect(app.store.getSnapshot().route, hash).toEqual({ id, params: {} });
       expect(app.store.getSnapshot().notices, hash).toEqual([]);
@@ -210,17 +231,18 @@ describe('M10 bootstrap: initial hash guards and cold-start state', () => {
     expect(resolveHashRoute('#/game/home', { session: { kind: 'm5' }, developer: false }))
       .toMatchObject({ route: { id: 'home' }, fallback: null, redirected: false });
     expect(resolveHashRoute('#/game/unknown', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'invalid', redirected: true });
-    expect(resolveHashRoute('#/game/map', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'phase2', redirected: true });
+    expect(resolveHashRoute('#/game/map', none)).toMatchObject({ route: { id: 'menu' }, fallback: 'no-session', redirected: true });
+    expect(resolveHashRoute('#/game/mods', none)).toMatchObject({ route: { id: 'mods' }, fallback: null, redirected: false });
   });
 
-  it('property: arbitrary initial hashes never throw and always land on a safe stage-1 route with developer off (fast-check)', () => {
+  it('property: arbitrary initial hashes never throw and always land on a safe session-free route with developer off (fast-check)', () => {
     fc.assert(
       fc.property(fc.string(), (hash) => {
         const app = createApp(hash);
         const snap = app.store.getSnapshot();
         expect(snap.developer).toBe(false);
         expect(snap.prefs.developer).toBe(false);
-        expect(['menu', 'new', 'saves', 'settings']).toContain(snap.route.id);
+        expect(['menu', 'new', 'saves', 'settings', 'mods', 'share']).toContain(snap.route.id);
         if (snap.route.id === 'developer') throw new Error('developer route must never be the cold-start route');
         expect(snap.session).toEqual({ kind: 'none' });
       }),
@@ -314,5 +336,66 @@ describe('M10 bootstrap: actions ↔ store wiring', () => {
     expect(noticesBefore).toBeGreaterThan(0);
     app.actions.dismissNotice(0);
     expect(app.store.getSnapshot().notices.length).toBe(noticesBefore - 1);
+  });
+});
+
+describe('M11 A17: first-screen static chunk carries no engine adapter, worker, three or legacy UI', () => {
+  const read = (relative: string): string => readFileSync(resolve(process.cwd(), relative), 'utf8');
+
+  it('main.tsx only dynamically imports the router and never statically imports adapters/workers/simulation/app/three', () => {
+    const main = read('src/ui/main.tsx');
+    expect(main).toContain("import('./adapters/router')");
+    for (const forbidden of [
+      "from './adapters/m6'", "from './adapters/m9'", "from './adapters/router'",
+      "from '../workers/", "from '../simulation/", "from '../persistence/",
+      "from '../app/", "from 'three'", "from './adapters/portable'",
+    ]) {
+      expect(main.includes(forbidden), forbidden).toBe(false);
+    }
+  });
+
+  it('shell.tsx stays presentational (no actions/workers/persistence/simulation/app imports)', () => {
+    const shell = read('src/ui/shell.tsx');
+    for (const forbidden of [
+      "from './actions'", "from '../workers/", "from '../simulation/",
+      "from '../persistence/", "from '../app/", "from 'three'",
+      'adapters/m6', 'adapters/m9', 'adapters/router', 'adapters/portable',
+      'adapters/catalog', 'adapters/m6Domains',
+    ]) {
+      expect(shell.includes(forbidden), forbidden).toBe(false);
+    }
+    // Lazy page wrapper ships a loading state and a retryable failure state.
+    expect(shell).toContain('正在加载页面');
+    expect(shell).toContain('重试加载');
+    expect(shell).toContain('页面加载失败');
+  });
+
+  it('routes.ts keeps stage-1 pages eager and excludes them from the lazy glob; no engine/worker imports', () => {
+    const routes = read('src/ui/routes.ts');
+    for (const forbidden of [
+      "from '../workers/", "from '../simulation/",
+      "from '../persistence/", "from '../app/", "from 'three'",
+      'adapters/m6', 'adapters/m9', 'adapters/router', 'adapters/portable',
+      'adapters/catalog', 'adapters/m6Domains',
+    ]) {
+      expect(routes.includes(forbidden), forbidden).toBe(false);
+    }
+    expect(routes).toContain("'./pages/menu.tsx'");
+    expect(routes).toContain("'./pages/developer.tsx'");
+    expect(routes).toContain("'!./pages/menu.tsx'");
+    expect(routes).toContain("'!./pages/developer.tsx'");
+    expect(routes).toContain("'./pages/*.tsx'");
+  });
+
+  it('router.ts lazy-loads both adapters via dynamic import and has no static adapter/worker imports', () => {
+    const router = read('src/ui/adapters/router.ts');
+    expect(router).toContain("import('./m6')");
+    expect(router).toContain("import('./m9')");
+    expect(router.includes("from './m6'")).toBe(false);
+    expect(router.includes("from './m9'")).toBe(false);
+    expect(router.includes("from '../../workers/")).toBe(false);
+    expect(router.includes("from '../../simulation/")).toBe(false);
+    expect(router.includes("from '../../app/")).toBe(false);
+    expect(router.includes("from 'three'")).toBe(false);
   });
 });

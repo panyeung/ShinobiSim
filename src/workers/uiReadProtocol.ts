@@ -10,11 +10,18 @@ import { MAX_MONTH_INDEX } from '../simulation/core/clock';
  * response unions and fail-closed runtime parsers.
  *
  * Stage 1 read kinds: dashboard, people, person, chronicle.
- * Stage 2 placeholder (type/comment only, not implemented in C1): `world`.
+ * M11 additive kinds (D58, same protocol version, never persisted):
+ * - `world`: one revision's sanitized state plus native query rows;
+ * - `preflight`: runs a command through the pure engine and returns only its
+ *   acceptance or rejection code (never state, events or rolled outcomes).
+ * M11 additive engine scope: `m6` alongside `m9`.
  */
 export const UI_READ_PROTOCOL = 'ui.read.v1' as const;
 
-export const UI_READ_KINDS = ['dashboard', 'people', 'person', 'chronicle'] as const;
+export const UI_READ_ENGINES = ['m9', 'm6'] as const;
+export type UiReadEngine = (typeof UI_READ_ENGINES)[number];
+
+export const UI_READ_KINDS = ['dashboard', 'people', 'person', 'chronicle', 'world', 'preflight'] as const;
 export type UiReadKind = (typeof UI_READ_KINDS)[number];
 
 export const UI_READ_MAX_PAGE_SIZE = 50;
@@ -40,9 +47,9 @@ export const UI_READ_PROTOCOL_ERROR_CODES = [
 ] as const;
 export type UiReadProtocolErrorCode = (typeof UI_READ_PROTOCOL_ERROR_CODES)[number];
 
-/** ui.read.v1 is the M9 sidecar, so the scope engine is the literal `m9` in stage 1. */
+/** M11 scope accepts both offered engines (`m9`, `m6`); `m5` stays rejected. */
 export const uiReadScopeSchema = z.object({
-  engine: z.literal('m9'),
+  engine: z.enum(UI_READ_ENGINES),
   worldId: z.string().min(1).max(64),
   branchId: z.string().min(1).max(128),
 }).strict();
@@ -78,6 +85,10 @@ const chroniclePayloadSchema = z.object({
   type: eventTypeSchema.optional(),
 }).strict();
 
+const preflightPayloadSchema = z.object({
+  command: z.unknown(),
+}).strict();
+
 const requestEnvelope = {
   protocol: z.literal(UI_READ_PROTOCOL),
   requestId: requestIdSchema,
@@ -89,6 +100,8 @@ const uiReadRequestObjectSchema = z.discriminatedUnion('kind', [
   z.object({ ...requestEnvelope, kind: z.literal('people'), payload: peoplePayloadSchema }).strict(),
   z.object({ ...requestEnvelope, kind: z.literal('person'), payload: personPayloadSchema }).strict(),
   z.object({ ...requestEnvelope, kind: z.literal('chronicle'), payload: chroniclePayloadSchema }).strict(),
+  z.object({ ...requestEnvelope, kind: z.literal('world') }).strict(),
+  z.object({ ...requestEnvelope, kind: z.literal('preflight'), payload: preflightPayloadSchema }).strict(),
 ]);
 
 export const uiReadRequestSchema = uiReadRequestObjectSchema.superRefine((request, context) => {
@@ -117,6 +130,8 @@ const uiReadOkResponseSchema = z.union([
   z.object({ ...responseEnvelope, kind: z.literal('people'), value: z.unknown() }).strict(),
   z.object({ ...responseEnvelope, kind: z.literal('person'), value: z.unknown() }).strict(),
   z.object({ ...responseEnvelope, kind: z.literal('chronicle'), value: z.unknown() }).strict(),
+  z.object({ ...responseEnvelope, kind: z.literal('world'), value: z.unknown() }).strict(),
+  z.object({ ...responseEnvelope, kind: z.literal('preflight'), value: z.unknown() }).strict(),
 ]);
 
 const uiReadErrorResponseSchema = z.object({

@@ -7,10 +7,13 @@ import {
   type BrowserDownloadEnv,
 } from '../../src/ui/main';
 import {
+  deliverSaveDownload,
+  estimateEnvelopePayloadBytes,
   registerSaveDownloadHandler,
   savesDownloadWired,
   type SaveDownloadHandler,
 } from '../../src/ui/pages/saves';
+import { serializeUiSaveEnvelope } from '../../src/ui/adapters/portable';
 
 interface FakeAnchor {
   href: string;
@@ -123,5 +126,44 @@ describe('M10 saves download: browser handler wiring', () => {
     uninstall();
     expect(registered).toEqual([expect.any(Function), null]);
     expect(savesDownloadWired()).toBe(false);
+  });
+});
+
+describe('M11 save download handoff: page delivery through the registered handler', () => {
+  it('property: arbitrary M6/M9 envelopes are handed to the download handler exactly once (fast-check)', () => {
+    const payloadArb = fc.uint8Array({ minLength: 1, maxLength: 64 });
+    fc.assert(
+      fc.property(
+        fc.constantFrom<'m6' | 'm9'>('m6', 'm9'),
+        safeText(20).filter((text) => text.trim().length > 0),
+        payloadArb,
+        (engine, rawLabel, payloadBytes) => {
+          const label = rawLabel.trim().slice(0, 40) || '备份';
+          const envelope = serializeUiSaveEnvelope({
+            engine,
+            label,
+            sourceBranchLabel: '主线',
+            payloadBytes,
+          });
+          const seen: { fileName: string; text: string }[] = [];
+          const delivery = deliverSaveDownload(envelope, label, (fileName, text) => seen.push({ fileName, text }));
+          expect(delivery.delivered).toBe(true);
+          expect(delivery.chars).toBe(envelope.length);
+          expect(delivery.payloadBytes).toBe(payloadBytes.byteLength);
+          expect(estimateEnvelopePayloadBytes(envelope)).toBe(payloadBytes.byteLength);
+          expect(seen).toHaveLength(1);
+          expect(seen[0]?.text).toBe(envelope);
+          expect(seen[0]?.fileName.endsWith('.shinobi-ui.json')).toBe(true);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('reports a text-only delivery without invoking a handler when none is registered', () => {
+    const delivery = deliverSaveDownload('{"payload":"e30="}', '备份', null);
+    expect(delivery.delivered).toBe(false);
+    expect(delivery.fileName).toBe('备份.shinobi-ui.json');
+    expect(delivery.payloadBytes).toBe(2);
   });
 });
